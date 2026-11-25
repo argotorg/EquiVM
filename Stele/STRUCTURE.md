@@ -36,7 +36,7 @@ deployed code.
 
 Transient state is declared with `uint256 transient flag;` and stored separately in
 `ContractDecl.transient`. Configure it with
-`solidityTransientStorage! [contract.structs] [contract.transient]` in
+`solidityStorage! [contract.structs] [contract.transient]` in
 `Config.transientBackend`; persistent state still uses `Config.storageBackend`.
 The two layouts each start at slot zero and use the current Solidity packing rules.
 
@@ -86,7 +86,6 @@ Stele/
 ├── SolidityLayout.lean    solc's storage layout (slots, packing, keccak-derived
 │                          mapping/array locations, bytes/string representation)
 ├── SolidityStorage.lean   operations on Solidity storage through StorageBackend
-├── TransientStorage.lean  the Solidity backend, reused for the transient map
 ├── MetaSolidityLayout.lean generated layouts and persistent/transient backend macros
 ├── MetaVyperLayout.lean compile-time Vyper layouts, including bounded arrays and strings
 ├── VyperStorage.lean      Vyper storage backend with inline bytes and array bounds

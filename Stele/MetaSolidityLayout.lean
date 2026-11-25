@@ -1,7 +1,6 @@
 import Lean
 import Stele.SolidityLayout
 import Stele.SolidityStorage
-import Stele.TransientStorage
 
 /-!
 # Compile-time Solidity storage generation
@@ -356,7 +355,7 @@ macro "solidityStorage! " "[" structs:term "]" "[" decls:term "]" : term =>
 
 /-- Generate a separate transient layout with the same Solidity packing rules. -/
 macro "solidityTransientStorage! " "[" structs:term "]" "[" decls:term "]" : term =>
-  `(solidityTransientStorageBackend (solidityLayout! [$structs] [$decls]))
+  `(solidityStorageBackend (solidityLayout! [$structs] [$decls]))
 
 end MetaSolidityLayout
 end Stele
