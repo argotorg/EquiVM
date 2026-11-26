@@ -25,22 +25,22 @@ theorem safeDecodeExecTransactionValid {I g s0 σ k C aw rdata dataLen sigLen}
       (by change I.calldata.size < 2 ^ 255 + 4; have := hb.small; omega)
       (lt_size_of_lt_sign hb.small) (by decide)) (by omega)
   obtain ⟨_, _, h₂⟩ := safeReadCalldataAddress h₁ hb.target
-    (by simp [execDecodeTargetSaved]; omega) (by jump_dest)
+    (by simp [execDecodeTargetSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₃⟩ := safeExecDecodeDataStart h₂ hb.dataOffset (by omega)
   obtain ⟨_, _, h₄⟩ := safeDecodeCalldataBytesValid h₃ hb.dataWord hb.dataEnd
-    hb.small hb.dataLength (by simp [execDecodeDataSaved]; omega) (by jump_dest)
+    hb.small hb.dataLength (by simp [execDecodeDataSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₅⟩ := safeExecDecodeOperationStart h₄ (by omega)
   obtain ⟨_, _, h₆⟩ := safeDecodeOperation h₅ ho
-    (by simp [execDecodeOperationSaved]; omega) (by jump_dest)
+    (by simp [execDecodeOperationSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₇⟩ := safeExecDecodeTokenStart h₆ (by omega)
   obtain ⟨_, _, h₈⟩ := safeReadCalldataAddress h₇ hb.gasToken
-    (by simp [execDecodeTokenSaved]; omega) (by jump_dest)
+    (by simp [execDecodeTokenSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₉⟩ := safeExecDecodeReceiverStart h₈ (by omega)
   obtain ⟨_, _, h₁₀⟩ := safeReadCalldataAddress h₉ hb.refundReceiver
-    (by simp [execDecodeReceiverSaved]; omega) (by jump_dest)
+    (by simp [execDecodeReceiverSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₁₁⟩ := safeExecDecodeSignaturesStart h₁₀ hb.sigOffset (by omega)
   obtain ⟨aw', _, _, h₁₂⟩ := safeDecodeMemoryBytesValid h₁₁ hb.sigWord hb.sigEnd hb.small hn
-    (by simp [execDecodeSignaturesSaved]; omega) (by jump_dest)
+    (by simp [execDecodeSignaturesSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨k', C', h₁₃⟩ := safeExecDecodeFinish h₁₂ (by omega) hret
   exact ⟨aw', k', C', h₁₃⟩
 

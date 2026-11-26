@@ -49,7 +49,7 @@ theorem safeAuthorizedTrace {I g s0 σ k C aw mem rdata} {ret : UInt256}
     (hret : (D_J safeBytecode 0).contains ret = true) :
     ∃ k' C', RD fork safeBytecode I g s0 ret R mem aw rdata σ k' C' := by
   have h6781 := safeRuntime_block_6757_taken (by simp; omega)
-    (by rw [hauth, uInt256_eq_self]; decide) (by jump_dest) h
+    (by rw [hauth, uInt256_eq_self]; decide) h
   exact ⟨_, _, safeRuntime_block_6781 (by omega) hret h6781⟩
 
 theorem safeUnauthorizedTrace {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -58,7 +58,7 @@ theorem safeUnauthorizedTrace {I g s0 σ k C aw mem rdata} {R : List UInt256}
     RDrev fork safeBytecode g s0 := by
   have h6765 := safeRuntime_block_6757_fallthrough (by omega)
     (uInt256_eq_zero_of_ne (fun he ↦ hauth (addressWord_injective (uInt256_eq_one_eq he)).symm)) h
-  have h6898 := safeRuntime_block_6765 (by omega) (by jump_dest) h6765
+  have h6898 := safeRuntime_block_6765 (by omega) h6765
   exact safeRuntime_block_6898 (by simp; omega) h6898
 
 end Benchmarks.Safe.V3_77901a5

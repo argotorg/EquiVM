@@ -37,7 +37,7 @@ theorem safeGetOwnersAllocate {I g s0 σ k C aw rdata n} {R : List UInt256}
         by
     by_cases hz : n = 0
     · obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_4318_taken_packed (by simp; omega)
-        (by rw [hz]; decide) (by jump_dest) h
+        (by rw [hz]; decide) h
       simp only [safeRuntime_block_4318_taken_stack,
         show memLoad (UInt256.ofNat 64) solcFreePtrMem = ⟨128⟩ from solcFreePtrMem_mload64,
         hmem] at h'
@@ -88,7 +88,7 @@ theorem safeGetOwnersCountCheck {I g s0 σ k C aw mem rdata} {R : List UInt256}
   exact safeRuntime_block_4289_taken hov (by
     change UInt256.isZero (UInt256.gt (solcSlotWordAt ⟨3⟩ σ I) _) ≠ _
     rw [hg]; decide)
-    (by jump_dest) h
+    h
 
 theorem safeGetOwnersCountFail {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨4289⟩ R mem aw rdata σ k C)
@@ -102,7 +102,7 @@ theorem safeGetOwnersCountFail {I g s0 σ k C aw mem rdata} {R : List UInt256}
         rw [hg]; decide) h
   have h₂ := safeRuntime_block_4311
     (by simp only [safeRuntime_block_4289_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) h₁
+    h₁
   exact safeRuntime_block_9222
     (by simp only [safeRuntime_block_4289_fallthrough_stack,
       safeRuntime_block_4311_stack, List.length_cons]; omega) h₂

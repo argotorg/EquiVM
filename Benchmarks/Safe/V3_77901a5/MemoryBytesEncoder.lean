@@ -40,7 +40,7 @@ theorem safeMemoryBytesEncodeInto (words : List UInt256)
     rw [u256_add_comm]
     exact u256_32_add_ofNat dst
   have hd : (UInt256.ofNat dst).toNat = dst := ulit_toNat' _ (by omega)
-  have h₁ := safeRuntime_block_9767 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_9767 (by simp; omega) h
   simp only [safeRuntime_block_9767_stack, safeRuntime_block_9767_memory, hl, hsrc, hdst, hd] at h₁
   have h₂ := safeRuntime_block_9733 (by simp; omega) h₁
   simp only [safeRuntime_block_9733_stack] at h₂
@@ -53,7 +53,7 @@ theorem safeMemoryBytesEncodeInto (words : List UInt256)
     (by omega) (by simpa only [Nat.zero_add] using hlen)
     (by intro hne; have hp := List.length_pos_iff.mpr hne; rw [hn] at hp ⊢; omega)
     (by omega)
-  have h₄ := safeRuntime_block_9759 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_9759 (by simp; omega) (by exact safeJumpdest rfl rfl) h₃
   have hwrite : (UInt256.ofNat len + UInt256.ofNat (dst + 32)).toNat =
       dst + 32 + len := by
     exact (uadd_ofNat_toNat (a := len) (b := dst + 32)

@@ -36,7 +36,7 @@ theorem safeSetupModulesAllocate {I g s0 σ k C aw mem rdata n len ptr} {R : Lis
   have htail : ((UInt256.ofNat 32 + UInt256.ofNat ptr) + UInt256.ofNat len).toNat =
       ptr + 32 + len := by
     rw [uadd_toNat, hstart, ulit_toNat' len (by omega), Nat.mod_eq_of_lt (by omega)]
-  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_4719_packed (by simp; omega) (by jump_dest) h
+  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_4719_packed (by simp; omega) h
   simp only [safeRuntime_block_4719_stack, safeRuntime_block_4719_memory, hf,
     roundedCalldataLength len (by omega), hend, hstart, htail,
     ulit_toNat' ptr (by omega), ulit_toNat' len (by omega),

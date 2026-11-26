@@ -63,7 +63,7 @@ theorem safePaymentReturnBuffer {I g s0 σ k C aw mem ptr out}
       (paymentReturnMemory mem ptr out) aw' out σ k' C' := by
   by_cases hz : out.size = 0
   · have h₁ := safeRuntime_block_7835_taken (by omega)
-      (by rw [hz]; decide) (by jump_dest) h
+      (by rw [hz]; decide) h
     simp only [safeRuntime_block_7835_taken_stack] at h₁
     have h₂ := safeRuntime_block_7880 (by simp; omega) h₁
     exact ⟨_, _, _, by simpa only [safeRuntime_block_7880_stack, paymentReturnMemory,
@@ -78,7 +78,7 @@ theorem safePaymentReturnBuffer {I g s0 σ k C aw mem ptr out}
     simp only [safeRuntime_block_7835_fallthrough_stack] at h₁
     obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_7848_packed (by simp; omega)
       (by rw [ulit_toNat' out.size (by omega)]; change 0 + out.size ≤ out.size; omega)
-      (by jump_dest) h₁
+      h₁
     have hm : safeRuntime_block_7848_memory (mem := mem) (rdata := out) =
         returnDataMemory mem ptr out := safeReturnDataMemory hf hb
     change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
@@ -98,12 +98,12 @@ theorem safePaymentNativeFinish {I g s0 σ k C aw mem out}
   cases z
   · have h₁ := safeRuntime_block_7885_fallthrough (by simp; omega) (by rfl) h
     simp only [safeRuntime_block_7885_fallthrough_stack] at h₁
-    have h₂ := safeRuntime_block_7895 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_7895 (by simp; omega) h₁
     exact safeRuntime_block_6898 (by
       simp only [safeRuntime_block_7895_stack, List.length_cons]; omega) h₂
-  · have h₁ := safeRuntime_block_7885_taken (by simp; omega) (by decide) (by jump_dest) h
+  · have h₁ := safeRuntime_block_7885_taken (by simp; omega) (by decide) h
     simp only [safeRuntime_block_7885_taken_stack] at h₁
-    have h₂ := safeRuntime_block_7911 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_7911 (by simp; omega) h₁
     simp only [safeRuntime_block_7911_stack] at h₂
     have h₃ := safeRuntime_block_7965 (by simp; omega) hret h₂
     exact ⟨_, _, by simpa only [safeRuntime_block_7965_stack] using h₃⟩
@@ -121,10 +121,10 @@ theorem safePaymentTokenFinish {I g s0 σ k C aw mem out}
   cases z
   · have h₁ := safeRuntime_block_7944_fallthrough (by simp; omega) (by rfl) h
     simp only [safeRuntime_block_7944_fallthrough_stack] at h₁
-    have h₂ := safeRuntime_block_7949 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_7949 (by simp; omega) h₁
     exact safeRuntime_block_6898 (by
       simp only [safeRuntime_block_7949_stack, List.length_cons]; omega) h₂
-  · have h₁ := safeRuntime_block_7944_taken (by simp; omega) (by decide) (by jump_dest) h
+  · have h₁ := safeRuntime_block_7944_taken (by simp; omega) (by decide) h
     simp only [safeRuntime_block_7944_taken_stack] at h₁
     have h₂ := safeRuntime_block_7965 (by simp; omega) hret h₁
     exact ⟨_, _, by simpa only [safeRuntime_block_7965_stack] using h₂⟩
