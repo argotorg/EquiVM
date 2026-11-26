@@ -106,7 +106,7 @@ theorem clipperReachBufBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables)
         change decode code (selArmJumpiPc (⟨32⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256) (by jump_dest))
     (by simp)
   have h369 := RD.selectorSplitTakenPush2 (fork := fork) (pc := (⟨261⟩ : UInt256)) (pivot := clipperSelNat 9)
     (tgt := (⟨369⟩ : UInt256))
@@ -134,7 +134,7 @@ theorem clipperReachBufBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables)
         change decode code (selArmJumpiPc (⟨261⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨369⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨369⟩ : UInt256) (by jump_dest))
     (by simp)
   have h381 := RD.selectorSplitNotTakenPush2 (pc := (⟨370⟩ : UInt256))
     (next := (⟨381⟩ : UInt256)) (pivot := clipperSelNat 21)
@@ -210,7 +210,7 @@ theorem clipperReachBufBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables)
         change decode code (selArmJumpiPc (⟨392⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨600⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨600⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h600⟩
 
@@ -252,16 +252,8 @@ theorem clipperBufSlotGetterWf (v : ClipperImmutables) {code : ByteArray}
 theorem clipperJumpDest1906 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
     (D_J code 0).contains (⟨1906⟩ : UInt256) = true := by
-  apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 2000) hpatch
-  unfold patches patchesFrom offsets immValues
-  simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-  cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-  | none =>
-      simp [hIlk]
-      native_decide
-  | some bs =>
-      simp [hIlk]
-      native_decide
+  rw [clipperPatchedValidJumps hpatch]
+  jump_dest
 
 theorem clipperBufBody (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code)
@@ -294,7 +286,7 @@ theorem clipperBufBody (v : ClipperImmutables) {code : ByteArray}
     (slot := (⟨5⟩ : UInt256)) (returnPc := (⟨476⟩ : UInt256))
     hcode (clipperDispatch_buf hsel) (clipperDecode_buf hsz) hreach
     (clipperBufGetterEntryWf v hpatch) (clipperBufSlotGetterWf v hpatch) hroutine
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by jump_dest))
     (clipperReturnWord476Wf v hpatch) (by rfl) hbody
 
 end Benchmarks.Dss.Clipper

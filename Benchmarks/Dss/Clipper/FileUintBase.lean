@@ -284,7 +284,7 @@ theorem clipperReachFileUintBody {σ σ₀ A I} {g : Sat256}
       change decode code (selArmJumpiPc (⟨32⟩ : UInt256) 2) = some (.JUMPI, .none)
       clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256) (by jump_dest))
     (by simp)
   have h272 := RD.selectorSplitNotTakenPush2 (fork := fork) (pc := (⟨261⟩ : UInt256))
     (next := (⟨272⟩ : UInt256)) (pivot := clipperSelNat 9)
@@ -326,7 +326,7 @@ theorem clipperReachFileUintBody {σ σ₀ A I} {g : Sat256}
       change decode code (selArmJumpiPc (⟨272⟩ : UInt256) 2) = some (.JUMPI, .none)
       clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨331⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨331⟩ : UInt256) (by jump_dest))
     (by simp)
   have h673 := RD.selectorArmTakenPush2 (pc := (⟨332⟩ : UInt256)) (sel := clipperSelNat 9)
     (tgt := (⟨673⟩ : UInt256))
@@ -348,23 +348,15 @@ theorem clipperReachFileUintBody {σ σ₀ A I} {g : Sat256}
       change decode code (selArmJumpiPc (⟨332⟩ : UInt256) 2) = some (.JUMPI, .none)
       clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨673⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨673⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h673⟩
 
 theorem clipperFileUintRoutineJumpDest (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
     (D_J code 0).contains (⟨2621⟩ : UInt256) = true := by
-  apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 3000) hpatch
-  unfold patches patchesFrom offsets immValues
-  simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-  cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-  | none =>
-      simp [hIlk]
-      native_decide
-  | some bs =>
-      simp [hIlk]
-      native_decide
+  rw [clipperPatchedValidJumps hpatch]
+  jump_dest
 
 theorem RD.clipperFileUintDecodeToRoutine (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code)
@@ -458,7 +450,7 @@ theorem clipperFileUintDecodedToBody {σ σ₀ A I} {g : Sat256}
         UInt256.ofNat 2 + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + UInt256.ofNat 2 + ⟨1⟩ +
           ⟨1⟩ + ⟨1⟩) + UInt256.ofNat 3) = some (.JUMPI, .none)
       clipper_decode)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨695⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨695⟩ : UInt256) (by jump_dest))
     hsz68 hsize
   obtain ⟨_, _, hroutine⟩ := RD.clipperFileUintDecodeToRoutine
     (ret := ⟨502⟩) (sel := sel) (R := []) v hpatch hdecoded

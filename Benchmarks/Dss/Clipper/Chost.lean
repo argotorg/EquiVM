@@ -159,7 +159,7 @@ theorem clipperReachChostBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables
         change decode code (selArmJumpiPc (⟨54⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨113⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨113⟩ : UInt256) (by jump_dest))
     (by simp)
   have h125 := RD.selectorArmNotTakenPush2 (fork := fork) (pc := (⟨114⟩ : UInt256))
     (next := (⟨125⟩ : UInt256)) (sel := clipperSelNat 3)
@@ -211,7 +211,7 @@ theorem clipperReachChostBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables
         change decode code (selArmJumpiPc (⟨125⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1295⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1295⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h1295⟩
 
@@ -253,16 +253,8 @@ theorem clipperChostSlotGetterWf (v : ClipperImmutables) {code : ByteArray}
 theorem clipperJumpDest6759 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
     (D_J code 0).contains (⟨6759⟩ : UInt256) = true := by
-  apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 7000) hpatch
-  unfold patches patchesFrom offsets immValues
-  simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-  cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-  | none =>
-      simp [hIlk]
-      native_decide
-  | some bs =>
-      simp [hIlk]
-      native_decide
+  rw [clipperPatchedValidJumps hpatch]
+  jump_dest
 
 theorem clipperChostBody (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code)
@@ -295,7 +287,7 @@ theorem clipperChostBody (v : ClipperImmutables) {code : ByteArray}
     (slot := (⟨9⟩ : UInt256)) (returnPc := (⟨476⟩ : UInt256))
     hcode (clipperDispatch_chost hsel) (clipperDecode_chost hsz) hreach
     (clipperChostGetterEntryWf v hpatch) (clipperChostSlotGetterWf v hpatch) hroutine
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by jump_dest))
     (clipperReturnWord476Wf v hpatch) (by rfl) hbody
 
 end Benchmarks.Dss.Clipper

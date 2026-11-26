@@ -11,16 +11,7 @@ namespace Benchmarks.Dss.Clipper
 
 macro "clipper_kick_jumpdest " v:term : tactic =>
   `(tactic|
-    (apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 9500) (by assumption)
-     unfold patches patchesFrom offsets immValues
-     simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-     cases hIlk : Reasoning.Theory.wordBytes? ($v).ilk with
-     | none =>
-         simp [hIlk]
-         native_decide
-     | some bs =>
-         simp [hIlk]
-         native_decide))
+    (rw [clipperPatchedValidJumps (v := $v) (by assumption)]; jump_dest))
 
 theorem clipperKickJumpDest5443 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :

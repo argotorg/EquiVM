@@ -272,7 +272,7 @@ theorem RD.clipperKickEventUnlockReturnFrom228 {code : ByteArray}
     raw pop (by clipper_runtime_decode) (by evm_ov),
     raw pop (by clipper_runtime_decode) (by evm_ov)]
   have rd476 := rdReturn.jump (by clipper_runtime_decode)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by jump_dest))
     (by evm_ov)
   exact RD.clipperKickReturnWordFromMem8 v hpatch rd476 hmemEvent hreadEvent
     (by omega)
@@ -417,7 +417,7 @@ theorem RD.clipperKickEventUnlockReturnFrom192 {code : ByteArray}
     raw pop (by clipper_runtime_decode) (by evm_ov),
     raw pop (by clipper_runtime_decode) (by evm_ov)]
   have rd476 := rdReturn.jump (by clipper_runtime_decode)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by jump_dest))
     (by evm_ov)
   exact RD.clipperKickReturnWordFromMem8 v hpatch rd476 hmemEvent hreadEvent (by omega)
 
