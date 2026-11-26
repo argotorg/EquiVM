@@ -31,8 +31,8 @@ theorem safeSignatureP256Bounds (p : SignatureInput)
   have hmul : (UInt256.mul p.required (UInt256.ofNat 65)).toNat = p.requiredBytes := by
     rw [u256_mul_toNat]
     exact Nat.mod_eq_of_lt hfit
-  have h₁ := safeRuntime_block_2218 (by simp; omega) (by jump_dest) h
-  obtain ⟨_, _, h₂⟩ := safeMulTrace h₁ hfit (by simp; omega) (by jump_dest)
+  have h₁ := safeRuntime_block_2218 (by simp; omega) h
+  obtain ⟨_, _, h₂⟩ := safeMulTrace h₁ hfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   by_cases hl : p.requiredBytes ≤ s.toNat
   swap
   · have hlt : UInt256.lt s (UInt256.mul p.required (UInt256.ofNat 65)) = ⟨1⟩ :=
@@ -41,27 +41,27 @@ theorem safeSignatureP256Bounds (p : SignatureInput)
       (by rw [hlt]; decide) h₂
     have h₄ := safeRuntime_block_2241 (by
       simp only [safeRuntime_block_2233_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact .inl ⟨safeRuntime_block_6898 (by
       simp only [safeRuntime_block_2241_stack, safeRuntime_block_2233_fallthrough_stack,
         List.length_cons]; omega) h₄, by omega⟩
   have hlt : UInt256.lt s (UInt256.mul p.required (UInt256.ofNat 65)) = ⟨0⟩ :=
     ult_zero (by rw [hmul]; exact hl)
   have h₃ := safeRuntime_block_2233_taken (by simp; omega)
-    (by rw [hlt]; decide) (by jump_dest) h₂
-  have h₄ := safeRuntime_block_2257 (by simp; omega) (by jump_dest) h₃
+    (by rw [hlt]; decide) h₂
+  have h₄ := safeRuntime_block_2257 (by simp; omega) h₃
   simp only [safeRuntime_block_2257_stack, hm.length] at h₄
   by_cases hb : s.toNat + 128 < UInt256.size
   swap
   · exact .inl ⟨safeAddOverflow h₄ (Nat.le_of_not_gt hb) (by simp; omega), by omega⟩
-  obtain ⟨_, _, h₅⟩ := safeAddTrace h₄ hb (by simp; omega) (by jump_dest)
+  obtain ⟨_, _, h₅⟩ := safeAddTrace h₄ hb (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hadd : (s + UInt256.ofNat 128).toNat = s.toNat + 128 := addWord_toNat _ _ hb
   have hsize := ulit_toNat' p.signatures.size hn
   by_cases hh : s.toNat + 128 ≤ p.signatures.size
   · have hgt : UInt256.gt (s + UInt256.ofNat 128) (UInt256.ofNat p.signatures.size) = ⟨0⟩ :=
       ugt_zero (by rw [hadd, hsize]; exact hh)
     have h₆ := safeRuntime_block_2270_taken (by simp; omega)
-      (by rw [hgt]; decide) (by jump_dest) h₅
+      (by rw [hgt]; decide) h₅
     exact .inr ⟨_, _, _, hl, hh, h₆⟩
   · have hgt : UInt256.gt (s + UInt256.ofNat 128) (UInt256.ofNat p.signatures.size) = ⟨1⟩ :=
       ugt_one (by rw [hadd, hsize]; omega)
@@ -69,7 +69,7 @@ theorem safeSignatureP256Bounds (p : SignatureInput)
       (by rw [hgt]; decide) h₅
     have h₇ := safeRuntime_block_2277 (by
       simp only [safeRuntime_block_2270_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₆
+      h₆
     exact .inl ⟨safeRuntime_block_6898 (by
       simp only [safeRuntime_block_2277_stack, safeRuntime_block_2270_fallthrough_stack,
         List.length_cons]; omega) h₇, by omega⟩

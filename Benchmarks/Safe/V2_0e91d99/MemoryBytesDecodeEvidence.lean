@@ -46,7 +46,7 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
       rw [hadd off 31 (by omega)]
       exact slt_ofNat_lit_zero hs (by omega) (by omega)))
   have h₁ := safeRuntime_block_9115_taken (by simp; omega) (by
-    rw [hadd off 31 (by omega), slt_ofNat_lit_one_low hs (by omega)]; decide) (by jump_dest) h
+    rw [hadd off 31 (by omega), slt_ofNat_lit_one_low hs (by omega)]; decide) h
   let len := (calldataWord I.calldata off).toNat
   have hword : calldataWord I.calldata off = UInt256.ofNat len :=
     (u256_ofNat_toNat _).symm
@@ -62,7 +62,7 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
       decide) h₁
     have h₃ := safeRuntime_block_9148 (by
       simp only [safeRuntime_block_9130_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₂
+      h₂
     exact Or.inl (safeRuntime_block_9095 (by
       simp only [safeRuntime_block_9148_stack, safeRuntime_block_9130_fallthrough_stack,
         List.length_cons]; omega) h₃)
@@ -71,7 +71,7 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata (UInt256.ofNat off).toNat)
       _) ≠ UInt256.ofNat 0
     rw [ho, hmax, ugt_zero (by rw [hmaxNat]; change len ≤ 2 ^ 64 - 1; omega)]
-    decide) (by jump_dest) h₁
+    decide) h₁
   simp only [safeRuntime_block_9130_taken_stack, ho] at h₂
   change RD fork safeBytecode I g s0 _ (calldataWord I.calldata off :: _) _ _ _ _ _ _ at h₂
   rw [hword] at h₂
@@ -95,7 +95,7 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
       decide) h₂
     have h₄ := safeRuntime_block_9194 (by
       simp only [safeRuntime_block_9155_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact Or.inl (safeRuntime_block_9095 (by
       simp only [safeRuntime_block_9194_stack, safeRuntime_block_9155_fallthrough_stack,
         List.length_cons]; omega) h₄)
@@ -105,7 +105,7 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
   · have h₃ := safeRuntime_block_9155_taken (by simp; omega) (by
       rw [he', hf, hmax, ult_zero (by simpa only [heNat] using hlarge),
         ugt_zero (by rw [heNat, hmaxNat]; have := memoryBytesInitialEnd_bound hlenBound; omega)]
-      decide) (by jump_dest) h₂
+      decide) h₂
     have hcopyEnd : (UInt256.ofNat 32 + (UInt256.ofNat len + UInt256.ofNat off)).toNat =
         off + 32 + len := by
       rw [hadd len off (by omega), hadd 32 (len + off) (by omega), ulit_toNat' _ (by omega)]

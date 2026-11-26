@@ -102,7 +102,7 @@ theorem safeInternalFallbackTraceStatic {I g s0 σ k C aw mem rdata} {handler : 
 theorem safeInternalFallbackTraceRevert {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨8378⟩ R mem aw rdata σ k C)
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have h6898 := safeRuntime_block_8378 (by omega) (by jump_dest) h
+  have h6898 := safeRuntime_block_8378 (by omega) h
   exact safeRuntime_block_6898 (by simp; omega) h6898
 
 end Benchmarks.Safe.V2_0e91d99

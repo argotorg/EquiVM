@@ -34,12 +34,12 @@ theorem safeDecodeSignatureAddressValid (counted : Bool)
   obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by
     cases counted <;> simp [signatureAddressStack] <;> omega) hc
     (by cases counted <;> simp only [signatureAddressPC, Bool.false_eq_true, if_false, if_true]
-        <;> jump_dest)
+        <;> exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₃⟩ := safeSignatureDecodeBytes counted h₂ hoff hov
   obtain ⟨_, _, _, h₄⟩ := safeDecodeMemoryBytesValid h₃ hw hin hs hn (by
     cases counted <;> simp [signatureBytesSaved] <;> omega)
     (by cases counted <;> simp only [signatureBytesPC, Bool.false_eq_true, if_false, if_true]
-        <;> jump_dest)
+        <;> exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₅⟩ := safeSignatureDecodeFinish counted h₄ hov hret
   exact ⟨_, _, _, h₅⟩
 
@@ -82,7 +82,7 @@ theorem safeDecodeSignatureAddressEvidence (counted : Bool)
   obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by
     cases counted <;> simp [signatureAddressStack] <;> omega) hc
     (by cases counted <;> simp only [signatureAddressPC, Bool.false_eq_true, if_false, if_true]
-        <;> jump_dest)
+        <;> exact safeJumpdest rfl rfl)
   by_cases hoff : (calldataWord I.calldata 68).toNat ≤ 2 ^ 64 - 1
   swap
   · exact Or.inl (safeSignatureDecodeOffsetRevert counted h₂ (by omega) hov)
@@ -90,7 +90,7 @@ theorem safeDecodeSignatureAddressEvidence (counted : Bool)
   rcases safeDecodeMemoryBytesEvidence h₃ (by omega) hsize (by
     cases counted <;> simp [signatureBytesSaved] <;> omega)
     (by cases counted <;> simp only [signatureBytesPC, Bool.false_eq_true, if_false, if_true]
-        <;> jump_dest) with hr | ⟨len, aw', k', C', hw, hn, hs, hin, h₄⟩
+        <;> exact safeJumpdest rfl rfl) with hr | ⟨len, aw', k', C', hw, hn, hs, hin, h₄⟩
   · exact Or.inl hr
   obtain ⟨_, _, h₅⟩ := safeSignatureDecodeFinish counted h₄ hov hret
   exact Or.inr ⟨len, _, _, _, hh, hs, hc, hoff, hw, hn, hin, h₅⟩

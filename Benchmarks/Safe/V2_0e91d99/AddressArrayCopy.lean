@@ -33,7 +33,7 @@ theorem safeAddressArrayCopyLoop (words : List UInt256)
   | nil =>
       have hin : i = n := by simpa using hi
       have h₁ := safeRuntime_block_10119_taken (by simp; omega)
-        (by rw [hin, ult_zero (by omega)]; decide) (by jump_dest) h
+        (by rw [hin, ult_zero (by omega)]; decide) h
       have h₂ := safeRuntime_block_10158 (by omega) hret h₁
       simpa only [List.length_nil, Nat.mul_zero, Nat.add_zero, wordBytes,
         ByteArray.append_empty] using (show ∃ aw' k' C', RD fork safeBytecode I g s0 ret
@@ -51,7 +51,7 @@ theorem safeAddressArrayCopyLoop (words : List UInt256)
       have h₁ := safeRuntime_block_10119_fallthrough (by simp; omega)
         (by rw [ult_one (by rw [hip, hnp]; exact hi')]; decide) h
       obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_10128_packed
-        (by simp; omega) (by jump_dest) h₁
+        (by simp; omega) h₁
       simp only [safeRuntime_block_10128_stack, safeRuntime_block_10128_memory,
         safeAddressMask, hload, solcAddrMask_clean_left (hc w (by simp)), hdp] at h₂
       have hsadd : UInt256.ofNat src + UInt256.ofNat 32 = UInt256.ofNat (src + 32) := by

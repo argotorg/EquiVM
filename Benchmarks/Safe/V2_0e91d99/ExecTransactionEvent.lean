@@ -60,11 +60,11 @@ theorem safeExecEventPrepare (p : ExecTransactionInput)
       (writeWord mem (memLoad ⟨64⟩ mem).toNat paid) aw' rdata σ k' C' := by
   cases z
   · have h₁ := safeRuntime_block_4016_taken (by simp [execResultSaved]; omega)
-      (by decide) (by jump_dest) h
-    exact safeRuntime_block_4085_packed (by simp [execResultSaved]; omega) (by jump_dest) h₁
+      (by decide) h
+    exact safeRuntime_block_4085_packed (by simp [execResultSaved]; omega) h₁
   · have h₁ := safeRuntime_block_4016_fallthrough (by simp [execResultSaved]; omega)
       (by decide) h
-    exact safeRuntime_block_4023_packed (by simp [execResultSaved]; omega) (by jump_dest) h₁
+    exact safeRuntime_block_4023_packed (by simp [execResultSaved]; omega) h₁
 
 set_option maxRecDepth 100000 in
 theorem safeExecEventLog {I g s0 σ k C aw mem rdata finish topic hash}
@@ -75,7 +75,7 @@ theorem safeExecEventLog {I g s0 σ k C aw mem rdata finish topic hash}
     ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨4144⟩ R mem aw' rdata σ k' C' := by
   cases z
   · exact safeRuntime_block_4135_packed hov hp h
-  · exact safeRuntime_block_4072_packed hov hp (by jump_dest) h
+  · exact safeRuntime_block_4072_packed hov hp h
 
 set_option maxRecDepth 100000 in
 theorem safeExecEventLogStatic {I g s0 σ k C aw mem rdata finish topic hash}

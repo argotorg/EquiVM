@@ -30,7 +30,7 @@ theorem safeAddressCalldataCopyLoop (count : Nat)
       have he : i = n := by omega
       subst i
       have h₁ := safeRuntime_block_11406_taken (by omega)
-        (by rw [ult_zero (Nat.le_refl _)]; decide) (by jump_dest) h
+        (by rw [ult_zero (Nat.le_refl _)]; decide) h
       simpa only [Nat.mul_zero, Nat.add_zero, calldataWords, wordBytes, ByteArray.append_empty]
         using (show ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨11454⟩
           (UInt256.ofNat n :: UInt256.ofNat dst :: UInt256.ofNat src :: scratch :: base ::

@@ -142,7 +142,7 @@ theorem safeEnableModuleTrace {I g s0 σ k C aw mem rdata} {key : UInt256} {R : 
     RDret fork safeBytecode g s0 (enableModuleAccounts σ I key) ByteArray.empty := by
   obtain ⟨_, _, h3414⟩ := safeRuntime_block_3277 (by simp; omega) hperm h
   have h664 := safeRuntime_block_3414 (by simp [safeRuntime_block_3277_stack]; omega)
-    (by jump_dest) h3414
+    (by exact safeJumpdest rfl rfl) h3414
   have hret := safeRuntime_block_664 (by simp [safeRuntime_block_3414_stack]; omega) h664
   simp only [safeAddressMask, solcAddrMask_clean_left hcanon] at hret
   have hhash := keyAfterSlotHash key ⟨1⟩ hmem
@@ -191,14 +191,14 @@ theorem safeEnableModuleReachCheck {I g s0 σ k C aw mem rdata}
   have heq : UInt256.eq (UInt256.ofNat 1) key = ⟨0⟩ :=
     uInt256_eq_zero_of_ne (fun he ↦ hgood.2 (uInt256_eq_one_eq he).symm)
   simp only [safeRuntime_block_3193_stack, safeAddressMask, solcAddrMask_clean hcanon, heq] at h3207
-  exact ⟨_, _, safeRuntime_block_3207_taken (by simp; omega) (by decide) (by jump_dest) h3207⟩
+  exact ⟨_, _, safeRuntime_block_3207_taken (by simp; omega) (by decide) h3207⟩
 
 theorem safeEnableModuleReject {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨3207⟩ (⟨1⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h3213 := safeRuntime_block_3207_fallthrough (by omega) (by decide) h
   change RD fork safeBytecode I g s0 ⟨3213⟩ R mem aw rdata σ _ _ at h3213
-  have h6898 := safeRuntime_block_3213 (by omega) (by jump_dest) h3213
+  have h6898 := safeRuntime_block_3213 (by omega) h3213
   exact safeRuntime_block_6898 (by simp [safeRuntime_block_3213_stack]; omega) h6898
 
 theorem safeEnableModuleTraceInvalid {I g s0 σ k C aw mem rdata}
@@ -208,7 +208,7 @@ theorem safeEnableModuleTraceInvalid {I g s0 σ k C aw mem rdata}
     (hgood : ¬ (key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩)) : RDrev fork safeBytecode g s0 := by
   by_cases hz : key = ⟨0⟩
   · have h3207 := safeRuntime_block_3176_taken (by omega)
-      (by rw [safeAddressMask, solcAddrMask_clean hcanon, hz]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, solcAddrMask_clean hcanon, hz]; decide) h
     simp only [safeRuntime_block_3176_taken_stack, safeAddressMask,
       solcAddrMask_clean hcanon, hz, show UInt256.isZero (⟨0⟩ : UInt256) = ⟨1⟩ by rfl] at h3207
     exact safeEnableModuleReject h3207 (by simp; omega)
@@ -234,7 +234,7 @@ theorem safeEnableModuleCheckWord (σ : AccountMap) (I : ExecutionEnv) (key : UI
 theorem safeEnableModuleTraceExisting {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨3261⟩ R mem aw rdata σ k C)
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have h6898 := safeRuntime_block_3261 (by omega) (by jump_dest) h
+  have h6898 := safeRuntime_block_3261 (by omega) h
   exact safeRuntime_block_6898 (by simp [safeRuntime_block_3261_stack]; omega) h6898
 
 theorem safeEnablemoduleBodyCore
@@ -249,22 +249,22 @@ theorem safeEnablemoduleBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h999 := safeRuntime_block_988_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h988
-    have h9591 := safeRuntime_block_999 (by simp) (by jump_dest) h999
+      (by rw [hvalue]; decide) h988
+    have h9591 := safeRuntime_block_999 (by simp) h999
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 36 ≤ I.calldata.size
       · have hcheck := solcDecodeLenCheckOk_4_32 hlen hbig hsize
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h1014⟩ := safeDecodeAddress h9591 (by simp) hcheck hcanon (by jump_dest)
-          have h3168 := safeRuntime_block_1014 (by simp) (by jump_dest) h1014
-          have h6757 := safeRuntime_block_3168 (by simp) (by jump_dest) h3168
+        · obtain ⟨_, _, h1014⟩ := safeDecodeAddress h9591 (by simp) hcheck hcanon (by exact safeJumpdest rfl rfl)
+          have h3168 := safeRuntime_block_1014 (by simp) h1014
+          have h6757 := safeRuntime_block_3168 (by simp) h3168
           have hdec : config.externalABI.decodeCalldata?
               (enablemoduleTransition.params.map Param.name)
               (transitionSignature enablemoduleTransition).paramTypes I.calldata =
               some (enableModuleArgs (calldataWord I.calldata 4)) :=
             decodeCalldata_address_ok hlen hbig hcanon
           by_cases hauth : I.source = I.codeOwner
-          · obtain ⟨_, _, h3176⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by jump_dest)
+          · obtain ⟨_, _, h3176⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by exact safeJumpdest rfl rfl)
             change RD fork safeBytecode I (.ofUInt256 g) (initState σ σ₀ (.ofUInt256 g) A I) ⟨3176⟩
               [calldataWord I.calldata 4, ⟨664⟩, selWord I] _ _ _ σ _ _ at h3176
             by_cases hgood : calldataWord I.calldata 4 ≠ ⟨0⟩ ∧ calldataWord I.calldata 4 ≠ ⟨1⟩
@@ -284,7 +284,7 @@ theorem safeEnablemoduleBodyCore
                     have hz := congrArg UInt256.isZero (hword.trans hempty)
                     intro hn
                     exact (by decide : UInt256.isZero (⟨0⟩ : UInt256) ≠ UInt256.ofNat 0)
-                      (hz.symm.trans hn)) (by jump_dest) h3229
+                      (hz.symm.trans hn)) h3229
                 cases hperm : I.perm with
                 | false =>
                     have hstatic := safeEnableModuleTraceStatic h3277 (by simp) hperm

@@ -48,7 +48,7 @@ theorem safePreModuleCallPrepare (words : List UInt256)
     change m.readWithPadding src 32 = mem.readWithPadding src 32 at hr
     simpa only [memLoad, hst, if_neg (show ¬ src ≥ mem.size by omega),
       if_neg (show ¬ src ≥ m.size by omega), hr] using hl
-  have h₁ := safeRuntime_block_7392 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_7392 (by simp; omega) h
   have h4 : UInt256.ofNat 4 + UInt256.ofNat ptr = UInt256.ofNat (ptr + 4) := by
     rw [u256_add_comm]; exact hadd 4 (by omega)
   simp only [safeRuntime_block_7392_stack, safeRuntime_block_7392_memory,
@@ -57,7 +57,7 @@ theorem safePreModuleCallPrepare (words : List UInt256)
   obtain ⟨aw', k', C', h₂⟩ := safePreModuleEncode words h₁ hload
     (hw.writeAfter mem (src + 32) words hin ptr preModuleSelectorWord ha) hn
     (by omega) (by omega)
-    (by omega) (by omega) ho (by simp; omega) (by jump_dest)
+    (by omega) (by omega) ho (by simp; omega) (by exact safeJumpdest rfl rfl)
   change RD fork safeBytecode I g s0 _ _
     (preModuleCallMemory mem ptr len target value operation (UInt256.ofNat I.source.val) words)
     _ _ _ _ _ at h₂

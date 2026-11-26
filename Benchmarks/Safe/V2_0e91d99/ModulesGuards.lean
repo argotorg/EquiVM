@@ -23,7 +23,7 @@ theorem safeModulesStartCheck {I g s0 σ k C aw mem rdata start pageSize} {R : L
       mem'.size = 96 ∧ mem'.readWithPadding 64 32 = (⟨128⟩ : UInt256).toByteArray := by
   by_cases hs : start = ⟨1⟩
   · obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_4815_taken_packed (by omega)
-      (by rw [safeAddressMask, solcAddrMask_clean hc, hs]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, solcAddrMask_clean hc, hs]; decide) h
     refine ⟨mem, aw₁, k₁, C₁, ?_, hm, hread⟩
     simpa [safeRuntime_block_4815_taken_stack, safeAddressMask,
       solcAddrMask_clean hc, hs, UInt256.eq, UInt256.isZero] using h₁
@@ -31,10 +31,10 @@ theorem safeModulesStartCheck {I g s0 σ k C aw mem rdata start pageSize} {R : L
       (by rw [safeAddressMask, solcAddrMask_clean hc]; exact u256_eq_of_ne (Ne.symm hs)) h
     have h₂ := safeRuntime_block_4839
       (by omega)
-      (by jump_dest) h₁
+      h₁
     obtain ⟨mem', aw₃, k₃, C₃, h₃, hm', hread'⟩ := safeModuleMembership h₂
       (by simp only [safeRuntime_block_4839_stack, List.length_cons]; omega) hc hm hread
-      (by jump_dest)
+      (by exact safeJumpdest rfl rfl)
     have h₄ := safeRuntime_block_4848 (by simp; omega) h₃
     refine ⟨mem', aw₃, k₃ + 2, C₃ + 4, ?_, hm', hread'⟩
     by_cases hz : moduleLinkAt σ I start = ⟨0⟩ <;>
@@ -46,7 +46,7 @@ theorem safeModulesInvalidStart {I g s0 σ k C aw mem rdata} {R : List UInt256}
     RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_4850_fallthrough (by omega) (by decide) h
   have h₂ := safeRuntime_block_4856
-    (by simp only [safeRuntime_block_4850_fallthrough_stack]; omega) (by jump_dest) h₁
+    (by simp only [safeRuntime_block_4850_fallthrough_stack]; omega) h₁
   exact safeRuntime_block_6898 (by simp only [safeRuntime_block_4856_stack,
     safeRuntime_block_4850_fallthrough_stack, List.length_cons]; omega) h₂
 
@@ -55,7 +55,7 @@ theorem safeModulesZeroSize {I g s0 σ k C aw mem rdata x0 x1} {R : List UInt256
     (hov : R.length + 17 ≤ 1024) :
     RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_4872_fallthrough (by omega) (by decide) h
-  have h₂ := safeRuntime_block_4880 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_4880 (by simp; omega) h₁
   exact safeRuntime_block_6898
     (by simp only [safeRuntime_block_4880_stack, List.length_cons]; omega) h₂
 
@@ -65,7 +65,7 @@ theorem safeModulesSizeCheck {I g s0 σ k C aw mem rdata pageSize x0 x1}
     (hov : R.length + 7 ≤ 1024) (hz : pageSize ≠ ⟨0⟩) :
     ∃ k' C', RD fork safeBytecode I g s0 ⟨4896⟩ (x0 :: x1 :: pageSize :: R)
       mem aw rdata σ k' C' := by
-  exact ⟨_, _, safeRuntime_block_4872_taken (by omega) (u256_zero_sub_ne_zero hz) (by jump_dest) h⟩
+  exact ⟨_, _, safeRuntime_block_4872_taken (by omega) (u256_zero_sub_ne_zero hz) h⟩
 
 theorem safeModulesLargeSize {I g s0 σ k C aw mem rdata pageSize x0 x1}
     {R : List UInt256}
@@ -78,7 +78,7 @@ theorem safeModulesLargeSize {I g s0 σ k C aw mem rdata pageSize x0 x1}
   have h₁ := safeRuntime_block_4896_fallthrough (by omega) (by rw [hg]; decide) h
   have h₂ := safeRuntime_block_4913
     (by simp only [safeRuntime_block_4896_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) h₁
+    h₁
   exact safeRuntime_block_9095
     (by simp only [safeRuntime_block_4913_stack, safeRuntime_block_4896_fallthrough_stack,
       List.length_cons]; omega) h₂
