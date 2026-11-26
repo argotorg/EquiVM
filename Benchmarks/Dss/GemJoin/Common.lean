@@ -1,5 +1,6 @@
 import Reasoning.WordArithmetic
 import Benchmarks.Dss.GemJoin.Bytecode
+import Benchmarks.Dss.GemJoin.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach
