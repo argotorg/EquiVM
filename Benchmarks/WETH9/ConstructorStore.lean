@@ -131,8 +131,8 @@ theorem weth9StringStoreSubroutine
   obtain ⟨_, _, hSstore⟩ := hE.sstore hperm (by native_decide) (by evm_ov)
   -- Phase F: return-dance setup to the clear-loop head ⟨254⟩.
   have hF := evm_run hSstore with [
-    push2 ⟨232⟩, jump (by native_decide),
-    jumpdest, pop, push2 ⟨244⟩, swap3, swap2, pop, push2 ⟨248⟩, jump (by native_decide),
+    push2 ⟨232⟩, jump (by jump_dest),
+    jumpdest, pop, push2 ⟨244⟩, swap3, swap2, pop, push2 ⟨248⟩, jump (by jump_dest),
     jumpdest, push2 ⟨274⟩, swap2, swap1]
   -- Match the loop-head cursor to `K + ofNat ow` and run the loop + return dance.
   rw [weth9OldWordsWord_eq] at hF

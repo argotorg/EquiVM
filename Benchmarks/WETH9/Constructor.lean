@@ -129,7 +129,7 @@ theorem weth9CtorReachName {σ σ₀ A I} {g : Sat256}
     raw mstore 3 weth9CtorMemName (UInt256.ofNat 6) (by native_decide) mem_cost rfl
       (by native_decide) (by evm_ov)]
   exact ⟨_, _, evm_run rd33 with [
-    push2 ⟨46⟩, swap2, push1 ⟨0⟩, swap2, swap1, push2 ⟨122⟩, jump (by native_decide)]⟩
+    push2 ⟨46⟩, swap2, push1 ⟨0⟩, swap2, swap1, push2 ⟨122⟩, jump (by jump_dest)]⟩
 
 /-! ## Memory states for the `symbol` setup -/
 
@@ -225,7 +225,7 @@ theorem weth9CtorReachGuard {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rdName⟩ := weth9CtorReachName (fork := fork) (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) hcode
   obtain ⟨_, _, rd46⟩ := weth9StringStoreSubroutine ⟨13⟩ ⟨160⟩ ⟨0⟩ ⟨46⟩ weth9NameWord
-    (Or.inl rfl) (by decide) hperm (by native_decide) (by decide)
+    (Or.inl rfl) (by decide) hperm (by jump_dest) (by decide)
     (by rw [weth9CtorMemName_size]; decide) (by decide) (by decide)
     (by rw [show (⟨160⟩ : UInt256).toNat = 160 from rfl]; exact weth9CtorMemName_read160) rdName
   -- Segment 2: POP; symbol setup; reach pc 122.
@@ -258,10 +258,10 @@ theorem weth9CtorReachGuard {σ σ₀ A I} {g : Sat256}
       (by native_decide)
       (by native_decide) (by native_decide) (by evm_ov)]
   have rd122 := evm_run rd78 with [
-    push2 ⟨90⟩, swap2, push1 ⟨1⟩, swap2, push2 ⟨122⟩, jump (by native_decide)]
+    push2 ⟨90⟩, swap2, push1 ⟨1⟩, swap2, push2 ⟨122⟩, jump (by jump_dest)]
   -- Run the symbol subroutine, reach pc 90.
   obtain ⟨_, _, rd90⟩ := weth9StringStoreSubroutine ⟨4⟩ ⟨224⟩ ⟨1⟩ ⟨90⟩ weth9SymWord
-    (Or.inr rfl) (by decide) hperm (by native_decide) (by decide)
+    (Or.inr rfl) (by decide) hperm (by jump_dest) (by decide)
     (by rw [weth9CtorMemSym_size]; decide) (by decide) (by decide)
     (by rw [show (⟨224⟩ : UInt256).toNat = 224 from rfl]; exact weth9CtorMemSym_read224) rd122
   -- Segment 3a: POP; decimals RMW; reach pc 105.
@@ -291,8 +291,8 @@ theorem weth9CtorInitcodeSuccess {σ σ₀ A I} {g : Sat256}
     (σ₀ := σ₀) (A := A) (I := I) (g := g) hcode hperm
   have rd287 := evm_run rd105 with [
     callvalue, dup1, iszero, push2 ⟨116⟩,
-    jumpiT (by rw [hwv]; decide) (by native_decide),
-    jumpdest, pop, push2 ⟨277⟩, jump (by native_decide),
+    jumpiT (by rw [hwv]; decide) (by jump_dest),
+    jumpdest, pop, push2 ⟨277⟩, jump (by jump_dest),
     jumpdest, push2 ⟨1763⟩, dup1, push2 ⟨292⟩, push1 ⟨0⟩,
     raw codecopy 150 weth9CtorReturnMem (UInt256.ofNat 56) (by native_decide) mem_cost rfl
       (by native_decide) (by evm_ov),
