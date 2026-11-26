@@ -1,10 +1,11 @@
-import Examples.Reuse.Spec
-import Stele.Semantics
-import Reasoning.JumpDest
+import Reasoning.Disassembly.Facts
 
-open Stele Ethereum Ethereum.EVM
+/-! `Reuse`'s runtime bytecode and its disassembly, see `Reasoning/Disassembly/Facts.lean`. The
+bytes are those of `runtime.hex`.
 
-/-! ## `C`'s deployed runtime bytecode — **optimizer ON**
+Notes from the previous, hand-written `Bytecode.lean`:
+
+## `C`'s deployed runtime bytecode — **optimizer ON**
 
 Produced by `solc --optimize --evm-version shanghai --bin-runtime Examples/Reuse/C.sol`
 (solc 0.8.35, Shanghai ⇒ PUSH0).  271 bytes.
@@ -13,59 +14,62 @@ Function selectors (in the dispatcher): `f(uint256) = 0xb3de648b`, `g(uint256) =
 
 This file also records the selector facts and bytecode-derived valid jump set. -/
 
-def cBytecode : ByteArray :=
-  ⟨#[96, 128, 96, 64, 82, 52, 128, 21, 96, 14, 87, 95, 95, 253, 91, 80, 96, 4, 54, 16, 96, 48, 87,
-    95, 53, 96, 224, 28, 128, 99, 179, 222, 100, 139, 20, 96, 52, 87, 128, 99, 228, 32, 38, 74, 20,
-    96, 85, 87, 91, 95, 95, 253, 91, 96, 67, 96, 63, 54, 96, 4, 96, 139, 86, 91, 96, 102, 86, 91,
-    96, 64, 81, 144, 129, 82, 96, 32, 1, 96, 64, 81, 128, 145, 3, 144, 243, 91, 96, 100, 96, 96, 54,
-    96, 4, 96, 139, 86, 91, 96, 127, 86, 91, 0, 91, 95, 96, 112, 130, 96, 2, 96, 181, 86, 91, 96,
-    121, 144, 96, 1, 96, 201, 86, 91, 146, 145, 80, 80, 86, 91, 96, 134, 129, 96, 102, 86, 91, 95,
-    85, 80, 86, 91, 95, 96, 32, 130, 132, 3, 18, 21, 96, 154, 87, 95, 95, 253, 91, 80, 53, 145, 144,
-    80, 86, 91, 99, 78, 72, 123, 113, 96, 224, 27, 95, 82, 96, 17, 96, 4, 82, 96, 36, 95, 253, 91,
-    128, 130, 2, 129, 21, 130, 130, 4, 132, 20, 23, 96, 121, 87, 96, 121, 96, 161, 86, 91, 128, 130,
-    1, 128, 130, 17, 21, 96, 121, 87, 96, 121, 96, 161, 86, 254, 162, 100, 105, 112, 102, 115, 88,
-    34, 18, 32, 165, 172, 97, 247, 152, 119, 232, 219, 38, 134, 212, 34, 234, 60, 14, 203, 119, 198,
-    66, 74, 143, 158, 1, 199, 216, 56, 223, 231, 10, 214, 105, 28, 100, 115, 111, 108, 99, 67, 0, 8,
-    35, 0, 51]⟩
+set_option maxRecDepth 100000 in
+/-- The runtime bytecode. -/
+def cBytecode : ByteArray := ⟨#[
+  0x60, 0x80, 0x60, 0x40, 0x52, 0x34, 0x80, 0x15, 0x60, 0x0e, 0x57, 0x5f, 0x5f, 0xfd, 0x5b, 0x50,
+  0x60, 0x04, 0x36, 0x10, 0x60, 0x30, 0x57, 0x5f, 0x35, 0x60, 0xe0, 0x1c, 0x80, 0x63, 0xb3, 0xde,
+  0x64, 0x8b, 0x14, 0x60, 0x34, 0x57, 0x80, 0x63, 0xe4, 0x20, 0x26, 0x4a, 0x14, 0x60, 0x55, 0x57,
+  0x5b, 0x5f, 0x5f, 0xfd, 0x5b, 0x60, 0x43, 0x60, 0x3f, 0x36, 0x60, 0x04, 0x60, 0x8b, 0x56, 0x5b,
+  0x60, 0x66, 0x56, 0x5b, 0x60, 0x40, 0x51, 0x90, 0x81, 0x52, 0x60, 0x20, 0x01, 0x60, 0x40, 0x51,
+  0x80, 0x91, 0x03, 0x90, 0xf3, 0x5b, 0x60, 0x64, 0x60, 0x60, 0x36, 0x60, 0x04, 0x60, 0x8b, 0x56,
+  0x5b, 0x60, 0x7f, 0x56, 0x5b, 0x00, 0x5b, 0x5f, 0x60, 0x70, 0x82, 0x60, 0x02, 0x60, 0xb5, 0x56,
+  0x5b, 0x60, 0x79, 0x90, 0x60, 0x01, 0x60, 0xc9, 0x56, 0x5b, 0x92, 0x91, 0x50, 0x50, 0x56, 0x5b,
+  0x60, 0x86, 0x81, 0x60, 0x66, 0x56, 0x5b, 0x5f, 0x55, 0x50, 0x56, 0x5b, 0x5f, 0x60, 0x20, 0x82,
+  0x84, 0x03, 0x12, 0x15, 0x60, 0x9a, 0x57, 0x5f, 0x5f, 0xfd, 0x5b, 0x50, 0x35, 0x91, 0x90, 0x50,
+  0x56, 0x5b, 0x63, 0x4e, 0x48, 0x7b, 0x71, 0x60, 0xe0, 0x1b, 0x5f, 0x52, 0x60, 0x11, 0x60, 0x04,
+  0x52, 0x60, 0x24, 0x5f, 0xfd, 0x5b, 0x80, 0x82, 0x02, 0x81, 0x15, 0x82, 0x82, 0x04, 0x84, 0x14,
+  0x17, 0x60, 0x79, 0x57, 0x60, 0x79, 0x60, 0xa1, 0x56, 0x5b, 0x80, 0x82, 0x01, 0x80, 0x82, 0x11,
+  0x15, 0x60, 0x79, 0x57, 0x60, 0x79, 0x60, 0xa1, 0x56, 0xfe, 0xa2, 0x64, 0x69, 0x70, 0x66, 0x73,
+  0x58, 0x22, 0x12, 0x20, 0xa5, 0xac, 0x61, 0xf7, 0x98, 0x77, 0xe8, 0xdb, 0x26, 0x86, 0xd4, 0x22,
+  0xea, 0x3c, 0x0e, 0xcb, 0x77, 0xc6, 0x42, 0x4a, 0x8f, 0x9e, 0x01, 0xc7, 0xd8, 0x38, 0xdf, 0xe7,
+  0x0a, 0xd6, 0x69, 0x1c, 0x64, 0x73, 0x6f, 0x6c, 0x63, 0x43, 0x00, 0x08, 0x23, 0x00, 0x33]⟩
 
-/-- Minimal empty-constructor initcode that copies and returns `cBytecode`. -/
-def cInitcode : ByteArray :=
-  ⟨#[0x61, 0x01, 0x0f, 0x60, 0x0c, 0x5f, 0x39, 0x61, 0x01, 0x0f, 0x5f, 0xf3]⟩
-    ++ cBytecode
+namespace Examples.Reuse.Bytecode
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 1000000 in
-/-- `keccak("f(uint256)")[0:4] = 0xb3de648b`. -/
-theorem cFSelectorBytes :
-    (KEC (String.toByteArray (Stele.transitionSigStr Reuse.fTransition))).extract 0 4
-      = ⟨#[0xb3, 0xde, 0x64, 0x8b]⟩ := by
-  have hsig : Stele.transitionSigStr Reuse.fTransition = "f(uint256)" := by
-    simp [Stele.transitionSigStr, ABI.printSignature, transitionSignature,
-      Reuse.fTransition, Reuse.uint256, Reuse.uint256Int, ABI.abiToSigStr,
-      ABI.elemToSigStr, ABI.intTypeToSigStr,
-      show Nat.repr 256 = "256" by decide +kernel]
-    decide +kernel
-  rw [hsig]
-  decide +kernel
+open Ethereum Ethereum.EVM EVM.Disassembly Reasoning.Disassembly Reasoning.Immutables
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 1000000 in
-/-- `keccak("g(uint256)")[0:4] = 0xe420264a`. -/
-theorem cGSelectorBytes :
-    (KEC (String.toByteArray (Stele.transitionSigStr Reuse.gTransition))).extract 0 4
-      = ⟨#[0xe4, 0x20, 0x26, 0x4a]⟩ := by
-  have hsig : Stele.transitionSigStr Reuse.gTransition = "g(uint256)" := by
-    simp [Stele.transitionSigStr, ABI.printSignature, transitionSignature,
-      Reuse.gTransition, Reuse.uint256, Reuse.uint256Int, ABI.abiToSigStr,
-      ABI.elemToSigStr, ABI.intTypeToSigStr,
-      show Nat.repr 256 = "256" by decide +kernel]
-    decide +kernel
-  rw [hsig]
-  decide +kernel
+/-- The sections as a search tree, computed when this file is elaborated. -/
+noncomputable def tree : EVM.Disassembly.Tree :=
+  eval% EVM.Disassembly.Tree.ofSections (sectionsOf cBytecode [])
 
-/-- The `JUMPDEST` set of `cBytecode` (confirmed from the bytecode disassembly). -/
-@[valid_jumps] theorem cValidJumps :
-    Ethereum.EVM.D_J cBytecode 0
-      = #[⟨14⟩, ⟨48⟩, ⟨52⟩, ⟨63⟩, ⟨67⟩, ⟨85⟩, ⟨96⟩, ⟨100⟩, ⟨102⟩, ⟨112⟩,
-          ⟨121⟩, ⟨127⟩, ⟨134⟩, ⟨139⟩, ⟨154⟩, ⟨161⟩, ⟨181⟩, ⟨201⟩]
-  := by native_decide
+def bytes : List UInt8 := cBytecode.data.toList
+
+/-- The sections with their offsets. -/
+noncomputable def sections : List (Nat × List Instr) := tree.flat []
+
+/-- The sections are the disassembly of the bytes. -/
+theorem check : Checked bytes sections := by decide +kernel
+
+/-- Membership in `D_J` as a lookup in `tree`, for the `jump_dest` tactic. -/
+@[valid_jumps] theorem _root_.cValidJumps (t : UInt256) :
+    (D_J cBytecode 0).contains t =
+      ((tree.get? t.toNat).map startsJD).getD false :=
+  contains_eq_tree check t
+
+/-- The bytecode has no immutables to fill in. -/
+theorem code_eq : cBytecode = filled bytes (fun _ => ⟨0⟩) sections :=
+  eq_filled (by decide +kernel) _
+
+/-- A section found in the tree decodes at its offset. -/
+theorem decodes_code {t : Nat} {s : List Instr} (h : tree.get? t = some s) :
+    Decodes cBytecode (fun _ => ⟨0⟩) (UInt256.ofNat t) s :=
+  decodes_tree check code_eq h
+
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination. -/
+theorem jumpdest_code {t : Nat} {s : List Instr} (h : tree.get? t = some s)
+    (hjd : startsJD s = true) (ht : t < 2 ^ 256 := by decide) :
+    (D_J cBytecode 0).contains (UInt256.ofNat t) = true :=
+  jumpdest_tree check code_eq h hjd ht
+
+end Examples.Reuse.Bytecode
