@@ -261,77 +261,77 @@ theorem vyperVaultBucket0 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 0) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1399)
       [solcSelectorWord I] (vyperVaultDispatchMem 0) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 0 (UInt256.ofNat 1399) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 0 (UInt256.ofNat 1399) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 1 enters at pc 1399. -/
 theorem vyperVaultBucket1 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 1) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1399)
       [solcSelectorWord I] (vyperVaultDispatchMem 1) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 1 (UInt256.ofNat 1399) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 1 (UInt256.ofNat 1399) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 2 enters at pc 1399. -/
 theorem vyperVaultBucket2 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 2) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1399)
       [solcSelectorWord I] (vyperVaultDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 2 (UInt256.ofNat 1399) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 2 (UInt256.ofNat 1399) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 3 enters at pc 671. -/
 theorem vyperVaultBucket3 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 3) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 671)
       [solcSelectorWord I] (vyperVaultDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 3 (UInt256.ofNat 671) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 3 (UInt256.ofNat 671) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 4 enters at pc 1399. -/
 theorem vyperVaultBucket4 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 4) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1399)
       [solcSelectorWord I] (vyperVaultDispatchMem 4) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 4 (UInt256.ofNat 1399) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 4 (UInt256.ofNat 1399) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 5 enters at pc 1371. -/
 theorem vyperVaultBucket5 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 5) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1371)
       [solcSelectorWord I] (vyperVaultDispatchMem 5) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 5 (UInt256.ofNat 1371) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 5 (UInt256.ofNat 1371) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 6 enters at pc 1343. -/
 theorem vyperVaultBucket6 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 6) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1343)
       [solcSelectorWord I] (vyperVaultDispatchMem 6) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 6 (UInt256.ofNat 1343) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 6 (UInt256.ofNat 1343) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 7 enters at pc 1270. -/
 theorem vyperVaultBucket7 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 7) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1270)
       [solcSelectorWord I] (vyperVaultDispatchMem 7) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 7 (UInt256.ofNat 1270) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 7 (UInt256.ofNat 1270) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 8 enters at pc 1181. -/
 theorem vyperVaultBucket8 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 8) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1181)
       [solcSelectorWord I] (vyperVaultDispatchMem 8) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 8 (UInt256.ofNat 1181) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 8 (UInt256.ofNat 1181) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 9 enters at pc 24. -/
 theorem vyperVaultBucket9 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 9) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 24)
       [solcSelectorWord I] (vyperVaultDispatchMem 9) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 9 (UInt256.ofNat 24) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 9 (UInt256.ofNat 24) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-- Bucket 10 enters at pc 972. -/
 theorem vyperVaultBucket10 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (vyperVaultBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 11 = 10) :
     ∃ k C, RD fork (vyperVaultBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 972)
       [solcSelectorWord I] (vyperVaultDispatchMem 10) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  vyperVaultBucket 10 (UInt256.ofNat 972) hcode hm (by native_decide) (by native_decide)
+  vyperVaultBucket 10 (UInt256.ofNat 972) hcode hm (by native_decide) (vyperVaultJumpdest rfl rfl)
 
 /-! ## Runtime dispatcher paths -/
 
@@ -374,7 +374,7 @@ theorem vyperVaultReachBalancesBody {σ σ₀ A I} {g : Sat256} {suffix : ByteAr
       (by simpa [vyperVaultSelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 11 = 8 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := vyperVaultBucket8 hcode hm
-  have rd1 := vyperVaultBlocks.vyperVault_block_1181_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨2376452955⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by apply D_J_contains_append_left; jump_dest) rd0
+  have rd1 := vyperVaultBlocks.vyperVault_block_1181_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨2376452955⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := vyperVaultBlocks.vyperVault_block_1211_fallthrough (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨669136355⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -403,7 +403,7 @@ theorem vyperVaultReachPausedBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArra
       (by simpa [vyperVaultSelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 11 = 10 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := vyperVaultBucket10 hcode hm
-  have rd1 := vyperVaultBlocks.vyperVault_block_972_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨381913916⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by apply D_J_contains_append_left; jump_dest) rd0
+  have rd1 := vyperVaultBlocks.vyperVault_block_972_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨381913916⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := vyperVaultBlocks.vyperVault_block_1153_fallthrough (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨1553423035⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -446,7 +446,7 @@ theorem vyperVaultReachCollectFeesBody {σ σ₀ A I} {g : Sat256} {suffix : Byt
       (by simpa [vyperVaultSelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 11 = 9 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := vyperVaultBucket9 hcode hm
-  have rd1 := vyperVaultBlocks.vyperVault_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨3504541104⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by apply D_J_contains_append_left; jump_dest) rd0
+  have rd1 := vyperVaultBlocks.vyperVault_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨3504541104⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := vyperVaultBlocks.vyperVault_block_461_fallthrough (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨3363399026⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -496,37 +496,37 @@ theorem vyperVaultX_short {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     have rd1 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd0
     exact rd1
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket3 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_671_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨773487949⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := vyperVaultBlocks.vyperVault_block_671_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨773487949⟩) hshort (by native_decide))) rd0
     have rd2 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket4 hcode hm
     have rd1 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd0
     exact rd1
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket5 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_1371_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4033993562⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := vyperVaultBlocks.vyperVault_block_1371_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4033993562⟩) hshort (by native_decide))) rd0
     have rd2 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket6 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_1343_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2106073239⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := vyperVaultBlocks.vyperVault_block_1343_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2106073239⟩) hshort (by native_decide))) rd0
     have rd2 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket7 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_1270_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨269060821⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := vyperVaultBlocks.vyperVault_block_1270_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨269060821⟩) hshort (by native_decide))) rd0
     have rd2 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket8 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_1181_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2376452955⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := vyperVaultBlocks.vyperVault_block_1211_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨669136355⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := vyperVaultBlocks.vyperVault_block_1181_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2376452955⟩) hshort (by native_decide))) rd0
+    have rd2 := vyperVaultBlocks.vyperVault_block_1211_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨669136355⟩) hshort (by native_decide))) rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket9 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3504541104⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := vyperVaultBlocks.vyperVault_block_461_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3363399026⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := vyperVaultBlocks.vyperVault_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3504541104⟩) hshort (by native_decide))) rd0
+    have rd2 := vyperVaultBlocks.vyperVault_block_461_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3363399026⟩) hshort (by native_decide))) rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket10 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_972_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨381913916⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := vyperVaultBlocks.vyperVault_block_1153_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1553423035⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := vyperVaultBlocks.vyperVault_block_972_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨381913916⟩) hshort (by native_decide))) rd0
+    have rd2 := vyperVaultBlocks.vyperVault_block_1153_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1553423035⟩) hshort (by native_decide))) rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd2
     exact rd3
 
@@ -549,37 +549,37 @@ theorem vyperVaultX_noMatch {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     have rd1 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd0
     exact rd1
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket3 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_671_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨773487949⟩) hsz (by native_decide) (hnm 3 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := vyperVaultBlocks.vyperVault_block_671_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨773487949⟩) hsz (by native_decide) (hnm 3 (by omega)))) rd0
     have rd2 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket4 hcode hm
     have rd1 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd0
     exact rd1
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket5 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_1371_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4033993562⟩) hsz (by native_decide) (hnm 9 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := vyperVaultBlocks.vyperVault_block_1371_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4033993562⟩) hsz (by native_decide) (hnm 9 (by omega)))) rd0
     have rd2 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket6 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_1343_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2106073239⟩) hsz (by native_decide) (hnm 5 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := vyperVaultBlocks.vyperVault_block_1343_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2106073239⟩) hsz (by native_decide) (hnm 5 (by omega)))) rd0
     have rd2 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket7 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_1270_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨269060821⟩) hsz (by native_decide) (hnm 0 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := vyperVaultBlocks.vyperVault_block_1270_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨269060821⟩) hsz (by native_decide) (hnm 0 (by omega)))) rd0
     have rd2 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket8 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_1181_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2376452955⟩) hsz (by native_decide) (hnm 6 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := vyperVaultBlocks.vyperVault_block_1211_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨669136355⟩) hsz (by native_decide) (hnm 2 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := vyperVaultBlocks.vyperVault_block_1181_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2376452955⟩) hsz (by native_decide) (hnm 6 (by omega)))) rd0
+    have rd2 := vyperVaultBlocks.vyperVault_block_1211_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨669136355⟩) hsz (by native_decide) (hnm 2 (by omega)))) rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket9 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3504541104⟩) hsz (by native_decide) (hnm 8 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := vyperVaultBlocks.vyperVault_block_461_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3363399026⟩) hsz (by native_decide) (hnm 7 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := vyperVaultBlocks.vyperVault_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3504541104⟩) hsz (by native_decide) (hnm 8 (by omega)))) rd0
+    have rd2 := vyperVaultBlocks.vyperVault_block_461_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3363399026⟩) hsz (by native_decide) (hnm 7 (by omega)))) rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := vyperVaultBucket10 hcode hm
-    have rd1 := vyperVaultBlocks.vyperVault_block_972_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨381913916⟩) hsz (by native_decide) (hnm 1 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := vyperVaultBlocks.vyperVault_block_1153_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1553423035⟩) hsz (by native_decide) (hnm 4 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := vyperVaultBlocks.vyperVault_block_972_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨381913916⟩) hsz (by native_decide) (hnm 1 (by omega)))) rd0
+    have rd2 := vyperVaultBlocks.vyperVault_block_1153_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1553423035⟩) hsz (by native_decide) (hnm 4 (by omega)))) rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1399 (suffix := suffix) (by simp) rd2
     exact rd3
 

@@ -54,7 +54,7 @@ theorem vyperVaultOwnerBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : 
     exact rd2.reEquivExecution hcode' hd hdec hbody
       (returnEquiv_of_encode (by rw [suffixWords_OWNER, wordsOf_OWNER hget]; exact addressReturnEncoding a))
   · have rd1 := vyperVaultBlocks.vyperVault_block_1193_taken (by simp) (by simpa using hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [ownerBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2

@@ -138,14 +138,14 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
   have hmemsize : (vyperVaultDispatchMem 3).size = 32 := by native_decide
   by_cases hshort : I.calldata.size < 36
   · have rd1 := vyperVaultBlocks.vyperVault_block_683_taken (by simp) (guard_short hsize hshort)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode' rd2 hd (withdrawDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := vyperVaultBlocks.vyperVault_block_683_taken (by simp) (guard_wv hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [withdrawBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -167,7 +167,7 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
   by_cases hlock : solcSlotWordAt ⟨0⟩ σ I = UInt256.ofNat 2
   · -- locked: the guard reverts
     obtain ⟨_, _, rd2⟩ := vyperVaultBlocks.vyperVault_block_693_taken (by simp)
-      (by rw [slotWord_eq, hlock, u256_eq_refl]; decide) (by apply D_J_contains_append_left; jump_dest) rd1
+      (by rw [slotWord_eq, hlock, u256_eq_refl]; decide) rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd2
     refine RDrev.reEquivExecutionRevert hcode' rd3 hd hdec ?_
     rw [withdrawBody_eq]
@@ -254,7 +254,7 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
       simp only [ulit_toNat' 32 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl]
       rw [hkec, slotWord_eq, ult_zero hge]
       decide)
-    (by apply D_J_contains_append_left; jump_dest) rd2
+    rd2
   simp only [vyperVaultBlocks.vyperVault_block_702_taken_memory, ulit_toNat' 32 (by decide),
     show (⟨0⟩ : UInt256).toNat = 0 from rfl] at rd3
   -- Stele: the callee's `require` and first assignment
@@ -307,7 +307,7 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
           show (tdB σ I).toNat < (UInt256.sub (tdB σ I) (argWord I)).toNat
           rw [usub_toNat_underflow (by omega)]; omega)]
         decide)
-      (by apply D_J_contains_append_left; jump_dest) rd4
+      rd4
     have rd6 := vyperVaultBlocks.vyperVault_block_1403 (by simp [vyperVaultBlocks.vyperVault_block_877_taken_stack]) rd5
     refine RDrev.reEquivExecutionRevert hcode' rd6 hd hdec ?_
     rw [withdrawBody_eq]
@@ -364,7 +364,7 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
   | false =>
     -- the transfer failed: `send` reverts
     have rd9 := vyperVaultBlocks.vyperVault_block_917_taken (by simp) (by decide)
-      (by apply D_J_contains_append_left; jump_dest) rd8
+      rd8
     have rd10 := vyperVaultBlocks.vyperVault_block_1403 (by simp [vyperVaultBlocks.vyperVault_block_917_taken_stack]) rd9
     refine RDrev.reEquivExecutionRevert hcode' rd10 hd hdec ?_
     rw [withdrawBody_eq]
