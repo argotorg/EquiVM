@@ -76,6 +76,16 @@ python3 scripts/proof_skeleton.py --dir Benchmarks/EAS/EAS --module Benchmarks.E
 lake build Benchmarks.EAS.EAS.Correct Benchmarks.EAS.EAS.DiffTarget
 ```
 
+`Bytecode.lean` and `CreationBytecode.lean` are bytecode files: they define `easBytecode` and
+`easCreationBytecode` as kernel-checked tables of decoded instructions, written from
+`runtime.hex` and `creation.hex` by `scaffold.py lean` (or alone by `scripts/gen_bytecode.py
+--dir Benchmarks/EAS/EAS [--creation] --force`), and the block summaries' rule chains take
+their decode facts from them (no `native_decide`).  Jump destinations in the proofs use `easJumpdest`
+(`Common.lean`).  Without a recompile, `python3 Benchmarks/EAS/EAS/reproduce.py` regenerates
+the bytecode files, `Selectors.lean`, the immutables files, the runtime blocks (`scaffold.py
+blocks --no-creation`) and the constructor blocks (`write_constructor_blocks`), and reproduces
+the committed files.
+
 ## Differential testing
 
 Required randomized command, seed 2026:

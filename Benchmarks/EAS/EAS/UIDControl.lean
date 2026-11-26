@@ -67,7 +67,7 @@ theorem easUIDAvailable {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨aw',k',C',hr⟩ := mappingWordLoad hstack (uidLookup_wf v site) rd
   obtain ⟨hd0,hd1,hd4⟩ := uidBranch_decode v site
   have hb := zeroBranch (by simp only [List.length_cons]; omega) hd0 hd1 hd4
-    (by cases site <;> rw [easPatchedValidJumps v] <;> simp only [uidAvailablePC] <;> jump_dest) hr
+    (by cases site <;> simp only [uidAvailablePC] <;> exact easJumpdest v rfl rfl) hr
   by_cases hz : solcSlotWord σ ee (dbSlot word) = ⟨0⟩
   · rw [if_pos hz] at ⊢
     dsimp only [dbSlot] at hz
@@ -93,11 +93,11 @@ theorem easUIDAgain {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_8497_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨aw',k',C',hr⟩
   | many s1 s2 s3 s4 s5 s6 =>
     obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_10713_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨aw',k',C',hr⟩
 
 end Benchmarks.EAS.EAS

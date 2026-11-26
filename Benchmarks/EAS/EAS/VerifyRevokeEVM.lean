@@ -32,7 +32,7 @@ theorem verifyRevokeStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (solcSlotWord σ ee (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) (verifyRevokeScratch mem r))+UInt256.ofNat 1)) k1 C1 at r1
   rw [verifyRevokeScratch_slot mem r] at r1
   have r2 := easBlocks.eas_block_13942 (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by simp only [List.length_cons]; omega) r1
   rw [easBlocks.eas_block_13942_stack,verifyRevokeLastMemory mem heap r _ hb] at r2
   exact ⟨_,_,_,r2⟩
 
@@ -53,11 +53,11 @@ theorem verifyRevokeHashEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨aw1,k1,C1,r1⟩ := verifyRevokeStart v hstack hperm hv hh hheap rd
   split_ifs with hg
   · obtain ⟨aw2,k2,C2,r2⟩ := easAllocate_ok (heap := heap) (size := UInt256.ofNat 160) v
-      (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by simp only [List.length_cons]; omega) hg (by exact easJumpdest v rfl rfl) r1
     change RD fork _ _ _ _ ⟨13715⟩ _
       (verifyBuffer (verifyRevokeScratch mem r) heap.toNat (verifyRevokeWords r (solcSlotWord σ ee (nonceSlot r.revoker)))) _ _ _ _ _ at r2
     obtain ⟨aw3,k3,C3,r3⟩ := easBlocks.eas_block_13715_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by simp only [List.length_cons]; omega) r2
     have hhash := verifyBuffer_keccak (verifyRevokeScratch mem r) heap (verifyRevokeWords r (solcSlotWord σ ee (nonceSlot r.revoker)))
       (by have := hv.low; have := hv.span; omega) (by change heap.toNat+32 < 2^256; omega)
       (by simp only [verifyRevokeWords,ne_eq,List.cons_ne_nil,not_false_eq_true])

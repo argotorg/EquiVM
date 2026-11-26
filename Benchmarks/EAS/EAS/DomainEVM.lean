@@ -60,9 +60,9 @@ theorem easDomain_dispatch {ee : ExecutionEnv} {g : Sat256} {s0 : State}
           (UInt256.ofNat 1461501637330902918203684832716283019655932542975)) = UInt256.ofNat 1 := by
       rw [domainAddressCheck, if_pos ha]
     have rd1 := easBlocks.eas_block_13959_taken (immWords := wordsOf (immStore v)) hstack
-      (by rw [hc]; decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by rw [hc]; decide) rd
     have rd2 := easBlocks.eas_block_14215 (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [easBlocks.eas_block_14215_stack, domainChainCheck] at rd2
     by_cases hb : Ethereum.chainId = v._CACHED_CHAIN_ID.toNat
     · rw [if_pos hb] at rd2
@@ -72,7 +72,7 @@ theorem easDomain_dispatch {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨k + 9 + 7 + 4, C + 31 + 22 + 17, rd3⟩
     · rw [if_neg hb] at rd2
       have rd3 := easBlocks.eas_block_14022_taken (immWords := wordsOf (immStore v))
-        (by omega) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by omega) (by decide) rd2
       rw [if_neg (show ¬ domainCacheHit v ee.codeOwner from fun h => hb h.2)]
       exact ⟨k + 9 + 7 + 4, C + 31 + 22 + 17, rd3⟩
   · have hc : UInt256.eq (UInt256.ofNat ee.codeOwner.val)
@@ -82,7 +82,7 @@ theorem easDomain_dispatch {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := easBlocks.eas_block_13959_fallthrough (immWords := wordsOf (immStore v)) hstack hc rd
     simp only [easBlocks.eas_block_13959_fallthrough_stack, hc] at rd1
     have rd2 := easBlocks.eas_block_14022_taken (immWords := wordsOf (immStore v))
-      (by omega) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by omega) (by decide) rd1
     rw [if_neg (show ¬ domainCacheHit v ee.codeOwner from fun h => ha h.1)]
     exact ⟨k + 9 + 4, C + 31 + 17, rd2⟩
 

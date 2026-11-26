@@ -72,7 +72,7 @@ theorem easSchemaHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · rw [decide_eq_true (by omega : ptr.toNat+out.size < ptr.toNat+schemaReturnOffset out+128)] at hc1
         obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_7361_taken_packed (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) (by rw [hc1]; decide)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         rw [if_neg (by intro h; exact hf h.2.2)]
         exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
           (by simp only [easBlocks.eas_block_7361_taken_stack,List.length_cons]; omega) rd3
@@ -80,7 +80,7 @@ theorem easSchemaHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         rw [hw, ugt_one (by change 18446744073709551615 < (calldataWord out 0).toNat; change ¬ schemaReturnOffset out ≤ 18446744073709551615 at ho; unfold schemaReturnOffset at ho; omega)]
         decide
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_7343_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hc0 (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [List.length_cons]; omega) hc0 rd1
       rw [if_neg (by intro h; exact ho h.2.1)]
       exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_7343_taken_stack,List.length_cons]; omega) rd2
@@ -89,7 +89,7 @@ theorem easSchemaHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (by omega) (by omega) hb (by decide)
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_7332_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [hc]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     rw [if_neg (by intro h; exact hh h.1)]
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) rd1

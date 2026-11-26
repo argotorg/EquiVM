@@ -45,12 +45,12 @@ theorem easRequestTimeDispatch {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     | single s1 s2 s3 s4 s5 s6 s7 s8 =>
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_7897_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (by rw [hp,he]; exact hc)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨aw',k',C',by simpa only [easBlocks.eas_block_7897_taken_stack,hp,he] using hr⟩
     | many s1 s2 s3 s4 s5 s6 =>
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_10114_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (by rw [hp,he]; exact hc)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨aw',k',C',by simpa only [easBlocks.eas_block_10114_taken_stack,hp,he] using hr⟩
 
 end Benchmarks.EAS.EAS

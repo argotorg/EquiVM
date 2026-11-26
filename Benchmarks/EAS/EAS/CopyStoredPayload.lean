@@ -33,7 +33,7 @@ theorem easCopyStored_payload_cursor {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨4883⟩
       (bytesPtr :: UInt256.ofNat (32 + 32*n) :: ⟨6727⟩ :: ptr :: ⟨288⟩ :: bytesPtr :: R) mem aw' rdata σ k' C' := by
   obtain ⟨aw', k', C', rd1⟩ := easBlocks.eas_block_6709_packed (immWords := wordsOf (immStore v)) hstack
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   exact ⟨aw', k', C', by simpa only [easBlocks.eas_block_6709_stack, bytesCursorDifference] using rd1⟩
 
 theorem easCopyStored_payload_short {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -50,9 +50,9 @@ theorem easCopyStored_payload_short {ee : ExecutionEnv} {g : Sat256} {s0 : State
   obtain ⟨aw1, k1, C1, rd1⟩ := easBlocks.eas_block_6685_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
     (by change UInt256.isZero (UInt256.land header ⟨1⟩) ≠ (⟨0⟩ : UInt256); rw [hf]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨aw2, k2, C2, rd2⟩ := easBlocks.eas_block_6795_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by simp only [List.length_cons]; omega) rd1
   simp only [easBlocks.eas_block_6795_stack, shortBytesRounded _ (storedBytesValid_short hf hv)] at rd2
   obtain ⟨aw3, k3, C3, rd3⟩ := easCopyStored_payload_cursor v (((storedBytesLengthWord header).toNat + 31) / 32)
     (by omega) rd2
@@ -79,7 +79,7 @@ theorem easCopyStored_payload_long {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have hflag : UInt256.land header (UInt256.ofNat 1) = UInt256.ofNat 1 := land_one_eq_one_of_ne_zero hf
   obtain ⟨aw2, k2, C2, rd2⟩ := easBlocks.eas_block_6701_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [hflag]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := easBlocks.eas_block_6731_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) rd2
   change RD fork (deployedRuntime v) ee g s0 ⟨6744⟩
@@ -92,7 +92,7 @@ theorem easCopyStored_payload_long {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨last, aw4, k4, C4, rd4⟩ := easStoredWords_loop v 0 (((storedBytesLengthWord header).toNat + 31) / 32)
     hstack (by omega) (by intro hn; omega) (by omega) rd3
   obtain ⟨aw5, k5, C5, rd5⟩ := easBlocks.eas_block_6752_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd4
+    (by simp only [List.length_cons]; omega) rd4
   simp only [easBlocks.eas_block_6752_stack, Nat.zero_add] at rd5
   obtain ⟨aw6, k6, C6, rd6⟩ := easCopyStored_payload_cursor v (((storedBytesLengthWord header).toNat + 31) / 32)
     (by omega) rd5

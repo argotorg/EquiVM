@@ -26,11 +26,11 @@ theorem resolveManyAccepted {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases rev with
     | false =>
       obtain ⟨a,j,D,hr⟩ := easBlocks.eas_block_14581_taken_packed (immWords := wordsOf (immStore v)) (by omega) hz
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact easBlocks.eas_block_14604 (immWords := wordsOf (immStore v)) (by change R.length+2 ≤ 1024; omega) hr
     | true =>
       obtain ⟨a,j,D,hr⟩ := easBlocks.eas_block_15202_taken_packed (immWords := wordsOf (immStore v)) (by omega) hz
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact easBlocks.eas_block_15216 (immWords := wordsOf (immStore v)) (by change R.length+2 ≤ 1024; omega) hr
 
 theorem resolveManyFinish {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -58,13 +58,13 @@ theorem resolveManyFinish {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       cases rev with
       | false =>
         exact easBlocks.eas_block_14588_taken_packed (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons]; omega) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+          (by simp only [List.length_cons]; omega) (by decide) rd
       | true =>
         exact easBlocks.eas_block_15209_taken_packed (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons]; omega) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+          (by simp only [List.length_cons]; omega) (by decide) rd
     obtain ⟨a,j,D,hr⟩ := hmid
     exact easBlocks.eas_block_14595_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr
+      (by simp only [List.length_cons]; omega) hr
 
 theorem resolveManyLoopDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C len : Nat}

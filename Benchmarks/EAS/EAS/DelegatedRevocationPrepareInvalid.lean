@@ -42,7 +42,7 @@ theorem easDelegatedRevocationPrepareInvalid {ee : ExecutionEnv} {g : Sat256} {s
         rw [hword] at r2
         have hcopy := copyRevocationArrayRunStrong (heap := dp) v (by simp only [List.length_cons]; omega)
           hcData hsize hlen (by rw [hdp]; omega) (by rw [hdp]; exact hr.2) hf0 hm0
-          (by rw [easPatchedValidJumps v]; jump_dest) r2
+          (by exact easJumpdest v rfl rfl) r2
         rw [hdp,show heap.toNat+128+32+96*rs.length = heap.toNat+160+96*rs.length by omega] at hcopy
         split at hcopy
         · rename_i hdcap

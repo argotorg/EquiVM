@@ -38,7 +38,7 @@ theorem easDelegatedBatchIndex {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hv]
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_6051_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [hslot,hneg]; exact hv)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_6051_taken_stack,List.length_cons]; omega) r2
 

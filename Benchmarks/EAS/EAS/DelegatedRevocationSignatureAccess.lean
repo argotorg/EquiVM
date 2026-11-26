@@ -35,13 +35,13 @@ theorem easDelegatedRevocationSignatureAccess {ee : ExecutionEnv} {g : Sat256} {
     · rw [if_neg (fun h => hr h.2)]
       obtain ⟨a2,j2,D2,r2⟩ := easBlocks.eas_block_1425_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_1396_fallthrough_stack,List.length_cons]; omega) hr
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_1425_taken_stack,List.length_cons]; omega) r2
   · rw [if_neg (fun h => ho h.1)]
     obtain ⟨a1,j1,D1,r1⟩ := easBlocks.eas_block_1396_taken_packed (immWords := wordsOf (immStore v))
       (by omega) (by rw [ugt_one (by change 18446744073709551615 < (calldataWord ee.calldata (root+UInt256.ofNat 64).toNat).toNat; omega)]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_1396_taken_stack,List.length_cons]; omega) r1
 
@@ -58,8 +58,8 @@ theorem easDelegatedRevocationAddressAccess {ee : ExecutionEnv} {g : Sat256} {s0
         (delegatedRevocationLinkSignatures mem row sig) aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a1,j1,D1,r1⟩ := easBlocks.eas_block_1500_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   exact easCalldataAddress v (by simp only [easBlocks.eas_block_1500_stack,List.length_cons]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
 
 end Benchmarks.EAS.EAS

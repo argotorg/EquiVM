@@ -25,20 +25,20 @@ theorem easCopySignatureArrayHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   dsimp only
   let len := calldataWord ee.calldata header.toNat
   obtain ⟨a1,j1,D1,r1⟩ := easBlocks.eas_block_1439_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   change RD fork (deployedRuntime v) ee g s0 ⟨5069⟩ (len::⟨1450⟩::header::a::b::c::d::e::len::R) mem a1 rdata σ j1 D1 at r1
   have hsize := easArrayAllocationSize v (by simp only [List.length_cons]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   by_cases hl : len.toNat ≤ 2^64-1
   · rw [if_pos hl] at hsize
     obtain ⟨a2,j2,D2,r2⟩ := hsize
     obtain ⟨a3,j3,D3,r3⟩ := easBlocks.eas_block_1450_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by omega) r2
     simp only [easBlocks.eas_block_1450_stack,hfree] at r3
     have hn : (UInt256.ofNat (32+32*len.toNat)).toNat = 32+32*len.toNat := ulit_toNat' _ (by change _ < 2^256; omega)
     by_cases hg : allocateNext heap.toNat (32+32*len.toNat) ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat (32+32*len.toNat)
     · obtain ⟨a4,j4,D4,r4⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
-        (by simpa only [hn] using hg) (by rw [easPatchedValidJumps v]; jump_dest) r3
+        (by simpa only [hn] using hg) (by exact easJumpdest v rfl rfl) r3
       rw [hn] at r4
       have heq : (header+UInt256.mul len (UInt256.ofNat 96))+UInt256.ofNat 32 =
           (header+UInt256.ofNat 32)+UInt256.mul len (UInt256.ofNat 96) := by
@@ -59,7 +59,7 @@ theorem easCopySignatureArrayHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · rw [if_neg (fun h => he h.1)]
         obtain ⟨a5,j5,D5,r5⟩ := easBlocks.eas_block_1464_taken_packed (immWords := wordsOf (immStore v))
           (by omega) (by rw [heq]; intro h; exact he ⟨hl,h⟩)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+          r4
         exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
           (by simp only [easBlocks.eas_block_1464_taken_stack,List.length_cons]; omega) r5
     · rw [if_neg (fun h => hg h.2)]

@@ -1,4 +1,3 @@
-import Benchmarks.EAS.EAS.Bytecode
 import Benchmarks.EAS.EAS.Immutables
 import Reasoning.Immutables
 

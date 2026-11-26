@@ -19,21 +19,21 @@ theorem easCopyRevocationArrayReserve {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
         (Reasoning.Theory.writeWord mem 64 (UInt256.ofNat (allocateNext heap.toNat (32+32*len.toNat)))) aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5924_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_5924_stack] at r1
   have hsize := easArrayAllocationSize v (by simp only [List.length_cons]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   rw [if_pos hlen] at hsize
   obtain ⟨a2,k2,C2,r2⟩ := hsize
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_5936_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by omega) r2
   simp only [easBlocks.eas_block_5936_stack,hheap] at r3
   have hn : (UInt256.ofNat (32+32*len.toNat)).toNat = 32+32*len.toNat :=
     ulit_toNat' _ (by change _ < 2^256; omega)
   split
   · rename_i hg
     obtain ⟨a4,k4,C4,r4⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
-      (by simpa only [hn] using hg) (by rw [easPatchedValidJumps v]; jump_dest) r3
+      (by simpa only [hn] using hg) (by exact easJumpdest v rfl rfl) r3
     rw [hn] at r4
     exact ⟨a4,k4,C4,r4⟩
   · rename_i hg
@@ -74,7 +74,7 @@ theorem easCopyRevocationArrayReject {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
   split at h
   · obtain ⟨a1,k1,C1,r1⟩ := h
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_5950_taken_packed (immWords := wordsOf (immStore v))
-      (by omega) he (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by omega) he r1
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_5950_taken_stack,List.length_cons]; omega) r2
   · exact h
@@ -112,21 +112,21 @@ theorem easCopyRevocationArrayStep {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (revocationArrayCopyMemory mem ee.calldata src dst heap) aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5973_taken_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [ult_one hi]; decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) (by rw [ult_one hi]; decide) rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_5986_fallthrough_packed (immWords := wordsOf (immStore v))
     (by omega) (solcDecodeLenCheckOk (head := src) (need := ⟨64⟩) he (by omega)
       (by change ee.calldata.size < 2^256; omega) (by decide)) r1
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_5999_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by simp only [List.length_cons]; omega) r2
   simp only [easBlocks.eas_block_5999_stack,easBlocks.eas_block_5986_fallthrough_stack,hheap] at r3
   have hn : allocateNext heap.toNat FixedAllocationSite.bytes64.size = heap.toNat+64 := fixedAllocation_next .bytes64 hh
   split
   · rename_i hg
     obtain ⟨a4,k4,C4,r4⟩ := easFixedAllocate_ok v .bytes64 (by simp only [List.length_cons]; omega)
-      (by rw [hn]; exact ⟨hg,by omega⟩) (by rw [easPatchedValidJumps v]; jump_dest) r3
+      (by rw [hn]; exact ⟨hg,by omega⟩) (by exact easJumpdest v rfl rfl) r3
     rw [hn] at r4
     obtain ⟨a5,k5,C5,r5⟩ := easBlocks.eas_block_6015_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+      (by omega) r4
     exact ⟨a5,k5,C5,r5⟩
   · rename_i hg
     exact easFixedAllocate_revert v .bytes64 (by simp only [List.length_cons]; omega)

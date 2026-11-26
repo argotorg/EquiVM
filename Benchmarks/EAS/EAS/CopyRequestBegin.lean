@@ -24,17 +24,17 @@ theorem easCopyRequestBegin {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5344_fallthrough_packed (immWords := wordsOf (immStore v))
       (by omega) hh rd
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_5357_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by simp only [List.length_cons]; omega) r1
     simp only [easBlocks.eas_block_5357_stack,hfree] at r2
     by_cases hg : allocateNext heap.toNat 192 ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat 192
     · rw [if_pos hg]
       exact easFixedAllocate_ok v .bytes192 (by simp only [List.length_cons]; omega) hg
-        (by rw [easPatchedValidJumps v]; jump_dest) r2
+        (by exact easJumpdest v rfl rfl) r2
     · rw [if_neg hg]
       exact easFixedAllocate_revert v .bytes192 (by simp only [List.length_cons]; omega) hg r2
   · rw [if_neg hh]
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5344_taken_packed (immWords := wordsOf (immStore v))
-      (by omega) hh (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) hh rd
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_5344_taken_stack,List.length_cons]; omega) r1
 

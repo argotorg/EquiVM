@@ -24,9 +24,9 @@ theorem easArrayStoreIndex {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have hl' : memLoad array (Reasoning.Theory.writeWord mem (array.toNat+32+32*i) value) = UInt256.ofNat len :=
     (memLoad_write_below _ _ _ _ (by omega) (by omega)).trans hl
   obtain ⟨aw1,k1,C1,rd1⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hi (by omega) (by omega) hl
-    (by rw [easPatchedValidJumps v]; jump_dest) rd
+    (by exact easJumpdest v rfl rfl) rd
   obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_9149_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by simp only [List.length_cons]; omega) rd1
   simp only [easBlocks.eas_block_9149_stack,easBlocks.eas_block_9149_memory,hcell] at rd2
   exact easMemoryArrayIndex v (by omega) hi (by omega) (by omega) hl' hret rd2
 

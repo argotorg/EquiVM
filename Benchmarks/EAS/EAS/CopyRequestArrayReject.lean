@@ -37,7 +37,7 @@ theorem easCopyRequestArrayLoopReject {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
           ⟨32⟩::⟨32⟩::UInt256.ofNat (offset.toNat+32*i)::offset::UInt256.ofNat (offset.toNat+32*len)::
           UInt256.ofNat ee.calldata.size::ret::array::R) mem a1 rdata σ k1 C1 at r1
       have hrun := easCopyRequest_branches v (by simp only [List.length_cons]; omega) (by omega) hh hfree
-        (by rw [easPatchedValidJumps v]; jump_dest) r1
+        (by exact easJumpdest v rfl rfl) r1
       by_cases hv : requestCopyRunValid ee.calldata (requestArrayElement ee.calldata offset i) (UInt256.ofNat ee.calldata.size) heap
       · have hd := requestCopyRunValid_data hv
         have hcopy := (requestCopyRunValid_iff hd).mp hv

@@ -27,22 +27,22 @@ theorem easDelegatedAttestBuild {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   let sigSrc := UInt256.mul j (UInt256.ofNat 96)+sigOffset
   simp only [delegatedAttestBuildStack,List.cons_append,List.nil_append] at rd
   have haddr := easCalldataAddress6240 v (by simp only [List.length_cons];omega)
-    (by rw [easPatchedValidJumps v];jump_dest) rd
+    (by exact easJumpdest v rfl rfl) rd
   by_cases ha : (calldataWord ee.calldata addrHead.toNat).toNat<EVM.addressModulus
   · rw [if_pos ha] at haddr
     obtain ⟨a1,k1,C1,r1⟩ := haddr
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_2969_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons];omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r1
+      (by simp only [List.length_cons];omega) r1
     simp only [easBlocks.eas_block_2969_stack,hfree] at r2
     have hn128 := allocateNext_128 hh
     by_cases hg : heap.toNat+128≤2^64-1
     · obtain ⟨a3,k3,C3,r3⟩ := easFixedAllocate_ok v .bytes128 (by simp only [List.length_cons];omega)
         (by change allocateNext heap.toNat 128≤2^64-1 ∧ heap.toNat≤allocateNext heap.toNat 128;rw [hn128];exact ⟨hg,by omega⟩)
-        (by rw [easPatchedValidJumps v];jump_dest) r2
+        (by exact easJumpdest v rfl rfl) r2
       change RD fork _ _ _ _ _ _ (Reasoning.Theory.writeWord mem 64 (UInt256.ofNat (allocateNext heap.toNat 128))) _ _ _ _ _ at r3
       rw [hn128] at r3
       obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_2983_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons];omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r3
+        (by simp only [List.length_cons];omega) r3
       simp only [easBlocks.eas_block_2983_stack,easBlocks.eas_block_2983_memory,← writeWord_as_write] at r4
       change RD fork (deployedRuntime v) ee g s0 ⟨5344⟩
         (src::UInt256.ofNat ee.calldata.size::UInt256.ofNat 2992::sigOffset::UInt256.ofNat 3009::
@@ -52,7 +52,7 @@ theorem easDelegatedAttestBuild {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       have hdp : dp.toNat=heap.toNat+128 := ulit_toNat' _ (by change _<2^256;omega)
       have hm := delegatedAttestBuildSchema_facts mem heap schema hlo (by change _<2^256;omega) hmem
       have hcopy := easCopyRequest_branches (heap := dp) v (by simp only [List.length_cons];omega)
-        (by rw [hdp];omega) (by rw [hdp];exact hg) hm.2.1 (by rw [easPatchedValidJumps v];jump_dest) r4
+        (by rw [hdp];omega) (by rw [hdp];exact hg) hm.2.1 (by exact easJumpdest v rfl rfl) r4
       by_cases hc : requestCopyRunValid ee.calldata src (UInt256.ofNat ee.calldata.size) dp
       · have hd := requestCopyRunValid_data hc
         have hv := (requestCopyRunValid_iff hd).mp hc
@@ -63,7 +63,7 @@ theorem easDelegatedAttestBuild {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         have hnn : (UInt256.ofNat next).toNat=next := ulit_toNat' _ (by change _<2^256;omega)
         obtain ⟨a5,k5,C5,r5⟩ := hcopy.1 hc
         obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_2992_packed (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons];omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r5
+          (by simp only [List.length_cons];omega) r5
         simp only [easBlocks.eas_block_2992_stack,easBlocks.eas_block_2992_memory,← writeWord_as_write,
           uadd_word_ofNat_toNat heap 32 (by change _<2^256;omega)] at r6
         change RD fork (deployedRuntime v) ee g s0 ⟨6273⟩
@@ -80,11 +80,11 @@ theorem easDelegatedAttestBuild {ee : ExecutionEnv} {g : Sat256} {s0 : State}
             omega)]
           simpa only [hdp] using hviews.2.2.1
         have hsig := easSignatureCalldataCopy (heap := UInt256.ofNat next) v (by simp only [List.length_cons];omega)
-          (by rw [hnn];exact hnext) hfree6 (by rw [easPatchedValidJumps v];jump_dest) r6
+          (by rw [hnn];exact hnext) hfree6 (by exact easJumpdest v rfl rfl) r6
         by_cases hs : signatureAtValid ee.calldata sigSrc ∧ next+96≤2^64-1
         · obtain ⟨a7,k7,C7,r7⟩ := hsig.1 (by simpa only [hnn] using hs)
           obtain ⟨a8,k8,C8,r8⟩ := easBlocks.eas_block_3009_packed (immWords := wordsOf (immStore v))
-            (by simp only [List.length_cons];omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r7
+            (by simp only [List.length_cons];omega) r7
           have hac : UInt256.land (calldataWord ee.calldata addrHead.toNat) solcAddrMask=
               UInt256.ofNat (AccountAddress.ofNat (calldataWord ee.calldata addrHead.toNat).toNat).val := by
             rw [solcAddrMask_clean ha]

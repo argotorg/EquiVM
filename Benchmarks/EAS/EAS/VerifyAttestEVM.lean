@@ -34,7 +34,7 @@ theorem verifyAttestStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have hfree : memLoad (UInt256.ofNat 64) (verifyAttestScratch mem r) = heap :=
     twoWordHashMem_heap _ _ _ _ (by have := hv.low; have := hv.covered; omega) hh
   obtain ⟨aw2,k2,C2,r2⟩ := easBlocks.eas_block_13605_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by simp only [List.length_cons]; omega) r1
   rw [easBlocks.eas_block_13605_stack,hfree,verifyAttestLastMemory hv hh hb] at r2
   exact ⟨_,_,_,r2⟩
 
@@ -55,11 +55,11 @@ theorem verifyAttestHashEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨aw1,k1,C1,r1⟩ := verifyAttestStart v hstack hperm hv hh hheap rd
   split_ifs with hg
   · obtain ⟨aw2,k2,C2,r2⟩ := easAllocate_ok (heap := heap) (size := UInt256.ofNat 288) v
-      (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by simp only [List.length_cons]; omega) hg (by exact easJumpdest v rfl rfl) r1
     change RD fork _ _ _ _ ⟨13715⟩ _
       (verifyBuffer (verifyAttestScratch mem r) heap.toNat (verifyAttestWords r (solcSlotWord σ ee (nonceSlot r.attester)))) _ _ _ _ _ at r2
     obtain ⟨aw3,k3,C3,r3⟩ := easBlocks.eas_block_13715_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by simp only [List.length_cons]; omega) r2
     have hhash := verifyBuffer_keccak (verifyAttestScratch mem r) heap (verifyAttestWords r (solcSlotWord σ ee (nonceSlot r.attester)))
       (by have := hv.low; have := hv.span; omega) (by change heap.toNat+32 < 2^256; omega)
       (by simp only [verifyAttestWords,ne_eq,List.cons_ne_nil,not_false_eq_true])

@@ -48,15 +48,15 @@ theorem payableAllocateEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     | single =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16270_fallthrough_packed (immWords := wordsOf (immStore v)) (by omega) hc rd
       exact easBlocks.eas_block_16284_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [payableCopyTail, List.length_cons]; omega) rd1
     | multiAttest =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14904_fallthrough_packed (immWords := wordsOf (immStore v)) (by omega) hc rd
       exact easBlocks.eas_block_14917_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [payableCopyTail, List.length_cons]; omega) rd1
     | multiRevoke =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15519_fallthrough_packed (immWords := wordsOf (immStore v)) (by omega) hc rd
       exact easBlocks.eas_block_15531_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [payableCopyTail, List.length_cons]; omega) rd1
   · have hc : UInt256.gt (UInt256.ofNat 32) (UInt256.ofNat out.size) ≠ ⟨0⟩ := by
       rw [ugt_one (show (UInt256.ofNat out.size).toNat < (UInt256.ofNat 32).toNat by rw [hn]; change out.size < 32; omega)]
       decide
@@ -64,25 +64,25 @@ theorem payableAllocateEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16270_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_16320_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [List.length_cons]; omega) rd1
       exact easBlocks.eas_block_16284_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by simp only [payableCopyTail, List.length_cons]; omega) rd2
     | multiAttest =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14904_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_14957_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [List.length_cons]; omega) rd1
       exact easBlocks.eas_block_14917_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by simp only [payableCopyTail, List.length_cons]; omega) rd2
     | multiRevoke =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15519_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_15568_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [List.length_cons]; omega) rd1
       exact easBlocks.eas_block_15531_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by simp only [payableCopyTail, List.length_cons]; omega) rd2
 
 theorem payableDecodeEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {out : ByteArray} {σ : AccountMap}
@@ -104,17 +104,17 @@ theorem payableDecodeEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16297_fallthrough_packed (immWords := wordsOf (immStore v))
         (by simp only [payableCopyTail, List.length_cons]; omega) hc rd
       exact easBlocks.eas_block_16306_packed (immWords := wordsOf (immStore v))
-        (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by omega) rd1
     | multiAttest =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14930_fallthrough_packed (immWords := wordsOf (immStore v))
         (by simp only [payableCopyTail, List.length_cons]; omega) hc rd
       exact easBlocks.eas_block_14939_packed (immWords := wordsOf (immStore v))
-        (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by omega) rd1
     | multiRevoke =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15544_fallthrough_packed (immWords := wordsOf (immStore v))
         (by simp only [payableCopyTail, List.length_cons]; omega) hc rd
       exact easBlocks.eas_block_15553_packed (immWords := wordsOf (immStore v))
-        (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by omega) rd1
   · rw [if_neg hl]
     have hc : UInt256.slt (UInt256.sub (ptr+UInt256.ofNat len) ptr) (UInt256.ofNat 32) ≠ ⟨0⟩ := by
       have he : UInt256.slt (UInt256.sub (ptr+UInt256.ofNat len) ptr) (UInt256.ofNat 32) = ⟨1⟩ := by
@@ -125,12 +125,12 @@ theorem payableDecodeEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16297_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [payableCopyTail, List.length_cons]; omega) hc rd
       exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_16297_taken_stack, payableCopyTail, List.length_cons]; omega) rd1
     | multiAttest =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14930_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [payableCopyTail, List.length_cons]; omega) hc rd
       have hlower := hdepth rfl
       rcases R with _|⟨a,_|⟨b,_|⟨c,_|⟨d,S⟩⟩⟩⟩
       all_goals simp only [List.length_cons, List.length_nil] at hlower hstack
@@ -139,7 +139,7 @@ theorem payableDecodeEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (by omega) rd1
     | multiRevoke =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15544_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableCopyTail, List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [payableCopyTail, List.length_cons]; omega) hc rd
       exact easBlocks.eas_block_6038 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_15544_taken_stack, payableCopyTail, List.length_cons]; omega) rd1
 
@@ -153,13 +153,13 @@ theorem payableReturn_done {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single =>
     exact easBlocks.eas_block_16314_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
   | multiAttest =>
     exact easBlocks.eas_block_14947_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
   | multiRevoke =>
     exact easBlocks.eas_block_15562_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
 
 theorem payableCopyReturn {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {out : ByteArray} {σ : AccountMap}
@@ -177,9 +177,9 @@ theorem payableCopyReturn {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨aw1,k1,C1,rd1⟩ := payableAllocateEntry v site hstack hb rd
   have hd := boolReturnAtAllocation (R := R) v
     (by simp only [List.length_cons]; have := payableCopyTail_length site ptr junk R; omega) (by omega) hlo hin hword
-    (by cases site <;> rw [easPatchedValidJumps v] <;> unfold payableLengthPC <;> jump_dest)
+    (by cases site <;> unfold payableLengthPC <;> exact easJumpdest v rfl rfl)
     (decodedPC := payableDecodedPC site)
-    (by cases site <;> rw [easPatchedValidJumps v] <;> unfold payableDecodedPC <;> jump_dest)
+    (by cases site <;> unfold payableDecodedPC <;> exact easJumpdest v rfl rfl)
     (fun hr => by
       have h := payableDecodeEntry v site (by omega) hdepth (Nat.min_le_right _ _) hbound hr
       have he : (32 ≤ min out.size 32) = (32 ≤ out.size) := by apply propext; omega

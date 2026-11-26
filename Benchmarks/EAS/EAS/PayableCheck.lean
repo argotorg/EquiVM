@@ -60,13 +60,13 @@ theorem payableGate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single =>
       exact easBlocks.eas_block_16263_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableSavedTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [payableSavedTail, List.length_cons]; omega) rd
     | multiAttest =>
       exact easBlocks.eas_block_14897_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableSavedTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [payableSavedTail, List.length_cons]; omega) rd
     | multiRevoke =>
       exact easBlocks.eas_block_15512_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableSavedTail, List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [payableSavedTail, List.length_cons]; omega) rd
   obtain ⟨aw1,k1,C1,rd1⟩ := hr
   by_cases hn : word ≠ ⟨0⟩
   · rw [if_pos hn]
@@ -87,17 +87,17 @@ theorem payableGate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single =>
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_15772_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableSavedTail, List.length_cons]; omega) hz (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [payableSavedTail, List.length_cons]; omega) hz rd1
       exact easBlocks.eas_block_15407 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_15772_taken_stack, payableSavedTail, List.length_cons]; omega) rd2
     | multiAttest =>
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_14728_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableSavedTail, List.length_cons]; omega) hz (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [payableSavedTail, List.length_cons]; omega) hz rd1
       exact easBlocks.eas_block_14795 (immWords := wordsOf (immStore v)) (R := e::target::R)
         (by simp only [List.length_cons]; omega) rd2
     | multiRevoke =>
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_15339_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [payableSavedTail, List.length_cons]; omega) hz (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by simp only [payableSavedTail, List.length_cons]; omega) hz rd1
       exact easBlocks.eas_block_15407 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_15339_taken_stack, payableSavedTail, List.length_cons]; omega) rd2
 

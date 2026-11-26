@@ -32,14 +32,14 @@ theorem easRevokeCalldataCopy {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact solcDecodeLenCheckOk (head := ⟨36⟩) (need := ⟨64⟩)
         (by change 100 ≤ _; exact h100) (by change ee.calldata.size < 2^255+36; omega) hsize (by decide)) rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_5897_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   simp only [easBlocks.eas_block_5897_stack,hheap] at r2
   have hn : allocateNext heap.toNat 64 = heap.toNat+64 := fixedAllocation_next .bytes64 hh
   by_cases hg : heap.toNat+64 ≤ 2^64-1
   · rw [if_pos hg]
     obtain ⟨a3,k3,C3,r3⟩ := easFixedAllocate_ok v .bytes64
       (by simp only [List.length_cons]; omega) (by rw [FixedAllocationSite.size,hn]; exact ⟨hg,by omega⟩)
-      (by rw [easPatchedValidJumps v]; jump_dest) r2
+      (by exact easJumpdest v rfl rfl) r2
     simp only [FixedAllocationSite.size,hn] at r3
     obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_5909_packed (immWords := wordsOf (immStore v))
       (by omega) hret r3

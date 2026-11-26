@@ -50,7 +50,7 @@ theorem multiAttestIterationRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv
     have hcopy := requestArrayCopyCallRun (retVar := "allocation$allocation") (ret := ⟨3846⟩)
       (R := multiAttestCopySaved ee n i base table available (UInt256.ofNat groups.flatten.length) R) v
       (by simp only [multiAttestCopySaved,multiAttestSaved,List.length_cons]; omega) heCopy hd (by omega)
-      (by omega) hh hfree (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by omega) hh hfree (by exact easJumpdest v rfl rfl) r1
     rcases hcopy with ⟨m2,a2,j2,D2,next,hlo2,hhi2,hpre2,hdata,hfree2,hcopySol,r2⟩ | ⟨hcopySol,hrev⟩
     · let L2 := multiAttestCopyLocals L1 next
       have hn2 : (UInt256.ofNat next).toNat = next := ulit_toNat' _ (by change next < 2^256; omega)

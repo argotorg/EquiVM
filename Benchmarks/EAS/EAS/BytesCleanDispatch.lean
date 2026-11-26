@@ -51,33 +51,33 @@ theorem easBytesCleanDispatch {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       | single s1 s2 s3 s4 s5 s6 s7 s8 =>
         have hr1 := easBlocks.eas_block_8988_taken (immWords := wordsOf (immStore v))
           (by simp only [recordBytesSaved,List.length_cons]; omega) hc
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         exact easBlocks.eas_block_9559_taken_packed (immWords := wordsOf (immStore v))
           (by simp only [recordBytesSaved,List.length_cons]; omega) (by rw [hz]; decide)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+          hr1
       | many s1 s2 s3 s4 s5 s6 =>
         have hr1 := easBlocks.eas_block_11279_taken (immWords := wordsOf (immStore v))
           (by simp only [recordBytesSaved,List.length_cons]; omega) hc
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         have hr2 := easBlocks.eas_block_11791_fallthrough (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) hz hr1
         exact easBlocks.eas_block_11806_packed (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr2
+          (by simp only [List.length_cons]; omega) hr2
     · rw [if_neg (fun h => h.elim ho hn)]
       have hz : UInt256.gt old len = ⟨1⟩ := ugt_one (by omega)
       cases site with
       | single s1 s2 s3 s4 s5 s6 s7 s8 =>
         have hr1 := easBlocks.eas_block_8988_taken (immWords := wordsOf (immStore v))
           (by simp only [recordBytesSaved,List.length_cons]; omega) hc
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         exact easBlocks.eas_block_9559_fallthrough_packed (immWords := wordsOf (immStore v))
           (by simp only [bytesClearSetupSaved,recordBytesSaved,List.length_cons]; omega) (by rw [hz]; decide) hr1
       | many s1 s2 s3 s4 s5 s6 =>
         have hr1 := easBlocks.eas_block_11279_taken (immWords := wordsOf (immStore v))
           (by simp only [recordBytesSaved,List.length_cons]; omega) hc
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         exact easBlocks.eas_block_11791_taken_packed (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) (by rw [hz]; decide)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+          hr1
 
 end Benchmarks.EAS.EAS

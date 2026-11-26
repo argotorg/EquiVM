@@ -87,7 +87,7 @@ theorem easUIDSecond {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     obtain ⟨aw',k',C',rd'⟩ := easBlocks.eas_block_8254_packed (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨aw',k',C',?_⟩
     change RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat 4400)
       ((UInt256.ofNat 32+dataPtr)::(heap+UInt256.ofNat 153)::memLoad dataPtr m2::
@@ -95,7 +95,7 @@ theorem easUIDSecond {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     simpa only [hm,u256_add_comm (UInt256.ofNat 32) dataPtr,hl,uidCopyReturnPC] using rd'
   | many s1 s2 s3 s4 s5 s6 =>
     obtain ⟨aw',k',C',rd'⟩ := easBlocks.eas_block_10470_packed (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨aw',k',C',?_⟩
     change RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat 4400)
       ((UInt256.ofNat 32+dataPtr)::(heap+UInt256.ofNat 153)::memLoad dataPtr m2::

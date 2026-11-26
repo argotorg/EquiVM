@@ -43,7 +43,7 @@ theorem easAttestHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     · intro hg
       have hh : UInt256.slt (UInt256.sub (UInt256.ofNat ee.calldata.size) (attestRoot ee.calldata)) ⟨64⟩ ≠ ⟨0⟩ := fun hh => hg ⟨ho,hh⟩
       obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_468_taken_packed (immWords := wordsOf (immStore v))
-        hstack (by rw [word_sub_offset4]; exact hh) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+        hstack (by rw [word_sub_offset4]; exact hh) r1
       exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_468_taken_stack,List.length_cons]; omega) r2
   · constructor
@@ -52,7 +52,7 @@ theorem easAttestHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_450_taken_packed (immWords := wordsOf (immStore v))
         (by omega) (ne_of_eq_of_ne (ugt_one (a := calldataWord ee.calldata 4)
           (b := UInt256.ofNat 18446744073709551615) (by change 18446744073709551615 < _; change ¬ _ ≤ 18446744073709551615 at ho; omega)) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_450_taken_stack,List.length_cons]; omega) r1
 
@@ -88,23 +88,23 @@ theorem easAttestPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (oneRequestArrayMemory mem heap) aw' rdata σ k' C') ∧
     (¬ requestReferenceValid ee.calldata root (root+UInt256.ofNat 32) → RDrev fork (deployedRuntime v) g s0) := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_516_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_516_stack] at r1
   obtain ⟨a2,k2,C2,r2⟩ := easOneRequestAllocate v (by simp only [List.length_cons]; omega) hlo hh hheap
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_537_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by simp only [List.length_cons]; omega) r2
   have hoff : offset+UInt256.ofNat 36 = root+UInt256.ofNat 32 := by
     rw [hroot,u256_add_comm (UInt256.ofNat 4) offset,u256_add_assoc]
     rfl
   simp only [easBlocks.eas_block_537_stack,hoff] at r3
   have hr := easRequestReference_branches v (by simp only [List.length_cons]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) r3
+    (by exact easJumpdest v rfl rfl) r3
   constructor
   · intro hv
     obtain ⟨a4,k4,C4,r4⟩ := hr.1 hv
     exact easBlocks.eas_block_552_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+      (by simp only [List.length_cons]; omega) r4
   · exact hr.2
 
 end Benchmarks.EAS.EAS

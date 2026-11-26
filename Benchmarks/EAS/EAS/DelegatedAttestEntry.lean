@@ -29,12 +29,12 @@ theorem easDelegatedAttestEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       have hp := easDelegatedAttestPrepare v hstack hsize r2
       exact ⟨fun h => hp.1 ⟨h.1.2.2,h.2⟩,fun h => hp.2 (fun h' => h ⟨⟨ho,hh,h'.1⟩,h'.2⟩)⟩
     · obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_1951_taken_packed (immWords := wordsOf (immStore v))
-        (by omega) (by rw [delegatedAttestHead_sub]; exact hh) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by omega) (by rw [delegatedAttestHead_sub]; exact hh) r1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_1951_taken_stack,List.length_cons]; omega) r2
       exact ⟨fun h => False.elim (hh h.1.2.1),fun _ => hr⟩
   · obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_1933_taken_packed (immWords := wordsOf (immStore v))
-      (by omega) ((word_gt_zero _ _).not.mpr ho) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) ((word_gt_zero _ _).not.mpr ho) rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_1933_taken_stack,List.length_cons]; omega) r1
     exact ⟨fun h => False.elim (ho h.1.1),fun _ => hr⟩

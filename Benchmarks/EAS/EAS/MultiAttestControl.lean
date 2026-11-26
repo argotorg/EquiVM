@@ -31,25 +31,25 @@ theorem easMultiAttestAccess {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [ult_one (by rw [ulit_toNat' _ (by omega : i<UInt256.size),ulit_toNat' _ hn]; exact hi)]
     decide
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_3767_taken_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) hc rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_3787_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   simp only [easBlocks.eas_block_3787_stack] at r2
   have hr := easMultiRequestIndex v (by simp only [List.length_cons]; omega) hi hn hb
-    (by rw [easPatchedValidJumps v]; jump_dest) r2
+    (by exact easJumpdest v rfl rfl) r2
   by_cases href : multiRequestReferenceValid ee.calldata base i
   · rw [if_pos href] at hr
     obtain ⟨a3,k3,C3,r3⟩ := hr
     obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_3817_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+      (by simp only [List.length_cons]; omega) r3
     simp only [easBlocks.eas_block_3817_stack] at r4
     have ha := easRequestArrayAccess v (by simp only [List.length_cons]; omega)
-      (by rw [easPatchedValidJumps v]; jump_dest) r4
+      (by exact easJumpdest v rfl rfl) r4
     by_cases harray : requestArrayAccessValid ee.calldata (multiRequestRoot ee.calldata base i)
     · rw [if_pos ⟨href,harray⟩]
       obtain ⟨a5,k5,C5,r5⟩ := ha.1 harray
       obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_3832_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r5
+        (by simp only [List.length_cons]; omega) r5
       exact ⟨a6,k6,C6,by simpa only [easBlocks.eas_block_3832_stack,multiAttestCopySaved,multiAttestSaved,multiAttestLastWord] using r6⟩
     · rw [if_neg (fun h => harray h.2)]
       exact ha.2 harray
@@ -66,7 +66,7 @@ theorem easMultiAttestCall {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (calldataWord ee.calldata (multiRequestRoot ee.calldata base i).toNat::data::UInt256.ofNat ee.source.val::available::
         multiAttestLastWord n i::⟨3131⟩::multiAttestSaved n i base table available count R) mem aw' rdata σ k' C' := by
   obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_3846_packed (immWords := wordsOf (immStore v))
-    (by simp only [multiAttestSaved,List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [multiAttestSaved,List.length_cons]; omega) rd
   exact ⟨a,j,D,h⟩
 
 theorem easMultiAttestDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -79,7 +79,7 @@ theorem easMultiAttestDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨a1,j1,D1,h1⟩ := easBlocks.eas_block_3767_fallthrough_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (ult_zero (le_refl _)) rd
   obtain ⟨a2,j2,D2,h2⟩ := easBlocks.eas_block_3775_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) h1
+    (by omega) h1
   exact ⟨a2,j2,D2,h2⟩
 
 end Benchmarks.EAS.EAS

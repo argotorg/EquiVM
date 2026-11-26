@@ -74,10 +74,10 @@ private theorem getDomainEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork (deployedRuntime v) ee g s0 ⟨762⟩ R getDomainInitialMemory aw rdata σ k C) :
     RDret fork (deployedRuntime v) g s0 σ (domainWord v ee.codeOwner).toByteArray := by
   have rd1 := easBlocks.eas_block_762 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   change RD fork _ _ _ _ ⟨13959⟩ (⟨771⟩ :: ⟨32⟩ :: R) getDomainInitialMemory _ _ _ _ _ at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := easDomain_ok (heap := ⟨224⟩) v (by simp only [List.length_cons]; omega) (by native_decide) (by decide)
-    (Or.inr (by decide)) (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (Or.inr (by decide)) (by exact easJumpdest v rfl rfl) rd1
   exact easReturnWord v (by omega) rd2
 
 theorem easGetDomainSeparatorBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
@@ -112,13 +112,13 @@ theorem easGetDomainSeparatorBody {σ σ₀ A I} {g : UInt256} (v : EASImmutable
       exact returnEquiv_of_encode (bytes32ReturnEncoding _)
     · have rd2 := easBlocks.eas_block_720_taken (immWords := wordsOf (immStore v)) (by simp)
         (easCalldataSizeCheck_revert hsz hsize hs)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       refine RDrev.reEquivExecutionRevert hcode hr hd hdec ?_
       rw [getDomain_body]
       exact easEntryBody_size_revert hv hsz hsize hs
   · have rd1 := easBlocks.eas_block_714_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     refine RDrev.reEquivExecutionRevert hcode hr hd hdec ?_
     rw [getDomain_body]

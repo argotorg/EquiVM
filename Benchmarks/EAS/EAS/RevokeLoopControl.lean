@@ -28,12 +28,12 @@ theorem easRevokeLoopTest {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       simp only [revokeLoopStack,revokeGuardTail,revokeGuardRest,hk,RevokeKind.loopPC,RevokeKind.readPC,
         List.cons_append,List.nil_append] at rd ⊢
       exact easBlocks.eas_block_12257_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [List.length_cons]; omega)) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by first | omega | (simp only [List.length_cons]; omega)) hc rd
     | many =>
       simp only [revokeLoopStack,revokeGuardTail,revokeGuardRest,hk,RevokeKind.loopPC,RevokeKind.readPC,
         List.cons_append,List.nil_append] at rd ⊢
       exact easBlocks.eas_block_12903_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [List.length_cons]; omega)) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by first | omega | (simp only [List.length_cons]; omega)) hc rd
   · rw [if_neg hb]
     have hc : UInt256.lt (UInt256.ofNat i) (UInt256.ofNat site.length) = UInt256.ofNat 0 :=
       ult_zero (by rw [ulit_toNat' _ hi,ulit_toNat' _ hlen]; omega)
@@ -64,16 +64,16 @@ theorem easRevokeRequestRead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [revokeLoopStack,revokeGuardTail,revokeGuardRest,hk,RevokeKind.readPC,RevokeKind.uidPC,
       List.cons_append,List.nil_append] at rd ⊢
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12286_packed (immWords := wordsOf (immStore v))
-      (by first | omega | (simp only [List.length_cons]; omega)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by first | omega | (simp only [List.length_cons]; omega)) rd
     exact easMemoryArrayIndex v (by first | omega | (simp only [List.length_cons]; omega)) hi (by omega) (by omega) hl
-      (by rw [easPatchedValidJumps v]; jump_dest) rd1
+      (by exact easJumpdest v rfl rfl) rd1
   | many =>
     simp only [revokeLoopStack,revokeGuardTail,revokeGuardRest,hk,RevokeKind.readPC,RevokeKind.uidPC,
       List.cons_append,List.nil_append] at rd ⊢
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12925_packed (immWords := wordsOf (immStore v))
-      (by first | omega | (simp only [List.length_cons]; omega)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by first | omega | (simp only [List.length_cons]; omega)) rd
     exact easMemoryArrayIndex v (by first | omega | (simp only [List.length_cons]; omega)) hi (by omega) (by omega) hl
-      (by rw [easPatchedValidJumps v]; jump_dest) rd1
+      (by exact easJumpdest v rfl rfl) rd1
 
 theorem easRevokeLoopExit {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat} {idx : UInt256} {R : List UInt256}
@@ -90,11 +90,11 @@ theorem easRevokeLoopExit {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       List.cons_append,List.nil_append] at rd
     rw [hlast hk]
     exact easBlocks.eas_block_12265_packed (immWords := wordsOf (immStore v))
-      (by first | omega | (simp only [List.length_cons]; omega)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by first | omega | (simp only [List.length_cons]; omega)) rd
   | many =>
     simp only [revokeLoopStack,revokeGuardTail,revokeGuardRest,hk,RevokeKind.exitPC,
       List.cons_append,List.nil_append] at rd
     exact easBlocks.eas_block_12911_packed (immWords := wordsOf (immStore v))
-      (by first | omega | (simp only [List.length_cons]; omega)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by first | omega | (simp only [List.length_cons]; omega)) rd
 
 end Benchmarks.EAS.EAS

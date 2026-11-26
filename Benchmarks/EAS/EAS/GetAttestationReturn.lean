@@ -52,7 +52,7 @@ theorem getAttestationReturnEVM {evm : EVM.State} {g : Sat256} {s0 : State}
     change n+32+384+32*((len+31)/32) < 2^256
     omega
   obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_2628_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   change RD fork (deployedRuntime v) evm.executionEnv g s0 (UInt256.ofNat 4502)
     (easBlocks.eas_block_2628_stack (mem := mem) (x0 := heap) (x1 := ⟨398⟩) (R := R))
     (easBlocks.eas_block_2628_memory (mem := mem)) aw1 rdata evm.accountMap k1 C1 at rd1
@@ -60,7 +60,7 @@ theorem getAttestationReturnEVM {evm : EVM.State} {g : Sat256} {s0 : State}
   obtain ⟨aw2,k2,C2,rd2⟩ := easEncodeAttestation v (by simp only [List.length_cons]; omega) hlo (by omega)
     (by rw [hdn]; omega) (by have hg := hp.size; omega)
     (by rw [hdn, hbp]; omega) (by have hg := hp.size; omega) hptr hlen hbound
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   have hr := easBlocks.eas_block_398 (immWords := wordsOf (immStore v)) (by omega) rd2
   have hlenRet : (UInt256.sub (UInt256.ofNat (dst.toNat+352+32*((len+31)/32))) fp).toNat = 384+32*((len+31)/32) := by
     rw [usub_ofNat_word_toNat (by rw [hfn, hdn]; omega) (by omega), hfn, hdn]

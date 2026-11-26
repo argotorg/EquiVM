@@ -37,16 +37,16 @@ theorem easRevokeStore_ok {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [revokeWriteStack,revokeGuardRest,hk,List.cons_append,List.nil_append,
       show UInt256.land (UInt256.ofNat site.revoker.val) solcAddrMask = UInt256.ofNat site.revoker.val from addressWord_val_clean _] at rd
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12429_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hperm (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) hperm rd
     obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_12576_packed (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_12429_stack,List.length_cons]; omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact ⟨aw2,k2,C2,by simpa only [hk,revokeCopySaved,RevokeKind.copyReturnPC,easBlocks.eas_block_12576_stack,
       easBlocks.eas_block_12429_stack,revokeTimeField,attestationTimeWrite,ScalarFieldWrite.accounts,attestationU64Loc,packedSliceWord] using rd2⟩
   | many =>
     simp only [revokeWriteStack,revokeGuardRest,hk,List.cons_append,List.nil_append] at rd
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_13063_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hperm (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) hperm rd
     have hm (old : UInt256) :
         UInt256.lor (UInt256.land (UInt256.ofNat 6277101735386680763495507056286727952638980837032266301440)
           (UInt256.shiftLeft (UInt256.ofNat ee.header.timestamp) (UInt256.ofNat 128)))

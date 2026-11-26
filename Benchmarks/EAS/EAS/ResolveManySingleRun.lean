@@ -35,7 +35,7 @@ theorem resolveManySingleRun {locals imms : Store} {ee : ExecutionEnv} {g : Sat2
     harray.length hvalues.length hsrc hw rd
   have hrun := resolveOneCallRun (retVar := "__c0$allocation") v he hfield ht
     (by simp only [List.length_cons]; omega) hperm hs hview hsrcEnd hdataEnd hheap hh
-    (by rw [easPatchedValidJumps]; jump_dest) r1
+    (by exact easJumpdest _ rfl rfl) r1
   rcases hrun with ⟨hb,⟨e,σ',m,out,a2,k2,C2,heap',hs',hlo,hhi,hp,hh',hc,hr⟩ | ⟨hc,hr⟩⟩ | ⟨hc,hr⟩
   · obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_4692_packed (immWords := wordsOf (immStore v)) (by omega) hret hr
     let value' := Value.int (Int.ofNat (resolveOneUsedValue target value).toNat)

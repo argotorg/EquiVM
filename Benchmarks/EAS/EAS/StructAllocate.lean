@@ -73,11 +73,11 @@ theorem easDefaultAttestation_ok {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ret (heap :: R)
       (defaultAttestationMemory mem heap) aw' rdata σ k' C' := by
   have rd1 := easBlocks.eas_block_6335 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   change memLoad (UInt256.ofNat 64) mem = heap at hh
   simp only [easBlocks.eas_block_6335_stack, hh] at rd1
   obtain ⟨aw1, k1, C1, rd2⟩ := easAllocate320_ok v (by simp only [List.length_cons]; omega) hg
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   obtain ⟨aw2, k2, C2, rd3⟩ := easBlocks.eas_block_6348_packed (immWords := wordsOf (immStore v)) hstack hvalid rd2
   refine ⟨aw2, k2, C2, ?_⟩
   simpa only [easBlocks.eas_block_6348_stack, defaultAttestationMemory_eq mem heap
@@ -92,7 +92,7 @@ theorem easDefaultAttestation_revert {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     (rd : RD fork (deployedRuntime v) ee g s0 ⟨6335⟩ (ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := easBlocks.eas_block_6335 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   change memLoad (UInt256.ofNat 64) mem = heap at hh
   simp only [easBlocks.eas_block_6335_stack, hh] at rd1
   exact easAllocate320_revert v (by simp only [List.length_cons]; omega) hg rd1

@@ -32,15 +32,15 @@ theorem easBytesClearStep {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     have hr1 := easBlocks.eas_block_9599_taken (immWords := wordsOf (immStore v)) hstack hc
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨aw',k',C',hr2⟩ := easBlocks.eas_block_9622_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hp (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+      (by simp only [List.length_cons]; omega) hp hr1
     exact ⟨aw',k',C',by simpa only [easBlocks.eas_block_9622_stack,hslot,bytesClearPC] using hr2⟩
   | many s1 s2 s3 s4 s5 s6 =>
     have hr1 := easBlocks.eas_block_11857_taken (immWords := wordsOf (immStore v)) hstack hc
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨aw',k',C',hr2⟩ := easBlocks.eas_block_11887_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hp (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+      (by simp only [List.length_cons]; omega) hp hr1
     exact ⟨aw',k',C',by simpa only [easBlocks.eas_block_11887_stack,hslot,bytesClearPC] using hr2⟩
 
 theorem easBytesClearDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}

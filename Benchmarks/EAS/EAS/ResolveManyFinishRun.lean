@@ -39,7 +39,7 @@ theorem resolveManyFinishRun {locals imms : Store} {ee : ExecutionEnv} {g : Sat2
       (args := [.var "availableValue",.var "$EAS.freeMemory"]) v
       (by simp only [List.length_cons]; omega) hs hheap hlo hh
       (by simp only [evalExprs?, evalExpr?, hf.available, hf.heap, EvalResult.ofOption, EvalResult.bind, bind, pure])
-      (by rw [easPatchedValidJumps v]; jump_dest) rd1
+      (by exact easJumpdest v rfl rfl) rd1
     rcases hrun with (⟨evm',σ',mem',out,aw2,k2,C2,heap',hs',hmono,hmax,hmem,hheap',hcall,rd2⟩ | ⟨hcall,hr⟩) | ⟨hcall,hr⟩
     · have hf' := hf.refunded heap'
       have hblock := resolveManyRefundBlockSource hf.heap hcall

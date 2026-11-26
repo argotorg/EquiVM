@@ -21,13 +21,13 @@ theorem easDefaultResultAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ret (heap::R) (defaultResultMemory mem heap) aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_7214_packed (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [easBlocks.eas_block_7214_stack,hheap] at r1
   by_cases hg : allocateNext heap.toNat 64 ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat 64
   · rw [if_pos hg]
     have hb : heap.toNat+32 < UInt256.size := by have hh := le_trans hg.2 hg.1; change heap.toNat+32 < 2^256; omega
     obtain ⟨a2,k2,C2,r2⟩ := easFixedAllocate_ok v .bytes64 (by simp only [List.length_cons]; omega) hg
-      (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by exact easJumpdest v rfl rfl) r1
     obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_7227_packed (immWords := wordsOf (immStore v)) (by omega) hret r2
     refine ⟨a3,k3,C3,?_⟩
     simpa only [easBlocks.eas_block_7227_stack,easBlocks.eas_block_7227_memory,

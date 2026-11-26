@@ -47,21 +47,21 @@ theorem easRecordArrayStore {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     obtain ⟨aw1,k1,C1,hr1⟩ := easBlocks.eas_block_9099_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     exact easArrayStoreIndex v (by simp only [List.length_cons]; omega) hi hb hin hl
-      (by rw [easPatchedValidJumps v]; simp only [recordValuesStartPC]; jump_dest) hr1
+      (by simp only [recordValuesStartPC]; exact easJumpdest v rfl rfl) hr1
   | many s1 s2 s3 s4 s5 s6 =>
     obtain ⟨aw1,k1,C1,hr1⟩ := easBlocks.eas_block_11378_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     obtain ⟨aw2,k2,C2,hr2⟩ := easMemoryArrayIndex v
       (by simp only [List.length_cons]; omega) hi (by omega) (by omega) hl
-      (by rw [easPatchedValidJumps v]; jump_dest) hr1
+      (by exact easJumpdest v rfl rfl) hr1
     obtain ⟨aw3,k3,C3,hr3⟩ := easBlocks.eas_block_11414_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr2
+      (by simp only [List.length_cons]; omega) hr2
     simp only [easBlocks.eas_block_11414_stack,easBlocks.eas_block_11414_memory,hcell] at hr3
     obtain ⟨aw4,k4,C4,hr4⟩ := easMemoryArrayIndex v
       (by simp only [List.length_cons]; omega) hi (by omega) (by omega) hl'
-      (by rw [easPatchedValidJumps v]; jump_dest) hr3
+      (by exact easJumpdest v rfl rfl) hr3
     exact ⟨aw4,k4,C4,hr4⟩
 
 end Benchmarks.EAS.EAS

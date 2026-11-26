@@ -34,17 +34,17 @@ theorem easDelegatedBatchArrayDecode {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     obtain ⟨a1,k1,C1,r1⟩ := hread
     have hcall : ∃ a j D, RD fork (deployedRuntime v) ee g s0 ⟨4225⟩
         ((UInt256.ofNat 4+calldataWord ee.calldata 4)::UInt256.ofNat ee.calldata.size::site.retPC::R) mem a rdata σ j D := by
-      have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 4225) = true := by rw [easPatchedValidJumps v]; jump_dest
+      have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 4225) = true := by exact easJumpdest v rfl rfl
       cases site with
       | attest =>
         exact easBlocks.eas_block_2709_packed (immWords := wordsOf (immStore v)) (R := R) (x0 := calldataWord ee.calldata 4)
-          (ee := ee) (g := g) (s0 := s0) (mem := mem) (aw := a1) (k := k1) (C := C1) (by omega) hd r1
+          (ee := ee) (g := g) (s0 := s0) (mem := mem) (aw := a1) (k := k1) (C := C1) (by omega) r1
       | revoke =>
         exact easBlocks.eas_block_1243_packed (immWords := wordsOf (immStore v)) (R := R) (x0 := calldataWord ee.calldata 4)
-          (ee := ee) (g := g) (s0 := s0) (mem := mem) (aw := a1) (k := k1) (C := C1) (by omega) hd r1
+          (ee := ee) (g := g) (s0 := s0) (mem := mem) (aw := a1) (k := k1) (C := C1) (by omega) r1
     obtain ⟨a2,k2,C2,r2⟩ := hcall
     have hd := easWordArrayDecode v hstack hsize ho
-      (by cases site <;> simp only [DelegatedBatchSite.retPC] <;> rw [easPatchedValidJumps v] <;> jump_dest) r2
+      (by cases site <;> simp only [DelegatedBatchSite.retPC] <;> exact easJumpdest v rfl rfl) r2
     by_cases hv : wordArrayValid ee.calldata
     · rw [if_pos hv] at hd ⊢
       obtain ⟨j,D,h⟩ := hd
@@ -57,10 +57,10 @@ theorem easDelegatedBatchArrayDecode {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
       rw [hg1]
       decide
     have hbad : ∃ a j D, RD fork (deployedRuntime v) ee g s0 ⟨402⟩ (calldataWord ee.calldata 4::R) mem a rdata σ j D := by
-      have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 402) = true := by rw [easPatchedValidJumps v]; jump_dest
+      have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 402) = true := by exact easJumpdest v rfl rfl
       cases site with
-      | attest => exact easBlocks.eas_block_2691_taken_packed (immWords := wordsOf (immStore v)) (by omega) hg hd rd
-      | revoke => exact easBlocks.eas_block_1225_taken_packed (immWords := wordsOf (immStore v)) (by omega) hg hd rd
+      | attest => exact easBlocks.eas_block_2691_taken_packed (immWords := wordsOf (immStore v)) (by omega) hg rd
+      | revoke => exact easBlocks.eas_block_1225_taken_packed (immWords := wordsOf (immStore v)) (by omega) hg rd
     obtain ⟨a1,k1,C1,r1⟩ := hbad
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) r1
 

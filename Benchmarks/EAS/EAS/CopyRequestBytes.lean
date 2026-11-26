@@ -54,14 +54,14 @@ theorem easCopyRequestBytes {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   · obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5459_fallthrough_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) hh rd
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_5473_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by simp only [List.length_cons]; omega) r1
     have hl := easBytesAllocation v (by simp only [List.length_cons]; omega)
-      (by rw [easPatchedValidJumps v]; jump_dest) r2
+      (by exact easJumpdest v rfl rfl) r2
     by_cases hn : len.toNat ≤ 2^64-1
     · rw [if_pos hn] at hl
       obtain ⟨a3,k3,C3,r3⟩ := hl
       obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_5484_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+        (by simp only [List.length_cons]; omega) r3
       simp only [easBlocks.eas_block_5484_stack,hfree] at r4
       change RD fork (deployedRuntime v) ee g s0 ⟨4883⟩
         (heap::UInt256.ofNat (bytesAllocation len.toNat)::⟨5498⟩::stop::heap::src::tail::len::record::ret::R)
@@ -73,7 +73,7 @@ theorem easCopyRequestBytes {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       by_cases hg : allocateNext heap.toNat (bytesAllocation len.toNat) ≤ 2^64-1 ∧
           heap.toNat ≤ allocateNext heap.toNat (bytesAllocation len.toNat)
       · obtain ⟨a5,k5,C5,r5⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
-          (by simpa only [hsz] using hg) (by rw [easPatchedValidJumps v]; jump_dest) r4
+          (by simpa only [hsz] using hg) (by exact easJumpdest v rfl rfl) r4
         by_cases he : UInt256.gt ((tail+len)+⟨32⟩) stop = ⟨0⟩
         · rw [if_pos ⟨hh,hn,hg,he⟩]
           obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_5498_fallthrough_packed (immWords := wordsOf (immStore v))
@@ -85,7 +85,7 @@ theorem easCopyRequestBytes {ee : ExecutionEnv} {g : Sat256} {s0 : State}
             requestCopyWord,Reasoning.Theory.writeWord,hsz] using r7
         · rw [if_neg (fun h => he h.2.2.2)]
           obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_5498_taken_packed (immWords := wordsOf (immStore v))
-            (by simp only [List.length_cons]; omega) he (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r5
+            (by simp only [List.length_cons]; omega) he r5
           exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
             (by simp only [easBlocks.eas_block_5498_taken_stack,List.length_cons]; omega) r6
       · rw [if_neg (fun h => hg h.2.2.1)]
@@ -95,7 +95,7 @@ theorem easCopyRequestBytes {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact hl
   · rw [if_neg (fun h => hh h.1)]
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5459_taken_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hh (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) hh rd
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_5459_taken_stack,List.length_cons]; omega) r1
 

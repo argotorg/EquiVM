@@ -52,15 +52,15 @@ theorem easBytesShortData {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single s1 s2 s3 s4 s5 s6 s7 s8 =>
       have hr1 := easBlocks.eas_block_9022_taken (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hz (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hz rd
       obtain ⟨aw',k',C',hr2⟩ := easBlocks.eas_block_9344_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+        (by simp only [List.length_cons]; omega) hr1
       exact ⟨_,_,aw',k',C',hr2⟩
     | many s1 s2 s3 s4 s5 s6 =>
       have hr1 := easBlocks.eas_block_11304_taken (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hz (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hz rd
       obtain ⟨aw',k',C',hr2⟩ := easBlocks.eas_block_11576_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+        (by simp only [List.length_cons]; omega) hr1
       exact ⟨_,_,aw',k',C',hr2⟩
 
 theorem easBytesShortWrite {ee : ExecutionEnv} {g : Sat256} {s0 : State}

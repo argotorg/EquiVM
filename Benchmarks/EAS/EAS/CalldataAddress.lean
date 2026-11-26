@@ -28,7 +28,7 @@ theorem easCalldataAddress {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       intro he
       exact hc (he ▸ solcAddrMask_result_canonical _)
     obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_4309_taken_packed (immWords := wordsOf (immStore v)) hstack
-      (u256_sub_ne_zero_of_ne hm) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (u256_sub_ne_zero_of_ne hm) rd
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp only [easBlocks.eas_block_4309_taken_stack,List.length_cons]; omega) h
 
 end Benchmarks.EAS.EAS

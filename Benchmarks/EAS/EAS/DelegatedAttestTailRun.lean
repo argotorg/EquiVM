@@ -62,7 +62,7 @@ theorem delegatedAttestTailRun {L : Store} {ee : ExecutionEnv} {g : Sat256} {s0 
     have harray := oneRequestArrayMemory_views mem heap (by omega)
     have hrCopy := easCopyRequest_branches (heap := start) v (by simp only [List.length_cons]; omega)
       (by rw [hstart]; omega) (by rw [hstart]; exact hg) harray.2.2.1
-      (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by exact easJumpdest v rfl rfl) r1
     have hguard := requestCopyRunValid_iff (heap := start) hd.2.1
     simp only [hstart] at hguard
     by_cases hv : copyRequestValid (heap.toNat+256) r.data.data.size
@@ -99,7 +99,7 @@ theorem delegatedAttestTailRun {L : Store} {ee : ExecutionEnv} {g : Sat256} {s0 
       have hcall := attestCallRun (locals := L3) (heap := UInt256.ofNat next) (retVar := "__c1$allocation") v .single he
         (by simp only [List.length_cons]; omega) hs (by simpa only [hnext] using hm.2.1)
         (by rw [hnext]; exact hv.2.2.1) hm.2.2.1 hm.2.2.2 (fun _ => rfl)
-        (by change ee.calldata.size < 2^256; omega) (by rw [easPatchedValidJumps v]; jump_dest) r3
+        (by change ee.calldata.size < 2^256; omega) (by exact easJumpdest v rfl rfl) r3
       rcases hcall with ⟨e1,σ1,m1,out,a4,k4,C4,heap1,uids,used,hs1,_,_,hlen,_,_,hview,_,hcall,r4⟩ | ⟨hcall,hrev⟩ | ⟨hcall,hstatic⟩
       · obtain ⟨uid,rfl⟩ := List.length_eq_one_iff.mp hlen
         have hu := heapResultBlock_ok (result := "__c1") (cursor := "$EAS.freeMemory") hcall hf3 (by decide) (by decide) (by decide)

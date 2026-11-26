@@ -91,19 +91,19 @@ theorem payableReturn_success {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (by simp only [payableSavedTail, List.length_cons]; omega) (by decide) rd
     exact easBlocks.eas_block_16256_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [payableSavedTail, List.length_cons]; omega) (by decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
   | multiAttest =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14884_fallthrough_packed (immWords := wordsOf (immStore v))
       (by simp only [payableSavedTail, List.length_cons]; omega) (by decide) rd
     exact easBlocks.eas_block_14891_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
   | multiRevoke =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15498_fallthrough_packed (immWords := wordsOf (immStore v))
       (by simp only [payableSavedTail, List.length_cons]; omega) (by decide) rd
     exact easBlocks.eas_block_15505_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [payableSavedTail, List.length_cons]; omega) (by decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
 
 theorem payableReturn_failure {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {out : ByteArray} {σ : AccountMap} {k C : Nat}
@@ -120,19 +120,19 @@ theorem payableReturn_failure {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   | single =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16249_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [payableSavedTail, List.length_cons]; omega) (by decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_9844 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_16249_taken_stack, payableSavedTail, List.length_cons]; omega) hg rd1
   | multiAttest =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14884_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [payableSavedTail, List.length_cons]; omega) (by decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_14965 (immWords := wordsOf (immStore v)) (R := e::target::R)
       (by simp only [List.length_cons]; omega) hg rd1
   | multiRevoke =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15498_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [payableSavedTail, List.length_cons]; omega) (by decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_9844 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_15498_taken_stack, payableSavedTail, List.length_cons]; omega) hg rd1
 

@@ -32,7 +32,7 @@ theorem recoverRun {L imms : Store} {ee : ExecutionEnv} {g : Sat256} {s0 evm : E
     simp only [recoverCallArgs,evalExprs?,evalExpr?,hhash,hsigV,hr,hsigS,hf,EvalResult.ofOption,EvalResult.bind,bind,pure]
   obtain ⟨a,error,herror,hzero,hcall⟩ := tryRecoverCallRun (retVar := "__c0$allocation") v he
     (by simp only [List.length_cons]; omega) hs hh hmem hv hlo hheap
-    (by rw [easPatchedValidJumps v]; jump_dest) rd
+    (by exact easJumpdest v rfl rfl) rd
   refine ⟨a,?_⟩
   rcases hcall with ⟨evm1,σ1,mem1,out,aw1,k1,C1,heap1,hs1,hlo1,hheap1,hprefix,hfree,hcall,r1⟩ | ⟨hcall,hrev⟩
   · have hp := recoverPrefixSource hf hcall
@@ -40,7 +40,7 @@ theorem recoverRun {L imms : Store} {ee : ExecutionEnv} {g : Sat256} {s0 evm : E
       (recoverLocals_recovered L a error heap1) (recoverLocals_error L a error heap1)
       (recoverLocals_heap L a error heap1)
     have r2 := easBlocks.eas_block_13745 (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hevm := easECDSAError v (by simp only [List.length_cons]; omega)
       (by change error < 2^256; omega) hret r2
     by_cases hz : error = 0

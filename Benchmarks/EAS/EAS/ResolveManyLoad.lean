@@ -39,12 +39,12 @@ theorem resolveManyLoad {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     | false =>
       simp only [resolveManyLoadPC,resolveManyHeadStack,Bool.false_eq_true,if_false] at rd
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14452_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hg rd
       exact ⟨aw1,k1,C1,by simpa only [easBlocks.eas_block_14452_taken_stack,ht'] using rd1⟩
     | true =>
       simp only [resolveManyLoadPC,resolveManyHeadStack,if_true] at rd
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15073_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hg rd
       exact ⟨aw1,k1,C1,by simpa only [easBlocks.eas_block_15073_taken_stack,ht'] using rd1⟩
   · rw [if_neg hz]
     have hg : UInt256.isZero (UInt256.land (UInt256.ofNat 1461501637330902918203684832716283019655932542975)

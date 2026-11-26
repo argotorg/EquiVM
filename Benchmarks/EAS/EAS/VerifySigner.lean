@@ -61,7 +61,7 @@ theorem verifySignerRun {L imms : Store} {field : Ident} {req : Value} {a b : Ac
     have r1 := easBlocks.eas_block_13753_taken (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
       (by rw [hc,howner]; exact u256_sub_ne_zero_of_ne hne)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_13764 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_13753_taken_stack,List.length_cons]; omega) r1
     refine Or.inr ⟨?_,hr⟩

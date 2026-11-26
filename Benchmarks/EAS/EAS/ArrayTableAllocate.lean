@@ -32,9 +32,9 @@ theorem easArrayTableFill {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have hi : (UInt256.ofNat (32*i)).toNat = 32*i := ulit_toNat' _ (by omega)
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5167_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [ult_one (by rw [hi,hn]; omega)]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_5179_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by simp only [List.length_cons]; omega) r1
     have hslot : ((base+UInt256.ofNat (32*i))+UInt256.ofNat 32).toNat = base.toNat+32+32*i := by
       have hadd := uadd_word_ofNat_toNat base (32*i) (by omega)
       rw [uadd_word_ofNat_toNat _ 32 (by rw [hadd]; omega),hadd]

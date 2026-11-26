@@ -29,7 +29,7 @@ theorem easRevokeArrays {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have hrecords := easDefaultArrayAllocate v
     (by cases hk : site.kind <;> simp only [revokeRecordsSaved,hk,List.length_append,List.length_cons,List.length_nil] <;> omega)
     hlo hh hheap
-    (by rw [easPatchedValidJumps v]; cases site.kind <;> simp only [RevokeKind.recordsReturnPC] <;> jump_dest) r1
+    (by cases site.kind <;> simp only [RevokeKind.recordsReturnPC] <;> exact easJumpdest v rfl rfl) r1
   rw [ulit_toNat' site.length hlen] at hrecords
   by_cases hlen64 : site.length ≤ 2^64-1
   · rw [if_pos hlen64] at hrecords ⊢
@@ -44,7 +44,7 @@ theorem easRevokeArrays {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       have hvalues := easWordArrayAllocate v
         (by cases hk : site.kind <;> simp only [revokeValuesSaved,hk,List.length_append,List.length_cons,List.length_nil] <;> omega)
         (by rw [hn]; exact hg.1) hm.2.2.1 hcd
-        (by rw [easPatchedValidJumps v]; cases site.kind <;> simp only [RevokeKind.valuesReturnPC] <;> jump_dest) r3
+        (by cases site.kind <;> simp only [RevokeKind.valuesReturnPC] <;> exact easJumpdest v rfl rfl) r3
       rw [ulit_toNat' site.length hlen,if_pos hlen64,hn] at hvalues
       split at hvalues
       · rename_i hg2

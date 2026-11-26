@@ -30,7 +30,7 @@ theorem delegatedRevokeRun {L : Store} {ee : ExecutionEnv} {g : Sat256} {s0 evm 
     rfl
   have hcall := verifyRevokeCallRun (L := L) (r := r) (heap := UInt256.ofNat 512)
     (retVar := "__c0$allocation") v he (by simp only [List.length_cons]; omega) hs hv.1 hv.2
-    (by decide) (by rw [easPatchedValidJumps v]; jump_dest) rd
+    (by decide) (by exact easJumpdest v rfl rfl) rd
   rcases hcall with (⟨e1,σ1,m1,out,a1,k1,C1,heap1,hs1,hlo,hhi,hprefix,hfree,hcall,r1⟩ | ⟨hcall,hrev⟩) | ⟨hcall,hstatic⟩
   · let L1 := heapResultLocals L "__c0$allocation" "__c0" "$EAS.freeMemory" (.tuple []) heap1
     have hsrc := heapResultBlock_ok (result := "__c0") (cursor := "$EAS.freeMemory") hcall hf (by decide) (by decide) (by decide)

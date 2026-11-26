@@ -17,7 +17,7 @@ theorem easMultiRevokeCall {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (calldataWord ee.calldata (multiRequestRoot ee.calldata base i).toNat::data::UInt256.ofNat ee.source.val::available::
         multiAttestLastWord n i::multiRevokeSaved n i base available R) mem aw' rdata σ k' C' := by
   obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_3530_packed (immWords := wordsOf (immStore v))
-    (by simp only [multiRevokeSaved,List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [multiRevokeSaved,List.length_cons]; omega) rd
   exact ⟨a,j,D,h⟩
 
 theorem easMultiRevokeUpdate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -30,11 +30,11 @@ theorem easMultiRevokeUpdate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨3396⟩
       (multiRevokeLoopStack n (i+1) base (UInt256.sub available used) R) mem aw' rdata σ k' C' := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_1710_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   obtain ⟨a2,k2,C2,r2⟩ := easCheckedSub v (by simp only [List.length_cons]; omega) hu
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_3537_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by simp only [List.length_cons]; omega) r2
   have hinc : UInt256.ofNat i+⟨1⟩ = UInt256.ofNat (i+1) := (u256_add_comm _ _).trans (u256_one_add_ofNat i)
   exact ⟨a3,k3,C3,by simpa only [easBlocks.eas_block_3537_stack,hinc] using r3⟩
 

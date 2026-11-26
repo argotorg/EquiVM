@@ -53,7 +53,7 @@ theorem easGetRevokeOffchainBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables
       · have rd2 := easBlocks.eas_block_2426_fallthrough (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]; exact solcDecodeLenCheckOk_4_64 h68 hbig hsize) rd1
         have rd3 := easBlocks.eas_block_2468 (immWords := wordsOf (immStore v)) (by simp)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · let a := AccountAddress.ofNat (calldataWord I.calldata 4).toNat
           let word := calldataWord I.calldata 36
@@ -66,7 +66,7 @@ theorem easGetRevokeOffchainBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables
               (transitionSignature getRevokeOffchainTransition).paramTypes I.calldata = some args :=
             easDecodeAddressBytes32_ok "revoker" "data" h68 hbig hsize hc
           obtain ⟨k4, C4, rd4⟩ := easDecodeAddressEVM_ok v (by simp) hc
-            (by rw [easPatchedValidJumps v]; jump_dest) rd3
+            (by exact easJumpdest v rfl rfl) rd3
           have hout := getRevokeOffchainEVM v (by simp) hc rd4
           have hworda : keyValueToWord (.address a) = calldataWord I.calldata 4 :=
             keyValueToWord_address_of_canonical _ hc
@@ -100,19 +100,19 @@ theorem easGetRevokeOffchainBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables
       · have rd2 := easBlocks.eas_block_2426_taken (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]
               exact ne_of_eq_of_ne (solcDecodeLenCheckHuge_4_64 (by omega) hsize) (by decide))
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
         exact RDrev.reEquivDecodingFailed hcode hr hd
           (easDecodePair_none_huge "revoker" "data" .address (.bytes abiBytes32Width) (by omega) hsize)
     · have rd2 := easBlocks.eas_block_2426_taken (immWords := wordsOf (immStore v)) (by simp)
         (by rw [easCalldataSub4 hsz hsize]
             exact ne_of_eq_of_ne (solcDecodeLenCheckShort_4_64 hsz (by omega) hsize) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       exact RDrev.reEquivDecodingFailed hcode hr hd
         (easDecodePair_none_short "revoker" "data" .address (.bytes abiBytes32Width) hsz (by omega) hsize)
   · have rd1 := easBlocks.eas_block_2420_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata?
         (getRevokeOffchainTransition.params.map Param.name)

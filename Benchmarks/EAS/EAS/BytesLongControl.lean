@@ -49,14 +49,14 @@ theorem easBytesLongStep {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     have hr1 := easBlocks.eas_block_9371_taken (immWords := wordsOf (immStore v))
-      (by simp only [bytesWriteSaved,List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [bytesWriteSaved,List.length_cons]; omega) hc rd
     exact easBlocks.eas_block_9532_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hp (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+      (by simp only [List.length_cons]; omega) hp hr1
   | many s1 s2 s3 s4 s5 s6 =>
     have hr1 := easBlocks.eas_block_11603_taken (immWords := wordsOf (immStore v))
-      (by simp only [bytesWriteSaved,recordBytesSaved,List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [bytesWriteSaved,recordBytesSaved,List.length_cons]; omega) hc rd
     exact easBlocks.eas_block_11764_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hp (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+      (by simp only [List.length_cons]; omega) hp hr1
 
 theorem easBytesLongDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat}

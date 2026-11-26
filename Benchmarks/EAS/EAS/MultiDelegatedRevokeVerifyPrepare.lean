@@ -49,17 +49,17 @@ theorem easMultiDelegatedRevokeVerifyPrepare {ee : ExecutionEnv} {g : Sat256} {s
     (by simp only [List.length_cons]; omega)
     (by rw [hv.data.length,ult_one (by rw [ulit_toNat' _ hjn,ulit_toNat' _ hlen]; exact hj)]; decide) rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_1562_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   simp only [easBlocks.eas_block_1562_stack,hv.schema] at r2
   obtain ⟨a3,k3,C3,r3⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hj hlen hjp
-    hv.data.length (by rw [easPatchedValidJumps v]; jump_dest) r2
+    hv.data.length (by exact easJumpdest v rfl rfl) r2
   obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_1579_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+    (by simp only [List.length_cons]; omega) r3
   simp only [easBlocks.eas_block_1579_stack,hv.sigPointer,hdp] at r4
   obtain ⟨a5,k5,C5,r5⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hjs hslen hjp
-    hv.signatures.length (by rw [easPatchedValidJumps v]; jump_dest) r4
+    hv.signatures.length (by exact easJumpdest v rfl rfl) r4
   obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_1591_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r5
+    (by simp only [List.length_cons]; omega) r5
   have hac : UInt256.land (UInt256.ofNat r.revoker.val) (UInt256.ofNat 1461501637330902918203684832716283019655932542975) =
       UInt256.ofNat r.revoker.val := addressWord_val_clean r.revoker
   simp only [easBlocks.eas_block_1591_stack,hsp,hv.revoker,hf,hac] at r6
@@ -68,11 +68,11 @@ theorem easMultiDelegatedRevokeVerifyPrepare {ee : ExecutionEnv} {g : Sat256} {s
   · rw [if_pos hg]
     obtain ⟨a7,k7,C7,r7⟩ := easFixedAllocate_ok (heap := heap) v .bytes128 (by simp only [List.length_cons]; omega)
       (by change allocateNext heap.toNat 128 ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat 128; rw [hn]; exact ⟨hg,by omega⟩)
-      (by rw [easPatchedValidJumps v]; jump_dest) r6
+      (by exact easJumpdest v rfl rfl) r6
     change RD fork _ _ _ _ _ _ (Reasoning.Theory.writeWord mem 64 (UInt256.ofNat (allocateNext heap.toNat 128))) _ _ _ _ _ at r7
     rw [hn] at r7
     obtain ⟨a8,k8,C8,r8⟩ := easBlocks.eas_block_1630_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r7
+      (by simp only [List.length_cons]; omega) r7
     have hm : easBlocks.eas_block_1630_memory
         (mem := Reasoning.Theory.writeWord mem 64 (UInt256.ofNat (heap.toNat+128)))
         (x0 := r.schema) (x1 := dp) (x2 := sp) (x3 := UInt256.ofNat r.revoker.val) (x4 := heap) =

@@ -45,7 +45,7 @@ theorem multiRevokeIterationRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv
         UInt256.ofNat rs.length := by rw [hlen,u256_ofNat_toNat]
     rw [hlenw] at r1
     have hcopy := copyRevocationArrayRun v (by simp only [multiRevokeCopySaved,multiRevokeSaved,List.length_cons]; omega)
-      hc hsize hl (by omega) hh hfree hmem (by rw [easPatchedValidJumps v]; jump_dest) r1
+      hc hsize hl (by omega) hh hfree hmem (by exact easJumpdest v rfl rfl) r1
     have hsol2 := multiRevokeAllocateSource (fork := fork) (imms := immStore v) (evm := evm) hrow hf1.heap hl hh
     let next := heap.toNat+32+96*rs.length
     by_cases hg : next ≤ 2^64-1

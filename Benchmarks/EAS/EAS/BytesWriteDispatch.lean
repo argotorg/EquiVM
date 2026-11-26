@@ -48,10 +48,10 @@ theorem easBytesWriteDispatch {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single s1 s2 s3 s4 s5 s6 s7 s8 =>
       exact easBlocks.eas_block_8997_taken_packed (immWords := wordsOf (immStore v))
-        (by omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by omega) hc rd
     | many s1 s2 s3 s4 s5 s6 =>
       exact easBlocks.eas_block_11288_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [bytesWriteSaved,recordBytesSaved,List.length_cons]; omega) hc
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
 
 end Benchmarks.EAS.EAS

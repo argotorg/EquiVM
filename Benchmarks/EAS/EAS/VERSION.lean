@@ -72,21 +72,21 @@ private theorem versionEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork (deployedRuntime v) ee g s0 ⟨321⟩ [] versionInitialMemory aw rdata σ k C) :
     RDret fork (deployedRuntime v) g s0 σ versionOutput := by
   have rd1 := easBlocks.eas_block_321 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have hstack1 : easBlocks.eas_block_321_stack (mem := versionInitialMemory) (R := []) =
       [⟨224⟩, ⟨64⟩, ⟨338⟩, ⟨64⟩, ⟨224⟩, ⟨398⟩] := by native_decide
   rw [hstack1] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := easAllocate_ok v (by simp) (by decide)
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   change RD fork _ _ _ _ ⟨338⟩ [⟨64⟩, ⟨224⟩, ⟨398⟩] versionAllocatedMemory _ _ _ _ _ at rd2
   obtain ⟨aw3, k3, C3, rd3⟩ := easBlocks.eas_block_338_packed (immWords := wordsOf (immStore v))
-    (by simp) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (by simp) rd2
   have hstack3 : easBlocks.eas_block_338_stack (mem := versionAllocatedMemory)
       (x0 := ⟨64⟩) (x1 := ⟨224⟩) (x2 := ⟨398⟩) (R := []) =
       [⟨224⟩, ⟨320⟩, ⟨398⟩, ⟨288⟩, ⟨288⟩] := by native_decide
   rw [hstack3] at rd3
   obtain ⟨aw4, k4, C4, rd4⟩ := easEncodeBytes v (by simp) (by native_decide)
-    (by rw [easPatchedValidJumps v]; jump_dest) rd3
+    (by exact easJumpdest v rfl rfl) rd3
   have hnext : (UInt256.land (memLoad ⟨224⟩ versionStringMemory + ⟨31⟩)
       (UInt256.lnot ⟨31⟩) + ⟨320⟩) + ⟨32⟩ = ⟨384⟩ := by native_decide
   change RD fork _ _ _ _ ⟨398⟩ [(UInt256.land (memLoad ⟨224⟩ versionStringMemory + ⟨31⟩)
@@ -127,13 +127,13 @@ theorem easVERSIONBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
       exact returnEquiv_of_encode versionOutput_encoding
     · have rd2 := easBlocks.eas_block_279_taken (immWords := wordsOf (immStore v)) (by simp)
         (easCalldataSizeCheck_revert hsz hsize hs)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       refine RDrev.reEquivExecutionRevert hcode hr hd hdec ?_
       rw [version_body]
       exact easEntryBody_size_revert hv hsz hsize hs
   · have rd1 := easBlocks.eas_block_273_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     refine RDrev.reEquivExecutionRevert hcode hr hd hdec ?_
     rw [version_body]

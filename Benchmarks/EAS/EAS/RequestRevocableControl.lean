@@ -28,7 +28,7 @@ theorem easRequestRevocableRequire {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact easBlocks.eas_block_7943_fallthrough_packed (immWords := wordsOf (immStore v)) hstack hz rd
     · rw [if_neg hz]
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_7943_taken_packed (immWords := wordsOf (immStore v)) hstack hz
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact easBlocks.eas_block_9647 (immWords := wordsOf (immStore v)) hstack hr
   | many _ _ _ _ _ _ =>
     by_cases hz : bad = ⟨0⟩
@@ -36,7 +36,7 @@ theorem easRequestRevocableRequire {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact easBlocks.eas_block_10160_fallthrough_packed (immWords := wordsOf (immStore v)) hstack hz rd
     · rw [if_neg hz]
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_10160_taken_packed (immWords := wordsOf (immStore v)) hstack hz
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact easBlocks.eas_block_9647 (immWords := wordsOf (immStore v)) hstack hr
 
 set_option maxRecDepth 10000 in
@@ -57,16 +57,16 @@ theorem easRequestRevocableCheck {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single s1 s2 s3 s4 s5 s6 s7 s8 =>
       obtain ⟨aw1,k1,C1,h1⟩ := easBlocks.eas_block_7932_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hc rd
       obtain ⟨aw2,k2,C2,h2⟩ := easBlocks.eas_block_9689_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) h1
+        (by simp only [List.length_cons]; omega) h1
       simp only [refUIDPtr] at hr
       exact ⟨aw2,k2,C2,by simpa only [easBlocks.eas_block_9689_stack,hr,Bool.not_false,Bool.true_and] using h2⟩
     | many s1 s2 s3 s4 s5 s6 =>
       obtain ⟨aw1,k1,C1,h1⟩ := easBlocks.eas_block_10149_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hc rd
       obtain ⟨aw2,k2,C2,h2⟩ := easBlocks.eas_block_11912_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) h1
+        (by simp only [List.length_cons]; omega) h1
       simp only [refUIDPtr] at hr
       exact ⟨aw2,k2,C2,by simpa only [easBlocks.eas_block_11912_stack,hr,Bool.not_false,Bool.true_and] using h2⟩
   | true =>

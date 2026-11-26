@@ -43,10 +43,10 @@ theorem easCopyLoop {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := easBlocks.eas_block_4403_taken (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
       (by rw [ult_one (by rw [ulit_toNat' _ hi]; exact hlt)]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨aw', k', C', rd2⟩ := easBlocks.eas_block_4419_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hstep : UInt256.ofNat 32 + UInt256.ofNat i = UInt256.ofNat (i + 32) := u256_32_add_ofNat i
     simp only [easBlocks.eas_block_4419_stack, hstep] at rd2
     exact ih (i + 32) (by omega) (by intro hn; have := hbefore (by omega); omega)
@@ -84,9 +84,9 @@ theorem easEncodeBytes {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (easEncodeBytesMemory src dst mem) aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := easBlocks.eas_block_4435_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨aw2, k2, C2, rd2⟩ := easCopy v (by simp only [List.length_cons]; omega) hbound
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := easBlocks.eas_block_4495_packed (immWords := wordsOf (immStore v))
     (by omega) hvalid rd2
   exact ⟨aw3, k3, C3, rd3⟩

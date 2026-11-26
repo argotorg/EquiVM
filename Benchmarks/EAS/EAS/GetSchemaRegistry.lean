@@ -56,13 +56,13 @@ theorem easGetSchemaRegistryBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables
           (by simp only [encodeABIValue?, encodeABIWord?]; rfl)
     · have rd2 := easBlocks.eas_block_609_taken (immWords := wordsOf (immStore v)) (by simp)
         (easCalldataSizeCheck_revert hsz hsize hs)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       refine RDrev.reEquivExecutionRevert hcode hr hd hdec ?_
       rw [getSchemaRegistry_body]
       exact easEntryBody_size_revert hv hsz hsize hs
   · have rd1 := easBlocks.eas_block_603_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     refine RDrev.reEquivExecutionRevert hcode hr hd hdec ?_
     rw [getSchemaRegistry_body]

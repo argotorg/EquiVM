@@ -21,10 +21,10 @@ theorem hashTypedRun {L : Store} {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.
       evm hashTypedFunction.body (wordBytes32Value (typedDataWord (domainWord v ee.codeOwner) structHash))
       ret (typedDataWord (domainWord v ee.codeOwner) structHash::R) mem heap.toNat := by
   have r1 := easBlocks.eas_block_15646 (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   have hdomain := domainCallRun (L := L) (heapExpr := .var "$EAS.freeMemory") (retVar := "__c0$allocation") v
     (by simp only [evalExpr?,hf,EvalResult.ofOption]) (by simp only [List.length_cons]; omega)
-    hs hh hlo hheap (by rw [easPatchedValidJumps v]; jump_dest) r1
+    hs hh hlo hheap (by exact easJumpdest v rfl rfl) r1
   rw [hashTyped_body]
   rcases hdomain with ⟨evm1,σ1,mem1,out1,aw1,k1,C1,heap1,hs1,hge1,hbound1,hprefix1,hfree1,hcall1,r2⟩ | ⟨hcall1,hrev⟩
   · let L1 := heapResultLocals L "__c0$allocation" "__c0" "$EAS.freeMemory" (wordBytes32Value (domainWord v ee.codeOwner)) heap1
