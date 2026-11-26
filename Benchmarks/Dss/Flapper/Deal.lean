@@ -3889,7 +3889,7 @@ theorem flapperDealX_burnCallSuccessFill
       unfold solcCheckedSubSuccessWf
       repeat' first | apply And.intro | native_decide)
     (by simpa [id, lot, σDel, fill] using hfillLe)
-    (by native_decide) (by native_decide)
+    (by jump_dest) (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
   have rd3897pre := evm_run rd3894 with [
     raw jumpdest (by native_decide) (by evm_ov),
