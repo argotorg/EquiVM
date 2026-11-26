@@ -1,5 +1,7 @@
 import Examples.ERC20.SpecSyntax
 import Examples.ERC20.Bytecode
+import Examples.ERC20.Selectors
+import Examples.ERC20.Initcode
 import Stele.DiffTest.Harness
 
 /-!

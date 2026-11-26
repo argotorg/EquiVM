@@ -1,6 +1,8 @@
 import Reasoning.Storage
 import Reasoning.WordArithmetic
 import Examples.ERC20.Bytecode
+import Examples.ERC20.Selectors
+import Examples.ERC20.Initcode
 import Reasoning.ABI
 import Reasoning.Dispatch
 import Reasoning.Solc

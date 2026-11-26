@@ -11,7 +11,7 @@ proofs factored into ERC20-local helper files.
 Expected local validation:
 
 ```bash
-lake build Examples.ERC20.Correct Examples.ERC20.SpecSyntax Proofs.ERC20.Bytecode
+lake build Examples.ERC20.Correct Examples.ERC20.SpecSyntax Proofs.ERC20.BytecodeInvariant
 lake env lean --run Examples/ERC20/SpecTests.lean
 ```
 
@@ -21,7 +21,7 @@ ERC20 should have no `sorry` or `admit`:
 rg -n '\b(sorry|admit)\b' Examples/ERC20
 ```
 
-The function selector byte facts in `Examples/ERC20/Bytecode.lean` are proved by kernel reduction
+The function selector byte facts in `Examples/ERC20/Selectors.lean` are proved by kernel reduction
 of the pure `Ethereum.KEC` implementation. They are not ERC20-local axioms.
 
 ERC20 should not need storage-layout noncollision axioms. The pure Keccak model computes concrete
@@ -41,8 +41,9 @@ the source semantics and bytecode storage reads exactly.
   end. Its equality theorem checks that the surface spec is exactly the AST in `Spec.lean`.
 - `SpecTests.lean` checks concrete boundary cases and generated executions against the bytecode,
   independently of the refinement proofs.
-- `Bytecode.lean` defines runtime bytecode, selector theorems, and the verified
-  jump-destination fact.
+- `Bytecode.lean` is the runtime bytecode with its checked disassembly (`scripts/gen_bytecode.py`,
+  from `runtime.hex`) and the jump-destination fact; `Selectors.lean` holds the selector theorems and
+  `Initcode.lean` the hand-assembled creation wrapper.
 
 ## Proof Architecture
 
@@ -142,7 +143,7 @@ explicit range assertion: their preceding guards bound the operands and there is
 write that can change them. No changes to the frontend's arithmetic semantics are needed.
 
 The constructor event is present in the spec to match `ERC20.sol`. The hand-assembled creation
-wrapper in `Bytecode.lean` does not emit it; the refinement relation compares storage and deployed
+wrapper in `Initcode.lean` does not emit it; the refinement relation compares storage and deployed
 code but excludes logs and revert payloads.
 
 ### Avoiding New Axioms
@@ -203,7 +204,7 @@ Adjust the first two commands to match the file being edited.
 4. Do not move general-looking lemmas into `Reasoning/` during ERC20 work unless explicitly asked.
 5. Do not edit `Spec.lean` just to make a proof easier. If the spec looks wrong, stop, explain the
    source/bytecode mismatch, and get approval before changing it.
-6. Do not edit `Bytecode.lean` selector facts casually; keep their concrete hashes proved.
+6. Do not edit `Selectors.lean` selector facts casually; keep their concrete hashes proved.
 7. For mapping accesses, first identify the Solidity slot expression, then prove the bytecode
    scratch-memory `KECCAK256` path computes the same slot.
 8. For mutating bodies, prove source behavior and EVM reachability branch by branch.
