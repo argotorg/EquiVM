@@ -48,7 +48,7 @@ theorem modifyPositionMiddleStoresX {σ : AccountMap} {ee : ExecutionEnv} {g : S
   dsimp only [update] at hs'
   rw [← storeSlot0ObservationPair_eq] at hs'
   obtain ⟨k', C', rr⟩ := uniswapV3Pool_block_16595 (immWords := wordsOf (immStore v)) hov hperm
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_16595_stack, hq.load_upper hqw, hp.load_sqrt hpw] at rr
   simp only [slot0ObservationWord_evm, Bool.false_eq_true, if_false, if_true] at hs'
   exact ⟨_, _, _, _, hs', rr, hm'⟩

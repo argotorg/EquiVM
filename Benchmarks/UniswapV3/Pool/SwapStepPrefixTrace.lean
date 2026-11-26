@@ -71,7 +71,7 @@ theorem swapStepPrefixX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       if_true, List.cons_append, List.nil_append] using rr'
   · have rr := uniswapV3Pool_block_12447_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hs, if_pos (by omega : a.remaining < 0)]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have rr' := RD.pack rr
     simpa only [swapStepBranchPC, swapStepReadyWords, swapStepRawWords,
       uniswapV3Pool_block_12447_taken_stack, amountDeltaMask160, hc, ht,

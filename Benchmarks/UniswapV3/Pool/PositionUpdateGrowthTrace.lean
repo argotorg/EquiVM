@@ -56,7 +56,7 @@ theorem positionUpdateGrowthX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       simp only [positionUpdateHasFees, decide_eq_true hf, Bool.true_or]
     obtain ⟨kr, Cr, rr⟩ := uniswapV3Pool_block_21846_taken (immWords := wordsOf (immStore v))
       (by evm_ov) hp (by rw [positionUpdateFirstFee_flag a evm, decide_eq_true hf]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨kr, Cr, SourceState.positionUpdateGrowth a hs, ?_⟩
     simpa only [uniswapV3Pool_block_21846_taken_stack, positionUpdateFirstFee_flag a evm,
       decide_eq_true hf, hhas, positionUpdateWorkingWords, List.cons_append, List.nil_append,

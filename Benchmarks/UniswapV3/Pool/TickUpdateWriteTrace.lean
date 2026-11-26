@@ -63,7 +63,7 @@ theorem tickUpdateGrossX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · obtain ⟨kf, Cf, rf⟩ := uniswapV3Pool_block_21130_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 10 + 10 ≤ 1024; omega) hp
       (by rw [hu]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     exact ⟨kf, Cf, by simpa only [tickUpdateWords, hu, if_true, tickLiquidityMap, protocolFeeUpdateWord,
       Bool.false_eq_true, if_false, uint128Word, solcMask128, u256_land_comm] using rf⟩
 

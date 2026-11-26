@@ -44,7 +44,7 @@ theorem tickLogBoundsCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           (UInt256.signextend (UInt256.ofNat 2) (tickLogHighRaw log)) ≠ UInt256.ofNat 0
         rw [tickLogLowRaw_compiled, hw, uInt256_eq_self]
         decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have rb : RD fork (deployedRuntime v) ee g s0 ⟨14786⟩ (tickLogBoundsStack log R)
         mem aw rdata σ (k + 41) (C + 136) := by
       simpa only [uniswapV3Pool_block_14638_taken_stack, hlog, hscaled,

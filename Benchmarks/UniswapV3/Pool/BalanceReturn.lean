@@ -41,7 +41,7 @@ theorem balanceReturndataGrowingX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
   by_cases hempty : out.size = 0
   · have rdEmpty := uniswapV3Pool_block_15775_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hempty, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_15775_taken_stack] at rdEmpty
     have rdDone := uniswapV3Pool_block_15821 (immWords := wordsOf (immStore v)) (by evm_ov) rdEmpty
     refine ⟨UInt256.ofNat 96, ptr, mem, aw, _, _, rdDone, hm, MemoryPrefix.refl _ _,
@@ -60,7 +60,7 @@ theorem balanceReturndataGrowingX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
       (by evm_ov) (by
         simpa only [show (UInt256.ofNat 0).toNat = 0 from rfl, Nat.zero_add] using
           Nat.le_of_eq (ulit_toNat' _ hout))
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdAlloc
+      rdAlloc
     have h64 : M aw (UInt256.ofNat 64) ⟨32⟩ = aw := activeWordsMload64_eq_self hm.active.1
     simp only [uniswapV3Pool_block_15788_stack, uniswapV3Pool_block_15788_memory,
       hload, h64] at rdDone
@@ -137,7 +137,7 @@ theorem balanceFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   | false =>
       have rdGuard := uniswapV3Pool_block_15826_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide +kernel)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [uniswapV3Pool_block_15826_taken_stack] at rdGuard
       have rdFail := uniswapV3Pool_block_15846_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) rfl rdGuard
@@ -157,11 +157,11 @@ theorem balanceFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           rw [ult_zero (by rw [ulit_toNat' _ hout]; exact hlong)]
           decide +kernel
         have rdDecode := uniswapV3Pool_block_15846_taken (immWords := wordsOf (immStore v))
-          (by evm_ov) hcond (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdGuard
+          (by evm_ov) hcond rdGuard
         simp only [uniswapV3Pool_block_15846_taken_stack] at rdDecode
         have rdWord := uniswapV3Pool_block_15855_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by rw [hlen]; exact hcond)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+          rdDecode
         simp only [uniswapV3Pool_block_15855_taken_stack] at rdWord
         have rdDone := uniswapV3Pool_block_15876 (immWords := wordsOf (immStore v))
           (by evm_ov) hret rdWord

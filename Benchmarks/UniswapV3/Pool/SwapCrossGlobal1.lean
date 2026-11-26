@@ -33,7 +33,7 @@ theorem swapCrossGlobal1X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       exact SwapStateMemory.load_feeGrowth hs (by change _ < 2 ^ 256; omega)
     have r2 := uniswapV3Pool_block_3810 (immWords := wordsOf (immStore v))
       (by change R.length + 12 + 8 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+      r1
     simp only [uniswapV3Pool_block_3810_stack, hfee] at r2
     have hp : (UInt256.ofNat 128 + p).toNat + 32 ≤ 2 ^ 200 := by
       rw [u256_add_comm, uadd_word_ofNat_toNat p 128 (by change _ < 2 ^ 256; omega)]; omega
@@ -44,7 +44,7 @@ theorem swapCrossGlobal1X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     dsimp only [memExpansionCost, M, expandedWords]; omega
   · have r1 := uniswapV3Pool_block_3804_taken (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 18 ≤ 1024; omega) (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     obtain ⟨k2, C2, hC2, r2⟩ := rdRoutine_return_mono r1 (fun _ _ rr ↦
       uniswapV3Pool_block_3819 (immWords := wordsOf (immStore v))
         (by change R.length + 18 + 1 ≤ 1024; omega) rr)

@@ -25,24 +25,24 @@ theorem bitmapNextPositionX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases lte
   · have r0 := uniswapV3Pool_block_11376_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r1 := uniswapV3Pool_block_11493 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      (by evm_ov) r0
     have ha : UInt256.ofNat 1 + EVM.wordOfInt compressed =
         EVM.wordOfInt (compressed + 1) := by
       rw [Int.add_comm compressed 1, wordOfInt_add]
       rfl
     simp only [uniswapV3Pool_block_11493_stack, ha] at r1
     have r2 := bitmapPositionX (v := v) (compressed + 1) r1
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     simpa only [bitmapNextPosition, Bool.false_eq_true, if_false,
       bitmapPositionBitRaw_normalize, bitmapWordPos_normalize] using r2
   · have r0 := uniswapV3Pool_block_11376_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide) rd
     have r1 := uniswapV3Pool_block_11383 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      (by evm_ov) r0
     have r2 := bitmapPositionX (v := v) compressed r1
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     exact r2
 
 end Benchmarks.UniswapV3.Pool

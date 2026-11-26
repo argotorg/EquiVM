@@ -48,11 +48,11 @@ theorem nextSqrt1PrefixX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · simp only [ha, Bool.false_eq_true, if_false] at rd
     have r0 := uniswapV3Pool_block_19714_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     by_cases h : nextSqrt1Small a
     · have r1 := uniswapV3Pool_block_19829_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [nextSqrt1SmallWord, if_pos h]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+        r0
       simpa only [nextSqrt1QuotientPC, ha, Bool.false_eq_true, if_false, if_pos h,
         uniswapV3Pool_block_19829_taken_stack] using RD.pack r1
     · have r1 := uniswapV3Pool_block_19829_fallthrough (immWords := wordsOf (immStore v))
@@ -65,7 +65,7 @@ theorem nextSqrt1PrefixX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases h : nextSqrt1Small a
     · have r1 := uniswapV3Pool_block_19723_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [nextSqrt1SmallWord, if_pos h]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+        r0
       simpa only [nextSqrt1QuotientPC, ha, if_true, if_pos h,
         uniswapV3Pool_block_19723_taken_stack] using RD.pack r1
     · have r1 := uniswapV3Pool_block_19723_fallthrough (immWords := wordsOf (immStore v))

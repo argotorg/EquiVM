@@ -33,16 +33,16 @@ theorem modifyPositionMiddleEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
     rw [hs.accounts, ← hs.env]
   have hm1 := hm.expand32 (p + UInt256.ofNat 64) (hpadd 64 (by decide))
   obtain ⟨k1, C1, r1⟩ := uniswapV3Pool_block_16536 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_16536_stack, hp.load_index hpw, solcMask128] at r1
   have hl' : UInt256.land (σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac ↦ ac.storage.getD (UInt256.ofNat 4) ⟨0⟩)) (UInt256.ofNat (2 ^ 128 - 1)) =
       modifyPositionMiddleLiquidity v a evm := hl
   rw [hl'] at r1
   obtain ⟨k2, C2, r2⟩ := blockTimestampX (v := v) r1
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   have r3 := uniswapV3Pool_block_16567 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   simp only [uniswapV3Pool_block_16567_stack, hp.load_tick hpw, hp.load_cardinality hpw,
     hp.load_cardinalityNext hpw] at r3
   have hm3 := ((hm1.expand32 (p + UInt256.ofNat 32) (hpadd 32 (by decide))).expand32

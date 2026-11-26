@@ -60,13 +60,13 @@ theorem setFeeProtocolFactoryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
   | true =>
       have rdSize := uniswapV3Pool_block_8389_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdAfter
+        rdAfter
       simp only [uniswapV3Pool_block_8389_taken_stack] at rdSize
       by_cases hlen : 32 ≤ out.size
       · have rdOwner := uniswapV3Pool_block_8405_taken (immWords := wordsOf (immStore v))
           (by evm_ov)
           (by rw [ult_zero (by rw [UInt256.toNat_ofNat_of_lt hsize]; exact hlen)]; decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdSize
+          rdSize
         have hload : memLoad (UInt256.ofNat 64) (factoryOwnerOutputMem out) = ⟨128⟩ :=
           factoryOwnerOutputMem_mload64 out hsize
         simp only [uniswapV3Pool_block_8405_taken_stack, hload] at rdOwner
@@ -128,7 +128,7 @@ theorem setFeeProtocolOwnerX {g : Sat256} {s0 evm : EVM.State} {k C : Nat}
   · obtain ⟨_, _, rdReady⟩ := uniswapV3Pool_block_8276_taken
       (immWords := wordsOf (immStore v)) hov hperm
       (by rw [hfactory, ← hmap, isZero_eq_zero_of_ne hcode]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_8276_taken_stack, uniswapV3Pool_block_8276_taken_memory,
       hfactory, hfree, show (⟨128⟩ : UInt256).toNat = 128 from rfl, hmem, hload,
       show UInt256.sub (⟨128⟩ : UInt256) ⟨128⟩ + UInt256.ofNat 4 = ⟨4⟩ by native_decide,
@@ -201,7 +201,7 @@ theorem setFeeProtocolReadLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
     exact Or.inl ⟨uniswapV3Pool_block_8226 (immWords := wordsOf (immStore v)) hov rdFail, hlocked⟩
   · exact Or.inr ⟨hlocked, uniswapV3Pool_block_8208_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hfield]; exact hlocked)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 theorem uniswapV3PoolSetFeeProtocolDecodedX {σ σ₀ A I} {g : Sat256}
     (v : UniswapV3PoolImmutables) (hcode : I.code = deployedRuntime v)
@@ -216,10 +216,10 @@ theorem uniswapV3PoolSetFeeProtocolDecodedX {σ σ₀ A I} {g : Sat256}
     (g := g) (σ := σ) (σ₀ := σ₀) (A := A) v hcode hwv hsz hsize hsel
   have rdDecode := uniswapV3Pool_block_1486_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   simp only [uniswapV3Pool_block_1486_taken_stack] at rdDecode
   have rdRead := uniswapV3Pool_block_1508 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+    rdDecode
   simp only [uniswapV3Pool_block_1508_stack] at rdRead
   change RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨8208⟩
       [UInt256.land (calldataWord I.calldata 36) (UInt256.ofNat 255),
@@ -264,7 +264,7 @@ theorem setFeeProtocolOwnerGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
   · have rdValid := uniswapV3Pool_block_8427_taken (immWords := wordsOf (immStore v))
       hov (by rw [hmask]; change UInt256.eq (EVM.word ee.source.val) _ ≠ ⟨0⟩
               rw [howner, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact Or.inr ⟨howner, _, _, _, rdValid⟩
   · have hne : EVM.word ee.source.val ≠
         EVM.word (AccountAddress.ofNat (fromByteArrayBigEndian (out.extract 0 32))).val := by
@@ -315,7 +315,7 @@ theorem setFeeProtocolStoreX {g : Sat256} {s0 evm : EVM.State} {k C : Nat}
   simp only [uniswapV3Pool_block_8535_stack] at rdStored
   obtain ⟨k'', C'', rdStop⟩ := uniswapV3Pool_block_8676 (immWords := wordsOf (immStore v))
     (by evm_ov) hperm
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdStored
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rdStored
   have hmap' := storeSlot0Unlocked_accountMap
     (storeSlot0FeeProtocol evm (setFeeProtocolValue fp0 fp1)) true
   rw [storeSlot0FeeProtocol_executionEnv, slot0UnlockedWord_true] at hmap'
@@ -366,7 +366,7 @@ theorem setFeeProtocolFirstFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
   rcases feeProtocolEvmCases fp0 with ⟨hz, hv⟩ | ⟨hnz, hlo, hv⟩ | ⟨hnz, hlo, hflag⟩
   · have rdZero := uniswapV3Pool_block_8449_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hclean, hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_8449_taken_stack, hclean] at rdZero
     rw [hv]
     rw [hz] at rdZero ⊢
@@ -376,7 +376,7 @@ theorem setFeeProtocolFirstFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
     simp only [uniswapV3Pool_block_8449_fallthrough_stack] at rdLower
     have rdBad := uniswapV3Pool_block_8460_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hclean', hlo]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdLower
+      rdLower
     simp only [uniswapV3Pool_block_8460_taken_stack, hclean', hlo] at rdBad
     rw [hv]
     exact ⟨_, _, rdBad⟩
@@ -402,7 +402,7 @@ theorem setFeeProtocolSecondFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
   rcases feeProtocolEvmCases fp1 with ⟨hz, hv⟩ | ⟨hnz, hlo, hv⟩ | ⟨hnz, hlo, hflag⟩
   · have rdZero := uniswapV3Pool_block_8491_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hclean, hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_8491_taken_stack, hclean] at rdZero
     rw [hv]
     rw [hz] at rdZero ⊢
@@ -412,7 +412,7 @@ theorem setFeeProtocolSecondFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
     simp only [uniswapV3Pool_block_8491_fallthrough_stack] at rdLower
     have rdBad := uniswapV3Pool_block_8502_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hclean', hlo]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdLower
+      rdLower
     simp only [uniswapV3Pool_block_8502_taken_stack, hclean', hlo] at rdBad
     rw [hv]
     exact ⟨_, _, rdBad⟩
@@ -445,7 +445,7 @@ theorem setFeeProtocolValidX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         rw [hvalid0] at rdFirst
         have rdBad := uniswapV3Pool_block_8484_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdFirst
+          rdFirst
         exact ⟨_, _, rdBad⟩
     | true =>
         rw [hvalid0] at rdFirst
@@ -465,7 +465,7 @@ theorem setFeeProtocolValidX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       rw [hvalid] at rdFlag
       have rdSuccess := uniswapV3Pool_block_8526_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdFlag
+        rdFlag
       exact Or.inr ⟨rfl, _, _, rdSuccess⟩
 
 end Benchmarks.UniswapV3.Pool

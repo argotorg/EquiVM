@@ -24,7 +24,7 @@ theorem oracleObserveZeroLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
   have hs := hobs.load_seconds hbound
   obtain ⟨_, e32, e64⟩ := observationLoadExpansion hm.active hb hend hcover
   have r := uniswapV3Pool_block_13340 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simpa only [uniswapV3Pool_block_13340_stack, u256_add_comm (UInt256.ofNat 32) ptr,
     u256_add_comm (UInt256.ofNat 64) ptr, ht, hs, e32, e64,
     memExpansionCost, Nat.sub_self, Nat.add_zero] using r

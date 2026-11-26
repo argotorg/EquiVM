@@ -30,21 +30,21 @@ theorem flashFeesX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     rw [wordsOf_immStore_fee, wordOfInt_ofNat_toNat_gen, u256_ofNat_toNat, u256_land_comm]
     rfl
   have rdFee0 := uniswapV3Pool_block_6595 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_6595_stack, hfee] at rdFee0
   rcases fullMathRoundX (v := v) rdFee0
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
     ⟨hbad0, rdBad⟩ | ⟨hv0, k0, C0, _, rd0⟩
   · exact Or.inl ⟨rdBad, fun h ↦ hbad0 h.1⟩
   · have rdFee1 := uniswapV3Pool_block_6648 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd0
+      rd0
     simp only [uniswapV3Pool_block_6648_stack, hfee] at rdFee1
     rcases fullMathRoundX (v := v) rdFee1
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hbad1, rdBad⟩ | ⟨hv1, k1, C1, _, rd1⟩
     · exact Or.inl ⟨rdBad, fun h ↦ hbad1 h.2⟩
     · have rdBalance := uniswapV3Pool_block_6703 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact Or.inr ⟨hv0, hv1, _, _, rdBalance⟩
 
 end Benchmarks.UniswapV3.Pool

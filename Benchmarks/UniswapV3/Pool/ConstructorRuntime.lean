@@ -1,3 +1,4 @@
+import Benchmarks.UniswapV3.Pool.CreationBytecode
 import Benchmarks.UniswapV3.Pool.ConstructorMemory
 import Benchmarks.UniswapV3.Pool.DisjointWrites
 

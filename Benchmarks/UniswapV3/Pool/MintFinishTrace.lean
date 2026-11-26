@@ -65,7 +65,7 @@ theorem mintFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   simp only [uniswapV3Pool_block_6283_stack, uniswapV3Pool_block_6283_memory,
     hload, ha64, ha96, ha128, hp32, hp64, hp96, hfold, hnewload, hfirst, hsecond] at r1
   obtain ⟨k2, C2, r2⟩ := uniswapV3Pool_block_6396 (immWords := wordsOf (immStore v))
-    (by evm_ov) hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by evm_ov) hperm (by exact uniswapV3PoolJumpdest v rfl rfl) r1
   have hmap := storeSlot0Unlocked_accountMap evm true
   rw [slot0UnlockedWord_true, ← hs.accounts, hs.env] at hmap
   change (storeSlot0Unlocked evm true).accountMap =

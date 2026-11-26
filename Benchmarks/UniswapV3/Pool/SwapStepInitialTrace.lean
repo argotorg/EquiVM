@@ -33,7 +33,7 @@ theorem swapStepInputDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r1 := uniswapV3Pool_block_12504_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) rfl rd
     have r2 := uniswapV3Pool_block_12512 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     have rcall : RD fork (deployedRuntime v) ee g s0
         (UInt256.ofNat (amountDeltaEntry (swapStepDeltaOne a true)))
         (swapStepDeltaRawWords a true currentRaw targetRaw liquidityRaw ++ ⟨12524⟩ ::
@@ -43,19 +43,19 @@ theorem swapStepInputDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         amountDeltaEntry, swapStepReadyWords, swapStepRawWords, hz, Bool.not_false,
         Bool.false_eq_true, if_false, if_true, List.cons_append, List.nil_append] using r2
     rcases swapStepDeltaX (v := v) a a.target true currentRaw targetRaw liquidityRaw rcall
-      hc ht hl ha ha.2.1 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      hc ht hl ha ha.2.1 (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 12 + 30 ≤ 1024; omega) with ⟨hb, rr⟩ | ⟨hv, kr, Cr, rr⟩
     · exact Or.inl ⟨hb, rr⟩
     · have r3 := uniswapV3Pool_block_12524 (immWords := wordsOf (immStore v))
         (by change R.length + 13 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        rr
       exact Or.inr ⟨hv, _, _, r3⟩
   · simp only [hz] at rd
     have r1 := uniswapV3Pool_block_12504_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r2 := uniswapV3Pool_block_12529 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     have rcall : RD fork (deployedRuntime v) ee g s0
         (UInt256.ofNat (amountDeltaEntry (swapStepDeltaOne a true)))
         (swapStepDeltaRawWords a true currentRaw targetRaw liquidityRaw ++ ⟨12542⟩ ::
@@ -65,7 +65,7 @@ theorem swapStepInputDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         amountDeltaEntry, swapStepReadyWords, swapStepRawWords, hz, Bool.not_true,
         Bool.false_eq_true, if_false, if_true, List.cons_append, List.nil_append] using r2
     rcases swapStepDeltaX (v := v) a a.target true currentRaw targetRaw liquidityRaw rcall
-      hc ht hl ha ha.2.1 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      hc ht hl ha ha.2.1 (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 12 + 30 ≤ 1024; omega) with ⟨hb, rr⟩ | ⟨hv, kr, Cr, rr⟩
     · exact Or.inl ⟨hb, rr⟩
     · exact Or.inr ⟨hv, kr, Cr, rr⟩
@@ -92,7 +92,7 @@ theorem swapStepOutputDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r1 := uniswapV3Pool_block_12580_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) rfl rd
     have r2 := uniswapV3Pool_block_12586 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     have rcall : RD fork (deployedRuntime v) ee g s0
         (UInt256.ofNat (amountDeltaEntry (swapStepDeltaOne a false)))
         (swapStepDeltaRawWords a false currentRaw targetRaw liquidityRaw ++ ⟨12598⟩ ::
@@ -102,19 +102,19 @@ theorem swapStepOutputDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         amountDeltaEntry, swapStepReadyWords, swapStepRawWords, hz, Bool.false_eq_true,
         if_false, if_true, List.cons_append, List.nil_append] using r2
     rcases swapStepDeltaX (v := v) a a.target false currentRaw targetRaw liquidityRaw rcall
-      hc ht hl ha ha.2.1 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      hc ht hl ha ha.2.1 (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 11 + 30 ≤ 1024; omega) with ⟨hb, rr⟩ | ⟨hv, kr, Cr, rr⟩
     · exact Or.inl ⟨hb, rr⟩
     · have r3 := uniswapV3Pool_block_12598 (immWords := wordsOf (immStore v))
         (by change R.length + 12 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        rr
       exact Or.inr ⟨hv, _, _, r3⟩
   · simp only [hz] at rd
     have r1 := uniswapV3Pool_block_12580_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r2 := uniswapV3Pool_block_12603 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     have rcall : RD fork (deployedRuntime v) ee g s0
         (UInt256.ofNat (amountDeltaEntry (swapStepDeltaOne a false)))
         (swapStepDeltaRawWords a false currentRaw targetRaw liquidityRaw ++ ⟨12616⟩ ::
@@ -124,7 +124,7 @@ theorem swapStepOutputDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         amountDeltaEntry, swapStepReadyWords, swapStepRawWords, hz, Bool.false_eq_true,
         if_false, if_true, List.cons_append, List.nil_append] using r2
     rcases swapStepDeltaX (v := v) a a.target false currentRaw targetRaw liquidityRaw rcall
-      hc ht hl ha ha.2.1 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      hc ht hl ha ha.2.1 (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 11 + 30 ≤ 1024; omega) with ⟨hb, rr⟩ | ⟨hv, kr, Cr, rr⟩
     · exact Or.inl ⟨hb, rr⟩
     · exact Or.inr ⟨hv, kr, Cr, rr⟩

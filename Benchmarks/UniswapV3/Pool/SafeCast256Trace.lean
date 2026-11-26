@@ -25,7 +25,7 @@ theorem safeCast256X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         UInt256.ofNat 1 := ult_one (by rw [hb]; exact hy)
     have rr := uniswapV3Pool_block_12945_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hc]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have rout := uniswapV3Pool_block_12963 (immWords := wordsOf (immStore v))
       (by evm_ov) hret rr
     exact Or.inr ⟨hy, _, _, rout⟩

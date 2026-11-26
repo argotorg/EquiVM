@@ -49,7 +49,7 @@ theorem swapAccountingRemainingX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
     have hfee := SwapIterationMemory.load_fee hd0 hqword
     dsimp only [Reasoning.Theory.writeWord] at hin hfee
     have rr := uniswapV3Pool_block_3458 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_3458_stack, uniswapV3Pool_block_3458_memory,
       hrem, ← hw, hin, hfee] at rr
     have hm3 := hm2.expand32 (q + UInt256.ofNat 192) (hbnd 192 (by decide))
@@ -64,7 +64,7 @@ theorem swapAccountingRemainingX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
     have hout := SwapIterationMemory.load_amountOut hd0 hqword
     dsimp only [Reasoning.Theory.writeWord] at hout
     have rr := uniswapV3Pool_block_3401 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_3401_stack, uniswapV3Pool_block_3401_memory,
       hrem, ← hw, hout] at rr
     have hm3 := hm2.expand32 (q + UInt256.ofNat 160) (hbnd 160 (by decide))

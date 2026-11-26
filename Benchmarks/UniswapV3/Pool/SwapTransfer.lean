@@ -47,7 +47,7 @@ theorem swapTransferX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         simpa only [hskip, decide_false] using
           evalSwapTransferGuard (evm := evm) second (if second then amount1 else amount0) ha) .nil
   · have hret : (D_J (deployedRuntime v) 0).contains (swapTransferExit second) = true := by
-      rw [uniswapV3PoolPatchedValidJumps v]; cases second <;> native_decide
+      cases second <;> exact uniswapV3PoolJumpdest v rfl rfl
     rcases safeTransferGrowingX (v := v) (immStore v) (poolToken v second) a.recipient
         r1 hsource hperm hm hmem hzero hb hret
         (by change R.length + 13 + 20 ≤ 1024; omega) with

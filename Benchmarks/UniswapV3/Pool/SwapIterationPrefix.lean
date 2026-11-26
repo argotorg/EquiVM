@@ -40,9 +40,9 @@ theorem swapIterationPrefixX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (q + UInt256.ofNat 224).toNat ≤ aw'.toNat * 32 + 32) := by
   have ralloc := uniswapV3Pool_block_3035 (immWords := wordsOf (immStore v))
     (by change R.length + 13 + 2 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨ka, Ca, hCa, ra, hma, hqa, hprea, hcovera⟩ := swapIterationAllocateX (v := v)
-    ralloc hm hb (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    ralloc hm hb (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by change R.length + 13 + 6 ≤ 1024; omega)
   have hsa : SwapStateMemory (wordArrayAllocMem mem q swapIterationZeroWords) p s :=
     MemoryPrefix.wordArray hprea hs hpl hdisj
@@ -78,7 +78,7 @@ theorem swapIterationPrefixX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   rcases bitmapNextInternalMonoX (v := v) s.tick (positionTick v.tickSpacing) a.zeroForOne
       (swapIterationInputFrame frame s) evm swapIterationBitmapArgs "__c2" hf hargs hst rb'
       hfit.2.2.2.1 (normalizeSint_bounds ⟨24, by decide⟩ _) ht hspacing hmb
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 14 + 20 ≤ 1024; omega) with
     ⟨hex, hr⟩ | ⟨hex, hword, kr, Cr, hCr, rr, hmr⟩
   · refine Or.inl ⟨?_, hr⟩

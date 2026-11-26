@@ -23,11 +23,11 @@ theorem swapStepInputGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · cases zero
     · have rr := uniswapV3Pool_block_12753_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨_, _, rr⟩
     · have rr := uniswapV3Pool_block_12676_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨_, _, rr⟩
   · cases zero
     · have r1 := uniswapV3Pool_block_12753_fallthrough (immWords := wordsOf (immStore v))
@@ -55,10 +55,10 @@ theorem swapStepOutputGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases maxFlag
   · cases zero
     · have rr := uniswapV3Pool_block_12787_taken (immWords := wordsOf (immStore v))
-        hov (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        hov (by decide) rd
       exact ⟨_, _, rr⟩
     · have rr := uniswapV3Pool_block_12709_taken (immWords := wordsOf (immStore v))
-        hov (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        hov (by decide) rd
       exact ⟨_, _, rr⟩
   · cases zero
     · have r1 := uniswapV3Pool_block_12787_fallthrough (immWords := wordsOf (immStore v))

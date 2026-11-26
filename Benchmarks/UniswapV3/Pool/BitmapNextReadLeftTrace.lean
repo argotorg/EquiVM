@@ -52,7 +52,7 @@ theorem bitmapNextReadLeftX {evm : EVM.State} {g : Sat256} {s0 : EVM.State} {k C
   · obtain ⟨k', C', r'⟩ := uniswapV3Pool_block_11394_taken
       (immWords := wordsOf (immStore v)) hov
       (by simp only [bitmapNextLeftMaskWord, hmem, hread, isZero_eq_zero_of_ne hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simpa only [if_neg hz, uniswapV3Pool_block_11394_taken_stack,
       uniswapV3Pool_block_11394_taken_memory, hread,
       bitmapNextLeftMaskWord, bitmapNextFlag_isZero, hmem] using RD.pack r'

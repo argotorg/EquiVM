@@ -52,7 +52,7 @@ theorem swapIterationTargetCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : S
       rfl
     have rr := uniswapV3Pool_block_3231 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 17 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨_, k + 20, C + (65 + memExpansionCost aw (UInt256.ofNat 96 + q) ⟨32⟩), ?_, ?_,
       hm.expand32 (UInt256.ofNat 96 + q) hbound, expandedWords_mono hm.active hbound⟩
     · dsimp only [memExpansionCost, M, expandedWords]; omega

@@ -41,7 +41,7 @@ theorem swapAccountingCalculatedX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
     · simpa only [uniswapV3Pool_block_3498_stack, uniswapV3Pool_block_3498_memory,
         hp32, Reasoning.Theory.writeWord] using rr
   · have rr := uniswapV3Pool_block_3435 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨k + 7, C + (24 + memExpansionCost aw (p + UInt256.ofNat 32) ⟨32⟩),
       ?_, ?_, hm1, hs0, hd0, hpre, expandedWords_mono hm.active hbound⟩
     · dsimp only [memExpansionCost, M, expandedWords]; omega

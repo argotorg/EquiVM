@@ -35,7 +35,7 @@ theorem mintBeforeBalance0X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · subst amount0
     have r1 := uniswapV3Pool_block_5915_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact Or.inr ⟨evm, σ, rdata, mem, aw, p, ⟨0⟩, _, _, hs,
       mintBeforeBalanceSkip v locals evm false ha, r1, hm, MemoryPrefix.refl _ _, by omega, fun _ ↦ rfl⟩
   · have hp : 0 < amount0.toNat := Nat.pos_of_ne_zero (fun h ↦ h0 (uint256_toNat_eq_zero h))
@@ -43,9 +43,9 @@ theorem mintBeforeBalance0X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by evm_ov) (by rw [ugt_one (a := amount0) (b := UInt256.ofNat 0) hp]; rfl) rd
     simp only [uniswapV3Pool_block_5915_fallthrough_stack] at r1
     have r2 := uniswapV3Pool_block_5939 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     rcases balanceX (v := v) false r2 hs hm hsize hzero hb
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+        (by exact uniswapV3PoolJumpdest v rfl rfl)
         (by change R.length + 6 + 18 ≤ 1024; omega) with
       ⟨rr, hc⟩ | ⟨evm', σ', out, mem', aw', free, k', C', hs', hc, rr, hm', hmem, hfree⟩
     · exact Or.inl ⟨mintBeforeBalanceReverts v locals evm false amount0 ha hp hc, rr⟩

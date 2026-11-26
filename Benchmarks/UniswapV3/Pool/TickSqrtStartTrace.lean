@@ -35,7 +35,7 @@ theorem tickSqrtStartX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases hn : t < 0
     · have r1 := uniswapV3Pool_block_11629_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hlt, if_pos hn]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r2 := uniswapV3Pool_block_11652 (immWords := wordsOf (immStore v)) (by evm_ov) r1
       have hw : UInt256.sub (UInt256.ofNat 0) (UInt256.signextend (UInt256.ofNat 2) tick) =
           UInt256.ofNat t.natAbs := by
@@ -47,7 +47,7 @@ theorem tickSqrtStartX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · have r1 := uniswapV3Pool_block_11629_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hlt, if_neg hn]; rfl) rd
       have r2 := uniswapV3Pool_block_11644 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have hw : UInt256.signextend (UInt256.ofNat 2) tick = UInt256.ofNat t.natAbs := by
         calc
           _ = EVM.wordOfInt t := hsign
@@ -61,7 +61,7 @@ theorem tickSqrtStartX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       ugt_zero (by rw [ha]; exact hv)
     have rout := uniswapV3Pool_block_11660_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hgt]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rabs
+      rabs
     exact Or.inr ⟨hv, _, _, rout⟩
   · have hgt : UInt256.gt (UInt256.ofNat t.natAbs) (UInt256.ofNat 887272) = ⟨1⟩ :=
       ugt_one (by rw [ha]; exact Nat.lt_of_not_ge hv)

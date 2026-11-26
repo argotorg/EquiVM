@@ -74,7 +74,7 @@ theorem oracleTransformComputeMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : S
     by_cases hlq : 0 < liquidity.toNat
     · have rdHead := uniswapV3Pool_block_18474_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [solcMask128, hmask, ugt_one (a := liquidity) (b := UInt256.ofNat 0) hlq]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [uniswapV3Pool_block_18474_taken_stack, hload, hzero, hl0, hadd64,
         u256_add_comm (UInt256.ofNat 32) lastPtr, u256_add_comm (UInt256.ofNat 32) p,
         hmem] at rdHead
@@ -91,7 +91,7 @@ theorem oracleTransformComputeMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : S
         u256_add_comm (UInt256.ofNat 32) lastPtr, u256_add_comm (UInt256.ofNat 32) p,
         hmemf] at rdHead
       have rdPush := uniswapV3Pool_block_18552 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdHead
+        (by evm_ov) rdHead
       simp only [uniswapV3Pool_block_18552_stack] at rdPush
       rw [oracleLiquidityDenominator, if_neg hlq]
       refine ⟨_, _, ?_, rdPush⟩
@@ -113,7 +113,7 @@ theorem oracleTransformComputeMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : S
     contradiction
   have rdDivide := uniswapV3Pool_block_18560_taken (immWords := wordsOf (immStore v))
     (by evm_ov) (by rw [solcMask128, hdmask]; exact hdnz)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDenom
+    rdDenom
   have hd : oracleDelta timeRaw last.timestamp = oracleDelta time last.timestamp := by
     rw [← oracleDelta_mask_time, htime]
   simp only [uniswapV3Pool_block_18560_taken_stack, solcMask128, hdmask, shiftLeft_mask32_128]

@@ -43,10 +43,10 @@ theorem uniswapV3PoolProtocolFeesX {σ σ₀ A I} {g : Sat256} (v : UniswapV3Poo
     (A := A) v hcode hwv hsz hsize hsel
   have rdRoutine := uniswapV3PoolBlocks.uniswapV3Pool_block_682
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   obtain ⟨k', C', rdReturn⟩ := uniswapV3PoolBlocks.uniswapV3Pool_block_5308
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRoutine
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rdRoutine
   have hshift : UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 128) =
       UInt256.ofNat (2 ^ 128) := by native_decide
   simp only [uniswapV3PoolBlocks.uniswapV3Pool_block_5308_stack, solcMask128] at rdReturn

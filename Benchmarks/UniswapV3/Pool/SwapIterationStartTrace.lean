@@ -52,7 +52,7 @@ theorem swapIterationStartBoundX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       Reasoning.Theory.writeWord]
   have rr := uniswapV3Pool_block_3042 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 18 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_3042_stack, amountDeltaMask160, hp, hclean, hmem] at rr
   change memLoad (p + UInt256.ofNat 96) (s.price.toByteArray.write 0 mem q.toNat 32) =
     EVM.wordOfInt s.tick at ht

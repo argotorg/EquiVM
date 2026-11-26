@@ -52,7 +52,7 @@ theorem tickLogStartX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           uniswapV3Pool_block_13989_fallthrough_stack, hmask, hprice, hlt'] using rhi
       have rout := uniswapV3Pool_block_14049_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rguard
+        rguard
       exact Or.inr ⟨⟨hlo, hhi⟩, _, _, rout⟩
     · have hlt' : UInt256.lt (tickLogPrice price)
           (UInt256.ofNat 1461446703485210103287273052203988822378723970342) = ⟨0⟩ :=
@@ -66,7 +66,7 @@ theorem tickLogStartX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       ult_one (Nat.lt_of_not_ge hlo)
     have rlo := uniswapV3Pool_block_13989_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hmask]; change UInt256.lt (tickLogPrice price) _ ≠ _; rw [hlt]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have rguard : RD fork (deployedRuntime v) ee g s0 ⟨14049⟩
         (⟨0⟩ :: ⟨0⟩ :: price :: R) mem aw rdata σ (k + 16) (C + 53) := by
       simpa only [uniswapV3Pool_block_13989_taken_stack, hmask, hprice, hlt,

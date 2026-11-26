@@ -42,7 +42,7 @@ theorem modifyPositionUpdateX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (by simpa only [modifyPositionUpdateArgs] using
       evalModifyPositionUpdateExprs (immStore v) evm evm a) hs rd
     (modifyPositionUpdateArgs_fits a evm ha) hm hb
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by change R.length + 5 + 44 ≤ 1024; omega) with
     ⟨hsrc, hr⟩ | ⟨hsrc, hr⟩ | ⟨hsrc, σ', aw', k', C', hs', r', hm'⟩
   · exact Or.inl ⟨ExecBlock.consRevert hsrc, hr⟩

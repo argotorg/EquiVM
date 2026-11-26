@@ -37,7 +37,7 @@ theorem oracleObserveCompareBeforeX {σ : AccountMap} {ee : ExecutionEnv} {g : S
       uInt256_eq_zero_of_ne (fun h ↦ ht (uInt256_eq_one_eq h))
     have r := uniswapV3Pool_block_13381_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hz, hl, hmask, htarget, hne]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simpa only [if_neg ht, uniswapV3Pool_block_13381_taken_stack, hz, he,
       memExpansionCost, Nat.sub_self, Nat.add_zero] using r
 
@@ -66,7 +66,7 @@ theorem oracleObserveCompareAfterX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
       uInt256_eq_zero_of_ne (fun h ↦ ht (uInt256_eq_one_eq h).symm)
     have r := uniswapV3Pool_block_13431_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hl, hmask, htarget, hne]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simpa only [if_neg ht, he, memExpansionCost, Nat.sub_self, Nat.add_zero] using r
 
 end Benchmarks.UniswapV3.Pool

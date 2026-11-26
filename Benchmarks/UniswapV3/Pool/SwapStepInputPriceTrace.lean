@@ -29,9 +29,9 @@ theorem swapStepInputPriceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       rw [ult_one (swapStepReachTarget_false a hr)]
       decide
     have r1 := uniswapV3Pool_block_12542_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hcond (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) hcond rd
     have r2 := uniswapV3Pool_block_12559 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     have rcall : RD fork (deployedRuntime v) ee g s0 (nextPriceEntry true)
         ((if (swapStepNextArgs a).zeroForOne then ⟨1⟩ else ⟨0⟩) ::
           (swapStepNextArgs a).amount :: liquidityRaw :: currentRaw :: ⟨12571⟩ ::
@@ -42,7 +42,7 @@ theorem swapStepInputPriceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         Bool.true_eq_false, if_false, if_true, Bool.toUInt256,
         List.cons_append, List.nil_append] using r2
     rcases nextPriceX (v := v) true (swapStepNextArgs a) rcall hc hl
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 12 + 37 ≤ 1024; omega) with ⟨hb, rr⟩ | ⟨hv, kr, Cr, rr⟩
     · refine Or.inl ⟨?_, rr⟩
       intro hv
@@ -52,7 +52,7 @@ theorem swapStepInputPriceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by change R.length + 5 + 8 ≤ 1024; omega) rr
       have r4 := uniswapV3Pool_block_12574 (immWords := wordsOf (immStore v))
         (by change R.length + 11 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       refine Or.inr ⟨?_, ?_⟩
       · simpa only [swapStepChoiceValid, hr, Bool.false_eq_true, if_false, hi] using hv
       · have packed := RD.pack r4
@@ -64,9 +64,9 @@ theorem swapStepInputPriceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r1 := uniswapV3Pool_block_12542_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) hcond rd
     have r2 := uniswapV3Pool_block_12552 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     have r3 := uniswapV3Pool_block_12574 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by evm_ov) r2
     refine Or.inr ⟨by simp only [swapStepChoiceValid, hr, if_true], ?_⟩
     have packed := RD.pack r3
     simpa only [uniswapV3Pool_block_12552_stack, uniswapV3Pool_block_12574_stack,

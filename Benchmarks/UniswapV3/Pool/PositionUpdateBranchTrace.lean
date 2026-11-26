@@ -33,7 +33,7 @@ theorem positionUpdateFirstWriteX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
   by_cases hz : a.delta = 0
   · have r1 := uniswapV3Pool_block_21807_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [positionUpdateDelta_word a hdlo hdhi, hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [uniswapV3Pool_block_21807_taken_stack,
       positionUpdateFirstWritePC, if_pos hz, positionUpdateWorkingWords, List.cons_append,
       List.nil_append] using r1⟩

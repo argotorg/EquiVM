@@ -56,7 +56,7 @@ theorem oracleSearchNonzeroX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     rw [u256_land_comm]; exact hcard
   have r2 := uniswapV3Pool_block_20395_taken (immWords := wordsOf (immStore v)) (by evm_ov)
     (by rw [hcard']; exact hne)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   have r3 := uniswapV3Pool_block_20417 (immWords := wordsOf (immStore v)) (by evm_ov) r2
   have hleft : UInt256.land (UInt256.ofNat 65535) (oracleSearchLeft index card) =
       oracleSearchLeft index card := by

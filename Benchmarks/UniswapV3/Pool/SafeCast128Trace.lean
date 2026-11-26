@@ -54,7 +54,7 @@ theorem safeCast128X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       rw [← he, uInt256_eq_self]
       decide
     have rn := uniswapV3Pool_block_16216_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hc (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      (by evm_ov) hc rd
     have rout := uniswapV3Pool_block_11243 (immWords := wordsOf (immStore v))
       (by evm_ov) hret rn
     exact Or.inr ⟨hy, _, _, rout⟩

@@ -40,12 +40,12 @@ theorem oracleSearchBeforeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hne : card ≠ UInt256.ofNat 0 := by intro hz; apply hn; rw [hz]; rfl
   have rdMod := uniswapV3Pool_block_20441_taken (immWords := wordsOf (immStore v))
     (by evm_ov) (by simpa only [hcard] using hne)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_20441_taken_stack, hcard] at rdMod
   have hbound := oracleSearchRemainder_lt (oracleSearchMiddle left right) card hn hc
   have rdRead := uniswapV3Pool_block_20462_taken (immWords := wordsOf (immStore v))
     (by evm_ov) (by rw [ult_one hbound]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdMod
+    rdMod
   obtain ⟨kh, Ch, hCh, rdHead⟩ := oracleReadHeadX (v := v) false rdRead hm hb (by evm_ov)
   change RD fork _ _ _ _ ⟨20560⟩
     (p :: ⟨96⟩ :: (if (oracleSearchBefore left right card σ ee).initialized then ⟨1⟩ else ⟨0⟩) ::
@@ -58,7 +58,7 @@ theorem oracleSearchBeforeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hi : (oracleSearchBefore left right card σ ee).initialized = true
   · have r := uniswapV3Pool_block_20560_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by simp only [hi, ↓reduceIte]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdHead
+      rdHead
     refine ⟨kh + 9,
       Ch + (33 + memExpansionCost (oracleReadHeadAw mem aw) (p + UInt256.ofNat 96) ⟨32⟩),
       ?_, ?_⟩
@@ -78,7 +78,7 @@ theorem oracleSearchBeforeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r := uniswapV3Pool_block_20560_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) (by simp only [hiz, Bool.false_eq_true, ↓reduceIte]; rfl) rdHead
     have r' := uniswapV3Pool_block_20571 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r
+      r
     refine ⟨kh + 9 + 7,
       Ch + (33 + memExpansionCost (oracleReadHeadAw mem aw) (p + UInt256.ofNat 96) ⟨32⟩) + 25,
       ?_, ?_⟩

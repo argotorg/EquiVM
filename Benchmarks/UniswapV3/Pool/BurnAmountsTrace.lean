@@ -27,7 +27,7 @@ theorem burnAmountsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       simp only [burnHasAmounts, decide_eq_true hp, Bool.true_or]
     have r1 := uniswapV3Pool_block_9737_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hflag, decide_eq_true hp]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_9737_taken_stack, hflag, decide_eq_true hp] at r1
     exact ⟨_, _, by simpa only [hhas, burnAmount] using r1⟩
   · have r1 := uniswapV3Pool_block_9737_fallthrough (immWords := wordsOf (immStore v)) hov

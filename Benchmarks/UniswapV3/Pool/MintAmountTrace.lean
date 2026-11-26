@@ -35,7 +35,7 @@ theorem mintLockAmountX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have hn : amount.toNat ≠ 0 := fun h ↦ hz (u256_inj h)
     obtain ⟨k1, C1, r1⟩ := uniswapV3Pool_block_5805_taken
       (immWords := wordsOf (immStore v)) hov hperm (by rw [hclean]; exact hz)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hstore := hs'.accounts
     change sstoreAccountMap ee.codeOwner σ (UInt256.ofNat 0)
       (UInt256.land (UInt256.lnot (UInt256.shiftLeft (UInt256.ofNat 255) (UInt256.ofNat 240)))

@@ -44,7 +44,7 @@ theorem burnOwedX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · rw [hh] at rd
     have rr := uniswapV3Pool_block_9770_taken (immWords := wordsOf (immStore v))
       (by change R.length + 5 + 2 ≤ 1024; omega) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [burnFinalState, hh, Bool.false_eq_true, if_false]
     exact ⟨σ, _, _, hs, rr⟩
   · rw [hh] at rd

@@ -69,7 +69,7 @@ theorem tickFeePrefixExactX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       exact ⟨_, _, rr⟩
     · have rr := uniswapV3Pool_block_21387_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hcmp, if_pos (by omega)]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       rw [if_neg hd]
       exact ⟨_, _, rr⟩
   obtain ⟨kp, Cp, rp⟩ := rpre
@@ -91,7 +91,7 @@ theorem tickFeePrefixExactX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hd : a.lower ≤ a.current
   · rw [if_pos hd] at rp
     obtain ⟨kf, Cf, rf⟩ := uniswapV3Pool_block_21441 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rp
+      (by evm_ov) rp
     refine ⟨kf, Cf, ?_⟩
     simpa only [uniswapV3Pool_block_21441_stack, tickFeeSide, TickFeeArgs.direct,
       TickFeeArgs.boundary, Bool.false_eq_true, if_false, if_pos hd, tickFeeOutside,

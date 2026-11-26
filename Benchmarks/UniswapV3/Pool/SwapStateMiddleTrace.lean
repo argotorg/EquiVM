@@ -68,10 +68,10 @@ theorem swapStateMiddleBoundedX {limit : Nat} {σ : AccountMap} {ee : ExecutionE
     rw [hmem'] at r1
     obtain ⟨kr, Cr, rr⟩ := uniswapV3Pool_block_2939 (immWords := wordsOf (immStore v))
       (by change R.length + 13 + 2 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact ⟨_, kr, Cr, rr, ha'⟩
   · have r1 := uniswapV3Pool_block_2911_taken (immWords := wordsOf (immStore v))
-      hov (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      hov (by decide) rd
     rw [hmem] at r1
     obtain ⟨kr, Cr, rr⟩ := uniswapV3Pool_block_2946 (immWords := wordsOf (immStore v))
       (by change R.length + 13 + 1 ≤ 1024; omega) r1

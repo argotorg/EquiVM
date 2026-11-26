@@ -21,7 +21,7 @@ theorem flashPaidX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.sub after0 before0 = ⟨0⟩
   · rw [if_pos hz]
     exact ⟨_, _, uniswapV3Pool_block_7139_taken (immWords := wordsOf (immStore v)) hov
-      (by rw [hz]; decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      (by rw [hz]; decide) rd⟩
   · rw [if_neg hz]
     exact ⟨_, _, uniswapV3Pool_block_7139_fallthrough (immWords := wordsOf (immStore v)) hov
       (isZero_eq_zero_of_ne hz) rd⟩
@@ -37,7 +37,7 @@ theorem flashSecondGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : paid1 = ⟨0⟩
   · rw [if_pos hz]
     exact ⟨_, _, uniswapV3Pool_block_7282_taken (immWords := wordsOf (immStore v)) hov
-      (by rw [hz]; decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      (by rw [hz]; decide) rd⟩
   · rw [if_neg hz]
     exact ⟨_, _, uniswapV3Pool_block_7282_fallthrough (immWords := wordsOf (immStore v)) hov
       (isZero_eq_zero_of_ne hz) rd⟩

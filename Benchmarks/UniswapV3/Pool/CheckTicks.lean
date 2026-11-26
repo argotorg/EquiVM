@@ -44,15 +44,15 @@ theorem checkTicksX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases ho : lo < hi
   · have rdLower := uniswapV3Pool_block_17313_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hord, if_pos ho]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     by_cases hlow : -887272 ≤ lo
     · have rdUpper := uniswapV3Pool_block_17377_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hmin, if_neg (by omega)]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdLower
+        rdLower
       by_cases hhigh : hi ≤ 887272
       · have rdReturn := uniswapV3Pool_block_17444_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by rw [hmax, if_neg (by omega)]; decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdUpper
+          rdUpper
         exact Or.inr ⟨⟨ho, hlow, hhigh⟩, _, _,
           uniswapV3Pool_block_17510 (immWords := wordsOf (immStore v)) (by evm_ov) hret rdReturn⟩
       · have rdFail := uniswapV3Pool_block_17444_fallthrough (immWords := wordsOf (immStore v))

@@ -56,14 +56,14 @@ theorem uniswapV3PoolInitializeBody {σ σ₀ A I} {g : UInt256} (v : UniswapV3P
         | true =>
           obtain ⟨kAfter, CAfter, awAfter, hsAfter, rdAfter⟩ := oracleInitializeX (v := v)
             rdOracle (evm := evm) SourceState.init hperm
-            (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide) (by simp)
+            (by exact uniswapV3PoolJumpdest v rfl rfl) (by simp)
           have htime : oracleInitializeTime (UInt256.ofNat I.header.timestamp) =
               blockTimestampWord I := by
             exact u256_land_comm _ _
           rw [htime] at hsAfter rdAfter
           obtain ⟨kDone, CDone, memDone, awDone, hsDone, rdDone⟩ := initializeFinishX (v := v)
             rdAfter hsAfter hperm hp
-            (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide) (by simp)
+            (by exact uniswapV3PoolJumpdest v rfl rfl) (by simp)
           have rdRet := uniswapV3PoolBlocks.uniswapV3Pool_block_857
             (immWords := wordsOf (immStore v)) (by simp) rdDone
           exact rdRet.reEquivExecutionGen hcode hd hdec

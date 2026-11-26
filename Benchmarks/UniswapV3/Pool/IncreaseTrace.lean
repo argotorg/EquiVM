@@ -74,7 +74,7 @@ theorem increaseReadLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     exact Or.inl ⟨uniswapV3Pool_block_5422 (immWords := wordsOf (immStore v)) (by evm_ov) rdFail, hlocked⟩
   · exact Or.inr ⟨hlocked, uniswapV3Pool_block_5404_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hfield]; exact hlocked)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 
 
@@ -89,7 +89,7 @@ theorem increaseLockDelegateX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         ∃ k' C', RD fork (deployedRuntime v) ee g s0 ⟨5493⟩ R mem aw rdata
           (storeSlot0Unlocked evm false).accountMap k' C') := by
   obtain ⟨_, _, rdCall⟩ := uniswapV3Pool_block_5472 (immWords := wordsOf (immStore v))
-    (by omega) hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) hperm rd
   have hmap := storeSlot0Unlocked_accountMap evm false
   rw [slot0UnlockedWord_false, ← hs.accounts, hs.env] at hmap
   change (storeSlot0Unlocked evm false).accountMap =
@@ -99,7 +99,7 @@ theorem increaseLockDelegateX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           (fun ac => ac.storage.getD (UInt256.ofNat 0) (⟨0⟩ : UInt256)))) at hmap
   simp only [uniswapV3Pool_block_5472_stack, ← hmap] at rdCall
   exact noDelegateCallX (v := v) rdCall
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) hov
+    (by exact uniswapV3PoolJumpdest v rfl rfl) hov
 
 theorem increaseGrowEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 : EVM.State} {k C : Nat} {aw next : UInt256} {mem rdata : ByteArray}
@@ -110,7 +110,7 @@ theorem increaseGrowEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (next :: slot0FieldWord 27 2 σ ee :: ⟨8⟩ :: ⟨5521⟩ :: ⟨0⟩ ::
         slot0FieldWord 27 2 σ ee :: next :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, rdCall⟩ := uniswapV3Pool_block_5493 (immWords := wordsOf (immStore v))
-    hov (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    hov rd
   have hf : UInt256.land (UInt256.ofNat 65535)
       (UInt256.div
         (σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256)
@@ -129,7 +129,7 @@ theorem increaseUnlockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (hov : R.length + 6 ≤ 1024) :
     RDret fork (deployedRuntime v) g s0 (storeSlot0Unlocked evm true).accountMap ByteArray.empty := by
   obtain ⟨_, _, rdStop⟩ := uniswapV3Pool_block_5630 (immWords := wordsOf (immStore v))
-    hov hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    hov hperm (by exact uniswapV3PoolJumpdest v rfl rfl) rd
   have hmap := storeSlot0Unlocked_accountMap evm true
   rw [slot0UnlockedWord_true, ← hs.accounts, hs.env] at hmap
   change (storeSlot0Unlocked evm true).accountMap =
@@ -173,7 +173,7 @@ theorem increaseFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · obtain ⟨_, _, rdUnlock⟩ := uniswapV3Pool_block_5521_taken
       (immWords := wordsOf (immStore v)) (by evm_ov) hperm
       (by rw [hc, hr, heq, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_5521_taken_stack, hr, ← hmap] at rdUnlock
     exact increaseUnlockX (v := v) rdUnlock hs' hperm (by omega)
   · obtain ⟨_, _, rdEmit⟩ := uniswapV3Pool_block_5521_fallthrough

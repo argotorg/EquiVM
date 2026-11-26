@@ -23,10 +23,10 @@ theorem modifyPositionGateX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       RD fork (deployedRuntime v) ee g s0 ⟨16264⟩ (⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: q :: ret :: R)
         mem aw' rdata σ k' C' ∧ HeapMemory mem aw' p) := by
   have r0 := uniswapV3Pool_block_16233 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_16233_stack] at r0
   rcases noDelegateCallX (v := v) r0
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
     ⟨hr, he⟩ | ⟨he, k1, C1, r1⟩
   · exact Or.inl ⟨modifyPositionDelegateReverts v evm a (by rw [hs.env]; exact he), hr⟩
   · have hself : evm.executionEnv.codeOwner = v.original := by rw [hs.env]; exact he
@@ -34,7 +34,7 @@ theorem modifyPositionGateX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have hq32 := uadd_word_ofNat_toNat q 32 (show q.toNat + 32 < UInt256.size by omega)
     have hq64 := uadd_word_ofNat_toNat q 64 (show q.toNat + 64 < UInt256.size by omega)
     have r2 := uniswapV3Pool_block_16246 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_16246_stack, u256_add_comm (UInt256.ofNat 32) q,
       u256_add_comm (UInt256.ofNat 64) q, hq.load_lower hqw, hq.load_upper hqw] at r2
     have hm2 := (hm.expand32 (q + UInt256.ofNat 32) (by rw [hq32]; omega)).expand32
@@ -46,7 +46,7 @@ theorem modifyPositionGateX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         a.upper := by
       rw [normalizeInt_wordOfInt, normalizeSint_eq_self ⟨24, by decide⟩ _ ha.2.1.1 ha.2.1.2]
     have hc := checkTicksX (v := v) r2
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     dsimp only at hc
     rw [hlo, hup] at hc
     rcases hc with ⟨hr, ht⟩ | ⟨ht, k3, C3, r3⟩

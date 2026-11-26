@@ -34,9 +34,9 @@ theorem swapStepOutputPriceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       rw [hb, ult_one (swapStepReachTarget_false a hr)]
       decide
     have r1 := uniswapV3Pool_block_12616_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hcond (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) hcond rd
     have r2 := uniswapV3Pool_block_12636 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     have rcall : RD fork (deployedRuntime v) ee g s0 (nextPriceEntry false)
         ((if (swapStepNextArgs a).zeroForOne then ⟨1⟩ else ⟨0⟩) ::
           (swapStepNextArgs a).amount :: liquidityRaw :: currentRaw :: ⟨12651⟩ ::
@@ -47,7 +47,7 @@ theorem swapStepOutputPriceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         Bool.false_eq_true, if_false, if_true, Bool.toUInt256,
         List.cons_append, List.nil_append] using r2
     rcases nextPriceX (v := v) false (swapStepNextArgs a) rcall hc hl
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 11 + 37 ≤ 1024; omega) with ⟨hbad, rr⟩ | ⟨hv, kr, Cr, rr⟩
     · refine Or.inl ⟨?_, rr⟩
       intro hv
@@ -69,7 +69,7 @@ theorem swapStepOutputPriceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r1 := uniswapV3Pool_block_12616_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) hcond rd
     have r2 := uniswapV3Pool_block_12629 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     refine Or.inr ⟨by simp only [swapStepChoiceValid, hr, if_true], ?_⟩
     have packed := RD.pack r2
     simpa only [uniswapV3Pool_block_12629_stack, swapStepPriceWords, swapStepRawWords,

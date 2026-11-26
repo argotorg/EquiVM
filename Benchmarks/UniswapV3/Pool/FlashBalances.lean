@@ -41,9 +41,9 @@ theorem flashBalanceNextX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (flashBalance1Return after :: ⟨0⟩ :: bal0 :: R) mem aw rdata σ k' C' := by
   cases after
   · exact ⟨_, _, uniswapV3Pool_block_6715 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
   · exact ⟨_, _, uniswapV3Pool_block_6991 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 set_option maxHeartbeats 1000000 in
 theorem flashBalancesX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
@@ -65,7 +65,7 @@ theorem flashBalancesX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       HeapMemory mem' aw' next ∧ 128 ≤ mem'.size ∧ memLoad (UInt256.ofNat 96) mem' = ⟨0⟩ ∧
       next.toNat ≤ p.toNat + 2 ^ 139 + 262 := by
   have hret0 : (D_J (deployedRuntime v) 0).contains (flashBalance0Return after) = true := by
-    rw [uniswapV3PoolPatchedValidJumps v]; cases after <;> native_decide
+    cases after <;> exact uniswapV3PoolJumpdest v rfl rfl
   rcases balanceEntryCallX (v := v) false rd hs hm hzero (by omega) hret0 (by evm_ov) with
     ⟨rdBad, hbad⟩ | ⟨evm1, σ1, out1, mem1, aw1, p1, k1, C1, hs1, hgood0, rd1, hm1, hpref1, hp1⟩
   · exact Or.inl ⟨rdBad, ExecBlock.consRevert
@@ -85,7 +85,7 @@ theorem flashBalancesX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (balanceValue out1) (balanceCallFrame v false true out1) hgood0
     obtain ⟨kNext, CNext, rdNext⟩ := flashBalanceNextX (v := v) after rd1 (by evm_ov)
     have hret1 : (D_J (deployedRuntime v) 0).contains (flashBalance1Return after) = true := by
-      rw [uniswapV3PoolPatchedValidJumps v]; cases after <;> native_decide
+      cases after <;> exact uniswapV3PoolJumpdest v rfl rfl
     rcases balanceX (v := v) true rdNext hs1 hm1 hmem1 hz1
         (by rw [hp68] at hp1; omega) hret1 (by evm_ov) with
       ⟨rdBad, hbad⟩ | ⟨evm2, σ2, out2, mem2, aw2, p2, k2, C2, hs2, hgood1, rd2, hm2, hpref2, hp2⟩

@@ -165,10 +165,10 @@ theorem uniswapV3PoolTicksX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolImmuta
     (A := A) v hcode hwv hsz hsize hsel
   have rdDecode := uniswapV3Pool_block_2088_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   simp only [uniswapV3Pool_block_2088_taken_stack] at rdDecode
   have rdRead := uniswapV3Pool_block_2110 (immWords := wordsOf (immStore v))
-    (by simp) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+    (by simp) rdDecode
   simp only [uniswapV3Pool_block_2110_stack] at rdRead
   change RD fork _ _ _ _ _ (UInt256.signextend (UInt256.ofNat 2) (calldataWord I.calldata 4) :: _)
     solcFreePtrMem _ _ _ _ _ at rdRead
@@ -187,7 +187,7 @@ theorem uniswapV3PoolTicksX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolImmuta
   simp only [uniswapV3Pool_block_10605_stack] at rdPacked
   rw [hhash] at rdPacked
   have rdValues := uniswapV3Pool_block_10696 (immWords := wordsOf (immStore v))
-    (by simp) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdPacked
+    (by simp) (by exact uniswapV3PoolJumpdest v rfl rfl) rdPacked
   simp only [uniswapV3Pool_block_10696_stack] at rdValues
   have hret := ticksReturnX (v := v) rdValues (solcMappingHashMem_size _ _)
     (solcMappingHashMem_read64 _ _) (by simp)

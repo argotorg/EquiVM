@@ -56,7 +56,7 @@ theorem swapWriteCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   rcases oracleWriteInternalX (v := v) (swapWriteArgs c initial) frame evm swapWriteCallArgs
       "__c16" hf (evalSwapWriteArgs c initial hcget hslot) hsource r1
       (swapWriteArgs_fits c initial hcf) hm1 hb
-      (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 6 + 27 ≤ 1024; omega) with
     ⟨hex, hr⟩ | (⟨hex, hr⟩ | ⟨hex, hv, σ2, aw2, k2, C2, hsrc, r2, hm2⟩)
   · exact Or.inl ⟨hex, hr⟩

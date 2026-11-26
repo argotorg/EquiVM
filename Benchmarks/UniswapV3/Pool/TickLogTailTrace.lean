@@ -28,14 +28,10 @@ theorem tickLogCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     rw [u256_land_comm]
     rfl
   unfold tickLogBoundsStack at rd
-  have hjCall : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11629) = true := by
-    rw [uniswapV3PoolPatchedValidJumps v]
-    native_decide
   have hjReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 14758) = true := by
-    rw [uniswapV3PoolPatchedValidJumps v]
-    native_decide
+    exact uniswapV3PoolJumpdest v rfl rfl
   have rcall := uniswapV3Pool_block_14740 (immWords := wordsOf (immStore v))
-    (by evm_ov) hjCall rd
+    (by evm_ov) rd
   simp only [uniswapV3Pool_block_14740_stack, hmask, hprice] at rcall
   rcases tickSqrtX (v := v) rcall hjReturn
       (by simp only [List.length_cons]; omega) with ⟨rrev, hv⟩ | ⟨hv, k', C', rout⟩

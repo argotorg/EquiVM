@@ -33,7 +33,7 @@ theorem bitmapNextResultLeftX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases hz : masked = ⟨0⟩
     · rw [if_pos hz] at rd
       have r1 := uniswapV3Pool_block_11451 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by evm_ov) rd
       simpa only [uniswapV3Pool_block_11451_stack, bitmapNextResultRaw,
         bitmapNextDistanceRaw, bitmapNextPosition, if_true, if_pos hz] using RD.pack r1
     · rw [if_neg hz] at rd
@@ -41,9 +41,9 @@ theorem bitmapNextResultLeftX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         by_contra hn
         exact hz (uint256_toNat_eq_zero (by omega))
       have r1 := uniswapV3Pool_block_11463 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by evm_ov) rd
       rcases bitMsbX (v := v) masked r1
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
         ⟨hn, _⟩ | ⟨_, km, Cm, rm⟩
       · exact (hn hp).elim
       · have r2 := uniswapV3Pool_block_11473 (immWords := wordsOf (immStore v)) (by evm_ov) rm
@@ -51,7 +51,7 @@ theorem bitmapNextResultLeftX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           bitmapNextDistanceRaw, bitmapNextPosition, if_true, if_neg hz] using RD.pack r2
   obtain ⟨km, Cm, rm⟩ := hmiddle
   have r3 := uniswapV3Pool_block_11482 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rm
+    (by evm_ov) rm
   have r4 := uniswapV3Pool_block_11619 (immWords := wordsOf (immStore v)) (by evm_ov) hret r3
   exact RD.pack r4
 

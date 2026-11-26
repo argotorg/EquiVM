@@ -41,7 +41,7 @@ theorem bitmapFlipBeforeStoreRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
       exact hn ((wordOfInt_zero_iff_signed spacing (by omega) (by omega)).mp he)
     have rn := uniswapV3Pool_block_21285_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hs]; exact hsn)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     have rp := uniswapV3Pool_block_21300 (immWords := wordsOf (immStore v))
       (by change R.length + 6 + 0 ≤ 1024; omega) rn
     have rm := RD.smod rp
@@ -66,12 +66,12 @@ theorem bitmapFlipBeforeStoreRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
     by_cases hr : tick.tmod spacing = 0
     · have rg := uniswapV3Pool_block_21302_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hc, hr]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rm
+        rm
       have rc := uniswapV3Pool_block_21314_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hs]; exact hsn)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rg
+        rg
       have rq := uniswapV3Pool_block_21335 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rc
+        (by evm_ov) rc
       have hq : UInt256.sdiv (UInt256.signextend (UInt256.ofNat 2) (EVM.wordOfInt tick))
           (UInt256.signextend (UInt256.ofNat 2) spacingRaw) =
           EVM.wordOfInt (tick.tdiv spacing) := by
@@ -79,7 +79,7 @@ theorem bitmapFlipBeforeStoreRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
         exact wordOfInt_sdiv tick spacing (by omega) (by omega) (by omega) (by omega)
       simp only [uniswapV3Pool_block_21335_stack, hq] at rq
       obtain ⟨k', C', rout⟩ := bitmapPositionX (v := v) (tick.tdiv spacing) rq
-        (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide) (by evm_ov)
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
       exact Or.inr (Or.inr ⟨hn, hr, k', C', rout⟩)
     · have hrn : EVM.wordOfInt (tick.tmod spacing) ≠ (⟨0⟩ : UInt256) := by
         intro he

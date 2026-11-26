@@ -40,26 +40,26 @@ theorem mintRepayEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   | false =>
     by_cases hz : amount0 = ⟨0⟩
     · have rr := uniswapV3Pool_block_6116_taken (immWords := wordsOf (immStore v)) hov
-        (by rw [hz]; decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by rw [hz]; decide) rd
       exact Or.inl ⟨hz, _, _, rr⟩
     · have hp := Nat.pos_of_ne_zero (fun h ↦ hz (uint256_toNat_eq_zero h))
       have r1 := uniswapV3Pool_block_6116_fallthrough (immWords := wordsOf (immStore v)) hov
         (by rw [ugt_one (a := amount0) (b := UInt256.ofNat 0) hp]; rfl) rd
       simp only [uniswapV3Pool_block_6116_fallthrough_stack] at r1
       have r2 := uniswapV3Pool_block_6130 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact Or.inr ⟨hp, _, _, r2⟩
   | true =>
     by_cases hz : amount1 = ⟨0⟩
     · have rr := uniswapV3Pool_block_6203_taken (immWords := wordsOf (immStore v))
         (by change R.length + 1 + 7 ≤ 1024; omega) (by rw [hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact Or.inl ⟨hz, _, _, rr⟩
     · have hp := Nat.pos_of_ne_zero (fun h ↦ hz (uint256_toNat_eq_zero h))
       have r1 := uniswapV3Pool_block_6203_fallthrough (immWords := wordsOf (immStore v))
         (by change R.length + 1 + 7 ≤ 1024; omega) (isZero_eq_zero_of_ne hz) rd
       have r2 := uniswapV3Pool_block_6210 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact Or.inr ⟨hp, _, _, r2⟩
 
 theorem mintRepayAddEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
@@ -75,10 +75,10 @@ theorem mintRepayAddEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases second with
   | false =>
     exact ⟨_, _, uniswapV3Pool_block_6137 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
   | true =>
     exact ⟨_, _, uniswapV3Pool_block_6217 (immWords := wordsOf (immStore v))
       (by change R.length + 1 + 10 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 end Benchmarks.UniswapV3.Pool

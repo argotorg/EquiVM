@@ -36,7 +36,7 @@ theorem collectProtocolAdjust0X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
   · rw [collectProtocolAdjustedAmount, if_neg heq]
     exact uniswapV3Pool_block_9080_taken (immWords := wordsOf (immStore v)) hov
       (by rw [solcMask128, hf, hc, u256_eq_of_ne (Ne.symm heq)]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
 
 theorem collectProtocolAdjust1X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 : EVM.State} {k C : Nat} {aw amount : UInt256} {mem rdata : ByteArray}
@@ -66,7 +66,7 @@ theorem collectProtocolAdjust1X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
   · rw [collectProtocolAdjustedAmount, if_neg heq]
     exact uniswapV3Pool_block_9207_taken (immWords := wordsOf (immStore v)) hov
       (by rw [solcMask128, hf, hc, u256_eq_of_ne (Ne.symm heq)]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
 
 def collectProtocolFeeMap (σ : AccountMap) (ee : ExecutionEnv) (second : Bool) (amount : UInt256) : AccountMap :=
   sstoreAccountMap ee.codeOwner σ ⟨3⟩
@@ -96,7 +96,7 @@ theorem collectProtocolStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (collectProtocolFeeMap σ ee second (if second then amount1 else amount0)) k' C' := by
   cases second
   · obtain ⟨_, _, rdCall⟩ := uniswapV3Pool_block_9109 (immWords := wordsOf (immStore v)) hov hperm
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hc : UInt256.land amount0 (UInt256.ofNat (2 ^ 128 - 1)) = amount0 := by
       rw [u256_land_comm]; exact uint128Word_clean hfit
     simp only [uniswapV3Pool_block_9109_stack, solcMask128, hc, wordsOf_immStore_token0] at rdCall
@@ -112,7 +112,7 @@ theorem collectProtocolStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     simp only [hf, hm] at rdCall
     exact ⟨_, _, rdCall⟩
   · obtain ⟨_, _, rdCall⟩ := uniswapV3Pool_block_9240 (immWords := wordsOf (immStore v)) hov hperm
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hc : UInt256.land amount1 (UInt256.ofNat (2 ^ 128 - 1)) = amount1 := by
       rw [u256_land_comm]; exact uint128Word_clean hfit
     simp only [uniswapV3Pool_block_9240_stack, solcMask128, hc, wordsOf_immStore_token1] at rdCall
@@ -158,7 +158,7 @@ theorem collectProtocolTransferX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
   have hsCall := SourceState.collectProtocolFeeState hs second (if second then amount1 else amount0)
   rcases safeTransferX (v := v) (immStore v) (poolToken v second) recipient rdCall hsCall hperm
     hm hmem hzero hb (by cases second <;> simp only [Bool.false_eq_true, ↓reduceIte] <;>
-      rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest)
+      exact uniswapV3PoolJumpdest v rfl rfl)
     (by evm_ov) with hbad | ⟨evm', σ', out, mem', aw', next, k', C', hs', hbody, rdDone, hm', hpref, hnext⟩
   · exact Or.inl hbad
   · refine Or.inr ⟨evm', σ', out, mem', aw', next, k', C', hs', hbody, rdDone, hm',
@@ -279,11 +279,11 @@ theorem collectProtocolPaymentX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
       cases second <;> simp only [Bool.false_eq_true, ↓reduceIte] at hc hz
       · have hr := uniswapV3Pool_block_9062_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by rw [solcMask128, hc, hz]; decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         exact ⟨_, _, hr⟩
       · have hr := uniswapV3Pool_block_9191_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by rw [solcMask128, hc, hz]; decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         exact ⟨_, _, hr⟩
     obtain ⟨k', C', rdSkip⟩ := hskip
     have hget0 : locals.get? (poolAmountName second) = some (.int 0) := by

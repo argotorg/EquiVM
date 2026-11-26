@@ -63,7 +63,7 @@ theorem swapIterationStepCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
   have he := evalSwapIterationStepArgs (evm := evm) v a s d hstate hstep hzero hlimit hframe
   rcases swapStepInternalMonoX (v := v) (swapIterationStepArgs v a s d) frame evm
       swapIterationStepExprs "__c4" hframe he r2 hargs hcur htar hliq hfee
-      (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 14 + 50 ≤ 1024; omega) with
     ⟨hsrc, hbad⟩ | ⟨hsrc, hvalid, hclean, k3, C3, hC3, r3⟩
   · exact Or.inl ⟨by rw [swapIterationStepStmt]; exact hsrc, hbad⟩

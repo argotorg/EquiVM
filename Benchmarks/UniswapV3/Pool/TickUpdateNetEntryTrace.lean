@@ -51,7 +51,7 @@ theorem tickUpdateNetEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · simp only [hu, Bool.false_eq_true, if_false] at rd ⊢
     obtain ⟨kf, Cf, rf⟩ := uniswapV3Pool_block_21161 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 17 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_21161_stack] at rf
     change RD fork (deployedRuntime v) ee g s0 ⟨12995⟩
       (UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt a.delta) ::
@@ -65,7 +65,7 @@ theorem tickUpdateNetEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · simp only [hu, if_true] at rd ⊢
     obtain ⟨kf, Cf, rf⟩ := uniswapV3Pool_block_21203 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 17 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_21203_stack] at rf
     change RD fork (deployedRuntime v) ee g s0 ⟨12967⟩
       (UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt a.delta) ::

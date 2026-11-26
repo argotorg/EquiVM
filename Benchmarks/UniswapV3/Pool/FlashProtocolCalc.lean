@@ -27,7 +27,7 @@ theorem flashProtocolCalcX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · by_cases hz : poolProtocolDivisor false σ ee = ⟨0⟩
     · obtain ⟨_, _, rdZero⟩ := uniswapV3Pool_block_7152_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by change UInt256.isZero (poolProtocolDivisor false σ ee) ≠ _; rw [hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [uniswapV3Pool_block_7152_taken_stack] at rdZero
       have rdNext := uniswapV3Pool_block_7190 (immWords := wordsOf (immStore v)) (by evm_ov) rdZero
       simpa only [poolProtocolFees, hz, ↓reduceIte] using
@@ -40,16 +40,16 @@ theorem flashProtocolCalcX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         _ _ _ _ _ _ at rdNonzero
       have rdDiv := uniswapV3Pool_block_7173_taken (immWords := wordsOf (immStore v)) hov
         (by rw [poolProtocolDivisor_clean]; exact hz)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdNonzero
+        rdNonzero
       simp only [uniswapV3Pool_block_7173_taken_stack, poolProtocolDivisor_clean] at rdDiv
       have rdNext := uniswapV3Pool_block_7184 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDiv
+        (by evm_ov) rdDiv
       exact ⟨_, _, by simpa only [flashProtocolStoreEntry, poolProtocolFees, if_neg hz,
         ↓reduceIte] using rdNext⟩
   · by_cases hz : poolProtocolDivisor true σ ee = ⟨0⟩
     · obtain ⟨_, _, rdZero⟩ := uniswapV3Pool_block_7289_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by change UInt256.isZero (poolProtocolDivisor true σ ee) ≠ _; rw [hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [uniswapV3Pool_block_7289_taken_stack] at rdZero
       have rdNext := uniswapV3Pool_block_7330 (immWords := wordsOf (immStore v)) (by evm_ov) rdZero
       simpa only [poolProtocolFees, hz, ↓reduceIte] using
@@ -62,10 +62,10 @@ theorem flashProtocolCalcX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         _ _ _ _ _ _ at rdNonzero
       have rdDiv := uniswapV3Pool_block_7313_taken (immWords := wordsOf (immStore v)) (by evm_ov)
         (by rw [poolProtocolDivisor_clean]; exact hz)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdNonzero
+        rdNonzero
       simp only [uniswapV3Pool_block_7313_taken_stack, poolProtocolDivisor_clean] at rdDiv
       have rdNext := uniswapV3Pool_block_7324 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDiv
+        (by evm_ov) rdDiv
       exact ⟨_, _, by simpa only [flashProtocolStoreEntry, poolProtocolFees, if_neg hz,
         ↓reduceIte] using rdNext⟩
 

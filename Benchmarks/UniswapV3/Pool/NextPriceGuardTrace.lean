@@ -39,10 +39,10 @@ theorem nextPricePriceGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     cases input
     · exact RD.pack (uniswapV3Pool_block_18390_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [amountDeltaMask160, hp', hgt]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd)
+        rd)
     · exact RD.pack (uniswapV3Pool_block_18314_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [amountDeltaMask160, hp', hgt]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd)
+        rd)
   · refine Or.inl ⟨hz, ?_⟩
     cases input
     · have r0 := uniswapV3Pool_block_18390_fallthrough (immWords := wordsOf (immStore v))
@@ -76,10 +76,10 @@ theorem nextPriceLiquidityGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
     cases input
     · exact RD.pack (uniswapV3Pool_block_18413_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [solcMask128, hl', hgt]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd)
+        rd)
     · exact RD.pack (uniswapV3Pool_block_18337_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [solcMask128, hl', hgt]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd)
+        rd)
   · refine Or.inl ⟨hz, ?_⟩
     cases input
     · have r0 := uniswapV3Pool_block_18413_fallthrough (immWords := wordsOf (immStore v))

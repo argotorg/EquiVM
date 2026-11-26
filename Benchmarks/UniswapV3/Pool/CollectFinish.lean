@@ -75,7 +75,7 @@ theorem collectFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     hca, hcb, hmask, hr, hload, hp32, hp64, hfold, hnewload,
     u256_sub_self, u256_add_zero, hfirst, hsecond] at rdEvent
   obtain ⟨_, _, rdReturn⟩ := uniswapV3Pool_block_8074 (immWords := wordsOf (immStore v))
-    (by evm_ov) hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEvent
+    (by evm_ov) hperm (by exact uniswapV3PoolJumpdest v rfl rfl) rdEvent
   have hmap := storeSlot0Unlocked_accountMap evm true
   rw [slot0UnlockedWord_true, ← hs.accounts, hs.env] at hmap
   change (storeSlot0Unlocked evm true).accountMap =

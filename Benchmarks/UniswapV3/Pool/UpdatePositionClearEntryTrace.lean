@@ -32,7 +32,7 @@ theorem updatePositionNegativeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
   · rw [if_neg hn]
     exact ⟨k + 9, C + 34, uniswapV3Pool_block_19527_taken
       (immWords := wordsOf (immStore v)) (by evm_ov) (by rw [hd, if_neg hn]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 theorem updatePositionClearGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 : EVM.State} {k C : Nat} {aw : UInt256} {mem rdata : ByteArray}
@@ -52,7 +52,7 @@ theorem updatePositionClearGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
     · simp only [hf, Bool.false_eq_true, if_false] at rd ⊢
       exact ⟨k + 4, C + 19, uniswapV3Pool_block_19540_taken
         (immWords := wordsOf (immStore v)) (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+        rd⟩
     · simp only [hf, if_true] at rd ⊢
       exact ⟨k + 4, C + 19, uniswapV3Pool_block_19540_fallthrough
         (immWords := wordsOf (immStore v)) (by evm_ov) (by rfl) rd⟩
@@ -60,7 +60,7 @@ theorem updatePositionClearGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
     · simp only [hf, Bool.false_eq_true, if_false] at rd ⊢
       exact ⟨k + 5, C + 20, uniswapV3Pool_block_19556_taken
         (immWords := wordsOf (immStore v)) (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+        rd⟩
     · simp only [hf, if_true] at rd ⊢
       exact ⟨k + 5, C + 20, uniswapV3Pool_block_19556_fallthrough
         (immWords := wordsOf (immStore v)) (by evm_ov) (by rfl) rd⟩
@@ -80,9 +80,9 @@ theorem updatePositionClearCallEntryX {σ : AccountMap} {ee : ExecutionEnv} {g :
     List.cons_append, List.nil_append] at rd ⊢
   cases upper
   · exact ⟨k + 5, C + 20, uniswapV3Pool_block_19546 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      (by evm_ov) rd⟩
   · exact ⟨k + 5, C + 20, uniswapV3Pool_block_19563 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      (by evm_ov) rd⟩
 
 theorem updatePositionReturnX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 : EVM.State} {k C : Nat} {aw ret : UInt256} {mem rdata : ByteArray}

@@ -34,12 +34,12 @@ theorem modifyPositionOutsideLowerEntryX {σ : AccountMap} {ee : ExecutionEnv} {
   have hm' := hm.expand32 (q + UInt256.ofNat 32) (by rw [hq32]; omega)
   cases second
   · have rr := uniswapV3Pool_block_16468 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_16468_stack, u256_add_comm (UInt256.ofNat 32) q,
       hq.load_lower hqw] at rr
     exact ⟨_, _, _, rr, hm'⟩
   · have rr := uniswapV3Pool_block_16759 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_16759_stack, u256_add_comm (UInt256.ofNat 32) q,
       hq.load_lower hqw] at rr
     exact ⟨_, _, _, rr, hm'⟩
@@ -61,12 +61,12 @@ theorem modifyPositionOutsideUpperEntryX {σ : AccountMap} {ee : ExecutionEnv} {
   have hm' := hm.expand32 (q + UInt256.ofNat 64) (by rw [hq64]; omega)
   cases second
   · have rr := uniswapV3Pool_block_16483 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_16483_stack, u256_add_comm (UInt256.ofNat 64) q,
       hq.load_upper hqw] at rr
     exact ⟨_, _, _, rr, hm'⟩
   · have rr := uniswapV3Pool_block_16775 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_16775_stack, u256_add_comm (UInt256.ofNat 64) q,
       hq.load_upper hqw] at rr
     exact ⟨_, _, _, rr, hm'⟩
@@ -87,12 +87,12 @@ theorem modifyPositionOutsideAmountEntryX {σ : AccountMap} {ee : ExecutionEnv} 
   have hm' := hm.expand32 (q + UInt256.ofNat 96) (by rw [hq96]; omega)
   cases second
   · have rr := uniswapV3Pool_block_16496 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_16496_stack, u256_add_comm (UInt256.ofNat 96) q,
       hq.load_delta hqw] at rr
     exact ⟨_, _, _, rr, hm'⟩
   · have rr := uniswapV3Pool_block_16788 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_16788_stack, u256_add_comm (UInt256.ofNat 96) q,
       hq.load_delta hqw] at rr
     exact ⟨_, _, _, rr, hm'⟩
@@ -108,7 +108,7 @@ theorem modifyPositionOutsideDoneX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
       mem aw rdata σ k' C' := by
   cases second
   · exact ⟨_, _, uniswapV3Pool_block_16506 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
   · exact ⟨_, _, uniswapV3Pool_block_16798 (immWords := wordsOf (immStore v)) (by evm_ov) rd⟩
 
 end Benchmarks.UniswapV3.Pool

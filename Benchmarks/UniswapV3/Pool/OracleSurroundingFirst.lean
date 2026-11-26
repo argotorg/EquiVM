@@ -37,11 +37,11 @@ theorem oracleSurroundingFirstX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
     exact u256LandMaskCleanOfToNat (bits := 16) _ _ (by decide) (by change _ < 65536; omega)
   have r1 := uniswapV3Pool_block_18658_taken (immWords := wordsOf (immStore v)) (by evm_ov)
     (by rw [hindex, ult_one (a := index) (b := UInt256.ofNat 65535) hin]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_18658_taken_stack, hindex] at r1
   obtain ⟨k2, C2, hC2, r2⟩ := oracleSurroundingHeadX (v := v) r1 hm hb (by evm_ov)
   have r3 := uniswapV3Pool_block_18761 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   have hp96 : (p + UInt256.ofNat 96).toNat = p.toNat + 96 :=
     uadd_word_ofNat_toNat p 96 (by change _ < 2 ^ 256; omega)
   have hmem : uniswapV3Pool_block_18761_memory
@@ -60,7 +60,7 @@ theorem oracleSurroundingFirstX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
       (oracleStoredTimestamp_lt index σ ee)
   obtain ⟨k4, C4, hC4, r4⟩ := oracleLteMonoX (v := v) time
     (oracleStoredObservation index σ ee).timestamp target r3 htime hmask htarget
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by first | omega | (dsimp only [oracleSurroundingStack, List.length]; omega))
   refine ⟨k4, C4, ?_, r4⟩
   simp only [memExpansionCost] at hC4

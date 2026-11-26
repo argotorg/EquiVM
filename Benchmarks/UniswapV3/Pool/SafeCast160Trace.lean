@@ -24,7 +24,7 @@ theorem safeCast160X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by decide) ((safeCast160Valid_iff y).mp hy)
     have r1 := uniswapV3Pool_block_22008_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [amountDeltaMask160, he, u256_eq_refl]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r2 := uniswapV3Pool_block_11243 (immWords := wordsOf (immStore v))
       (by evm_ov) hret r1
     exact Or.inr ⟨hy, _, _, r2⟩

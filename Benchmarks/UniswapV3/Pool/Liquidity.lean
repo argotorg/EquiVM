@@ -42,10 +42,10 @@ theorem uniswapV3PoolLiquidityX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolIm
     (A := A) v hcode hwv hsz hsize hsel
   have rdRoutine := uniswapV3PoolBlocks.uniswapV3Pool_block_646
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   obtain ⟨k', C', rdReturn⟩ := uniswapV3PoolBlocks.uniswapV3Pool_block_5293
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRoutine
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rdRoutine
   simp only [uniswapV3PoolBlocks.uniswapV3Pool_block_5293_stack] at rdReturn
   rw [solcMask128] at rdReturn
   have hret := RD.poolReturnUint128 (v := v) rdReturn (by simp)

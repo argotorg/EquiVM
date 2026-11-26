@@ -44,7 +44,7 @@ theorem oracleSurroundingPastX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     · rw [if_pos ho] at r2
       have r3 := uniswapV3Pool_block_19067_taken (immWords := wordsOf (immStore v))
         (by dsimp only [oracleSurroundingStack, List.length]; omega) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       have hs := oracleSurroundingSearchX (v := v) (tick := tick) r3 hf ho hn hc htime htarget hm1
         (hbudget1.mono_cost (by omega)) hallowance hcover1 hret hov
       rcases hs with hoog | hout

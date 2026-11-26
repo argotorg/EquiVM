@@ -31,14 +31,14 @@ theorem oracleObserveExactX (afterSide : Bool)
   cases afterSide with
   | false =>
       have r := uniswapV3Pool_block_13410 (immWords := wordsOf (immStore v)) hov
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [Bool.false_eq_true, ↓reduceIte] at ht hs e32 e64
       simpa only [uniswapV3Pool_block_13410_stack, u256_add_comm (UInt256.ofNat 32) beforePtr,
         u256_add_comm (UInt256.ofNat 64) beforePtr, ht, hs, e32, e64,
         memExpansionCost, Nat.sub_self, Nat.add_zero] using r
   | true =>
       have r := uniswapV3Pool_block_13450 (immWords := wordsOf (immStore v)) hov
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [↓reduceIte] at ht hs e32 e64
       simpa only [uniswapV3Pool_block_13450_stack, u256_add_comm (UInt256.ofNat 32) afterPtr,
         u256_add_comm (UInt256.ofNat 64) afterPtr, ht, hs, e32, e64,

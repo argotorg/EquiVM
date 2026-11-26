@@ -75,7 +75,7 @@ theorem collectReadLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     exact Or.inl ⟨uniswapV3Pool_block_7576 (immWords := wordsOf (immStore v)) (by evm_ov) rdFail, hlocked⟩
   · exact Or.inr ⟨hlocked, uniswapV3Pool_block_7555_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hfield]; exact hlocked)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 
 theorem collectPositionX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
@@ -93,7 +93,7 @@ theorem collectPositionX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (storeSlot0Unlocked evm false).accountMap k' C' ∧
       HeapMemory (positionGetMem mem p ee.source lower upper ⟨7⟩) aw' (p + ⟨58⟩) := by
   obtain ⟨_, _, rdCall⟩ := uniswapV3Pool_block_7626 (immWords := wordsOf (immStore v))
-    (by omega) hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) hperm rd
   have hmap := storeSlot0Unlocked_accountMap evm false
   rw [slot0UnlockedWord_false, ← hs.accounts, hs.env] at hmap
   change (storeSlot0Unlocked evm false).accountMap =
@@ -103,7 +103,7 @@ theorem collectPositionX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           (fun ac => ac.storage.getD (UInt256.ofNat 0) (⟨0⟩ : UInt256)))) at hmap
   simp only [uniswapV3Pool_block_7626_stack, ← hmap] at rdCall
   obtain ⟨aw', k', C', rdPosition, hmPosition⟩ := positionGetX (v := v) ee.source rdCall hm hb
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   have hkey : positionKey ee.source (positionTickWord lower) (positionTickWord upper) =
       positionKey ee.source lower upper := by
     simp only [positionKey, positionPackedBytes, positionTickWord_idem]

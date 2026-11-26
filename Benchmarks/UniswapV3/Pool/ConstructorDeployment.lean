@@ -1,3 +1,4 @@
+import Benchmarks.UniswapV3.Pool.CreationBytecode
 import Benchmarks.UniswapV3.Pool.ConstructorSource
 
 variable {fork : Ethereum.Fork}

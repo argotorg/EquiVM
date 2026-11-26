@@ -32,30 +32,30 @@ theorem nextPriceDirectionX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r0 := uniswapV3Pool_block_18435_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) rfl rd
     have r1 := uniswapV3Pool_block_18441 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      (by evm_ov) r0
     simpa only [nextPriceCalleePC, nextPriceOne, nextPriceReturnPC, hz,
       Bool.false_eq_true, if_false] using RD.pack r1
   · simp only [nextPriceDirectionPC, hz, Bool.false_eq_true, if_false, if_true] at rd
     have r0 := uniswapV3Pool_block_18435_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r1 := uniswapV3Pool_block_18453 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      (by evm_ov) r0
     simpa only [nextPriceCalleePC, nextPriceOne, nextPriceReturnPC, hz,
       Bool.false_eq_true, if_false, if_true] using RD.pack r1
   · simp only [nextPriceDirectionPC, hz, Bool.false_eq_true, if_false, if_true] at rd
     have r0 := uniswapV3Pool_block_18359_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) rfl rd
     have r1 := uniswapV3Pool_block_18365 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      (by evm_ov) r0
     simpa only [nextPriceCalleePC, nextPriceOne, nextPriceReturnPC, hz, Bool.not_false,
       Bool.false_eq_true, if_false, if_true] using RD.pack r1
   · simp only [nextPriceDirectionPC, hz, if_true] at rd
     have r0 := uniswapV3Pool_block_18359_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r1 := uniswapV3Pool_block_18377 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      (by evm_ov) r0
     simpa only [nextPriceCalleePC, nextPriceOne, nextPriceReturnPC, hz, Bool.not_true,
       Bool.false_eq_true, if_false, if_true] using RD.pack r1
 
@@ -74,7 +74,7 @@ theorem nextPriceReturnX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     cases hz : a.zeroForOne
     · simp only [nextPriceReturnPC, hz, Bool.false_eq_true, if_false] at rd ⊢
       exact RD.pack (uniswapV3Pool_block_18074 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd)
+        (by evm_ov) rd)
     · simpa only [nextPriceReturnPC, hz, if_true] using RD.pack rd
   obtain ⟨kr, Cr, rr⟩ := hr
   have r0 := uniswapV3Pool_block_18114 (immWords := wordsOf (immStore v)) (by evm_ov) rr

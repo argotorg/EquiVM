@@ -57,7 +57,7 @@ theorem swapStepAmountsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       · simp only [swapStepRecalcJoinPC, hz, Bool.false_eq_true, if_false, if_true] at ro''
         have rr := uniswapV3Pool_block_12746 (immWords := wordsOf (immStore v))
           (by change R.length + 7 + 6 ≤ 1024; omega)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) ro''
+          ro''
         simpa only [uniswapV3Pool_block_12746_stack, swapStepRecalcWords, swapStepCalcWords,
           Bool.false_eq_true, if_false, List.cons_append, List.nil_append] using RD.pack rr
 

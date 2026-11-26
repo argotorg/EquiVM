@@ -41,10 +41,10 @@ theorem swapIterationSqrtX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       rw [u256_add_comm]
       exact SwapIterationMemory.load_tick hd (by change _ < 2 ^ 256; omega)
     have rr := uniswapV3Pool_block_3189 (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_3189_stack, hload] at rr
     obtain ⟨kr, Cr, hCr, rout⟩ := tickSqrtCanonicalMonoX (v := v) d.tickNext rr h24.1 h24.2 habs
-      (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 1 + 9 ≤ 1024; omega)
     have hp32 : (UInt256.ofNat 32 + p).toNat + 32 ≤ 2 ^ 200 := by
       rw [u256_add_comm, uadd_word_ofNat_toNat p 32 (by change _ < 2 ^ 256; omega)]

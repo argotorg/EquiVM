@@ -93,37 +93,37 @@ theorem bitMsbStepX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · have r1 := uniswapV3Pool_block_17622_taken
         (immWords := wordsOf (immStore v)) hov
         (by simpa only [h128] using hc)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [bitMsbPC, tickLogMsbStep, if_neg h] using RD.pack r1
     · have r1 := uniswapV3Pool_block_17641_taken
         (immWords := wordsOf (immStore v)) hov
         hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [bitMsbPC, tickLogMsbStep, if_neg h] using RD.pack r1
     · have r1 := uniswapV3Pool_block_17665_taken
         (immWords := wordsOf (immStore v)) hov
         hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [bitMsbPC, tickLogMsbStep, if_neg h] using RD.pack r1
     · have r1 := uniswapV3Pool_block_17685_taken
         (immWords := wordsOf (immStore v)) hov
         hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [bitMsbPC, tickLogMsbStep, if_neg h] using RD.pack r1
     · have r1 := uniswapV3Pool_block_17703_taken
         (immWords := wordsOf (immStore v)) hov
         hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [bitMsbPC, tickLogMsbStep, if_neg h] using RD.pack r1
     · have r1 := uniswapV3Pool_block_17720_taken
         (immWords := wordsOf (immStore v)) hov
         hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [bitMsbPC, tickLogMsbStep, if_neg h] using RD.pack r1
     · have r1 := uniswapV3Pool_block_17736_taken
         (immWords := wordsOf (immStore v)) hov
         hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [bitMsbPC, tickLogMsbStep, if_neg h] using RD.pack r1
 
 end Benchmarks.UniswapV3.Pool

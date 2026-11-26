@@ -51,9 +51,9 @@ theorem swapBalanceAfterEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
       (swapBalanceAfterReturn zeroForOne :: R) mem aw rdata σ k' C' := by
   cases zeroForOne
   · exact ⟨_, _, uniswapV3Pool_block_5056 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+      rd⟩
   · exact ⟨_, _, uniswapV3Pool_block_4754 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+      rd⟩
 
 theorem swapBalanceAfterX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 : EVM.State} {k C : Nat} {aw free junk0 junk1 junk2 junk3 : UInt256}
@@ -78,7 +78,7 @@ theorem swapBalanceAfterX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       free.toNat ≤ next.toNat ∧ next.toNat ≤ free.toNat + 2 ^ 138 + 131 := by
   obtain ⟨k1, C1, r1⟩ := swapBalanceAfterEntryX (v := v) zeroForOne rd (by omega)
   have hret : (D_J (deployedRuntime v) 0).contains (swapBalanceAfterReturn zeroForOne) = true := by
-    rw [uniswapV3PoolPatchedValidJumps v]; cases zeroForOne <;> native_decide
+    cases zeroForOne <;> exact uniswapV3PoolJumpdest v rfl rfl
   rcases balanceGrowingX (v := v) (!zeroForOne) r1 hsource hm hmem hzero hb hret
       hov with
     ⟨rr, hex⟩ | ⟨evm', σ', out, mem', aw', next, k', C', hsrc, hex, rr, hm', hpref, hlo, hhi⟩

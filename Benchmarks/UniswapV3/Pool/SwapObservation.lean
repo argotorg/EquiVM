@@ -60,7 +60,7 @@ theorem swapObservationX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   rcases oracleObserveSingleX (v := v) r1 hi hcard htime rfl
       (slot0TickWord_idem initial.accountMap initial.executionEnv) hfit.2.1
       hm1 hbudget1 hallowance hcover1
-      (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 5 + 53 ≤ 1024; omega) with hoog | (hfail | hout)
   · exact Or.inl hoog
   · refine Or.inr (Or.inl ⟨ExecBlock.consRevert ?_, hfail.2⟩)

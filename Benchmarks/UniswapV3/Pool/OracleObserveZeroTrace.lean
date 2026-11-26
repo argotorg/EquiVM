@@ -37,7 +37,7 @@ theorem oracleObserveSingleZeroCursorX {σ : AccountMap} {ee : ExecutionEnv} {g 
   by_cases hin : index.toNat < 65535
   · have r2 := uniswapV3Pool_block_13208_taken (immWords := wordsOf (immStore v)) (by evm_ov)
       (by rw [hindex, ult_one (a := index) (b := UInt256.ofNat 65535) hin]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_13208_taken_stack, hindex] at r2
     obtain ⟨k3, C3, hC3, r3⟩ := observationReadCursorX (v := v) r2 hm (by omega) (by evm_ov)
     obtain ⟨out⟩ := oracleObserveZeroFinishCursorX (v := v) (time := time) (tick := tick)

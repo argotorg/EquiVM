@@ -50,7 +50,7 @@ theorem modifyPositionSlotX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     show UInt256.ofNat 65535 = (⟨65535⟩ : UInt256) from rfl] at hmout
   rw [hstack, hmout] at r2
   have r3 := uniswapV3Pool_block_16421 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   simp only [uniswapV3Pool_block_16421_stack] at r3
   refine ⟨_, _, _, r3, ?_, hq2, wordArrayAllocMem_region mem p _ hm.lower (by
     simp only [slot0StructWords, ne_eq, List.cons_ne_nil, not_false_eq_true])⟩

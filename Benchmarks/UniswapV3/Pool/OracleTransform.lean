@@ -38,10 +38,10 @@ theorem oracleTransformMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     uadd_word_ofNat_toNat p 128 (by change _ < 2 ^ 256; omega)
   have hpnext : (p + (⟨128⟩ : UInt256)) + ⟨128⟩ = p + ⟨256⟩ := by rw [uadd_assoc]; rfl
   have rdZero := uniswapV3Pool_block_18466 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+    (by evm_ov) rd
   simp only [uniswapV3Pool_block_18466_stack] at rdZero
   obtain ⟨az, kz, Cz, hCz, rdCompute, hhCompute, _⟩ := observationZeroMonoX (v := v) rdZero hh (by omega)
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   have hpre := wordArrayAllocMem_prefix mem p [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩]
   have hmCompute : ObservationMemory (wordArrayAllocMem mem p [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩])
       lastPtr last := MemoryPrefix.wordArray hpre hm hp hl

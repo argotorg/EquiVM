@@ -39,13 +39,13 @@ theorem amount1DeltaRawComputeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
     have r1 := uniswapV3Pool_block_18034_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) rfl rd
     have r2 := uniswapV3Pool_block_18040 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_18040_stack, hq, hl, hd] at r2
-    rcases fullMathX (v := v) r2 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    rcases fullMathX (v := v) r2 (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by evm_ov) with ⟨hbad, _⟩ | ⟨_, kr, Cr, _, rr⟩
     · exact False.elim (hbad hv.1)
     · have r3 := uniswapV3Pool_block_18074 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        rr
       have r4 := uniswapV3Pool_block_18114 (immWords := wordsOf (immStore v)) (by evm_ov) r3
       have r5 := uniswapV3Pool_block_18117 (immWords := wordsOf (immStore v)) (by evm_ov) hret r4
       simp only [amountDeltaResult, amountDeltaMulResult, amountDeltaFactor, amountDeltaDenominator,
@@ -53,11 +53,11 @@ theorem amount1DeltaRawComputeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
       exact ⟨_, _, r5⟩
   · rw [hr] at rd
     have r1 := uniswapV3Pool_block_18034_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) (by decide) rd
     have r2 := uniswapV3Pool_block_18079 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_18079_stack, hq, hl, hd] at r2
-    rcases fullMathRoundX (v := v) r2 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    rcases fullMathRoundX (v := v) r2 (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by evm_ov) with ⟨hbad, _⟩ | ⟨_, kr, Cr, _, rr⟩
     · exact False.elim (hbad hv)
     · have r3 := uniswapV3Pool_block_18114 (immWords := wordsOf (immStore v)) (by evm_ov) rr

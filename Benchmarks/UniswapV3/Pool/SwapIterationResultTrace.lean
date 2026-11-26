@@ -61,7 +61,7 @@ theorem swapIterationResultStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
     cases he : exactInput
     · have r1 := uniswapV3Pool_block_3347_taken (immWords := wordsOf (immStore v)) hov
         (by rw [he]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [uniswapV3Pool_block_3347_taken_stack,
         uniswapV3Pool_block_3347_taken_memory, amountDeltaMask160, hprice,
         swapIterationResultMem, swapIterationResultAw, Reasoning.Theory.writeWord,

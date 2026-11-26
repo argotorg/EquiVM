@@ -35,16 +35,16 @@ theorem mintBeforeBalance1X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · subst amount1
     have r1 := uniswapV3Pool_block_5949_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact Or.inr ⟨evm, σ, rdata, mem, aw, p, ⟨0⟩, _, _, hs,
       mintBeforeBalanceSkip v locals evm true ha, r1, hm, MemoryPrefix.refl _ _, by omega, fun _ ↦ rfl⟩
   · have hp : 0 < amount1.toNat := Nat.pos_of_ne_zero (fun h ↦ h0 (uint256_toNat_eq_zero h))
     have r1 := uniswapV3Pool_block_5949_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) (isZero_eq_zero_of_ne h0) rd
     have r2 := uniswapV3Pool_block_5956 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     rcases balanceX (v := v) true r2 hs hm hsize hzero hb
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+        (by exact uniswapV3PoolJumpdest v rfl rfl)
         (by change R.length + 6 + 18 ≤ 1024; omega) with
       ⟨rr, hc⟩ | ⟨evm', σ', out, mem', aw', free, k', C', hs', hc, rr, hm', hmem, hfree⟩
     · exact Or.inl ⟨mintBeforeBalanceReverts v locals evm true amount1 ha hp hc, rr⟩

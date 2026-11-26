@@ -24,10 +24,10 @@ theorem swapCacheFeeX {σ snap : AccountMap} {ee I : ExecutionEnv} {g : Sat256}
       mem (M aw (UInt256.ofNat 160 + p) ⟨32⟩) rdata σ k' C' := by
   cases zero
   · have r1 := uniswapV3Pool_block_2754 (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simpa only [uniswapV3Pool_block_2754_stack, hp, slot0FeeProtocol_shr4] using RD.pack r1
   · have r1 := uniswapV3Pool_block_2770_taken (immWords := wordsOf (immStore v)) hov (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_2770_taken_stack] at r1
     have r2 := uniswapV3Pool_block_2787 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 2 ≤ 1024; omega) r1
@@ -48,7 +48,7 @@ theorem swapCacheHeadBoundedX {limit : Nat} {σ : AccountMap} {ee : ExecutionEnv
       (swapCacheHeadMem mem p fee σ ee) aw' rdata σ k' C' ∧ BoundedActiveWords aw' limit := by
   have hsmall := ha.small
   obtain ⟨kr, Cr, rr⟩ := uniswapV3Pool_block_2789 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have hmem : uniswapV3Pool_block_2789_memory (ee := ee) (σ := σ) (mem := mem)
       (x0 := fee) (x1 := p) = swapCacheHeadMem mem p fee σ ee := by
     simp only [uniswapV3Pool_block_2789_memory, solcMask128, hf,
@@ -56,7 +56,7 @@ theorem swapCacheHeadBoundedX {limit : Nat} {σ : AccountMap} {ee : ExecutionEnv
     rfl
   simp only [uniswapV3Pool_block_2789_stack, hmem] at rr
   obtain ⟨kt, Ct, rt⟩ := blockTimestampX (v := v) rr
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by change R.length + 1 + 2 ≤ 1024; omega)
   have hp32 := uadd_word_ofNat_toNat p 32
     (show p.toNat + 32 < UInt256.size by change _ < 2 ^ 256; omega)

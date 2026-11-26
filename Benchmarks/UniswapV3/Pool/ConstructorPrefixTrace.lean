@@ -52,7 +52,7 @@ theorem constructorZeroValueX {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256
     ∃ k' C' aw', RD fork (uniswapV3PoolCreationBytecode ++ tail) ee g s0 ⟨18⟩ [⟨0⟩]
       constructorFreeMem aw' rdata σ k' C' := by
   have rn := uniswapV3PoolCreation_block_0_taken (by decide) (by rw [hwv]; decide)
-    (by native_decide) rd
+    rd
   simp only [uniswapV3PoolCreation_block_0_taken_stack, hwv] at rn
   exact ⟨_, _, _, rn⟩
 
@@ -76,7 +76,7 @@ theorem constructorBeforeCallX {tail : ByteArray} {ee : ExecutionEnv} {g : Sat25
         ⟨356⟩, ⟨2298697520⟩, UInt256.ofNat ee.source.val, ⟨0⟩]
       (constructorInputMem ee.codeOwner) aw' rdata σ k' C' := by
   obtain ⟨_, _, rn⟩ := uniswapV3PoolCreation_block_18_taken (by decide)
-    (by rw [isZero_eq_zero_of_ne hc]; decide) (by native_decide) rd
+    (by rw [isZero_eq_zero_of_ne hc]; decide) rd
   rw [constructorInputSummaryMem, constructorInputSummaryStack] at rn
   have rout := uniswapV3PoolCreation_block_86 (by change 10 ≤ 1024; decide) rn
   exact ⟨_, _, _, _, rout⟩

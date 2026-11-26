@@ -40,10 +40,10 @@ theorem uniswapV3PoolFeeX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolImmutabl
     (A := A) v hcode hwv hsz hsize hsel
   have rdRoutine := uniswapV3PoolBlocks.uniswapV3Pool_block_2048
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   have rdReturn := uniswapV3PoolBlocks.uniswapV3Pool_block_10563
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRoutine
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rdRoutine
   simp only [uniswapV3PoolBlocks.uniswapV3Pool_block_10563_stack,
     wordsOf_immStore_fee, wordOfInt_ofNat_toNat_gen, u256_ofNat_toNat] at rdReturn
   have hret := uniswapV3PoolBlocks.uniswapV3Pool_block_2056

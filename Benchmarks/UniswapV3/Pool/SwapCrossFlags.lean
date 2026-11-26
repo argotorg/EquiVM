@@ -41,7 +41,7 @@ theorem swapInitializedGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases hi : d.initialized
   · have rr := uniswapV3Pool_block_3672_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hload, hi]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [Bool.false_eq_true, if_false]
     refine ⟨_, _, _, ?_, rr, hm1, hmono⟩
     dsimp only [memExpansionCost, M, expandedWords]; omega
@@ -80,7 +80,7 @@ theorem swapObservationGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     dsimp only [memExpansionCost, M, expandedWords]; omega
   · have rr := uniswapV3Pool_block_3682_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hload, ho]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [if_true]
     refine ⟨_, _, _, ?_, rr, hm1, hmono⟩
     dsimp only [memExpansionCost, M, expandedWords]; omega

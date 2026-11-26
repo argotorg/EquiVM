@@ -29,13 +29,13 @@ theorem swapStepRecalcBranchX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         hov rfl rd
   · cases input <;> cases zero
     · exact uniswapV3Pool_block_12800_taken (immWords := wordsOf (immStore v))
-        hov (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        hov (by decide) rd
     · exact uniswapV3Pool_block_12722_taken (immWords := wordsOf (immStore v))
-        hov (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        hov (by decide) rd
     · exact uniswapV3Pool_block_12763_taken (immWords := wordsOf (immStore v))
-        hov (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        hov (by decide) rd
     · exact uniswapV3Pool_block_12685_taken (immWords := wordsOf (immStore v))
-        hov (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        hov (by decide) rd
 
 theorem swapStepRecalcChoiceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 : EVM.State} {k C : Nat} {aw currentRaw targetRaw liquidityRaw feeRaw other : UInt256}

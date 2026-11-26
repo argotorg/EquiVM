@@ -43,7 +43,7 @@ theorem flashTransferX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     simp only [flashTransferLocals, hz, if_pos] at ⊢
     exact flashTransferSkip v locals evm second (by simpa only [hz] using ha)
   · have hret : (D_J (deployedRuntime v) 0).contains (flashTransferExit second) = true := by
-      rw [uniswapV3PoolPatchedValidJumps v]; cases second <;> native_decide
+      cases second <;> exact uniswapV3PoolJumpdest v rfl rfl
     have hpos : 0 < (if second then amount1 else amount0).toNat :=
       Nat.pos_of_ne_zero (fun h ↦ hz (uint256_toNat_eq_zero h))
     rcases safeTransferX (v := v) (immStore v) (poolToken v second) recipient rdCall

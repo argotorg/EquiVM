@@ -38,9 +38,9 @@ theorem balanceCopyWordsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       simp only [uniswapV3Pool_block_16013_fallthrough_stack] at rdBody
   all_goals first
     | have rdLoop := uniswapV3Pool_block_15703 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdBody
+        rdBody
     | have rdLoop := uniswapV3Pool_block_16031 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdBody
+        rdBody
   all_goals
     simp only [uniswapV3Pool_block_15703_stack, uniswapV3Pool_block_15703_memory,
       uniswapV3Pool_block_16031_stack, uniswapV3Pool_block_16031_memory, hadd,
@@ -53,7 +53,7 @@ theorem balanceCopyWordsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     rw [h68] at hm1
     have rdDone := uniswapV3Pool_block_15694_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide +kernel)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdLoop
+      rdLoop
     exact ⟨_, _, _, rdDone, hm1⟩
 
 theorem balanceCopyX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}

@@ -70,7 +70,7 @@ theorem uniswapV3PoolObserveBody {σ σ₀ A I} {g : UInt256} (v : UniswapV3Pool
           with hoog | hb
         · exact reEquiv_outOfGas (Xi_error_of_X (by rw [← hcode] at hoog; exact hoog))
         · have r3 := uniswapV3Pool_block_9566 (immWords := wordsOf (immStore v)) (by simp)
-            (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) out.rd
+            (by exact uniswapV3PoolJumpdest v rfl rfl) out.rd
           have halo := out.layout.ago_lower
           have hae := out.layout.ago_end
           have hte := out.layout.ticks_end

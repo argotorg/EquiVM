@@ -71,14 +71,14 @@ theorem oracleWriteTransformRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
     List.cons_append, List.nil_append] at rd
   have r1 := uniswapV3Pool_block_14985_taken (immWords := wordsOf (immStore v))
     (by evm_ov) (by rw [hc]; exact hnw)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have r2 := uniswapV3Pool_block_15005 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by evm_ov) r1
   simp only [uniswapV3Pool_block_15005_stack, uniswapV3Pool_block_14985_taken_stack,
     hc, u256_add_comm (UInt256.ofNat 1), u256_land_comm (UInt256.ofNat 65535)] at r2
   obtain ⟨ar, kr, Cr, rr, hhr, hor, _⟩ := oracleTransformX (v := v) (last := last)
     (time := a.time) (tick := a.tick) r2 hh hm hp hl hb ht hk hfit.2.2.2.1
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   refine ⟨ar, kr, Cr, ?_, hhr, hor⟩
   simpa only [oracleWriteTransformedWords, oracleWriteCardinality_setTime, oracleWriteIndex_setTime,
     oracleWriteIndex, oracleSearchLeft,

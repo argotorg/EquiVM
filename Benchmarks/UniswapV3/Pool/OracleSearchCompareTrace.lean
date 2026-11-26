@@ -39,7 +39,7 @@ theorem oracleSearchPairCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
     exact u256LandMaskCleanOfToNat (bits := 32) _ _ (by decide) ha32
   obtain ⟨k1, C1, hC1, r1⟩ := oracleLteMonoX (v := v) time before.timestamp target rd
     htime hbeforeMask htarget
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega))
   by_cases hf : oracleLte time before.timestamp target = true
   · rw [if_pos hf] at r1
@@ -47,7 +47,7 @@ theorem oracleSearchPairCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega)) (by decide) r1
     have r3 := uniswapV3Pool_block_20727 (immWords := wordsOf (immStore v))
       (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega))
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     have hload : memLoad afterPtr mem = after.timestamp := by
       simpa only [OracleObservation.words, Nat.mul_zero,
         show UInt256.ofNat 0 = (⟨0⟩ : UInt256) from rfl, u256_add_zero,
@@ -61,14 +61,14 @@ theorem oracleSearchPairCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       show UInt256.ofNat 0 = (⟨0⟩ : UInt256) from rfl, u256_zero_add, hload, hloadAw] at r3
     obtain ⟨k2, C2, hC2, r4⟩ := oracleLteMonoX (v := v) time target after.timestamp r3
       htime htarget hafterMask
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega))
     refine ⟨k2, C2, by omega, ?_⟩
     simpa only [hf, Bool.true_and, ↓reduceIte] using r4
   · have r2 := uniswapV3Pool_block_20717_taken (immWords := wordsOf (immStore v))
       (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega))
       (by rw [if_neg hf]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     refine ⟨k1 + 8, C1 + 28, by omega, ?_⟩
     have hfz : oracleLte time before.timestamp target = false := by
       exact Bool.eq_false_of_not_eq_true hf
