@@ -1,5 +1,6 @@
 import Reasoning.SolcRoutines
 import Benchmarks.Dss.Pot.Bytecode
+import Benchmarks.Dss.Pot.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach
