@@ -1,4 +1,5 @@
 import Examples.OpenZeppelinBench.AccessControl.Bytecode
+import Examples.OpenZeppelinBench.AccessControl.Spec
 import Stele.Semantics
 
 open Stele Ethereum Ethereum.EVM
