@@ -1,4 +1,5 @@
 import Examples.BlindAuction.Bytecode
+import Examples.BlindAuction.Initcode
 
 open Stele Ethereum Ethereum.EVM
 
