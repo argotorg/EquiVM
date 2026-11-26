@@ -13,13 +13,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_all_benchmark_blocks as benchmarks
 import generate_rd_blocks as rd
 
-def needs_converted(test, directory: str) -> None:
-    """Skip the test until ``directory`` has a generated `Bytecode.lean`."""
-    from bytecode_io import is_bytecode_file
-    root = Path(__file__).resolve().parent.parent
-    if not is_bytecode_file(root / directory / "Bytecode.lean"):
-        test.skipTest(f"{directory} is not converted yet")
-
 
 def units(hex_code: str, **kwargs: object) -> str:
     return "\n".join(rd.generate_units(
@@ -253,7 +246,6 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("Sample.Bytecode.jumpdest_code (t := 3) rfl rfl", text)
 
     def test_directory_disassembly_by_content(self) -> None:
-        needs_converted(self, "Benchmarks/Morpho/MorphoBlue")
         root = Path(__file__).resolve().parent.parent
         morpho = root / "Benchmarks/Morpho/MorphoBlue"
         module = "Benchmarks.Morpho.MorphoBlue"
