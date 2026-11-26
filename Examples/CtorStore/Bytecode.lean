@@ -1,120 +1,56 @@
-import Examples.CtorStore.Spec
-import Ethereum.Semantics
-import Reasoning.Initcode
-import Reasoning.JumpDest
+import Reasoning.Disassembly.Facts
 
-open Stele Ethereum Ethereum.EVM Reasoning.Theory
+/-! `CtorStore`'s runtime bytecode and its disassembly, see `Reasoning/Disassembly/Facts.lean`.
+The bytes are those of `runtime.hex`.
 
-/-! ## Creation and runtime bytecode
+Notes from the previous, hand-written `Bytecode.lean`:
+
+## Creation and runtime bytecode
 
 This example uses intentionally minimal straight-line creation bytecode rather than solc's full ABI
 decoder.  The pure initcode copies the one appended ABI word, stores it in slot 0, copies the runtime
-from its embedded suffix, and returns it.
--/
+from its embedded suffix, and returns it. -/
 
-/-- Pure creation/initcode for `CtorStore`, without appended constructor ABI arguments. -/
-def ctorStoreInitcode : ByteArray :=
-  ⟨#[
-    0x60, 0x20, 0x60, 0x1c, 0x5f, 0x39, 0x5f, 0x51, 0x5f, 0x55, 0x60, 0x08,
-    0x60, 0x14, 0x5f, 0x39, 0x60, 0x08, 0x5f, 0xf3, 0x60, 0x80, 0x60, 0x40,
-    0x52, 0x5f, 0x5f, 0xfd
-  ]⟩
+set_option maxRecDepth 100000 in
+/-- The runtime bytecode. -/
+def ctorStoreRuntimeBytecode : ByteArray := ⟨#[
+  0x60, 0x80, 0x60, 0x40, 0x52, 0x5f, 0x5f, 0xfd]⟩
 
-/-- Deployed runtime bytecode of `CtorStore`. -/
-def ctorStoreRuntimeBytecode : ByteArray :=
-  ⟨#[0x60, 0x80, 0x60, 0x40, 0x52, 0x5f, 0x5f, 0xfd]⟩
+namespace Examples.CtorStore.Bytecode
 
-/-- The `JUMPDEST` positions of `ctorStoreRuntimeBytecode`. -/
-@[valid_jumps] theorem ctorStoreRuntimeValidJumps :
-    Ethereum.EVM.D_J ctorStoreRuntimeBytecode 0 = #[]
-  := by native_decide
+open Ethereum Ethereum.EVM EVM.Disassembly Reasoning.Disassembly Reasoning.Immutables
 
-/-- The `JUMPDEST` positions of the pure `ctorStoreInitcode`. -/
-@[valid_jumps] theorem ctorStoreInitcodeValidJumps :
-    Ethereum.EVM.D_J ctorStoreInitcode 0 = #[]
-  := by native_decide
+/-- The sections as a search tree, computed when this file is elaborated. -/
+noncomputable def tree : EVM.Disassembly.Tree :=
+  eval% EVM.Disassembly.Tree.ofSections (sectionsOf ctorStoreRuntimeBytecode [])
 
-macro "ctor_store_decode_prefix" : tactic =>
-  `(tactic|
-    rw [decode_append_left ctorStoreInitcode _ _ (by native_decide)
-      (by
-        intro b instr hget hinstr
-        cases instr <;> rename_i op <;> cases op <;> revert b <;> native_decide)
-      (by
-        intro b instr hget hinstr
-        cases instr <;> rename_i op <;> cases op <;> revert b <;> native_decide)])
+def bytes : List UInt8 := ctorStoreRuntimeBytecode.data.toList
 
-theorem ctorStoreDecode0 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨0⟩ = some (.Push .PUSH1, some (⟨32⟩, 1)) := by
-  ctor_store_decode_prefix
-  native_decide
+/-- The sections with their offsets. -/
+noncomputable def sections : List (Nat × List Instr) := tree.flat []
 
-theorem ctorStoreDecode2 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨2⟩ = some (.Push .PUSH1, some (⟨28⟩, 1)) := by
-  ctor_store_decode_prefix
-  native_decide
+/-- The sections are the disassembly of the bytes. -/
+theorem check : Checked bytes sections := by decide +kernel
 
-theorem ctorStoreDecode4 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨4⟩ = some (.PUSH0, .none) := by
-  ctor_store_decode_prefix
-  native_decide
+/-- Membership in `D_J` as a lookup in `tree`, for the `jump_dest` tactic. -/
+@[valid_jumps] theorem _root_.ctorStoreRuntimeValidJumps (t : UInt256) :
+    (D_J ctorStoreRuntimeBytecode 0).contains t =
+      ((tree.get? t.toNat).map startsJD).getD false :=
+  contains_eq_tree check t
 
-theorem ctorStoreDecode5 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨5⟩ = some (.CODECOPY, .none) := by
-  ctor_store_decode_prefix
-  native_decide
+/-- The bytecode has no immutables to fill in. -/
+theorem code_eq : ctorStoreRuntimeBytecode = filled bytes (fun _ => ⟨0⟩) sections :=
+  eq_filled (by decide +kernel) _
 
-theorem ctorStoreDecode6 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨6⟩ = some (.PUSH0, .none) := by
-  ctor_store_decode_prefix
-  native_decide
+/-- A section found in the tree decodes at its offset. -/
+theorem decodes_code {t : Nat} {s : List Instr} (h : tree.get? t = some s) :
+    Decodes ctorStoreRuntimeBytecode (fun _ => ⟨0⟩) (UInt256.ofNat t) s :=
+  decodes_tree check code_eq h
 
-theorem ctorStoreDecode7 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨7⟩ = some (.MLOAD, .none) := by
-  ctor_store_decode_prefix
-  native_decide
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination. -/
+theorem jumpdest_code {t : Nat} {s : List Instr} (h : tree.get? t = some s)
+    (hjd : startsJD s = true) (ht : t < 2 ^ 256 := by decide) :
+    (D_J ctorStoreRuntimeBytecode 0).contains (UInt256.ofNat t) = true :=
+  jumpdest_tree check code_eq h hjd ht
 
-theorem ctorStoreDecode8 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨8⟩ = some (.PUSH0, .none) := by
-  ctor_store_decode_prefix
-  native_decide
-
-theorem ctorStoreDecode9 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨9⟩ = some (.SSTORE, .none) := by
-  ctor_store_decode_prefix
-  native_decide
-
-theorem ctorStoreDecode10 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨10⟩ = some (.Push .PUSH1, some (⟨8⟩, 1)) := by
-  ctor_store_decode_prefix
-  native_decide
-
-theorem ctorStoreDecode12 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨12⟩ = some (.Push .PUSH1, some (⟨20⟩, 1)) := by
-  ctor_store_decode_prefix
-  native_decide
-
-theorem ctorStoreDecode14 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨14⟩ = some (.PUSH0, .none) := by
-  ctor_store_decode_prefix
-  native_decide
-
-theorem ctorStoreDecode15 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨15⟩ = some (.CODECOPY, .none) := by
-  ctor_store_decode_prefix
-  native_decide
-
-theorem ctorStoreDecode16 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨16⟩ = some (.Push .PUSH1, some (⟨8⟩, 1)) := by
-  ctor_store_decode_prefix
-  native_decide
-
-theorem ctorStoreDecode18 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨18⟩ = some (.PUSH0, .none) := by
-  ctor_store_decode_prefix
-  native_decide
-
-theorem ctorStoreDecode19 (tail : ByteArray) :
-    decode (ctorStoreInitcode ++ tail) ⟨19⟩ = some (.RETURN, .none) := by
-  ctor_store_decode_prefix
-  native_decide
+end Examples.CtorStore.Bytecode
