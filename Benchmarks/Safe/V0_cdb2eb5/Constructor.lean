@@ -1,4 +1,8 @@
+import Benchmarks.Safe.V0_cdb2eb5.Spec
 import Benchmarks.Safe.V0_cdb2eb5.Bytecode
+import Benchmarks.Safe.V0_cdb2eb5.CreationBytecode
+import Ethereum.Semantics
+import Reasoning.JumpDest
 import Benchmarks.Safe.V0_cdb2eb5.ConstructorTrace
 import Stele.Refine
 

@@ -92,7 +92,7 @@ theorem safeCanRemoveOwnerTrace {I g s0 σ k C aw mem rdata} {prev key top : UIn
     (by
       have he := hword.trans (by rw [hl, uInt256_eq_self])
       exact fun hn ↦ (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (he.symm.trans hn))
-    (by jump_dest) h₂
+    h₂
   simp only [safeRuntime_block_6782_taken_memory, safeAddressMask,
     solcAddrMask_clean_left hp] at h₃
   refine ⟨twoWordHashMem prev ⟨2⟩ mem, aw₃, _, _,
@@ -118,7 +118,7 @@ theorem safeCanRemoveOwnerTraceUnlinked {I g s0 σ k C aw mem rdata} {prev key t
   simp only [safeRuntime_block_6782_taken_memory] at hword
   obtain ⟨_, _, h₃⟩ := safeRuntime_block_6782_fallthrough (by simp; omega)
     (hword.trans (uInt256_eq_zero_of_ne (fun he ↦ hl (uInt256_eq_one_eq he).symm))) h₂
-  have h₄ := safeRuntime_block_6818 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_6818 (by simp; omega) h₃
   exact safeRuntime_block_6990 (by simp; omega) h₄
 theorem safeSwapCanRemoveOwnerTrace {I g s0 σ k C aw mem rdata} {prev key top : UInt256}
     {R : List UInt256}
@@ -138,7 +138,7 @@ theorem safeSwapCanRemoveOwnerTrace {I g s0 σ k C aw mem rdata} {prev key top :
     (by
       have he := hword.trans (by rw [hl, uInt256_eq_self])
       exact fun hn ↦ (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (he.symm.trans hn))
-    (by jump_dest) h₂
+    h₂
   simp only [safeRuntime_block_6335_taken_memory, safeAddressMask,
     solcAddrMask_clean_left hp] at h₃
   refine ⟨twoWordHashMem prev ⟨2⟩ mem, aw₃, _, _,
@@ -164,7 +164,7 @@ theorem safeSwapCanRemoveOwnerTraceUnlinked {I g s0 σ k C aw mem rdata} {prev k
   simp only [safeRuntime_block_6782_taken_memory] at hword
   obtain ⟨_, _, h₃⟩ := safeRuntime_block_6335_fallthrough (by simp; omega)
     (hword.trans (uInt256_eq_zero_of_ne (fun he ↦ hl (uInt256_eq_one_eq he).symm))) h₂
-  have h₄ := safeRuntime_block_6371 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_6371 (by simp; omega) h₃
   exact safeRuntime_block_6990 (by simp; omega) h₄
 
 theorem safeSwapCanAddOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256}
@@ -183,7 +183,7 @@ theorem safeSwapCanAddOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256}
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_6234_taken_packed (by omega)
     (by
       have hz := congrArg UInt256.isZero (hword.trans he)
-      exact fun hn ↦ (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hz.symm.trans hn)) (by jump_dest) h₂
+      exact fun hn ↦ (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hz.symm.trans hn)) h₂
   simp only [safeRuntime_block_6234_taken_memory, safeAddressMask,
     solcAddrMask_clean_left hc] at h₃
   exact ⟨twoWordHashMem key ⟨2⟩ mem, aw₃, k₃, C₃,
@@ -200,7 +200,7 @@ theorem safeSwapCanAddOwnerTraceExisting {I g s0 σ k C aw mem rdata} {key : UIn
   simp only [safeRuntime_block_1797_taken_memory] at hword
   obtain ⟨_, _, h₃⟩ := safeRuntime_block_6234_fallthrough (by omega)
     (isZero_eq_zero_of_ne (fun hz ↦ he (hword.symm.trans hz))) h₂
-  have h₄ := safeRuntime_block_6266 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_6266 (by simp; omega) h₃
   exact safeRuntime_block_6990 (by simp; omega) h₄
 
 end Benchmarks.Safe.V0_cdb2eb5

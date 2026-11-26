@@ -59,7 +59,7 @@ theorem safeValidOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt256}
     (by rw [safeAddressMask, solcAddrMask_clean hc]; exact hz) h
   have h₂ := safeRuntime_block_1761 (by simp; omega) h₁
   simp only [safeRuntime_block_1761_stack, safeAddressMask, solcAddrMask_clean hc, hs] at h₂
-  have h₃ := safeRuntime_block_1775_taken (by simp; omega) (by decide) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_1775_taken (by simp; omega) (by decide) h₂
   exact ⟨_, _, h₃⟩
 
 theorem safeInvalidOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt256}
@@ -71,7 +71,7 @@ theorem safeInvalidOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt256}
       (⟨1⟩ :: top :: key :: R) mem aw rdata σ k' C' := by
     by_cases hz : key = ⟨0⟩
     · have h₁ := safeRuntime_block_1744_taken (by omega)
-        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) (by jump_dest) h
+        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) h
       simpa only [safeRuntime_block_1744_taken_stack, safeAddressMask,
         solcAddrMask_clean hc, hz] using (show ∃ k' C', _ from ⟨_, _, h₁⟩)
     · have hs : key = ⟨1⟩ := by
@@ -86,7 +86,7 @@ theorem safeInvalidOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt256}
   obtain ⟨_, _, h₁⟩ := hbad
   have h₂ := safeRuntime_block_1775_fallthrough (by simp; omega) (by decide) h₁
   simp only [safeRuntime_block_1775_fallthrough_stack] at h₂
-  have h₃ := safeRuntime_block_1781 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_1781 (by simp; omega) h₂
   exact safeRuntime_block_6990 (by simp; omega) h₃
 
 -- The owner validity check is inlined into this entrypoint.
@@ -103,7 +103,7 @@ theorem safeValidRemoveOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt25
     (by rw [safeAddressMask, solcAddrMask_clean hc]; exact hz) h
   have h₂ := safeRuntime_block_6746 (by simp; omega) h₁
   simp only [safeRuntime_block_6746_stack, safeAddressMask, solcAddrMask_clean hc, hs] at h₂
-  have h₃ := safeRuntime_block_6760_taken (by simp; omega) (by decide) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_6760_taken (by simp; omega) (by decide) h₂
   exact ⟨_, _, h₃⟩
 
 theorem safeInvalidRemoveOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt256}
@@ -115,7 +115,7 @@ theorem safeInvalidRemoveOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt
       (⟨1⟩ :: top :: key :: R) mem aw rdata σ k' C' := by
     by_cases hz : key = ⟨0⟩
     · have h₁ := safeRuntime_block_6729_taken (by omega)
-        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) (by jump_dest) h
+        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) h
       simpa only [safeRuntime_block_6729_taken_stack, safeAddressMask,
         solcAddrMask_clean hc, hz] using (show ∃ k' C', _ from ⟨_, _, h₁⟩)
     · have hs : key = ⟨1⟩ := by
@@ -130,7 +130,7 @@ theorem safeInvalidRemoveOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt
   obtain ⟨_, _, h₁⟩ := hbad
   have h₂ := safeRuntime_block_6760_fallthrough (by simp; omega) (by decide) h₁
   simp only [safeRuntime_block_6760_fallthrough_stack] at h₂
-  have h₃ := safeRuntime_block_6766 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_6766 (by simp; omega) h₂
   exact safeRuntime_block_6990 (by simp; omega) h₃
 
 -- The owner validity check is inlined into this entrypoint.
@@ -147,7 +147,7 @@ theorem safeValidSwapOldOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt2
     (by rw [safeAddressMask, solcAddrMask_clean hc]; exact hz) h
   have h₂ := safeRuntime_block_6299 (by simp; omega) h₁
   simp only [safeRuntime_block_6299_stack, safeAddressMask, solcAddrMask_clean hc, hs] at h₂
-  have h₃ := safeRuntime_block_6313_taken (by simp; omega) (by decide) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_6313_taken (by simp; omega) (by decide) h₂
   exact ⟨_, _, h₃⟩
 
 theorem safeInvalidSwapOldOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UInt256}
@@ -159,7 +159,7 @@ theorem safeInvalidSwapOldOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UIn
       (⟨1⟩ :: top :: key :: R) mem aw rdata σ k' C' := by
     by_cases hz : key = ⟨0⟩
     · have h₁ := safeRuntime_block_6282_taken (by omega)
-        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) (by jump_dest) h
+        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) h
       simpa only [safeRuntime_block_6282_taken_stack, safeAddressMask,
         solcAddrMask_clean hc, hz] using (show ∃ k' C', _ from ⟨_, _, h₁⟩)
     · have hs : key = ⟨1⟩ := by
@@ -174,7 +174,7 @@ theorem safeInvalidSwapOldOwnerTrace {I g s0 σ k C aw mem rdata} {key top : UIn
   obtain ⟨_, _, h₁⟩ := hbad
   have h₂ := safeRuntime_block_6313_fallthrough (by simp; omega) (by decide) h₁
   simp only [safeRuntime_block_6313_fallthrough_stack] at h₂
-  have h₃ := safeRuntime_block_6319 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_6319 (by simp; omega) h₂
   exact safeRuntime_block_6990 (by simp; omega) h₃
 
 theorem safeValidSwapNewOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256}
@@ -194,7 +194,7 @@ theorem safeValidSwapNewOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256}
   have h₃ := safeRuntime_block_6193_fallthrough (by simp; omega) rfl h₂
   have h₄ := safeRuntime_block_6199 (by simp; omega) h₃
   simp only [safeRuntime_block_6199_stack, safeAddressMask, solcAddrMask_clean hc, ht] at h₄
-  exact ⟨_, _, safeRuntime_block_6212_taken (by simp; omega) (by decide) (by jump_dest) h₄⟩
+  exact ⟨_, _, safeRuntime_block_6212_taken (by simp; omega) (by decide) h₄⟩
 
 theorem safeInvalidSwapNewOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256}
     {R : List UInt256}
@@ -206,13 +206,13 @@ theorem safeInvalidSwapNewOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256
       (⟨1⟩ :: key :: R) mem aw rdata σ k' C' := by
     by_cases hz : key = ⟨0⟩
     · have h₁ := safeRuntime_block_6162_taken (by omega)
-        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) (by jump_dest) h
+        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) h
       have heq : UInt256.isZero (UInt256.land key
           (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
             (UInt256.ofNat 1))) = ⟨1⟩ := by
         rw [safeAddressMask, solcAddrMask_clean hc, hz]; rfl
       simp only [safeRuntime_block_6162_taken_stack, heq] at h₁
-      exact ⟨_, _, safeRuntime_block_6193_taken (by simp; omega) (by decide) (by jump_dest) h₁⟩
+      exact ⟨_, _, safeRuntime_block_6193_taken (by simp; omega) (by decide) h₁⟩
     · have h₁ := safeRuntime_block_6162_fallthrough (by omega)
         (by rw [safeAddressMask, solcAddrMask_clean hc]; exact isZero_eq_zero_of_ne hz) h
       have h₂ := safeRuntime_block_6179 (by simp; omega) h₁
@@ -221,7 +221,7 @@ theorem safeInvalidSwapNewOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256
       · have heq : UInt256.eq (UInt256.ofNat 1) key = ⟨1⟩ := by rw [hs]; rfl
         rw [heq] at h₂
         exact ⟨_, _, safeRuntime_block_6193_taken (by simp; omega) (by decide)
-          (by jump_dest) h₂⟩
+          h₂⟩
       · have heq : UInt256.eq (UInt256.ofNat 1) key = ⟨0⟩ :=
           uInt256_eq_zero_of_ne (fun he ↦ hs (uInt256_eq_one_eq he).symm)
         have ht : key = UInt256.ofNat I.codeOwner.val := by
@@ -238,7 +238,7 @@ theorem safeInvalidSwapNewOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256
   obtain ⟨_, _, h₁⟩ := hbad
   have h₂ := safeRuntime_block_6212_fallthrough (by simp; omega) (by decide) h₁
   simp only [safeRuntime_block_6212_fallthrough_stack] at h₂
-  have h₃ := safeRuntime_block_6218 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_6218 (by simp; omega) h₂
   exact safeRuntime_block_6990 (by simp; omega) h₃
 
 end Benchmarks.Safe.V0_cdb2eb5
