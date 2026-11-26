@@ -791,7 +791,7 @@ theorem dogReachIlksBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hilks
-        (dogPatchedDJumpPrefix1405 ⟨658⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨658⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h658⟩
 
@@ -865,7 +865,7 @@ theorem dogIlksBodyCoreOk
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨680⟩ hpatch (by native_decide)) hsz36 hsize
+    (dogPatchedDJumpPrefix1405 ⟨680⟩ hpatch (by jump_dest)) hsz36 hsize
   obtain ⟨_, _, hroutine⟩ := RD.solcOneBytes32ExternalJump
     (code := code) (decoded := ⟨680⟩) (ret := ⟨687⟩) (routine := ⟨2365⟩)
     (R := [sel]) hdecoded
@@ -874,7 +874,7 @@ theorem dogIlksBodyCoreOk
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_singleton]; omega)
   obtain ⟨_, _, hretPc⟩ := RD.dogIlksStructGetter
     (code := code) (pc := ⟨2365⟩) (key := ilksArgWord I) (ret := ⟨687⟩)
@@ -885,7 +885,7 @@ theorem dogIlksBodyCoreOk
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨687⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨687⟩ hpatch (by jump_dest))
     (by simp)
   have hret :
       RDret fork code (Sat256.ofUInt256 g)

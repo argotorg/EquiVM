@@ -12535,7 +12535,7 @@ theorem dogReachBarkBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hbark
-        (dogPatchedDJumpPrefix1405 ⟨785⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨785⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h785⟩
 
@@ -12656,11 +12656,11 @@ theorem RD.dogBarkDecodeToBody {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨807⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨807⟩ hpatch (by jump_dest))
     hlt
   obtain ⟨_, _, hdecoded'⟩ := hdecoded
   obtain ⟨k, C, hbody⟩ := RD.dogBarkDecodeToRoutine hpatch hdecoded' rfl
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_singleton]; omega)
   exact ⟨k, C, by simpa using hbody⟩
 
@@ -12716,7 +12716,7 @@ theorem RD.dogCheckedMulReturns {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      hcond (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+      hcond (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
     have rd4558prep := evm_run rd4591 with [
       raw jumpdest
         (by
@@ -12732,7 +12732,7 @@ theorem RD.dogCheckedMulReturns {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      hcond (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+      hcond (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
     have rd4563 := evm_run rd4558 with [
       raw jumpdest
         (by
@@ -12826,7 +12826,7 @@ theorem RD.dogCheckedMulReturns {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      hy0 (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+      hy0 (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
     have hyNatNe : y.toNat ≠ 0 := by
       intro hzero
       exact hy0 (uint256_toNat_eq_zero hzero)
@@ -12871,7 +12871,7 @@ theorem RD.dogCheckedMulReturns {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      heqCond (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+      heqCond (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
     have rd4563 := evm_run rd4558 with [
       raw jumpdest
         (by
@@ -12961,7 +12961,7 @@ theorem RD.dogMinReturns {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      one_ne_zero_uint (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+      one_ne_zero_uint (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
     have rd4624 := evm_run rd4616 with [
       raw jumpdest
         (by
@@ -13034,7 +13034,7 @@ theorem RD.dogMinReturns {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+      (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
     have rd4624 := evm_run rd4618 with [
       raw jumpdest
         (by
@@ -13189,7 +13189,7 @@ theorem RD.dogCheckedMulOverflowReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hyNe (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hyNe (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd4558prep := evm_run rd4588 with [
     raw jumpdest
       (by
@@ -13253,7 +13253,7 @@ theorem RD.dogCheckedAddReturns {v : DogImmutables} {code : ByteArray}
       (rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
        native_decide)
   exact RD.solcCheckedAddSuccess rd4625 hwf hfit hret
-    (dogPatchedJumpDest hpatch (by native_decide)) (by omega)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by omega)
 
 theorem RD.dogCheckedAddOverflowReverts {v : DogImmutables} {code : ByteArray}
     {s0 : EVM.State} {I : ExecutionEnv} {g : Sat256}
@@ -14140,7 +14140,7 @@ theorem RD.dogBarkVatUrnsToStaticcall {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
@@ -14319,7 +14319,7 @@ theorem RD.dogBarkVatUrnsCallSuccessToDecode {v : DogImmutables} {code : ByteArr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
@@ -14512,7 +14512,7 @@ theorem RD.dogBarkVatUrnsReturnDecodeOk {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    one_ne_zero_uint (dogPatchedJumpDest hpatch (by native_decide))
+    one_ne_zero_uint (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_cons]; omega)
   have rd3054 := evm_run rd3046 with [
     raw jumpdest
@@ -14632,7 +14632,7 @@ theorem RD.dogBarkVatUrnsMaterializeTuple {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_cons]; omega)
   have rd4651prefix := evm_run rd4641 with [
     raw jumpdest
@@ -14857,7 +14857,7 @@ theorem RD.dogBarkVatUrnsMaterializeTuple {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_cons]; omega)
   have rd3070 := evm_run rd3068 with [
     raw jumpdest
@@ -15630,7 +15630,7 @@ theorem RD.dogBarkVatIlksToStaticcall {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
@@ -15866,7 +15866,7 @@ theorem RD.dogBarkVatIlksCallSuccessToDecode {v : DogImmutables} {code : ByteArr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
@@ -16073,7 +16073,7 @@ theorem RD.dogBarkVatIlksReturnDecodeOkToSpotGuard {v : DogImmutables} {code : B
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hcond (dogPatchedJumpDest hpatch (by native_decide))
+    hcond (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_cons]; omega)
   have rd3288pre := evm_run rd3283 with [
     raw jumpdest
@@ -16404,7 +16404,7 @@ theorem RD.dogBarkSpotZeroReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hjump (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hjump (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd3343 := evm_run rd3339 with [
     raw jumpdest
       (by
@@ -16515,7 +16515,7 @@ theorem RD.dogBarkArtRateOverflowReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogCheckedMulOverflowReverts (v := v) hpatch
     (R := spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ :: art :: ink :: ⟨0⟩ ::
       kpr :: urn :: ilk :: ret :: sel :: R)
@@ -16604,14 +16604,14 @@ theorem RD.dogBarkInkSpotOverflowReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3327⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (R := spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ :: art :: ink :: ⟨0⟩ ::
         kpr :: urn :: ilk :: ret :: sel :: R)
       (x := art) (y := rate) (ret := ⟨3327⟩)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitArt rd4564art
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitArt rd4564art
   have rd3336 := evm_run rd3327 with [
     raw jumpdest
       (by
@@ -16642,7 +16642,7 @@ theorem RD.dogBarkInkSpotOverflowReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogCheckedMulOverflowReverts (v := v) hpatch
     (R := art * rate :: spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ :: art :: ink ::
       ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
@@ -16740,14 +16740,14 @@ theorem RD.dogBarkNotUnsafeReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3327⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (R := spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ :: art :: ink :: ⟨0⟩ ::
         kpr :: urn :: ilk :: ret :: sel :: R)
       (x := art) (y := rate) (ret := ⟨3327⟩)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitArt rd4564art
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitArt rd4564art
   have rd3336 := evm_run rd3327 with [
     raw jumpdest
       (by
@@ -16778,14 +16778,14 @@ theorem RD.dogBarkNotUnsafeReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3337⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (R := art * rate :: spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (x := ink) (y := spot) (ret := ⟨3337⟩)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitInk rd4564ink
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitInk rd4564ink
   have hlt : UInt256.lt (ink * spot) (art * rate) = ⟨0⟩ :=
     Reasoning.Theory.ult_zero hnotLt
   have rd3339raw := evm_run rd3337 with [
@@ -16915,14 +16915,14 @@ theorem RD.dogBarkSafeToLimitGuard {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3327⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (R := spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ :: art :: ink :: ⟨0⟩ ::
         kpr :: urn :: ilk :: ret :: sel :: R)
       (x := art) (y := rate) (ret := ⟨3327⟩)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitArt rd4564art
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitArt rd4564art
   have rd3336 := evm_run rd3327 with [
     raw jumpdest
       (by
@@ -16953,14 +16953,14 @@ theorem RD.dogBarkSafeToLimitGuard {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3337⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (R := art * rate :: spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (x := ink) (y := spot) (ret := ⟨3337⟩)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitInk rd4564ink
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitInk rd4564ink
   have hlt : UInt256.lt (ink * spot) (art * rate) = ⟨1⟩ :=
     Reasoning.Theory.ult_one hsafe
   have rd3339raw := evm_run rd3337 with [
@@ -16993,7 +16993,7 @@ theorem RD.dogBarkSafeToLimitGuard {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    one_ne_zero_uint (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    one_ne_zero_uint (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact ⟨_, _, by simpa using rd3405⟩
 
 theorem RD.dogBarkLimitGuardOk {v : DogImmutables} {code : ByteArray}
@@ -17185,7 +17185,7 @@ theorem RD.dogBarkLimitGuardOk {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    one_ne_zero_uint (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    one_ne_zero_uint (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact ⟨_, _, by simpa using rd3512⟩
 
 theorem RD.dogBarkComputeRoom {v : DogImmutables} {code : ByteArray}
@@ -17334,9 +17334,9 @@ theorem RD.dogBarkComputeRoom {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3540⟩ :=
-    RD.dogMinReturns (v := v) hpatch (dogPatchedJumpDest hpatch (by native_decide))
+    RD.dogMinReturns (v := v) hpatch (dogPatchedJumpDest hpatch (by jump_dest))
       (x := barkGlobalRoomWord σ I) (y := barkIlkRoomWord σMem I)
       (ret := ⟨3540⟩)
       (R := ⟨0⟩ :: spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ :: art :: ink ::
@@ -17455,7 +17455,7 @@ theorem RD.dogBarkComputeDart {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3570raw⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := barkRoomWord σ σMem I) (y := dogWadWord) (ret := ⟨3570⟩)
@@ -17463,7 +17463,7 @@ theorem RD.dogBarkComputeDart {v : DogImmutables} {code : ByteArray}
         barkRoomWord σ σMem I :: spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ ::
         art :: ink :: ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitRoom rd4564
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitRoom rd4564
   have rd3575 := evm_run rd3570raw with [
     raw jumpdest
       (by
@@ -17484,7 +17484,7 @@ theorem RD.dogBarkComputeDart {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hrateNe (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hrateNe (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd3579raw := evm_run rd3577 with [
     raw jumpdest
       (by
@@ -17513,7 +17513,7 @@ theorem RD.dogBarkComputeDart {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hchopNe (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hchopNe (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd3587raw := evm_run rd3585 with [
     raw jumpdest
       (by
@@ -17536,11 +17536,11 @@ theorem RD.dogBarkComputeDart {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd4600' := by
     simpa [barkDartCandidateWord, barkDartByRateWord, barkRoomWadWord] using rd4600
   obtain ⟨_, _, rd3591⟩ :=
-    RD.dogMinReturns (v := v) hpatch (dogPatchedJumpDest hpatch (by native_decide))
+    RD.dogMinReturns (v := v) hpatch (dogPatchedJumpDest hpatch (by jump_dest))
       (x := art) (y := barkDartCandidateWord σ σMem I rate (barkIlksChopWord σMem I))
       (ret := ⟨3591⟩)
       (R := barkRoomWord σ σMem I :: spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ ::
@@ -17656,7 +17656,7 @@ theorem RD.dogBarkDartCandidateDivZeroInvalid {v : DogImmutables} {code : ByteAr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3570raw⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := barkRoomWord σ σMem I) (y := dogWadWord) (ret := ⟨3570⟩)
@@ -17664,7 +17664,7 @@ theorem RD.dogBarkDartCandidateDivZeroInvalid {v : DogImmutables} {code : ByteAr
         barkRoomWord σ σMem I :: spot :: dust :: rate :: ⟨0⟩ :: ⟨256⟩ ::
         art :: ink :: ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitRoom rd4564
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitRoom rd4564
   have rd3575 := evm_run rd3570raw with [
     raw jumpdest
       (by
@@ -17685,7 +17685,7 @@ theorem RD.dogBarkDartCandidateDivZeroInvalid {v : DogImmutables} {code : ByteAr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hrateNe (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hrateNe (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd3579raw := evm_run rd3577 with [
     raw jumpdest
       (by
@@ -17809,7 +17809,7 @@ theorem RD.dogBarkRoomWadOverflowReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogCheckedMulOverflowReverts (v := v) hpatch
     (x := barkRoomWord σ σMem I) (y := dogWadWord) (ret := ⟨3570⟩)
     (R := rate :: barkIlksChopWord σMem I :: art :: ⟨3591⟩ ::
@@ -17869,7 +17869,7 @@ theorem RD.dogBarkNoLeftoverToDinkEntry {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hcond (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hcond (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact ⟨_, _, rd3700⟩
 
 theorem RD.dogBarkDustyLeftoverToDinkEntry {v : DogImmutables} {code : ByteArray}
@@ -17967,14 +17967,14 @@ theorem RD.dogBarkDustyLeftoverToDinkEntry {v : DogImmutables} {code : ByteArray
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3614raw⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := barkLeftoverArtWord art dart) (y := rate) (ret := ⟨3614⟩)
       (R := dust :: room :: spot :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitLeftoverDue rd4564
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitLeftoverDue rd4564
   have rd3614 := by
     simpa [barkLeftoverDueWord, barkLeftoverArtWord] using rd3614raw
   have rd3620 := evm_run rd3614 with [
@@ -18034,7 +18034,7 @@ theorem RD.dogBarkDustyLeftoverToDinkEntry {v : DogImmutables} {code : ByteArray
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact ⟨_, _, rd3700⟩
 
 theorem RD.dogBarkPartialLeftoverToDinkEntry {v : DogImmutables} {code : ByteArray}
@@ -18134,14 +18134,14 @@ theorem RD.dogBarkPartialLeftoverToDinkEntry {v : DogImmutables} {code : ByteArr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3614raw⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := barkLeftoverArtWord art dart) (y := rate) (ret := ⟨3614⟩)
       (R := dust :: room :: spot :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitLeftoverDue rd4564left
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitLeftoverDue rd4564left
   have rd3614 := by
     simpa [barkLeftoverDueWord, barkLeftoverArtWord] using rd3614raw
   have rd3620 := evm_run rd3614 with [
@@ -18175,7 +18175,7 @@ theorem RD.dogBarkPartialLeftoverToDinkEntry {v : DogImmutables} {code : ByteArr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hcondContinue (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hcondContinue (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd3638 := evm_run rd3628 with [
     raw jumpdest
       (by
@@ -18211,14 +18211,14 @@ theorem RD.dogBarkPartialLeftoverToDinkEntry {v : DogImmutables} {code : ByteArr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3639raw⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := dart) (y := rate) (ret := ⟨3639⟩)
       (R := dust :: room :: spot :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitPartialDue rd4564partial
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitPartialDue rd4564partial
   have rd3639 := by
     simpa [barkPartialDueWord] using rd3639raw
   have rd3645 := evm_run rd3639 with [
@@ -18252,7 +18252,7 @@ theorem RD.dogBarkPartialLeftoverToDinkEntry {v : DogImmutables} {code : ByteArr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hpartialCond (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hpartialCond (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact ⟨_, _, rd3700⟩
 
 theorem RD.dogBarkPartialLeftoverDustyReverts {v : DogImmutables} {code : ByteArray}
@@ -18351,14 +18351,14 @@ theorem RD.dogBarkPartialLeftoverDustyReverts {v : DogImmutables} {code : ByteAr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3614raw⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := barkLeftoverArtWord art dart) (y := rate) (ret := ⟨3614⟩)
       (R := dust :: room :: spot :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitLeftoverDue rd4564left
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitLeftoverDue rd4564left
   have rd3614 := by
     simpa [barkLeftoverDueWord, barkLeftoverArtWord] using rd3614raw
   have rd3620 := evm_run rd3614 with [
@@ -18392,7 +18392,7 @@ theorem RD.dogBarkPartialLeftoverDustyReverts {v : DogImmutables} {code : ByteAr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hcondContinue (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hcondContinue (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd3638 := evm_run rd3628 with [
     raw jumpdest
       (by
@@ -18428,14 +18428,14 @@ theorem RD.dogBarkPartialLeftoverDustyReverts {v : DogImmutables} {code : ByteAr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3639raw⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := dart) (y := rate) (ret := ⟨3639⟩)
       (R := dust :: room :: spot :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitPartialDue rd4564partial
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitPartialDue rd4564partial
   have rd3639 := by
     simpa [barkPartialDueWord] using rd3639raw
   have rd3645 := evm_run rd3639 with [
@@ -18773,14 +18773,14 @@ theorem RD.dogBarkComputeDink {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨_, _, rd3715raw⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := ink) (y := dart) (ret := ⟨3715⟩)
       (R := art :: ⟨0⟩ :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitInkDart rd4564
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitInkDart rd4564
   have rd3715 := by
     simpa [barkInkDartWord] using rd3715raw
   have rd3720 := evm_run rd3715 with [
@@ -18803,7 +18803,7 @@ theorem RD.dogBarkComputeDink {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hartNe (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hartNe (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd3726 := evm_run rd3722 with [
     raw jumpdest
       (by
@@ -18891,7 +18891,7 @@ theorem RD.dogBarkInkDartOverflowReverts {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogCheckedMulOverflowReverts (v := v) hpatch
     (x := ink) (y := dart) (ret := ⟨3715⟩)
     (R := art :: ⟨0⟩ :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
@@ -18945,7 +18945,7 @@ theorem RD.dogBarkDinkGuardOk {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hcond (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hcond (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact ⟨_, _, rd3797⟩
 
 theorem RD.dogBarkDinkGuardReverts {v : DogImmutables} {code : ByteArray}
@@ -19148,7 +19148,7 @@ theorem RD.dogBarkInt256GuardOk {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    hcond (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    hcond (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact ⟨_, _, rd3885⟩
 
 theorem RD.dogBarkInt256GuardDartOverflowReverts {v : DogImmutables} {code : ByteArray}
@@ -19231,7 +19231,7 @@ theorem RD.dogBarkInt256GuardDartOverflowReverts {v : DogImmutables} {code : Byt
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
     (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd3825 := evm_run rd3821 with [
     raw jumpdest
       (by
@@ -20136,7 +20136,7 @@ theorem RD.dogBarkVatGrabToCall {v : DogImmutables} {code : ByteArray}
         rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
           (by native_decide) (by native_decide)]
         native_decide)
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
       (by
         rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
           (by native_decide) (by native_decide)]
@@ -20243,7 +20243,7 @@ theorem RD.dogBarkVatGrabCallSuccess {v : DogImmutables} {code : ByteArray}
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
@@ -20444,14 +20444,14 @@ theorem RD.dogBarkDueCheckedMulOk {v : DogImmutables} {code : ByteArray}
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨k', C', rd4071⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := dart) (y := rate) (ret := ⟨4071⟩)
       (R := ⟨0⟩ :: dink :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfitDue rd4564
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfitDue rd4564
   exact ⟨k', C', by simpa [barkPartialDueWord] using rd4071⟩
 
 theorem RD.dogBarkDueCheckedMulOverflowReverts {v : DogImmutables} {code : ByteArray}
@@ -20522,7 +20522,7 @@ theorem RD.dogBarkDueCheckedMulOverflowReverts {v : DogImmutables} {code : ByteA
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogCheckedMulOverflowReverts (v := v) hpatch
     (x := dart) (y := rate) (ret := ⟨4071⟩)
     (R := ⟨0⟩ :: dink :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
@@ -20996,7 +20996,7 @@ theorem RD.dogBarkFessToCall {v : DogImmutables} {code : ByteArray}
         rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
           (by native_decide) (by native_decide)]
         native_decide)
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
       (by
         rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
           (by native_decide) (by native_decide)]
@@ -21106,7 +21106,7 @@ theorem RD.dogBarkFessCallSuccess {v : DogImmutables} {code : ByteArray}
         rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
           (by native_decide) (by native_decide)]
         native_decide)
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
       (by
         rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
           (by native_decide) (by native_decide)]
@@ -21324,14 +21324,14 @@ theorem RD.dogBarkTabBaseCheckedMulOk {v : DogImmutables} {code : ByteArray}
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨k', C', rd4200⟩ :=
     RD.dogCheckedMulReturns (v := v) hpatch
       (x := due) (y := milkChop) (ret := ⟨4200⟩)
       (R := dogWadWord :: ⟨0⟩ :: due :: dink :: dust :: rate :: dart :: ⟨256⟩ ::
         art :: ink :: ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega)
-      (dogPatchedJumpDest hpatch (by native_decide)) hfit rd4564
+      (dogPatchedJumpDest hpatch (by jump_dest)) hfit rd4564
   exact ⟨k', C', by simpa [barkTabBaseWord] using rd4200⟩
 
 theorem RD.dogBarkTabBaseCheckedMulOverflowReverts {v : DogImmutables} {code : ByteArray}
@@ -21418,7 +21418,7 @@ theorem RD.dogBarkTabBaseCheckedMulOverflowReverts {v : DogImmutables} {code : B
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogCheckedMulOverflowReverts (v := v) hpatch
     (x := due) (y := milkChop) (ret := ⟨4200⟩)
     (R := dogWadWord :: ⟨0⟩ :: due :: dink :: dust :: rate :: dart :: ⟨256⟩ ::
@@ -21465,7 +21465,7 @@ theorem RD.dogBarkTabDivOk {v : DogImmutables} {code : ByteArray}
         (by native_decide) (by native_decide)]
       native_decide)
     (by native_decide : dogWadWord ≠ ⟨0⟩)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   have rd4211 := evm_run rd4207 with [
     raw jumpdest
       (by
@@ -21553,14 +21553,14 @@ theorem RD.dogBarkDirtAddOk {v : DogImmutables} {code : ByteArray}
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨k', C', rd4222⟩ :=
     RD.dogCheckedAddReturns (v := v) hpatch
       (x := solcSlotWordAt ⟨5⟩ σ I) (y := tab) (ret := ⟨4222⟩)
       (R := tab :: due :: dink :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega) hfit rd4625
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
   exact ⟨k', C', by simpa [barkDirtNewWord] using rd4222⟩
 
 theorem RD.dogBarkDirtAddOverflowReverts {v : DogImmutables} {code : ByteArray}
@@ -21619,7 +21619,7 @@ theorem RD.dogBarkDirtAddOverflowReverts {v : DogImmutables} {code : ByteArray}
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogCheckedAddOverflowReverts (v := v) hpatch
     (x := solcSlotWordAt ⟨5⟩ σ I) (y := tab) (ret := ⟨4222⟩)
     (R := tab :: due :: dink :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
@@ -21755,14 +21755,14 @@ theorem RD.dogBarkIlkDirtAddOk {v : DogImmutables} {code : ByteArray}
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   obtain ⟨k', C', rd4240⟩ :=
     RD.dogCheckedAddReturns (v := v) hpatch
       (x := milkDirt) (y := tab) (ret := ⟨4240⟩)
       (R := tab :: due :: dink :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
         ⟨0⟩ :: kpr :: urn :: ilk :: ret :: sel :: R)
       (by simp only [List.length_cons]; omega) hfit rd4625
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
   exact ⟨k', C', by simpa [barkIlkDirtNewWord] using rd4240⟩
 
 theorem RD.dogBarkIlkDirtAddOverflowReverts {v : DogImmutables} {code : ByteArray}
@@ -21843,7 +21843,7 @@ theorem RD.dogBarkIlkDirtAddOverflowReverts {v : DogImmutables} {code : ByteArra
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogCheckedAddOverflowReverts (v := v) hpatch
     (x := milkDirt) (y := tab) (ret := ⟨4240⟩)
     (R := tab :: due :: dink :: dust :: rate :: dart :: ⟨256⟩ :: art :: ink ::
@@ -22678,7 +22678,7 @@ theorem RD.dogBarkKickToCall {v : DogImmutables} {code : ByteArray}
         rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
           (by native_decide) (by native_decide)]
         native_decide)
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
       (by
         rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
           (by native_decide) (by native_decide)]
@@ -22901,7 +22901,7 @@ theorem RD.dogBarkKickCallSuccessToDecode {v : DogImmutables} {code : ByteArray}
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
@@ -23123,7 +23123,7 @@ theorem RD.dogBarkKickReturnDecodeOk {v : DogImmutables} {code : ByteArray}
       rw [dogDecodePatchedEqTemplatePrecise hpatch (by native_decide) (by native_decide)
         (by native_decide) (by native_decide)]
       native_decide)
-    hcond (dogPatchedJumpDest hpatch (by native_decide))
+    hcond (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_cons]; omega)
   have rd4425 := RD.jumpdest rd4424
     (by
@@ -24000,7 +24000,7 @@ theorem RD.dogBarkLiquidationLimitHitReverts {v : DogImmutables} {code : ByteArr
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      one_ne_zero_uint (dogPatchedJumpDest hpatch (by native_decide)) (by evm_ov)
+      one_ne_zero_uint (dogPatchedJumpDest hpatch (by jump_dest)) (by evm_ov)
     have rd3435 := evm_run rd3431 with [
       raw jumpdest
         (by
@@ -24125,7 +24125,7 @@ theorem RD.dogBarkLiveOk {v : DogImmutables} {code : ByteArray}
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
       one_ne_zero_uint
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
       (by simp only [List.length_cons]; omega)⟩
 
 theorem RD.dogBarkLiveRevert {v : DogImmutables} {code : ByteArray}
@@ -27423,7 +27423,7 @@ theorem dogBarkBodyCore {v : DogImmutables} {code : ByteArray}
                                                                     (v := v) (code := code)
                                                                     (σMem := σ') hpatch rd4427
                                                                     (dogPatchedJumpDest hpatch
-                                                                      (by native_decide))
+                                                                      (by jump_dest))
                                                                     _hperm hmemKickPostSize
                                                                     hmemKickPostRead64
                                                                     hmload256KickPost

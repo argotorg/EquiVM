@@ -153,7 +153,7 @@ theorem dogReachChopBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hchop
-        (dogPatchedDJumpPrefix1405 ⟨629⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨629⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h629⟩
 
@@ -218,7 +218,7 @@ theorem dogChopBodyCoreOk
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨651⟩ hpatch (by native_decide)) hsz36 hsize
+    (dogPatchedDJumpPrefix1405 ⟨651⟩ hpatch (by jump_dest)) hsz36 hsize
   obtain ⟨_, _, hroutine⟩ := RD.solcOneBytes32ExternalJump
     (code := code) (decoded := ⟨651⟩) (ret := ⟨448⟩) (routine := ⟨2343⟩)
     (R := [sel]) hdecoded
@@ -227,7 +227,7 @@ theorem dogChopBodyCoreOk
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_singleton]; omega)
   obtain ⟨_, _, hretPc⟩ := Benchmarks.Dss.Dog.RD.solcIlksChopGetter
     (code := code) (pc := ⟨2343⟩) (key := key) (ret := ⟨448⟩) (R := [sel])
@@ -238,7 +238,7 @@ theorem dogChopBodyCoreOk
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨448⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨448⟩ hpatch (by jump_dest))
     (by simp only [List.length_singleton]; omega)
   have hret :
       RDret fork code (Sat256.ofUInt256 g)

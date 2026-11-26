@@ -621,7 +621,7 @@ theorem dogReachFileIlkUintBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h32 (dogRootSplitWellFormed hpatch) hroot
         (by
           rw [hrootTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by jump_dest))
         (by simp)
   have h163 : RD fork code I g (initState σ σ₀ g A I) ⟨163⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -646,7 +646,7 @@ theorem dogReachFileIlkUintBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h163 (dogLowSplitWellFormed hpatch) hlow
         (by
           rw [hlowTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨222⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨222⟩ hpatch (by jump_dest))
         (by simp)
   have h223 := h222.jumpdest
     (by
@@ -677,7 +677,7 @@ theorem dogReachFileIlkUintBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hfileIlkUint
-        (dogPatchedDJumpPrefix1405 ⟨272⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨272⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h272⟩
 
@@ -771,14 +771,14 @@ theorem RD.dogFileIlkUintToSwitch {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨294⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨294⟩ hpatch (by jump_dest))
     (by
       exact solcDecodeLenCheckOkUnsigned
         (sz := I.calldata.size) (head := ⟨4⟩) (need := ⟨96⟩)
         (by change 100 ≤ I.calldata.size; exact hsz100) hsize)
   obtain ⟨_, _, hroutine⟩ := RD.dogFileIlkUintDecodeToRoutine
     (v := v) (code := code) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hdecoded (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hpatch hdecoded (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   obtain ⟨_, _, hafterAuth⟩ := RD.solcAuthCheckOk
     (code := code) (pc := ⟨845⟩) (okPc := ⟨934⟩)
     (key := fileIlkUintData I) (ret := fileIlkUintWhatWord I)
@@ -790,7 +790,7 @@ theorem RD.dogFileIlkUintToSwitch {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
-    hauth (dogPatchedDJumpPrefix1405 ⟨934⟩ hpatch (by native_decide)) (by simp)
+    hauth (dogPatchedDJumpPrefix1405 ⟨934⟩ hpatch (by jump_dest)) (by simp)
   exact ⟨_, _, hafterAuth⟩
 
 theorem RD.dogFileIlkUintAuthRevert {v : DogImmutables} {code : ByteArray}
@@ -818,14 +818,14 @@ theorem RD.dogFileIlkUintAuthRevert {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨294⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨294⟩ hpatch (by jump_dest))
     (by
       exact solcDecodeLenCheckOkUnsigned
         (sz := I.calldata.size) (head := ⟨4⟩) (need := ⟨96⟩)
         (by change 100 ≤ I.calldata.size; exact hsz100) hsize)
   obtain ⟨_, _, hroutine⟩ := RD.dogFileIlkUintDecodeToRoutine
     (v := v) (code := code) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hdecoded (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hpatch hdecoded (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   exact RD.dogAuthCheckRevert
     (code := code) (pc := ⟨845⟩) (okPc := ⟨934⟩)
     (key := fileIlkUintData I) (ret := fileIlkUintWhatWord I)
@@ -1033,7 +1033,7 @@ theorem RD.dogFileIlkUintStoreChopLogSplit {v : DogImmutables} {code : ByteArray
     (by evm_ov)
   have rd1033 := rd965.jumpiT
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1033⟩ hpatch (by native_decide))
+    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1033⟩ hpatch (by jump_dest))
     (by evm_ov)
   have rd1034 := rd1033.jumpdest
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
@@ -1120,7 +1120,7 @@ theorem RD.dogFileIlkUintStoreChopLogSplit {v : DogImmutables} {code : ByteArray
     (by evm_ov)
   have rdTail := rdPushTail.jump
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨1176⟩ hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedDJumpPrefix1405 ⟨1176⟩ hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogFileIlkUintLogTail
     (v := v) (code := code) (data := data) (what := what) (ilk := ilk)
     (ret := ret) (sel := sel) (R := R) hpatch
@@ -1179,7 +1179,7 @@ theorem RD.dogFileIlkUintStoreHoleLogSplit {v : DogImmutables} {code : ByteArray
     (by evm_ov)
   have rd1059 := rd946.jumpiT
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1059⟩ hpatch (by native_decide))
+    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1059⟩ hpatch (by jump_dest))
     (by evm_ov)
   have rd1060 := rd1059.jumpdest
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
@@ -1294,7 +1294,7 @@ theorem RD.dogFileIlkUintStoreHoleLogSplit {v : DogImmutables} {code : ByteArray
     (by evm_ov)
   have rdTail := rdPushTail.jump
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨1176⟩ hpatch (by native_decide)) (by evm_ov)
+    (dogPatchedDJumpPrefix1405 ⟨1176⟩ hpatch (by jump_dest)) (by evm_ov)
   exact RD.dogFileIlkUintLogTail
     (v := v) (code := code) (data := data) (what := what) (ilk := ilk)
     (ret := ret) (sel := sel) (R := R) hpatch
@@ -1431,7 +1431,7 @@ theorem RD.dogFileIlkUintUnrecognizedRevert {v : DogImmutables} {code : ByteArra
     (by evm_ov)
   have rd1059 := rd946.jumpiT
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1059⟩ hpatch (by native_decide))
+    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1059⟩ hpatch (by jump_dest))
     (by evm_ov)
   have rd1060 := rd1059.jumpdest
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
@@ -1468,7 +1468,7 @@ theorem RD.dogFileIlkUintUnrecognizedRevert {v : DogImmutables} {code : ByteArra
     (by evm_ov)
   have rd1099 := rd1071.jumpiT
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1099⟩ hpatch (by native_decide))
+    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1099⟩ hpatch (by jump_dest))
     (by evm_ov)
   have rd1100 := rd1099.jumpdest
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
@@ -1563,7 +1563,7 @@ theorem dogFileIlkUintBodyCoreOk
           (v := v) (code := code) (data := data) (what := fileIlkUintWhatWord I)
           (ilk := fileIlkUintIlkWord I) (ret := ⟨313⟩) (sel := sel) (R := [])
           hpatch hswitch hwordChop hgeWad
-          (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by native_decide))
+          (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by jump_dest))
           hmemAuth hread64Auth (by simp) with
             ⟨hperm, _, _, hretPc⟩ | ⟨hperm, hstatic⟩
         swap
@@ -1619,7 +1619,7 @@ theorem dogFileIlkUintBodyCoreOk
           (v := v) (code := code) (data := data) (what := fileIlkUintWhatWord I)
           (ilk := fileIlkUintIlkWord I) (ret := ⟨313⟩) (sel := sel) (R := [])
           hpatch hswitch hnotChopWord hwordHole
-          (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by native_decide))
+          (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by jump_dest))
           hmemAuth hread64Auth (by simp) with
             ⟨hperm, _, _, hretPc⟩ | ⟨hperm, hstatic⟩
         swap

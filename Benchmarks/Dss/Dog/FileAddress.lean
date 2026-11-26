@@ -356,7 +356,7 @@ theorem dogReachFileAddressBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h43 (dogHighSplitWellFormed hpatch) hhigh
         (by
           rw [hhighTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by jump_dest))
         (by simp)
   have h114 : RD fork code I g (initState σ σ₀ g A I) ⟨114⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -472,7 +472,7 @@ theorem dogReachFileAddressBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hfileAddress
-        (dogPatchedDJumpPrefix1405 ⟨585⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨585⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h585⟩
 
@@ -570,10 +570,10 @@ theorem RD.dogFileAddressToSwitch {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨607⟩ hpatch (by native_decide)) hsz68 hsize
+    (dogPatchedDJumpPrefix1405 ⟨607⟩ hpatch (by jump_dest)) hsz68 hsize
   obtain ⟨_, _, hroutine⟩ := RD.dogFileAddressDecodeToRoutine
     (v := v) (code := code) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hdecoded (dogPatchedJumpDest hpatch (by native_decide))
+    hpatch hdecoded (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp)
   obtain ⟨_, _, hafterAuth⟩ := RD.solcAuthCheckOk
     (code := code) (pc := ⟨2146⟩) (okPc := ⟨2235⟩)
@@ -585,7 +585,7 @@ theorem RD.dogFileAddressToSwitch {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
-    hauth (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hauth (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   exact ⟨_, _, hafterAuth⟩
 
 theorem RD.dogFileAddressAuthRevert {v : DogImmutables} {code : ByteArray}
@@ -613,10 +613,10 @@ theorem RD.dogFileAddressAuthRevert {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨607⟩ hpatch (by native_decide)) hsz68 hsize
+    (dogPatchedDJumpPrefix1405 ⟨607⟩ hpatch (by jump_dest)) hsz68 hsize
   obtain ⟨_, _, hroutine⟩ := RD.dogFileAddressDecodeToRoutine
     (v := v) (code := code) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hdecoded (dogPatchedJumpDest hpatch (by native_decide))
+    hpatch hdecoded (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp)
   exact RD.dogAuthCheckRevert
     (code := code) (pc := ⟨2146⟩) (okPc := ⟨2235⟩)
@@ -942,7 +942,7 @@ theorem RD.dogFileAddressUnrecognizedRevert {v : DogImmutables} {code : ByteArra
     (by evm_ov)
   have rd1099 := rd2249.jumpiT
     (by rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]; native_decide)
-    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1099⟩ hpatch (by native_decide))
+    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1099⟩ hpatch (by jump_dest))
     (by evm_ov)
   have rd1100 := rd1099.jumpdest
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
@@ -989,7 +989,7 @@ theorem RD.dogFileAddressSuccessSplit {v : DogImmutables} {code : ByteArray}
   refine permSplit_bind (RD.dogFileAddressStoreVowLogSplit
     (v := v) (code := code) (data := fileAddressDataKey I)
     (what := calldataWord I.calldata 4) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hswitch hword (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by native_decide))
+    hpatch hswitch hword (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by jump_dest))
     hmemAuth hread64 (by simp)) fun _hperm hretReach ↦ ?_
   obtain ⟨_, _, hretPc⟩ := hretReach
   have hretPc' := hretPc.jumpdest
