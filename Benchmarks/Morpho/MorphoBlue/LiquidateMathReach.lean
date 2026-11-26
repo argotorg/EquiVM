@@ -30,7 +30,7 @@ theorem morphoLiquidateReachShares (hstack : R.length + 24 ≤ 1024)
         liquidateAmountTail id seized srcOff len R)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2009_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 2 + 10 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 2 + 10 ≤ 1024; omega) h
   have hh := marketBorrowSlot_hash id mem
   dsimp only [morphoBlocks.morpho_block_2009_stack, morphoBlocks.morpho_block_2009_memory] at rd1
   change RD fork _ _ _ _ _
@@ -51,9 +51,9 @@ theorem morphoLiquidateReachDebt (hstack : R.length + 24 ≤ 1024) (hz : seized 
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   have rd0 := morphoBlocks.morpho_block_1743_taken (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 10 ≤ 1024; omega) (by rw [hz]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_3324_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 1 + 15 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+    (by change R.length + 1 + 15 ≤ 1024; omega) rd0
   have hf := liquidationFactor_evm_alt lltv
   dsimp only [liquidationCap, oraclePriceScale] at hf
   dsimp only [morphoBlocks.morpho_block_3324_stack, morphoBlocks.morpho_block_3324_memory] at rd1
@@ -75,7 +75,7 @@ theorem morphoLiquidateReachAssets (hstack : R.length + 24 ≤ 1024)
         liquidateFinishMathTail id seized shares srcOff len R)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2057_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 2 + 10 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 2 + 10 ≤ 1024; omega) h
   dsimp only [morphoBlocks.morpho_block_2057_stack, morphoBlocks.morpho_block_2057_memory] at rd1
   change RD fork _ _ _ _ _
     ([shares, UInt256.land (solcSlotWordAt (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)

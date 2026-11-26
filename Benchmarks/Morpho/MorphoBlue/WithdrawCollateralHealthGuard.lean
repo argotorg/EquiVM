@@ -21,12 +21,12 @@ theorem morphoWithdrawCollateralHealthCheck {v : MorphoImmutables} {ee : Executi
         HeapAdvance mem ptr (morphoHealthMem mem) (ptr + UInt256.ofNat 64) 64
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd0 := morphoBlocks.morpho_block_5693 (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by simp only [List.length_cons]; omega) h
   obtain ⟨a1, k1, C1, rd1⟩ := morphoHealthMessage (v := v)
     (by change R.length + 2 + 8 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hm.free hfit rd0
+    (morphoJumpdest v rfl rfl) hm.free hfit rd0
   have rd2 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v))
-    (by change R.length + 1 + 3 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by change R.length + 1 + 3 ≤ 1024; omega) rd1
   have hh := morphoErrorMem_properties_general (UInt256.ofNat 23)
     (UInt256.ofNat 47687999144296217495830161024900827403930695608853198639623507940336098869248)
     ptr mem hm.lower hm.free hm.size (by have hg := hm.gap; omega) (by change _ < 2 ^ 256; omega)
@@ -34,7 +34,7 @@ theorem morphoWithdrawCollateralHealthCheck {v : MorphoImmutables} {ee : Executi
   · exact morphoRequireFalseShort (v := v) (by omega) rfl
       (by rw [morphoHealthMem, hh.2.2]; decide) (by rw [morphoHealthMem, hh.2.2]; decide) rd2
   · obtain ⟨k3, C3, rd3⟩ := morphoRequireTrue (v := v) (by omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd2
+      (morphoJumpdest v rfl rfl) (by decide) rd2
     refine ⟨a1, k3, C3, rd3, ?_, ?_⟩
     · have hadd := uadd_word_ofNat_toNat ptr 64 (by change _ < 2 ^ 256; omega)
       refine ⟨?_, hh.2.1, ?_, ?_, ?_⟩

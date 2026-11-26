@@ -21,9 +21,9 @@ theorem morphoCreateMarketDecodeResume {v : MorphoImmutables} {ee : ExecutionEnv
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_5348_packed
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoAllocDynamic (v := v) n (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by omega) rd1
+    (morphoJumpdest v rfl rfl) (by omega) rd1
   by_cases heq : n = 32
   · rw [if_pos heq]
     subst n
@@ -32,7 +32,7 @@ theorem morphoCreateMarketDecodeResume {v : MorphoImmutables} {ee : ExecutionEnv
       (by rw [word_add_sub_left]; decide) rd2
     have rd4 := morphoBlocks.morpho_block_5367
       (immWords := wordsOf (immStore v)) (by simp [morphoBlocks.morpho_block_5358_fallthrough_stack])
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     have ret := morphoBlocks.morpho_block_5333
       (immWords := wordsOf (immStore v)) (by simp) rd4
     simpa only [show (UInt256.ofNat 0).toNat = 0 from rfl,
@@ -41,7 +41,7 @@ theorem morphoCreateMarketDecodeResume {v : MorphoImmutables} {ee : ExecutionEnv
     have rd3 := morphoBlocks.morpho_block_5358_taken
       (immWords := wordsOf (immStore v)) (by simp)
       (by rw [word_add_sub_left, slt_ofNat_lit_one_low (by norm_num) (by omega)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
       (by simp [morphoBlocks.morpho_block_5358_taken_stack]) rd3
 
@@ -54,7 +54,7 @@ theorem morphoCreateMarketCallFalse {v : MorphoImmutables} {ee : ExecutionEnv} {
     RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := morphoBlocks.morpho_block_5323_taken
     (immWords := wordsOf (immStore v)) (by simp) (by decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_5380 (immWords := wordsOf (immStore v)) (by simp)
     (by rw [UInt256.toNat_ofNat_of_lt hsize]; change 0 + rdata.size ≤ rdata.size; omega) rd1
 
@@ -70,7 +70,7 @@ theorem morphoCreateMarketCallTrue {v : MorphoImmutables} {ee : ExecutionEnv} {g
     (immWords := wordsOf (immStore v)) (by simp) (by decide) h
   have rd2 := morphoBlocks.morpho_block_5329_taken
     (immWords := wordsOf (immStore v)) (by simp) (by decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   by_cases hlen : 32 ≤ rdata.size
   · rw [if_pos hlen]
     have rd3 := morphoBlocks.morpho_block_5339_fallthrough
@@ -81,10 +81,10 @@ theorem morphoCreateMarketCallTrue {v : MorphoImmutables} {ee : ExecutionEnv} {g
     have rd3 := morphoBlocks.morpho_block_5339_taken
       (immWords := wordsOf (immStore v)) (by simp)
       (by rw [ugt_one (by rw [UInt256.toNat_ofNat_of_lt hsize]; change rdata.size < 32; omega)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have rd4 := morphoBlocks.morpho_block_5373
       (immWords := wordsOf (immStore v)) (by simp)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     simpa only [if_neg (show rdata.size ≠ 32 by omega)] using
       morphoCreateMarketDecodeResume (v := v) rdata.size (by omega) hfit rd4
 

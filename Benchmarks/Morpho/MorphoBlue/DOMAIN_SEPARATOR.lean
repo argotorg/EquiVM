@@ -60,9 +60,6 @@ theorem morphoDOMAIN_SEPARATORXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoIm
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (morphoSelBytes 5) rfl hsel
   obtain ⟨k, C, rd⟩ := morphoReachDOMAIN_SEPARATORBody (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsz hsize hsel
-  have hvalid : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 440) = true := by
-    rw [morphoPatchedValidJumps v]
-    jump_dest
   by_cases hcv : I.weiValue = ⟨0⟩
   · have hbig : 2 ^ 255 + 4 ≤ I.calldata.size := hbad.resolve_left (not_not.mpr hcv)
     have rdGuard := morphoBlocks.morpho_block_9347_fallthrough
@@ -70,10 +67,10 @@ theorem morphoDOMAIN_SEPARATORXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoIm
     have hcond := solcCalldataStaticLenCheckHuge (words := 0) hbig hsize (by norm_num)
     have rdRevert := morphoBlocks.morpho_block_9354_taken
       (immWords := wordsOf (immStore v)) (by decide)
-      (by rw [wordAddNegFour, hcond]; decide) hvalid rdGuard
+      (by rw [wordAddNegFour, hcond]; decide) rdGuard
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
   · have rdRevert := morphoBlocks.morpho_block_9347_taken
-      (immWords := wordsOf (immStore v)) (by decide) hcv hvalid rd
+      (immWords := wordsOf (immStore v)) (by decide) hcv rd
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
 
 /-- `DOMAIN_SEPARATOR()`: the theorem `Correct.lean` routes selector 5 to. -/

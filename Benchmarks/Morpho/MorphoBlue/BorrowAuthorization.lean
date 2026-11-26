@@ -21,20 +21,20 @@ theorem morphoBorrowAuthorization {v : MorphoImmutables} {ee : ExecutionEnv} {g 
       (withdrawGuardMem p ee account) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_8469 (immWords := wordsOf (immStore v))
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoSenderAuthorized (v := v)
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hc rd1
+    (morphoJumpdest v rfl rfl) hc rd1
   have rd3 := morphoBlocks.morpho_block_5612 (immWords := wordsOf (immStore v))
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   have hm := senderAuthorizedMem_createHeap (supplyGuardHeap p).1 (by decide) ee account
   obtain ⟨a4, k4, C4, rd4⟩ := morphoUnauthorizedMessage (v := v)
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hm.freePtr (by decide) rd3
+    (morphoJumpdest v rfl rfl) hm.freePtr (by decide) rd3
   have rd5 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v))
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   exact ⟨a4, _, _, rd5⟩
 
 end Benchmarks.Morpho.MorphoBlue

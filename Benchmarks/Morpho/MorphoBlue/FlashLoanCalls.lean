@@ -35,7 +35,7 @@ theorem morphoFlashLoanCalls {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat
   rw [hs.env] at he
   have hf := morphoSafeTransferFunctionRefine (v := v) false token ee.source ee.source imms
     (by simp) hs hm.1 (by rw [hm.2.1]; decide) (by decide) hm.2.2
-    (by rw [morphoPatchedValidJumps v]; jump_dest) h
+    (morphoJumpdest v rfl rfl) h
   cases hf with
   | reverted hb hr =>
     exact .reverted (ExecBlock.consRevert (morphoSafeTransferInternalRevert false token ee.source ee.source

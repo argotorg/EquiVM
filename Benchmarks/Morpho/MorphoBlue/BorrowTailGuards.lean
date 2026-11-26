@@ -25,12 +25,12 @@ theorem morphoBorrowHealthCheck {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
         HeapAdvance mem ptr (morphoHealthMem mem) (ptr + UInt256.ofNat 64) 64
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd0 := morphoBlocks.morpho_block_8794 (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by simp only [List.length_cons]; omega) h
   obtain ⟨a1, k1, C1, rd1⟩ := morphoHealthMessage (v := v)
     (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hm.free hfit rd0
+    (morphoJumpdest v rfl rfl) hm.free hfit rd0
   have rd2 := morphoBlocks.morpho_block_8802 (immWords := wordsOf (immStore v))
-    (by change R.length + 4 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by change R.length + 4 ≤ 1024; omega) rd1
   have hh := morphoErrorMem_properties_general (UInt256.ofNat 23)
     (UInt256.ofNat 47687999144296217495830161024900827403930695608853198639623507940336098869248)
     ptr mem hm.lower hm.free hm.size (by have hg := hm.gap; omega) (by change _ < 2 ^ 256; omega)
@@ -38,7 +38,7 @@ theorem morphoBorrowHealthCheck {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
   · exact morphoRequireFalseShort (v := v) (by omega) rfl
       (by rw [morphoHealthMem, hh.2.2]; decide) (by rw [morphoHealthMem, hh.2.2]; decide) rd2
   · obtain ⟨k3, C3, rd3⟩ := morphoRequireTrue (v := v) (by omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd2
+      (morphoJumpdest v rfl rfl) (by decide) rd2
     refine ⟨a1, k3, C3, rd3, hm.errorMessage _ _ hfit, ?_⟩
     exact ⟨morphoErrorMem_prefix _ _ hm.size hm.free (by have hg := hm.gap; omega)
       (by change _ < 2 ^ 256; omega), uadd_word_ofNat_toNat ptr 64 (by change _ < 2 ^ 256; omega)⟩
@@ -56,7 +56,7 @@ theorem morphoBorrowLiquidity {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
       MorphoHeap (morphoLiquidityMem (twoWordHashMem id (UInt256.ofNat 3) mem)) (ptr + UInt256.ofNat 64) 0 ∧
       HeapAdvance mem ptr (morphoLiquidityMem (twoWordHashMem id (UInt256.ofNat 3) mem)) (ptr + UInt256.ofNat 64) 64) := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_8811_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 2 + 13 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 2 + 13 ≤ 1024; omega) h
   have hh := marketSupplySlot_hash id mem
   have hh2 := marketBorrowSlot_hash id mem
   change RD fork _ _ _ _ _
@@ -71,15 +71,15 @@ theorem morphoBorrowLiquidity {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
   have hm1 := hm.hash id (UInt256.ofNat 3)
   obtain ⟨a2, k2, C2, rd2⟩ := morphoLiquidityMessage (v := v)
     (by change R.length + 11 + 8 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hm1.free hfit rd1
+    (morphoJumpdest v rfl rfl) hm1.free hfit rd1
   have rd3 := morphoBlocks.morpho_block_8841 (immWords := wordsOf (immStore v))
-    (by change R.length + 10 + 4 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (by change R.length + 10 + 4 ≤ 1024; omega) rd2
   have hp := morphoErrorMem_properties_general (UInt256.ofNat 22)
     (UInt256.ofNat 47687999144296217495830161024901027589677182894640623885992664163599792472064)
     ptr _ hm1.lower hm1.free hm1.size (by have hg := hm1.gap; omega) (by change _ < 2 ^ 256; omega)
   by_cases hf : (marketFieldWord σ ee id 2).toNat ≤ (marketFieldWord σ ee id 0).toNat
   · obtain ⟨k4, C4, rd4⟩ := morphoRequireTrue (v := v) (by change R.length + 10 + 4 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [ult_zero hf]; decide) rd3
+      (morphoJumpdest v rfl rfl) (by rw [ult_zero hf]; decide) rd3
     refine .inr ⟨hf, a2, k4, C4, rd4, hm1.errorMessage _ _ hfit, ?_⟩
     exact ⟨(twoWordHashMem_prefix id (UInt256.ofNat 3) mem ptr.toNat).trans
       (morphoErrorMem_prefix _ _ hm1.size hm1.free (by have hg := hm1.gap; omega) (by change _ < 2 ^ 256; omega)),

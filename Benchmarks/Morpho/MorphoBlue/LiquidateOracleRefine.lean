@@ -94,7 +94,7 @@ theorem morphoLiquidateOracleRefine {v : MorphoImmutables} {ee : ExecutionEnv} {
   have hp2 := hp1.trans had2.preserves
   have hparams2 := hparams.ofPrefix hp2 (by decide) (by decide) hsize hbefore
   have href := morphoHealthyPriceRefine (v := v) p imms (by change R.length + 9 + 32 ≤ 1024; omega)
-    ha hs' hparams2 (le_trans hsize hp2.size) (by rw [morphoPatchedValidJumps v]; jump_dest) rd2
+    ha hs' hparams2 (le_trans hsize hp2.size) (morphoJumpdest v rfl rfl) rd2
   cases href with
   | reverted he hr =>
     exact .reverted (hab.reverts (internalCallFunctionRevert (callee := healthyPriceFunction) heargs rfl rfl he)) hr

@@ -27,9 +27,9 @@ theorem morphoMulDivUpReachDenom (hstack : R.length + 12 ≤ 1024)
     ∃ k' C', RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat 14434)
       (UInt256.mul x y :: d :: ret :: R) mem aw out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_14424 (immWords := wordsOf (immStore v))
-    (by simp; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by simp; omega) h
   exact morphoCheckedMulOk (v := v) (by simp; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+    (morphoJumpdest v rfl rfl) hf rd1
 
 theorem morphoMulDivUpReachAdd (hstack : R.length + 12 ≤ 1024) (hn : 1 ≤ d.toNat)
     (h : RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat 14434)
@@ -42,7 +42,7 @@ theorem morphoMulDivUpReachAdd (hstack : R.length + 12 ≤ 1024) (hn : 1 ≤ d.t
   dsimp only [morphoBlocks.morpho_block_14434_fallthrough_stack] at rd1
   rw [wordAddNegOne] at rd1
   exact ⟨_, _, morphoBlocks.morpho_block_14479 (immWords := wordsOf (immStore v))
-    (by simp; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+    (by simp; omega) rd1⟩
 
 theorem morphoMulDivUpOk (hstack : R.length + 12 ≤ 1024)
     (hvalid : (D_J (deployedRuntime v) 0).contains ret = true) (hf : MulDivUpFits x y d)
@@ -52,11 +52,11 @@ theorem morphoMulDivUpOk (hstack : R.length + 12 ≤ 1024)
   obtain ⟨k1, C1, rd1⟩ := morphoMulDivUpReachDenom (v := v) hstack hf.1 h
   obtain ⟨k2, C2, rd2⟩ := morphoMulDivUpReachAdd (v := v) hstack hf.2.1 rd1
   obtain ⟨k3, C3, rd3⟩ := morphoCheckedAddOk (v := v) (by simp; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf.2.2 rd2
+    (morphoJumpdest v rfl rfl) hf.2.2 rd2
   have rd4 := morphoBlocks.morpho_block_2004 (immWords := wordsOf (immStore v))
-    (by simp; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd3
+    (by simp; omega) rd3
   obtain ⟨k5, C5, rd5⟩ := morphoCheckedDivOk (v := v) (by simp; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (fun hz ↦ by have hn := hf.2.1; rw [hz] at hn; contradiction) rd4
   exact ⟨_, _, morphoBlocks.morpho_block_14109 (immWords := wordsOf (immStore v)) (by simp; omega) hvalid rd5⟩
 
@@ -66,7 +66,7 @@ theorem morphoMulDivUpReverts (hstack : R.length + 12 ≤ 1024) (hf : ¬ MulDivU
   by_cases hp : x.toNat * y.toNat < UInt256.size
   swap
   · have rd1 := morphoBlocks.morpho_block_14424 (immWords := wordsOf (immStore v))
-      (by simp; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      (by simp; omega) h
     exact morphoCheckedMulReverts (v := v) (by simp; omega) (Nat.le_of_not_gt hp) rd1
   obtain ⟨k1, C1, rd1⟩ := morphoMulDivUpReachDenom (v := v) hstack hp h
   by_cases hn : 1 ≤ d.toNat
@@ -74,7 +74,7 @@ theorem morphoMulDivUpReverts (hstack : R.length + 12 ≤ 1024) (hf : ¬ MulDivU
   · have rd2 := morphoBlocks.morpho_block_14434_taken (immWords := wordsOf (immStore v))
       (by simp; omega)
       (by rw [wordAddNegOne, checkedSubGuard_underflow d (UInt256.ofNat 1) (by change d.toNat < 1; omega)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 2 ≤ 1024; omega) rd2
   obtain ⟨k2, C2, rd2⟩ := morphoMulDivUpReachAdd (v := v) hstack hn rd1

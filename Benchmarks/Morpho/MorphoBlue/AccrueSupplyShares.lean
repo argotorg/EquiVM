@@ -49,7 +49,7 @@ theorem morphoAccrueSharesReachAdd (hstack : R.length + 24 ≤ 1024)
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13840_packed
     (immWords := wordsOf (immStore v))
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
       (twoWordHashMem id (UInt256.ofNat 3) mem) = marketFieldSlot id 1 := by
     have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
@@ -88,10 +88,10 @@ theorem morphoAccrueSharesStore (hstack : R.length + 24 ≤ 1024) (hp : ee.perm 
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAccrueSharesReachAdd (v := v) hstack h
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedAdd128Ok (v := v)
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (halfWord_bound _ _) hc hfit rd1
+    (morphoJumpdest v rfl rfl) (halfWord_bound _ _) hc hfit rd1
   obtain ⟨k3, C3, rd3⟩ := morphoStoreUint128High (v := v)
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega) hp
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by
+    (morphoJumpdest v rfl rfl) (by
       change (marketFieldWord σ ee id 1 + shares).toNat < 2 ^ 128
       rw [uadd_toNat, Nat.mod_eq_of_lt (show (marketFieldWord σ ee id 1).toNat + shares.toNat < UInt256.size by
         change _ < 2 ^ 256; omega)]

@@ -24,7 +24,7 @@ theorem morphoLiquidateScaleReachDiv (hstack : R.length + 12 ≤ 1024)
     (by change R.length + 1 + 4 ≤ 1024; omega)
     (by rw [checkedMulGuard_alt]; exact checkedMulGuard_ok _ _ hf) h
   exact ⟨_, _, morphoBlocks.morpho_block_3495 (immWords := wordsOf (immStore v)) (by change R.length + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+    rd1⟩
 
 theorem morphoLiquidateScaleOk (hstack : R.length + 12 ≤ 1024)
     (hf : (UInt256.div total wad).toNat * oraclePriceScale.toNat < UInt256.size) (hn : price ≠ ⟨0⟩)
@@ -34,7 +34,7 @@ theorem morphoLiquidateScaleOk (hstack : R.length + 12 ≤ 1024)
       (UInt256.div (UInt256.mul (UInt256.div total wad) oraclePriceScale) price :: R)
       mem aw out σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := morphoLiquidateScaleReachDiv (v := v) hstack hf h
-  exact morphoCheckedDivOk (v := v) (by change R.length + 6 ≤ 1024; omega) (by rw [morphoPatchedValidJumps v]; jump_dest) hn rd1
+  exact morphoCheckedDivOk (v := v) (by change R.length + 6 ≤ 1024; omega) (morphoJumpdest v rfl rfl) hn rd1
 
 theorem morphoLiquidateScaleReverts (hstack : R.length + 12 ≤ 1024) (hlen : 3 ≤ R.length)
     (hf : UInt256.size ≤ (UInt256.div total wad).toNat * oraclePriceScale.toNat ∨ price = ⟨0⟩)
@@ -47,7 +47,7 @@ theorem morphoLiquidateScaleReverts (hstack : R.length + 12 ≤ 1024) (hlen : 3 
       (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [checkedMulGuard_alt]; change checkedMulGuard (UInt256.div total wad) oraclePriceScale ≠ _
           rw [checkedMulGuard_overflow _ _ (Nat.le_of_not_gt hp)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     rcases R with _ | ⟨r0, R⟩
     · simp at hlen
     rcases R with _ | ⟨r1, R⟩

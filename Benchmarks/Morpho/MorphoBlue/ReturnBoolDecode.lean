@@ -52,13 +52,13 @@ theorem morphoReturnBoolDecodeRevert {v : MorphoImmutables} {ee : ExecutionEnv} 
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
       (by rw [hword hl]; apply u256_sub_ne_zero_of_ne; intro he
           exact hv ⟨hl, (boolWordClean_iff _).mp he.symm⟩)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 2 ≤ 1024; omega) rd2
   · have rd1 := morphoBlocks.morpho_block_14642_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [hspan, slt_ofNat_lit_one_low (by decide) (by omega)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 2 ≤ 1024; omega) rd1
 

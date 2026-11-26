@@ -33,7 +33,7 @@ theorem morphoBorrowBody {σ σ₀ A I} {g : UInt256} (v : MorphoImmutables)
   by_cases hcv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := morphoBlocks.morpho_block_8321_taken (immWords := wordsOf (immStore v))
-      (by decide) hcv (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+      (by decide) hcv rd0
     have hr := morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rd1
     cases hdec : decodeCalldata ["marketParams", "assets", "shares", "onBehalf", "receiver"]
         [marketParamsABIType, abiUInt256, abiUInt256, abiAddress, abiAddress] I.calldata with
@@ -41,9 +41,9 @@ theorem morphoBorrowBody {σ σ₀ A I} {g : UInt256} (v : MorphoImmutables)
     | some args => exact reEquivSelectorRevert hcode hr hd hdec (bodyReverts_nonPayable hcv)
   have rd1 := morphoBlocks.morpho_block_8321_fallthrough (immWords := wordsOf (immStore v)) (by decide) hcv rd0
   have rdDecode := morphoBlocks.morpho_block_8328 (immWords := wordsOf (immStore v)) (by decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   rcases morphoMarketTwoWordsTwoAddressesDecode (v := v) (R := [UInt256.ofNat 0])
-      (by decide) hsz hsize (by rw [morphoPatchedValidJumps v]; jump_dest) rdDecode with
+      (by decide) hsz hsize (morphoJumpdest v rfl rfl) rdDecode with
     ⟨hbad, hr⟩ | ⟨hb, a2, k2, C2, rd2⟩
   · have hdec : decodeCalldata ["marketParams", "assets", "shares", "onBehalf", "receiver"]
         [marketParamsABIType, abiUInt256, abiUInt256, abiAddress, abiAddress] I.calldata = none := by

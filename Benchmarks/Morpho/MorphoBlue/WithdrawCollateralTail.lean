@@ -76,7 +76,7 @@ theorem morphoWithdrawCollateralTail {v : MorphoImmutables} {ee : ExecutionEnv} 
     rw [memoryPrefix_memLoad hpref (UInt256.ofNat 160) (by decide) hptr hsize]
     exact htoken
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_5701_packed (immWords := wordsOf (immStore v))
-    (by change 14 ≤ 1024; decide) hp (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by change 14 ≤ 1024; decide) hp rd1
   dsimp only [morphoBlocks.morpho_block_5701_stack, morphoBlocks.morpho_block_5701_memory] at rd2
   rw [hm1.free] at rd2
   change RD fork _ _ _ _ _
@@ -94,7 +94,7 @@ theorem morphoWithdrawCollateralTail {v : MorphoImmutables} {ee : ExecutionEnv} 
   rw [hs.env] at he
   have hf := morphoSafeTransferFunctionRefine (v := v) false token ee.source recipient imms
     (by decide) hs (hm2.weaken (by decide)) (by have hb := hpref.size; omega)
-    (by rw [had1.cursor]; omega) hz1 (by rw [morphoPatchedValidJumps v]; jump_dest) rd2
+    (by rw [had1.cursor]; omega) hz1 (morphoJumpdest v rfl rfl) rd2
   cases hf with
   | reverted hb hr =>
     exact .reverted (ab.reverts (morphoSafeTransferInternalRevert false token ee.source recipient

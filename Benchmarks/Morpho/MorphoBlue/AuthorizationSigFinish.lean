@@ -45,7 +45,7 @@ theorem morphoAuthorizationFinish {v : MorphoImmutables} {ee : ExecutionEnv} {g 
     · rw [ho]; decide
   obtain ⟨k1, C1, r1⟩ := morphoBlocks.morpho_block_6527 (immWords := wordsOf (immStore v))
     (by change R.length + 14 ≤ 1024; omega) hperm
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have ret := morphoBlocks.morpho_block_6659 (immWords := wordsOf (immStore v))
     (by change R.length + 8 ≤ 1024; omega) hperm r1
   simp only [show (UInt256.ofNat 0).toNat = 0 from rfl, byteArray_readWithPadding_zero] at ret

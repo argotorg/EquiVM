@@ -20,7 +20,7 @@ theorem morphoFlashLoanCallbackNoCode {v : MorphoImmutables} {ee : ExecutionEnv}
     RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a, k, C, rd⟩ := morphoBlocks.morpho_block_1113_taken_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 2 ≤ 1024; omega)
-    (by rw [hc]; decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by rw [hc]; decide) h
   exact morphoBlocks.morpho_block_1234 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 5 ≤ 1024; omega) rd
 
@@ -41,12 +41,12 @@ theorem morphoFlashLoanCallbackPrepare {v : MorphoImmutables} {ee : ExecutionEnv
     (isZero_eq_zero_of_ne hc) h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_1121_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 12 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   dsimp only [morphoBlocks.morpho_block_1121_stack, morphoBlocks.morpho_block_1121_memory] at rd2
   rw [hm.free] at rd2
   obtain ⟨a3, k3, C3, rd3⟩ := morphoWordBytesEncode (v := v) flashLoanCallbackSelectorWord
     (by change R.length + 8 + 11 ≤ 1024; omega) (by have hs := hm.space; omega) hlen
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd2
+    (morphoJumpdest v rfl rfl) rd2
   obtain ⟨a4, k4, C4, rd4⟩ := morphoBlocks.morpho_block_1179_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 7 ≤ 1024; omega) rd3
   dsimp only [morphoBlocks.morpho_block_1179_stack] at rd4

@@ -52,7 +52,7 @@ theorem morphoRepayMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
       evm (repayTransition.body.drop 14) { contract := contract, locals := l1, immutables := imms }
       evm (repayTransition.body.drop 15) := StateBlock.start.step he1
   obtain ⟨a1, k1, C1, rd1⟩ := morphoToUint128Ok (v := v) (by change R.length + 14 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by decide)) hc h
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by decide)) hc h
   have hm1 := hm.narrow (by decide : 64 ≤ 224)
   obtain ⟨a2, k2, C2, rd2⟩ := morphoRepayMarketSharesReachSub (v := v) (by omega) rd1
   have hm2 := hm1.hash p.id (UInt256.ofNat 3)
@@ -67,9 +67,9 @@ theorem morphoRepayMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
   simp only [show evm.executionEnv.perm = true from
     (congrArg ExecutionEnv.perm hs.env).trans hperm, if_true] at hass
   obtain ⟨k3, C3, rd3⟩ := morphoCheckedSub128Ok (v := v) (by change R.length + 15 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hb hc hf rd2
+    (morphoJumpdest v rfl rfl) hb hc hf rd2
   obtain ⟨k4, C4, rd4⟩ := morphoStoreUint128High (v := v) (by change R.length + 13 + 7 ≤ 1024; omega)
-    hperm (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [usub_toNat hf]; omega) rd3
+    hperm (morphoJumpdest v rfl rfl) (by rw [usub_toNat hf]; omega) rd3
   let e1 := storeMarketField evm p.id ⟨3, by decide⟩ (UInt256.sub (marketFieldWord evm.accountMap evm.executionEnv p.id 3) shares)
   let σ1 := storeMarketFieldAccounts σ ee p.id ⟨3, by decide⟩ (UInt256.sub (marketFieldWord σ ee p.id 3) shares)
   have hs1 : SourceState s0 ee σ1 e1 := by
@@ -99,7 +99,7 @@ theorem morphoRepayMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
   obtain ⟨a5, k5, C5, rd5⟩ := morphoRepayDebtReachCast (v := v) (by omega) rd4
   have hm5 := hm2.hash p.id (UInt256.ofNat 3)
   obtain ⟨a6, k6, C6, rd6⟩ := morphoToUint128Ok (v := v) (by change R.length + 13 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm5.alloc64Guard (by decide)) hd rd5
+    (morphoJumpdest v rfl rfl) (hm5.alloc64Guard (by decide)) hd rd5
   have had := ((hm.narrowAdvance.trans (heapAdvance_hash _ _ p.id (UInt256.ofNat 3))).trans
     (heapAdvance_hash _ _ p.id (UInt256.ofNat 3))).trans hm5.narrowAdvance
   refine .ok ((ab2.step he2).step he3) (hl2.insert "__c7" _ (by decide) (by decide)) ?_

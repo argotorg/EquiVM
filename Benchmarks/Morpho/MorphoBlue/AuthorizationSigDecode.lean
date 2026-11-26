@@ -32,7 +32,7 @@ theorem morphoAuthorizationSigDecode {v : MorphoImmutables} {ee : ExecutionEnv} 
       (UInt256.ofNat 256) = ⟨1⟩) : RDrev fork (deployedRuntime v) g s0 := by
     have rd := morphoBlocks.morpho_block_5766_taken (immWords := wordsOf (immStore v))
       (by simp; omega) (by rw [u256_add_comm, wordAddNegFour, hc]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_1234 (immWords := wordsOf (immStore v))
       (by omega) rd
   by_cases hl : 260 ≤ ee.calldata.size
@@ -56,33 +56,33 @@ theorem morphoAuthorizationSigDecode {v : MorphoImmutables} {ee : ExecutionEnv} 
       exact hc5) rd1
   have rd3 := morphoBlocks.morpho_block_5818 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   have hfree : memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 := solcFreePtrMem_mload64
   dsimp only [morphoBlocks.morpho_block_5818_stack] at rd3
   rw [hfree] at rd3
   obtain ⟨a4, k4, C4, rd4⟩ := morphoTransferAllocate (v := v) true
     (ret := UInt256.ofNat 5829) (R := UInt256.ofNat 128 :: UInt256.ofNat 256 :: UInt256.ofNat 0 :: R)
-    (by simp; omega) (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd3
+    (by simp; omega) (morphoJumpdest v rfl rfl) (by decide) rd3
   have rd5 := morphoBlocks.morpho_block_5829 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 2 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   by_cases ha : (calldataWord ee.calldata 4).toNat < EVM.addressModulus
   swap
   · exact .inl ⟨fun hb ↦ ha hb.2.2.1,
       morphoDecodeAddress4Revert (v := v) (by simp; omega) ha rd5⟩
   obtain ⟨k6, C6, rd6⟩ := morphoDecodeAddress4Ok (v := v)
     (ret := UInt256.ofNat 5837) (R := UInt256.ofNat 128 :: UInt256.ofNat 256 :: UInt256.ofNat 0 :: R)
-    (by simp; omega) (by rw [morphoPatchedValidJumps v]; jump_dest) ha rd5
+    (by simp; omega) (morphoJumpdest v rfl rfl) ha rd5
   have rd7 := morphoBlocks.morpho_block_5837 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 3 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd6
+    rd6
   by_cases hb : (calldataWord ee.calldata 36).toNat < EVM.addressModulus
   swap
   · exact .inl ⟨fun hc ↦ hb hc.2.2.2.1,
       morphoDecodeAddress36Revert (v := v) (by simp; omega) hb rd7⟩
   obtain ⟨k8, C8, rd8⟩ := morphoDecodeAddress36Ok (v := v)
     (ret := UInt256.ofNat 5847) (R := UInt256.ofNat 128 :: UInt256.ofNat 256 :: UInt256.ofNat 0 :: R)
-    (by simp; omega) (by rw [morphoPatchedValidJumps v]; jump_dest) hb rd7
+    (by simp; omega) (morphoJumpdest v rfl rfl) hb rd7
   by_cases hc : calldataWord ee.calldata 68 = ⟨0⟩ ∨ calldataWord ee.calldata 68 = ⟨1⟩
   swap
   · have rd := morphoBlocks.morpho_block_5847_taken (immWords := wordsOf (immStore v))
@@ -90,7 +90,7 @@ theorem morphoAuthorizationSigDecode {v : MorphoImmutables} {ee : ExecutionEnv} 
         apply u256_sub_ne_zero_of_ne
         intro he
         exact hc ((boolWordClean_iff _).mp he.symm))
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd8
+      rd8
     exact .inl ⟨fun hz ↦ hc hz.2.2.2.2,
       morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
         (by change R.length + 6 + 2 ≤ 1024; omega) rd⟩

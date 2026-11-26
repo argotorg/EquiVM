@@ -61,7 +61,7 @@ theorem morphoCreateMarketReachDecode {σ σ₀ A I} {g : Sat256} (v : MorphoImm
     (by simpa only [wordAddNegFour] using hcond) rd0
   have rd2 := morphoBlocks.morpho_block_4649 (immWords := wordsOf (immStore v))
     (by simp [morphoBlocks.morpho_block_4600_fallthrough_stack])
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hfp : memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 := solcFreePtrMem_mload64
   obtain ⟨aw, k', C', rd3⟩ := morphoDecodeMarketParamsPrefix (v := v)
     (by simp [morphoBlocks.morpho_block_4600_fallthrough_stack])
@@ -90,7 +90,7 @@ theorem morphoCreateMarketReachIrm {v : MorphoImmutables} {ee : ExecutionEnv} {g
     twoWordHashMem_solcMappingSlot_any _ _ _
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_4657_packed
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [morphoBlocks.morpho_block_4657_stack, morphoBlocks.morpho_block_4657_memory,
     hi, show UInt256.ofNat 1461501637330902918203684832716283019655932542975 = solcAddrMask from rfl,
     solcAddrMask_clean hc.2.2.2, hid] at rd1
@@ -102,10 +102,10 @@ theorem morphoCreateMarketReachIrm {v : MorphoImmutables} {ee : ExecutionEnv} {g
     hm _ _ _ _ _ at rd1
   rw [hfp, hh] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoAlloc64 (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd1
+    (morphoJumpdest v rfl rfl) (by decide) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_4725_packed
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   refine ⟨aw3, k3, C3, ?_⟩
   have hmEq : createMarketIrmMem p = morphoBlocks.morpho_block_4725_memory
       (mem := (UInt256.ofNat 288 + UInt256.ofNat 64).toByteArray.write 0 hm 64 32)
@@ -137,7 +137,7 @@ theorem morphoCreateMarketReachLltv {v : MorphoImmutables} {ee : ExecutionEnv} {
     twoWordHashMem_solcMappingSlot_any _ _ _
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_4771_packed
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [morphoBlocks.morpho_block_4771_stack, morphoBlocks.morpho_block_4771_memory, hl] at rd1
   change RD fork _ _ _ _ _
     [memLoad (UInt256.ofNat 64) hm, UInt256.ofNat 4807,
@@ -147,10 +147,10 @@ theorem morphoCreateMarketReachLltv {v : MorphoImmutables} {ee : ExecutionEnv} {
     hm _ _ _ _ _ at rd1
   rw [hfp, hh] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoAlloc64 (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd1
+    (morphoJumpdest v rfl rfl) (by decide) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_4807_packed
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   refine ⟨aw3, k3, C3, ?_⟩
   have hmEq : createMarketLltvMem p = morphoBlocks.morpho_block_4807_memory
       (mem := (UInt256.ofNat 352 + UInt256.ofNat 64).toByteArray.write 0 hm 64 32)
@@ -181,7 +181,7 @@ theorem morphoCreateMarketReachUnused {v : MorphoImmutables} {ee : ExecutionEnv}
     twoWordHashMem_solcMappingSlot_any _ _ _
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_4853_packed
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _
     [memLoad (UInt256.ofNat 64) hm, UInt256.ofNat 4904,
      UInt256.isZero (UInt256.land (solcSlotWordAt
@@ -191,10 +191,10 @@ theorem morphoCreateMarketReachUnused {v : MorphoImmutables} {ee : ExecutionEnv}
      UInt256.ofNat 128, UInt256.ofNat 32, UInt256.ofNat 0] hm _ _ _ _ _ at rd1
   rw [hfp, hh] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoAlloc64 (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd1
+    (morphoJumpdest v rfl rfl) (by decide) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_4904_packed
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   refine ⟨aw3, k3, C3, ?_⟩
   have hmEq : createMarketUnusedMem p = morphoBlocks.morpho_block_4904_memory
       (mem := (UInt256.ofNat 416 + UInt256.ofNat 64).toByteArray.write 0 hm 64 32)
@@ -219,13 +219,13 @@ theorem morphoCreateMarketReachStore {v : MorphoImmutables} {ee : ExecutionEnv} 
       (createMarketUnusedMem p) aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoCreateMarketReachIrm (v := v) p hc h
   obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (isZero_eq_zero_of_ne hirm) rd1
+    (morphoJumpdest v rfl rfl) (isZero_eq_zero_of_ne hirm) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoCreateMarketReachLltv (v := v) p rd2
   obtain ⟨k4, C4, rd4⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (isZero_eq_zero_of_ne hlltv) rd3
+    (morphoJumpdest v rfl rfl) (isZero_eq_zero_of_ne hlltv) rd3
   obtain ⟨aw5, k5, C5, rd5⟩ := morphoCreateMarketReachUnused (v := v) p rd4
   obtain ⟨k6, C6, rd6⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [hnew]; decide) rd5
+    (morphoJumpdest v rfl rfl) (by rw [hnew]; decide) rd5
   exact ⟨aw5, k6, C6, rd6⟩
 
 theorem morphoCreateMarketGuardReverts {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
@@ -241,13 +241,13 @@ theorem morphoCreateMarketGuardReverts {v : MorphoImmutables} {ee : ExecutionEnv
   · exact morphoRequireFalseShort (v := v) (by simp) hi
       (by rw [(createMarketIrmHeap p).2]; decide) (by rw [(createMarketIrmHeap p).2]; decide) rd1
   · obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (v := v) (by simp)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) (isZero_eq_zero_of_ne hi) rd1
+      (morphoJumpdest v rfl rfl) (isZero_eq_zero_of_ne hi) rd1
     obtain ⟨aw3, k3, C3, rd3⟩ := morphoCreateMarketReachLltv (v := v) p rd2
     by_cases hl : createMarketLltvByte σ ee p = ⟨0⟩
     · exact morphoRequireFalseShort (v := v) (by simp) hl
         (by rw [(createMarketLltvHeap p).2]; decide) (by rw [(createMarketLltvHeap p).2]; decide) rd3
     · obtain ⟨k4, C4, rd4⟩ := morphoRequireTrue (v := v) (by simp)
-        (by rw [morphoPatchedValidJumps v]; jump_dest) (isZero_eq_zero_of_ne hl) rd3
+        (morphoJumpdest v rfl rfl) (isZero_eq_zero_of_ne hl) rd3
       obtain ⟨aw5, k5, C5, rd5⟩ := morphoCreateMarketReachUnused (v := v) p rd4
       exact morphoRequireFalseShort (v := v) (by simp)
         (isZero_eq_zero_of_ne ((hbad.resolve_left hi).resolve_left hl))

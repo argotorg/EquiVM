@@ -63,7 +63,7 @@ theorem morphoRepayPositionRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g 
       evm (repayTransition.body.drop 12) { contract := contract, locals := l1, immutables := imms }
       evm (repayTransition.body.drop 13) := StateBlock.start.step he1
   obtain ⟨a2, k2, C2, rd2⟩ := morphoToUint128Ok (v := v) (by change R.length + 12 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by decide)) hc rd1
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by decide)) hc rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoRepayPositionReachSub (v := v) (by omega) rd2
   have hb : (positionFieldWord σ ee p.id account 1).toNat < 2 ^ 128 := by
     change (halfWord false _).toNat < 2 ^ 128
@@ -87,7 +87,7 @@ theorem morphoRepayPositionRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g 
       (assignPositionPacked evm l1 imms _ _ p.id account false _ (by rw [usub_toNat hf']; omega)
         ha hl1.position (hl1.evalId imms evm) (hl1.evalAccount imms evm))
   obtain ⟨k4, C4, rd4⟩ := morphoCheckedSub128Ok (v := v) (by change R.length + 15 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hb hc hf rd3
+    (morphoJumpdest v rfl rfl) hb hc hf rd3
   by_cases hperm : ee.perm = true
   swap
   · exact .static (ab1.static (execStmt_assign_static hass (by rw [hs.env]; exact Bool.eq_false_iff.mpr hperm)))

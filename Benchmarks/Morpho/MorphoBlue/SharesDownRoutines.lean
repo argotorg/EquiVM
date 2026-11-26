@@ -38,7 +38,7 @@ theorem morphoSharesDownReachMul (hstack : R.length + 12 ≤ 1024)
     (by simp only [List.length_cons]; omega) hc h
   exact ⟨_, _, morphoBlocks.morpho_block_15361 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+    rd1⟩
 
 theorem morphoSharesDownOk (hstack : R.length + 12 ≤ 1024)
     (hvalid : (D_J (deployedRuntime v) 0).contains ret = true) (hfit : SharesDownFits a t s)
@@ -50,13 +50,13 @@ theorem morphoSharesDownOk (hstack : R.length + 12 ≤ 1024)
   obtain ⟨k2, C2, rd2⟩ := morphoSharesDownReachMul (v := v) hstack ht rd1
   obtain ⟨k3, C3, rd3⟩ := morphoCheckedMulOk (v := v)
     (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hp rd2
+    (morphoJumpdest v rfl rfl) hp rd2
   have rd4 := morphoBlocks.morpho_block_2004 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd3
+    rd3
   obtain ⟨k5, C5, rd5⟩ := morphoCheckedDivOk (v := v)
     (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (sharesDownDenom_nonzero t ht) rd4
+    (morphoJumpdest v rfl rfl) (sharesDownDenom_nonzero t ht) rd4
   exact ⟨_, _, morphoBlocks.morpho_block_14109 (immWords := wordsOf (immStore v)) (by omega) hvalid rd5⟩
 
 theorem morphoSharesDownReverts (hstack : R.length + 12 ≤ 1024) (hbad : ¬ SharesDownFits a t s)
@@ -73,14 +73,14 @@ theorem morphoSharesDownReverts (hstack : R.length + 12 ≤ 1024) (hbad : ¬ Sha
       rw [u256_add_comm (UInt256.ofNat 1) t] at hc
       have rd2 := morphoBlocks.morpho_block_15350_taken (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (by rw [hc]; decide)
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
         (by simp only [morphoBlocks.morpho_block_15350_taken_stack, List.length_cons]; omega) rd2
   · have hc := checkedAddOverflowGt s virtualShares (Nat.le_of_not_gt hs)
     rw [u256_add_comm virtualShares s] at hc
     have rd1 := morphoBlocks.morpho_block_15336_taken (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by change UInt256.gt s (s + virtualShares) ≠ _; rw [hc]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
       (by simp only [morphoBlocks.morpho_block_15336_taken_stack, List.length_cons]; omega) rd1
 

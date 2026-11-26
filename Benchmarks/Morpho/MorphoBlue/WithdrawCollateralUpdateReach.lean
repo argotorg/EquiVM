@@ -32,7 +32,7 @@ theorem morphoWithdrawCollateralReachCast (hstack : R.length + 36 ≤ 1024)
         withdrawCollateralGuardTail id assets account receiver R) mem aw out σ k' C' := by
   have rd := morphoBlocks.morpho_block_5630 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact ⟨_, _, rd⟩
 
 theorem morphoWithdrawCollateralReachSub (hstack : R.length + 36 ≤ 1024)
@@ -47,7 +47,7 @@ theorem morphoWithdrawCollateralReachSub (hstack : R.length + 36 ≤ 1024)
       (supplyPositionMem id account mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_5644_packed (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 15 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_5644_stack, morphoBlocks.morpho_block_5644_memory] at rd1
   rw [solcAddrMask_clean hc] at rd1
   let m1 := twoWordHashMem id (UInt256.ofNat 2) mem

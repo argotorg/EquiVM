@@ -1,6 +1,7 @@
 import Stele.DiffTest.Harness
 import Benchmarks.Morpho.MorphoBlue.Spec
 import Benchmarks.Morpho.MorphoBlue.Bytecode
+import Benchmarks.Morpho.MorphoBlue.CreationBytecode
 import Benchmarks.Morpho.MorphoBlue.ImmutableCode
 
 /-!

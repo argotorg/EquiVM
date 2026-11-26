@@ -36,7 +36,7 @@ theorem morphoWithdrawTail {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat25
   have hg := marketLiquidityGuard_eval p locals imms evm hl.toMarketLocals
   rw [hs.env, ← hs.accounts] at hg
   rcases morphoMarketLiquidity (v := v) (by change 35 ≤ 1024; decide)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.weaken (by decide))
+      (morphoJumpdest v rfl rfl) (hm.weaken (by decide))
       (by have hb := hm.space; omega) h with ⟨hbad, hrev⟩ | ⟨hgood, a1, k1, C1, rd1, hm1, had⟩
   · exact .reverted (ExecBlock.consRevert (ExecStmt.requireFalse (by
       simpa only [decide_eq_false (Nat.not_le_of_gt hbad)] using hg))) hrev
@@ -59,7 +59,7 @@ theorem morphoWithdrawTail {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat25
       rw [memoryPrefix_memLoad hpref (UInt256.ofNat 128) (by decide) hptr hsize]
       exact htoken
     obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_7950_packed (immWords := wordsOf (immStore v))
-      (by decide) hp (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by decide) hp rd1
     change RD fork _ _ _ _ _
       [UInt256.land (memLoad (UInt256.ofNat 128)
         (accrueEventMem (morphoLiquidityMem mem) (UInt256.ofNat ee.source.val) assets shares)) solcAddrMask,

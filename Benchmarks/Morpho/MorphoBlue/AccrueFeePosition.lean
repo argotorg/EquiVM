@@ -32,7 +32,7 @@ theorem morphoAccruePositionReachAdd (hstack : R.length + 22 ≤ 1024)
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13793_packed
     (immWords := wordsOf (immStore v))
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let m1 := twoWordHashMem id (UInt256.ofNat 2) mem
   have hh1 : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) m1 = solcMappingSlot ⟨2⟩ id :=
     twoWordHashMem_solcMappingSlot_any _ _ _
@@ -59,7 +59,7 @@ theorem morphoAccruePositionAddOk (hstack : R.length + 22 ≤ 1024)
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAccruePositionReachAdd (v := v) hstack h
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedAddOk (v := v)
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit rd1
+    (morphoJumpdest v rfl rfl) hfit rd1
   exact ⟨aw1, k2, C2, rd2⟩
 
 theorem morphoAccruePositionAddReverts (hstack : R.length + 22 ≤ 1024)
@@ -81,7 +81,7 @@ theorem morphoAccruePositionStore (hstack : R.length + 18 ≤ 1024) (hp : ee.per
         (solcSlotWordAt (accrueFeePositionSlot σ ee id) σ ee + shares)) k' C' := by
   exact morphoBlocks.morpho_block_13826 (immWords := wordsOf (immStore v))
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega) hp
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
 
 end Routines
 end Benchmarks.Morpho.MorphoBlue

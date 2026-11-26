@@ -34,7 +34,7 @@ theorem morphoTransferPrepareCall {v : MorphoImmutables} {ee : ExecutionEnv} {g 
   obtain ⟨a0, k0, C0, rd0⟩ := morphoTransferEntry isFrom token sender recipient (by omega) h
   obtain ⟨a1, k1, C1, rd1⟩ := morphoTransferCodeOk
     (by rw [safeTransferEncodeStack_length]; omega) hm.free hf0 (safeTransferCodeCond_ne hc)
-    (by cases isFrom <;> rw [morphoPatchedValidJumps v] <;> jump_dest) rd0
+    (by cases isFrom <;> exact morphoJumpdest v rfl rfl) rd0
   let mem1 := safeTransferNoCodeMem mem
   let ptr1 := ptr + UInt256.ofNat 64
   have hm1 : MorphoHeap mem1 ptr1 0 := hm.errorMessage _ _ hf0
@@ -57,7 +57,7 @@ theorem morphoTransferPrepareCall {v : MorphoImmutables} {ee : ExecutionEnv} {g 
     (R := [ptr1, UInt256.ofNat 0, ptr1 + UInt256.ofNat 32, UInt256.ofNat token.val,
       UInt256.ofNat 0, UInt256.ofNat 0, UInt256.ofNat 15005, ret] ++ R)
     isFrom (by change R.length + 8 + 5 ≤ 1024; omega)
-    (by cases isFrom <;> rw [morphoPatchedValidJumps v] <;> jump_dest) hfit1 rd2
+    (by cases isFrom <;> exact morphoJumpdest v rfl rfl) hfit1 rd2
   let mem2 := safeTransferCallMem isFrom sender recipient value mem1 ptr1
   let ptr2 := ptr1 + UInt256.ofNat (safeTransferCallAllocation isFrom)
   have hs2 := safeTransferCallMem_properties isFrom sender recipient value mem1 ptr1 hlo1 hin1

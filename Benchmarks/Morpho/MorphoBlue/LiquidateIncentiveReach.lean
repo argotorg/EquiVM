@@ -31,7 +31,7 @@ theorem morphoLiquidateIncentiveReach {v : MorphoImmutables} {ee : ExecutionEnv}
       (by change R.length + 11 ≤ 1024; omega)
       (by rw [hm]; change UInt256.gt (UInt256.sub wad p.lltv) wad ≠ UInt256.ofNat 0
           rw [checkedSubGuard_underflow wad p.lltv (Nat.lt_of_not_ge hf)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_3232 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 10 ≤ 1024; omega) rd0
   rw [if_pos hf]

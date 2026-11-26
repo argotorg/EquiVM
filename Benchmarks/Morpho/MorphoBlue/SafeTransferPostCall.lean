@@ -44,15 +44,15 @@ theorem morphoTransferPostCall {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
     cases isFrom
     · exact morphoBlocks.morpho_block_14859_packed (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 3 ≤ 1024; omega)
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+        h
     · exact morphoBlocks.morpho_block_15164_packed (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 3 ≤ 1024; omega)
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+        h
   obtain ⟨a0, k0, C0, rd0⟩ := hstart
   by_cases hn : out.size = 0
   · obtain ⟨a1, k1, C1, rd1⟩ := morphoReturnDataEmpty hn
       (by change R.length + 4 + 3 ≤ 1024; omega)
-      (by cases isFrom <;> rw [morphoPatchedValidJumps v] <;> jump_dest) rd0
+      (by cases isFrom <;> exact morphoJumpdest v rfl rfl) rd0
     have hv := returnBoolView_empty hn hsize hlower hzero
     have hcursor : ptr.toNat = ptr.toNat + safeTransferReturnAlloc out.size := by
       rw [safeTransferReturnAlloc, if_pos hn, Nat.add_zero]
@@ -65,7 +65,7 @@ theorem morphoTransferPostCall {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
       by_cases hfit : ptr.toNat + (out.size + 63) / 32 * 32 < 2 ^ 64
       · obtain ⟨a1, k1, C1, rd1⟩ := morphoReturnDataCopy hs hn hm.free
           (by change R.length + 4 + 8 ≤ 1024; omega)
-          (by cases isFrom <;> rw [morphoPatchedValidJumps v] <;> jump_dest) hfit rd0
+          (by cases isFrom <;> exact morphoJumpdest v rfl rfl) hfit rd0
         have hm1 := hm.returnData (spare := 0) hn (by omega) (by exact lt_usize _ (by decide))
         have hv := returnBoolView_allocated hm hn hfit
         have hp := bytesAllocPtr_toNat (ptr := ptr) (size := out.size) (by omega)

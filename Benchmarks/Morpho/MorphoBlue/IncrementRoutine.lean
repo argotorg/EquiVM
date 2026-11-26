@@ -47,7 +47,7 @@ theorem morphoCheckedIncrementOverflow {v : MorphoImmutables} {ee : ExecutionEnv
     omega
   have rd1 := morphoBlocks.morpho_block_13051_taken (immWords := wordsOf (immStore v))
     (by simp; omega) (by rw [hx]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
     (by simp; omega) rd1
 

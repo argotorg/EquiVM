@@ -66,7 +66,7 @@ theorem morphoSupplyCollateralEvent (p : MarketParamsWords) (hstack : R.length +
   · rw [if_neg hz]
     obtain ⟨a, k, C, rd⟩ := morphoBlocks.morpho_block_10235_taken_packed
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 10 ≤ 1024; omega) hp hz
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [morphoBlocks.morpho_block_10235_taken_memory] at rd
     rw [(supplyCollateralPositionHeap p account).freePtr] at rd
     exact ⟨a, k, C, rd⟩

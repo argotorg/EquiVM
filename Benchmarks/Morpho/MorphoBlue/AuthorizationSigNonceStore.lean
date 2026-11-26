@@ -59,16 +59,16 @@ theorem morphoAuthorizationNonceStoreCheck {v : MorphoImmutables} {ee : Executio
   have hf := (authorizationNonceMem_properties a).2.1
   obtain ⟨k1, C1, rd1⟩ := morphoBlocks.morpho_block_6058 (immWords := wordsOf (immStore v))
     (by change R.length + 10 + 6 ≤ 1024; omega) hperm
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_6058_stack] at rd1
   rw [hf] at rd1
   obtain ⟨a2, k2, C2, rd2⟩ := morphoAlloc64 (v := v) (ret := UInt256.ofNat 6073)
     (R := [a.nonce, n, UInt256.ofNat 352, UInt256.ofNat 6120] ++ authorizationHashTail R)
     (by simp [authorizationHashTail]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd1
+    (morphoJumpdest v rfl rfl) (by decide) rd1
   have rd3 := morphoBlocks.morpho_block_6073 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 13 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   dsimp only [authorizationCheckedMem, morphoErrorMem]
   rw [hf]
   exact ⟨_, _, _, rd3⟩
@@ -85,7 +85,7 @@ theorem morphoAuthorizationNonceStoreOk {v : MorphoImmutables} {ee : ExecutionEn
   obtain ⟨a1, k1, C1, rd1⟩ := morphoAuthorizationNonceStoreCheck (v := v) a hstack hperm h
   obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (v := v) (ret := UInt256.ofNat 6120)
     (R := authorizationHashTail R) (by simp [authorizationHashTail]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [hn, uInt256_eq_self]; decide) rd1
+    (morphoJumpdest v rfl rfl) (by rw [hn, uInt256_eq_self]; decide) rd1
   exact ⟨_, _, _, rd2⟩
 
 theorem morphoAuthorizationNonceStoreRevert {v : MorphoImmutables} {ee : ExecutionEnv}

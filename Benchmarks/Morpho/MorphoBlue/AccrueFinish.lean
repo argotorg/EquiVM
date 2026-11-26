@@ -32,7 +32,7 @@ theorem morphoAccrueLogReturn {j0 j7 j10 : UInt256} (hstack : R.length + 23 ≤ 
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13706_packed
     (immWords := wordsOf (immStore v))
     (by simp only [accrueMathTail, List.append]; omega) hp
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoAccrueStoreTimestamp (v := v) id (by omega) hp hvalid rd1
 
 theorem morphoAccrueFeeLogReturn (hstack : R.length + 24 ≤ 1024)
@@ -45,7 +45,7 @@ theorem morphoAccrueFeeLogReturn (hstack : R.length + 24 ≤ 1024)
         (halfWord false (UInt256.ofNat ee.header.timestamp))) k' C' := by
   have rd1 := morphoBlocks.morpho_block_13863 (immWords := wordsOf (immStore v))
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoAccrueLogReturn (v := v) (by omega) hp hvalid rd1
 
 end Routines

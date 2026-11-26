@@ -74,7 +74,7 @@ theorem morphoLiquidateCollateralTransfer {v : MorphoImmutables} {ee : Execution
     (R := liquidateTransferTail assets seized srcOff len R) false token ee.source ee.source imms
     (by change R.length + 6 + 21 ≤ 1024; omega) hs (hm0.weaken (by decide))
     (by have hh := hp0.size; omega) (by omega) 192 hptr hz0
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd0
+    (morphoJumpdest v rfl rfl) rd0
   cases hf with
   | reverted hb hr =>
     exact .reverted (hab.reverts (morphoSafeTransferInternalRevert false token ee.source ee.source

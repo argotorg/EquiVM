@@ -64,7 +64,7 @@ theorem morphoWithdrawCollateralHealthRefine {v : MorphoImmutables} {ee : Execut
     WithdrawCollateralHealthRefines fork v ee g s0 p assets account receiver locals imms evm mem fp R := by
   have rd0 := morphoBlocks.morpho_block_5686 (immWords := wordsOf (immStore v))
     (by change R.length + 6 + 10 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let word := positionFieldWord evm.accountMap evm.executionEnv p.id account 1
   let l1 := healthyCapturedLocals locals (fp.toNat + 64) word
   have hl1 : CollateralTransferLocals p assets account receiver l1 := hl.healthyCapture _ _
@@ -77,7 +77,7 @@ theorem morphoWithdrawCollateralHealthRefine {v : MorphoImmutables} {ee : Execut
   have heargs := collateralTransferHealthy_args hl1 imms evm
   have hf := morphoHealthyFunctionRefine (v := v) p imms
     (by change R.length + 11 + 33 ≤ 1024; omega) ha hc hs hm (by decide) hparams hsize hbefore
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd0
+    (morphoJumpdest v rfl rfl) rd0
   cases hf with
   | reverted he hr =>
     exact .reverted (ab.reverts (internalCallFunctionRevert (callee := healthyFunction) heargs rfl rfl he)) hr

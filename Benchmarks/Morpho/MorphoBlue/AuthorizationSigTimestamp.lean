@@ -25,16 +25,16 @@ theorem morphoAuthorizationTimestampCheck {v : MorphoImmutables} {ee : Execution
   have hf := authorizationDecodedMem_free a
   have rd0 := morphoBlocks.morpho_block_5940 (immWords := wordsOf (immStore v))
     (by change R.length + 8 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_5940_stack] at rd0
   rw [hf] at rd0
   obtain ⟨a1, k1, C1, rd1⟩ := morphoAlloc64 (v := v) (ret := UInt256.ofNat 5955)
     (R := [a.deadline, UInt256.ofNat 288, UInt256.ofNat 6004] ++ authorizationNonceStack R)
     (by simp [authorizationNonceStack]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd0
+    (morphoJumpdest v rfl rfl) (by decide) rd0
   have rd2 := morphoBlocks.morpho_block_5955 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 11 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   dsimp only [authorizationExpiredMem, morphoErrorMem]
   rw [hf]
   exact ⟨_, _, _, rd2⟩
@@ -51,7 +51,7 @@ theorem morphoAuthorizationTimestampOk {v : MorphoImmutables} {ee : ExecutionEnv
   obtain ⟨a1, k1, C1, rd1⟩ := morphoAuthorizationTimestampCheck (v := v) a hstack h
   obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (v := v) (ret := UInt256.ofNat 6004)
     (R := authorizationNonceStack R) (by simp [authorizationNonceStack]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [ugt_zero ht]; decide) rd1
+    (morphoJumpdest v rfl rfl) (by rw [ugt_zero ht]; decide) rd1
   exact ⟨_, _, _, rd2⟩
 
 theorem morphoAuthorizationTimestampRevert {v : MorphoImmutables} {ee : ExecutionEnv}

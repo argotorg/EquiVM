@@ -41,10 +41,10 @@ theorem morphoBorrowMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
         (by simpa only [hs.env, ← hs.accounts] using hf)))
         (morphoAssetsDownReverts (v := v) (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) hf rd1)
     obtain ⟨k2, C2, rd2⟩ := morphoAssetsDownOk (v := v) (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+      (morphoJumpdest v rfl rfl) hf rd1
     have rd3 := morphoBlocks.morpho_block_8973 (immWords := wordsOf (immStore v))
       (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     obtain ⟨locals', he, hl', hm⟩ := marketTransferMath_assetsOk (imms := imms) (evm := evm) ⟨2, by decide⟩ ⟨3, by decide⟩ hl hz
       (by simpa only [hs.env, ← hs.accounts] using hf)
     rw [hs.env, ← hs.accounts] at hl'
@@ -56,7 +56,7 @@ theorem morphoBorrowMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
         (by simpa only [hs.env, ← hs.accounts] using hf)))
         (morphoSharesUpReverts (v := v) (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) hf rd1)
     obtain ⟨k2, C2, rd2⟩ := morphoSharesUpOk (v := v) (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+      (morphoJumpdest v rfl rfl) hf rd1
     have rd3 := morphoBlocks.morpho_block_8534 (immWords := wordsOf (immStore v))
       (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) rd2
     obtain ⟨locals', he, hl', hm⟩ := marketTransferMath_sharesOk (imms := imms) (evm := evm) ⟨2, by decide⟩ ⟨3, by decide⟩ hl hz

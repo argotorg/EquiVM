@@ -26,10 +26,10 @@ theorem morphoTaylorReachSquare (hstack : R.length + 25 ≤ 1024)
       mem aw rdata σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := morphoCheckedMulOk (v := v)
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit h
+    (morphoJumpdest v rfl rfl) hfit h
   have rd2 := morphoBlocks.morpho_block_13488 (immWords := wordsOf (immStore v))
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact ⟨_, _, rd2⟩
 
 theorem morphoTaylorReachCube (hstack : R.length + 25 ≤ 1024)
@@ -47,10 +47,10 @@ theorem morphoTaylorReachCube (hstack : R.length + 25 ≤ 1024)
       mem aw rdata σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := morphoCheckedMulOk (v := v)
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit h
+    (morphoJumpdest v rfl rfl) hfit h
   have rd2 := morphoBlocks.morpho_block_13511 (immWords := wordsOf (immStore v))
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact ⟨_, _, rd2⟩
 
 theorem morphoTaylorReachAdd (hstack : R.length + 25 ≤ 1024)
@@ -67,10 +67,10 @@ theorem morphoTaylorReachAdd (hstack : R.length + 25 ≤ 1024)
       mem aw rdata σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := morphoCheckedMulOk (v := v)
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit h
+    (morphoJumpdest v rfl rfl) hfit h
   have rd2 := morphoBlocks.morpho_block_13545 (immWords := wordsOf (immStore v))
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact ⟨_, _, rd2⟩
 
 theorem morphoTaylorReachLastAdd (hstack : R.length + 25 ≤ 1024)
@@ -85,10 +85,10 @@ theorem morphoTaylorReachLastAdd (hstack : R.length + 25 ≤ 1024)
       mem aw rdata σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := morphoCheckedAddOk (v := v)
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit h
+    (morphoJumpdest v rfl rfl) hfit h
   have rd2 := morphoBlocks.morpho_block_13552 (immWords := wordsOf (immStore v))
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact ⟨_, _, rd2⟩
 
 theorem morphoTaylorOk (hstack : R.length + 25 ≤ 1024) (hfit : TaylorFits x n)
@@ -105,10 +105,10 @@ theorem morphoTaylorOk (hstack : R.length + 25 ≤ 1024) (hfit : TaylorFits x n)
   obtain ⟨k4, C4, rd4⟩ := morphoTaylorReachLastAdd (v := v) hstack h4 rd3
   obtain ⟨k5, C5, rd5⟩ := morphoCheckedAddOk (v := v)
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) h5 rd4
+    (morphoJumpdest v rfl rfl) h5 rd4
   have rd6 := morphoBlocks.morpho_block_13557 (immWords := wordsOf (immStore v))
     (by simp only [List.append, List.length_cons, List.length_append, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd5
+    rd5
   exact ⟨_, _, rd6⟩
 
 theorem morphoTaylorReverts (hstack : R.length + 25 ≤ 1024) (hbad : ¬ TaylorFits x n)

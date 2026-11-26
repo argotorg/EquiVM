@@ -40,7 +40,7 @@ theorem morphoCreateMarketReachCall {v : MorphoImmutables} {ee : ExecutionEnv} {
   have rd1 := morphoBlocks.morpho_block_5234_taken
     (immWords := wordsOf (immStore v)) (by simp) hperm
     (by rw [hi, solcAddrMask_clean hc.2.2.2]; exact hi0)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [morphoBlocks.morpho_block_5234_taken_stack, hi, solcAddrMask_clean hc.2.2.2] at rd1
   let hm := twoWordHashMem p.id (UInt256.ofNat 3) (createMarketEventMem p)
   have hms : hm.size = 640 := by rw [twoWordHashMem_size_of_ge_64' _ _ (by rw [hsize]; decide), hsize]
@@ -57,7 +57,7 @@ theorem morphoCreateMarketReachCall {v : MorphoImmutables} {ee : ExecutionEnv} {
     (by rw [hms]; decide) (by rw [hms]; exact lt_usize _ (by decide)) (by left; decide)
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_5247_packed
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   change RD fork _ _ _ _ _
     [memLoad (UInt256.ofNat 64) hm + UInt256.ofNat 4, UInt256.ofNat 128,
      keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) hm, UInt256.ofNat 5318,
@@ -70,7 +70,7 @@ theorem morphoCreateMarketReachCall {v : MorphoImmutables} {ee : ExecutionEnv} {
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBorrowRateArguments (v := v) p hc hcr
     (by decide) (by decide) (by rw [hcs]; decide) (by decide)
     (by rw [hcs]; exact lt_usize _ (by decide)) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd2
+    (morphoJumpdest v rfl rfl) rd2
   obtain ⟨aw4, k4, C4, rd4⟩ := morphoBlocks.morpho_block_5318_packed
     (immWords := wordsOf (immStore v)) (by simp) rd3
   refine ⟨_, aw4, _, k4, C4, ?_, rd4⟩

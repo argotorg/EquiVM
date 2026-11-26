@@ -154,12 +154,12 @@ theorem morphoEnableLltvReachOwnerCheck {σ σ₀ A I} {g : Sat256} (v : MorphoI
     (by simpa only [wordAddNegFour] using hcond) rdGuard
   obtain ⟨kb, Cb, rdMessage⟩ := morphoBlocks.morpho_block_9030
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdBody
+    rdBody
   obtain ⟨aw, km, Cm, rdCheck⟩ := morphoNotOwnerMessage (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by native_decide) rdMessage
+    (morphoJumpdest v rfl rfl) (by native_decide) rdMessage
   have rdRequire := morphoBlocks.morpho_block_585
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCheck
+    rdCheck
   have hptr : memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 := solcFreePtrMem_mload64
   exact ⟨_, _, _, by simpa only [morphoBlocks.morpho_block_585_stack, hptr] using rdRequire⟩
 
@@ -177,11 +177,11 @@ theorem morphoEnableLltvReachEnabledCheck {σ σ₀ A I} {g : Sat256} (v : Morph
   obtain ⟨aw, k, C, rd⟩ := morphoEnableLltvReachOwnerCheck (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsize hsel hcv hlen hbound
   obtain ⟨kt, Ct, rdNext⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (by rw [ho, uInt256_eq_self]; decide) rd
   obtain ⟨kh, Ch, rdMessage⟩ := morphoBlocks.morpho_block_9104
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdNext
+    rdNext
   change RD fork _ _ _ _ _
     [UInt256.ofNat 585,
       UInt256.isZero (UInt256.land (solcSlotWordAt
@@ -193,11 +193,11 @@ theorem morphoEnableLltvReachEnabledCheck {σ σ₀ A I} {g : Sat256} (v : Morph
       solcMappingSlot ⟨5⟩ (calldataWord I.calldata 4) := twoWordHashMem_solcMappingSlot_any _ _ _
   rw [hslot] at rdMessage
   obtain ⟨aw', km, Cm, rdCheck⟩ := morphoAlreadySetMessage (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (by rw [booleanAdminCheckMem_load64]; native_decide) rdMessage
   have rdRequire := morphoBlocks.morpho_block_585
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCheck
+    rdCheck
   exact ⟨_, _, _, by simpa only [morphoBlocks.morpho_block_585_stack, booleanAdminCheckMem_load64] using rdRequire⟩
 
 theorem lltvEnabledCheckMem_properties (key : UInt256) :
@@ -227,16 +227,16 @@ theorem morphoEnableLltvReachLimitCheck {σ σ₀ A I} {g : Sat256} (v : MorphoI
   obtain ⟨aw, k, C, rd⟩ := morphoEnableLltvReachEnabledCheck (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsize hsel hcv hlen hbound ho
   obtain ⟨kt, Ct, rdNext⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [hdisabled]; decide) rd
+    (morphoJumpdest v rfl rfl) (by rw [hdisabled]; decide) rd
   have rdAlloc := morphoBlocks.morpho_block_9131
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdNext
+    rdNext
   have hptr := (lltvEnabledCheckMem_properties (calldataWord I.calldata 4)).2.1
   obtain ⟨aw', ka, Ca, rdMessage⟩ := morphoAlloc64 (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [hptr]; native_decide) rdAlloc
+    (morphoJumpdest v rfl rfl) (by rw [hptr]; native_decide) rdAlloc
   have rdCheck := morphoBlocks.morpho_block_9146
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdMessage
+    rdMessage
   change RD fork _ _ _ _ _
     [UInt256.lt (calldataWord I.calldata 4) (UInt256.ofNat 1000000000000000000),
       memLoad (UInt256.ofNat 64) (morphoAlreadySetMem (lltvCheckMem (calldataWord I.calldata 4))),
@@ -319,7 +319,7 @@ theorem morphoEnableLltvXSplit {σ σ₀ A I} {g : Sat256} (v : MorphoImmutables
   have hc : UInt256.lt (calldataWord I.calldata 4) (UInt256.ofNat 1000000000000000000) = ⟨1⟩ :=
     ult_one hlimit
   obtain ⟨kt, Ct, rdStore⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [hc]; decide) rd
+    (morphoJumpdest v rfl rfl) (by rw [hc]; decide) rd
   by_cases hperm : I.perm = true
   · refine .inl ⟨hperm, ?_⟩
     have ret := morphoBlocks.morpho_block_9203 (immWords := wordsOf (immStore v)) (by decide) hperm rdStore
@@ -349,9 +349,6 @@ theorem morphoEnableLltvXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoImmutabl
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (morphoSelBytes 7) rfl hsel
   obtain ⟨k, C, rd⟩ := morphoReachEnableLltvBody (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsz hsize hsel
-  have hvalid : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 440) = true := by
-    rw [morphoPatchedValidJumps v]
-    jump_dest
   by_cases hcv : I.weiValue = ⟨0⟩
   · have hlen := hbad.resolve_left (not_not.mpr hcv)
     have rdGuard := morphoBlocks.morpho_block_8981_fallthrough
@@ -362,10 +359,10 @@ theorem morphoEnableLltvXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoImmutabl
       · exact solcCalldataStaticLenCheckHuge (words := 1) hbig hsize (by norm_num)
     have rdRevert := morphoBlocks.morpho_block_8988_taken
       (immWords := wordsOf (immStore v)) (by decide)
-      (by rw [wordAddNegFour, hcond]; decide) hvalid rdGuard
+      (by rw [wordAddNegFour, hcond]; decide) rdGuard
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
   · have rdRevert := morphoBlocks.morpho_block_8981_taken
-      (immWords := wordsOf (immStore v)) (by decide) hcv hvalid rd
+      (immWords := wordsOf (immStore v)) (by decide) hcv rd
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
 
 /-- `enableLltv(uint256)`: the theorem `Correct.lean` routes selector 7 to. -/

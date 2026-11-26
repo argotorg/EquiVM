@@ -62,7 +62,7 @@ theorem morphoBorrowPositionRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g
       evm (borrowTransition.body.drop 14) { contract := contract, locals := l1, immutables := imms }
       evm (borrowTransition.body.drop 15) := StateBlock.start.step he1
   obtain ⟨a2, k2, C2, rd2⟩ := morphoToUint128Ok (v := v) (by simp only [borrowUpdateTail, borrowPositionStoreTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by decide)) hc rd1
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by decide)) hc rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoBorrowPositionReachAdd (v := v) (by omega) ha rd2
   have hb : (positionFieldWord σ ee p.id account 1).toNat < 2 ^ 128 := by
     change (halfWord false _).toNat < 2 ^ 128
@@ -86,7 +86,7 @@ theorem morphoBorrowPositionRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g
       (assignPositionPacked evm l1 imms _ _ p.id account false _ (by rw [uadd_toNat, Nat.mod_eq_of_lt (uint128_add_fits_word _ _ hb' hc)]; exact hf')
         ha hl1.position (hl1.evalId imms evm) (hl1.evalAccount imms evm))
   obtain ⟨k4, C4, rd4⟩ := morphoCheckedAdd128Ok (v := v) (by simp only [borrowUpdateTail, borrowPositionStoreTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hb hc hf rd3
+    (morphoJumpdest v rfl rfl) hb hc hf rd3
   by_cases hperm : ee.perm = true
   swap
   · exact .static (ab1.static (execStmt_assign_static hass (by rw [hs.env]; exact Bool.eq_false_iff.mpr hperm)))

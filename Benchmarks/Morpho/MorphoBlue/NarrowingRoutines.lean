@@ -30,13 +30,13 @@ theorem morphoToUint128Message (hstack : R.length + 16 ≤ 1024)
       (uint128ErrorMem mem) aw' rdata σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_15480 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoAlloc64 (v := v)
     (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit rd1
+    (morphoJumpdest v rfl rfl) hfit rd1
   have rd3 := morphoBlocks.morpho_block_15493 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨_, _, _, rd3⟩
 
 theorem morphoToUint128Ok (hstack : R.length + 16 ≤ 1024)
@@ -53,7 +53,7 @@ theorem morphoToUint128Ok (hstack : R.length + 16 ≤ 1024)
   have hg : UInt256.gt x uint128Mask = ⟨0⟩ := ugt_zero (by change x.toNat ≤ 2 ^ 128 - 1; omega)
   obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (v := v)
     (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [hg]; decide) rd1
+    (morphoJumpdest v rfl rfl) (by rw [hg]; decide) rd1
   have rd3 := morphoBlocks.morpho_block_15565 (immWords := wordsOf (immStore v))
     (by omega) hvalid rd2
   refine ⟨aw1, k2 + 4, C2 + 15, ?_⟩

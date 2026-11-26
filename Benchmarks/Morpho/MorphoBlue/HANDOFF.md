@@ -230,9 +230,11 @@ market-created guard, and internal-call plumbing. `setFee` is now complete using
 its `SetFee*` modules cover guards, memory preservation, and the post-accrual packed fee write.
 The constructor is complete through `ConstructorABI`, `ConstructorSource`, `ConstructorMemory`,
 `ConstructorReturnMemory`, `ConstructorRoutines`, and `ConstructorReverts`. The copied creation
-runtime has zero immutable sites while `morphoBytecode` contains the mainnet values, despite its
-header describing zero sites. `constructorTemplatePatches` proves equality after overwriting the
-two sites; all other ranges match exactly. The safe-transfer callees are proved once and reused
+runtime has zero immutable sites, and so has `morphoBytecode`: it is defined by the bytecode file
+(`Bytecode.lean`) as the template, zeros at both sites, although `runtime.hex` is the mainnet
+runtime with the `DOMAIN_SEPARATOR` value there (`scaffold.py check` compares the two with the
+sites zeroed). `constructorTemplatePatches` proves equality after overwriting the two sites; all
+other ranges match exactly. The safe-transfer callees are proved once and reused
 by `flashLoan` and the lending entry points through their internal-call semantics.
 
 The safe-transfer investigation found missing compiler allocation guards in `SpecSyntax.lean`.

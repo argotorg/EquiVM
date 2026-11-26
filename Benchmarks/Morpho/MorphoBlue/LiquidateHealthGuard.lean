@@ -39,14 +39,14 @@ theorem morphoLiquidateHealthGuard {v : MorphoImmutables} {ee : ExecutionEnv} {g
       MorphoHeap (liquidateHealthyMem mem) (fp + UInt256.ofNat 64) 832 ∧
       HeapAdvance mem fp (liquidateHealthyMem mem) (fp + UInt256.ofNat 64) 64 := by
   obtain ⟨a0, k0, C0, rd0⟩ := morphoBlocks.morpho_block_1577_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 1 + 5 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 1 + 5 ≤ 1024; omega) h
   dsimp only [morphoBlocks.morpho_block_1577_stack] at rd0
   rw [hm.free] at rd0
   obtain ⟨a1, k1, C1, rd1⟩ := morphoAlloc64 (v := v)
     (by change R.length + 3 + 5 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by simpa only [hm.free] using hm.alloc64Guard (by decide)) rd0
+    (morphoJumpdest v rfl rfl) (by simpa only [hm.free] using hm.alloc64Guard (by decide)) rd0
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_1591_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 1 + 5 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by change R.length + 1 + 5 ≤ 1024; omega) rd1
   have rd2' : RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat 12097)
       (UInt256.isZero (if z then UInt256.ofNat 1 else UInt256.ofNat 0) :: fp :: UInt256.ofNat 1638 :: R)
       (liquidateHealthyMem mem) a2 out σ k2 C2 := by
@@ -58,7 +58,7 @@ theorem morphoLiquidateHealthGuard {v : MorphoImmutables} {ee : ExecutionEnv} {g
     fp mem hm.lower hm.free hm.size (by have hb := hm.gap; omega) (by have hb := hm.space; change _ < 2 ^ 256; omega)
   cases z
   · obtain ⟨k3, C3, rd3⟩ := morphoRequireTrue (v := v) (by omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) rd2'
+      (morphoJumpdest v rfl rfl) (by decide) rd2'
     exact ⟨a2, k3, C3, rd3, hm.messageReserve (by decide) _ _⟩
   · exact morphoRequireFalseShort (v := v) (by omega) rfl
       (by rw [liquidateHealthyMem, hh.2.2]; decide) (by rw [liquidateHealthyMem, hh.2.2]; decide) rd2'

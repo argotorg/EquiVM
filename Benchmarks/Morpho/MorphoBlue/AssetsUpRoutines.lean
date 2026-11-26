@@ -37,7 +37,7 @@ theorem morphoAssetsUpReachMul (hstack : R.length + 14 ≤ 1024)
   have rd1 := morphoBlocks.morpho_block_15459_fallthrough (immWords := wordsOf (immStore v))
     (by simp; omega) hc h
   exact ⟨_, _, morphoBlocks.morpho_block_15472 (immWords := wordsOf (immStore v))
-    (by simp; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+    (by simp; omega) rd1⟩
 
 theorem morphoAssetsUpOk (hstack : R.length + 14 ≤ 1024)
     (hvalid : (D_J (deployedRuntime v) 0).contains ret = true) (hf : AssetsUpFits a t s)
@@ -47,7 +47,7 @@ theorem morphoAssetsUpOk (hstack : R.length + 14 ≤ 1024)
   obtain ⟨k1, C1, rd1⟩ := morphoAssetsUpReachShares (v := v) hstack hf.1 h
   obtain ⟨k2, C2, rd2⟩ := morphoAssetsUpReachMul (v := v) hstack hf.2.1 rd1
   obtain ⟨k3, C3, rd3⟩ := morphoMulDivUpOk (v := v) (by simp; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf.2.2 rd2
+    (morphoJumpdest v rfl rfl) hf.2.2 rd2
   exact ⟨_, _, morphoBlocks.morpho_block_14109 (immWords := wordsOf (immStore v)) (by simp; omega) hvalid rd3⟩
 
 theorem morphoAssetsUpReverts (hstack : R.length + 14 ≤ 1024) (hf : ¬ AssetsUpFits a t s)
@@ -59,7 +59,7 @@ theorem morphoAssetsUpReverts (hstack : R.length + 14 ≤ 1024) (hf : ¬ AssetsU
     rw [u256_add_comm (UInt256.ofNat 1) t] at hc
     have rd1 := morphoBlocks.morpho_block_15445_taken (immWords := wordsOf (immStore v))
       (by simp; omega) (by rw [hc]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 2 ≤ 1024; omega) rd1
   obtain ⟨k1, C1, rd1⟩ := morphoAssetsUpReachShares (v := v) hstack ht h
@@ -69,7 +69,7 @@ theorem morphoAssetsUpReverts (hstack : R.length + 14 ≤ 1024) (hf : ¬ AssetsU
     rw [u256_add_comm virtualShares s] at hc
     have rd2 := morphoBlocks.morpho_block_15459_taken (immWords := wordsOf (immStore v))
       (by simp; omega) (by change UInt256.gt s (s + virtualShares) ≠ _; rw [hc]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 2 ≤ 1024; omega) rd2
   obtain ⟨k2, C2, rd2⟩ := morphoAssetsUpReachMul (v := v) hstack hs rd1

@@ -72,7 +72,7 @@ theorem morphoTransferPostGuards {v : MorphoImmutables} {ee : ExecutionEnv} {g :
         (by change R.length + 3 + 11 ≤ 1024; omega) hm (Or.inr rfl) rd0
     · obtain ⟨a1, k1, C1, rd1⟩ := morphoTransferGuardOk isFrom false
         (by change R.length + 3 + 11 ≤ 1024; omega) hm.free hfit (by decide)
-        (by cases isFrom <;> rw [morphoPatchedValidJumps v] <;> jump_dest) rd0
+        (by cases isFrom <;> exact morphoJumpdest v rfl rfl) rd0
       let mem1 := safeTransferMessageMem isFrom false mem
       let ptr1 := ptr + UInt256.ofNat 64
       have hptr1 : ptr1.toNat = ptr.toNat + 64 :=
@@ -99,7 +99,7 @@ theorem morphoTransferPostGuards {v : MorphoImmutables} {ee : ExecutionEnv} {g :
               (by change R.length + 1 + 11 ≤ 1024; omega) hm1 (Or.inr hzero) rd3
           · obtain ⟨a4, k4, C4, rd4⟩ := morphoTransferGuardOk isFrom true
               (by change R.length + 1 + 11 ≤ 1024; omega) hm1.free hfit1 hzero
-              (by rw [morphoPatchedValidJumps v]; jump_dest) rd3
+              (morphoJumpdest v rfl rfl) rd3
             obtain ⟨a5, k5, C5, rd5⟩ := morphoBlocks.morpho_block_15005_packed
               (immWords := wordsOf (immStore v)) (by omega) hvalid rd4
             obtain ⟨frame', hsource⟩ := safeTransferTail_success hmem hout hz hb
