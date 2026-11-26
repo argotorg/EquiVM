@@ -6508,7 +6508,7 @@ theorem catBiteRevertLitterAdd {σ σ₀ A I} {g : UInt256}
   have rd2339 := rd2338.dup13 (by native_decide) (by evm_ov)
   have rd2340 := rd2339.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720a := rd2340.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2344⟩ := RD.catBiteCheckedMul rd3720a hRateFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2344⟩ := RD.catBiteCheckedMul rd3720a hRateFit (by jump_dest) (by evm_ov)
   rw [hDartRate] at rd2344
   have rd2344j := rd2344.jumpdest (by native_decide) (by evm_ov)
   have rd2345 := rd2344j.dup7 (by native_decide) (by evm_ov)
@@ -6518,7 +6518,7 @@ theorem catBiteRevertLitterAdd {σ σ₀ A I} {g : UInt256}
     hChop hChopAw (by evm_ov)
   have rd2350 := rd2349.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720b := rd2350.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2354⟩ := RD.catBiteCheckedMul rd3720b hChopFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2354⟩ := RD.catBiteCheckedMul rd3720b hChopFit (by jump_dest) (by evm_ov)
   rw [hTabBase] at rd2354
   have rd2354j := rd2354.jumpdest (by native_decide) (by evm_ov)
   have rd2355 := rd2354j.dup2 (by native_decide) (by evm_ov)

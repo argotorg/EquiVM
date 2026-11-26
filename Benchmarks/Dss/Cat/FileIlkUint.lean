@@ -902,7 +902,7 @@ theorem RD.catFileIlkChopSuccessSplit {σ σ₀ A I} {g : Sat256} {sel : UInt256
   have hstoreSplit := RD.catFileIlkStoreChopSplit
     (data := fileIlkUintData I) (what := fileIlkUintWhatWord I) (ilk := fileIlkUintIlkWord I)
     (ret := ⟨302⟩) (sel := sel) (R := [])
-    hswitch hword hmemAuth (by native_decide) (by simp)
+    hswitch hword hmemAuth (by jump_dest) (by simp)
   rcases hstoreSplit with ⟨hperm, _, _, hretPc⟩ | ⟨hperm, hstatic⟩
   swap
   · exact Or.inr ⟨hperm, hstatic⟩
@@ -937,7 +937,7 @@ theorem RD.catFileIlkDunkSuccessSplit {σ σ₀ A I} {g : Sat256} {sel : UInt256
   have hstoreSplit := RD.catFileIlkStoreDunkSplit
     (data := fileIlkUintData I) (what := fileIlkUintWhatWord I) (ilk := fileIlkUintIlkWord I)
     (ret := ⟨302⟩) (sel := sel) (R := [])
-    hdunkPc hword hmemAuth (by native_decide) (by simp)
+    hdunkPc hword hmemAuth (by jump_dest) (by simp)
   rcases hstoreSplit with ⟨hperm, _, _, hretPc⟩ | ⟨hperm, hstatic⟩
   swap
   · exact Or.inr ⟨hperm, hstatic⟩

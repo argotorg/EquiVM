@@ -122,7 +122,7 @@ theorem catReachBiteRoutine {σ σ₀ A I} {g : Sat256}
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-    (by native_decide) hlt
+    (by jump_dest) hlt
   -- 397 → 1163 explicit stack trace
   have rd398 := rd397.jumpdest (by native_decide) (by evm_ov)
   have rd399 := rd398.pop (by native_decide) (by evm_ov)
@@ -313,7 +313,7 @@ theorem RD.catBiteCheckedSub {σ σ₀ A I} {g : Sat256}
       (UInt256.sub a b :: R) mem aw rdata acc k' C' :=
   RD.solcCheckedSubSuccess (okPc := ⟨3756⟩) rd
     (by unfold solcCheckedSubSuccessWf; repeat' first | apply And.intro | native_decide)
-    hle hret (by native_decide) hov
+    hle hret (by jump_dest) hov
 
 theorem RD.catBiteCheckedAdd {σ σ₀ A I} {g : Sat256}
     {mem rdata : ByteArray} {aw : UInt256}
@@ -328,7 +328,7 @@ theorem RD.catBiteCheckedAdd {σ σ₀ A I} {g : Sat256}
       ((a + b) :: R) mem aw rdata acc k' C' :=
   RD.solcCheckedAddSuccess (okPc := ⟨3756⟩) rd
     (by unfold solcCheckedAddSuccessWf; repeat' first | apply And.intro | native_decide)
-    hfit hret (by native_decide) hov
+    hfit hret (by jump_dest) hov
 
 /-!
 ## `vat.ilks(ilk)` STATICCALL @ pc `1248` (guard `1233`)
@@ -367,7 +367,7 @@ theorem RD.catBiteIlksStaticcall
   obtain ⟨gasWord, _, _, rd1248⟩ :=
     RD.solcExtcodesizeGuardOkGas (pc := ⟨1233⟩) (okPc := ⟨1245⟩) rd hcodeSize
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by native_decide) (by jump_dest) (by native_decide)
       (by native_decide) (by native_decide) (by simp only [List.length_cons]; omega)
   obtain ⟨σ', z, o', A_in, callGas, k', C', hΘpack, rd1249, hosz⟩ :=
     RD.solcStaticcall rd1248 (by native_decide) hdepth (by omega)
@@ -453,7 +453,7 @@ theorem catBiteTraceSeg2a {σ σ₀ A I} {g : UInt256}
   obtain ⟨_, _, rd1267⟩ :=
     RD.solcCallSuccessGuardOk (pc := ⟨1249⟩) (okPc := ⟨1265⟩) rd hstatus
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by jump_dest) (by native_decide) (by native_decide)
       (by simp only [List.length_cons]; omega)
   have rd1268 := rd1267.pop (by native_decide) (by simp only [List.length_cons]; omega)
   have rd1269 := rd1268.pop (by native_decide) (by simp only [List.length_cons]; omega)
@@ -690,7 +690,7 @@ theorem RD.catBiteUrnsStaticcallGen
   obtain ⟨gasWord, _, _, rd1398⟩ :=
     RD.solcExtcodesizeGuardOkGas (pc := ⟨1383⟩) (okPc := ⟨1395⟩) rd hcodeSize
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by native_decide) (by jump_dest) (by native_decide)
       (by native_decide) (by native_decide) (by simp only [List.length_cons]; omega)
   obtain ⟨σ', z, o', A_in, callGas, k', C', hΘpack, rd1399, hosz⟩ :=
     RD.solcStaticcall rd1398 (by native_decide) hdepth (by omega)
@@ -813,7 +813,7 @@ theorem catBiteTraceSeg5 {σ σ₀ A I} {g : UInt256}
   have rd1541 := rd1538.push2 ⟨3720⟩ (by native_decide) (by simp only [List.length_cons]; omega)
   have rd3720a := rd1541.jump (by native_decide) (by jump_dest) (by simp only [List.length_cons]; omega)
   obtain ⟨_, _, rd1542⟩ := RD.catBiteCheckedMul rd3720a
-    (by rw [Nat.mul_comm]; exact hfitArtRate) (by native_decide)
+    (by rw [Nat.mul_comm]; exact hfitArtRate) (by jump_dest)
     (by simp only [List.length_cons]; omega)
   -- second checkedMul: inkSpot = ink * spot
   have rd1543 := rd1542.jumpdest (by native_decide) (by simp only [List.length_cons]; omega)
@@ -823,7 +823,7 @@ theorem catBiteTraceSeg5 {σ σ₀ A I} {g : UInt256}
   have rd1551 := rd1548.push2 ⟨3720⟩ (by native_decide) (by simp only [List.length_cons]; omega)
   have rd3720b := rd1551.jump (by native_decide) (by jump_dest) (by simp only [List.length_cons]; omega)
   obtain ⟨_, _, rd1552⟩ := RD.catBiteCheckedMul rd3720b
-    (by rw [Nat.mul_comm]; exact hfitInkSpot) (by native_decide)
+    (by rw [Nat.mul_comm]; exact hfitInkSpot) (by jump_dest)
     (by simp only [List.length_cons]; omega)
   -- LT + require
   have rd1553 := rd1552.jumpdest (by native_decide) (by simp only [List.length_cons]; omega)
@@ -1080,7 +1080,7 @@ theorem catBiteTraceSeg6 {σ σ₀ A I} {g : UInt256}
   have rd1704 := rd1703.swap2 (by native_decide) (by evm_ov)
   have rd1707 := rd1704.push2 ⟨3762⟩ (by native_decide) (by evm_ov)
   have rd3762 := rd1707.jump (by native_decide) (by jump_dest) (by evm_ov)
-  exact RD.catBiteCheckedSub rd3762 hle (by native_decide) (by evm_ov)
+  exact RD.catBiteCheckedSub rd3762 hle (by jump_dest) (by evm_ov)
 
 /-! ## Seg 7 : the arithmetic body + `grab`/`fess` calls (`1708 → 2382`)
 
@@ -1200,13 +1200,13 @@ theorem catBiteTraceSeg7b {σ σ₀ A I} {g : UInt256}
   have rd1833 := rd1832.dup8 (by native_decide) (by evm_ov)
   have rd1836 := rd1833.push2 ⟨3778⟩ (by native_decide) (by evm_ov)
   have rd3778a := rd1836.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1837⟩ := RD.catBiteMin rd3778a (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1837⟩ := RD.catBiteMin rd3778a (by jump_dest) (by evm_ov)
   rw [hDunkRoom] at rd1837
   have rd1837j := rd1837.jumpdest (by native_decide) (by evm_ov)
   have rd1838 := RD.push8 rd1837j ⟨1000000000000000000⟩ (by native_decide) (by evm_ov)
   have rd1847 := rd1838.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720a := rd1847.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1851⟩ := RD.catBiteCheckedMul rd3720a hFitWad (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1851⟩ := RD.catBiteCheckedMul rd3720a hFitWad (by jump_dest) (by evm_ov)
   rw [hDunkRoomWad] at rd1851
   have rd1851j := rd1851.jumpdest (by native_decide) (by evm_ov)
   have rd1852 := rd1851j.dup2 (by native_decide) (by evm_ov)
@@ -1223,7 +1223,7 @@ theorem catBiteTraceSeg7b {σ σ₀ A I} {g : UInt256}
   rw [hDartCand] at rd1868
   have rd1871 := rd1868.push2 ⟨3778⟩ (by native_decide) (by evm_ov)
   have rd3778b := rd1871.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1872⟩ := RD.catBiteMin rd3778b (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1872⟩ := RD.catBiteMin rd3778b (by jump_dest) (by evm_ov)
   rw [hDart] at rd1872
   exact ⟨_, _, rd1872⟩
 
@@ -1264,7 +1264,7 @@ theorem catBiteTraceSeg7c {σ σ₀ A I} {g : UInt256}
   have rd1888 := rd1887.dup7 (by native_decide) (by evm_ov)
   have rd1891 := rd1888.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720 := rd1891.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1892⟩ := RD.catBiteCheckedMul rd3720 hFitInkDart (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1892⟩ := RD.catBiteCheckedMul rd3720 hFitInkDart (by jump_dest) (by evm_ov)
   rw [hInkDart] at rd1892
   have rd1892j := rd1892.jumpdest (by native_decide) (by evm_ov)
   have rd1893 := rd1892j.dup2 (by native_decide) (by evm_ov)
@@ -1275,7 +1275,7 @@ theorem catBiteTraceSeg7c {σ σ₀ A I} {g : UInt256}
   rw [hDinkCand] at rd1868
   have rd1871 := rd1868.push2 ⟨3778⟩ (by native_decide) (by evm_ov)
   have rd3778 := rd1871.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1899⟩ := RD.catBiteMin rd3778 (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1899⟩ := RD.catBiteMin rd3778 (by jump_dest) (by evm_ov)
   rw [hDink] at rd1899
   have rd1900 := rd1899.jumpdest (by native_decide) (by evm_ov)
   have rd1901 := rd1900.swap1 (by native_decide) (by evm_ov)
@@ -2031,7 +2031,7 @@ theorem catBiteTraceSeg7iSplit {σ σ₀ A I} {g : UInt256}
   have rd2339 := rd2338.dup13 (by native_decide) (by evm_ov)
   have rd2340 := rd2339.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720a := rd2340.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2344⟩ := RD.catBiteCheckedMul rd3720a hRateFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2344⟩ := RD.catBiteCheckedMul rd3720a hRateFit (by jump_dest) (by evm_ov)
   rw [hDartRate] at rd2344
   have rd2344j := rd2344.jumpdest (by native_decide) (by evm_ov)
   have rd2345 := rd2344j.dup7 (by native_decide) (by evm_ov)
@@ -2041,7 +2041,7 @@ theorem catBiteTraceSeg7iSplit {σ σ₀ A I} {g : UInt256}
     hChop hChopAw (by evm_ov)
   have rd2350 := rd2349.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720b := rd2350.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2354⟩ := RD.catBiteCheckedMul rd3720b hChopFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2354⟩ := RD.catBiteCheckedMul rd3720b hChopFit (by jump_dest) (by evm_ov)
   rw [hTabBase] at rd2354
   have rd2354j := rd2354.jumpdest (by native_decide) (by evm_ov)
   have rd2355 := rd2354j.dup2 (by native_decide) (by evm_ov)
@@ -2062,7 +2062,7 @@ theorem catBiteTraceSeg7iSplit {σ σ₀ A I} {g : UInt256}
   have rd2371 := rd2370.dup3 (by native_decide) (by evm_ov)
   have rd2372 := rd2371.push2 ⟨3802⟩ (by native_decide) (by evm_ov)
   have rd3802 := rd2372.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2376⟩ := RD.catBiteCheckedAdd rd3802 hLitFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2376⟩ := RD.catBiteCheckedAdd rd3802 hLitFit (by jump_dest) (by evm_ov)
   rw [hLitterNew] at rd2376
   have rd2376j := rd2376.jumpdest (by native_decide) (by evm_ov)
   have rd2377 := rd2376j.push1 ⟨6⟩ (by native_decide) (by evm_ov)
@@ -2132,7 +2132,7 @@ theorem catBiteTraceSeg7f {σ σ₀ A I} {g : UInt256}
   have rd2238 := RD.dup12 rd2237 (by native_decide) (by evm_ov)
   have rd2241 := rd2238.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720 := rd2241.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2242⟩ := RD.catBiteCheckedMul rd3720 hRateFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2242⟩ := RD.catBiteCheckedMul rd3720 hRateFit (by jump_dest) (by evm_ov)
   rw [hDartRate] at rd2242
   exact ⟨_, _, rd2242⟩
 
@@ -2503,7 +2503,7 @@ theorem catBiteTraceSeg8b1 {σ σ₀ A I} {g : UInt256}
   have rd2627 := rd2626.dup15 (by native_decide) (by evm_ov)
   have rd2630 := rd2627.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720 := rd2630.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2631⟩ := RD.catBiteCheckedMul rd3720 hRateFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2631⟩ := RD.catBiteCheckedMul rd3720 hRateFit (by jump_dest) (by evm_ov)
   exact ⟨_, _, rd2631⟩
 
 -- event memory (5 writes at 128,160,192,224,256) read-below-64 + size helpers

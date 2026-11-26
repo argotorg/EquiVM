@@ -125,7 +125,7 @@ theorem catBiteReachGuardInkSpot {σ σ₀ A I} {g : UInt256}
   have rd1541 := rd1538.push2 ⟨3720⟩ (by native_decide) (by simp only [List.length_cons]; omega)
   have rd3720a := rd1541.jump (by native_decide) (by jump_dest) (by simp only [List.length_cons]; omega)
   obtain ⟨_, _, rd1542⟩ := RD.catBiteCheckedMul rd3720a
-    (by rw [Nat.mul_comm]; exact hfitArtRate) (by native_decide)
+    (by rw [Nat.mul_comm]; exact hfitArtRate) (by jump_dest)
     (by simp only [List.length_cons]; omega)
   have rd1543 := rd1542.jumpdest (by native_decide) (by simp only [List.length_cons]; omega)
   have rd1546 := rd1543.push2 ⟨1552⟩ (by native_decide) (by simp only [List.length_cons]; omega)
@@ -192,7 +192,7 @@ theorem catBiteReachGuardDunkRoomWad {σ σ₀ A I} {g : UInt256}
   have rd1833 := rd1832.dup8 (by native_decide) (by evm_ov)
   have rd1836 := rd1833.push2 ⟨3778⟩ (by native_decide) (by evm_ov)
   have rd3778a := rd1836.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1837⟩ := RD.catBiteMin rd3778a (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1837⟩ := RD.catBiteMin rd3778a (by jump_dest) (by evm_ov)
   rw [hDunkRoom] at rd1837
   have rd1837j := rd1837.jumpdest (by native_decide) (by evm_ov)
   have rd1838 := RD.push8 rd1837j ⟨1000000000000000000⟩ (by native_decide) (by evm_ov)
@@ -329,7 +329,7 @@ theorem catBiteReachGuardTabBase {σ σ₀ A I} {g : UInt256}
   have rd2339 := rd2338.dup13 (by native_decide) (by evm_ov)
   have rd2340 := rd2339.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720a := rd2340.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2344⟩ := RD.catBiteCheckedMul rd3720a hRateFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2344⟩ := RD.catBiteCheckedMul rd3720a hRateFit (by jump_dest) (by evm_ov)
   rw [hDartRate] at rd2344
   have rd2344j := rd2344.jumpdest (by native_decide) (by evm_ov)
   have rd2345 := rd2344j.dup7 (by native_decide) (by evm_ov)
@@ -608,13 +608,13 @@ theorem catBiteReachGuardMilkChopZero {σ σ₀ A I} {g : UInt256}
   have rd1833 := rd1832.dup8 (by native_decide) (by evm_ov)
   have rd1836 := rd1833.push2 ⟨3778⟩ (by native_decide) (by evm_ov)
   have rd3778a := rd1836.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1837⟩ := RD.catBiteMin rd3778a (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1837⟩ := RD.catBiteMin rd3778a (by jump_dest) (by evm_ov)
   rw [hDunkRoom] at rd1837
   have rd1837j := rd1837.jumpdest (by native_decide) (by evm_ov)
   have rd1838 := RD.push8 rd1837j ⟨1000000000000000000⟩ (by native_decide) (by evm_ov)
   have rd1847 := rd1838.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720a := rd1847.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1851⟩ := RD.catBiteCheckedMul rd3720a hFitWad (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1851⟩ := RD.catBiteCheckedMul rd3720a hFitWad (by jump_dest) (by evm_ov)
   rw [hDunkRoomWad] at rd1851
   have rd1851j := rd1851.jumpdest (by native_decide) (by evm_ov)
   have rd1852 := rd1851j.dup2 (by native_decide) (by evm_ov)
@@ -707,7 +707,7 @@ theorem catBiteReachGuardUnsafe {σ σ₀ A I} {g : UInt256}
   have rd1541 := rd1538.push2 ⟨3720⟩ (by native_decide) (by simp only [List.length_cons]; omega)
   have rd3720a := rd1541.jump (by native_decide) (by jump_dest) (by simp only [List.length_cons]; omega)
   obtain ⟨_, _, rd1542⟩ := RD.catBiteCheckedMul rd3720a
-    (by rw [Nat.mul_comm]; exact hfitArtRate) (by native_decide)
+    (by rw [Nat.mul_comm]; exact hfitArtRate) (by jump_dest)
     (by simp only [List.length_cons]; omega)
   have rd1543 := rd1542.jumpdest (by native_decide) (by simp only [List.length_cons]; omega)
   have rd1546 := rd1543.push2 ⟨1552⟩ (by native_decide) (by simp only [List.length_cons]; omega)
@@ -716,7 +716,7 @@ theorem catBiteReachGuardUnsafe {σ σ₀ A I} {g : UInt256}
   have rd1551 := rd1548.push2 ⟨3720⟩ (by native_decide) (by simp only [List.length_cons]; omega)
   have rd3720b := rd1551.jump (by native_decide) (by jump_dest) (by simp only [List.length_cons]; omega)
   obtain ⟨_, _, rd1552⟩ := RD.catBiteCheckedMul rd3720b
-    (by rw [Nat.mul_comm]; exact hfitInkSpot) (by native_decide)
+    (by rw [Nat.mul_comm]; exact hfitInkSpot) (by jump_dest)
     (by simp only [List.length_cons]; omega)
   have rd1553 := rd1552.jumpdest (by native_decide) (by simp only [List.length_cons]; omega)
   have rd1554 := rd1553.lt (by native_decide) (by simp only [List.length_cons]; omega)
@@ -809,7 +809,7 @@ theorem catBiteReachGuardDinkPos {σ σ₀ A I} {g : UInt256}
   have rd1888 := rd1887.dup7 (by native_decide) (by evm_ov)
   have rd1891 := rd1888.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720 := rd1891.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1892⟩ := RD.catBiteCheckedMul rd3720 hFitInkDart (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1892⟩ := RD.catBiteCheckedMul rd3720 hFitInkDart (by jump_dest) (by evm_ov)
   rw [hInkDart] at rd1892
   have rd1892j := rd1892.jumpdest (by native_decide) (by evm_ov)
   have rd1893 := rd1892j.dup2 (by native_decide) (by evm_ov)
@@ -820,7 +820,7 @@ theorem catBiteReachGuardDinkPos {σ σ₀ A I} {g : UInt256}
   rw [hDinkCand] at rd1868
   have rd1871 := rd1868.push2 ⟨3778⟩ (by native_decide) (by evm_ov)
   have rd3778 := rd1871.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1899⟩ := RD.catBiteMin rd3778 (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1899⟩ := RD.catBiteMin rd3778 (by jump_dest) (by evm_ov)
   rw [hDink] at rd1899
   have rd1900 := rd1899.jumpdest (by native_decide) (by evm_ov)
   have rd1901 := rd1900.swap1 (by native_decide) (by evm_ov)
@@ -999,7 +999,7 @@ theorem catBiteReachGuardDartPos {σ σ₀ A I} {g : UInt256}
   have rd1888 := rd1887.dup7 (by native_decide) (by evm_ov)
   have rd1891 := rd1888.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720 := rd1891.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1892⟩ := RD.catBiteCheckedMul rd3720 hFitInkDart (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1892⟩ := RD.catBiteCheckedMul rd3720 hFitInkDart (by jump_dest) (by evm_ov)
   rw [hInkDart] at rd1892
   have rd1892j := rd1892.jumpdest (by native_decide) (by evm_ov)
   have rd1893 := rd1892j.dup2 (by native_decide) (by evm_ov)
@@ -1010,7 +1010,7 @@ theorem catBiteReachGuardDartPos {σ σ₀ A I} {g : UInt256}
   rw [hDinkCand] at rd1868
   have rd1871 := rd1868.push2 ⟨3778⟩ (by native_decide) (by evm_ov)
   have rd3778 := rd1871.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd1899⟩ := RD.catBiteMin rd3778 (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd1899⟩ := RD.catBiteMin rd3778 (by jump_dest) (by evm_ov)
   rw [hDink] at rd1899
   have rd1900 := rd1899.jumpdest (by native_decide) (by evm_ov)
   have rd1901 := rd1900.swap1 (by native_decide) (by evm_ov)

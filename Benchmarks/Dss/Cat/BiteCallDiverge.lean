@@ -91,7 +91,7 @@ theorem RD.catBiteIlksReturnDecodeShortReverts
   obtain ⟨_, _, rd1267⟩ :=
     RD.solcCallSuccessGuardOk (pc := ⟨1249⟩) (okPc := ⟨1265⟩) rd hstatus
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by jump_dest) (by native_decide) (by native_decide)
       (by simp only [List.length_cons]; omega)
   have rd1268 := rd1267.pop (by native_decide) (by simp only [List.length_cons]; omega)
   have rd1269 := rd1268.pop (by native_decide) (by simp only [List.length_cons]; omega)

@@ -463,7 +463,7 @@ theorem catBiteKickSeg8b1P {σ σ₀ A I} {g : UInt256}
   have rd2627 := rd2626.dup15 (by native_decide) (by evm_ov)
   have rd2630 := rd2627.push2 ⟨3720⟩ (by native_decide) (by evm_ov)
   have rd3720 := rd2630.jump (by native_decide) (by jump_dest) (by evm_ov)
-  obtain ⟨_, _, rd2631⟩ := RD.catBiteCheckedMul rd3720 hRateFit (by native_decide) (by evm_ov)
+  obtain ⟨_, _, rd2631⟩ := RD.catBiteCheckedMul rd3720 hRateFit (by jump_dest) (by evm_ov)
   exact ⟨_, _, rd2631⟩
 
 /-! ## `2631 → RETURN` — event `LOG3` + `@419` uint256 return encoder (`Seg8b2` at `p`)

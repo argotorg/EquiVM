@@ -1375,7 +1375,7 @@ theorem catBiteBodyImpl {σ σ₀ A I} {g : UInt256}
         obtain ⟨gasWord, _, _, rd1248⟩ := RD.solcExtcodesizeGuardOkGas
           (pc := ⟨1233⟩) (okPc := ⟨1245⟩) rd1233 hvatCode
           (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-          (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+          (by native_decide) (by native_decide) (by jump_dest) (by native_decide)
           (by native_decide) (by native_decide) (by simp)
         obtain ⟨_, _, rd1249⟩ :=
           RD.solcStaticcallDepthLimit rd1248 (by native_decide) hdepth1024 (by simp)
