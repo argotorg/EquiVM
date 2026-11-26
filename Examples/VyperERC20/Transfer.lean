@@ -1464,7 +1464,7 @@ theorem erc20TransferX_shortarg {σ σ₀ A I} {g : Sat256}
     raw push4 transferSelectorWord (by vyper_erc20_transfer_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩, jumpiNT (by native_decide),
     push1 ⟨68⟩, calldatasize, lt, callvalue, or, push2 ⟨801⟩,
-    jumpiT (by rw [hsizeGuard, hwv]; decide) (by vyper_erc20_transfer_decode)]
+    jumpiT (by rw [hsizeGuard, hwv]; decide) (by jump_dest)]
   exact transferRevertStub (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by norm_num)
 
@@ -1491,7 +1491,7 @@ theorem erc20TransferX_noncanon_to {σ σ₀ A I} {g : Sat256}
     push1 ⟨4⟩, calldataload, dup1, push1 ⟨160⟩, shr, push2 ⟨801⟩,
     jumpiT (by
       simp [transferToWord, calldataWord]
-      exact hcanonToGuard) (by vyper_erc20_transfer_decode)]
+      exact hcanonToGuard) (by jump_dest)]
   exact transferRevertStub (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
@@ -1559,7 +1559,7 @@ theorem erc20TransferX_insufficient {σ σ₀ A I} {g : Sat256}
             (σ.get? I.codeOwner))
           (uInt256OfByteArray (I.calldata.readBytes (⟨36⟩ : UInt256).toNat 32)) =
           ⟨1⟩ by simpa [transferValueWord] using hbalanceGuardRaw]; decide)
-      (by vyper_erc20_transfer_decode)]
+      (by jump_dest)]
   exact transferRevertStub (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
@@ -1622,7 +1622,7 @@ theorem erc20TransferX_overflow {σ σ₀ A I} {g : Sat256}
             uInt256OfByteArray (I.calldata.readBytes (⟨36⟩ : UInt256).toNat 32))
           (transferToBalanceRawAfterDebit σ I debit) = ⟨1⟩ by
           simpa [transferValueWord] using hcreditGuardRaw]; decide)
-      (by vyper_erc20_transfer_decode)]
+      (by jump_dest)]
   exact transferRevertStub (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]
@@ -1676,7 +1676,7 @@ theorem erc20X_transferReach {σ σ₀ A I} {g : Sat256}
       mem_cost
       transferDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_transfer_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_transfer_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20Dispatch_transfer {cd : ByteArray}
     (hsel : ((⟨#[0xa9, 0x05, 0x9c, 0xbb]⟩ : ByteArray) == cd.extract 0 4) = true) :

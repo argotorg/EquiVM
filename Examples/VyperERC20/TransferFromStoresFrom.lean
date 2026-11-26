@@ -116,7 +116,7 @@ theorem erc20TransferFromX_balanceDebitUnderflow {σ σ₀ A I} {g : Sat256}
           (transferFromFromBalanceRawAfterAllowance σ I
             (transferFromAllowanceDebitI σ σ₀ A I g)) = ⟨1⟩ by
           simpa [transferFromValueWord] using hdebitGuardRaw]; decide)
-      (by vyper_erc20_transferFrom_decode)]
+      (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]

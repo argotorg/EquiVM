@@ -1,6 +1,8 @@
 import Reasoning.WordArithmetic
 import Reasoning.Vyper
 import Examples.VyperERC20.Bytecode
+import Examples.VyperERC20.Selectors
+import Examples.VyperERC20.Initcode
 import Examples.VyperERC20.Storage
 import Examples.ERC20.Common
 
@@ -155,7 +157,7 @@ theorem erc20X_totalSupplyReach {σ σ₀ A I} {g : Sat256}
       mem_cost
       runtimeDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_runtime_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_runtime_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20X_totalSupplyFromEntry {σ σ₀ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)

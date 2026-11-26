@@ -2352,7 +2352,7 @@ theorem erc20X_transferFromReach {σ σ₀ A I} {g : Sat256}
       mem_cost
       transferFromDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by native_decide) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by native_decide) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20TransferFromX_shortarg {σ σ₀ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -2372,7 +2372,7 @@ theorem erc20TransferFromX_shortarg {σ σ₀ A I} {g : Sat256}
     raw push4 transferFromSelectorWord (by vyper_erc20_transferFrom_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩, jumpiNT (by native_decide),
     push1 ⟨100⟩, calldatasize, lt, callvalue, or, push2 ⟨801⟩,
-    jumpiT (by rw [hwv, hsizeGuard100]; decide) (by vyper_erc20_transferFrom_decode)]
+    jumpiT (by rw [hwv, hsizeGuard100]; decide) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd801 rfl (by norm_num)
 
@@ -2401,7 +2401,7 @@ theorem erc20TransferFromX_noncanon_from {σ σ₀ A I} {g : Sat256}
     push1 ⟨4⟩, calldataload, dup1, push1 ⟨160⟩, shr, push2 ⟨801⟩,
     jumpiT (by
       simp [transferFromFromWord, calldataWord]
-      exact hcanonGuard) (by vyper_erc20_transferFrom_decode)]
+      exact hcanonGuard) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]
@@ -2442,7 +2442,7 @@ theorem erc20TransferFromX_noncanon_to {σ σ₀ A I} {g : Sat256}
     push1 ⟨36⟩, calldataload, dup1, push1 ⟨160⟩, shr, push2 ⟨801⟩,
     jumpiT (by
       simp [transferFromToWord, calldataWord]
-      exact hcanonToGuard) (by vyper_erc20_transferFrom_decode)]
+      exact hcanonToGuard) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]
