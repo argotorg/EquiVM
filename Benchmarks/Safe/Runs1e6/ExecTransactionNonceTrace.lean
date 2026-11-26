@@ -37,7 +37,7 @@ theorem safeExecNonceStart (evm : EVM.State) {I g s0 σ k C aw mem rdata len}
     simp only [execNonce, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
       hee, hacc]
     rfl
-  obtain ⟨k', C', h₁⟩ := safeRuntime_block_4166 (by simp; omega) (by jump_dest) h
+  obtain ⟨k', C', h₁⟩ := safeRuntime_block_4166 (by simp; omega) h
   simp only [safeRuntime_block_4166_stack, hload] at h₁
   exact ⟨k', C', h₁⟩
 
@@ -49,7 +49,7 @@ theorem safeExecNonceStore (evm : EVM.State) {I g s0 σ k C aw mem rdata}
     (hp : I.perm = true) (hov : R.length + 3 ≤ 1024) :
     ∃ k' C', RD fork safeBytecode I g s0 ⟨6275⟩ R
       mem aw rdata (execNonceState evm).accountMap k' C' := by
-  obtain ⟨k', C', h₁⟩ := safeRuntime_block_4199 hov hp (by jump_dest) h
+  obtain ⟨k', C', h₁⟩ := safeRuntime_block_4199 hov hp h
   exact ⟨k', C', by simpa only [execNonceState, storageStore_accountMap, hee, hacc] using h₁⟩
 
 theorem safeExecNonceStatic {I g s0 σ k C aw mem rdata} {value : UInt256}

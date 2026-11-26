@@ -34,7 +34,7 @@ theorem safeSwapOwnerTrace {I g s0 σ k C aw mem rdata} {prev old new : UInt256}
     (hn : new.toNat < EVM.addressModulus) (hperm : I.perm = true) :
     RDret fork safeBytecode g s0 (swapOwnerAccounts σ I prev old new) ByteArray.empty := by
   obtain ⟨_, _, h₁⟩ := safeRuntime_block_7589 (by simp; omega) hperm h
-  obtain ⟨_, _, h₂⟩ := safeRuntime_block_7708 (by omega) hperm (by jump_dest) h₁
+  obtain ⟨_, _, h₂⟩ := safeRuntime_block_7708 (by omega) hperm (by exact safeJumpdest rfl rfl) h₁
   have hret := safeRuntime_block_664 (by simp [safeRuntime_block_7708_stack]; omega) h₂
   simp only [safeAddressMaskLiteral, safeAddressComplementLiteral,
     solcAddrMask_clean_left hn, solcAddrMask_clean_left ho,

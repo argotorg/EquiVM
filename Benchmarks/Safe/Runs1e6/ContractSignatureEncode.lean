@@ -36,11 +36,11 @@ theorem safeContractSignatureArgs (words : List UInt256)
     rw [ulit_toNat' _ (by omega)]
     exact (uadd_ofNat_toNat (a := 36) (b := ptr) (by decide) (by omega) (by omega)).trans
       (by omega)
-  have h₁ := safeRuntime_block_11010 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_11010 (by simp; omega) h
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
   simp only [safeRuntime_block_11010_stack, hf, hadd] at h₁
   obtain ⟨aw', k', C', h₂⟩ := safeWordBytesEncode words h₁ hl hw hn hin (by omega)
-    (by omega) (by simp; omega) (by jump_dest)
+    (by omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   have he : ptr + 36 + 96 + 32 * words.length = contractSignatureCallEnd ptr len := by
     simp only [contractSignatureCallEnd, contractSignatureCallLength, ABI.paddedSize, hn]
     omega
@@ -127,7 +127,7 @@ theorem safeContractSignatureEncode {I g s0 σ k C aw mem rdata ptr src len}
       memLoad ⟨64⟩ (wordBytesArgsMemory mem (ptr + 36) len hash words) :: _ = _
     rw [hmemory, contractSignatureEncodedMemory_free _ _ _ _ _ hn hp,
       contractSignatureArgs_free hf hm hp, safeAddressMaskLiteral]
-  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_11039_packed (by simp; omega) (by jump_dest) h
+  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_11039_packed (by simp; omega) h
   rw [hmemory, hstack] at h₁
   exact ⟨aw', k', C', h₁⟩
 

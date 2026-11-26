@@ -22,12 +22,12 @@ theorem safeDecodeAddressMemoryBytesOrRevert {I g s0 σ k C aw mem rdata}
     have h₁ := safeRuntime_block_12948_fallthrough (by simp; omega) hlen h
     exact safeRuntime_block_12962
       (by simp only [safeRuntime_block_12948_fallthrough_stack, List.length_cons]; omega) h₁
-  have h₁ := safeRuntime_block_12948_taken (by simp; omega) hlen (by jump_dest) h
-  have h₂ := safeRuntime_block_12965 (by simp; omega) (by jump_dest) h₁
+  have h₁ := safeRuntime_block_12948_taken (by simp; omega) hlen h
+  have h₂ := safeRuntime_block_12965 (by simp; omega) h₁
   by_cases hc : (calldataWord I.calldata head.toNat).toNat < EVM.addressModulus
   swap
   · exact Or.inl (safeValidateAddressRevert h₂ (by simp; omega) hc)
-  obtain ⟨_, _, h₃⟩ := safeValidateAddress h₂ (by simp; omega) hc (by jump_dest)
+  obtain ⟨_, _, h₃⟩ := safeValidateAddress h₂ (by simp; omega) hc (by exact safeJumpdest rfl rfl)
   let off := calldataWord I.calldata (head + UInt256.ofNat 32).toNat
   let max64 := UInt256.ofNat 18446744073709551615
   by_cases ho : UInt256.isZero (UInt256.gt off max64) = UInt256.ofNat 0
@@ -35,9 +35,9 @@ theorem safeDecodeAddressMemoryBytesOrRevert {I g s0 σ k C aw mem rdata}
     have h₄ := safeRuntime_block_12976_fallthrough (by simp; omega) ho h₃
     exact safeRuntime_block_13000
       (by simp only [safeRuntime_block_12976_fallthrough_stack, List.length_cons]; omega) h₄
-  have h₄ := safeRuntime_block_12976_taken (by simp; omega) ho (by jump_dest) h₃
-  have h₅ := safeRuntime_block_13003 (by simp; omega) (by jump_dest) h₄
-  rcases safeDecodeMemoryBytesOrRevert h₅ (by simp; omega) (by jump_dest) with
+  have h₄ := safeRuntime_block_12976_taken (by simp; omega) ho h₃
+  have h₅ := safeRuntime_block_13003 (by simp; omega) h₄
+  rcases safeDecodeMemoryBytesOrRevert h₅ (by simp; omega) (by exact safeJumpdest rfl rfl) with
     hrev | ⟨ptr, mem', aw', k', C', h₆⟩
   · exact Or.inl hrev
   · exact Or.inr ⟨_, _, _, _, _, _,

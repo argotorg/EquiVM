@@ -32,7 +32,7 @@ theorem safeStorageAtLoopNext (evm : EVM.State) {g s0 k C aw mem rdata i n offse
   have hnw := ulit_toNat' n (by change n < 2 ^ 256; omega)
   have h₁ := safeRuntime_block_3592_fallthrough (by simp; omega)
     (by rw [ult_one (by rw [hiw, hnw]; exact hi)]; decide) h
-  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_3601_packed hov (by jump_dest) h₁
+  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_3601_packed hov h₁
   have hp := safeStorageAtIndexAddress i (by omega)
   change (((⟨128⟩ : UInt256) + UInt256.mul (UInt256.ofNat i) (UInt256.ofNat 32)) +
     UInt256.ofNat 32).toNat = 160 + 32 * i at hp
@@ -54,7 +54,7 @@ theorem safeStorageAtLoopExit {I g s0 σ k C aw mem rdata n offset ret}
     (hov : R.length + 8 ≤ 1024) (hret : (D_J safeBytecode 0).contains ret = true) :
     ∃ k' C', RD fork safeBytecode I g s0 ret (⟨128⟩ :: R) mem aw rdata σ k' C' := by
   have h₁ := safeRuntime_block_3592_taken (by simp; omega)
-    (by rw [ult_zero (by omega)]; decide) (by jump_dest) h
+    (by rw [ult_zero (by omega)]; decide) h
   have h₂ := safeRuntime_block_3621 (by omega) hret h₁
   exact ⟨_, _, h₂⟩
 

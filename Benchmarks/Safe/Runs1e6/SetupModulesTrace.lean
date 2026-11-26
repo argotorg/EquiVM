@@ -40,12 +40,12 @@ theorem safeSetupModulesTrace (p : SetupModulesInput) (evm : EVM.State)
   simp only [if_neg ht] at h₁
   by_cases hcode : extCodeSizeWord (p.state evm).accountMap p.target = ⟨0⟩
   · obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_10624_fallthrough_packed (by simp; omega) hcode h₁
-    have h₃ := safeRuntime_block_10630 (by simp; omega) (by jump_dest) h₂
+    have h₃ := safeRuntime_block_10630 (by simp; omega) h₂
     exact .inl ⟨safeRuntime_block_8421 (by simp; omega) h₃,
       safeSetupModulesNoCode (hperm := by simpa only [hee] using hperm) p evm hc he ht hcode⟩
   obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_10624_taken_packed (by simp; omega) hcode
-    (by jump_dest) h₁
-  have h₃ := safeRuntime_block_10670 (by simp; omega) (by jump_dest) h₂
+    h₁
+  have h₃ := safeRuntime_block_10670 (by simp; omega) h₂
   simp only [safeRuntime_block_10670_stack] at h₃
   have hm' : BytesMemory (setupModulesMemory mem) ptr p.payload :=
     (hm.scratch (by omega) (by omega) ⟨1⟩ ⟨1⟩).scratch (by omega) (by omega) ⟨1⟩ ⟨1⟩
@@ -58,7 +58,7 @@ theorem safeSetupModulesTrace (p : SetupModulesInput) (evm : EVM.State)
     exact hm'.payload
   obtain ⟨_, hn, _, _⟩ | ⟨evm', σ', z, out, aw₄, k₄, C₄, hcall, _, hee', hacc', hw', h₄, _, _⟩ :=
     safeExecuteRawTrace (p.state evm) p.payload h₃ hee₁ rfl hw₁ hdata (by decide)
-      (by simp; omega) (by jump_dest)
+      (by simp; omega) (by exact safeJumpdest rfl rfl)
   · exact False.elim (hn rfl)
   have hdelegate : delegateCallViaEVM fork (p.state evm)
       (EVM.address (AccountAddress.ofUInt256 p.target)) p.payload (z, evm', out) := by
@@ -73,10 +73,10 @@ theorem safeSetupModulesTrace (p : SetupModulesInput) (evm : EVM.State)
   | false =>
       have h₅ := safeRuntime_block_10716_fallthrough (by simp; omega) rfl h₄
       simp only [safeRuntime_block_10716_fallthrough_stack] at h₅
-      have h₆ := safeRuntime_block_10721 (by simp; omega) (by jump_dest) h₅
+      have h₆ := safeRuntime_block_10721 (by simp; omega) h₅
       exact .inl ⟨safeRuntime_block_8421 (by simp; omega) h₆, hsource⟩
   | true =>
-      have h₅ := safeRuntime_block_10716_taken (by simp; omega) (by decide) (by jump_dest) h₄
+      have h₅ := safeRuntime_block_10716_taken (by simp; omega) (by decide) h₄
       simp only [safeRuntime_block_10716_taken_stack] at h₅
       have h₆ := safeRuntime_block_2010 (by omega) hret h₅
       rw [← hacc'] at h₆

@@ -40,7 +40,7 @@ theorem safeDecodeMemoryBytesOrRevert {I g s0 σ k C aw mem rdata}
     have h₁ := safeRuntime_block_11753_fallthrough (by simp; omega) hlen h
     exact safeRuntime_block_11765
       (by simp only [safeRuntime_block_11753_fallthrough_stack, List.length_cons]; omega) h₁
-  have h₁ := safeRuntime_block_11753_taken (by simp; omega) hlen (by jump_dest) h
+  have h₁ := safeRuntime_block_11753_taken (by simp; omega) hlen h
   let n := calldataWord I.calldata off.toNat
   let max64 := UInt256.ofNat 18446744073709551615
   by_cases hn : UInt256.isZero (UInt256.gt n max64) = UInt256.ofNat 0
@@ -48,11 +48,11 @@ theorem safeDecodeMemoryBytesOrRevert {I g s0 σ k C aw mem rdata}
     have h₂ := safeRuntime_block_11768_fallthrough (by simp; omega) hn h₁
     have h₃ := safeRuntime_block_11787
       (by simp only [safeRuntime_block_11768_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₂
+      h₂
     exact safeRuntime_block_11708
       (by simp only [safeRuntime_block_11787_stack, safeRuntime_block_11768_fallthrough_stack,
         List.length_cons]; omega) h₃
-  have h₂ := safeRuntime_block_11768_taken (by simp; omega) hn (by jump_dest) h₁
+  have h₂ := safeRuntime_block_11768_taken (by simp; omega) hn h₁
   let ptr := memLoad (UInt256.ofNat 64) mem
   let endPtr := memoryBytesEnd mem n
   by_cases ha : UInt256.isZero
@@ -62,19 +62,19 @@ theorem safeDecodeMemoryBytesOrRevert {I g s0 σ k C aw mem rdata}
       (by simpa only [memoryBytesEnd_compiled, u256_lor_comm] using ha) h₂
     have h₄ := safeRuntime_block_11895
       (by simp only [safeRuntime_block_11794_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact safeRuntime_block_11708
       (by simp only [safeRuntime_block_11895_stack, safeRuntime_block_11794_fallthrough_stack,
         List.length_cons]; omega) h₄
   have h₃ := safeRuntime_block_11794_taken (by simp; omega)
-    (by simpa only [memoryBytesEnd_compiled, u256_lor_comm] using ha) (by jump_dest) h₂
+    (by simpa only [memoryBytesEnd_compiled, u256_lor_comm] using ha) h₂
   by_cases hp : UInt256.isZero (UInt256.lt stop (UInt256.ofNat 32 + (n + off))) =
       UInt256.ofNat 0
   · left
     have h₄ := safeRuntime_block_11902_fallthrough (by simp; omega) hp h₃
     exact safeRuntime_block_11922
       (by simp only [safeRuntime_block_11902_fallthrough_stack, List.length_cons]; omega) h₄
-  have h₄ := safeRuntime_block_11902_taken (by simp; omega) hp (by jump_dest) h₃
+  have h₄ := safeRuntime_block_11902_taken (by simp; omega) hp h₃
   have h₅ := safeRuntime_block_11925 (by simp; omega) hret h₄
   exact Or.inr ⟨_, _, _, _, _, h₅⟩
 

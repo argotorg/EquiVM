@@ -27,22 +27,22 @@ theorem safeSetguardBodyCore
     (by native_decide)
   by_cases hv : I.weiValue = ⟨0⟩
   · have h₁ := safeRuntime_block_1439_taken (by simp)
-      (by rw [hv]; decide) (by jump_dest) hentry
-    have hd := safeRuntime_block_1450 (by simp) (by jump_dest) h₁
+      (by rw [hv]; decide) hentry
+    have hd := safeRuntime_block_1450 (by simp) h₁
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 36 ≤ I.calldata.size
       · have hlencheck := solcDecodeLenCheckOk_4_32 hlen hbig hsize
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h₂⟩ := safeDecodeAddress hd (by simp) hlencheck hc (by jump_dest)
-          have h₃ := safeRuntime_block_1465 (by simp) (by jump_dest) h₂
-          have h₄ := safeRuntime_block_7199 (by simp) (by jump_dest) h₃
+        · obtain ⟨_, _, h₂⟩ := safeDecodeAddress hd (by simp) hlencheck hc (by exact safeJumpdest rfl rfl)
+          have h₃ := safeRuntime_block_1465 (by simp) h₂
+          have h₄ := safeRuntime_block_7199 (by simp) h₃
           have hdec : config.externalABI.decodeCalldata?
               (setguardTransition.params.map Param.name)
               (transitionSignature setguardTransition).paramTypes I.calldata =
               some (guardArgs .transaction (calldataWord I.calldata 4)) :=
             decodeCalldata_address_ok hlen hbig hc
           by_cases ha : I.source = I.codeOwner
-          · obtain ⟨_, _, h₅⟩ := safeAuthorizedTrace h₄ (by simp) ha (by jump_dest)
+          · obtain ⟨_, _, h₅⟩ := safeAuthorizedTrace h₄ (by simp) ha (by exact safeJumpdest rfl rfl)
             change RD fork safeBytecode I (.ofUInt256 g) (initState σ σ₀ (.ofUInt256 g) A I) ⟨7207⟩
               [calldataWord I.calldata 4, ⟨664⟩, selWord I] _ _ _ σ _ _ at h₅
             by_cases hz : calldataWord I.calldata 4 = ⟨0⟩

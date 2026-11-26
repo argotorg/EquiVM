@@ -38,40 +38,40 @@ theorem safeDecodeExecTransactionEvidence {I g s0 σ k C aw rdata}
   swap
   · exact .inl (safeReadCalldataAddressRevert h₁ ht (by simp [execDecodeTargetSaved]; omega))
   obtain ⟨_, _, h₂⟩ := safeReadCalldataAddress h₁ ht
-    (by simp [execDecodeTargetSaved]; omega) (by jump_dest)
+    (by simp [execDecodeTargetSaved]; omega) (by exact safeJumpdest rfl rfl)
   by_cases hdo : (calldataWord I.calldata 68).toNat ≤ 2 ^ 64 - 1
   swap
   · exact .inl (safeExecDecodeDataOffsetRevert h₂ hdo hov)
   obtain ⟨_, _, h₃⟩ := safeExecDecodeDataStart h₂ hdo (by omega)
   obtain hr | ⟨dataLen, _, _, hdw, hdn, hs, hdi, h₄⟩ :=
     safeDecodeCalldataBytesEvidence h₃ (by omega) hsize
-      (by simp [execDecodeDataSaved]; omega) (by jump_dest)
+      (by simp [execDecodeDataSaved]; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl hr
   obtain ⟨_, _, h₅⟩ := safeExecDecodeOperationStart h₄ (by omega)
   by_cases ho : (calldataWord I.calldata 100).toNat < 2
   swap
   · exact .inl (safeDecodeOperationRevert h₅ ho (by simp [execDecodeOperationSaved]; omega))
   obtain ⟨_, _, h₆⟩ := safeDecodeOperation h₅ ho
-    (by simp [execDecodeOperationSaved]; omega) (by jump_dest)
+    (by simp [execDecodeOperationSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₇⟩ := safeExecDecodeTokenStart h₆ (by omega)
   by_cases hk : (calldataWord I.calldata 228).toNat < EVM.addressModulus
   swap
   · exact .inl (safeReadCalldataAddressRevert h₇ hk (by simp [execDecodeTokenSaved]; omega))
   obtain ⟨_, _, h₈⟩ := safeReadCalldataAddress h₇ hk
-    (by simp [execDecodeTokenSaved]; omega) (by jump_dest)
+    (by simp [execDecodeTokenSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₉⟩ := safeExecDecodeReceiverStart h₈ (by omega)
   by_cases hr : (calldataWord I.calldata 260).toNat < EVM.addressModulus
   swap
   · exact .inl (safeReadCalldataAddressRevert h₉ hr (by simp [execDecodeReceiverSaved]; omega))
   obtain ⟨_, _, h₁₀⟩ := safeReadCalldataAddress h₉ hr
-    (by simp [execDecodeReceiverSaved]; omega) (by jump_dest)
+    (by simp [execDecodeReceiverSaved]; omega) (by exact safeJumpdest rfl rfl)
   by_cases hso : (calldataWord I.calldata 292).toNat ≤ 2 ^ 64 - 1
   swap
   · exact .inl (safeExecDecodeSignaturesOffsetRevert h₁₀ hso hov)
   obtain ⟨_, _, h₁₁⟩ := safeExecDecodeSignaturesStart h₁₀ hso (by omega)
   obtain hrev | ⟨sigLen, aw', _, _, hsw, hsn, _, hsi, h₁₂⟩ :=
     safeDecodeMemoryBytesEvidence h₁₁ (by omega) hsize
-      (by simp [execDecodeSignaturesSaved]; omega) (by jump_dest)
+      (by simp [execDecodeSignaturesSaved]; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl hrev
   obtain ⟨k', C', h₁₃⟩ := safeExecDecodeFinish h₁₂ (by omega) hret
   exact .inr ⟨dataLen, sigLen, aw', k', C',

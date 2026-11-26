@@ -47,9 +47,9 @@ theorem safeExecSuccessRoute (p : ExecTransactionInput)
   cases z with
   | true =>
     have h₁ := safeRuntime_block_4636_taken (by simp [execResultSaved]; omega)
-      (by decide) (by jump_dest) h
+      (by decide) h
     have h₂ := safeRuntime_block_4650_taken (by simp [execResultSaved]; omega)
-      (by decide) (by jump_dest) h₁
+      (by decide) h₁
     exact ⟨⟨0⟩, _, _, by simp [ExecSuccessAllowed], h₂⟩
   | false =>
     have h₁ := safeRuntime_block_4636_fallthrough (by simp [execResultSaved]; omega)
@@ -69,7 +69,7 @@ theorem safeExecSuccessRoute (p : ExecTransactionInput)
       · simp [ExecSuccessAllowed, hs, hp, isZero_eq_zero_of_ne hp]
     · rw [isZero_eq_zero_of_ne hs] at h₂
       have h₃ := safeRuntime_block_4650_taken (by simp [execResultSaved]; omega)
-        (by decide) (by jump_dest) h₂
+        (by decide) h₂
       exact ⟨⟨0⟩, _, _, by simp [ExecSuccessAllowed, hs], h₃⟩
 
 set_option maxRecDepth 100000 in
@@ -93,7 +93,7 @@ theorem safeExecSuccessCheck (p : ExecTransactionInput) (evm : EVM.State)
   have he := safeExecSuccessExpr p evm hl hz
   by_cases hf : flag = ⟨0⟩
   · have h₂ := safeRuntime_block_4660_taken (by simp [execResultSaved]; omega)
-      (by rw [hf]; decide) (by jump_dest) h₁
+      (by rw [hf]; decide) h₁
     have hs : ExecStmt fork config { contract := contract, locals := locals } evm
         (.require execSuccessExpr) (.ok { contract := contract, locals := locals } evm) :=
       .requireTrue (by simpa only [hflag.mp hf, decide_true] using he)

@@ -42,7 +42,7 @@ theorem safeExecGasUsed (p : ExecTransactionInput) (evm : EVM.State)
         (UInt256.sub before after :: before :: execResultSaved p src sigPtr guard hash z R)
         mem aw rdata σ k' C' := by
   let after := (g.subNat (C + 9 + 2)).toUInt256
-  have h₁ := safeRuntime_block_4623 (by simp [execGuardSaved]; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_4623 (by simp [execGuardSaved]; omega) h
   change RD fork safeBytecode I g s0 _
     (after :: before :: ⟨4636⟩ :: before :: execResultSaved p src sigPtr guard hash z R)
     _ _ _ _ _ _ at h₁
@@ -56,7 +56,7 @@ theorem safeExecGasUsed (p : ExecTransactionInput) (evm : EVM.State)
     simp [f]
   by_cases hfit : after.toNat ≤ before.toNat
   · obtain ⟨k₂, C₂, h₂⟩ := safeSubTrace h₁ hfit (by simp [execResultSaved]; omega)
-      (by jump_dest)
+      (by exact safeJumpdest rfl rfl)
     have hs := safeInternalSub (fork := fork) rfl ha hy hfit (retVar := "gasUsed")
     exact .inr ⟨after, k₂, C₂,
       fun _ ht ↦ .consNormal (.letGas after) (.consNormal hs ht), h₂⟩

@@ -39,7 +39,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {ret : UInt25
       (by change 2 ^ 255 + 4 ≤ I.calldata.size; omega) hsize (by decide)))
   have h₁ := safeRuntime_block_13025_taken (by simp; omega) (by
     rw [solcDecodeLenCheckOk (by exact hh) hs0 hsize (by decide)]
-    decide) (by jump_dest) h
+    decide) h
   simp only [safeRuntime_block_13025_taken_stack] at h₁
   have hmax : UInt256.ofNat 18446744073709551615 = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   by_cases ho : (calldataWord I.calldata 4).toNat ≤ 2 ^ 64 - 1
@@ -51,7 +51,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {ret : UInt25
       simp only [safeRuntime_block_13051_fallthrough_stack, List.length_cons]; omega) h₂)
   have h₂ := safeRuntime_block_13051_taken (by simp; omega) (by
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata 4) _) ≠ _
-    rw [hmax, ugt_zero ho]; decide) (by jump_dest) h₁
+    rw [hmax, ugt_zero ho]; decide) h₁
   have hoff : (⟨4⟩ : UInt256) + calldataWord I.calldata 4 =
       UInt256.ofNat (4 + (calldataWord I.calldata 4).toNat) := by
     simpa only [u256_ofNat_toNat] using
@@ -80,7 +80,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {ret : UInt25
       ((⟨4⟩ + calldataWord I.calldata 4) + UInt256.ofNat 31) ≠ _
     rw [hoff, wordOfNatAdd _ 31 (by omega), wordSgtReverse,
       slt_ofNat_lit_one_low hs (by dsimp only [setupOwnersStart] at hhead; omega)]
-    decide) (by jump_dest) h₂
+    decide) h₂
   change RD fork safeBytecode I g s0 ⟨13089⟩
     ((⟨4⟩ + calldataWord I.calldata 4) :: setupDecodeZeros I.calldata ret R)
     mem aw rdata σ _ _ at h₃
@@ -104,7 +104,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {ret : UInt25
     exact Or.inr ⟨n, k', C', hh, hs, ho, hw, hn, hin, hr⟩
   have h₄ := safeRuntime_block_13089_taken (by simp [setupDecodeZeros]; omega) (by
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata _) _) ≠ _
-    rw [hoNat, hmax, ugt_zero hn]; decide) (by jump_dest) h₃
+    rw [hoNat, hmax, ugt_zero hn]; decide) h₃
   change RD fork safeBytecode I g s0 ⟨13111⟩
     (calldataWord I.calldata (UInt256.ofNat (4 + (calldataWord I.calldata 4).toNat)).toNat ::
       UInt256.ofNat (4 + (calldataWord I.calldata 4).toNat) ::
