@@ -35,15 +35,15 @@ theorem safeCanAddOwnerCallTrace {I g s0 σ k C aw mem rdata} {key ret : UInt256
       (∀ off count, 64 ≤ off → off + count ≤ mem.size →
         mem'.readWithPadding off count = mem.readWithPadding off count) ∧
       RD fork safeBytecode I g s0 ret R mem' aw' rdata σ k' C' := by
-  have h₁ := safeRuntime_block_6597 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_6597 (by simp; omega) h
   obtain ⟨mem₁, aw₁, _, _, hm₁, hr, h₂⟩ := safeValidOwnerTrace h₁ (by simp; omega)
-    hc (by omega) hv (by jump_dest)
+    hc (by omega) hv (by exact safeJumpdest rfl rfl)
   have hword := safeCanAddOwnerHeapCheckWord σ I key mem₁ hc
   simp only [safeRuntime_block_6606_taken_memory] at hword
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_6606_taken_packed (by simp; omega)
     (by
       have hz := congrArg UInt256.isZero (hword.trans he)
-      exact fun hn ↦ (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hz.symm.trans hn)) (by jump_dest) h₂
+      exact fun hn ↦ (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hz.symm.trans hn)) h₂
   simp only [safeRuntime_block_6606_taken_memory, safeAddressMask,
     solcAddrMask_clean_left hc] at h₃
   have h₄ := safeRuntime_block_6654 (by simp; omega) hret h₃
@@ -57,7 +57,7 @@ theorem safeCanAddOwnerCallTraceInvalid {I g s0 σ k C aw mem rdata} {key : UInt
     (h : RD fork safeBytecode I g s0 ⟨6597⟩ (key :: R) mem aw rdata σ k C)
     (hov : R.length + 9 ≤ 1024) (hc : key.toNat < EVM.addressModulus)
     (hm : 32 ≤ mem.size) (hv : ¬validOwner σ I key) : RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_6597 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_6597 (by simp; omega) h
   exact safeInvalidOwnerTrace h₁ (by simp; omega) hc hm hv
 
 theorem safeCanAddOwnerCallTraceExisting {I g s0 σ k C aw mem rdata} {key : UInt256}
@@ -66,14 +66,14 @@ theorem safeCanAddOwnerCallTraceExisting {I g s0 σ k C aw mem rdata} {key : UIn
     (hov : R.length + 9 ≤ 1024) (hc : key.toNat < EVM.addressModulus)
     (hm : 32 ≤ mem.size) (hv : validOwner σ I key) (he : ownerLinkAt σ I key ≠ ⟨0⟩) :
     RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_6597 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_6597 (by simp; omega) h
   obtain ⟨mem₁, _, _, _, _, _, h₂⟩ := safeValidOwnerTrace h₁ (by simp; omega)
-    hc hm hv (by jump_dest)
+    hc hm hv (by exact safeJumpdest rfl rfl)
   have hword := safeCanAddOwnerHeapCheckWord σ I key mem₁ hc
   simp only [safeRuntime_block_6606_taken_memory] at hword
   obtain ⟨_, _, h₃⟩ := safeRuntime_block_6606_fallthrough (by simp; omega)
     (isZero_eq_zero_of_ne (fun hz ↦ he (hword.symm.trans hz))) h₂
-  have h₄ := safeRuntime_block_6638 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_6638 (by simp; omega) h₃
   exact safeRuntime_block_6712 (by simp; omega) h₄
 
 theorem safeCanAddOwnerHeapTrace {I g s0 σ k C aw mem rdata} {key top : UInt256}
@@ -85,8 +85,8 @@ theorem safeCanAddOwnerHeapTrace {I g s0 σ k C aw mem rdata} {key top : UInt256
       (∀ off count, 64 ≤ off → off + count ≤ mem.size →
         mem'.readWithPadding off count = mem.readWithPadding off count) ∧
       RD fork safeBytecode I g s0 ⟨1753⟩ (top :: key :: R) mem' aw' rdata σ k' C' := by
-  have h₁ := safeRuntime_block_1744 (by simp; omega) (by jump_dest) h
-  exact safeCanAddOwnerCallTrace h₁ (by simp; omega) hc (by omega) hv he (by jump_dest)
+  have h₁ := safeRuntime_block_1744 (by simp; omega) h
+  exact safeCanAddOwnerCallTrace h₁ (by simp; omega) hc (by omega) hv he (by exact safeJumpdest rfl rfl)
 
 theorem safeCanAddOwnerHeapTraceExisting {I g s0 σ k C aw mem rdata} {key top : UInt256}
     {R : List UInt256}
@@ -94,7 +94,7 @@ theorem safeCanAddOwnerHeapTraceExisting {I g s0 σ k C aw mem rdata} {key top :
     (hov : R.length + 12 ≤ 1024) (hc : key.toNat < EVM.addressModulus)
     (hm : 96 ≤ mem.size) (hv : validOwner σ I key) (he : ownerLinkAt σ I key ≠ ⟨0⟩) :
     RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_1744 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_1744 (by simp; omega) h
   exact safeCanAddOwnerCallTraceExisting h₁ (by simp; omega) hc (by omega) hv he
 
 end Benchmarks.Safe.V1_0227664

@@ -63,14 +63,14 @@ theorem safeSignatureDecodeAddress (counted : Bool)
   | false =>
     simp only [signatureAddressHead, Bool.false_eq_true, if_false] at hc
     have h₁ := safeRuntime_block_10608_taken (by simp; omega) (by rw [hc]; decide)
-      (by jump_dest) h
-    have h₂ := safeRuntime_block_10626 (by simp; omega) (by jump_dest) h₁
+      h
+    have h₂ := safeRuntime_block_10626 (by simp; omega) h₁
     exact ⟨_, _, h₂⟩
   | true =>
     simp only [signatureAddressHead, if_true] at hc
     have h₁ := safeRuntime_block_9122_taken (by simp; omega) (by rw [hc]; decide)
-      (by jump_dest) h
-    have h₂ := safeRuntime_block_9141 (by simp; omega) (by jump_dest) h₁
+      h
+    have h₂ := safeRuntime_block_9141 (by simp; omega) h₁
     exact ⟨_, _, h₂⟩
 
 set_option maxHeartbeats 1000000 in
@@ -132,8 +132,8 @@ theorem safeSignatureDecodeBytes (counted : Bool)
   | false =>
     simp only [signatureAddressPC, signatureAddressStack, Bool.false_eq_true, if_false,
       List.cons_append, List.nil_append] at h
-    have h₁ := safeRuntime_block_10637_taken (by simp; omega) (by exact hcond) (by jump_dest) h
-    have h₂ := safeRuntime_block_10670 (by simp; omega) (by jump_dest) h₁
+    have h₁ := safeRuntime_block_10637_taken (by simp; omega) (by exact hcond) h
+    have h₂ := safeRuntime_block_10670 (by simp; omega) h₁
     simp only [safeRuntime_block_10670_stack, safeRuntime_block_10637_taken_stack,
       show ((⟨4⟩ : UInt256) + UInt256.ofNat 64).toNat = 68 by decide +kernel,
       show ((⟨4⟩ : UInt256) + UInt256.ofNat 32).toNat = 36 by decide +kernel] at h₂
@@ -143,8 +143,8 @@ theorem safeSignatureDecodeBytes (counted : Bool)
   | true =>
     simp only [signatureAddressPC, signatureAddressStack, if_true,
       List.cons_append, List.nil_append] at h
-    have h₁ := safeRuntime_block_9152_taken (by simp; omega) (by exact hcond) (by jump_dest) h
-    have h₂ := safeRuntime_block_9185 (by simp; omega) (by jump_dest) h₁
+    have h₁ := safeRuntime_block_9152_taken (by simp; omega) (by exact hcond) h
+    have h₂ := safeRuntime_block_9185 (by simp; omega) h₁
     simp only [safeRuntime_block_9185_stack, safeRuntime_block_9152_taken_stack,
       show ((⟨4⟩ : UInt256) + UInt256.ofNat 64).toNat = 68 by decide +kernel,
       show ((⟨4⟩ : UInt256) + UInt256.ofNat 32).toNat = 36 by decide +kernel] at h₂

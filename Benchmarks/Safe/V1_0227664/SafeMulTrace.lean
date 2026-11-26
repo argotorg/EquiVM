@@ -29,7 +29,7 @@ theorem safeCheckedMulTrace {I g s0 σ k C aw mem rdata} {a b ret : UInt256}
       exact u256_lor_one_ne_zero _
     · rw [u256_mul_div_right_eq_of_noOverflow a b hb hfit, u256_eq_refl]
       exact u256_lor_one_ne_zero _
-  have h₁ := safeRuntime_block_11297_taken (by simp; omega) hg (by jump_dest) h
+  have h₁ := safeRuntime_block_11297_taken (by simp; omega) hg h
   exact ⟨_, _, safeRuntime_block_2667 (by omega) hret h₁⟩
 
 theorem safeCheckedMulOverflow {I g s0 σ k C aw mem rdata} {a b : UInt256}
@@ -49,7 +49,7 @@ theorem safeCheckedMulOverflow {I g s0 σ k C aw mem rdata} {a b : UInt256}
   have h₁ := safeRuntime_block_11297_fallthrough (by omega) hg h
   have h₂ := safeRuntime_block_11313 (by
     simp only [safeRuntime_block_11297_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) h₁
+    h₁
   exact safeRuntime_block_10754 (by
     simp only [safeRuntime_block_11313_stack, safeRuntime_block_11297_fallthrough_stack,
       List.length_cons]; omega) h₂
@@ -63,21 +63,21 @@ theorem safeMulTrace {I g s0 σ k C aw mem rdata} {a b ret : UInt256}
   by_cases ha : a = ⟨0⟩
   · subst a
     have h₁ := safeRuntime_block_6657_fallthrough (by simp; omega) (by decide) h
-    have h₂ := safeRuntime_block_6666 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_6666 (by simp; omega) h₁
     have h₃ := safeRuntime_block_2667 (by omega) hret h₂
     exact ⟨_, _, by simpa only [safeRuntime_block_2667_stack, u256_mul_zero_left] using h₃⟩
   · have h₁ := safeRuntime_block_6657_taken (by simp; omega)
-      (u256_zero_sub_ne_zero ha) (by jump_dest) h
-    have h₂ := safeRuntime_block_6672 (by simp; omega) (by jump_dest) h₁
+      (u256_zero_sub_ne_zero ha) h
+    have h₂ := safeRuntime_block_6672 (by simp; omega) h₁
     obtain ⟨_, _, h₃⟩ := safeCheckedMulTrace h₂ (by simpa [Nat.mul_comm] using hfit)
-      (by simp; omega) (by jump_dest)
-    have h₄ := safeRuntime_block_6683 (by simp; omega) (by jump_dest) h₃
-    have h₅ := safeRuntime_block_11087_taken (by simp; omega) ha (by jump_dest) h₄
-    have h₆ := safeRuntime_block_11113 (by simp; omega) (by jump_dest) h₅
+      (by simp; omega) (by exact safeJumpdest rfl rfl)
+    have h₄ := safeRuntime_block_6683 (by simp; omega) h₃
+    have h₅ := safeRuntime_block_11087_taken (by simp; omega) ha h₄
+    have h₆ := safeRuntime_block_11113 (by simp; omega) (by exact safeJumpdest rfl rfl) h₅
     have hdiv : UInt256.div (UInt256.mul b a) a = b :=
       u256_mul_div_right_eq_of_noOverflow b a ha (by simpa [Nat.mul_comm] using hfit)
     have h₇ := safeRuntime_block_6696_taken (by simp; omega)
-      (by rw [hdiv, u256_eq_refl]; decide) (by jump_dest) h₆
+      (by rw [hdiv, u256_eq_refl]; decide) h₆
     have h₈ := safeRuntime_block_6705 (by omega) hret h₇
     exact ⟨_, _, by simpa only [safeRuntime_block_6705_stack, u256_mul_comm b a] using h₈⟩
 
@@ -91,8 +91,8 @@ theorem safeMulOverflow {I g s0 σ k C aw mem rdata} {a b : UInt256}
     rw [hz] at hover
     norm_num [UInt256.size] at hover
   have h₁ := safeRuntime_block_6657_taken (by omega)
-    (u256_zero_sub_ne_zero ha) (by jump_dest) h
-  have h₂ := safeRuntime_block_6672 (by omega) (by jump_dest) h₁
+    (u256_zero_sub_ne_zero ha) h
+  have h₂ := safeRuntime_block_6672 (by omega) h₁
   exact safeCheckedMulOverflow h₂ (by simpa [Nat.mul_comm] using hover) (by simp; omega)
 
 end Benchmarks.Safe.V1_0227664

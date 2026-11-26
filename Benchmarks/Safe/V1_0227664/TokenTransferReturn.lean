@@ -41,9 +41,9 @@ theorem safeTokenTransferReturn {I g s0 σ k C aw mem out}
       (callOutputMem mem out ⟨0⟩ ⟨32⟩) aw' out σ k' C' := by
   by_cases hz : out.size = 0
   · have h₁ := safeRuntime_block_8628_taken (by simp; omega)
-      (by rw [hz]; decide) (by jump_dest) h
+      (by rw [hz]; decide) h
     simp only [safeRuntime_block_8628_taken_stack] at h₁
-    have h₂ := safeRuntime_block_8650 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_8650 (by simp; omega) h₁
     simp only [safeRuntime_block_8650_stack] at h₂
     have h₃ := safeRuntime_block_8668 (by simp; omega) hret h₂
     simp only [safeRuntime_block_8668_stack] at h₃
@@ -58,7 +58,7 @@ theorem safeTokenTransferReturn {I g s0 σ k C aw mem out}
   simp only [safeRuntime_block_8628_fallthrough_stack] at h₁
   by_cases hs : out.size = 32
   · have h₂ := safeRuntime_block_8635_taken (by simp; omega)
-      (by rw [hs]; decide) (by jump_dest) h₁
+      (by rw [hs]; decide) h₁
     have h₃ := safeRuntime_block_8658 (by simp; omega) h₂
     have hw : memLoad ⟨0⟩ (callOutputMem mem out ⟨0⟩ ⟨32⟩) = calldataWord out 0 := by
       apply memLoad_of_wordRead
@@ -74,7 +74,7 @@ theorem safeTokenTransferReturn {I g s0 σ k C aw mem out}
       exact hs he'
     have h₂ := safeRuntime_block_8635_fallthrough (by simp; omega)
       (by exact u256_eq_of_ne hns) h₁
-    have h₃ := safeRuntime_block_8643 (by simp; omega) (by jump_dest) h₂
+    have h₃ := safeRuntime_block_8643 (by simp; omega) h₂
     simp only [safeRuntime_block_8643_stack] at h₃
     have h₄ := safeRuntime_block_8668 (by simp; omega) hret h₃
     simp only [safeRuntime_block_8668_stack] at h₄

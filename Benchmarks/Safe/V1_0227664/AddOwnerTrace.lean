@@ -51,7 +51,7 @@ theorem safeAddOwnerLinksTrace {I g s0 σ k C aw mem rdata} {key threshold : UIn
     ∃ mem' aw' k' C', RD fork safeBytecode I g s0 ⟨10774⟩
       (solcSlotWordAt ⟨3⟩ (addOwnerLinkAccounts σ I key) I :: ⟨1863⟩ :: ⟨0⟩ :: ⟨3⟩ ::
         threshold :: key :: R) mem' aw' rdata (addOwnerLinkAccounts σ I key) k' C' := by
-  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_1753_packed hov hperm (by jump_dest) h
+  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_1753_packed hov hperm h
   simp only [safeRuntime_block_1753_stack, safeAddressMask, solcAddrMask_clean_left hc] at h'
   have hh := keyAfterSlotHash key (UInt256.ofNat 2) hm
   change keccakWord ⟨0⟩ (UInt256.ofNat 64)
@@ -99,8 +99,8 @@ theorem safeAddOwnerCountUnchanged {I g s0 σ k C aw mem rdata} {key threshold :
     RDret fork safeBytecode g s0 (addOwnerCountAccounts σ I) ByteArray.empty := by
   obtain ⟨_, _, h₁⟩ := safeRuntime_block_1863_taken (by simp; omega) hperm
     (by change UInt256.eq (solcSlotWordAt ⟨4⟩ (addOwnerCountAccounts σ I) I) threshold ≠ ⟨0⟩
-        rw [ht, uInt256_eq_self]; decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_1936 (by omega) (by jump_dest) h₁
+        rw [ht, uInt256_eq_self]; decide) h
+  have h₂ := safeRuntime_block_1936 (by omega) (by exact safeJumpdest rfl rfl) h₁
   exact safeRuntime_block_664 (by simp [safeRuntime_block_1936_stack]; omega) h₂
 
 theorem safeAddOwnerCountChanged {I g s0 σ k C aw mem rdata} {key threshold ret : UInt256}
@@ -117,6 +117,6 @@ theorem safeAddOwnerCountChanged {I g s0 σ k C aw mem rdata} {key threshold ret
     (by
       change UInt256.eq (solcSlotWordAt ⟨4⟩ (addOwnerCountAccounts σ I) I) threshold = ⟨0⟩
       exact uInt256_eq_zero_of_ne (fun he ↦ ht (uInt256_eq_one_eq he))) h
-  exact ⟨aw', _, _, safeRuntime_block_1928 (by simp; omega) (by jump_dest) h₁⟩
+  exact ⟨aw', _, _, safeRuntime_block_1928 (by simp; omega) h₁⟩
 
 end Benchmarks.Safe.V1_0227664

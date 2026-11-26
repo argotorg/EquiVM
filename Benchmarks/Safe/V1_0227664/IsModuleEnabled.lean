@@ -51,7 +51,7 @@ theorem safeIsModuleEnabledTrace {I g s0 σ k C} {key : UInt256} {R : List UInt2
       (UInt256.land (solcSlotWordAt (mapSlot key ⟨1⟩) σ I) solcAddrMask)).toUInt256.toByteArray :=
         by
   obtain ⟨mem', aw', k', C', hret, hmem, hread⟩ := safeModuleMembership h hov hcanon
-    solcFreePtrMem_size solcFreePtrMem_read64 (by jump_dest)
+    solcFreePtrMem_size solcFreePtrMem_read64 (by exact safeJumpdest rfl rfl)
   exact safeReturnBoolFromScratch hret (by omega) hmem hread
 
 set_option maxRecDepth 100000 in
@@ -67,14 +67,14 @@ theorem safeIsmoduleenabledBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h739 := safeRuntime_block_728_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h728
-    have h9591 := safeRuntime_block_739 (by simp) (by jump_dest) h739
+      (by rw [hvalue]; decide) h728
+    have h9591 := safeRuntime_block_739 (by simp) h739
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 36 ≤ I.calldata.size
       · have hcheck := solcDecodeLenCheckOk_4_32 hlen hbig hsize
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h754⟩ := safeDecodeAddress h9591 (by simp) hcheck hcanon (by jump_dest)
-          have h2802 := safeRuntime_block_754 (by simp) (by jump_dest) h754
+        · obtain ⟨_, _, h754⟩ := safeDecodeAddress h9591 (by simp) hcheck hcanon (by exact safeJumpdest rfl rfl)
+          have h2802 := safeRuntime_block_754 (by simp) h754
           have hret := safeIsModuleEnabledTrace h2802 (by simp) hcanon
           have hbody := safeIsModuleEnabledSource (fork := fork) (initState σ σ₀ (.ofUInt256 g) A I)
             (calldataWord I.calldata 4) hcanon hvalue

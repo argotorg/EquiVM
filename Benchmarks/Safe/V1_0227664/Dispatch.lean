@@ -22,7 +22,7 @@ theorem safeReachShort {σ σ₀ A I} {g : Sat256}
       rw [ulit_toNat' _ (lt_size_of_lt256 (by omega))]
       exact hshort)]
     decide
-  have h := safeRuntime_block_0_taken (fork := fork) (by decide) hlt (by jump_dest)
+  have h := safeRuntime_block_0_taken (fork := fork) (by decide) hlt
     (RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀) (g := g) (A := A) hcode)
   exact ⟨_, _, h⟩
 
@@ -60,18 +60,18 @@ theorem safeReachSelectorGroup {σ σ₀ A I} {g : Sat256}
       · rw [if_pos hlast]
         exact ⟨_, _, safeRuntime_block_40_fallthrough (by decide) hlast h40⟩
       · rw [if_neg hlast]
-        have h99 := safeRuntime_block_40_taken (by decide) hlast (by jump_dest) h40
+        have h99 := safeRuntime_block_40_taken (by decide) hlast h40
         exact ⟨_, _, RD.jumpdest h99 (by native_decide) (by simp)⟩
     · rw [if_neg hhigh]
-      have h148 := safeRuntime_block_29_taken (by decide) hhigh (by jump_dest) h29
+      have h148 := safeRuntime_block_29_taken (by decide) hhigh h29
       by_cases hlast : UInt256.gt ⟨0xd4d9bdcd⟩ (selWord I) = ⟨0⟩
       · rw [if_pos hlast]
         exact ⟨_, _, safeRuntime_block_148_fallthrough (by decide) hlast h148⟩
       · rw [if_neg hlast]
-        have h208 := safeRuntime_block_148_taken (by decide) hlast (by jump_dest) h148
+        have h208 := safeRuntime_block_148_taken (by decide) hlast h148
         exact ⟨_, _, RD.jumpdest h208 (by native_decide) (by simp)⟩
   · rw [if_neg hroot]
-    have h257 := safeRuntime_block_13_taken (by decide) hroot (by jump_dest) h13
+    have h257 := safeRuntime_block_13_taken (by decide) hroot h13
     by_cases hlow : UInt256.gt ⟨0x5624b25b⟩ (selWord I) = ⟨0⟩
     · rw [if_pos hlow]
       have h269 := safeRuntime_block_257_fallthrough (by decide) hlow h257
@@ -79,15 +79,15 @@ theorem safeReachSelectorGroup {σ σ₀ A I} {g : Sat256}
       · rw [if_pos hlast]
         exact ⟨_, _, safeRuntime_block_269_fallthrough (by decide) hlast h269⟩
       · rw [if_neg hlast]
-        have h328 := safeRuntime_block_269_taken (by decide) hlast (by jump_dest) h269
+        have h328 := safeRuntime_block_269_taken (by decide) hlast h269
         exact ⟨_, _, RD.jumpdest h328 (by native_decide) (by simp)⟩
     · rw [if_neg hlow]
-      have h377 := safeRuntime_block_257_taken (by decide) hlow (by jump_dest) h257
+      have h377 := safeRuntime_block_257_taken (by decide) hlow h257
       by_cases hlast : UInt256.gt ⟨0x2d9ad53d⟩ (selWord I) = ⟨0⟩
       · rw [if_pos hlast]
         exact ⟨_, _, safeRuntime_block_377_fallthrough (by decide) hlast h377⟩
       · rw [if_neg hlast]
-        have h437 := safeRuntime_block_377_taken (by decide) hlast (by jump_dest) h377
+        have h437 := safeRuntime_block_377_taken (by decide) hlast h377
         exact ⟨_, _, RD.jumpdest h437 (by native_decide) (by simp)⟩
 
 /-- Finite certificate for the equality arms between a selector group and its body entry. -/
