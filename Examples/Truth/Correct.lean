@@ -1,6 +1,9 @@
 import Examples.Truth.Bytecode
+import Examples.Truth.Selectors
 import Examples.Truth.Spec
 import Examples.CtorTruth.Bytecode
+import Examples.CtorTruth.Selectors
+import Examples.CtorTruth.Initcode
 import Reasoning.ABI
 import Reasoning.Dispatch
 import Reasoning.SteleBody
