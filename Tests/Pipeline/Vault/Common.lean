@@ -1,5 +1,6 @@
-import Tests.Pipeline.Vault.Spec
 import Tests.Pipeline.Vault.Bytecode
+import Tests.Pipeline.Vault.Spec
+import Tests.Pipeline.Vault.CreationBytecode
 import Tests.Pipeline.Vault.Selectors
 import Reasoning.ABI
 import Reasoning.Constructor
@@ -29,8 +30,8 @@ namespace Tests.Pipeline.Vault
 
 set_option maxRecDepth 2000000
 
-@[simp] theorem vaultBytecode_size : vaultBytecode.size = 2416 := by
-  native_decide +revert
+@[simp] theorem vaultBytecode_size : vaultBytecode.size = 2416 :=
+  vaultBlocks.immutableTemplate_size
 
 /-- The transition list as its handles. -/
 theorem transitions_eq : contract.transitions = [sweepTransition, countTransition, feeBpsTransition, balancesTransition, totalTransition, withdrawTransition, dropLastTransition, ownerTransition, depositTransition, depositorsTransition, tokenTransition] := by
@@ -275,14 +276,12 @@ theorem restrictImmutables_of_fit {imms : Store} (h : immutablesFit contract imm
     ∃ v, restrictImmutables contract imms = immStore v := by
   sorry  -- TODO: case on each immutable's value as in Examples/TinyImmutable/Common.lean
 
-/-- The patched runtime has the template's jump destinations (patch sites are push payloads). -/
-theorem vaultPatchedValidJumps (v : VaultImmutables) :
-    D_J (deployedRuntime v) 0 = D_J vaultBytecode 0 :=
-  Layout.D_J_runtime (by native_decide) (by native_decide)
-
-/-- The same fact in the form the block summaries state the code in. -/
-theorem vaultPatchedValidJumpsRuntime (v : VaultImmutables) :
-    D_J (immutableLayout.runtime vaultBytecode (wordsOf (immStore v))) 0 = D_J vaultBytecode 0 :=
-  vaultPatchedValidJumps v
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+deployed runtime. For a literal offset both hypotheses are `rfl`. -/
+theorem vaultJumpdest (v : VaultImmutables) {t : Nat} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? t = some s) (hjd : EVM.Disassembly.startsJD s = true)
+    (ht : t < 2 ^ 256 := by decide) :
+    (D_J (deployedRuntime v) 0).contains (UInt256.ofNat t) = true :=
+  Bytecode.jumpdest_code (wordsOf (immStore v)) h hjd ht
 
 end Tests.Pipeline.Vault

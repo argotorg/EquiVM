@@ -1,4 +1,3 @@
-import Tests.Pipeline.Vault.Bytecode
 import Tests.Pipeline.Vault.Immutables
 import Reasoning.Immutables
 

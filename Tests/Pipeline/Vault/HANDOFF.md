@@ -39,7 +39,7 @@ None.
 - Transient state `locked` (slot 0 of the transient space, packed `bool`), configured through
   `transientBackend` in `Spec.lean`; its writes are static-mode halts.
 - Immutables `owner` (the deployer) and `feeBps`; valuation plumbing in `Common.lean`
-  (`immStore`, `deployedRuntime`, the two jump-table lemmas). `restrictImmutables_of_fit` is the
+  (`immStore`, `deployedRuntime`, `vaultJumpdest`: jump validity from the disassembly in `Bytecode.lean`). `restrictImmutables_of_fit` is the
   usual stub.
 - External-call ABI in `Spec.lean`: `transferFrom(address,address,uint256) → bool`,
   `transfer(address,uint256) → bool`, `balanceOf(address) → uint256`, all decoded in modern mode.
