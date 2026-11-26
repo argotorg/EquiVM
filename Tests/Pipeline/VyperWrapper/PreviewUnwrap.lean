@@ -57,14 +57,14 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
       (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
   · have rd1 := wrapperBlocks.wrapper_block_1498_taken (by simp) (guard_short hsize hshort)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode' rd2 hd (pDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := wrapperBlocks.wrapper_block_1498_taken (by simp) (guard_wv hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [previewUnwrapBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -79,7 +79,7 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
   by_cases hts0 : solcSlotWordAt (UInt256.ofNat 2) σ I = ⟨0⟩
   · -- `totalShares == 0`: return 0
     obtain ⟨_, _, rd2⟩ := wrapperBlocks.wrapper_block_1508_fallthrough (by simp) (by rw [slotWord_eq, hts0]; rfl) rd1
-    have rd3 := wrapperBlocks.wrapper_block_1515 (by simp) (by apply D_J_contains_append_left; jump_dest) rd2
+    have rd3 := wrapperBlocks.wrapper_block_1515 (by simp) rd2
     simp only [wrapperBlocks.wrapper_block_1515_stack, wrapperBlocks.wrapper_block_1515_memory,
       ulit_toNat' 64 (by decide)] at rd3
     have rd4 := wrapperBlocks.wrapper_block_1637 (by simp) rd3
@@ -104,7 +104,7 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
       (.binary .eq (.storage tsRef) (.intLit 0)) = .ok (.bool false) := by
     rw [hts, decide_eq_false (fun h => hts0 (u256_inj (by rw [h]; rfl)))]
   obtain ⟨_, _, rd2⟩ := wrapperBlocks.wrapper_block_1508_taken (by simp) (by rw [slotWord_eq]; exact fun h => hts0 h)
-    (by apply D_J_contains_append_left; jump_dest) rd1
+    rd1
   have rd3 := wrapperBlocks.wrapper_block_1527 (immWords := wordsOf imms) (by simp) rd2
   simp only [wrapperBlocks.wrapper_block_1527_stack, wrapperBlocks.wrapper_block_1527_memory, wordsOf_TOKEN' hget,
     show (⟨0⟩ : UInt256).toNat = 0 from rfl, ulit_toNat' 96 (by decide), ulit_toNat' 128 (by decide)] at rd3
@@ -140,14 +140,14 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
           (ExecBlock.consRevert (ExecStmt.externalCallFailure (hperm := Or.inl rfl) hrecv heth hargs hcall)))))
   | true =>
     have rd6 := wrapperBlocks.wrapper_block_1560_taken (by simp) (by decide)
-      (by apply D_J_contains_append_left; jump_dest) rd5
+      rd5
     simp only [wrapperBlocks.wrapper_block_1560_taken_stack] at rd6
     have hout : out.size < UInt256.size := lt_size_of_lt_sign (by omega)
     by_cases hshortR : out.size < 32
     · -- short return data: the decode check reverts
       have rd7 := wrapperBlocks.wrapper_block_1571_taken (by simp)
         (by rw [ult_one (by rw [ulit_toNat' _ hout, ulit_toNat' 32 (by decide)]; exact hshortR)]; decide)
-        (by apply D_J_contains_append_left; jump_dest) rd6
+        rd6
       have rd8 := wrapperBlocks.wrapper_block_1760 (by simp) rd7
       refine RDrev.reEquivExecutionRevert hcode' rd8 hd hdec ?_
       rw [previewUnwrapBody_eq]
@@ -195,7 +195,7 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
           simp only [ulit_toNat' 64 (by decide)]
           rw [hload96, hload64]
           exact mulCheck_overflow _ _ (by show UInt256.size ≤ (argWord I).toNat * hw.toNat; omega))
-        (by apply D_J_contains_append_left; jump_dest) rd7
+        rd7
       have rd9 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_1580_taken_stack]) rd8
       refine RDrev.reEquivExecutionRevert hcode' rd9 hd hdec ?_
       rw [previewUnwrapBody_eq]
@@ -219,7 +219,7 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
     -- pc 1610: the divisor
     by_cases hts' : solcSlotWordAt (UInt256.ofNat 2) σ' I = ⟨0⟩
     · obtain ⟨_, _, rd9⟩ := wrapperBlocks.wrapper_block_1610_taken (by simp) (by rw [slotWord_eq, hts']; decide)
-        (by apply D_J_contains_append_left; jump_dest) rd8
+        rd8
       have rd10 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_1610_taken_stack]) rd9
       refine RDrev.reEquivExecutionRevert hcode' rd10 hd hdec ?_
       rw [previewUnwrapBody_eq]

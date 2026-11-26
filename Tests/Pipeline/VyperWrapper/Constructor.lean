@@ -169,7 +169,7 @@ theorem wrapperConstructorCorrect :
           rfl))
         (ctorImms_fit t)
   · have rd1 := wrapperCreationBlocks.wrapperCreation_block_0_taken (by simp) (fun h => hwv h)
-      (by native_decide) rd0
+      rd0
     have rd2 := wrapperCreationBlocks.wrapperCreation_block_54 (by simp) rd1
     rcases rd2.xiResult hcode' with hoog | ⟨g', o, hxi⟩
     · exact typedConstructorRefinementFor.outOfGas (by simpa using hoog)
