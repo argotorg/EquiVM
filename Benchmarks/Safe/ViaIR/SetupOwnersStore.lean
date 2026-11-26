@@ -43,7 +43,7 @@ theorem safeSetupOwnersStore (evm : EVM.State) {I g s0 σ k C aw mem rdata i}
       (src :: UInt256.ofNat (i + 1) :: owner :: R)
       (twoWordHashMem current ⟨2⟩ mem) aw' rdata (writeOwnerLink evm current owner).accountMap
       k' C' := by
-  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_3742_packed hov hperm (by jump_dest) h
+  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_3742_packed hov hperm h
   simp only [safeRuntime_block_3742_stack, safeRuntime_block_3742_memory,
     safeAddressHighMask] at h'
   have hlow : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) (UInt256.ofNat 160)) ⟨1⟩ =

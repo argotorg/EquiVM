@@ -50,12 +50,12 @@ theorem safePostModuleCheckTrace {I g s0 σ k C aw mem rdata}
     simpa only [accountAddress_ofUInt256_eq_ofNat_toNat] using
       maskedAddress_ne_zero_of_mask_ne_zero hz
   have h₁ := safeRuntime_block_10191_taken (by simp; omega)
-    (by rw [safeAddressMask, u256_land_comm solcAddrMask guard]; exact hz) (by jump_dest) h
+    (by rw [safeAddressMask, u256_land_comm solcAddrMask guard]; exact hz) h
   simp only [safeRuntime_block_10191_taken_stack, safeAddressMask,
     u256_land_comm solcAddrMask guard] at h₁
   by_cases hc : extCodeSizeWord σ (UInt256.land guard solcAddrMask) = ⟨0⟩
   · obtain ⟨_, _, h₂⟩ := safeRuntime_block_10295_taken (by simp; omega)
-      (by rw [hc]; decide) (by jump_dest) h₁
+      (by rw [hc]; decide) h₁
     have hr := safeRuntime_block_111 (by simp; omega) h₂
     exact .inl ⟨hr, .inl (safePostModuleCheckNoCode hguard ht
       (by simpa only [hacc] using hc))⟩
@@ -76,25 +76,25 @@ theorem safePostModuleCheckTrace {I g s0 σ k C aw mem rdata}
     refine ⟨_, safePostModuleEncoding mem ptr hash z, ?_⟩
     simpa only [addressOfAddress, ht] using hcall
   cases called
-  · have h₅ := safeRuntime_block_10345_taken (by simp; omega) (by decide) (by jump_dest) h₄
+  · have h₅ := safeRuntime_block_10345_taken (by simp; omega) (by decide) h₄
     have hr := safeRuntime_block_5682 (by simp; omega) (by
       change 0 + out.size % UInt256.size ≤ out.size
       simpa only [Nat.zero_add] using Nat.mod_le out.size UInt256.size) h₅
     exact .inl ⟨hr, .inl
       (safePostModuleCheckFailed hguard ht (by simpa only [hacc] using hc) htyped)⟩
   · have h₅ := safeRuntime_block_10345_fallthrough (by simp; omega) (by decide) h₄
-    have h₆ := safeRuntime_block_10351_taken (by simp; omega) (by decide) (by jump_dest) h₅
-    have h₇ := safeRuntime_block_10361 (by simp; omega) (by jump_dest) h₆
+    have h₆ := safeRuntime_block_10351_taken (by simp; omega) (by decide) h₅
+    have h₇ := safeRuntime_block_10361 (by simp; omega) h₆
     simp only [safeRuntime_block_10361_stack] at h₇
     have hptr : UInt256.ofNat ptr.toNat = ptr := u256_ofNat_toNat _
     rw [← hptr] at h₇
     obtain hr | ⟨aw₈, k₈, C₈, hfit, h₈⟩ := safeIRAllocateTrace (len := 0) h₇ (by decide)
       (by simpa only [ABI.paddedSize, Nat.zero_add, Nat.zero_div, Nat.zero_mul,
-        Nat.add_zero] using ptr.val.isLt) (by simp; omega) (by jump_dest)
+        Nat.add_zero] using ptr.val.isLt) (by simp; omega) (by exact safeJumpdest rfl rfl)
     · exact .inl ⟨hr, .inr hz⟩
     simp only [show ABI.paddedSize 0 = 0 by decide, Nat.add_zero, hptr] at h₈
-    have h₉ := safeRuntime_block_10374 (by simp; omega) (by jump_dest) h₈
-    have h₁₀ := safeRuntime_block_10355 (by simp; omega) (by jump_dest) h₉
+    have h₉ := safeRuntime_block_10374 (by simp; omega) h₈
+    have h₁₀ := safeRuntime_block_10355 (by simp; omega) h₉
     refine .inr ⟨_, evm', σ', _, aw₈, out, _, _, _, _,
       safePostModuleCheckSuccess hguard ht (by simpa only [hacc] using hc) htyped,
       ?_, he, ha, hw, h₁₀, .inr rfl⟩

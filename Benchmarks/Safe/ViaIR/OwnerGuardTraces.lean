@@ -38,7 +38,7 @@ theorem safeCanAddOwnerTraceInvalid {I g s0 σ k C aw mem rdata} {key : UInt256}
     (h : RD fork safeBytecode I g s0 ⟨9379⟩ (key :: R) mem aw rdata σ k C)
     (hov : R.length + 10 ≤ 1024) (hc : key.toNat < EVM.addressModulus)
     (hm : 32 ≤ mem.size) (hv : ¬validOwner σ I key) : RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_9379 (by omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_9379 (by omega) h
   exact safeInvalidOwnerTrace h₁ (by simp; omega) hc hm hv
 
 theorem safeCanAddOwnerTraceExisting {I g s0 σ k C aw mem rdata} {key : UInt256}
@@ -81,9 +81,9 @@ theorem safeCanRemoveOwnerTrace {I g s0 σ k C aw mem rdata} {prev key ret : UIn
     ∃ mem' aw' k' C', mem'.size = 96 ∧
       mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
       RD fork safeBytecode I g s0 ret R mem' aw' rdata σ k' C' := by
-  have h₁ := safeRuntime_block_10772 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_10772 (by simp; omega) h
   obtain ⟨mem₂, aw₂, k₂, C₂, hm₂, h64₂, h₂⟩ := safeValidOwnerTrace h₁
-    (by simp; omega) hc hm hv (by jump_dest)
+    (by simp; omega) hc hm hv (by exact safeJumpdest rfl rfl)
   have hword := safeCanRemoveOwnerCheckWord σ I prev key mem₂ hp hc hm₂
   simp only [safeRuntime_block_10781_fallthrough_memory] at hword
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_10781_fallthrough_packed (by simp; omega)
@@ -100,7 +100,7 @@ theorem safeCanRemoveOwnerTraceInvalid {I g s0 σ k C aw mem rdata} {prev key : 
     (h : RD fork safeBytecode I g s0 ⟨10772⟩ (prev :: key :: R) mem aw rdata σ k C)
     (hov : R.length + 11 ≤ 1024) (hc : key.toNat < EVM.addressModulus)
     (hm : 32 ≤ mem.size) (hv : ¬validOwner σ I key) : RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_10772 (by omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_10772 (by omega) h
   exact safeInvalidOwnerTrace h₁ (by simp; omega) hc hm hv
 
 theorem safeCanRemoveOwnerTraceUnlinked {I g s0 σ k C aw mem rdata} {prev key : UInt256}
@@ -110,13 +110,13 @@ theorem safeCanRemoveOwnerTraceUnlinked {I g s0 σ k C aw mem rdata} {prev key :
     (hp : prev.toNat < EVM.addressModulus) (hc : key.toNat < EVM.addressModulus)
     (hm : mem.size = 96) (hv : validOwner σ I key) (hl : ownerLinkAt σ I prev ≠ key) :
     RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_10772 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_10772 (by simp; omega) h
   obtain ⟨mem₂, aw₂, k₂, C₂, hm₂, _, h₂⟩ := safeValidOwnerTrace h₁
-    (by simp; omega) hc hm hv (by jump_dest)
+    (by simp; omega) hc hm hv (by exact safeJumpdest rfl rfl)
   have hword := safeCanRemoveOwnerCheckWord σ I prev key mem₂ hp hc hm₂
   simp only [safeRuntime_block_10781_fallthrough_memory] at hword
   obtain ⟨_, _, h₃⟩ := safeRuntime_block_10781_taken (by simp; omega)
-    (fun hz ↦ hl (u256_sub_eq_zero_iff_eq.mp (hword.symm.trans hz)).symm) (by jump_dest) h₂
+    (fun hz ↦ hl (u256_sub_eq_zero_iff_eq.mp (hword.symm.trans hz)).symm) h₂
   exact safeRuntime_block_10817 (by simp [safeRuntime_block_10781_taken_stack]; omega) h₃
 
 end Benchmarks.Safe.ViaIR

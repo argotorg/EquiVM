@@ -132,8 +132,8 @@ theorem safeThresholdTraceTooLarge {I g s0 σ k C aw mem rdata} {value : UInt256
   obtain ⟨_, _, h874⟩ := safeRuntime_block_5721_taken (by omega)
     (by
       change UInt256.gt value (solcSlotWordAt ⟨3⟩ σ I) ≠ ⟨0⟩
-      rw [ugt_one (by omega)]; decide) (by jump_dest) h
-  have h9502 := safeRuntime_block_874 (by simp; omega) (by jump_dest) h874
+      rw [ugt_one (by omega)]; decide) h
+  have h9502 := safeRuntime_block_874 (by simp; omega) h874
   exact safeRuntime_block_9502 (by simp; omega) h9502
 
 theorem safeThresholdTraceZero {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -142,8 +142,8 @@ theorem safeThresholdTraceZero {I g s0 σ k C aw mem rdata} {R : List UInt256}
   obtain ⟨_, _, h5731⟩ := safeRuntime_block_5721_fallthrough (by omega)
     (ugt_zero (show (⟨0⟩ : UInt256).toNat ≤ (solcSlotWordAt ⟨3⟩ σ I).toNat
       from Nat.zero_le _)) h
-  have h869 := safeRuntime_block_5731_taken (by omega) (by decide) (by jump_dest) h5731
-  have h9547 := safeRuntime_block_869 (by simp; omega) (by jump_dest) h869
+  have h869 := safeRuntime_block_5731_taken (by omega) (by decide) h5731
+  have h9547 := safeRuntime_block_869 (by simp; omega) h869
   exact safeRuntime_block_9547 (by simp; omega) h9547
 
 end Benchmarks.Safe.ViaIR

@@ -50,10 +50,10 @@ theorem safeExecAfterGuardTrace {I g s0 σ k C aw mem rdata}
     rw [ht]
     simpa only [accountAddress_ofUInt256_eq_ofNat_toNat] using
       maskedAddress_ne_zero_of_mask_ne_zero hzero
-  have h₁ := safeRuntime_block_4813_taken (by simp; omega) hzero (by jump_dest) h
+  have h₁ := safeRuntime_block_4813_taken (by simp; omega) hzero h
   by_cases hc : extCodeSizeWord σ (UInt256.land guard solcAddrMask) = ⟨0⟩
   · obtain ⟨_, _, h₂⟩ := safeRuntime_block_4831_taken (by simp; omega)
-      (by rw [hc]; decide) (by jump_dest) h₁
+      (by rw [hc]; decide) h₁
     have hr := safeRuntime_block_973 (by simp; omega) h₂
     exact .inl ⟨hr, optionalCheckedCallNoCode he hguard ht
       (by simpa only [hacc] using hc)⟩
@@ -74,24 +74,24 @@ theorem safeExecAfterGuardTrace {I g s0 σ k C aw mem rdata}
       safeExecAfterGuardEncoding mem ptr hash z, ?_⟩
     simpa only [addressOfAddress, ht] using hcall
   cases called
-  · have h₅ := safeRuntime_block_4882_taken (by simp; omega) (by decide) (by jump_dest) h₄
+  · have h₅ := safeRuntime_block_4882_taken (by simp; omega) (by decide) h₄
     have hr := safeRuntime_block_4920 (by simp; omega) (by
       change 0 + out.size % UInt256.size ≤ out.size
       simpa only [Nat.zero_add] using Nat.mod_le out.size UInt256.size) h₅
     exact .inl ⟨hr, optionalCheckedCallFailure he hguard ht
       (by simpa only [hacc] using hc) hargs htyped⟩
   · have h₅ := safeRuntime_block_4882_fallthrough (by simp; omega) (by decide) h₄
-    have h₆ := safeRuntime_block_4888_taken (by simp; omega) (by decide) (by jump_dest) h₅
-    have h₇ := safeRuntime_block_4899 (by simp; omega) (by jump_dest) h₆
+    have h₆ := safeRuntime_block_4888_taken (by simp; omega) (by decide) h₅
+    have h₇ := safeRuntime_block_4899 (by simp; omega) h₆
     simp only [safeRuntime_block_4899_stack] at h₇
     have hptr : UInt256.ofNat ptr.toNat = ptr := u256_ofNat_toNat _
     rw [← hptr] at h₇
     obtain ⟨aw₈, k₈, C₈, h₈⟩ := safeIRAllocateValidTrace (len := 0) h₇ (by decide)
       (by simpa only [show ABI.paddedSize 0 = 0 from rfl, Nat.add_zero] using hcap)
-      (by simp; omega) (by jump_dest)
+      (by simp; omega) (by exact safeJumpdest rfl rfl)
     have h₉ := safeRuntime_block_4910_fallthrough (by simp; omega) (by rfl) h₈
-    have h₁₀ := safeRuntime_block_4915 (by simp; omega) (by jump_dest) h₉
-    have h₁₁ := safeRuntime_block_4892 (by simp; omega) (by jump_dest) h₁₀
+    have h₁₀ := safeRuntime_block_4915 (by simp; omega) h₉
+    have h₁₁ := safeRuntime_block_4892 (by simp; omega) h₁₀
     refine .inr ⟨_, evm', σ', _, aw₈, out, _, _, _, _, _,
       optionalCheckedCallSuccess he hguard ht (by simpa only [hacc] using hc) hargs htyped rfl,
       ?_, he', ha', hw', h₁₁⟩

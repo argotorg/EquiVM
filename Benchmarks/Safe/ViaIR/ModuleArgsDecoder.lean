@@ -45,7 +45,7 @@ private theorem moduleArgsAddressRevert {I g s0 σ k C aw mem rdata} {R : List U
       (UInt256.land (calldataWord I.calldata 4) solcAddrMask) ≠ ⟨0⟩
     intro hh
     have hclean := u256_sub_eq_zero_iff_eq.mp hh
-    exact hc (hclean ▸ solcAddrMask_result_canonical _)) (by jump_dest) h
+    exact hc (hclean ▸ solcAddrMask_result_canonical _)) h
   exact safeRuntime_block_111 (by
     simp only [safeRuntime_block_7305_taken_stack, List.length_cons]; omega) h₁
 
@@ -64,7 +64,7 @@ theorem safeDecodeModuleArgsToBytes {I g s0 σ k C aw mem rdata} {stop ret : UIn
   have h₁ := safeRuntime_block_7324_fallthrough (by simp; omega) (by
     rw [hm]
     exact ugt_zero hoff) h
-  have h₂ := safeRuntime_block_7347 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_7347 (by simp; omega) h₁
   have hadd : UInt256.ofNat 4 + calldataWord I.calldata 68 =
       UInt256.ofNat (4 + (calldataWord I.calldata 68).toNat) := by
     conv_lhs => rw [← u256_ofNat_toNat (calldataWord I.calldata 68)]
@@ -116,7 +116,7 @@ theorem safeDecodeModuleArgsValid {I g s0 σ k C aw rdata len} {ret : UInt256}
   obtain ⟨_, _, h₂⟩ := moduleArgsAddress h₁ hc (by simp; omega)
   obtain ⟨_, _, h₃⟩ := safeDecodeModuleArgsToBytes h₂ hoff (by omega)
   obtain ⟨_, _, _, h₄⟩ := safeDecodeMemoryBytesValid h₃ hw hin hs hn (by simp; omega)
-    (by jump_dest)
+    (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₅⟩ := safeDecodeModuleArgsFinish h₄ ho (by omega) hret
   exact ⟨_, _, _, h₅⟩
 
@@ -146,7 +146,7 @@ theorem safeDecodeModuleArgsEvidence {I g s0 σ k C aw rdata} {ret : UInt256}
       rw [u256_add_comm, safeIRArgumentSizeSub hlong hsize]
       change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
         (UInt256.ofNat 128) ≠ ⟨0⟩
-      rw [hc]; decide) (by jump_dest) h
+      rw [hc]; decide) h
     exact safeRuntime_block_111 (by simp; omega) h₁
   by_cases hh : 132 ≤ I.calldata.size
   swap
@@ -170,19 +170,19 @@ theorem safeDecodeModuleArgsEvidence {I g s0 σ k C aw rdata} {ret : UInt256}
     have h₃ := safeRuntime_block_7324_taken (by simp; omega) (by
       rw [hm, ugt_one (by
         change 2 ^ 64 - 1 < (calldataWord I.calldata 68).toNat; omega)]
-      decide) (by jump_dest) h₂
+      decide) h₂
     exact Or.inl (safeRuntime_block_111 (by
       simp only [safeRuntime_block_7324_taken_stack, List.length_cons]; omega) h₃)
   obtain ⟨_, _, h₃⟩ := safeDecodeModuleArgsToBytes h₂ hoff (by omega)
   rcases safeDecodeMemoryBytesEvidence h₃ (by omega) hsize (by simp; omega)
-    (by jump_dest) with hr | ⟨len, aw', k', C', hw, hn, hs, hin, h₄⟩
+    (by exact safeJumpdest rfl rfl) with hr | ⟨len, aw', k', C', hw, hn, hs, hin, h₄⟩
   · exact Or.inl hr
   by_cases ho : (calldataWord I.calldata 100).toNat < 2
   · obtain ⟨_, _, h₅⟩ := safeDecodeModuleArgsFinish h₄ ho (by omega) hret
     exact Or.inr ⟨len, _, _, _, hh, hs, hc, hoff, hw, hn, hin, ho, h₅⟩
   · have h₅ := safeRuntime_block_7358_taken (by simp; omega) (by
       rw [ult_zero (by change 2 ≤ (calldataWord I.calldata 100).toNat; omega)]
-      decide) (by jump_dest) h₄
+      decide) h₄
     exact Or.inl (safeRuntime_block_111 (by
       simp only [safeRuntime_block_7358_taken_stack, List.length_cons]; omega) h₅)
 

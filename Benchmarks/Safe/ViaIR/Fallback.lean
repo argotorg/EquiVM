@@ -32,7 +32,7 @@ theorem safeFallbackBodyCore
   · have h26 := safeRuntime_block_21_fallthrough (by omega) hv h21
     by_cases hz : handler = ⟨0⟩
     · obtain ⟨_, _, h109⟩ := safeRuntime_block_26_taken (by omega)
-        (by change UInt256.isZero handler ≠ ⟨0⟩; rw [hz]; decide) (by jump_dest) h26
+        (by change UInt256.isZero handler ≠ ⟨0⟩; rw [hz]; decide) h26
       have hret := safeRuntime_block_109 (by
         simp only [safeRuntime_block_26_taken_stack, List.length_cons]
         omega) h109
@@ -77,7 +77,7 @@ theorem safeFallbackBodyCore
       · have hoog := safeFallbackHugeOOG h66 (by omega) hsize (by omega)
         exact reEquiv_outOfGas (xi_error_of_X_sat_local
           (by rw [← hcode] at hoog; exact hoog))
-  · have h111 := safeRuntime_block_21_taken (by omega) hv (by jump_dest) h21
+  · have h111 := safeRuntime_block_21_taken (by omega) hv h21
     have hrev := safeRuntime_block_111 (by omega) h111
     have hbody := safeFallbackValueRevert (fork := fork) evm hv
     exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦

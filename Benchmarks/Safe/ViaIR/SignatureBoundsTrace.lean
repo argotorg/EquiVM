@@ -25,12 +25,12 @@ theorem safeSignatureBoundsTrace (p : SignatureInput) (evm : EVM.State)
       RD fork safeBytecode I g s0 ⟨7553⟩
         (⟨0⟩ :: UInt256.ofNat src :: p.hash :: ⟨0⟩ :: executor :: p.required :: ret :: R)
         mem aw' rdata σ k' C' := by
-  have h₁ := safeRuntime_block_7531 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_7531 (by simp; omega) h
   by_cases hfit : p.requiredBytes < UInt256.size
   swap
   · exact .inl ⟨safeMul65Overflow h₁ (Nat.le_of_not_gt hfit) (by simp; omega),
       safeSignatureBoundsFailed p evm (by omega)⟩
-  obtain ⟨_, _, h₂⟩ := safeMul65Trace h₁ hfit (by simp; omega) (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeMul65Trace h₁ hfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hlen := hm.length
   have hmnat : (UInt256.mul p.required (UInt256.ofNat 65)).toNat = p.requiredBytes := by
     rw [u256_mul_toNat]
@@ -51,7 +51,7 @@ theorem safeSignatureBoundsTrace (p : SignatureInput) (evm : EVM.State)
       rw [hlen, ulit_toNat' _ hn, hmnat]
       omega
     have h₃ := safeRuntime_block_7544_taken (by simp; omega)
-      (by rw [hcond]; decide) (by jump_dest) h₂
+      (by rw [hcond]; decide) h₂
     exact .inl ⟨safeRuntime_block_8738 (by
       simp only [safeRuntime_block_7544_taken_stack, List.length_cons]; omega) h₃,
       safeSignatureBoundsFailed p evm (by omega)⟩

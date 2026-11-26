@@ -68,7 +68,7 @@ theorem safeSetupModulesInitStore (p : SetupModulesInput) (evm : EVM.State)
     rw [ha] at h'
     exact ⟨aw', k', C', by simpa only [if_pos hz] using h'⟩
   · obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_3439_taken_packed hov hperm hz
-      (by jump_dest) h
+      h
     simp only [safeRuntime_block_3439_taken_stack, safeRuntime_block_3439_taken_memory,
       safeAddressHighMask, hh, hw] at h'
     change RD fork safeBytecode I g s0 ⟨3503⟩
@@ -110,7 +110,7 @@ theorem safeSetupModulesPrepare (p : SetupModulesInput) (evm : EVM.State)
   · obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_3409_taken_packed (by omega)
       (by
         rw [safeAddressMask, hh, u256_land_comm]
-        exact fun hz ↦ he (hs.symm.trans hz)) (by jump_dest) h
+        exact fun hz ↦ he (hs.symm.trans hz)) h
     exact .inl ⟨safeRuntime_block_3626
       (by simp [safeRuntime_block_3409_taken_stack]; omega) h₁,
       safeSetupModulesAlreadyInitialized p evm he⟩

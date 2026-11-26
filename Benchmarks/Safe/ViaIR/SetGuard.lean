@@ -32,17 +32,17 @@ theorem safeSetguardBodyCore
     · by_cases hlen : 36 ≤ I.calldata.size
       · have h1444 := safeRuntime_block_1432_fallthrough (by simp)
           (by rw [hlenWord]; exact solcDecodeLenCheckOk_4_32 hlen hbig hsize) h₁
-        have hd := safeRuntime_block_1444 (by simp) (by jump_dest) h1444
+        have hd := safeRuntime_block_1444 (by simp) h1444
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h₂⟩ := safeDecodeAddress hd (by simp) hc (by jump_dest)
-          have h₄ := safeRuntime_block_1451 (by simp) (by jump_dest) h₂
+        · obtain ⟨_, _, h₂⟩ := safeDecodeAddress hd (by simp) hc (by exact safeJumpdest rfl rfl)
+          have h₄ := safeRuntime_block_1451 (by simp) h₂
           have hdec : config.externalABI.decodeCalldata?
               (setguardTransition.params.map Param.name)
               (transitionSignature setguardTransition).paramTypes I.calldata =
               some (guardArgs .transaction (calldataWord I.calldata 4)) :=
             decodeCalldata_address_ok hlen hbig hc
           by_cases ha : I.source = I.codeOwner
-          · obtain ⟨_, _, h₅⟩ := safeAuthorizedTrace h₄ (by simp) ha (by jump_dest)
+          · obtain ⟨_, _, h₅⟩ := safeAuthorizedTrace h₄ (by simp) ha (by exact safeJumpdest rfl rfl)
             change RD fork safeBytecode I (.ofUInt256 g) (initState σ σ₀ (.ofUInt256 g) A I) ⟨1459⟩
               [calldataWord I.calldata 4, ⟨0⟩] _ _ _ σ _ _ at h₅
             by_cases hz : calldataWord I.calldata 4 = ⟨0⟩
@@ -104,7 +104,7 @@ theorem safeSetguardBodyCore
           (by rw [hlenWord]
               change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
               rw [solcDecodeLenCheckShort_4_32 hlong (by omega) hsize]; decide)
-          (by jump_dest) h₁
+          h₁
         have hrev := safeRuntime_block_589 (by simp) h589
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_address_none_short hlong (by omega)) hrev
@@ -112,11 +112,11 @@ theorem safeSetguardBodyCore
         (by rw [hlenWord]
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckHuge_4_32 (by omega) hsize]; decide)
-        (by jump_dest) h₁
+        h₁
       have hrev := safeRuntime_block_589 (by simp) h589
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_address_none_huge (by omega)) hrev
-  · have h589 := safeRuntime_block_1425_taken (by simp) hv (by jump_dest) hentry
+  · have h589 := safeRuntime_block_1425_taken (by simp) hv hentry
     have hrev := safeRuntime_block_589 (by simp) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hv
 

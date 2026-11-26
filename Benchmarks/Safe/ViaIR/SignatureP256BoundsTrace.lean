@@ -33,17 +33,17 @@ theorem safeSignatureP256Bounds (p : SignatureInput)
   have hmul : (UInt256.mul p.required (UInt256.ofNat 65)).toNat = p.requiredBytes := by
     rw [u256_mul_toNat]
     exact Nat.mod_eq_of_lt hfit
-  have h₁ := safeRuntime_block_8265 (by simp; omega) (by jump_dest) h
-  obtain ⟨_, _, h₂⟩ := safeMul65Trace h₁ hfit (by simp; omega) (by jump_dest)
+  have h₁ := safeRuntime_block_8265 (by simp; omega) h
+  obtain ⟨_, _, h₂⟩ := safeMul65Trace h₁ hfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   by_cases hl : p.requiredBytes ≤ s.toNat
   swap
   · have hlt : UInt256.lt s (UInt256.mul p.required (UInt256.ofNat 65)) = ⟨1⟩ :=
       ult_one (by rw [hmul]; omega)
     have h₃ := safeRuntime_block_8284_taken (by simp; omega)
-      (by rw [hlt]; decide) (by jump_dest) h₂
+      (by rw [hlt]; decide) h₂
     have h₄ := safeRuntime_block_8123 (by
       simp only [safeRuntime_block_8284_taken_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact .inl ⟨safeRuntime_block_9682 (by
       simp only [safeRuntime_block_8284_taken_stack, List.length_cons]; omega) h₄,
       fun hh ↦ hl hh.1⟩
@@ -57,7 +57,7 @@ theorem safeSignatureP256Bounds (p : SignatureInput)
       exact checkedAddOverflowGt s (UInt256.ofNat 128) (by
         change UInt256.size ≤ s.toNat + 128; omega)
     have h₄ := safeRuntime_block_8291_taken (by simp; omega)
-      (by rw [hg]; decide) (by jump_dest) h₃
+      (by rw [hg]; decide) h₃
     exact .inl ⟨safeRuntime_block_7511 (by
       simp [safeRuntime_block_8291_taken_stack]; omega) h₄, fun hh ↦ hb (by omega)⟩
   have hg : UInt256.gt s (s + UInt256.ofNat 128) = ⟨0⟩ := by
@@ -78,7 +78,7 @@ theorem safeSignatureP256Bounds (p : SignatureInput)
   · have hlt : UInt256.lt (memLoad (UInt256.ofNat src) mem) (s + UInt256.ofNat 128) =
         ⟨1⟩ := ult_one (by rw [hm.length, ulit_toNat' _ hn, hsum]; omega)
     have h₆ := safeRuntime_block_8309_taken (by simp; omega)
-      (by rw [hlt]; decide) (by jump_dest) h₅
+      (by rw [hlt]; decide) h₅
     exact .inl ⟨safeRuntime_block_8481 (by
       simp [safeRuntime_block_8309_taken_stack]; omega) h₆, fun hbad ↦ hh hbad.2⟩
 

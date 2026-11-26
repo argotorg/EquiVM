@@ -46,17 +46,17 @@ theorem safeSignatureContractTrace (p : SignatureInput) (evm : EVM.State)
   have hmul : (UInt256.mul p.required (UInt256.ofNat 65)).toNat = p.requiredBytes := by
     rw [u256_mul_toNat]
     exact Nat.mod_eq_of_lt hfit
-  have h₁ := safeRuntime_block_7607 (by simp; omega) (by jump_dest) h
-  obtain ⟨_, _, h₂⟩ := safeMul65Trace h₁ hfit (by simp; omega) (by jump_dest)
+  have h₁ := safeRuntime_block_7607 (by simp; omega) h
+  obtain ⟨_, _, h₂⟩ := safeMul65Trace h₁ hfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   by_cases hb : p.requiredBytes ≤ s.toNat
   swap
   · have hlt : UInt256.lt s (UInt256.mul p.required (UInt256.ofNat 65)) = ⟨1⟩ :=
       ult_one (by rw [hmul]; omega)
     have h₃ := safeRuntime_block_7628_taken (by simp; omega)
-      (by rw [hlt]; decide) (by jump_dest) h₂
+      (by rw [hlt]; decide) h₂
     have h₄ := safeRuntime_block_8123 (by
       simp only [safeRuntime_block_7628_taken_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact .inl ⟨safeRuntime_block_9682 (by
       simp only [safeRuntime_block_7628_taken_stack, List.length_cons]; omega) h₄,
       signatureContractSourceRejected hc hr hs ho hb⟩

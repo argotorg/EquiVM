@@ -51,7 +51,7 @@ theorem safeExecGasCheck (p : ExecTransactionInput) (evm : EVM.State)
     exact .inr ⟨gas, _, _, fun _ ht ↦ .consNormal (.letGas gas) (.consNormal hsource ht), h₂⟩
   · have hc : UInt256.lt gas (execRequiredGas p.tx.safeTxGas) = ⟨1⟩ := ult_one (by omega)
     have h₂ := safeRuntime_block_4634_taken (by simp [execGasSaved]; omega)
-      (by rw [hc]; decide) (by jump_dest) h₁
+      (by rw [hc]; decide) h₁
     have hr := safeRuntime_block_5381
       (by simp [safeRuntime_block_4634_taken_stack, execGasSaved]; omega) h₂
     exact .inl ⟨hr, .consNormal (.letGas gas)

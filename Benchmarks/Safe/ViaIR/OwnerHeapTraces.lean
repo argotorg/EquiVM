@@ -34,9 +34,9 @@ theorem safeCanAddOwnerHeapTrace {I g s0 σ k C aw mem rdata} {key ret : UInt256
       (∀ off count, 64 ≤ off → off + count ≤ mem.size →
         mem'.readWithPadding off count = mem.readWithPadding off count) ∧
       RD fork safeBytecode I g s0 ret R mem' aw' rdata σ k' C' := by
-  have h₁ := safeRuntime_block_9379 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_9379 (by simp; omega) h
   obtain ⟨mem₂, aw₂, k₂, C₂, hm₂, hr₂, h₂⟩ := safeValidOwnerHeapTrace h₁
-    (by simp; omega) hc hm hv (by jump_dest)
+    (by simp; omega) hc hm hv (by exact safeJumpdest rfl rfl)
   have hword := safeCanAddOwnerHeapCheckWord σ I key mem₂ hc
   simp only [safeRuntime_block_9388_fallthrough_memory] at hword
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_9388_fallthrough_packed (by simp; omega)
@@ -55,15 +55,15 @@ theorem safeCanAddOwnerHeapTraceExisting {I g s0 σ k C aw mem rdata} {key : UIn
     (hov : R.length + 10 ≤ 1024) (hc : key.toNat < EVM.addressModulus)
     (hm : 96 ≤ mem.size) (hv : validOwner σ I key) (he : ownerLinkAt σ I key ≠ ⟨0⟩) :
     RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_9379 (by omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_9379 (by omega) h
   obtain ⟨mem₂, aw₂, k₂, C₂, hm₂, _, h₂⟩ := safeValidOwnerHeapTrace h₁
-    (by simp; omega) hc hm hv (by jump_dest)
+    (by simp; omega) hc hm hv (by exact safeJumpdest rfl rfl)
   have hword := safeCanAddOwnerHeapCheckWord σ I key mem₂ hc
   simp only [safeRuntime_block_9388_fallthrough_memory] at hword
   obtain ⟨_, _, h₃⟩ := safeRuntime_block_9388_taken (by omega)
-    (fun hz ↦ he (hword.symm.trans hz)) (by jump_dest) h₂
+    (fun hz ↦ he (hword.symm.trans hz)) h₂
   have h₄ := safeRuntime_block_3785
-    (by simp [safeRuntime_block_9388_taken_stack]; omega) (by jump_dest) h₃
+    (by simp [safeRuntime_block_9388_taken_stack]; omega) h₃
   exact safeRuntime_block_9637 (by simp [safeRuntime_block_9388_taken_stack]; omega) h₄
 
 end Benchmarks.Safe.ViaIR

@@ -74,7 +74,7 @@ theorem safeExecGuardEncode (p : ExecTransactionInput)
   obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_5462_packed (by simp; omega) h
   rw [hhead] at h₁
   simp only [safeRuntime_block_5462_stack, hf] at h₁
-  have h₂ := safeRuntime_block_5550 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_5550 (by simp; omega) h₁
   have hmask := roundedCalldataLengthMask p.tx.payload.size (by omega)
   simp only [safeRuntime_block_5550_stack, u256_land_comm (UInt256.lnot (UInt256.ofNat 31)),
     hmask, hadd ptr 100 (by omega), hadd ptr (ABI.paddedSize p.tx.payload.size) (by omega)] at h₂
@@ -84,11 +84,11 @@ theorem safeExecGuardEncode (p : ExecTransactionInput)
   have h₃ := safeRuntime_block_8837_fallthrough (by simp; omega)
     (by rw [ult_one (by exact ho)]; rfl) h₂
   obtain ⟨aw₄, k₄, C₄, h₄⟩ := safeRuntime_block_8848_packed (by simp; omega)
-    (by jump_dest) h₃
+    (by exact safeJumpdest rfl rfl) h₃
   simp only [safeRuntime_block_8848_stack, safeRuntime_block_8848_memory,
     ht (ptr + 100) (by omega)] at h₄
   obtain ⟨aw₅, k₅, C₅, h₅⟩ := safeRuntime_block_5567_packed (by simp; omega)
-    (by jump_dest) h₄
+    h₄
   have hsub : UInt256.sub (UInt256.ofNat (ptr + ABI.paddedSize p.tx.payload.size))
       (UInt256.ofNat ptr) = UInt256.ofNat (ABI.paddedSize p.tx.payload.size) := by
     rw [← hadd _ _ (by omega), word_add_sub_left]
@@ -152,7 +152,7 @@ theorem safeExecGuardEncode (p : ExecTransactionInput)
     rw [memoryWords_prefix _ _ _ _ (by rw [hn] at hi; exact hi) (by omega), hsig'.payload]
   obtain ⟨aw₆, k₆, C₆, h₆⟩ := safeMemoryBytesEncodeInto words h₅ hsig'.length
     (memoryWords_view _ _ _) hn (by rw [hn]; unfold ABI.paddedSize; omega) hi
-    (by rw [hn]; unfold ABI.paddedSize at hb ⊢; omega) (by simp; omega) (by jump_dest)
+    (by rw [hn]; unfold ABI.paddedSize at hb ⊢; omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   have he : ptr + 388 + ABI.paddedSize p.tx.payload.size + 32 + 32 * words.length =
       ptr + 420 + ABI.paddedSize p.tx.payload.size + ABI.paddedSize p.signatures.size := by
     rw [hn]; unfold ABI.paddedSize; omega

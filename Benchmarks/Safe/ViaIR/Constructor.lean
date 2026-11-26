@@ -1,4 +1,8 @@
+import Benchmarks.Safe.ViaIR.Spec
 import Benchmarks.Safe.ViaIR.Bytecode
+import Benchmarks.Safe.ViaIR.CreationBytecode
+import Ethereum.Semantics
+import Reasoning.JumpDest
 import Benchmarks.Safe.ViaIR.ConstructorTrace
 import Stele.Refine
 

@@ -59,7 +59,7 @@ theorem safeSetupOwnersLoop (fuel : Nat) (p : SetupOwnersInput) (evm : EVM.State
           setupOwnersLoopCondition = .ok (.bool true) := by
         simpa only [hi, decide_true] using safeSetupOwnersCondition evm hl
       have h₁ := safeRuntime_block_3333_taken (by simp; omega)
-        (by rw [hg]; decide) (by jump_dest) h
+        (by rw [hg]; decide) h
       obtain ⟨hrev, hbody⟩ | ⟨mem₂, aw₂, k₂, C₂, hbody, h₂, hsize₂, hr₂⟩ :=
         safeSetupOwnersIteration evm h₁ hl hi hee rfl hm hp hb hc (ho i hi) hperm hov
       · exact .inl ⟨hrev, .whileRevert hcond hbody⟩

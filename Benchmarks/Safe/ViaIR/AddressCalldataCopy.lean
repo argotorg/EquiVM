@@ -98,13 +98,13 @@ theorem safeSetupOwnersCopyLoop (count : Nat)
   | succ count ih =>
       have h₁ := safeRuntime_block_3294_taken (by omega) (by
         rw [ult_one (by rw [ulit_toNat' _ (by omega), ulit_toNat' _ hs]; omega)]
-        decide) (by jump_dest) h
-      have h₂ := safeRuntime_block_3835 (by simp; omega) (by jump_dest) h₁
+        decide) h
+      have h₂ := safeRuntime_block_3835 (by simp; omega) h₁
       have hsrc : (UInt256.ofNat src).toNat = src := ulit_toNat' _ (by omega)
       obtain ⟨_, _, h₃⟩ := safeReadCalldataAddress h₂ (by
-        rw [hsrc]; exact hc _ (by simp [calldataWords])) (by simp; omega) (by jump_dest)
+        rw [hsrc]; exact hc _ (by simp [calldataWords])) (by simp; omega) (by exact safeJumpdest rfl rfl)
       obtain ⟨_, _, _, h₄⟩ := safeRuntime_block_3848_packed
-        (by simp; omega) (by jump_dest) h₃
+        (by simp; omega) h₃
       simp only [safeRuntime_block_3848_stack, safeRuntime_block_3848_memory, hsrc,
         wordOfNatAdd dst 32 (by omega), wordOfNatAdd src 32 (by omega),
         ulit_toNat' dst (by omega)] at h₄

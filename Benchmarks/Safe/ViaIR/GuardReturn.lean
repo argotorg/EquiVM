@@ -17,7 +17,7 @@ theorem safeGuardCallFailureTrace {I g s0 σ k C aw mem rdata ptr guard} {R : Li
     (h : RD fork safeBytecode I g s0 ⟨1638⟩
       (⟨0⟩ :: ptr :: guard :: guard :: ⟨0⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 9 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have hr := safeRuntime_block_1638_taken (by simp; omega) (by decide) (by jump_dest) h
+  have hr := safeRuntime_block_1638_taken (by simp; omega) (by decide) h
   exact safeRuntime_block_1705 (by omega)
     (by rw [show (⟨0⟩ : UInt256).toNat = 0 by decide, Nat.zero_add]
         show (Fin.ofNat _ rdata.size).val ≤ rdata.size
@@ -37,9 +37,9 @@ theorem safeGuardReturnAllocate {I g s0 σ k C aw mem rdata len ret} {R : List U
   have h7157 := safeRuntime_block_7128_fallthrough (by simp; omega)
     (by interval_cases len <;> decide) h
   obtain ⟨aw', k', C', h1684⟩ := safeRuntime_block_7157_packed (by simp; omega)
-    (by jump_dest) h7157
+    (by exact safeJumpdest rfl rfl) h7157
   simp only [safeRuntime_block_7157_stack, safeRuntime_block_7157_memory] at h1684
-  have hout := safeRuntime_block_1684 (by simp; omega) (by jump_dest) h1684
+  have hout := safeRuntime_block_1684 (by simp; omega) h1684
   exact ⟨_, _, _, hout⟩
 
 theorem safeGuardReturnStart {I g s0 σ k C aw out guard} {R : List UInt256}
@@ -54,7 +54,7 @@ theorem safeGuardReturnStart {I g s0 σ k C aw out guard} {R : List UInt256}
   have h1645 := safeRuntime_block_1638_fallthrough (by simp; omega) (by decide) h
   simp only [safeRuntime_block_1638_fallthrough_stack] at h1645
   have h1658 := safeRuntime_block_1645_taken (by simp; omega) (by decide)
-    (by jump_dest) h1645
+    h1645
   simp only [safeRuntime_block_1645_taken_stack] at h1658
   have h1674 : ∃ k' C', RD fork safeBytecode I g s0 ⟨1674⟩
       (UInt256.ofNat (min 32 out.size) :: ⟨128⟩ :: ⟨1692⟩ :: guard :: guard :: ⟨0⟩ :: R)
@@ -66,12 +66,12 @@ theorem safeGuardReturnStart {I g s0 σ k C aw out guard} {R : List UInt256}
       exact ⟨_, _, ht⟩
     · have ht := safeRuntime_block_1658_taken (by simp; omega)
         (by rw [ugt_one (by rw [ulit_toNat' _ hb]; change out.size < 32; omega)]; decide)
-        (by jump_dest) h1658
-      have hf := safeRuntime_block_1698 (by simp; omega) (by jump_dest) ht
+        h1658
+      have hf := safeRuntime_block_1698 (by simp; omega) ht
       rw [Nat.min_eq_right (by omega)]
       exact ⟨_, _, hf⟩
   obtain ⟨_, _, h1674⟩ := h1674
-  have h7128 := safeRuntime_block_1674 (by simp; omega) (by jump_dest) h1674
+  have h7128 := safeRuntime_block_1674 (by simp; omega) h1674
   exact safeGuardReturnAllocate h7128 (by simp; omega) (Nat.min_le_left _ _)
 
 theorem safeGuardSupported {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -83,7 +83,7 @@ theorem safeGuardSupported {I g s0 σ k C aw mem rdata} {R : List UInt256}
 theorem safeGuardUnsupported {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨1479⟩ (⟨1⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 4 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have hr := safeRuntime_block_1479_taken (by omega) (by decide) (by jump_dest) h
+  have hr := safeRuntime_block_1479_taken (by omega) (by decide) h
   exact safeRuntime_block_1556
     (by simp only [safeRuntime_block_1479_taken_stack]; omega) hr
 
@@ -96,10 +96,10 @@ theorem safeGuardReturnTrue {I g s0 σ k C aw out} {R : List UInt256}
     ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨1484⟩ R
       (guardDecodedMemory .transaction out) aw' out σ k' C' := by
   obtain ⟨aw', k', C', hd⟩ := safeBoolDecoderValid h hov (by omega) (by omega)
-    (guardDecodedMemory_word (kind := .transaction) out hl) (.inr hw) (by jump_dest)
+    (guardDecodedMemory_word (kind := .transaction) out hl) (.inr hw) (by exact safeJumpdest rfl rfl)
   rw [hw] at hd
-  have h1651 := safeRuntime_block_1692 (by simp; omega) (by jump_dest) hd
-  have h1479 := safeRuntime_block_1651 (by simp; omega) (by jump_dest) h1651
+  have h1651 := safeRuntime_block_1692 (by simp; omega) hd
+  have h1479 := safeRuntime_block_1651 (by simp; omega) h1651
   obtain ⟨k'', C'', he⟩ := safeGuardSupported h1479 (by omega)
   exact ⟨aw', k'', C'', he⟩
 
@@ -110,10 +110,10 @@ theorem safeGuardReturnFalse {I g s0 σ k C aw out} {R : List UInt256}
     (hov : R.length + 7 ≤ 1024) (hl : 32 ≤ out.size) (hb : out.size < 2 ^ 255)
     (hw : calldataWord out 0 = ⟨0⟩) : RDrev fork safeBytecode g s0 := by
   obtain ⟨_, _, _, hd⟩ := safeBoolDecoderValid h hov (by omega) (by omega)
-    (guardDecodedMemory_word (kind := .transaction) out hl) (.inl hw) (by jump_dest)
+    (guardDecodedMemory_word (kind := .transaction) out hl) (.inl hw) (by exact safeJumpdest rfl rfl)
   rw [hw] at hd
-  have h1651 := safeRuntime_block_1692 (by simp; omega) (by jump_dest) hd
-  have h1479 := safeRuntime_block_1651 (by simp; omega) (by jump_dest) h1651
+  have h1651 := safeRuntime_block_1692 (by simp; omega) hd
+  have h1479 := safeRuntime_block_1651 (by simp; omega) h1651
   exact safeGuardUnsupported h1479 (by omega)
 
 end Benchmarks.Safe.ViaIR

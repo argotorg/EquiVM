@@ -102,7 +102,7 @@ theorem safeP256Trace {I g s0 σ k C aw mem rdata ptr} {p : P256Input}
     rw [callOutputLength hout]
     rfl
   rw [hm] at h₂
-  obtain ⟨aw'', k'', C'', h₃⟩ := safeRuntime_block_8461_packed (by simp; omega) (by jump_dest) h₂
+  obtain ⟨aw'', k'', C'', h₃⟩ := safeRuntime_block_8461_packed (by simp; omega) h₂
   rw [safeP256ResultStack hout] at h₃
   refine ⟨evm', σ', z, out, aw'', k'', C'', ?_, he, ha, hw, h₃⟩
   simpa only [ulit_toNat' ptr (by omega), show (⟨160⟩ : UInt256).toNat = 160 from rfl,

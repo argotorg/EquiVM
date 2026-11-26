@@ -29,7 +29,7 @@ theorem safeStorageAtReturnTrace {I g s0 σ k C aw mem rdata n words offset} {R 
     exact u256_32_add_ofNat fp
   have hfree : memLoad (UInt256.ofNat 64) mem = addressArrayFreePtr n :=
     memLoad_of_wordRead _ _ _ hm.freePtr
-  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_6173_packed (by omega) (by jump_dest) h
+  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_6173_packed (by omega) h
   simp only [safeRuntime_block_6173_stack, safeRuntime_block_6173_memory,
     hfree, hfp, hfpadd] at h₁
   have hcount : memLoad ⟨128⟩ (writeWord mem fp (UInt256.ofNat 32)) =
@@ -66,7 +66,7 @@ theorem safeStorageAtReturnTrace {I g s0 σ k C aw mem rdata n words offset} {R 
     · omega
     all_goals change _ < 2 ^ 256; dsimp [fp]; omega
   obtain ⟨aw₆, k₆, C₆, h₆⟩ := safeRuntime_block_7392_packed (by simp; omega)
-    (by jump_dest) h₅
+    (by exact safeJumpdest rfl rfl) h₅
   simp only [safeRuntime_block_7392_stack, safeRuntime_block_7392_memory, he] at h₆
   change RD fork safeBytecode I g s0 ⟨585⟩ _
     ((⟨0⟩ : UInt256).toByteArray.write 0 encoded encoded.size 32) aw₆ rdata σ k₆ C₆ at h₆

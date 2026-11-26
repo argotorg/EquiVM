@@ -57,7 +57,7 @@ theorem safeExecGasUsed (p : ExecTransactionInput) (evm : EVM.State)
     exact .inr ⟨after, _, _,
       fun _ ht ↦ .consNormal (.letGas after) (.consNormal hs ht), h₂⟩
   · have h₁ := safeRuntime_block_4710_taken (by simp; omega)
-      (by rw [ugt_one (by exact Nat.lt_of_not_ge hfit)]; decide) (by jump_dest) h
+      (by rw [ugt_one (by exact Nat.lt_of_not_ge hfit)]; decide) h
     have hr := safeRuntime_block_5321 (by simp; omega) h₁
     have hs := safeInternalSubUnderflow (fork := fork) rfl ha hy (by omega) (retVar := "gasUsed")
     exact .inl ⟨hr, .consNormal (.letGas after) (.consRevert hs)⟩

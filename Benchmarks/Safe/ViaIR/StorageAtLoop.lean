@@ -31,8 +31,8 @@ theorem safeStorageAtLoopNext (evm : EVM.State) {g s0 k C aw mem rdata i n offse
   have hiw := ulit_toNat' i (by change i < 2 ^ 256; omega)
   have hnw := ulit_toNat' n (by change n < 2 ^ 256; omega)
   have h₁ := safeRuntime_block_6165_taken (by simp; omega)
-    (by rw [ult_one (by rw [hiw, hnw]; exact hi)]; decide) (by jump_dest) h
-  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_6194_packed hov (by jump_dest) h₁
+    (by rw [ult_one (by rw [hiw, hnw]; exact hi)]; decide) h
+  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_6194_packed hov h₁
   have hshift : UInt256.shiftLeft (UInt256.ofNat i) (UInt256.ofNat 5) =
       UInt256.mul (UInt256.ofNat i) (UInt256.ofNat 32) := by
     apply u256_inj

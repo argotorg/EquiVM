@@ -57,7 +57,7 @@ theorem safeExecEventPrepare {I g s0 σ k C aw mem rdata} {guard hash paid : UIn
   simp only [execEventSaved, List.cons_append, List.nil_append] at h ⊢
   have h₁ := evm_run h with [dup4, push0, eq, push2 ⟨4931⟩]
   cases z
-  · exact ⟨_, _, RD.jumpiT h₁ (by native_decide) (by decide) (by jump_dest)
+  · exact ⟨_, _, RD.jumpiT h₁ (by native_decide) (by decide) (by exact safeJumpdest rfl rfl)
       (by simp; omega)⟩
   · exact ⟨_, _, RD.jumpiNT h₁ (by native_decide) (by decide) (by simp; omega)⟩
 
@@ -70,7 +70,7 @@ theorem safeExecEventLog {I g s0 σ k C aw mem rdata paid hash}
     ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨4813⟩ R
       (writeWord mem (memLoad ⟨64⟩ mem).toNat paid) aw' rdata σ k' C' := by
   cases z
-  · exact safeRuntime_block_4931_packed hov hp (by jump_dest) h
+  · exact safeRuntime_block_4931_packed hov hp h
   · exact safeRuntime_block_4770_packed hov hp h
 
 set_option maxRecDepth 5000 in

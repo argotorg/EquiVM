@@ -41,7 +41,7 @@ theorem safeSetupModulesTrace (p : SetupModulesInput) (evm : EVM.State)
   simp only [if_neg ht] at h₁
   by_cases hcode : extCodeSizeWord (p.state evm).accountMap p.target = ⟨0⟩
   · obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_3503_taken_packed (by simp; omega)
-      (by rw [hcode]; decide) (by jump_dest) h₁
+      (by rw [hcode]; decide) h₁
     exact .inl ⟨safeRuntime_block_3581 (by simp; omega) h₂,
       safeSetupModulesNoCode (hperm := by simpa only [hee] using hperm) p evm hc he ht hcode⟩
   obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_3503_fallthrough_packed (by simp; omega)
@@ -69,13 +69,13 @@ theorem safeSetupModulesTrace (p : SetupModulesInput) (evm : EVM.State)
     (by simpa only [accountAddress_ofUInt256_eq_ofNat_toNat] using hcallee)
   cases z with
   | false =>
-      have h₅ := safeRuntime_block_3525_taken (by simp; omega) (by decide) (by jump_dest) h₄
+      have h₅ := safeRuntime_block_3525_taken (by simp; omega) (by decide) h₄
       simp only [safeRuntime_block_3525_taken_stack] at h₅
       exact .inl ⟨safeRuntime_block_3536 (by simp; omega) h₅, hsource⟩
   | true =>
       have h₅ := safeRuntime_block_3525_fallthrough (by simp; omega) rfl h₄
       simp only [safeRuntime_block_3525_fallthrough_stack] at h₅
-      have h₆ := safeRuntime_block_3530 (by simp; omega) (by jump_dest) h₅
+      have h₆ := safeRuntime_block_3530 (by simp; omega) h₅
       rw [← hacc'] at h₆
       exact .inr ⟨p.finalFrame true, evm', out, aw₄, _, _, ⟨0⟩, ⟨0⟩,
         hsource, hee', hw', h₆⟩

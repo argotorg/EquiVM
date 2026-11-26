@@ -21,16 +21,16 @@ theorem safeVersionTrace {I g s0 σ k C} {R : List UInt256} {cv : UInt256}
       (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hov : R.length + 18 ≤ 1024) :
     RDret fork safeBytecode g s0 σ versionReturnData := by
-  have h7128 := safeRuntime_block_530 (by omega) (by jump_dest) h
+  have h7128 := safeRuntime_block_530 (by omega) h
   have h7157 := safeRuntime_block_7128_fallthrough (by evm_ov) (by native_decide) h7128
-  have h547 := safeRuntime_block_7157 (by evm_ov) (by jump_dest) h7157
-  have h7374 := safeRuntime_block_547 (by evm_ov) (by jump_dest) h547
+  have h547 := safeRuntime_block_7157 (by evm_ov) (by exact safeJumpdest rfl rfl) h7157
+  have h7374 := safeRuntime_block_547 (by evm_ov) h547
   have h7384 := safeRuntime_block_7374 (by evm_ov) h7374
   have h7416 := safeRuntime_block_7384_taken (by evm_ov) (by native_decide)
-    (by jump_dest) h7384
-  have h7384' := safeRuntime_block_7416 (by evm_ov) (by jump_dest) h7416
+    h7384
+  have h7384' := safeRuntime_block_7416 (by evm_ov) h7416
   have h7392 := safeRuntime_block_7384_fallthrough (by evm_ov) (by native_decide) h7384'
-  have h585 := safeRuntime_block_7392 (by evm_ov) (by jump_dest) h7392
+  have h585 := safeRuntime_block_7392 (by evm_ov) (by exact safeJumpdest rfl rfl) h7392
   have hret := safeRuntime_block_585 (by evm_ov) h585
   convert hret using 1 <;> native_decide
 
@@ -46,7 +46,7 @@ theorem safeVersionBodyCore
   obtain ⟨k, C, h498⟩ := safeReachSelectorEnd (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
     (g := Sat256.ofUInt256 g) hcode hsize hlong (by rw [hword]; native_decide)
   have h513 := safeRuntime_block_498_taken (by simp) (by rw [hword]; decide)
-    (by jump_dest) h498
+    h498
   simp only [safeRuntime_block_498_taken_stack] at h513
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h519 := safeRuntime_block_513_fallthrough (by simp) hvalue h513
@@ -64,10 +64,10 @@ theorem safeVersionBodyCore
         (by
           change UInt256.slt (UInt256.ofNat I.calldata.size + UInt256.lnot ⟨3⟩) ⟨0⟩ ≠ ⟨0⟩
           rw [safeIRLengthCheckHuge (by omega) hsize]
-          decide) (by jump_dest) h519
+          decide) h519
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (safeDecodeCalldata_empty_huge (by omega)) (safeRuntime_block_589 (by simp) h589)
-  · have h589 := safeRuntime_block_513_taken (by simp) hvalue (by jump_dest) h513
+  · have h589 := safeRuntime_block_513_taken (by simp) hvalue h513
     exact reEquivSelectorRevert hcode hdispatch (safeRuntime_block_589 (by simp) h589)
       fun _ ↦ bodyReverts_nonPayable hvalue
 

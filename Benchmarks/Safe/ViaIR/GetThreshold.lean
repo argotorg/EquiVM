@@ -56,10 +56,10 @@ theorem safeGetthresholdBodyCore
         (by
           change UInt256.slt (UInt256.ofNat I.calldata.size + UInt256.lnot ⟨3⟩) ⟨0⟩ ≠ ⟨0⟩
           rw [safeIRLengthCheckHuge (by omega) hsize]
-          decide) (by jump_dest) h1161
+          decide) h1161
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (safeDecodeCalldata_empty_huge (by omega)) (safeRuntime_block_589 (by simp) h589)
-  · have h589 := safeRuntime_block_1154_taken (by simp) hvalue (by jump_dest) h1154
+  · have h589 := safeRuntime_block_1154_taken (by simp) hvalue h1154
     have hrev := safeRuntime_block_589 (by simp [safeRuntime_block_1154_taken_stack]) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

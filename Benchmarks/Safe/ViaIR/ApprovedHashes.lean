@@ -101,10 +101,10 @@ theorem safeApprovedhashesBodyCore
     · by_cases hlen : 68 ≤ I.calldata.size
       · have h4306 := safeRuntime_block_4294_fallthrough (by simp)
           (by rw [hlenWord]; exact solcDecodeLenCheckOk_4_64 hlen hbig hsize) h4294
-        have h6952 := safeRuntime_block_4306 (by simp) (by jump_dest) h4306
+        have h6952 := safeRuntime_block_4306 (by simp) h4306
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨_, _, h4327⟩ := safeDecodeAddress h6952
-            (by simp [safeRuntime_block_4306_stack]) hcanon (by jump_dest)
+            (by simp [safeRuntime_block_4306_stack]) hcanon (by exact safeJumpdest rfl rfl)
           simp only [safeRuntime_block_4306_stack, safeAddressMask] at h4327
           have hret := safeApprovedHashesTrace h4327 (by simp) hcanon
           have hbody := safeApprovedHashesSource (fork := fork) (initState σ σ₀ (.ofUInt256 g) A I)
@@ -125,7 +125,7 @@ theorem safeApprovedhashesBodyCore
             rw [hlenWord]
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckShort_4_64 hlong (by omega) hsize]
-            decide) (by jump_dest) h4294
+            decide) h4294
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeAddressBytes32Short hlong (by omega)) (safeRuntime_block_589 (by simp) h589)
     · have h589 := safeRuntime_block_4294_taken (by simp)
@@ -133,10 +133,10 @@ theorem safeApprovedhashesBodyCore
           rw [hlenWord]
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ ≠ ⟨0⟩
           rw [solcDecodeLenCheckHuge_4_64 (by omega) hsize]
-          decide) (by jump_dest) h4294
+          decide) h4294
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeAddressBytes32Huge (by omega)) (safeRuntime_block_589 (by simp) h589)
-  · have h589 := safeRuntime_block_4287_taken (by simp) hvalue (by jump_dest) h4287
+  · have h589 := safeRuntime_block_4287_taken (by simp) hvalue h4287
     exact reEquivSelectorRevert hcode hdispatch (safeRuntime_block_589 (by simp) h589)
       fun _ ↦ bodyReverts_nonPayable hvalue
 

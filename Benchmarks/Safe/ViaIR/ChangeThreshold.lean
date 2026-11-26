@@ -86,13 +86,13 @@ theorem safeChangethresholdBodyCore
     · by_cases hlen : 36 ≤ I.calldata.size
       · have h5711 := safeRuntime_block_5699_fallthrough (by simp)
           (by rw [hlenWord]; exact solcDecodeLenCheckOk_4_32 hlen hbig hsize) h5699
-        have h9325 := safeRuntime_block_5711 (by simp) (by jump_dest) h5711
+        have h9325 := safeRuntime_block_5711 (by simp) h5711
         have hdec : config.externalABI.decodeCalldata?
             (changethresholdTransition.params.map Param.name)
             (transitionSignature changethresholdTransition).paramTypes I.calldata =
             some (thresholdArgs (calldataWord I.calldata 4)) := decodeCalldata_uint256_ok hlen hbig
         by_cases hauth : I.source = I.codeOwner
-        · obtain ⟨_, _, h5721⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by jump_dest)
+        · obtain ⟨_, _, h5721⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by exact safeJumpdest rfl rfl)
           change RD fork safeBytecode I (.ofUInt256 g) (initState σ σ₀ (.ofUInt256 g) A I) ⟨5721⟩
             [calldataWord I.calldata 4, selWord I, ⟨0⟩] _ _ _ σ _ _ at h5721
           by_cases hle : (calldataWord I.calldata 4).toNat ≤ (solcSlotWordAt ⟨3⟩ σ I).toNat
@@ -131,7 +131,7 @@ theorem safeChangethresholdBodyCore
             rw [hlenWord]
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckShort_4_32 hlong (by omega) hsize]
-            decide) (by jump_dest) h5699
+            decide) h5699
         have hrev := safeRuntime_block_111 (by simp) h111
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_uint256_none_short (by omega)) hrev
@@ -140,11 +140,11 @@ theorem safeChangethresholdBodyCore
           rw [hlenWord]
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
           rw [solcDecodeLenCheckHuge_4_32 (by omega) hsize]
-          decide) (by jump_dest) h5699
+          decide) h5699
       have hrev := safeRuntime_block_111 (by simp) h111
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_uint256_none_huge (by omega)) hrev
-  · have h111 := safeRuntime_block_5693_taken (by simp) hvalue (by jump_dest) h5693
+  · have h111 := safeRuntime_block_5693_taken (by simp) hvalue h5693
     have hrev := safeRuntime_block_111 (by simp) h111
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

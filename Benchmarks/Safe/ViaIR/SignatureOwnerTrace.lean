@@ -13,7 +13,7 @@ set_option maxRecDepth 2000
 theorem safeSignatureOwnerReject {I g s0 σ k C aw mem rdata scratch} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨7836⟩ (scratch :: ⟨1⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_7836_taken (by simp; omega) (by decide) (by jump_dest) h
+  have h₁ := safeRuntime_block_7836_taken (by simp; omega) (by decide) h
   exact safeRuntime_block_7852 (by simp [safeRuntime_block_7836_taken_stack]; omega) h₁
 
 theorem safeSignatureOwnerTrace {I g s0 σ k C aw mem rdata i}
@@ -41,9 +41,9 @@ theorem safeSignatureOwnerTrace {I g s0 σ k C aw mem rdata i}
       (UInt256.land solcAddrMask last) = ⟨1⟩ := ugt_one hgt
   have h₁ := safeRuntime_block_7803_taken (by simp; omega)
     (by rw [safeAddressMask, u256_land_comm current solcAddrMask, hg]; decide)
-    (by jump_dest) h
+    h
   obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_7908_packed (by simp; omega)
-    (by jump_dest) h₁
+    h₁
   have hmem : safeRuntime_block_7908_memory
       (mem := mem) (x0 := UInt256.land current solcAddrMask) =
       twoWordHashMem (UInt256.land solcAddrMask current) ⟨2⟩ mem := by
@@ -71,8 +71,8 @@ theorem safeSignatureOwnerTrace {I g s0 σ k C aw mem rdata i}
     have h₃ := safeRuntime_block_7829_fallthrough (by simp; omega) (by decide) h₂
     exact .inl ⟨safeSignatureOwnerReject h₃ (by simp; omega), fun hh ↦ hh.2.1 howner⟩
   rw [isZero_eq_zero_of_ne howner] at h₂
-  have h₃ := safeRuntime_block_7829_taken (by simp; omega) (by decide) (by jump_dest) h₂
-  have h₄ := safeRuntime_block_7897 (by simp; omega) (by jump_dest) h₃
+  have h₃ := safeRuntime_block_7829_taken (by simp; omega) (by decide) h₂
+  have h₄ := safeRuntime_block_7897 (by simp; omega) h₃
   simp only [safeRuntime_block_7897_stack] at h₄
   by_cases hone : UInt256.land solcAddrMask current = ⟨1⟩
   · rw [hone] at h₄
@@ -81,7 +81,7 @@ theorem safeSignatureOwnerTrace {I g s0 σ k C aw mem rdata i}
     u256_eq_of_ne hone
   rw [he] at h₄
   have h₅ := safeRuntime_block_7836_fallthrough (by simp; omega) rfl h₄
-  obtain ⟨aw', k', C', h₆⟩ := safeRuntime_block_7842_packed (by simp; omega) (by jump_dest) h₅
+  obtain ⟨aw', k', C', h₆⟩ := safeRuntime_block_7842_packed (by simp; omega) h₅
   refine .inr ⟨aw', k', C', ⟨hgt, howner, hone⟩, ?_⟩
   have hinc : UInt256.ofNat i + UInt256.ofNat 1 = UInt256.ofNat (i + 1) := by
     rw [u256_add_comm]; exact u256_one_add_ofNat i

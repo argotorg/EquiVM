@@ -64,7 +64,7 @@ theorem safeExecTransactionPayment (p : ExecTransactionInput) (evm : EVM.State)
       fun _ ht ↦ .consNormal (safeExecPaymentInit locals evm) (.consNormal hs ht),
       hee, hacc, hworld, h₂, hf, hz, le_rfl, by omega, hm, id⟩)
   have h₁ := safeRuntime_block_4749_taken (by simp; omega)
-    (by rw [isZero_eq_zero_of_ne hzero]; decide) (by jump_dest) h
+    (by rw [isZero_eq_zero_of_ne hzero]; decide) h
   have hcond : evalExpr? config (execPaymentInit locals) evm
       (gtE (.var "gasPrice") (.intLit 0)) = .ok (.bool true) := by
     simpa only [decide_eq_true hzero] using hc
@@ -84,7 +84,7 @@ theorem safeExecTransactionPayment (p : ExecTransactionInput) (evm : EVM.State)
       (.ok (execPaymentFinal locals paid true) evm') :=
     .iteTrue hcond (.consNormal hs
       (.consNormal (safeExecPaymentAssign locals evm' paid) .nil))
-  have h₄ := safeRuntime_block_5097 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_5097 (by simp; omega) h₃
   obtain ⟨k₅, C₅, h₅⟩ := safeExecPaymentDiscard h₄ (by simp; omega)
   exact .inr (.inr ⟨paid, true, evm', σ', mem', ptr', out, aw', k₅, C₅,
     fun _ ht ↦ .consNormal (safeExecPaymentInit locals evm) (.consNormal hstmt ht),

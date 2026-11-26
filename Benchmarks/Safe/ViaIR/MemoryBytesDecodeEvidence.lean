@@ -31,7 +31,7 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
   have hfail (hc : UInt256.slt (UInt256.ofNat off + UInt256.ofNat 31)
       (UInt256.ofNat I.calldata.size) = UInt256.ofNat 0) : RDrev fork safeBytecode g s0 := by
     have h₁ := safeRuntime_block_7262_taken (by simp; omega) (by rw [hc]; decide)
-      (by jump_dest) h
+      h
     exact safeRuntime_block_111 (by
       simp only [safeRuntime_block_7262_taken_stack, List.length_cons]; omega) h₁
   by_cases hs : I.calldata.size < 2 ^ 255
@@ -52,27 +52,27 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
   have hmax : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have hmaxNat : (UInt256.ofNat (2 ^ 64 - 1)).toNat = 2 ^ 64 - 1 := by decide +kernel
-  have h₂ := safeRuntime_block_7275 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_7275 (by simp; omega) h₁
   change RD fork safeBytecode I g s0 ⟨7208⟩
     ((UInt256.ofNat off + UInt256.ofNat 32) ::
       calldataWord I.calldata (UInt256.ofNat off).toNat :: UInt256.ofNat I.calldata.size ::
       ⟨7289⟩ :: ret :: R) solcFreePtrMem aw rdata σ _ _ at h₂
   rw [ho, hword] at h₂
-  have h₃ := safeRuntime_block_7208 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_7208 (by simp; omega) h₂
   have hlen : (UInt256.ofNat len).toNat = len := by
     rw [← hword]
   by_cases hn : len < 2 ^ 64
   swap
   · have h₄ := safeRuntime_block_7181_taken (by simp; omega) (by
       rw [hmax, ugt_one (by rw [hlen, hmaxNat]; omega)]
-      decide) (by jump_dest) h₃
+      decide) h₃
     exact Or.inl (safeRuntime_block_7161 (by simp; omega) h₄)
   have h₄ := safeRuntime_block_7181_fallthrough (by simp; omega) (by
     rw [hmax, ugt_zero (by rw [hlen, hmaxNat]; omega)]
     rfl) h₃
-  have h₅ := safeRuntime_block_7196 (by simp; omega) (by jump_dest) h₄
+  have h₅ := safeRuntime_block_7196 (by simp; omega) (by exact safeJumpdest rfl rfl) h₄
   obtain ⟨aw₆, k₆, C₆, h₆⟩ := safeRuntime_block_7220_packed (by simp; omega)
-    (by jump_dest) h₅
+    h₅
   simp only [safeRuntime_block_7220_stack] at h₆
   have he := (memoryBytesEnd_ir solcFreePtrMem (UInt256.ofNat len)).trans
     (memoryBytesEnd_initial hn)
@@ -89,7 +89,7 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
         rw [heNat, hmaxNat]
         have := memoryBytesInitialEnd_large (len := len) (by omega)
         omega), ult_zero (by simpa only [heNat] using hlarge)]
-      decide) (by jump_dest) h₆
+      decide) h₆
     exact Or.inl (safeRuntime_block_7161 (by
       simp only [safeRuntime_block_7128_taken_stack, List.length_cons]; omega) h₇)
   by_cases hin : off + 32 + len ≤ I.calldata.size
@@ -101,13 +101,13 @@ theorem safeDecodeMemoryBytesEvidence {I g s0 σ k C aw rdata off} {ret : UInt25
         ult_zero (by simpa only [heNat] using hlarge)]
       rfl) h₆
     obtain ⟨aw₈, k₈, C₈, h₈⟩ := safeRuntime_block_7157_packed (by simp; omega)
-      (by jump_dest) h₇
+      (by exact safeJumpdest rfl rfl) h₇
     have hcopyEnd : ((UInt256.ofNat off + UInt256.ofNat 32) + UInt256.ofNat len).toNat =
         off + 32 + len := by
       rw [hadd off 32 (by omega), hadd (off + 32) len (by omega), ulit_toNat' _ (by omega)]
     obtain ⟨aw₉, k₉, C₉, h₉⟩ := safeRuntime_block_7234_taken_packed (by simp; omega) (by
       rw [ugt_one (by rw [ht, hcopyEnd]; omega)]
-      decide) (by jump_dest) h₈
+      decide) h₈
     exact Or.inl (safeRuntime_block_111 (by
       simp only [safeRuntime_block_7234_taken_stack, List.length_cons]; omega) h₉)
 

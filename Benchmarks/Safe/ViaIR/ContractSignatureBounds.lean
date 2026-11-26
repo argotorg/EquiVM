@@ -28,11 +28,11 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
             UInt256.ofNat src :: p.hash :: R)
           mem aw' rdata σ k' C' := by
   have hlen := hm.length
-  have h₁ := safeRuntime_block_7635 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_7635 (by simp; omega) h
   by_cases hsfit : p.start < UInt256.size
   swap
   · exact Or.inl ⟨safeAdd32Overflow h₁ (Nat.le_of_not_gt hsfit) (by simp; omega), by omega⟩
-  obtain ⟨_, _, h₂⟩ := safeAdd32Trace h₁ hsfit (by simp; omega) (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeAdd32Trace h₁ hsfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hstart : (p.offset + UInt256.ofNat 32).toNat = p.start :=
     addWord_toNat _ _ hsfit
   have hn : (UInt256.ofNat p.signatures.size).toNat = p.signatures.size :=
@@ -45,7 +45,7 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
   · have hcond : UInt256.lt (memLoad (UInt256.ofNat src) mem)
         (p.offset + UInt256.ofNat 32) = ⟨1⟩ := ult_one (by rw [hlen, hstart, hn]; omega)
     have h₃ := safeRuntime_block_7651_taken (by simp; omega)
-      (by rw [hcond]; decide) (by jump_dest) h₂'
+      (by rw [hcond]; decide) h₂'
     exact Or.inl ⟨safeRuntime_block_8078 (by
       simp only [safeRuntime_block_7651_taken_stack, List.length_cons]; omega) h₃, by omega⟩
   have hcond : UInt256.lt (memLoad (UInt256.ofNat src) mem)
@@ -64,18 +64,18 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
   have hread : memLoad ((UInt256.ofNat src + p.offset) + UInt256.ofNat 32) mem = p.len := by
     rw [haddr]
     exact hm.word hs (by have hs' : p.offset.toNat + 32 ≤ p.signatures.size := hs; omega)
-  have h₄ := safeRuntime_block_7658 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_7658 (by simp; omega) h₃
   simp only [safeRuntime_block_7658_stack] at h₄
   rw [hread, haddr] at h₄
-  obtain ⟨_, _, h₅⟩ := safeAdd32Trace h₄ hsfit (by simp; omega) (by jump_dest)
+  obtain ⟨_, _, h₅⟩ := safeAdd32Trace h₄ hsfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   have h₅' := safeRuntime_block_7675_fallthrough (by simp; omega) hle h₅
-  have h₆ := safeRuntime_block_7683 (by simp; omega) (by jump_dest) h₅'
+  have h₆ := safeRuntime_block_7683 (by simp; omega) h₅'
   by_cases hefit : p.finish < UInt256.size
   swap
   · exact Or.inl ⟨safeAddOverflow h₆ (by rw [hstart]; exact Nat.le_of_not_gt hefit)
       (by simp; omega), by omega⟩
   obtain ⟨_, _, h₇⟩ := safeAddTrace h₆ (by rw [hstart]; exact hefit)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hend : (p.offset + UInt256.ofNat 32 + p.len).toNat = p.finish := by
     have he := addWord_toNat (p.offset + UInt256.ofNat 32) p.len
       (by rw [hstart]; exact hefit)
@@ -94,7 +94,7 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
         (p.offset + UInt256.ofNat 32 + p.len) = ⟨1⟩ :=
       ult_one (by rw [hlen, hend, hn]; omega)
     have h₈ := safeRuntime_block_7700_taken (by simp; omega)
-      (by rw [hcond]; decide) (by jump_dest) h₇'
+      (by rw [hcond]; decide) h₇'
     exact Or.inl ⟨safeRuntime_block_8033 (by
       simp only [safeRuntime_block_7700_taken_stack, List.length_cons]; omega) h₈, by omega⟩
 

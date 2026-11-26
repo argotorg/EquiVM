@@ -33,9 +33,9 @@ theorem safeGetmodulespaginatedBodyCore
     · by_cases hlen : 68 ≤ I.calldata.size
       · have h2549 := safeRuntime_block_2537_fallthrough (by simp)
           (by rw [hlenWord]; exact solcDecodeLenCheckOk_4_64 hlen hbig hsize) h₁
-        have hdecode := safeRuntime_block_2549 (by simp) (by jump_dest) h2549
+        have hdecode := safeRuntime_block_2549 (by simp) h2549
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h₃⟩ := safeDecodeAddress hdecode (by simp) hc (by jump_dest)
+        · obtain ⟨_, _, h₃⟩ := safeDecodeAddress hdecode (by simp) hc (by exact safeJumpdest rfl rfl)
           let evm := initState σ σ₀ (.ofUInt256 g) A I
           let start := calldataWord I.calldata 4
           let pageSize := calldataWord I.calldata 36
@@ -118,7 +118,7 @@ theorem safeGetmodulespaginatedBodyCore
           (by rw [hlenWord]
               change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ ≠ ⟨0⟩
               rw [solcDecodeLenCheckShort_4_64 hlong (by omega) hsize]; decide)
-          (by jump_dest) h₁
+          h₁
         have hrev := safeRuntime_block_589 (by simp) h589
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_addr_uint256_none_short hlong (by omega)) hrev
@@ -126,11 +126,11 @@ theorem safeGetmodulespaginatedBodyCore
         (by rw [hlenWord]
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckHuge_4_64 (by omega) hsize]; decide)
-        (by jump_dest) h₁
+        h₁
       have hrev := safeRuntime_block_589 (by simp) h589
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_addr_uint256_none_huge (by omega)) hrev
-  · have h589 := safeRuntime_block_2530_taken (by simp) hvalue (by jump_dest) hentry
+  · have h589 := safeRuntime_block_2530_taken (by simp) hvalue hentry
     have hrev := safeRuntime_block_589 (by simp) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

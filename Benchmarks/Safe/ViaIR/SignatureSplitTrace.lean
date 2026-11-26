@@ -69,7 +69,7 @@ theorem safeSignatureSplit {I g s0 σ k C aw mem rdata src i} {bytes : ByteArray
     refine ⟨aw', k', C', ?_⟩
     simpa only [if_pos hz, safeRuntime_block_7568_fallthrough_stack, hr, hs, hv] using h₂
   · obtain ⟨aw', k', C', h₂⟩ := safeRuntime_block_7568_taken_packed (by omega)
-      (by rw [hv, isZero_eq_zero_of_ne hz]; decide) (by jump_dest) h
+      (by rw [hv, isZero_eq_zero_of_ne hz]; decide) h
     refine ⟨aw', k', C', ?_⟩
     simpa only [if_neg hz, safeRuntime_block_7568_taken_stack, hr, hs, hv] using h₂
 

@@ -30,7 +30,7 @@ theorem safeSubUnderflow {I g s0 σ k C aw mem rdata}
     (hlt : a.toNat < (g.subNat (C + 1 + 2)).toUInt256.toNat)
     (hov : R.length + 11 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_4710_taken (by simp; omega)
-    (by rw [ugt_one hlt]; decide) (by jump_dest) h
+    (by rw [ugt_one hlt]; decide) h
   exact safeRuntime_block_5321 hov h₁
 
 end Benchmarks.Safe.ViaIR

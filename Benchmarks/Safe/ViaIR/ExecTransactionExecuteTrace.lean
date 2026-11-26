@@ -70,7 +70,7 @@ theorem safeExecTransactionCall (p : ExecTransactionInput) (evm : EVM.State)
     · simpa only [safeRuntime_block_4709_stack, execExecutedStack, hbool] using h₄
   · have h₁ := safeRuntime_block_4689_taken
       (by simp [execCallSaved]; omega)
-      (by rw [hop]; exact u256_sub_ne_zero_of_ne (fun hh ↦ hd hh.symm)) (by jump_dest) h
+      (by rw [hop]; exact u256_sub_ne_zero_of_ne (fun hh ↦ hd hh.symm)) h
     have h₂ := safeRuntime_block_5325 (by simp [execCallSaved]; omega) h₁
     simp only [safeRuntime_block_5325_stack,
       show uInt256OfByteArray (I.calldata.readBytes (UInt256.ofNat 36).toNat 32) =
@@ -80,7 +80,7 @@ theorem safeExecTransactionCall (p : ExecTransactionInput) (evm : EVM.State)
         rawValueCallTraceFrom evm h₂ hee hacc hworld (by native_decide)
           (by simp [execCallSaved]; omega) hp
       rw [callOutputMem_zero] at h₃
-      have h₄ := safeRuntime_block_5339 (by simp; omega) (by jump_dest) h₃
+      have h₄ := safeRuntime_block_5339 (by simp; omega) h₃
       have hbool : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) = z.toUInt256 := by cases z <;> rfl
       refine .inr ⟨evm', σ', z, out, aw', k' + 3, C' + 14, safeExecuteCallSource (hperm := by simpa only [hee, or_comm] using hp) hd ?_,
         he, ha, hw, ?_, hs⟩
@@ -121,7 +121,7 @@ theorem safeExecTransactionExecute (p : ExecTransactionInput) (evm : EVM.State)
     safeExecExecutePrepare p h hcFields hov
   · exact .inl hr
   obtain hr | ⟨aw₂, k₂, C₂, hcap, h₂⟩ :=
-    safeExecAllocate p h₁ hf hp hn hd hcd (by simp [execCallSaved]; omega) (by jump_dest)
+    safeExecAllocate p h₁ hf hp hn hd hcd (by simp [execCallSaved]; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl hr
   have hg : (execExecuteFrame locals before gasLeft).locals["txGasLeft"]? =
       some (uint256Value gasLeft) := by

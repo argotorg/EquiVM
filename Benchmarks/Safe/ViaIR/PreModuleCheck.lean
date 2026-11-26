@@ -54,7 +54,7 @@ theorem safePreModuleCheckTrace (words : List UInt256) (payload : ByteArray) (ev
       hee, hacc, hworld, h₂, Or.inl rfl⟩ <;>
       simp [preModuleCheckingFrame, preModuleLocals, preModuleArgs, Std.HashMap.getElem_insert]
   have h₁ := safeRuntime_block_9874_taken (by simp; omega)
-    (by rw [safeAddressMask]; exact hz) (by jump_dest) h
+    (by rw [safeAddressMask]; exact hz) h
   simp only [safeRuntime_block_9874_taken_stack, safeAddressMask] at h₁
   obtain ⟨gasArg, aw₂, k₂, C₂, h₂⟩ := safePreModuleCallPrepare words h₁ hf hl hw hn
     hm hu hp hin ha hb ho hov
@@ -100,7 +100,7 @@ theorem safePreModuleCheckTrace (words : List UInt256) (payload : ByteArray) (ev
       hr | ⟨aw₄, k₄, C₄, h₄, hd⟩
     · exact Or.inl ⟨hr, safePreModuleCanReject evm target value operation guard payload hz
         (by omega)⟩
-    · have h₅ := safeRuntime_block_10003 (by simp; omega) (by jump_dest) h₄
+    · have h₅ := safeRuntime_block_10003 (by simp; omega) h₄
       obtain ⟨aw₆, k₆, C₆, h₆⟩ := safeRuntime_block_9890_packed (by simp; omega) hret h₅
       refine Or.inr ⟨_, evm', σ', _, aw₆, out, calldataWord out 0, k₆, C₆,
         safePreModuleCheckSuccess hz htyped hd, ?_, ?_, he, hac, hwo, h₆,

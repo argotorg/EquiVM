@@ -45,14 +45,14 @@ theorem safeSignatureDecodeHeaderRevert (counted : Bool)
       rw [safeIRArgumentSizeSub hlong hsize]
       change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
         (UInt256.ofNat (signatureAddressHead false)) ≠ ⟨0⟩
-      rw [hc]; decide) (by jump_dest) h
+      rw [hc]; decide) h
     exact safeRuntime_block_589 (by simp; omega) h₁
   | true =>
     have h₁ := safeRuntime_block_6514_taken (by simp; omega) (by
       rw [safeIRArgumentSizeSub hlong hsize]
       change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
         (UInt256.ofNat (signatureAddressHead true)) ≠ ⟨0⟩
-      rw [hc]; decide) (by jump_dest) h
+      rw [hc]; decide) h
     exact safeRuntime_block_111 (by simp; omega) h₁
 
 theorem safeSignatureDecodeAddress (counted : Bool)
@@ -68,12 +68,12 @@ theorem safeSignatureDecodeAddress (counted : Bool)
   | false =>
     have h₁ := safeRuntime_block_906_fallthrough (by simp; omega) (by
       rw [safeIRArgumentSizeSub hlong hsize]; exact hc) h
-    have h₂ := safeRuntime_block_918 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_918 (by simp; omega) h₁
     exact ⟨_, _, h₂⟩
   | true =>
     have h₁ := safeRuntime_block_6514_fallthrough (by simp; omega) (by
       rw [safeIRArgumentSizeSub hlong hsize]; exact hc) h
-    have h₂ := safeRuntime_block_6526 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_6526 (by simp; omega) h₁
     exact ⟨_, _, h₂⟩
 
 theorem safeSignatureDecodeOffsetRevert (counted : Bool)
@@ -91,11 +91,11 @@ theorem safeSignatureDecodeOffsetRevert (counted : Bool)
   cases counted with
   | false =>
     have h₁ := safeRuntime_block_925_taken (by simp; omega)
-      hcond (by jump_dest) h
+      hcond h
     exact safeRuntime_block_973 (by simp; omega) h₁
   | true =>
     have h₁ := safeRuntime_block_6533_taken (by simp; omega)
-      hcond (by jump_dest) h
+      hcond h
     exact safeRuntime_block_111 (by simp [safeRuntime_block_6533_taken_stack]; omega) h₁
 
 theorem safeSignatureDecodeBytes (counted : Bool)
@@ -121,7 +121,7 @@ theorem safeSignatureDecodeBytes (counted : Bool)
   cases counted with
   | false =>
     have h₁ := safeRuntime_block_925_fallthrough (by simp; omega) hcond h
-    have h₂ := safeRuntime_block_944 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_944 (by simp; omega) h₁
     change RD fork safeBytecode I g s0 ⟨7262⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 68) :: UInt256.ofNat I.calldata.size ::
         signatureBytesPC false :: signatureBytesSaved false I.calldata scratch R)
@@ -130,7 +130,7 @@ theorem safeSignatureDecodeBytes (counted : Bool)
     exact ⟨_, _, h₂⟩
   | true =>
     have h₁ := safeRuntime_block_6533_fallthrough (by simp; omega) hcond h
-    have h₂ := safeRuntime_block_6552 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_6552 (by simp; omega) h₁
     change RD fork safeBytecode I g s0 ⟨7262⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 68) :: UInt256.ofNat I.calldata.size ::
         signatureBytesPC true :: signatureBytesSaved true I.calldata scratch R)
@@ -147,10 +147,10 @@ theorem safeSignatureDecodeFinish (counted : Bool)
       (signatureDecodedStack counted I.calldata (scratch :: R)) mem aw rdata σ k' C' := by
   cases counted with
   | false =>
-    have h₁ := safeRuntime_block_960 (by simp; omega) (by jump_dest) h
+    have h₁ := safeRuntime_block_960 (by simp; omega) h
     exact ⟨_, _, h₁⟩
   | true =>
-    have h₁ := safeRuntime_block_6568 (by simp; omega) (by jump_dest) h
+    have h₁ := safeRuntime_block_6568 (by simp; omega) h
     exact ⟨_, _, h₁⟩
 
 end Benchmarks.Safe.ViaIR

@@ -43,7 +43,7 @@ theorem safeIncrementOverflow {I g s0 σ k C aw mem rdata} {value : UInt256}
     have hm : (UInt256.lnot ⟨0⟩).toNat + 1 = UInt256.size := by decide
     omega
   have h₁ := safeRuntime_block_7497_taken (by omega)
-    (by rw [hn, uInt256_eq_self]; decide) (by jump_dest) h
+    (by rw [hn, uInt256_eq_self]; decide) h
   exact safeRuntime_block_7511 (by simp; omega) h₁
 
 end Benchmarks.Safe.ViaIR

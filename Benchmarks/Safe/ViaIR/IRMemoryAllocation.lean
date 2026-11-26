@@ -57,7 +57,7 @@ theorem safeIRAllocateTrace {I g s0 σ k C aw mem rdata ptr len}
       rw [ulit_toNat' _ hb, ulit_toNat' _ (by decide)]; omega)
     have h₁ := safeRuntime_block_7128_taken (by simp; omega)
       (by rw [roundedCalldataLengthMask len hlen, hadd, hmax, hg, hl]; decide)
-      (by jump_dest) h
+      h
     exact .inl (safeRuntime_block_7161 (by
       simp only [safeRuntime_block_7128_taken_stack, List.length_cons]; omega) h₁)
   obtain ⟨aw', k', C', h₂⟩ := safeIRAllocateValidTrace h hlen ha hov hret

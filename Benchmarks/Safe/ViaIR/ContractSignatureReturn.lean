@@ -31,10 +31,10 @@ theorem safeContractSignatureReturnBuffer {I g s0 σ k C aw mem ptr}
         (signatureReturnMemory mem ptr out) aw' out σ k' C' ∧
         (ptr < 2 ^ 64 → (if out.size = 0 then ptr else
           ptr + 32 + ABI.paddedSize out.size) < 2 ^ 64) := by
-  have h₀ := safeRuntime_block_7777 (by simp; omega) (by jump_dest) h
+  have h₀ := safeRuntime_block_7777 (by simp; omega) h
   simp only [safeRuntime_block_7777_stack] at h₀
   simpa only [signatureReturnDataPtr, signatureReturnMemory] using
-    safeIRReturnBufferTrace h₀ hf hb (by simp; omega) (by jump_dest)
+    safeIRReturnBufferTrace h₀ hf hb (by simp; omega) (by exact safeJumpdest rfl rfl)
 
 private theorem safeContractSignatureRequire {I g s0 σ k C aw mem out}
     {scratch : UInt256} {valid : Bool} {R : List UInt256}
@@ -45,7 +45,7 @@ private theorem safeContractSignatureRequire {I g s0 σ k C aw mem out}
     else RDrev fork safeBytecode g s0 := by
   cases valid with
   | false =>
-    have h₁ := safeRuntime_block_7796_taken (by simp; omega) (by decide) (by jump_dest) h
+    have h₁ := safeRuntime_block_7796_taken (by simp; omega) (by decide) h
     exact safeRuntime_block_7939 (by simp only [safeRuntime_block_7796_taken_stack]; omega) h₁
   | true =>
     exact safeRuntime_block_7796_fallthrough_packed (by simp; omega) (by decide) h
@@ -66,15 +66,15 @@ theorem safeContractSignatureFinish {I g s0 σ k C aw mem} {out : ByteArray}
     have h₂ := safeRuntime_block_7790_fallthrough (by simp; omega) (by rfl) h₁
     exact safeContractSignatureRequire (valid := false) h₂ (by omega)
   | true =>
-    have h₁ := safeRuntime_block_7784_taken (by simp; omega) (by decide) (by jump_dest) h
-    have h₂ := safeRuntime_block_8021 (by simp; omega) (by jump_dest) h₁
+    have h₁ := safeRuntime_block_7784_taken (by simp; omega) (by decide) h
+    have h₂ := safeRuntime_block_8021 (by simp; omega) h₁
     simp only [safeRuntime_block_8021_stack, hl] at h₂
     by_cases ho : out.size = 32
     · have h₃ := safeRuntime_block_7790_taken (by simp; omega)
-        (by rw [ho]; decide) (by jump_dest) h₂
+        (by rw [ho]; decide) h₂
       have h₄ := safeRuntime_block_7984_fallthrough (by simp; omega)
         (by rw [hl, ho, word_add_sub_left]; decide) h₃
-      have h₅ := safeRuntime_block_8006 (by simp; omega) (by jump_dest) h₄
+      have h₅ := safeRuntime_block_8006 (by simp; omega) h₄
       have hm : UInt256.shiftLeft (UInt256.ofNat 185818431) (UInt256.ofNat 225) =
           signatureMagicWord := by decide +kernel
       simp only [safeRuntime_block_8006_stack, hw ho, hm] at h₅

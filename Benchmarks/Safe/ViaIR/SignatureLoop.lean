@@ -63,7 +63,7 @@ theorem safeSignatureLoop (fuel : Nat) (p : SignatureInput) (evm : EVM.State)
       have hcond : evalExpr? config f evm signatureLoopCondition = .ok (.bool true) := by
         simpa only [hi, decide_true] using evalSignatureLoopCondition (evm := evm) hc
       have h₁ := safeRuntime_block_7553_taken (by simp; omega)
-        (by rw [hlt]; decide) (by jump_dest) h
+        (by rw [hlt]; decide) h
       obtain ⟨hrev, hbody⟩ | ⟨f', evm', σ', mem', ptr', aw', out, owner, k', C',
           hbody, hc', ho', hee', hacc', hw', h₂, hm', hf', hz', hpl, hph, hms, hpres, hcap⟩ :=
         safeSignatureIteration p evm h₁ hc he ho hee hacc hworld hm hf hz hsrc ha (by omega)

@@ -31,9 +31,9 @@ theorem safeSetupPaymentTokenFinish {I g s0 σ k C aw mem out}
     if z then ∃ k' C', RD fork safeBytecode I g s0 ret
       (payment :: R) mem aw out σ k' C' else RDrev fork safeBytecode g s0 := by
   cases z
-  · have h₁ := safeRuntime_block_10644_taken (by simp; omega) (by decide) (by jump_dest) h
+  · have h₁ := safeRuntime_block_10644_taken (by simp; omega) (by decide) h
     simp only [safeRuntime_block_10644_taken_stack] at h₁
-    have h₂ := safeRuntime_block_5243 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_5243 (by simp; omega) h₁
     exact safeRuntime_block_9727 (by simp; omega) h₂
   · have h₁ := safeRuntime_block_10644_fallthrough (by simp; omega) (by decide) h
     exact ⟨_, _, safeRuntime_block_10650 (by simp; omega) hret h₁⟩
@@ -77,9 +77,9 @@ theorem safeSetupPaymentNativeFinish {I g s0 σ k C aw mem out}
     if z then ∃ k' C', RD fork safeBytecode I g s0 ret
       (payment :: R) mem aw out σ k' C' else RDrev fork safeBytecode g s0 := by
   cases z
-  · have h₁ := safeRuntime_block_10521_taken (by simp; omega) (by decide) (by jump_dest) h
+  · have h₁ := safeRuntime_block_10521_taken (by simp; omega) (by decide) h
     simp only [safeRuntime_block_10521_taken_stack] at h₁
-    have h₂ := safeRuntime_block_5106 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_5106 (by simp; omega) h₁
     exact safeRuntime_block_9772 (by simp; omega) h₂
   · have h₁ := safeRuntime_block_10521_fallthrough (by simp; omega) (by decide) h
     exact ⟨_, _, safeRuntime_block_10528 (by simp; omega) hret h₁⟩
@@ -97,7 +97,7 @@ theorem safeSetupPaymentReturnBuffer {I g s0 σ k C aw mem ptr out}
   by_cases hz : out = ByteArray.empty
   · have hs : out.size = 0 := by rw [hz]; rfl
     have h₁ := safeRuntime_block_10382_taken (by simp; omega)
-      (by rw [hs]; decide) (by jump_dest) h
+      (by rw [hs]; decide) h
     have h₂ := safeRuntime_block_10424 (by simp; omega) hret h₁
     exact .inr ⟨_, _, _, by simpa only [paymentReturnMemory, hs, if_true] using h₂⟩
   · obtain hr | ⟨aw', k', C', h', _⟩ := safePaymentReturnBuffer h hf hb hov hret
@@ -134,9 +134,9 @@ theorem safeSetupPaymentNativeTrace (p : PaymentInput) (evm : State)
     exact Nat.zero_le _)
   have hbz : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) = z.toUInt256 := by cases z <;> rfl
   rw [hbz, callOutputMem_zero] at h₂
-  have h₂' := safeRuntime_block_10514 (by simp; omega) (by jump_dest) h₂
+  have h₂' := safeRuntime_block_10514 (by simp; omega) h₂
   obtain ⟨hrev, hne⟩ | ⟨aw₃, k₃, C₃, h₃⟩ := safeSetupPaymentReturnBuffer h₂' hf
-    (by change ptr + out.size + 64 < 2 ^ 256; omega) (by simp; omega) (by jump_dest)
+    (by change ptr + out.size + 64 < 2 ^ 256; omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   · obtain ⟨failed, failedOut, hcFail⟩ := callNonemptyCanReject hc' (by decide) hne
     exact .inl ⟨hrev, safePaymentNativeSource (hperm := Or.inr (by simpa only [hee] using hperm)) hsum
       (by simpa only [hee] using hprod) htoken hcFail⟩

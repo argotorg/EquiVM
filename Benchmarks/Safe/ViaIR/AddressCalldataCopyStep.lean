@@ -30,13 +30,13 @@ theorem safeAddressCalldataCopyStep {I g s0 σ k C aw mem rdata i n src dst}
       (writeWord mem dst (calldataWord I.calldata src)) aw' rdata σ k' C' := by
   have h₁ := safeRuntime_block_3187_taken (by simp; omega) (by
     rw [ult_one (by rw [ulit_toNat' _ (by omega), ulit_toNat' _ hn]; exact hi)]
-    decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_3859 (by omega) (by jump_dest) h₁
+    decide) h
+  have h₂ := safeRuntime_block_3859 (by omega) h₁
   have hs : (UInt256.ofNat src).toNat = src := ulit_toNat' _ (by omega)
   obtain ⟨_, _, h₃⟩ := safeReadCalldataAddress h₂ (by simpa only [hs] using hc)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨aw', k', C', h₄⟩ := safeRuntime_block_3883_packed
-    (by omega) (by jump_dest) h₃
+    (by omega) h₃
   have hip : UInt256.ofNat i + UInt256.ofNat 1 = UInt256.ofNat (i + 1) :=
     wordOfNatAdd i 1 (by omega)
   have hsp : UInt256.ofNat src + UInt256.ofNat 32 = UInt256.ofNat (src + 32) :=
@@ -64,8 +64,8 @@ theorem safeAddressCalldataCopyStepRevert {I g s0 σ k C aw mem rdata i n src ds
     (hov : R.length + 16 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_3187_taken (by simp; omega) (by
     rw [ult_one (by rw [ulit_toNat' _ (by omega), ulit_toNat' _ hn]; exact hi)]
-    decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_3859 (by omega) (by jump_dest) h₁
+    decide) h
+  have h₂ := safeRuntime_block_3859 (by omega) h₁
   exact safeReadCalldataAddressRevert h₂ (by simpa only [ulit_toNat' src hsrc] using hc)
     (by simp; omega)
 

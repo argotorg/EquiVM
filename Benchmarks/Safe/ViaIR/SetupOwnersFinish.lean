@@ -95,7 +95,7 @@ theorem safeSetupOwnersFinishTrace (p : SetupOwnersInput) (evm : EVM.State)
     simp only [hw] at h'
     exact ⟨aw', k', C', by simpa only [hz, ite_true] using h'⟩
   · obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_3341_taken_packed hov hperm hz
-      (by jump_dest) h
+      h
     simp only [safeRuntime_block_3341_taken_stack, safeRuntime_block_3341_taken_memory,
       safeAddressMask, solcAddrMask_clean_left hc, safeAddressHighMask] at h'
     rw [hh] at h'

@@ -25,7 +25,7 @@ theorem safeSetupBodyCore
     (g := Sat256.ofUInt256 g) ⟨0xb63e800d⟩ 17 ⟨2973⟩ hcode hsize hlong hword (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   swap
-  · have h₁ := safeRuntime_block_2973_taken (by simp) hvalue (by jump_dest) hentry
+  · have h₁ := safeRuntime_block_2973_taken (by simp) hvalue hentry
     have hr := safeRuntime_block_589 (by simp) h₁
     exact reEquivSelectorRevert hcode hdispatch hr fun _ ↦ bodyReverts_nonPayable hvalue
   have hdecode := safeRuntime_block_2973_fallthrough (by simp) hvalue hentry

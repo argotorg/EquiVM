@@ -37,7 +37,7 @@ theorem safeSubtractUnderflow {I g s0 σ k C aw mem rdata}
     change b.toNat < UInt256.size at this
     omega
   have h₁ := safeRuntime_block_4719_taken (by simp; omega)
-    (by rw [hgt]; decide) (by jump_dest) h
+    (by rw [hgt]; decide) h
   exact safeRuntime_block_5301 hov h₁
 
 theorem safeSubtractZeroOne {I g s0 σ k C aw mem rdata}

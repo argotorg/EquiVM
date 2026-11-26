@@ -18,7 +18,7 @@ theorem safeSignatureApprovalAccept {I g s0 σ k C aw mem rdata} {R : List UInt2
     (h : RD fork safeBytecode I g s0 ⟨8171⟩ (⟨0⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 2 ≤ 1024) :
     ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨7803⟩ R mem aw' rdata σ k' C' := by
-  exact safeRuntime_block_8171_taken_packed hov (by decide) (by jump_dest) h
+  exact safeRuntime_block_8171_taken_packed hov (by decide) h
 
 theorem safeSignatureApprovalReject {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨8171⟩ (⟨1⟩ :: R) mem aw rdata σ k C)
@@ -51,10 +51,10 @@ theorem safeSignatureApprovalTrace {I g s0 σ k C aw mem rdata}
       (UInt256.land solcAddrMask executor) = ⟨0⟩ := u256_eq_of_ne (Ne.symm he)
   have h₂ := safeRuntime_block_8145_taken (by simp; omega)
     (by rw [safeAddressMask, u256_land_comm executor solcAddrMask, heq]; decide)
-    (by jump_dest) h₁
+    h₁
   simp only [safeRuntime_block_8145_taken_stack, safeAddressMask,
     u256_land_comm executor solcAddrMask, heq] at h₂
-  obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_8221_packed (by simp; omega) (by jump_dest) h₂
+  obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_8221_packed (by simp; omega) h₂
   have hm' : safeRuntime_block_8221_memory
       (mem := mem) (x2 := UInt256.land solcAddrMask r) (x4 := hash) =
       signatureApprovalMemory mem r hash := by

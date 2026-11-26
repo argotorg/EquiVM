@@ -76,9 +76,9 @@ theorem safeRemoveOwnerCountRevert {I g s0 σ k C aw mem rdata} {key prev thresh
     (hle : ¬threshold.toNat ≤ (UInt256.sub (solcSlotWordAt ⟨3⟩ σ I) ⟨1⟩).toNat) :
     RDrev fork safeBytecode g s0 := by
   obtain ⟨_, _, h874⟩ := safeRuntime_block_649_taken hov hperm
-    (by rw [lnot_zero_add, ult_one (by omega)]; decide) (by jump_dest) h
+    (by rw [lnot_zero_add, ult_one (by omega)]; decide) h
   have h9502 := safeRuntime_block_874
-    (by simp [safeRuntime_block_649_taken_stack]; omega) (by jump_dest) h874
+    (by simp [safeRuntime_block_649_taken_stack]; omega) h874
   exact safeRuntime_block_9502 (by simp [safeRuntime_block_649_taken_stack]; omega) h9502
 
 theorem safeRemoveOwnerCountStatic {I g s0 σ k C aw mem rdata}
@@ -166,7 +166,7 @@ theorem safeRemoveOwnerThresholdChanged {I g s0 σ k C aw mem rdata}
       mem aw' rdata σ k' C' := by
   obtain ⟨_, _, _, h792⟩ := safeRemoveOwnerThresholdCheck h hov hperm
   exact ⟨_, _, _, h792.jumpiT (by native_decide) (u256_sub_ne_zero_of_ne ht)
-    (by jump_dest) (by evm_ov)⟩
+    (by exact safeJumpdest rfl rfl) (by evm_ov)⟩
 
 theorem safeRemoveOwnerThresholdTrace {I g s0 σ k C aw mem rdata} {value : UInt256}
     {R : List UInt256}
@@ -187,8 +187,8 @@ theorem safeRemoveOwnerThresholdTooLarge {I g s0 σ k C aw mem rdata} {value : U
   obtain ⟨_, _, h874⟩ := safeRuntime_block_804_taken (by omega)
     (by
       change UInt256.gt value (solcSlotWordAt ⟨3⟩ σ I) ≠ ⟨0⟩
-      rw [ugt_one (by omega)]; decide) (by jump_dest) h
-  have h9502 := safeRuntime_block_874 (by simp; omega) (by jump_dest) h874
+      rw [ugt_one (by omega)]; decide) h
+  have h9502 := safeRuntime_block_874 (by simp; omega) h874
   exact safeRuntime_block_9502 (by simp; omega) h9502
 
 theorem safeRemoveOwnerThresholdZero {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -197,8 +197,8 @@ theorem safeRemoveOwnerThresholdZero {I g s0 σ k C aw mem rdata} {R : List UInt
   obtain ⟨_, _, h814⟩ := safeRuntime_block_804_fallthrough (by omega)
     (ugt_zero (show (⟨0⟩ : UInt256).toNat ≤ (solcSlotWordAt ⟨3⟩ σ I).toNat
       from Nat.zero_le _)) h
-  have h869 := safeRuntime_block_814_taken (by omega) (by decide) (by jump_dest) h814
-  have h9547 := safeRuntime_block_869 (by simp; omega) (by jump_dest) h869
+  have h869 := safeRuntime_block_814_taken (by omega) (by decide) h814
+  have h9547 := safeRuntime_block_869 (by simp; omega) h869
   exact safeRuntime_block_9547 (by simp; omega) h9547
 
 end Benchmarks.Safe.ViaIR

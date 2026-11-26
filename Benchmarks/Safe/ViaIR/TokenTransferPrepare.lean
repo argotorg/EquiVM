@@ -64,7 +64,7 @@ theorem safeTokenTransferPrepare {I g s0 σ k C aw mem rdata ptr}
       (gasArg :: token :: ⟨0⟩ :: UInt256.ofNat (ptr + 32) :: ⟨68⟩ :: ⟨0⟩ :: ⟨32⟩ ::
         amount :: R) (tokenTransferMemory mem ptr receiver amount) aw' rdata σ k' C' := by
   have hmemory := safeTokenTransferMemory (amount := amount) hf (by omega) hc
-  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_5152_packed (by simp; omega) (by jump_dest) h
+  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_5152_packed (by simp; omega) h
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
   have h32 : UInt256.ofNat ptr + (⟨32⟩ : UInt256) = UInt256.ofNat (ptr + 32) :=
     tokenTransferPointerAdd (by omega) 32 (by decide)
@@ -72,7 +72,7 @@ theorem safeTokenTransferPrepare {I g s0 σ k C aw mem rdata ptr}
   rw [hmemory] at h₁
   obtain hrev | ⟨aw₂, k₂, C₂, hcap, h₂⟩ := safeIRAllocateTrace h₁ (by decide)
     (by simpa only [show ABI.paddedSize 100 = 128 from rfl] using hb)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl hrev
   change RD fork safeBytecode I g s0 (UInt256.ofNat 5205)
     (UInt256.ofNat ptr :: ⟨0⟩ :: UInt256.ofNat (ptr + 32) :: token :: ⟨0⟩ :: ⟨32⟩ ::

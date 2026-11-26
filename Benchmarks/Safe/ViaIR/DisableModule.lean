@@ -148,10 +148,10 @@ theorem safeDisableModuleReachCheck {I g s0 σ k C aw mem rdata}
   have h2236 := safeRuntime_block_2022_taken hov
     (by
       rw [safeAddressMask, solcAddrMask_clean_left hcanon, isZero_eq_zero_of_ne hgood.1]
-      decide) (by jump_dest) h
+      decide) h
   simp only [safeRuntime_block_2022_taken_stack, safeAddressMask,
     solcAddrMask_clean_left hcanon] at h2236
-  have h2041 := safeRuntime_block_2236 (by omega) (by jump_dest) h2236
+  have h2041 := safeRuntime_block_2236 (by omega) h2236
   have heq : UInt256.eq key (UInt256.ofNat 1) = ⟨0⟩ :=
     uInt256_eq_zero_of_ne (fun he ↦ hgood.2 (uInt256_eq_one_eq he))
   simp only [safeRuntime_block_2236_stack, heq] at h2041
@@ -160,9 +160,9 @@ theorem safeDisableModuleReachCheck {I g s0 σ k C aw mem rdata}
 theorem safeDisableModuleReject {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨2041⟩ (⟨1⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 4 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have h2231 := safeRuntime_block_2041_taken (by omega) (by decide) (by jump_dest) h
+  have h2231 := safeRuntime_block_2041_taken (by omega) (by decide) h
   have h9592 := safeRuntime_block_2231
-    (by simp [safeRuntime_block_2041_taken_stack]; omega) (by jump_dest) h2231
+    (by simp [safeRuntime_block_2041_taken_stack]; omega) h2231
   exact safeRuntime_block_9592 (by simp [safeRuntime_block_2041_taken_stack]; omega) h9592
 
 theorem safeDisableModuleTraceInvalid {I g s0 σ k C aw mem rdata}
@@ -179,10 +179,10 @@ theorem safeDisableModuleTraceInvalid {I g s0 σ k C aw mem rdata}
     exact safeDisableModuleReject h2041 (by simp; omega)
   · have hone : key = ⟨1⟩ := by tauto
     have h2236 := safeRuntime_block_2022_taken (by omega)
-      (by rw [safeAddressMask, solcAddrMask_clean_left hcanon, hone]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, solcAddrMask_clean_left hcanon, hone]; decide) h
     simp only [safeRuntime_block_2022_taken_stack, safeAddressMask,
       solcAddrMask_clean_left hcanon] at h2236
-    have h2041 := safeRuntime_block_2236 (by omega) (by jump_dest) h2236
+    have h2041 := safeRuntime_block_2236 (by omega) h2236
     simp only [safeRuntime_block_2236_stack, hone,
       show UInt256.eq (⟨1⟩ : UInt256) (UInt256.ofNat 1) = ⟨1⟩ by decide] at h2041
     exact safeDisableModuleReject h2041 (by simp; omega)
@@ -292,14 +292,14 @@ theorem safeDisablemoduleBodyCore
         by_cases hc0 : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · by_cases hc1 : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · obtain ⟨_, _, h2014⟩ := safeDecodeAddressPair h1999 (by simp) hc0 hc1
-            have h9325 := safeRuntime_block_2014 (by simp) (by jump_dest) h2014
+            have h9325 := safeRuntime_block_2014 (by simp) h2014
             have hdec : config.externalABI.decodeCalldata?
                 (disablemoduleTransition.params.map Param.name)
                 (transitionSignature disablemoduleTransition).paramTypes I.calldata =
                 some (disableModuleArgs (calldataWord I.calldata 4) (calldataWord I.calldata 36)) :=
               decodeCalldata_address_address_ok hlen hbig hc0 hc1
             by_cases hauth : I.source = I.codeOwner
-            · obtain ⟨_, _, h2022⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by jump_dest)
+            · obtain ⟨_, _, h2022⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by exact safeJumpdest rfl rfl)
               change RD fork safeBytecode I (.ofUInt256 g) (initState σ σ₀ (.ofUInt256 g) A I) ⟨2022⟩
                 [calldataWord I.calldata 36, calldataWord I.calldata 4, ⟨0⟩]
                 _ _ _ σ _ _ at h2022
@@ -348,7 +348,7 @@ theorem safeDisablemoduleBodyCore
                             (calldataWord I.calldata 4) (calldataWord I.calldata 36)).symm
                           (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
                 · obtain ⟨_, _, h2186⟩ := safeRuntime_block_2046_taken (by simp)
-                    (by rw [hword]; exact u256_sub_ne_zero_of_ne hlink) (by jump_dest) h2046
+                    (by rw [hword]; exact u256_sub_ne_zero_of_ne hlink) h2046
                   have hrev := safeDisableModuleTraceUnlinked h2186
                     (by simp [safeRuntime_block_2046_taken_stack])
                   have hbody := safeDisableModuleSourceUnlinked (fork := fork) (initState σ σ₀ (.ofUInt256 g) A I)
@@ -376,7 +376,7 @@ theorem safeDisablemoduleBodyCore
             rw [hlenWord]
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckShort_4_64 hlong (by omega) hsize]
-            decide) (by jump_dest) h1987
+            decide) h1987
         have hrev := safeRuntime_block_589 (by simp) h589
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_address_address_none_short hlong (by omega)) hrev
@@ -385,11 +385,11 @@ theorem safeDisablemoduleBodyCore
           rw [hlenWord]
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ ≠ ⟨0⟩
           rw [solcDecodeLenCheckHuge_4_64 (by omega) hsize]
-          decide) (by jump_dest) h1987
+          decide) h1987
       have hrev := safeRuntime_block_589 (by simp) h589
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_address_address_none_huge (by omega)) hrev
-  · have h589 := safeRuntime_block_1980_taken (by simp) hvalue (by jump_dest) h1980
+  · have h589 := safeRuntime_block_1980_taken (by simp) hvalue h1980
     have hrev := safeRuntime_block_589 (by simp) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

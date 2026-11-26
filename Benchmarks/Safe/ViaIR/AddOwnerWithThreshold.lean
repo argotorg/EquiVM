@@ -32,18 +32,18 @@ theorem safeAddownerwiththresholdBodyCore
     · by_cases hlen : 68 ≤ I.calldata.size
       · have h6696 := safeRuntime_block_6684_fallthrough (by simp)
           (by rw [hlenWord]; exact solcDecodeLenCheckOk_4_64 hlen hbig hsize) h6684
-        have h6952 := safeRuntime_block_6696 (by simp) (by jump_dest) h6696
+        have h6952 := safeRuntime_block_6696 (by simp) h6696
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h6703⟩ := safeDecodeAddress h6952 (by simp) hc (by jump_dest)
-          have h9325 := safeRuntime_block_6703 (by simp) (by jump_dest) h6703
+        · obtain ⟨_, _, h6703⟩ := safeDecodeAddress h6952 (by simp) hc (by exact safeJumpdest rfl rfl)
+          have h9325 := safeRuntime_block_6703 (by simp) h6703
           have hdec : config.externalABI.decodeCalldata?
               (addownerwiththresholdTransition.params.map Param.name)
               (transitionSignature addownerwiththresholdTransition).paramTypes I.calldata =
               some (addOwnerArgs (calldataWord I.calldata 4) (calldataWord I.calldata 36)) :=
             decodeCalldata_addr_uint256_ok hlen hbig hc
           by_cases hauth : I.source = I.codeOwner
-          · obtain ⟨_, _, h6715⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by jump_dest)
-            have h9379 := safeRuntime_block_6715 (by simp) (by jump_dest) h6715
+          · obtain ⟨_, _, h6715⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by exact safeJumpdest rfl rfl)
+            have h9379 := safeRuntime_block_6715 (by simp) h6715
             let evm := initState σ σ₀ (.ofUInt256 g) A I
             let key := calldataWord I.calldata 4
             let threshold := calldataWord I.calldata 36
@@ -53,7 +53,7 @@ theorem safeAddownerwiththresholdBodyCore
             · by_cases he : ownerLinkAt σ I key = ⟨0⟩
               · have he' : ownerLink evm key = ⟨0⟩ := by rw [ownerLink_eq_at]; exact he
                 obtain ⟨mem₁, aw₁, k₁, C₁, hm₁, _, h6724⟩ := safeCanAddOwnerTrace h9379
-                  (by simp) hc solcFreePtrMem_size solcFreePtrMem_read64 hv he (by jump_dest)
+                  (by simp) hc solcFreePtrMem_size solcFreePtrMem_read64 hv he (by exact safeJumpdest rfl rfl)
                 cases hperm : I.perm with
                 | false =>
                     have hstatic := safeAddOwnerTraceStatic h6724 (by simp) hperm
@@ -88,7 +88,7 @@ theorem safeAddownerwiththresholdBodyCore
                       hm₁ hc hperm
                     by_cases hno : (ownerCount linked).toNat + 1 < UInt256.size
                     · obtain ⟨_, _, h6831⟩ := safeIncrementTrace h7497 (by simp)
-                        (by rwa [hlcount] at hno) (by jump_dest)
+                        (by rwa [hlcount] at hno) (by exact safeJumpdest rfl rfl)
                       by_cases ht : storedThreshold counted = threshold
                       · have hret := safeAddOwnerCountUnchanged h6831 (by simp) hperm
                           (by rwa [hcthreshold] at ht)
@@ -102,9 +102,9 @@ theorem safeAddownerwiththresholdBodyCore
                             (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
                       · obtain ⟨_, _, _, h6883⟩ := safeAddOwnerCountChanged h6831 (by simp) hperm
                           (by rwa [hcthreshold] at ht)
-                        have h9325' := safeRuntime_block_6883 (by simp) (by jump_dest) h6883
+                        have h9325' := safeRuntime_block_6883 (by simp) h6883
                         obtain ⟨_, _, h6891⟩ := safeAuthorizedTrace h9325' (by simp) hauth
-                          (by jump_dest)
+                          (by exact safeJumpdest rfl rfl)
                         by_cases hle : threshold.toNat ≤ (ownerCount counted).toNat
                         · by_cases hz : threshold = ⟨0⟩
                           · have hrev := safeAddOwnerThresholdZero (hz ▸ h6891) (by simp)
@@ -165,7 +165,7 @@ theorem safeAddownerwiththresholdBodyCore
           rw [hlenWord]
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ ≠ ⟨0⟩
           rw [solcDecodeLenCheckShort_4_64 hlong (by omega) hsize]
-          decide) (by jump_dest) h6684
+          decide) h6684
         have hrev := safeRuntime_block_111 (by simp) h111
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_addr_uint256_none_short hlong (by omega)) hrev
@@ -173,11 +173,11 @@ theorem safeAddownerwiththresholdBodyCore
         rw [hlenWord]
         change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ ≠ ⟨0⟩
         rw [solcDecodeLenCheckHuge_4_64 (by omega) hsize]
-        decide) (by jump_dest) h6684
+        decide) h6684
       have hrev := safeRuntime_block_111 (by simp) h111
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_addr_uint256_none_huge (by omega)) hrev
-  · have h111 := safeRuntime_block_6678_taken (by simp) hvalue (by jump_dest) h6678
+  · have h111 := safeRuntime_block_6678_taken (by simp) hvalue h6678
     have hrev := safeRuntime_block_111 (by simp) h111
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

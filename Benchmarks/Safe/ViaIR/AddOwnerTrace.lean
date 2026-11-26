@@ -51,7 +51,7 @@ theorem safeAddOwnerLinksTrace {I g s0 σ k C aw mem rdata} {key threshold : UIn
     ∃ mem' aw' k' C', RD fork safeBytecode I g s0 ⟨7497⟩
       (solcSlotWordAt ⟨3⟩ (addOwnerLinkAccounts σ I key) I :: ⟨6831⟩ :: key ::
         threshold :: R) mem' aw' rdata (addOwnerLinkAccounts σ I key) k' C' := by
-  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_6724_packed (by simp; omega) hperm (by jump_dest) h
+  obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_6724_packed (by simp; omega) hperm h
   simp only [safeRuntime_block_6724_stack, safeAddressMask, solcAddrMask_clean_left hc] at h'
   have hh := keyAfterSlotHash key (UInt256.ofNat 2) hm
   change keccakWord ⟨0⟩ (UInt256.ofNat 64)
@@ -110,7 +110,7 @@ theorem safeAddOwnerCountChanged {I g s0 σ k C aw mem rdata} {key threshold : U
       ((solcSlotWordAt ⟨3⟩ σ I + ⟨1⟩) :: threshold :: R) mem aw' rdata
       (addOwnerCountAccounts σ I) k' C' := by
   exact safeRuntime_block_6831_taken_packed (by omega) hperm
-    (u256_sub_ne_zero_of_ne ht) (by jump_dest) h
+    (u256_sub_ne_zero_of_ne ht) h
 
 theorem safeAddOwnerLinkAccountPresent (σ : AccountMap) (I : ExecutionEnv) (key : UInt256)
     (hacc : σ.get? I.codeOwner ≠ none) :
@@ -143,9 +143,9 @@ theorem safeAddOwnerThresholdTooLarge {I g s0 σ k C aw mem rdata} {count value 
     (hov : R.length + 7 ≤ 1024) (hle : ¬value.toNat ≤ count.toNat) :
     RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_6891_taken (by omega)
-    (by rw [ugt_one (by omega)]; decide) (by jump_dest) h
+    (by rw [ugt_one (by omega)]; decide) h
   have h₂ := safeRuntime_block_874 (by simp [safeRuntime_block_6891_taken_stack]; omega)
-    (by jump_dest) h₁
+    h₁
   exact safeRuntime_block_9502 (by simp [safeRuntime_block_6891_taken_stack]; omega) h₂
 
 theorem safeAddOwnerThresholdZero {I g s0 σ k C aw mem rdata} {count : UInt256}
@@ -154,8 +154,8 @@ theorem safeAddOwnerThresholdZero {I g s0 σ k C aw mem rdata} {count : UInt256}
     (hov : R.length + 7 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_6891_fallthrough (by omega)
     (ugt_zero (show (⟨0⟩ : UInt256).toNat ≤ count.toNat from Nat.zero_le _)) h
-  have h₂ := safeRuntime_block_6898_taken (by omega) (by decide) (by jump_dest) h₁
-  have h₃ := safeRuntime_block_869 (by simp; omega) (by jump_dest) h₂
+  have h₂ := safeRuntime_block_6898_taken (by omega) (by decide) h₁
+  have h₃ := safeRuntime_block_869 (by simp; omega) h₂
   exact safeRuntime_block_9547 (by simp; omega) h₃
 
 end Benchmarks.Safe.ViaIR

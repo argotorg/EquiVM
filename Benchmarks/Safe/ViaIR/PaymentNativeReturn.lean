@@ -77,9 +77,9 @@ theorem safePaymentNativeFinish {I g s0 σ k C aw mem out}
       (payment :: hash :: guard :: success :: hash :: R) mem aw out σ k' C'
     else RDrev fork safeBytecode g s0 := by
   cases z
-  · have h₁ := safeRuntime_block_5088_taken (by simp; omega) (by decide) (by jump_dest) h
+  · have h₁ := safeRuntime_block_5088_taken (by simp; omega) (by decide) h
     have h₂ := safeRuntime_block_5106 (by simp [safeRuntime_block_5088_taken_stack]; omega)
-      (by jump_dest) h₁
+      h₁
     exact safeRuntime_block_9772 (by simp [safeRuntime_block_5088_taken_stack]; omega) h₂
   · have h₁ := safeRuntime_block_5088_fallthrough (by simp; omega) (by decide) h
     have h₂ := safeRuntime_block_5095 (by simp; omega) h₁
@@ -95,12 +95,12 @@ theorem safePaymentTokenFinish {I g s0 σ k C aw mem out}
       (payment :: hash :: guard :: success :: hash :: R) mem aw out σ k' C'
     else RDrev fork safeBytecode g s0 := by
   cases z
-  · have h₁ := safeRuntime_block_5231_taken (by simp; omega) (by decide) (by jump_dest) h
+  · have h₁ := safeRuntime_block_5231_taken (by simp; omega) (by decide) h
     have h₂ := safeRuntime_block_5243 (by simp [safeRuntime_block_5231_taken_stack]; omega)
-      (by jump_dest) h₁
+      h₁
     exact safeRuntime_block_9727 (by simp [safeRuntime_block_5231_taken_stack]; omega) h₂
   · have h₁ := safeRuntime_block_5231_fallthrough (by simp; omega) (by decide) h
-    have h₂ := safeRuntime_block_5237 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_5237 (by simp; omega) h₁
     exact ⟨_, _, h₂⟩
 
 end Benchmarks.Safe.ViaIR

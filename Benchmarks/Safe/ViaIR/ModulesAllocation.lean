@@ -51,13 +51,13 @@ theorem safeModulesAllocate {I g s0 σ k C aw mem rdata n start} {R : List UInt2
   have hb : n ≤ 2 ^ 64 - 1 := by omega
   have hnword := ulit_toNat' n (by change n < 2 ^ 256; omega)
   have hp := safeGetOwnersFinalPointer n hb
-  have h8950 := safeRuntime_block_2595 (by simp; omega) (by jump_dest) h
+  have h8950 := safeRuntime_block_2595 (by simp; omega) h
   simp only [safeRuntime_block_2595_stack] at h8950
-  have h8927 := safeRuntime_block_8950 (by simp; omega) (by jump_dest) h8950
+  have h8927 := safeRuntime_block_8950 (by simp; omega) h8950
   simp only [safeRuntime_block_8950_stack] at h8927
   obtain ⟨_, _, h8960⟩ := safeGetOwnersCountCheck h8927 (by simp; omega)
-    (by rwa [hnword]) (by jump_dest)
-  obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_8960_packed (by simp; omega) (by jump_dest) h8960
+    (by rwa [hnword]) (by exact safeJumpdest rfl rfl)
+  obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_8960_packed (by simp; omega) h8960
   simp only [safeRuntime_block_8960_stack] at h7128
   rw [show memLoad (UInt256.ofNat 64) mem = UInt256.ofNat 128 from
     memLoad_of_wordRead _ _ _ hread] at h7128
@@ -71,13 +71,13 @@ theorem safeModulesAllocate {I g s0 σ k C aw mem rdata n start} {R : List UInt2
       rw [addressArrayFreePtr, hfp]; omega), u256_lor_zero]
     rfl) h7128
   simp only [safeRuntime_block_7128_fallthrough_stack, hp] at h7157
-  obtain ⟨_, _, _, h8973⟩ := safeRuntime_block_7157_packed (by simp; omega) (by jump_dest) h7157
+  obtain ⟨_, _, _, h8973⟩ := safeRuntime_block_7157_packed (by simp; omega) (by exact safeJumpdest rfl rfl) h7157
   simp only [safeRuntime_block_7157_stack] at h8973
-  obtain ⟨_, _, _, hcount⟩ := safeRuntime_block_8973_packed (by simp; omega) (by jump_dest) h8973
+  obtain ⟨_, _, _, hcount⟩ := safeRuntime_block_8973_packed (by simp; omega) h8973
   simp only [safeRuntime_block_8973_stack, safeModulesAllocationMemory] at hcount
   obtain ⟨_, _, h8990⟩ := safeGetOwnersCountCheck hcount (by simp; omega)
-    (by rwa [hnword]) (by jump_dest)
-  obtain ⟨_, _, _, h2603⟩ := safeRuntime_block_8990_packed (by simp; omega) (by jump_dest) h8990
+    (by rwa [hnword]) (by exact safeJumpdest rfl rfl)
+  obtain ⟨_, _, _, h2603⟩ := safeRuntime_block_8990_packed (by simp; omega) (by exact safeJumpdest rfl rfl) h8990
   have hcopy : safeRuntime_block_8990_memory (ee := I) (mem := modulesAllocatedMemory mem n)
       (x0 := UInt256.ofNat 32 + UInt256.shiftLeft (UInt256.ofNat n) (UInt256.ofNat 5))
       (x1 := UInt256.lnot (UInt256.ofNat 31)) (x2 := UInt256.ofNat 128) =

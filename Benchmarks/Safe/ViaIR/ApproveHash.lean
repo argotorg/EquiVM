@@ -185,7 +185,7 @@ theorem safeApprovehashBodyCore
         dsimp only [solcSlotWordAt, safeRuntime_block_2389_taken_memory] at hcheck
         by_cases howner : approveHashOwnerWord σ I = ⟨0⟩
         · obtain ⟨_, _, h2485⟩ := safeRuntime_block_2389_taken (by simp)
-            (by rw [hcheck, howner]; decide) (by jump_dest) h2389
+            (by rw [hcheck, howner]; decide) h2389
           have hrev := safeApproveHashTraceRevert h2485
             (by simp [safeRuntime_block_2389_taken_stack])
           have hbody := safeApproveHashSourceRevert (fork := fork) (initState σ σ₀ (.ofUInt256 g) A I)
@@ -215,7 +215,7 @@ theorem safeApprovehashBodyCore
             rw [hlenWord]
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckShort_4_32 hlong (by omega) hsize]
-            decide) (by jump_dest) h2377
+            decide) h2377
         have hrev := safeRuntime_block_589 (by simp) h589
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_bytes32_none_short hlong (by omega)) hrev
@@ -224,11 +224,11 @@ theorem safeApprovehashBodyCore
           rw [hlenWord]
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
           rw [solcDecodeLenCheckHuge_4_32 (by omega) hsize]
-          decide) (by jump_dest) h2377
+          decide) h2377
       have hrev := safeRuntime_block_589 (by simp) h589
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_bytes32_none_huge (by omega)) hrev
-  · have h589 := safeRuntime_block_2370_taken (by simp) hvalue (by jump_dest) h2370
+  · have h589 := safeRuntime_block_2370_taken (by simp) hvalue h2370
     have hrev := safeRuntime_block_589 (by simp) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

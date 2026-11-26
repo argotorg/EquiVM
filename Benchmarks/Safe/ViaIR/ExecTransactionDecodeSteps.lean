@@ -45,7 +45,7 @@ theorem safeExecDecodeTargetStart {I g s0 σ k C aw mem rdata} {scratch : UInt25
   have h₁ := safeRuntime_block_4354_fallthrough (by simp; omega)
     (by rw [safeIRArgumentSizeSub hlong hsize]; exact hc) h
   have h₂ := safeRuntime_block_4369
-    (by simp [safeRuntime_block_4354_fallthrough_stack]; omega) (by jump_dest) h₁
+    (by simp [safeRuntime_block_4354_fallthrough_stack]; omega) h₁
   exact ⟨_, _, h₂⟩
 
 theorem safeExecDecodeDataStart {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -62,7 +62,7 @@ theorem safeExecDecodeDataStart {I g s0 σ k C aw mem rdata} {R : List UInt256}
   have h₁ := safeRuntime_block_4376_fallthrough (by simp; omega) (by
     change UInt256.gt (calldataWord I.calldata 68) _ = _
     rw [hmax, ugt_zero (by exact ho)]; rfl) h
-  have h₂ := safeRuntime_block_4394 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_4394 (by simp; omega) h₁
   have hoff : UInt256.ofNat 4 + calldataWord I.calldata 68 =
       UInt256.ofNat (4 + (calldataWord I.calldata 68).toNat) := by
     simpa only [u256_ofNat_toNat] using
@@ -90,7 +90,7 @@ theorem safeExecDecodeTokenStart {I g s0 σ k C aw mem rdata len} {R : List UInt
     (hov : R.length + 26 ≤ 1024) :
     ∃ k' C', RD fork safeBytecode I g s0 ⟨6974⟩
       (⟨4428⟩ :: execDecodeTokenSaved I.calldata len R) mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_4421 (by simp [execDecodeTokenSaved]; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_4421 (by simp [execDecodeTokenSaved]; omega) h
   exact ⟨_, _, h₁⟩
 
 theorem safeExecDecodeReceiverStart {I g s0 σ k C aw mem rdata len} {R : List UInt256}
@@ -106,8 +106,8 @@ theorem safeExecDecodeReceiverStart {I g s0 σ k C aw mem rdata len} {R : List U
       (UInt256.land (calldataWord I.calldata 228) solcAddrMask) = ⟨0⟩
     rw [solcAddrMask_clean hc]; exact u256_sub_self _) h
   have h₂ := safeRuntime_block_6995 (by simp [execDecodeTokenSaved]; omega)
-    (by jump_dest) h₁
-  have h₃ := safeRuntime_block_4428 (by simp; omega) (by jump_dest) h₂
+    (by exact safeJumpdest rfl rfl) h₁
+  have h₃ := safeRuntime_block_4428 (by simp; omega) h₂
   exact ⟨_, _, h₃⟩
 
 theorem safeExecDecodeReceiverFinish {I g s0 σ k C aw mem rdata len} {R : List UInt256}
@@ -123,7 +123,7 @@ theorem safeExecDecodeReceiverFinish {I g s0 σ k C aw mem rdata len} {R : List 
       (UInt256.land (calldataWord I.calldata 260) solcAddrMask) = ⟨0⟩
     rw [solcAddrMask_clean hc]; exact u256_sub_self _) h
   have h₂ := safeRuntime_block_7040 (by simp [execDecodeReceiverSaved]; omega)
-    (by jump_dest) h₁
+    (by exact safeJumpdest rfl rfl) h₁
   exact ⟨_, _, h₂⟩
 
 theorem safeExecDecodeSignaturesStart {I g s0 σ k C aw mem rdata len} {R : List UInt256}
@@ -142,7 +142,7 @@ theorem safeExecDecodeSignaturesStart {I g s0 σ k C aw mem rdata len} {R : List
       change UInt256.gt (calldataWord I.calldata 292) _ = _
       rw [hmax, ugt_zero (by exact ho)]; rfl) h
   have h₂ := safeRuntime_block_4456
-    (by simp [execDecodeSignaturesSaved, execDecodeReceiverSaved]; omega) (by jump_dest) h₁
+    (by simp [execDecodeSignaturesSaved, execDecodeReceiverSaved]; omega) h₁
   have hoff : UInt256.ofNat 4 + calldataWord I.calldata 292 =
       UInt256.ofNat (4 + (calldataWord I.calldata 292).toNat) := by
     simpa only [u256_ofNat_toNat] using
