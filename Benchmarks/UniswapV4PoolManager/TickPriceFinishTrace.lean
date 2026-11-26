@@ -42,7 +42,7 @@ theorem tickPriceFinishTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [u256_eq_of_ne heq]
       decide
     have rd1 := poolManagerBlocks.poolManager_block_18536_taken (by simp only [List.length_cons]; omega) hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_18536_taken_stack, hhigh] at rd1
     exact tickPriceSelectTrace v hstack hret hs
       ((signextend24_eq_iff _).mpr (signextend24_canonical _)) heq rd1

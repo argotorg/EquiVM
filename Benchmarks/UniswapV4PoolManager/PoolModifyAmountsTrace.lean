@@ -55,7 +55,7 @@ theorem poolModifyAmountsExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
     intro f1 post _ ht1
     obtain ⟨hIpost, hσpost, k3, C3, rd3⟩ := ht1
     have rd4 := poolManagerBlocks.poolManager_block_6390 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     unfold poolModifyAmountsNormalAtAW
     rw [poolModifyAmountsDeltaWord, if_pos hz]
     exact ⟨hIpost, hσpost, extra, extra, extra, _, _, rd4⟩

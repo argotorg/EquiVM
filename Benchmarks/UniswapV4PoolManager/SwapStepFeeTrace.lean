@@ -24,15 +24,15 @@ theorem swapStepInputFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (¬swapStepFeeFits amount fee → RDrev fork (deployedRuntime v) g s0) := by
   have hclean := u256LandMaskCleanOfToNat fee (UInt256.ofNat 16777215) rfl hf
   have rd1 := poolManagerBlocks.poolManager_block_20382 (by change R.length+12 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_20382_stack, hclean] at rd1
   have hr := fullMathRoundCostTrace (a := amount) (b := fee) (d := swapStepFeeComplement fee) v
-    (by change R.length+21 ≤ 1024; exact hstack) (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    (by change R.length+21 ≤ 1024; exact hstack) (by exact poolManagerJumpdest _ rfl rfl) rd1
   constructor
   · intro hfit
     obtain ⟨k2, C2, hC2, rd2⟩ := hr.1 hfit
     have rd3 := poolManagerBlocks.poolManager_block_20397 (by change R.length+9 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     exact ⟨_, _, by omega, rd3⟩
   · intro hfit
     exact hr.2 hfit
@@ -50,15 +50,15 @@ theorem swapStepOutputFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (¬swapStepFeeFits amount fee → RDrev fork (deployedRuntime v) g s0) := by
   have hclean := u256LandMaskCleanOfToNat fee (UInt256.ofNat 16777215) rfl hf
   have rd1 := poolManagerBlocks.poolManager_block_20684 (by change R.length+17 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_20684_stack, hclean] at rd1
   have hr := fullMathRoundCostTrace (a := amount) (b := fee) (d := swapStepFeeComplement fee) v
-    (by change R.length+26 ≤ 1024; exact hstack) (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    (by change R.length+26 ≤ 1024; exact hstack) (by exact poolManagerJumpdest _ rfl rfl) rd1
   constructor
   · intro hfit
     obtain ⟨k2, C2, hC2, rd2⟩ := hr.1 hfit
     have rd3 := poolManagerBlocks.poolManager_block_20707 (by change R.length+14 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     exact ⟨_, _, by omega, rd3⟩
   · intro hfit
     exact hr.2 hfit

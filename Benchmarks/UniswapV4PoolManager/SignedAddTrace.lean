@@ -30,10 +30,8 @@ theorem checkedSignedAddReverts {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hstack : R.length + 6 ≤ 1024) (hfit : ¬int256Fits (EVM.signed a + EVM.signed b))
     (h : RD fork (deployedRuntime v) I g s0 ⟨15145⟩ (a :: b :: ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7572) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have hnext := poolManagerBlocks.poolManager_block_15145_taken hstack
-    (by rw [signedAddGuard, decide_eq_true hfit]; decide) hj h
+    (by rw [signedAddGuard, decide_eq_true hfit]; decide) h
   exact poolManagerBlocks.poolManager_block_7572
     (by simp only [poolManagerBlocks.poolManager_block_15145_taken_stack, List.length_cons]; omega) hnext
 

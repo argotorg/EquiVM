@@ -24,7 +24,7 @@ theorem tickLowerNetTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
           x10 :: x11 :: x12 :: x13 :: EVM.wordOfInt delta :: R) mem aw rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd := poolManagerBlocks.poolManager_block_7024 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hd' : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt delta) = EVM.wordOfInt delta :=
     signextend128_wordOfInt hd.1 hd.2
   simp only [poolManagerBlocks.poolManager_block_7024_stack, hd'] at rd

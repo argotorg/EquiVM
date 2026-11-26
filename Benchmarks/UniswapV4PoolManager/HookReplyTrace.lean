@@ -30,7 +30,7 @@ theorem hookReplyDecisionTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hc]
     have rd1 := poolManagerBlocks.poolManager_block_16263_taken
       (by simp only [List.length_cons]; omega) hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_15621
       (by change R.length+2+2 ≤ 1024; omega) rd1
 
@@ -66,7 +66,7 @@ theorem hookReplyCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by change UInt256.isZero (UInt256.lt (memLoad (memLoad (UInt256.ofNat 64) mem)
             (poolManagerBlocks.poolManager_block_16189_taken_memory (mem := mem) (rdata := out))) _) ≠ _
           rw [hfree, hm, hlength, hlt]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hst : poolManagerBlocks.poolManager_block_16189_taken_stack (mem := mem) (rdata := out)
         (x2 := ret) (x3 := ptr+⟨32⟩) (R := R) =
         ((free+⟨32⟩) :: (ptr+⟨32⟩) :: ⟨0⟩ :: ret :: free :: R) := by
@@ -78,7 +78,7 @@ theorem hookReplyCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [hst, hm, hfree] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_16271
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have heq := hookReplyMemory_selector hmem hdata hd hlong hlo hbefore hfit
     have hr := hookReplyDecisionTrace v (by omega) hret rd2
     simp only [poolManagerBlocks.poolManager_block_16271_stack] at hr

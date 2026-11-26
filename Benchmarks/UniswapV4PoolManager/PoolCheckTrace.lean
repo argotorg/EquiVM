@@ -24,7 +24,7 @@ theorem poolCheckTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hz : slot0SqrtPriceWord (solcSlotWordAt slot σ I) = ⟨0⟩
   · obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_13686_taken (by simp; omega)
       (by change UInt256.isZero (UInt256.land _ (solcSlotWordAt slot σ I)) ≠ ⟨0⟩; rw [he, hz]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨hz, poolManagerBlocks.poolManager_block_13716 (by change R.length+3 ≤ 1024; exact hstack) rd1⟩
   · obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_13686_fallthrough (by simp; omega)
       (by change UInt256.isZero (UInt256.land _ (solcSlotWordAt slot σ I)) = ⟨0⟩; rw [he]; exact isZero_eq_zero_of_ne hz) h

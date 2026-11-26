@@ -60,9 +60,9 @@ theorem collectSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f :
       exact ⟨nextMem, aw2, k2, C2, twoWordHashMem_size_96 _ _ hmem,
         (mappingMemory_load64 _ _ hmem).trans hfree, by simpa only [selected, if_pos hz] using rd2⟩
     · have rd1 := poolManagerBlocks.poolManager_block_3255_taken (by omega) hz
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have rd2 := poolManagerBlocks.poolManager_block_3311 (by simp; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact ⟨mem, _, _, _, hmem, hfree, by simpa only [selected, if_neg hz] using rd2⟩
   let f1 : Frame := {f with locals := f.locals.insert "amountCollected" (.int (Int.ofNat selected.toNat))}
   have hc1 : f1.locals.get? "currency" = some (.address currency) :=
@@ -104,13 +104,13 @@ theorem collectCurrencyCheckTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
     have rd1 := poolManagerBlocks.poolManager_block_3219_taken (by simp; omega)
       (by change UInt256.isZero (UInt256.isZero (UInt256.land (accountWord currency) solcAddrMask)) ≠ ⟨0⟩
           rw [hclean, isZero_eq_zero_of_ne hw]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     change RD fork _ _ _ _ ⟨3359⟩ (UInt256.isZero (UInt256.isZero (UInt256.land (accountWord currency) solcAddrMask)) ::
       UInt256.land (accountWord currency) solcAddrMask :: amount :: accountWord currency :: accountWord recipient :: R)
       _ _ _ _ _ _ at rd1
     rw [hclean] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_3359 (by simp; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     change RD fork _ _ _ _ ⟨3250⟩
       (UInt256.eq (UInt256.land (codeOwnerTransientWord I evm.accountMap currencySlot) solcAddrMask) (accountWord currency) ::
         accountWord currency :: amount :: accountWord currency :: accountWord recipient :: R) _ _ _ _ _ _ at rd2
@@ -118,7 +118,7 @@ theorem collectCurrencyCheckTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
     by_cases hs : syncedCurrency evm = currency
     · rw [hs, uInt256_eq_self] at rd2
       have rd3 := poolManagerBlocks.poolManager_block_3250_taken (by simp; omega) (by decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact .inl ⟨by tauto, poolManagerBlocks.poolManager_block_3319
         (by simp only [poolManagerBlocks.poolManager_block_3250_taken_stack, List.length_cons]; omega) rd3⟩
     · have hneq : accountWord (syncedCurrency evm) ≠ accountWord currency := by
@@ -201,7 +201,7 @@ theorem collectBodyTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : F
     obtain ⟨k', C', rdRevert⟩ := poolManagerBlocks.poolManager_block_3184_taken (by simp; omega)
       (by change UInt256.sub (accountWord I.source) (UInt256.land (solcSlotWordAt ⟨2⟩ evm.accountMap I) solcAddrMask) ≠ ⟨0⟩
           rw [hw]; exact u256_sub_ne_zero_of_ne he)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨.reverted, .execBlockRevert (ExecBlock.consNormal hinit (ExecBlock.consRevert
       (ExecStmt.iteTrue hguard (ExecBlock.consRevert (ExecStmt.requireFalse (by simp only [evalExpr?, pure])))))),
       poolManagerBlocks.poolManager_block_3423

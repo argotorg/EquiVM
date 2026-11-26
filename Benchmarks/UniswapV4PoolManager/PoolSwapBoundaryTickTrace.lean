@@ -32,10 +32,10 @@ theorem poolSwapBoundaryTickTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     | false =>
       have rd1 := poolManagerBlocks.poolManager_block_19904_taken
         (by change R.length+3+11 ≤ 1024; omega) (by decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have rd2 := poolManagerBlocks.poolManager_block_19971
         (by change R.length+2+12 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       simp only [poolManagerBlocks.poolManager_block_19971_stack, ht, hclean] at rd2
       exact ⟨_, _, by omega, rd2⟩
     | true =>

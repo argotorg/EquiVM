@@ -27,7 +27,7 @@ theorem signedAmount1Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by rw [hcmp, decide_eq_true hz]; rfl) h
     have rd2 := poolManagerBlocks.poolManager_block_17624
       (by change R.length+6 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_17624_stack] at rd2
     rw [liquidityMagnitude_negative hdlo hdhi hz] at rd2
     have hc := signedAmount1PathTrace v hstack false ha hb (liquidityMagnitude_bound hdlo hdhi) hret rd2
@@ -35,10 +35,10 @@ theorem signedAmount1Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have rd1 := poolManagerBlocks.poolManager_block_17610_taken
       (by change R.length+7 ≤ 1024; omega)
       (by rw [hcmp, decide_eq_false hz]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_17663
       (by change R.length+6 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_17663_stack] at rd2
     rw [liquidityMagnitude_positive hdlo hdhi hz] at rd2
     have hc := signedAmount1PathTrace v hstack true ha hb (liquidityMagnitude_bound hdlo hdhi) hret rd2

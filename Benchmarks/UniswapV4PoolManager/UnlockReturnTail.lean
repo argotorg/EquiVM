@@ -39,7 +39,7 @@ theorem unlockReturnTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
           (bytesReturnEncoding (bytesReturnPayload out))
       else RDrev fork (deployedRuntime v) g s0) := by
   rcases allocateCheckedTrace v (by simp only [List.length_cons]; omega)
-      (by rw [deployedRuntime_jumps]; jump_dest) h with ⟨hbad, hr⟩ | ⟨hb, rd1⟩
+      (by exact poolManagerJumpdest _ rfl rfl) h with ⟨hbad, hr⟩ | ⟨hb, rd1⟩
   · exact .inl ⟨hbad, hr⟩
   · let off := calldataWord out 0
     let len := unlockReturnLength out
@@ -76,7 +76,7 @@ theorem unlockReturnTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     swap
     · have rd := poolManager_block_9374_taken (by simp only [List.length_cons]; omega)
         (by rw [ugt_one (by rw [hend, he]; omega)]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact .inr (.inl ⟨fun hh => hpayload hh.2.2.2.2.2, emptyRevert v
         (by simp only [poolManager_block_9374_taken_stack, List.length_cons]; omega) rd⟩)
     have rd2 := poolManager_block_9374_fallthrough (by simp only [List.length_cons]; omega)

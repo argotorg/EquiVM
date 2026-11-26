@@ -40,7 +40,7 @@ theorem tickUpperNetTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hf]
     have rd := poolManagerBlocks.poolManager_block_7132_taken hstack
       (by rw [hs, hd', hg, decide_eq_true hf]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_7572 (by change R.length+14 ≤ 1024; omega) rd
 
 end Benchmarks.UniswapV4PoolManager

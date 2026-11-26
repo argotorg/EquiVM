@@ -26,7 +26,7 @@ theorem simpleMulDivFeeGrowthTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         0 mem (step+UInt256.ofNat 224).toNat 32)
       (M (M aw (step+UInt256.ofNat 192) ⟨32⟩) (step+UInt256.ofNat 224) ⟨32⟩) rdata σ k' C' := by
   have rd := poolManagerBlocks.poolManager_block_20222 hstack
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_20222_stack,
     poolManagerBlocks.poolManager_block_20222_memory, hf, hg, memoryWords_idem] at rd
   rw [← simpleMulDiv_pow2 fee liquidity (n := 128) (by decide)] at rd

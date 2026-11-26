@@ -41,7 +41,7 @@ theorem fullMathShift96CostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (by change UInt256.eq (UInt256.sub (fullMathMM a fullMathQ96) (fullMathLow a fullMathQ96))
               (UInt256.lt (fullMathMM a fullMathQ96) (fullMathLow a fullMathQ96)) ≠ ⟨0⟩
             rw [heq, uInt256_eq_self]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have rd3 := poolManagerBlocks.poolManager_block_22844
         (by change R.length+5 ≤ 1024; omega) hret rd2
       rw [fullMathWord, if_pos hz]
@@ -64,7 +64,7 @@ theorem fullMathShift96CostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [fullMathHigh, hl] at hg
     have rd1 := poolManagerBlocks.poolManager_block_22666_taken
       (by simp only [List.length_cons]; omega) hg
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact emptyRevert v (by change R.length+9 ≤ 1024; omega) rd1
 
 end Benchmarks.UniswapV4PoolManager

@@ -33,9 +33,9 @@ theorem tickClampUpperTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_pos hh]
     have rd1 := poolManagerBlocks.poolManager_block_19423_taken hstack
       (by rw [hg, decide_eq_false (by omega)]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have rd2 := poolManagerBlocks.poolManager_block_21034 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_21034_memory, memoryWords_idem] at rd2
     exact ⟨_, _, rd2⟩
   · rw [if_neg hh]

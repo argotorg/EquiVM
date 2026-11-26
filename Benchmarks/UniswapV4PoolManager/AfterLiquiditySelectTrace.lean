@@ -44,7 +44,7 @@ theorem afterLiquiditySelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     · have hflag : UInt256.land (accountWord hook) (UInt256.ofNat 1024) ≠ ⟨0⟩ := by
         simpa only [afterLiquidityActive, hadd, afterLiquidityFlag, if_true] using ha
       have rd2 := poolManager_block_14480_taken (by simp only [List.length_cons]; omega) hflag
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       rw [afterLiquiditySelection, if_pos ha, hadd]
       exact ⟨_, _, _, by omega, rd2⟩
     · have hflag : UInt256.land (accountWord hook) (UInt256.ofNat 1024) = ⟨0⟩ := by
@@ -59,13 +59,13 @@ theorem afterLiquiditySelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       change UInt256.fromBool (decide (0 < EVM.signed p.delta)) = _
       rw [decide_eq_false hpos]; rfl
     have rd1 := poolManager_block_14466_taken hstack (by rw [hgt]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_14466_taken_stack] at rd1
     by_cases ha : afterLiquidityActive hook p
     · have hflag : UInt256.land (accountWord hook) (UInt256.ofNat 256) ≠ ⟨0⟩ := by
         simpa only [afterLiquidityActive, hadd, afterLiquidityFlag, if_false] using ha
       have rd2 := poolManager_block_14651_taken (by simp only [List.length_cons]; omega) hflag
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       rw [afterLiquiditySelection, if_pos ha, hadd]
       exact ⟨_, _, _, by omega, rd2⟩
     · have hflag : UInt256.land (accountWord hook) (UInt256.ofNat 256) = ⟨0⟩ := by

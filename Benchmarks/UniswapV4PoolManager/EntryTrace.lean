@@ -47,8 +47,4 @@ theorem returnWordAtZero (word : UInt256) (mem : ByteArray) :
     (word.toByteArray.write 0 mem 0 32).readWithPadding 0 32 = word.toByteArray :=
   wordAt0Mem_read0 word mem
 
-theorem deployedRuntime_jumps (v : PoolManagerImmutables) :
-    D_J (deployedRuntime v) 0 = D_J poolManagerBytecode 0 :=
-  poolManagerPatchedValidJumpsRuntime v
-
 end Benchmarks.UniswapV4PoolManager

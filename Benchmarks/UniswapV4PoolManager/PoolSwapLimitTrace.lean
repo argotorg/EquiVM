@@ -25,7 +25,7 @@ theorem poolSwapLimitTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         UInt256.fromBool (!zeroForOne)]++R) mem aw rdata σ (k+5) (C+20) := by
     cases zeroForOne
     · have rd := poolManagerBlocks.poolManager_block_18978_taken (by change R.length+11 ≤ 1024; omega)
-        (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        (by decide) h
       exact rd
     · exact poolManagerBlocks.poolManager_block_18978_fallthrough (by change R.length+11 ≤ 1024; omega) rfl h
   have ht := poolSwapLimitBranchTrace v zeroForOne (by change R.length+6+8 ≤ 1024; omega) hl hm hstart

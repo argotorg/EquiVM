@@ -43,20 +43,20 @@ theorem poolSwapLimitBranchTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         simp only [poolManagerBlocks.poolManager_block_22090_fallthrough_stack] at rd2
         have rd3 := poolManagerBlocks.poolManager_block_22143
           (by change R.length+2+1 ≤ 1024; omega)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         simp only [poolManagerBlocks.poolManager_block_22143_stack] at rd3
         exact ⟨_, _, by omega, rd3⟩
       · rw [if_neg (show ¬poolSwapLimitValid packed limit false from fun hh => hb hh.2)]
         have hlt : UInt256.lt limit (UInt256.ofNat 1461446703485210103287273052203988822378723970342) = ⟨0⟩ := ult_zero (Nat.le_of_not_gt hb)
         have rd2 := poolManagerBlocks.poolManager_block_22090_taken
           (by change R.length+2+3 ≤ 1024; omega) (by rw [hm, hclean', hlt]; decide)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         simp only [poolManagerBlocks.poolManager_block_22090_taken_stack] at rd2
         exact poolManagerBlocks.poolManager_block_21954 (by change R.length+2+3 ≤ 1024; omega) rd2
     · rw [if_neg (show ¬poolSwapLimitValid packed limit false from fun hh => ha hh.1)]
       have hgt : UInt256.gt limit (slot0SqrtPriceWord packed) = ⟨0⟩ := ugt_zero (Nat.le_of_not_gt ha)
       have rd1 := poolManagerBlocks.poolManager_block_22052_taken (by omega)
-        (by rw [hm, hclean, hgt]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        (by rw [hm, hclean, hgt]; decide) h
       simp only [poolManagerBlocks.poolManager_block_22052_taken_stack] at rd1
       exact poolManagerBlocks.poolManager_block_21997 (by change R.length+2+6 ≤ 1024; omega) rd1
   · by_cases ha : limit.toNat < (slot0SqrtPriceWord packed).toNat
@@ -77,13 +77,13 @@ theorem poolSwapLimitBranchTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         have hgt : UInt256.gt limit (UInt256.ofNat 4295128739) = ⟨0⟩ := ugt_zero (Nat.le_of_not_gt hb)
         have rd2 := poolManagerBlocks.poolManager_block_19022_taken
           (by change R.length+2+3 ≤ 1024; omega) (by rw [hm, hclean', hgt]; decide)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         simp only [poolManagerBlocks.poolManager_block_19022_taken_stack] at rd2
         exact poolManagerBlocks.poolManager_block_21954 (by change R.length+2+3 ≤ 1024; omega) rd2
     · rw [if_neg (show ¬poolSwapLimitValid packed limit true from fun hh => ha hh.1)]
       have hlt : UInt256.lt limit (slot0SqrtPriceWord packed) = ⟨0⟩ := ult_zero (Nat.le_of_not_gt ha)
       have rd1 := poolManagerBlocks.poolManager_block_18985_taken (by omega)
-        (by rw [hm, hclean, hlt]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        (by rw [hm, hclean, hlt]; decide) h
       simp only [poolManagerBlocks.poolManager_block_18985_taken_stack] at rd1
       exact poolManagerBlocks.poolManager_block_21997 (by change R.length+2+6 ≤ 1024; omega) rd1
 

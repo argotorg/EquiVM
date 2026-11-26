@@ -24,9 +24,9 @@ theorem hookFailureTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd2 := poolManagerBlocks.poolManager_block_16371 (by simp only [List.length_cons]; omega) hguard rd1
     exact poolManagerBlocks.poolManager_block_16597 (by simp only [List.length_cons]; omega) rd2
   · have rd1 := poolManagerBlocks.poolManager_block_16323_taken (by omega) hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_16599 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have rd3 := poolManagerBlocks.poolManager_block_16371 (by simp only [List.length_cons]; omega) hguard rd2
     exact poolManagerBlocks.poolManager_block_16597 (by simp only [List.length_cons]; omega) rd3
 

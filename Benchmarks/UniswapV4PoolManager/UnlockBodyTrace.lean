@@ -32,7 +32,7 @@ theorem unlockBodyTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : Fr
   · rw [if_neg hl] at hpref
     have rd1 := poolManager_block_8889_taken (by simp only [List.length_cons]; omega)
       (by change codeOwnerTransientWord I evm.accountMap lockSlot ≠ ⟨0⟩; rw [← ht]; exact hl)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inr ⟨.reverted, .execBlockRevert
       (execBlock_reverted_append (s2 := unlockTransition.body.drop 8) hpref),
       poolManager_block_9421 (by simp only [List.length_cons]; omega) rd1⟩

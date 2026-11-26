@@ -53,7 +53,7 @@ theorem tickClearUpperExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
   · rw [if_neg hp]
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_6642 hstack
       (by rw [← hI]; exact Bool.eq_true_of_not_eq_false hp)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [poolManagerBlocks.poolManager_block_6642_memory] at rd1
     rw [tickClear_memory hm hc, tickHashMem_slot] at rd1
     rw [tickClear_accounts hI]
@@ -89,7 +89,7 @@ theorem tickClearLowerExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
   · rw [if_neg hp]
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_6686 hstack
       (by rw [← hI]; exact Bool.eq_true_of_not_eq_false hp)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [poolManagerBlocks.poolManager_block_6686_memory] at rd1
     rw [tickClear_memory hm hc, tickHashMem_slot] at rd1
     rw [tickClear_accounts hI]

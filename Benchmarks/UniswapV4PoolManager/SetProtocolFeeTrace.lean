@@ -31,7 +31,7 @@ theorem protocolControllerTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {ev
     obtain ⟨k', C', hr⟩ := poolManagerBlocks.poolManager_block_3737_taken hstack
       (by change UInt256.sub (accountWord I.source) (UInt256.land (solcSlotWordAt ⟨2⟩ evm.accountMap I) solcAddrMask) ≠ ⟨0⟩
           rw [hw]; exact u256_sub_ne_zero_of_ne he)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨ha, poolManagerBlocks.poolManager_block_3423 (by change R.length+2+2 ≤ 1024; omega) hr⟩
 
 theorem protocolFeeValidWord (fee : UInt256) :
@@ -58,7 +58,7 @@ theorem protocolFeeValidTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact .inr ⟨hv, _, _, hr⟩
   · have hr := poolManagerBlocks.poolManager_block_3770_taken hstack
       (by rw [protocolFeeValidWord, if_neg hv]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨hv, poolManagerBlocks.poolManager_block_3941 hstack hr⟩
 
 def protocolFeeTopic : UInt256 := ⟨105735455096664727696358682035932390588164037322273706779794080047481825433337⟩
@@ -71,7 +71,7 @@ theorem protocolFeePoolHashTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (poolSlot (poolKeyId key) :: ⟨3855⟩ :: poolSlot (poolKeyId key) :: fee :: ⟨32⟩ :: protocolFeeTopic :: poolKeyId key :: R)
       (twoWordHashMem (poolKeyId key) ⟨6⟩ (poolKeyMemory key)) aw' rdata σ k' C' := by
   obtain ⟨aw', k', C', rd⟩ := poolManagerBlocks.poolManager_block_3796_packed hstack
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let mem := twoWordHashMem (keccakWord ⟨160⟩ ⟨160⟩ (poolKeyMemory key)) ⟨6⟩ (poolKeyMemory key)
   change RD fork _ _ _ _ ⟨13686⟩
     (keccakWord ⟨0⟩ ⟨64⟩ mem :: ⟨3855⟩ :: keccakWord ⟨0⟩ ⟨64⟩ mem :: fee :: ⟨32⟩ :: protocolFeeTopic ::

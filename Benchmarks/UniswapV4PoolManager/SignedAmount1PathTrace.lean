@@ -21,7 +21,7 @@ theorem signedAmount1PathTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (checkedAmountReturnWord (amount1Word a b liquidity roundUp) roundUp :: R) mem aw rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have hcalc := amount1Trace (roundUp := roundUp) v (by change R.length+1+14 ≤ 1024; omega) ha hb hl
-    (by cases roundUp <;> rw [poolManagerPatchedValidJumps v] <;> jump_dest) h
+    (by cases roundUp <;> exact poolManagerJumpdest v rfl rfl) h
   exact checkedAmountPathTrace v (by omega) roundUp hret hcalc
 
 end Benchmarks.UniswapV4PoolManager

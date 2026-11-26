@@ -25,20 +25,20 @@ theorem nextAmount0AddTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hz : amount = ⟨0⟩
   · simp only [nextAmount0Fits, hz, true_or, if_true, nextAmount0Word]
     have rd1 := poolManagerBlocks.poolManager_block_23815_taken (by change R.length+6 ≤ 1024; omega)
-      (by rw [hz]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hz]; decide) h
     have rd2 := poolManagerBlocks.poolManager_block_23957 (by change R.length+4 ≤ 1024; omega) hret rd1
     exact ⟨_, _, by omega, rd2⟩
   · simp only [nextAmount0Fits, hz, false_or, nextAmount0Word, if_false]
     have rd1 := poolManagerBlocks.poolManager_block_23815_fallthrough
       (by change R.length+6 ≤ 1024; omega) (isZero_eq_zero_of_ne hz) h
     have rd2 := poolManagerBlocks.poolManager_block_23824 (by change R.length+11 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_23824_stack,
       hpc, amount0Numerator1_clean hl] at rd2
     have rd3 := poolManagerBlocks.poolManager_block_18722_fallthrough
       (by change R.length+12 ≤ 1024; omega) (isZero_eq_zero_of_ne hz) rd2
     have rd4 := poolManagerBlocks.poolManager_block_18729 (by change R.length+10 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      (by exact poolManagerJumpdest v rfl rfl) rd3
     have hr := nextAmount0AddCoreTrace (price := price) (liquidity := liquidity) (amount := amount)
       (ret := ret) (R := R) v hstack hprice hret rd4
     by_cases hf : nextAmount0CoreFits price liquidity amount true

@@ -34,18 +34,18 @@ theorem beforeLiquidityPrepareTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨aw1, k1, C1, hc1, rd1⟩ := beforeLiquidityStartTrace v add (by omega) hfree h
   obtain ⟨aw2, k2, C2, hs2, hc2, rd2⟩ := beforeLiquidityEncodeTrace v
     (by simp only [List.length_cons]; omega) hk hp hc hl hu hkb hpb (by omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   have hp2 : Cₘ aw2 ≤ C2 := by omega
   by_cases hb : AllocationBounds free (beforeLiquidityAllocationSize len)
   · have hr := wordBytesCallAllocationTrace (ptr := free) (src := src) (len := len)
       (words := liquidityHookHeadWords false I.source key p ⟨0⟩ ⟨0⟩) (ret := UInt256.ofNat 4778) (arg := hook)
       (R := beforeLiquidityCallRet add :: src :: paramsPtr :: len :: keyPtr :: R) v
       (by simp only [List.length_cons]; omega) (by change free.toNat+99+32*11+len.toNat < UInt256.size; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd2
+      (by exact poolManagerJumpdest v rfl rfl) rd2
     rcases hr with ⟨hbad, _⟩ | ⟨_, aw3, k3, C3, hc3, rd3⟩
     · exact (hbad hb).elim
     · have rd4 := poolManager_block_4778 (by simp only [List.length_cons]; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       exact .inr ⟨hb, _, _, _, by omega, rd4⟩
   · exact .inl (beforeLiquidityAllocationGas v hgas hf hb hp2 hs2 rd2)
 

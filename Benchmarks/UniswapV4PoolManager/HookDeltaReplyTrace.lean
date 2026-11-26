@@ -29,7 +29,7 @@ theorem hookDeltaReplyCostTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   cases parse with
   | false =>
     have rd1 := poolManagerBlocks.poolManager_block_17833_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by decide) h
     have rd2 := poolManagerBlocks.poolManager_block_14989 (by omega) hret rd1
     simp only [hookDeltaReplyResult, Bool.false_eq_true, false_and, if_false]
     exact ⟨rfl, rfl, _, _, _, by omega, rd2⟩
@@ -60,7 +60,7 @@ theorem hookDeltaReplyCostTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     · rw [if_pos hl]
       have rd2 := poolManagerBlocks.poolManager_block_17840_taken
         (by simp only [List.length_cons]; omega) (fun hh => hl (hlen.mp hh))
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact poolManagerBlocks.poolManager_block_15621 (by simp only [List.length_cons]; omega) rd2
 
 theorem hookDeltaReplyTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}

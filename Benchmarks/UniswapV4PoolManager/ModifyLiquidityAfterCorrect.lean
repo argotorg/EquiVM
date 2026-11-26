@@ -57,7 +57,7 @@ theorem modifyLiquidityAfterCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : St
       (R := [⟨6240⟩, fees, keyPtr, UInt256.ofNat 64, junk] ++ R) f v
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
       hI hσ0 hk hp hc hl hu hkb hpb (by omega) hfit hsrc hgas hpaid hfree
-      (by rw [deployedRuntime_jumps]; jump_dest) (by rw [hw]; exact h) with
+      (by exact poolManagerJumpdest _ rfl rfl) (by rw [hw]; exact h) with
     hog | ⟨post, z, out, hcall, _, henv, hworld, hout, hr⟩
   · exact .inl hog
   have hkeyeval := evalLocalValue (cfg := config) (evm := evm) hkeylocal

@@ -36,7 +36,7 @@ theorem beforeSwapDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   by_cases hz : delta = ⟨0⟩
   · rw [if_pos hz]
     have hd := poolManager_block_15508_taken (by simp only [List.length_cons]; omega)
-      (by rw [hload, hclean, hz]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hload, hclean, hz]; decide) h
     simp only [poolManager_block_15508_taken_stack, hload, hclean] at hd
     obtain ⟨k1, C1, hc, hr⟩ := beforeSwapReturnTrace v (by simp only [List.length_cons]; omega) hret hd
     refine ⟨rfl, _, k1, C1, ?_, by simpa only [hz, u256_add_zero] using hr⟩

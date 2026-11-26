@@ -20,9 +20,9 @@ theorem fullMathRoundTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := poolManagerBlocks.poolManager_block_23656
     (by change R.length+9 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hfull := fullMathTrace v (by change R.length+4+10 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   by_cases hf : fullMathFits a b d
   · rw [if_pos hf] at hfull
     obtain ⟨k2, C2, rd2⟩ := hfull
@@ -38,7 +38,7 @@ theorem fullMathRoundTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, rd5⟩
     · have rd4 := poolManagerBlocks.poolManager_block_23678_taken
         (by change R.length+5 ≤ 1024; omega) hz
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       by_cases ho : fullMathWord a b d + ⟨1⟩ = ⟨0⟩
       · have hfit : ¬fullMathRoundFits a b d := fun hh => hh.2.elim hz (fun hn => hn ho)
         rw [if_neg hfit]
@@ -47,7 +47,7 @@ theorem fullMathRoundTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         have rd5 := poolManagerBlocks.poolManager_block_23684_taken
           (by change R.length+4 ≤ 1024; omega)
           (by rw [hzero]; decide)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd4
+          rd4
         exact emptyRevert v (by change R.length+4 ≤ 1024; omega) rd5
       · have hfit : fullMathRoundFits a b d := ⟨hf, Or.inr ho⟩
         rw [if_pos hfit, fullMathRoundWord, if_neg hz]

@@ -19,7 +19,7 @@ theorem unlockCallFailureTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (h : RD fork (deployedRuntime v) I g s0 ⟨9036⟩ (⟨0⟩ :: ⟨160⟩ :: R) mem aw out σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
   have rd := poolManager_block_9036_taken (by omega) (by decide)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact poolManager_block_9410
     (by simp only [poolManager_block_9036_taken_stack, List.length_cons]; omega)
     (by change 0+(UInt256.ofNat out.size).toNat ≤ out.size
@@ -90,7 +90,7 @@ theorem unlockCallTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         ⟨callGas, gasLeft, Ain, hθ'⟩
       have rd1 := poolManager_block_9036_fallthrough (by omega) (by decide) hr
       have rd2 := poolManager_block_9043_taken (by omega) (by decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       refine ⟨w, _, _, ?_, rd2⟩
       dsimp only [w, ZeroCallGasEvidence.spent]
       change C+14+(Cₘ (callActiveWords aw ⟨160⟩ (UInt256.sub ending ⟨160⟩) ⟨160⟩ ⟨0⟩)-Cₘ aw)+100+

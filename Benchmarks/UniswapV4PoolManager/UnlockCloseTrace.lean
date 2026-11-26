@@ -76,7 +76,7 @@ theorem unlockCloseTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · rw [if_neg hc]
     have rd := poolManager_block_9049_taken (by simp only [List.length_cons]; omega)
       (by change codeOwnerTransientWord I evm.accountMap deltaCountSlot ≠ ⟨0⟩; rw [← hw]; exact hc)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManager_block_9202
       (by simp only [poolManager_block_9049_taken_stack, List.length_cons]; omega) rd
 

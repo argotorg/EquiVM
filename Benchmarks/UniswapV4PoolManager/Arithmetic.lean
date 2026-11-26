@@ -74,9 +74,7 @@ theorem checkedSubReverts {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hstack : R.length + 4 ≤ 1024) (hlt : a.toNat < b.toNat)
     (h : RD fork (deployedRuntime v) I g s0 ⟨12269⟩ (a :: b :: ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7572) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  have hnext := poolManagerBlocks.poolManager_block_12269_taken hstack (subGuardUnderflow hlt) hj h
+  have hnext := poolManagerBlocks.poolManager_block_12269_taken hstack (subGuardUnderflow hlt) h
   exact poolManagerBlocks.poolManager_block_7572
     (by simpa only [poolManagerBlocks.poolManager_block_12269_taken_stack, List.length_cons] using hstack) hnext
 
@@ -96,9 +94,7 @@ theorem checkedAddReverts {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hstack : R.length + 4 ≤ 1024) (hover : UInt256.size ≤ a.toNat + b.toNat)
     (h : RD fork (deployedRuntime v) I g s0 ⟨12282⟩ (a :: b :: ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7572) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  have hnext := poolManagerBlocks.poolManager_block_12282_taken hstack (addGuardOverflow hover) hj h
+  have hnext := poolManagerBlocks.poolManager_block_12282_taken hstack (addGuardOverflow hover) h
   exact poolManagerBlocks.poolManager_block_7572
     (by simpa only [poolManagerBlocks.poolManager_block_12282_taken_stack, List.length_cons] using hstack) hnext
 

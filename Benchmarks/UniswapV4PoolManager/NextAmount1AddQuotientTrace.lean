@@ -30,31 +30,31 @@ theorem nextAmount1AddQuotientTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have hg : UInt256.gt amount solcAddrMask = ⟨0⟩ := ugt_zero (by change amount.toNat ≤ 2^160-1; omega)
     have rd1 := poolManagerBlocks.poolManager_block_20476_fallthrough (by change R.length+10 ≤ 1024; omega) hg h
     have rd2 := poolManagerBlocks.poolManager_block_20484 (by change R.length+14 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_20484_stack, hclean] at rd2
     have rd3 := poolManagerBlocks.poolManager_block_18722_fallthrough
       (by change R.length+15 ≤ 1024; omega) (isZero_eq_zero_of_ne hn) rd2
     have rd4 := poolManagerBlocks.poolManager_block_18729
       (by change R.length+13 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      (by exact poolManagerJumpdest v rfl rfl) rd3
     exact ⟨_, _, by omega, rd4⟩
   · simp only [nextAmount1QuotientFits, nextAmount1Quotient, hs, if_false, if_true]
     have hg : UInt256.gt amount solcAddrMask ≠ ⟨0⟩ := by
       have he : UInt256.gt amount solcAddrMask = ⟨1⟩ := ugt_one (by change 2^160-1 < amount.toNat; omega)
       rw [he]; decide
     have rd1 := poolManagerBlocks.poolManager_block_20476_taken (by change R.length+10 ≤ 1024; omega) hg
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_20538 (by change R.length+14 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_20538_stack, hclean] at rd2
     have hfull := fullMathShift96CostTrace v (by change R.length+20 ≤ 1024; exact hstack)
-      (by rw [deployedRuntime_jumps]; jump_dest) rd2
+      (by exact poolManagerJumpdest _ rfl rfl) rd2
     by_cases hf : fullMathFits amount fullMathQ96 liquidity
     · rw [if_pos hf] at hfull ⊢
       obtain ⟨k3, C3, hC, rd3⟩ := hfull
       have rd4 := poolManagerBlocks.poolManager_block_20572
         (by change R.length+12 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       exact ⟨_, _, by omega, rd4⟩
     · rw [if_neg hf] at hfull ⊢
       exact hfull

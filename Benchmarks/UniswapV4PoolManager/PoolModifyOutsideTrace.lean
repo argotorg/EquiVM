@@ -24,7 +24,7 @@ theorem poolModifyOutsidePackTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   | true =>
     simp only [↓reduceIte, balanceDeltaWord_zero_left]
     exact ⟨_, _, poolManagerBlocks.poolManager_block_6597 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
 
 theorem poolModifyOutsideTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     {mem rdata : ByteArray} {aw tick sqrtPrice : UInt256} {p : PoolModifyParams}
@@ -42,7 +42,7 @@ theorem poolModifyOutsideTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hchecked := poolModifyCheckedAmountTrace (poolModifyOutsidePricesFrame f one p)
     (poolModifyOutsideAmountRet one) (poolModifyOutsideCastRet one) one v hstack
     (tickSqrtPrice_lt_160 (poolTicksValid_bounds ht).1) (tickSqrtPrice_lt_160 (poolTicksValid_bounds ht).2)
-    hd (by cases one <;> rw [deployedRuntime_jumps] <;> jump_dest) rd1
+    hd (by cases one <;> exact poolManagerJumpdest _ rfl rfl) rd1
   apply blockResultTrace_continueBlock hchecked
   intro f1 post _ ht1
   obtain ⟨rfl, k2, C2, rd2⟩ := ht1

@@ -21,8 +21,6 @@ theorem decodeBytesSlice {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (¬BytesSliceBounds I.calldata start.toNat ∧ RDrev fork (deployedRuntime v) g s0) ∨
     (BytesSliceBounds I.calldata start.toNat ∧ ∃ k' C', C+114 ≤ C' ∧ RD fork (deployedRuntime v) I g s0 ret
       (calldataWord I.calldata start.toNat :: (start+⟨32⟩) :: R) mem aw rdata σ k' C') := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have h31 : (start+UInt256.ofNat 31).toNat = start.toNat+31 := uadd_word_ofNat_toNat start 31
     (lt_trans (by omega : start.toNat+31 < 2^255) (by decide))
   have h31lo : (start+UInt256.ofNat 31).toNat < 2^255 := by rw [h31]; omega
@@ -30,14 +28,14 @@ theorem decodeBytesSlice {I : ExecutionEnv} {g : Sat256} {s0 : State}
   swap
   · have hg := slt_zero_low_high h31lo (by rw [UInt256.toNat_ofNat_of_lt hsize]; omega)
     have rd := poolManagerBlocks.poolManager_block_12109_taken (by omega)
-      (by rw [hg]; decide) hj h
+      (by rw [hg]; decide) h
     exact .inl ⟨fun hb => hh hb.1, emptyRevert v
       (by simp only [poolManagerBlocks.poolManager_block_12109_taken_stack, List.length_cons]; omega) rd⟩
   by_cases hw : start.toNat+32 ≤ I.calldata.size
   swap
   · have hg := slt_lit_zero hh (by rw [h31]; omega) h31lo
     have rd := poolManagerBlocks.poolManager_block_12109_taken (by omega)
-      (by rw [hg]; decide) hj h
+      (by rw [hg]; decide) h
     exact .inl ⟨fun hb => hw hb.2.1, emptyRevert v
       (by simp only [poolManagerBlocks.poolManager_block_12109_taken_stack, List.length_cons]; omega) rd⟩
   have hg := slt_lit_one_low hh (by rw [h31]; omega)
@@ -48,7 +46,7 @@ theorem decodeBytesSlice {I : ExecutionEnv} {g : Sat256} {s0 : State}
   swap
   · have rd := poolManagerBlocks.poolManager_block_12122_taken (by omega)
       (by change UInt256.gt len (UInt256.ofNat solcMaxU64) ≠ ⟨0⟩
-          rw [ugt_one (show (UInt256.ofNat solcMaxU64).toNat < len.toNat from Nat.lt_of_not_ge hn)]; decide) hj rd1
+          rw [ugt_one (show (UInt256.ofNat solcMaxU64).toNat < len.toNat from Nat.lt_of_not_ge hn)]; decide) rd1
     exact .inl ⟨fun hb => hn hb.2.2.1, emptyRevert v
       (by simp only [poolManagerBlocks.poolManager_block_12122_taken_stack, List.length_cons]; omega) rd⟩
   have rd2 := poolManagerBlocks.poolManager_block_12122_fallthrough (by omega) (ugt_zero hn) rd1
@@ -60,7 +58,7 @@ theorem decodeBytesSlice {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hp : start.toNat+32+len.toNat ≤ I.calldata.size
   swap
   · have rd := poolManagerBlocks.poolManager_block_12140_taken (by omega)
-      (by rw [ugt_one (by rw [he, UInt256.toNat_ofNat_of_lt hsize]; omega)]; decide) hj rd2
+      (by rw [ugt_one (by rw [he, UInt256.toNat_ofNat_of_lt hsize]; omega)]; decide) rd2
     exact .inl ⟨fun hb => hp hb.2.2.2, emptyRevert v
       (by simp only [poolManagerBlocks.poolManager_block_12140_taken_stack, List.length_cons]; omega) rd⟩
   have rd3 := poolManagerBlocks.poolManager_block_12140_fallthrough (by omega)

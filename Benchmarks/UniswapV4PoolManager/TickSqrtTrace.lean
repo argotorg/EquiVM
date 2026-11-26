@@ -55,7 +55,7 @@ theorem tickSqrtTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [hg]
       decide
     have rd1 := poolManagerBlocks.poolManager_block_16728_taken (by omega) hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hr := poolManagerBlocks.poolManager_block_17566 (by omega) rd1
     exact .inl ⟨Nat.lt_of_not_ge hn, hr⟩
 

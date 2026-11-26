@@ -26,10 +26,10 @@ theorem signedAmount0PathTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     cases roundUp with
     | false =>
       exact amount0DownTrace v (by change R.length+1+13 ≤ 1024; omega) ha hb hl
-        (by rw [poolManagerPatchedValidJumps v]; jump_dest) h
+        (by exact poolManagerJumpdest v rfl rfl) h
     | true =>
       exact amount0UpTrace v (by change R.length+1+16 ≤ 1024; omega) ha hb hl
-        (by rw [poolManagerPatchedValidJumps v]; jump_dest) h
+        (by exact poolManagerJumpdest v rfl rfl) h
   exact checkedAmountPathTrace v (by omega) roundUp hret hcalc
 
 end Benchmarks.UniswapV4PoolManager

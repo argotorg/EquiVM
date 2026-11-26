@@ -29,7 +29,7 @@ theorem tickCompressTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases lte with
   | false =>
     have rd2 := poolManagerBlocks.poolManager_block_19222_taken (by simp; omega) (by decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simpa only [poolManagerBlocks.poolManager_block_19222_taken_stack, tickCompressRaw,
       Bool.false_eq_true, if_false, Nat.add_assoc] using rd2
   | true =>

@@ -70,7 +70,7 @@ theorem swapBeforeCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
       accountWord hook := (u256_land_comm _ _).trans (accountWord_fromId key.hooks).symm
   have rd0 := poolManagerBlocks.poolManager_block_1571 (R := junk::R)
     (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_1571_stack, hkey.load (i := 4) rfl, hmask] at rd0
   have hpaid0 : Cₘ (M aw (keyPtr+UInt256.ofNat 128) ⟨32⟩) ≤
       (C+(57+memExpansionCost aw (keyPtr+UInt256.ofNat 128) ⟨32⟩))+63 := by
@@ -83,7 +83,7 @@ theorem swapBeforeCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
       v (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
       hI hσ0 hc0 (evalStructField hkeyexpr (field := "hooks") rfl) hkeyexpr
       (evalLocalValue hp0) (evalLocalValue hb0) hkey hparams hcanonical hlimit hkb hpb hkl
-      hfit hroom hsrc hgas hpaid0 hfree (by rw [deployedRuntime_jumps]; jump_dest) "__c5" rd0 with
+      hfit hroom hsrc hgas hpaid0 hfree (by exact poolManagerJumpdest _ rfl rfl) "__c5" rd0 with
     hog | ⟨result, hcall, ht⟩
   · exact .inl hog
   cases result with

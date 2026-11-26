@@ -24,10 +24,10 @@ theorem tickPriceSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [u256_land_comm]
     exact u256LandMaskCleanOfToNat sqrtPrice _ rfl hs
   have rd1 := poolManagerBlocks.poolManager_block_18577 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_18577_stack, hm] at rd1
   have hcall := tickSqrtTrace v (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   simp only [hh] at hcall
   rcases hcall with ⟨hb, hr⟩ | ⟨hb, k2, C2, rd2⟩
   · exact .inl ⟨by simp only [tickPriceChoose, if_neg hne, if_neg (show ¬(EVM.signed high).natAbs ≤ 887272 by omega)], hr⟩
@@ -46,7 +46,7 @@ theorem tickPriceSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     · have hc : UInt256.gt (UInt256.land priceHi (UInt256.ofNat (2^160-1))) sqrtPrice ≠ UInt256.ofNat 0 := by
         rw [hmask, ugt_one (Nat.lt_of_not_ge hle)]; decide
       have rd3 := poolManagerBlocks.poolManager_block_18629_taken (by simp only [List.length_cons]; omega) hc
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       have rd4 := poolManagerBlocks.poolManager_block_18639 (by omega) hret rd3
       change ¬(tickSqrtPrice (EVM.signed high)).toNat ≤ sqrtPrice.toNat at hle
       exact .inr ⟨low, _, _, by simp only [tickPriceChoose, if_neg hne, if_pos hb, if_neg hle], rd4⟩

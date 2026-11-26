@@ -44,7 +44,7 @@ theorem allocate128CheckedTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         exact u256_lor_one_left_ne_zero _
     have rd := poolManagerBlocks.poolManager_block_11738_taken
       (by simp only [List.length_cons]; omega) hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨hb, rd⟩
 
 theorem allocate128CostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}

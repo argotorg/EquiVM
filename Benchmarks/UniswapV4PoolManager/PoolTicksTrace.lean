@@ -53,7 +53,7 @@ theorem poolTicksCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
           rw [sgt_signed, hmax, decide_eq_true (by omega)]; decide
         have rd3 := poolManagerBlocks.poolManager_block_5670_taken
           (by simp only [List.length_cons]; omega) hg2
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         exact poolManagerBlocks.poolManager_block_7714 (by simp only [List.length_cons]; omega) rd3
     · rw [if_neg (fun hh => h1 hh.2.1)]
       have hg1 : UInt256.slt lower (UInt256.ofNat
@@ -61,13 +61,13 @@ theorem poolTicksCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         rw [slt_signed, hmin, decide_eq_true (by omega)]; decide
       have rd2 := poolManagerBlocks.poolManager_block_5631_taken
         (by simp only [List.length_cons]; omega) hg1
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact poolManagerBlocks.poolManager_block_7758 (by simp only [List.length_cons]; omega) rd2
   · rw [if_neg (fun hh => h0 hh.1)]
     have hg0 : UInt256.isZero (UInt256.slt lower upper) ≠ ⟨0⟩ := by
       rw [slt_signed, decide_eq_false h0]; decide
     have rd1 := poolManagerBlocks.poolManager_block_5584_taken (by omega) hg0
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_7802 (by simp only [List.length_cons]; omega) rd1
 
 theorem poolTicksTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}

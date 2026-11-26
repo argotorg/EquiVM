@@ -54,7 +54,7 @@ theorem unlockOpenTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     rw [hfree]
     rfl
   have rd := poolManagerBlocks.poolManager_block_8928 (by omega) hp
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [poolManagerBlocks.poolManager_block_8928_stack] at rd
   change RD fork _ _ _ _ ⟨12396⟩
     (src :: len :: (memLoad ⟨64⟩ mem+⟨36⟩) :: ⟨9029⟩ ::
@@ -70,7 +70,7 @@ theorem unlockOpenTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   obtain ⟨aw', k', C', hc, hr⟩ := encodeBytesCallTrace (off := ⟨160⟩) v (by simp only [List.length_cons]; omega)
     (by rw [hmem]; decide) (by rw [hmem]; exact (by native_decide))
     (by change 160+len.toNat+100 < UInt256.size; norm_num [solcMaxU64, UInt256.size] at hlen ⊢; omega)
-    (by rw [deployedRuntime_jumps]; jump_dest) rd
+    (by exact poolManagerJumpdest _ rfl rfl) rd
   refine ⟨aw', k', C', ?_, hr⟩
   dsimp only [memExpansionCost, Ctstore, GasConstants.Gwarmaccess] at hc
   omega

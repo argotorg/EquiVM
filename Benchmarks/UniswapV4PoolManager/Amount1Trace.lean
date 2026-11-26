@@ -30,10 +30,10 @@ theorem amount1Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   | false =>
     have rd1 := poolManagerBlocks.poolManager_block_23101
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_23101_stack, hac, hbc, hlc, hab] at rd1
     have ht := fullMath96Trace v (by change R.length+1+9 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+      (by exact poolManagerJumpdest v rfl rfl) rd1
     by_cases hfit : amount1Fits a b liquidity
     · rw [if_pos hfit] at ht ⊢
       obtain ⟨k2, C2, rd2⟩ := ht
@@ -45,10 +45,10 @@ theorem amount1Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   | true =>
     have rd1 := poolManagerBlocks.poolManager_block_23010
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_23010_stack, hac, hbc, hlc, hab] at rd1
     have ht := fullMath96Trace v (by change R.length+5+9 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+      (by exact poolManagerJumpdest v rfl rfl) rd1
     by_cases hfit : amount1Fits a b liquidity
     · rw [if_pos hfit] at ht ⊢
       obtain ⟨k2, C2, rd2⟩ := ht

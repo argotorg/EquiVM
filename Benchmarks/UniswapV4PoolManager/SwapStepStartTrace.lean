@@ -54,7 +54,7 @@ theorem swapStepStartTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [he, Bool.false_eq_true, if_false]
     have rd := poolManagerBlocks.poolManager_block_19479_taken hstack
       (by rw [swapStepExactInput_test, he]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_19479_taken_stack,
       poolManagerBlocks.poolManager_block_19479_taken_memory, hnext, hp, ht, hl,
       swapTargetDirection_test, hselect, htarget, swapStepDirection_test] at rd

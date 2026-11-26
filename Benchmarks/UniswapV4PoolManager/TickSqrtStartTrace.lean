@@ -43,10 +43,10 @@ theorem tickSqrtStartTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨_, _, rd1⟩
   · intro hn
     have rd1 := poolManagerBlocks.poolManager_block_16751_taken hstack hn
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_16751_taken_stack, tickSqrtInitialEncoded] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_17538 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     change RD fork (deployedRuntime v) I g s0 ⟨16809⟩
       (absTick :: tick :: UInt256.shiftRight
         (UInt256.mul (UInt256.ofNat 340248342086729790484326174814286782778) (tickSqrtInitial absTick))

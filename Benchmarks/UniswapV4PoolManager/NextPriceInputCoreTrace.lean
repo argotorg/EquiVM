@@ -29,7 +29,7 @@ theorem nextPriceInputCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   | false =>
     simp only [nextPriceCalcFits, nextPriceCalcWord, Bool.false_eq_true, if_false] at h ⊢
     have rd1 := poolManagerBlocks.poolManager_block_20421_taken (by change R.length+20 ≤ 1024; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by decide) h
     have hr := nextAmount1AddTrace (price := price) (liquidity := liquidity) (amount := amount) v
       (by change R.length+30 ≤ 1024; omega) hp hl hn.2 rd1
     by_cases hf : nextAmount1Fits price liquidity amount true
@@ -43,10 +43,10 @@ theorem nextPriceInputCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_20421_fallthrough (by change R.length+20 ≤ 1024; omega)
       (by decide) h
     have rd2 := poolManagerBlocks.poolManager_block_20454 (by change R.length+23 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hr := nextAmount0AddTrace (price := price) (liquidity := liquidity) (amount := amount) v
       (by change R.length+34 ≤ 1024; exact hstack) hp hl hn.1
-      (by rw [deployedRuntime_jumps]; jump_dest) rd2
+      (by exact poolManagerJumpdest _ rfl rfl) rd2
     by_cases hf : nextAmount0Fits price liquidity amount true
     · rw [if_pos hf] at hr ⊢
       obtain ⟨k3, C3, hC3, rd3⟩ := hr

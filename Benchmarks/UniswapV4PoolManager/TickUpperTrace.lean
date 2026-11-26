@@ -38,7 +38,7 @@ theorem tickUpperExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   generalize hp : tickFieldWord evm id (EVM.signed tick) .liquidityPacked = packed at h ⊢
   have hsum := liquidityAddTrace (x := tickGrossWord packed) (y := delta) (ret := ⟨7100⟩) v
     (by simp only [tickUpperLiquidityTail, List.length_cons]; omega) (tickGrossWord_bound packed) hd.1 hd.2
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) h
+    (by exact poolManagerJumpdest v rfl rfl) h
   by_cases hf : liquidityAddFits (tickGrossWord packed) delta
   · rw [if_pos hf] at hsum ⊢
     obtain ⟨k1, C1, rd1⟩ := hsum

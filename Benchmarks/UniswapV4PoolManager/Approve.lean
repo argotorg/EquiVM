@@ -177,18 +177,14 @@ theorem poolManagerApproveBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManager
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨9461⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps v]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_9461_fallthrough (by simp) hwv rdEntry
-    have hjumpDec : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11653) = true := by
-      rw [deployedRuntime_jumps v]; jump_dest
-    have rdDecode := poolManagerBlocks.poolManager_block_9467 (by simp) hjumpDec rdSize
+    have rdDecode := poolManagerBlocks.poolManager_block_9467 (by simp) rdSize
     by_cases hlen : 100 ≤ I.calldata.size
     · by_cases hhi : I.calldata.size < calldataLimit
       · by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · have hjumpReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 9496) = true := by
-            rw [deployedRuntime_jumps v]; jump_dest
+            exact poolManagerJumpdest v rfl rfl
           obtain ⟨k', C', rdReturn⟩ := decodeAddressUintUint v (by simp) hlen hhi hsize hcanon hjumpReturn rdDecode
           let args := (((∅ : Store).insert "spender"
             (.address (AccountAddress.ofNat (calldataWord I.calldata 4).toNat))).insert "id"
@@ -235,7 +231,7 @@ theorem poolManagerApproveBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManager
         (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdDecode
       exact hrev.reEquivDecodingFailed hcode hd
         (decodeCalldata_address_uint256_uint256_none_short hsz (Nat.lt_of_not_ge hlen))
-  · have rdRevert := poolManagerBlocks.poolManager_block_9461_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_9461_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

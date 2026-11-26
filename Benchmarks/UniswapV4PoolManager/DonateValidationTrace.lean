@@ -43,16 +43,16 @@ theorem donateValidationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have hr := poolManagerBlocks.poolManager_block_10076_taken (by change R.length+8 ≤ 1024; omega)
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) ≠ ⟨0⟩
           rw [hlock, hl]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_1239 (by change R.length+8 ≤ 1024; omega) hr
   rw [if_neg hl]
   have rd1 := poolManagerBlocks.poolManager_block_10076_fallthrough (by change R.length+8 ≤ 1024; omega)
     (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) = ⟨0⟩
         rw [hlock]; exact isZero_eq_zero_of_ne hl) h
   have rd2 := poolManagerBlocks.poolManager_block_10119 (by change R.length+8 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hdelegate := noDelegateCallTrace v (by change R.length+9 ≤ 1024; omega)
-    (by rw [deployedRuntime_jumps]; jump_dest) rd2
+    (by exact poolManagerJumpdest _ rfl rfl) rd2
   by_cases hd : I.codeOwner = v.original
   swap
   · rw [if_neg hd] at hdelegate ⊢
@@ -70,7 +70,7 @@ theorem donateValidationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         (UInt256.ofNat 32).toNat 32) = poolSlot (poolKeyId key) := mappingMemory_slot_any _ _ _
   obtain ⟨k5, C5, rd5⟩ := RD.pack (poolManagerBlocks.poolManager_block_10126
     (by change R.length+11 ≤ 1024; exact hstack)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3)
+    rd3)
   simp only [poolManagerBlocks.poolManager_block_10126_stack, hm, hh, hslot] at rd5
   have haw5 : (M (M (M (M aw keyPtr (UInt256.ofNat 160)) ⟨0⟩ ⟨32⟩)
       (UInt256.ofNat 32) ⟨32⟩) ⟨0⟩ (UInt256.ofNat 64)).toNat ≤ 10 := by
@@ -83,7 +83,7 @@ theorem donateValidationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     unfold poolSqrtPriceWord poolSlot0Word
     rw [storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])]
   have hcheck := poolCheckTrace v (by change R.length+11 ≤ 1024; exact hstack)
-    (by rw [deployedRuntime_jumps]; jump_dest) rd5
+    (by exact poolManagerJumpdest _ rfl rfl) rd5
   rw [hword] at hcheck
   rcases hcheck with ⟨hinit, hr⟩ | ⟨hinit, k6, C6, rd6⟩
   · rw [if_pos hinit]; exact hr

@@ -39,7 +39,7 @@ theorem poolSwapTickBranchTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       uInt256_eq_zero_of_ne (fun hone => he (uInt256_eq_one_eq hone))
     have rd := poolManagerBlocks.poolManager_block_19833_taken hstack
       (by rw [hp, hn, hpm, hnm, he0]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_19833_taken_stack, hp, hpm] at rd
     exact ⟨_, _, by omega, rd⟩
 

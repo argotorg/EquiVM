@@ -46,7 +46,7 @@ theorem beforeSwapReplyTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     omega
   · rw [beforeSwapReplyResult, if_neg hs]
     have hlenTrace := poolManager_block_15462_taken (by simp only [List.length_cons]; omega)
-      (fun he => hs (hlen.mp he)) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (fun he => hs (hlen.mp he)) h
     exact poolManager_block_15621 (by simp only [poolManager_block_15462_taken_stack, List.length_cons]; omega) hlenTrace
 
 end Benchmarks.UniswapV4PoolManager

@@ -20,9 +20,7 @@ theorem clearLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.S
     ∃ aw' k' C', RD fork (deployedRuntime v) I g s0 ⟨12458⟩
       (calldataWord I.calldata 36 :: ⟨3604⟩ :: transientWord evm (currencyDeltaSlot I.source currency) :: accountWord currency :: R)
       (currencyDeltaMemory I.source currency mem) aw' rdata evm.accountMap k' C' := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12458) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  obtain ⟨aw', k', C', hcast⟩ := poolManagerBlocks.poolManager_block_3558_packed hstack hj h
+  obtain ⟨aw', k', C', hcast⟩ := poolManagerBlocks.poolManager_block_3558_packed hstack h
   have hm : poolManagerBlocks.poolManager_block_3558_memory (ee := I) (mem := mem) (x0 := accountWord currency) =
       currencyDeltaMemory I.source currency mem := by
     change twoWordHashMem (accountWord I.source) (UInt256.land (accountWord currency) solcAddrMask) mem = _
@@ -59,11 +57,11 @@ theorem clearTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State
   by_cases hl : transientWord evm lockSlot = ⟨0⟩
   · rw [if_pos hl]
     have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 1239) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
+      exact poolManagerJumpdest _ rfl rfl
     have hrev := poolManagerBlocks.poolManager_block_3518_taken
       (by simp only [List.length_cons]; omega)
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) ≠ ⟨0⟩
-          rw [← transientWord_accountMap hI, hl]; decide) hj h
+          rw [← transientWord_accountMap hI, hl]; decide) h
     exact poolManagerBlocks.poolManager_block_1239 (by simp only [List.length_cons]; omega) hrev
   · rw [if_neg hl]
     generalize hcurrent : currencyDeltaValue evm I.source currency = currentValue at ⊢
@@ -76,7 +74,7 @@ theorem clearTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State
     by_cases hfit : amount.toNat < 2^127
     · rw [if_pos hfit]
       have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 3604) = true := by
-        rw [deployedRuntime_jumps]; jump_dest
+        exact poolManagerJumpdest _ rfl rfl
       obtain ⟨k'', C'', heqCheck⟩ := uintToInt128Trace v (by simp only [List.length_cons]; omega) hfit hj hcast
       let previous := transientWord evm (currencyDeltaSlot I.source currency)
       have heqIff : Int.ofNat amount.toNat = currencyDeltaValue evm I.source currency ↔ amount = previous := by
@@ -89,10 +87,8 @@ theorem clearTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State
           (by simp only [List.length_cons]; omega)
           (by change UInt256.sub (UInt256.signextend ⟨15⟩ amount) previous = ⟨0⟩
               rw [signextend128_of_lt amount hfit]; exact u256_sub_eq_zero_iff_eq.mpr (heqIff.mp heq)) heqCheck
-        have hjAccount : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12528) = true := by
-          rw [deployedRuntime_jumps]; jump_dest
         have haccount := poolManagerBlocks.poolManager_block_3615
-          (by change R.length + 5 ≤ 1024; omega) hjAccount hnext
+          (by change R.length + 5 ≤ 1024; omega) hnext
         have hlo : -(2^127 : Int) ≤ -(Int.ofNat amount.toNat) := by simp only [Int.ofNat_eq_natCast]; omega
         have hhi : -(Int.ofNat amount.toNat) < (2^127 : Int) := by simp only [Int.ofNat_eq_natCast]; omega
         change RD fork (deployedRuntime v) I g s0 ⟨12528⟩
@@ -100,7 +96,7 @@ theorem clearTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State
           (currencyDeltaMemory I.source currency mem) aw' rdata evm.accountMap _ _ at haccount
         rw [← wordOfInt_neg_natCast_eq_sub_zero, signextend128_wordOfInt hlo hhi] at haccount
         have hjRet : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 3631) = true := by
-          rw [deployedRuntime_jumps]; jump_dest
+          exact poolManagerJumpdest _ rfl rfl
         have hdone := accountDeltaTrace v hstack hI hlo hhi hjRet haccount
         rw [accountDeltaTraceResult] at hdone
         have hsum : currencyDeltaValue evm I.source currency + -(Int.ofNat amount.toNat) = 0 := by rw [← heq]; omega
@@ -125,13 +121,11 @@ theorem clearTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State
       · rw [if_neg heqValue]
         have heq : Int.ofNat amount.toNat ≠ currencyDeltaValue evm I.source currency :=
           fun he => heqValue (he.trans hcurrent)
-        have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 3633) = true := by
-          rw [deployedRuntime_jumps]; jump_dest
         have hrev := poolManagerBlocks.poolManager_block_3604_taken
           (by simp only [List.length_cons]; omega)
           (by change UInt256.sub (UInt256.signextend ⟨15⟩ amount) previous ≠ ⟨0⟩
               rw [signextend128_of_lt amount hfit]
-              exact fun he => heq (heqIff.mpr (u256_sub_eq_zero_iff_eq.mp he))) hj heqCheck
+              exact fun he => heq (heqIff.mpr (u256_sub_eq_zero_iff_eq.mp he))) heqCheck
         exact poolManagerBlocks.poolManager_block_3633 (by change R.length + 1 + 1 + 2 ≤ 1024; omega) hrev
     · rw [if_neg hfit]
       exact uintToInt128TraceReverts v (by simp only [List.length_cons]; omega) hfit hcast

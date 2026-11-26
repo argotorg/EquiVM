@@ -20,16 +20,16 @@ theorem afterLiquidityFinishTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
         (hookDelta :: balanceDeltaCombineWord true delta hookDelta :: R) mem aw rdata evm.accountMap k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := poolManager_block_14631 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := balanceDeltaSubTrace (R := hookDelta :: ret :: R) f v
     (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   by_cases hfit : balanceDeltaCombineFits true delta hookDelta
   · rw [balanceDeltaCombineResult, if_pos hfit] at hr
     rw [if_pos hfit]
     obtain ⟨_, _, k2, C2, rd2⟩ := hr
     have rd3 := poolManager_block_14638 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have rd4 := poolManager_block_14489 (by simp only [List.length_cons]; omega) hret rd3
     exact ⟨_, _, rd4⟩
   · rw [balanceDeltaCombineResult, if_neg hfit] at hr

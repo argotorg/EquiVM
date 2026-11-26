@@ -41,10 +41,10 @@ theorem afterInitializeEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   rw [hst, hm] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := poolManagerBlocks.poolManager_block_4745_packed
     (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := poolManagerBlocks.poolManager_block_4749_packed
     (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   have h68 := uadd_word_ofNat_toNat free 68 (by omega : free.toNat+68 < UInt256.size)
   have h196 : ((free+⟨68⟩)+⟨128⟩).toNat = free.toNat+196 := by
     change ((free+UInt256.ofNat 68)+UInt256.ofNat 128).toNat = _

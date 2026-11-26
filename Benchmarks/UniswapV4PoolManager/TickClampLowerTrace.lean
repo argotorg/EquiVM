@@ -35,12 +35,12 @@ theorem tickClampLowerTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hl : EVM.signed (UInt256.signextend (UInt256.ofNat 2) tick) ≤ -887272
   · have rd1 := poolManagerBlocks.poolManager_block_19401_taken hstack
       (by rw [hg, decide_eq_false (by omega)]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [poolManagerBlocks.poolManager_block_19401_taken_stack,
       poolManagerBlocks.poolManager_block_19401_taken_memory, hb] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_21048
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     rw [tickClampLowerMemory, if_pos hl]
     simp only [poolManagerBlocks.poolManager_block_21048_memory, memoryWords_idem] at rd2
     exact ⟨_, _, rd2⟩

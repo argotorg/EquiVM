@@ -27,7 +27,7 @@ theorem takeTransferTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
     ∃ result, ExecFuncBody fork config f evm (takeTransition.body.drop 7) result ∧
       unitResultTrace fork (deployedRuntime v) g s0 result := by
   have rdCall := poolManagerBlocks.poolManager_block_11111 (by simp; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let cf : Frame := {f with locals := (((∅ : Store).insert "amount" (.int (Int.ofNat amount.toNat))).insert
     "to" (.address recipient)).insert "currency" (.address currency)}
   obtain ⟨result, hb, hr⟩ := currencyTransferTrace (f := cf) v hstack hI hσ0 (store_get_self _ _ _)
@@ -35,7 +35,7 @@ theorem takeTransferTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
     ((store_get_ne _ _ (by decide : ("currency" == "amount") = false)).trans
       ((store_get_ne _ _ (by decide : ("to" == "amount") = false)).trans (store_get_self _ _ _)))
     (by decide) (by rw [hmem]; change 64 < USize.size; exact (by native_decide)) hfree
-    (by rw [deployedRuntime_jumps]; jump_dest) rdCall
+    (by exact poolManagerJumpdest _ rfl rfl) rdCall
   have hargs : evalExprs? config f evm [.var "currency", .var "to", .var "amount"] =
       .ok [.address currency, .address recipient, .int (Int.ofNat amount.toNat)] := by
     simp only [evalExprs?, evalLocalValue hc, evalLocalValue ht, evalLocalValue ha, bind, EvalResult.bind, pure]
@@ -62,7 +62,7 @@ theorem takeAccountTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : F
   have hlo : -(2^127 : Int) ≤ -(Int.ofNat amount.toNat) := by simp only [Int.ofNat_eq_natCast]; omega
   have hhi : -(Int.ofNat amount.toNat) < (2^127 : Int) := by simp only [Int.ofNat_eq_natCast]; omega
   have htrace := accountDeltaTrace v (by simp; omega) hI hlo hhi
-    (by rw [deployedRuntime_jumps]; jump_dest) h
+    (by exact poolManagerJumpdest _ rfl rfl) h
   have hcall := accountDeltaCall (fork := fork) (evm := evm) (et := .env .caller) hf (evalLocalValue hc)
     (evalNegateInt128Word (evalLocalValue hd) hfit) (by simp only [evalExpr?, envValue, pure]; rfl) "__c2"
   rw [accountDeltaCallResult, hI] at hcall
@@ -118,7 +118,7 @@ theorem takeBodyTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : Fram
   · rw [decide_eq_false (not_not.mpr hl)] at hlock
     have rdRev := poolManagerBlocks.poolManager_block_11039_taken (by simp; omega)
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) ≠ ⟨0⟩; rw [hlockword, hl]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hr := poolManagerBlocks.poolManager_block_1239
       (by simp [poolManagerBlocks.poolManager_block_11039_taken_stack]; omega) rdRev
     exact ⟨.reverted, .execBlockRevert (ExecBlock.consNormal hlock (ExecBlock.consRevert (ExecStmt.iteTrue
@@ -134,7 +134,7 @@ theorem takeBodyTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : Fram
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) = ⟨0⟩; rw [hlockword]; exact isZero_eq_zero_of_ne hl) h
     change RD fork _ _ _ _ ⟨11083⟩ (accountWord recipient :: amount :: accountWord currency :: R) _ _ _ _ _ _ at rdOpen
     have rdCast := poolManagerBlocks.poolManager_block_11083 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdOpen
+      rdOpen
     by_cases hfit : amount.toNat < 2^127
     · have hcast := uintToInt128Call (fork := fork) (f := f1) hf (evalLocalValue (cfg := config) (evm := evm) ha1) hfit "__c1"
       let f2 : Frame := {f1 with locals := f1.locals.insert "__c1" (.int (Int.ofNat amount.toNat))}
@@ -147,9 +147,9 @@ theorem takeBodyTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : Fram
       have ha2 : f2.locals.get? "amount" = some (.int (Int.ofNat amount.toNat)) :=
         (store_get_ne _ _ (by decide : ("__c1" == "amount") = false)).trans ha1
       obtain ⟨k1, C1, rdPrep⟩ := uintToInt128Trace v (by simp; omega) hfit
-        (by rw [deployedRuntime_jumps]; jump_dest) rdCast
+        (by exact poolManagerJumpdest _ rfl rfl) rdCast
       have rdAccount := poolManagerBlocks.poolManager_block_11098 (by simp; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdPrep
+        rdPrep
       change RD fork _ _ _ _ ⟨12528⟩
         (accountWord currency :: UInt256.signextend ⟨15⟩ (UInt256.sub ⟨0⟩ amount) :: accountWord I.source :: ⟨11111⟩ ::
           accountWord currency :: accountWord recipient :: amount :: ⟨3631⟩ :: R) _ _ _ _ _ _ at rdAccount

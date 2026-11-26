@@ -56,10 +56,10 @@ theorem poolInitializeTickTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (tick :: poolInitializeTickTail slot fee id currency1Ptr feePtr hooksPtr keyPtr price spacingPtr R)
         mem aw rdata σ k' C') := by
   have rd1 := poolManagerBlocks.poolManager_block_4341 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_4341_stack] at rd1
   rcases tickPriceTrace v (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) hp rd1 with
+      (by exact poolManagerJumpdest v rfl rfl) hp rd1 with
     ⟨hr, hrev⟩ | ⟨tick, k2, C2, hr, rd2⟩
   · exact .inl ⟨hr, hrev⟩
   · exact .inr ⟨tick, k2, C2, hr, tickPriceResult_canonical hr, rd2⟩

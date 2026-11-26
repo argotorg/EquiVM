@@ -21,10 +21,10 @@ theorem poolSwapAllocateTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       ([⟨0⟩, params, ret, pool, ptr]++R) (writeWord mem 64 (ptr+⟨96⟩))
       (poolSwapAllocateAW aw) rdata σ k' C' := by
   have rd1 := poolManagerBlocks.poolManager_block_18777 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_18777_stack, hp] at rd1
   have rd2 := allocate96CostTrace v (by change R.length+5+5 ≤ 1024; omega) hf
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   refine ⟨_, _, by omega, ?_, rd2⟩
   dsimp only [poolSwapAllocateAW, memExpansionCost]
   omega

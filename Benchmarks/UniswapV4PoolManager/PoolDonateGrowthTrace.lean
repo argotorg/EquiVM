@@ -28,7 +28,7 @@ theorem poolDonateGrowth0Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     simp only [poolDonateStep, if_pos hz]
     exact ⟨_, _, by omega, rd⟩
   have rd := poolManagerBlocks.poolManager_block_10246_taken
-    (by simp only [List.length_cons]; omega) hz (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    (by simp only [List.length_cons]; omega) hz h
   by_cases hp : I.perm = false
   · rw [if_pos ⟨hz, hp⟩]
     exact poolDonateGrowth0Static (by simp only [poolManagerBlocks.poolManager_block_10246_taken_stack, List.length_cons]; omega) hp rd
@@ -37,7 +37,7 @@ theorem poolDonateGrowth0Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   obtain ⟨k', C', hc, hr⟩ := RD_retainCost (fun budget start hr =>
     poolManagerBlocks.poolManager_block_10503
       (by simp only [poolManagerBlocks.poolManager_block_10246_taken_stack, List.length_cons]; omega)
-      hpt (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hr) rd
+      hpt hr) rd
   refine ⟨k', C', by omega, ?_⟩
   simpa only [poolDonateStep, if_neg hz, storageStore_accountMap, hI, poolFeeGrowthSlot,
     Bool.false_eq_true, if_false, poolFeeGrowthWord, Stele.EVM.storageLoad,
@@ -62,7 +62,7 @@ theorem poolDonateGrowth1Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     simp only [poolDonateStep, if_pos hz]
     exact ⟨_, _, _, _, by omega, rd⟩
   have rd := poolManagerBlocks.poolManager_block_10278_taken
-    (by simp only [List.length_cons]; omega) hz (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    (by simp only [List.length_cons]; omega) hz h
   by_cases hp : I.perm = false
   · rw [if_pos ⟨hz, hp⟩]
     exact poolDonateGrowth1Static hstack hp rd
@@ -70,7 +70,7 @@ theorem poolDonateGrowth1Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hpt : I.perm = true := by cases he : I.perm <;> simp_all
   obtain ⟨k', C', hc, hr⟩ := RD_retainCost (fun budget start hr =>
     poolManagerBlocks.poolManager_block_10482 hstack hpt
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hr) rd
+      hr) rd
   refine ⟨junk, junk, k', C', by omega, ?_⟩
   have hslot : UInt256.ofNat 2 + poolSlot id = poolSlot id + UInt256.ofNat 2 := u256_add_comm ..
   simpa only [poolDonateStep, if_neg hz, storageStore_accountMap, hI, poolFeeGrowthSlot,

@@ -33,14 +33,14 @@ theorem afterLiquidityStartTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases add with
   | false =>
     have hr := poolManager_block_14675 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_14675_stack, poolManager_block_14675_memory, hfree] at hr
     refine ⟨_, _, _, ?_, hr⟩
     dsimp only [memExpansionCost]
     omega
   | true =>
     have hr := poolManager_block_14498 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_14498_stack, poolManager_block_14498_memory, hfree] at hr
     refine ⟨_, _, _, ?_, hr⟩
     dsimp only [memExpansionCost]
@@ -57,13 +57,13 @@ theorem afterLiquidityInvokeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases add with
   | false =>
     have hr := poolManager_block_14752 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     refine ⟨_, _, ?_, by simpa only [poolManager_block_14752_stack, afterLiquidityParse, afterLiquidityDeltaFlag,
       if_false, wordNonzeroBool] using hr⟩
     omega
   | true =>
     have hr := poolManager_block_14619 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     refine ⟨_, _, ?_, by simpa only [poolManager_block_14619_stack, afterLiquidityParse, afterLiquidityDeltaFlag,
       if_true, wordNonzeroBool] using hr⟩
     omega

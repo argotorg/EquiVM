@@ -42,18 +42,18 @@ theorem poolModifyFlipEnterExactTrace {I : ExecutionEnv} {g : Sat256} {s0 : Stat
       (by simp only [List.length_cons]; omega) hf h⟩
   · have rd1 := poolManagerBlocks.poolManager_block_7256_taken
       (by simp only [List.length_cons]; omega) (by rw [hf]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_7301 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_7301_stack, hm, hs, hc'] at rd2
     exact ⟨_, _, rd2⟩
   · exact ⟨_, _, poolManagerBlocks.poolManager_block_7263_taken
       (by simp only [List.length_cons]; omega) (by rw [hf]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
   · have rd1 := poolManagerBlocks.poolManager_block_7263_fallthrough
       (by simp only [List.length_cons]; omega) (by rw [hf]; decide) h
     have rd2 := poolManagerBlocks.poolManager_block_7274 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_7274_stack, hm, hs, hc'] at rd2
     exact ⟨_, _, rd2⟩
 
@@ -64,9 +64,9 @@ theorem poolModifyFlipReturnExactTrace {I : ExecutionEnv} {g : Sat256} {s0 : Sta
     ∃ k' C', RD fork (deployedRuntime v) I g s0 (poolModifyFlipNext upper) R mem aw rdata σ k' C' := by
   cases upper with
   | false => exact ⟨_, _, poolManagerBlocks.poolManager_block_7324 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
   | true => exact ⟨_, _, poolManagerBlocks.poolManager_block_7296 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
 
 theorem poolModifyFlipEnterTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem rdata : ByteArray} {aw id ptr x0 x1 x2 x4 x5 x9 params : UInt256} {p : PoolModifyParams}

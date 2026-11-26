@@ -46,7 +46,7 @@ theorem beforeSwapEntryTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         change UInt256.eq (accountWord hook) (accountWord I.source) ≠ UInt256.ofNat 0
         rw [← heq.mp hself, u256_eq_refl]
         decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_15172_taken_stack, hload] at rd1
     have rd2 := poolManager_block_15661 (by simp only [List.length_cons]; omega) hret rd1
     refine ⟨_, _, _, ?_, rd2⟩
@@ -58,7 +58,7 @@ theorem beforeSwapEntryTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     by_cases ha : beforeSwapActive hook
     · rw [if_pos ha]
       have rd2 := poolManager_block_15215_taken (by simp only [List.length_cons]; omega) ha
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       refine ⟨_, _, _, ?_, rd2⟩
       dsimp only [memExpansionCost]; omega
     · rw [if_neg ha]

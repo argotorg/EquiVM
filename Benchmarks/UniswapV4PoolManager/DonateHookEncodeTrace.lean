@@ -35,7 +35,7 @@ theorem donateHookKeyEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have rd1 := poolManager_block_13756 hstack h
   simp only [poolManager_block_13756_stack, hm] at rd1
   have rd2 := poolManager_block_13878 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   refine ⟨_, _, _, ?_, rd2⟩
   dsimp only [memExpansionCost]
   nat_sub_bounds
@@ -74,11 +74,11 @@ theorem donateHookEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [donateHookHeadWords, poolKeyWordList, List.cons_append, List.nil_append,
       wordCallMemory, wordSequenceMemory, Nat.add_assoc]
   have rd2 := poolManager_block_13879 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   simp only [poolManager_block_13879_stack, hm2] at rd2
   obtain ⟨aw3, k3, C3, hspan, hc3, rd3⟩ := encodeBytesValueTrace v
     (by simp only [List.length_cons]; omega) (by rw [h324]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd2
+    (by exact poolManagerJumpdest v rfl rfl) rd2
   have hhead : (donateHookHeadWords sender key amount0 amount1).length = 9 := rfl
   have hm3 : bytesValueMemory I.calldata
       (wordCallMemory mem (free.toNat+32) selector (donateHookHeadWords sender key amount0 amount1))

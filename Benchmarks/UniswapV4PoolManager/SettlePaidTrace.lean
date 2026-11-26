@@ -23,13 +23,13 @@ theorem settlePaidTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : Fr
     uint256ResultTrace fork (deployedRuntime v) g s0 (settlePaidResult f evm recipient currency paid) := by
   rw [settlePaidResult, hI]
   have rdCast := poolManagerBlocks.poolManager_block_13427 (by change R.length+1+8 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   by_cases hfit : paid.toNat < 2^127
   · rw [if_pos hfit]
     obtain ⟨k1, C1, rdAccount⟩ := uintToInt128Trace v (by change R.length+6+4 ≤ 1024; omega) hfit
-      (by rw [deployedRuntime_jumps]; jump_dest) rdCast
+      (by exact poolManagerJumpdest _ rfl rfl) rdCast
     have rdDelta := poolManagerBlocks.poolManager_block_13436 (by change R.length+5+3 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdAccount
+      rdAccount
     change RD fork _ _ _ _ ⟨12528⟩
       (currencyWord :: paid :: accountWord recipient :: ⟨12705⟩ :: ⟨1954⟩ :: paid :: ⟨32⟩ :: R)
       _ _ _ _ _ _ at rdDelta
@@ -39,13 +39,13 @@ theorem settlePaidTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : Fr
       (currencyWord :: EVM.wordOfInt (Int.ofNat paid.toNat) :: accountWord recipient :: ⟨12705⟩ :: ⟨1954⟩ :: paid :: ⟨32⟩ :: R)
       mem aw rdata evm.accountMap (k1+4) (C1+15) := by simpa only [wordOfInt_ofNat_toNat] using rdDelta
     have ht := accountDeltaWordTrace v (by change R.length+3+9 ≤ 1024; omega) hI hc hlo hhi
-      (by rw [deployedRuntime_jumps]; jump_dest) rdDelta'
+      (by exact poolManagerJumpdest _ rfl rfl) rdDelta'
     rw [accountDeltaTraceResult] at ht
     by_cases hz : Int.ofNat paid.toNat = 0
     · rw [if_pos hz] at ht ⊢
       obtain ⟨aw', k', C', rdReturn⟩ := ht
       have rdWord := poolManagerBlocks.poolManager_block_12705 (by simp; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdReturn
+        (by exact poolManagerJumpdest v rfl rfl) rdReturn
       exact ⟨paid, rfl, wordReturnTrace v (by omega) hm rdWord⟩
     · rw [if_neg hz] at ht ⊢
       generalize hsum : currencyDeltaValue evm recipient currency + Int.ofNat paid.toNat = next at ht ⊢
@@ -57,7 +57,7 @@ theorem settlePaidTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : Fr
         · rw [if_neg hp] at ht ⊢
           obtain ⟨aw', k', C', rdReturn⟩ := ht
           have rdWord := poolManagerBlocks.poolManager_block_12705 (by simp; omega)
-            (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdReturn
+            (by exact poolManagerJumpdest v rfl rfl) rdReturn
           exact ⟨paid, rfl, wordReturnTrace v (by omega) (hm.hash (accountWord recipient) (accountWord currency)) rdWord⟩
       · rw [if_neg hs] at ht ⊢
         exact ht

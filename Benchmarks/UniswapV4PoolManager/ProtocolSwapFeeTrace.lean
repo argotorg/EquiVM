@@ -26,7 +26,7 @@ theorem protocolFeeDirectionTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simpa only [Bool.false_eq_true, if_false, protocolFeeOneWord_packed,
       poolManagerBlocks.poolManager_block_22261_stack] using
       poolManagerBlocks.poolManager_block_22261 hstack
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        h
   | true =>
     simpa only [if_true, protocolFeeZeroWord_packed, poolManagerBlocks.poolManager_block_18833_stack] using
       poolManagerBlocks.poolManager_block_18833 hstack h
@@ -43,7 +43,7 @@ theorem slot0GetLPFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   simpa only [poolManagerBlocks.poolManager_block_22246_stack,
     u256_land_comm (UInt256.ofNat 16777215) _, slot0FeeField] using
     poolManagerBlocks.poolManager_block_22246 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
 
 theorem protocolSwapFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem rdata : ByteArray} {aw fee lpFee x1 x2 x3 x4 x5 x6 : UInt256}
@@ -57,7 +57,7 @@ theorem protocolSwapFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have hclean : UInt256.land lpFee (UInt256.ofNat 16777215) = lpFee :=
     u256LandMaskCleanOfToNat _ _ rfl hl
   have rd := poolManagerBlocks.poolManager_block_22219 hstack
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simpa only [poolManagerBlocks.poolManager_block_22219_stack, hclean,
     protocolSwapFeeWord_eq_raw fee hl, protocolSwapFeeRaw, protocolFeeZeroWord] using rd
 

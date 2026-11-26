@@ -23,18 +23,18 @@ theorem nextAmount0FallbackTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       RD fork (deployedRuntime v) I g s0 ret (nextAmount0FallbackWord price liquidity amount :: R) mem aw rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := poolManagerBlocks.poolManager_block_23901 (by change R.length+9 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have rd2 := poolManagerBlocks.poolManager_block_18722_fallthrough
     (by change R.length+10 ≤ 1024; exact hstack) (isZero_eq_zero_of_ne hp) rd1
   have rd3 := poolManagerBlocks.poolManager_block_18729 (by change R.length+8 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (by exact poolManagerJumpdest v rfl rfl) rd2
   have rd4 := poolManagerBlocks.poolManager_block_23916 (by change R.length+7 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+    rd3
   by_cases hf : nextAmount0FallbackFits price liquidity amount
   · rw [if_pos hf]
     obtain ⟨k5, C5, hC5, rd5⟩ := RD_retainCost (fun _ _ hin =>
       checkedAddPass v (by change R.length+7 ≤ 1024; omega) hf
-        (by rw [deployedRuntime_jumps]; jump_dest) hin) rd4
+        (by exact poolManagerJumpdest _ rfl rfl) hin) rd4
     have rd6 := poolManagerBlocks.poolManager_block_23921 (by change R.length+6 ≤ 1024; omega) hret rd5
     exact ⟨_, _, by omega, rd6⟩
   · rw [if_neg hf]

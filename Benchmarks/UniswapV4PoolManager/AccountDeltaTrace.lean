@@ -64,11 +64,9 @@ theorem accountDeltaPrepareCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State
     (currencyWord :: accountWord target :: UInt256.signextend ⟨15⟩ deltaWord :: ret :: R)
     mem aw rdata evm.accountMap _ _ at hguard
   rw [hcanonical] at hguard
-  have hjSlot : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12582) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   let aw' := M (M (M aw ⟨0⟩ ⟨32⟩) (UInt256.ofNat 32) ⟨32⟩) ⟨0⟩ (UInt256.ofNat 64)
   have hslot := poolManagerBlocks.poolManager_block_12541
-    (by simp only [List.length_cons]; omega) hjSlot hguard
+    (by simp only [List.length_cons]; omega) hguard
   have hm : poolManagerBlocks.poolManager_block_12541_memory
       (mem := mem) (x0 := currencyWord) (x1 := accountWord target) =
       currencyDeltaMemory target currency mem := by
@@ -85,10 +83,8 @@ theorem accountDeltaPrepareCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State
   have hhash : keccakWord ⟨0⟩ ⟨64⟩ (currencyDeltaMemory target currency mem) = currencyDeltaSlot target currency :=
     mappingMemory_slot_any _ _ _
   rw [hhash] at hslot
-  have hjAdd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 15145) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have hadd := poolManagerBlocks.poolManager_block_12582
-    (by simp only [List.length_cons]; omega) hjAdd hslot
+    (by simp only [List.length_cons]; omega) hslot
   change RD fork (deployedRuntime v) I g s0 ⟨15145⟩
     (codeOwnerTransientWord I evm.accountMap (currencyDeltaSlot target currency) :: deltaWord :: ⟨12594⟩ ::
       currencyDeltaSlot target currency :: codeOwnerTransientWord I evm.accountMap (currencyDeltaSlot target currency) :: ret :: R)
@@ -154,11 +150,11 @@ theorem accountDeltaWordCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {
   by_cases hz : delta = 0
   · rw [if_pos hz]
     have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12787) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
+      exact poolManagerJumpdest _ rfl rfl
     have hzero := poolManagerBlocks.poolManager_block_12528_taken
       (by simp only [List.length_cons]; omega)
       (by change UInt256.isZero (UInt256.signextend ⟨15⟩ deltaWord) ≠ ⟨0⟩
-          rw [hcanonical, ← hdword, hz]; decide) hj h
+          rw [hcanonical, ← hdword, hz]; decide) h
     have hdone := poolManagerBlocks.poolManager_block_12787
       (by change R.length + 4 ≤ 1024; omega) hret hzero
     exact ⟨_, _, _, by omega, hdone⟩
@@ -179,7 +175,7 @@ theorem accountDeltaWordCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {
         rw [hnext]; exact hfitValue
       obtain ⟨aw', k', C', hprepCost, hadd⟩ := hprep
       have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12594) = true := by
-        rw [deployedRuntime_jumps]; jump_dest
+        exact poolManagerJumpdest _ rfl rfl
       obtain ⟨k'', C'', hsumCost, hstore⟩ := RD_retainCost (fun budget start hr =>
         checkedSignedAddPass v (by simp only [List.length_cons]; omega)
           (by rw [hsum]; exact hfit) hj hr) hadd
@@ -211,10 +207,8 @@ theorem accountDeltaWordCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {
           exact ⟨_, _, _, by omega, hdone⟩
         · have hnword : previous + deltaWord ≠ (⟨0⟩ : UInt256) := by
             rw [hword]; exact fun he => hn ((wordOfInt_eq_zero_iff hfit).mp he)
-          have hjPrev : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12707) = true := by
-            rw [deployedRuntime_jumps]; jump_dest
           have hstored := poolManagerBlocks.poolManager_block_12594_taken
-            (by simp only [List.length_cons]; omega) hp' hnword hjPrev hstore
+            (by simp only [List.length_cons]; omega) hp' hnword hstore
           change RD fork (deployedRuntime v) I g s0 ⟨12707⟩ (previous :: ret :: R)
             (currencyDeltaMemory target currency mem) aw' rdata
             (tstoreAccountMap I.codeOwner evm.accountMap (currencyDeltaSlot target currency)
@@ -225,10 +219,8 @@ theorem accountDeltaWordCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {
           · rw [if_pos hpv]
             have hpw : previous = (⟨0⟩ : UInt256) := (signed_eq_zero_iff previous).mp
               ((currencyDeltaValue_signed evm target currency).symm.trans hpv)
-            have hjInc : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12714) = true := by
-              rw [deployedRuntime_jumps]; jump_dest
             have hinc := poolManagerBlocks.poolManager_block_12707_taken
-              (by simp only [List.length_cons]; omega) (by rw [hpw]; decide) hjInc hstored
+              (by simp only [List.length_cons]; omega) (by rw [hpw]; decide) hstored
             obtain ⟨kf, Cf, hcountCost, hdone⟩ := RD_retainCost (fun budget start hr =>
               incrementDeltaCountTrace v (by omega) hI1 hp' hret hr) hinc
             exact ⟨_, _, _, by omega, hdone⟩

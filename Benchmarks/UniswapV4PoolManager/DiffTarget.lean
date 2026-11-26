@@ -1,6 +1,7 @@
 import Stele.DiffTest.Harness
 import Benchmarks.UniswapV4PoolManager.Spec
 import Benchmarks.UniswapV4PoolManager.Bytecode
+import Benchmarks.UniswapV4PoolManager.CreationBytecode
 import Benchmarks.UniswapV4PoolManager.ImmutableCode
 
 /-!

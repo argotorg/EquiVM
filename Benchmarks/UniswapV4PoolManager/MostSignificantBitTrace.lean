@@ -21,7 +21,7 @@ theorem mostSignificantBitTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hz : x = ⟨0⟩
   · have rd1 := poolManagerBlocks.poolManager_block_23515_taken (by simp; omega)
       (by rw [hz]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨hz, emptyRevert v (by change R.length + 1 + 1 + 2 ≤ 1024; omega) rd1⟩
   · have rd1 := poolManagerBlocks.poolManager_block_23515_fallthrough (by simp; omega)
       (isZero_eq_zero_of_ne hz) h

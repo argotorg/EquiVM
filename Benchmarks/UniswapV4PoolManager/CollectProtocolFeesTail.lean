@@ -36,7 +36,7 @@ theorem collectTransferTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f
       ((store_get_ne _ _ (by decide : ("to" == "amount") = false)).trans (store_get_self _ _ _)))
     ⟨by omega, by rw [hfree]; exact hgap⟩ (by decide) hgap hfree
     (fun out ho => currencyTransferOutput_wordReturn mem out ⟨160⟩ _ _ _ (by omega) hfree (by decide)
-      (by decide) hgap ho) (by rw [deployedRuntime_jumps]; jump_dest) h
+      (by decide) hgap ho) (by exact poolManagerJumpdest _ rfl rfl) h
   have hargs : evalExprs? config f evm [.var "currency", .var "recipient", .var "amountCollected"] =
       .ok [.address currency, .address recipient, .int (Int.ofNat amount.toNat)] := by
     simp only [evalExprs?, evalLocalValue hc, evalLocalValue ht, evalLocalValue ha, bind, EvalResult.bind, pure]
@@ -71,7 +71,7 @@ theorem collectDebitTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
     ∃ result, ExecFuncBody fork config f evm (collectProtocolFeesTransition.body.drop 8) result ∧
       uint256ResultTrace fork (deployedRuntime v) g s0 result := by
   obtain ⟨aw', k', C', rdSub⟩ := poolManagerBlocks.poolManager_block_3283_packed (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let nextMem := twoWordHashMem (accountWord currency) ⟨1⟩ mem
   change RD fork _ _ _ _ ⟨12269⟩ (solcSlotWordAt (keccakWord ⟨0⟩ ⟨64⟩ nextMem) evm.accountMap I :: amount ::
     ⟨3304⟩ :: keccakWord ⟨0⟩ ⟨64⟩ nextMem :: accountWord currency :: accountWord recipient :: amount ::
@@ -85,7 +85,7 @@ theorem collectDebitTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
   · have heval := evalExpr_uint256_sub hread (evalLocalValue ha) hfit
     have hwrite := protocolFeesWrite (evm := evm) (UInt256.sub (protocolFeesWord evm currency) amount) hf hb (evalLocalValue hc)
     obtain ⟨k2, C2, rdStore⟩ := checkedSubPass v (by simp; omega) hfit
-      (by rw [deployedRuntime_jumps]; jump_dest) rdSub
+      (by exact poolManagerJumpdest _ rfl rfl) rdSub
     by_cases hp : I.perm = false
     · have hr := swappedStoreStatic (by simp; omega) hp
         (by immutable_decode(immutableLayout, poolManagerBytecode, wordsOf (immStore v), (⟨3304⟩ : UInt256),
@@ -97,7 +97,7 @@ theorem collectDebitTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
       exact ⟨.staticViolation, .execBlockStatic (ExecBlock.consStatic
         (ExecStmt.assignStatic heval hwrite (by rw [hI]; exact hp))), hr⟩
     · obtain ⟨k3, C3, rdTransfer⟩ := poolManagerBlocks.poolManager_block_3304 (by simp; omega)
-        (Bool.eq_true_of_not_eq_false hp) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdStore
+        (Bool.eq_true_of_not_eq_false hp) rdStore
       let evm' := protocolFeesPost evm currency (UInt256.sub (protocolFeesWord evm currency) amount)
       have hm : evm'.accountMap = sstoreAccountMap I.codeOwner evm.accountMap (protocolFeesSlot currency)
           (UInt256.sub (protocolFeesWord evm currency) amount) := by

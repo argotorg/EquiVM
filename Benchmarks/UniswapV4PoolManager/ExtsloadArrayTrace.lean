@@ -58,13 +58,13 @@ theorem extsloadArrayTraceStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
       _ _ _ _ _ at rd
     rw [houtadd, hcdadd, hmemory] at rd
     obtain ⟨aw2, k2, C2, rd2⟩ := poolManagerBlocks.poolManager_block_2499_packed
-      (by simp; omega) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp; omega) rd
     exact ⟨aw2, k2, C2, rd2⟩
   · simp only [if_neg hnext]
     obtain ⟨aw1, k1, C1, rd⟩ := poolManagerBlocks.poolManager_block_2480_taken_packed hstack
       (by rw [houtadd, ult_zero (by rw [UInt256.toNat_ofNat_of_lt houtfit,
         UInt256.toNat_ofNat_of_lt hendfit]; omega)]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     refine ⟨aw1, k1, C1, ?_⟩
     simpa only [poolManagerBlocks.poolManager_block_2480_taken_stack, houtadd, hcdadd,
       hmemory, wordArrayTraceExitStack, wordReadTraceExitStack, wordArrayTraceCursor] using rd

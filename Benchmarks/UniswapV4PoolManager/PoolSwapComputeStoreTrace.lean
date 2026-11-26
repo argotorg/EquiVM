@@ -56,7 +56,7 @@ theorem poolSwapComputeStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd := poolManagerBlocks.poolManager_block_19714_taken hstack
       (by rw [hclean]; change UInt256.eq ⟨0⟩ (UInt256.sgt (memLoad params (poolSwapComputeStoreMemory mem step state w)) ⟨0⟩) ≠ _
           rw [hs, hg]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_19714_taken_stack,
       poolManagerBlocks.poolManager_block_19714_taken_memory, hclean] at rd
     exact ⟨_, by omega, rd⟩

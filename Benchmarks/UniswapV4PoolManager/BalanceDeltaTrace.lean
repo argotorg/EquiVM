@@ -38,7 +38,7 @@ theorem balanceDeltaFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_pos hn]
     have rd := poolManagerBlocks.poolManager_block_5999_taken hstack
       (by rw [hcmp, decide_eq_true hn]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨_, _, rd⟩
   · rw [if_neg hn]
     have rd := poolManagerBlocks.poolManager_block_5999_fallthrough hstack

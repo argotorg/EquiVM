@@ -18,10 +18,10 @@ theorem lpFeeOverrideValidateTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       ∃ k' C', RD fork (deployedRuntime v) I g s0 ⟨18941⟩ (lpFeeRemoveOverride fee :: R) mem aw rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd := poolManagerBlocks.poolManager_block_18928 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_18928_stack,
     u256_land_comm (UInt256.ofNat 12582911) fee] at rd
   exact lpFeeValidateTrace v (by simp only [List.length_cons]; omega) (lpFeeRemoveOverride_bound fee)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd
+    (by exact poolManagerJumpdest v rfl rfl) rd
 
 end Benchmarks.UniswapV4PoolManager

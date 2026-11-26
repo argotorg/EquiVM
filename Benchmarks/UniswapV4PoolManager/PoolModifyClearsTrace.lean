@@ -61,7 +61,7 @@ theorem poolModifyClearsExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Sta
     intro f2 post _ ht2
     obtain ⟨hIpost, hσpost, k2, C2, rd2⟩ := ht2
     have rd3 := poolManagerBlocks.poolManager_block_6636 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     unfold poolModifyClearsNormalAtAW
     rw [poolModifyClearsMemory, if_pos hd, poolModifyClearsActiveWords, if_pos hd]
     exact ⟨hIpost, hσpost.trans hσmid, extra, _, _, rd3⟩

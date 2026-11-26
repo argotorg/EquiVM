@@ -46,7 +46,7 @@ theorem hookCallPaidPrefixTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       intro hh
       exact hh.2 (by rw [hI]; exact hd)
     have rd3 := poolManagerBlocks.poolManager_block_16184_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by decide) rd2
     exact .inr ⟨_, false, .empty, hc, hI, hσ0, by decide, hookFailureTrace v (by omega) rd3⟩
   have hdepth : I.depth.val < 1024 := by
     have := I.depth.isLt
@@ -71,7 +71,7 @@ theorem hookCallPaidPrefixTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   cases z with
   | false =>
     have rd3 := poolManagerBlocks.poolManager_block_16184_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by decide) rd2
     exact hookFailureTrace v (by omega) rd3
   | true =>
     have rd3 := poolManagerBlocks.poolManager_block_16184_fallthrough

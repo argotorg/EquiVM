@@ -100,27 +100,21 @@ theorem poolManagerAllowanceBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManag
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8163⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 816) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_8163_fallthrough (by simp) hwv rdEntry
     by_cases hlen : 100 ≤ I.calldata.size
     · by_cases hhi : I.calldata.size < calldataLimit
       · have rdDecode := poolManagerBlocks.poolManager_block_8169_fallthrough (by simp)
           (viaIRStaticLenCheckOk (words := 3) hlen hhi hsize) rdSize
-        have hjumpDec : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-            (UInt256.ofNat 11583) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
-        have rdAddr := poolManagerBlocks.poolManager_block_8211 (by simp) hjumpDec rdDecode
+        have rdAddr := poolManagerBlocks.poolManager_block_8211 (by simp) rdDecode
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · have hjumpReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 8218) = true := by
-            rw [deployedRuntime_jumps v]; jump_dest
+            exact poolManagerJumpdest v rfl rfl
           obtain ⟨k', C', rdReturn⟩ := decodeAddress4 v (by simp) hcanon hjumpReturn rdAddr
-          have hjumpDec1 : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-              (UInt256.ofNat 11618) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
-          have rdAddr1 := poolManagerBlocks.poolManager_block_8218 (by simp) hjumpDec1 rdReturn
+          have rdAddr1 := poolManagerBlocks.poolManager_block_8218 (by simp) rdReturn
           by_cases hcanon1 : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · have hjumpReturn1 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 8247) = true := by
-              rw [deployedRuntime_jumps v]; jump_dest
+              exact poolManagerJumpdest v rfl rfl
             obtain ⟨k'', C'', rdReturn1⟩ := decodeAddress36 v (by simp) hcanon1 hjumpReturn1 rdAddr1
             have hret := allowanceTrace v (by simp) hcanon hcanon1 rdReturn1
             let args := ((((∅ : Store).insert "arg0" (.address (AccountAddress.ofNat (calldataWord I.calldata 4).toNat)))).insert "arg1" (.address (AccountAddress.ofNat (calldataWord I.calldata 36).toNat))).insert "arg2" (.int (Int.ofNat (calldataWord I.calldata 68).toNat))
@@ -147,15 +141,15 @@ theorem poolManagerAllowanceBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManag
             (decodeCalldata_address_address_uint256_none_noncanon0 hlen hhi hcanon)
       · have hguard := viaIRStaticLenCheckHuge (words := 3) (Nat.le_of_not_gt hhi) hsize (by decide)
         have rdRevert := poolManagerBlocks.poolManager_block_8169_taken (by simp)
-          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
         exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
           (decodeCalldata_address_address_uint256_none_huge (Nat.le_of_not_gt hhi))
     · have hguard := viaIRStaticLenCheckShort (words := 3) hsz (Nat.lt_of_not_ge hlen) (by decide) hsize
       have rdRevert := poolManagerBlocks.poolManager_block_8169_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
       exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
         (decodeCalldata_address_address_uint256_none_short hsz (Nat.lt_of_not_ge hlen))
-  · have rdRevert := poolManagerBlocks.poolManager_block_8163_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_8163_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

@@ -52,7 +52,7 @@ theorem afterLiquidityHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · have rd1 := poolManager_block_14427_taken (by omega)
       (by rw [hclean]; change UInt256.eq (accountWord I.source) (accountWord hook) ≠ ⟨0⟩
           rw [heq.mp hself, uInt256_eq_self]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManager_block_14764 (by simp only [List.length_cons]; omega) hret rd1
     refine .inr ⟨evm, false, .empty, (fun hn _ => (hn hself).elim),
       (fun hn _ => (hn hself).elim), hI, hσ0, by decide, ?_⟩

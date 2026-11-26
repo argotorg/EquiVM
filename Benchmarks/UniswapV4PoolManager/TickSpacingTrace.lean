@@ -43,7 +43,7 @@ theorem tickSpacingLimitTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd2 := poolManagerBlocks.poolManager_block_7401_taken
       (by simp only [List.length_cons]; omega)
       (by rw [hcompiled, ugt_one hb]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact poolManagerBlocks.poolManager_block_7528 (by omega) rd2
   · rw [if_neg hg]
     have hb : gross.toNat ≤ (tickSpacingWordLimit spacing).toNat := by
@@ -84,7 +84,7 @@ theorem tickSpacingUpperGuardExactTrace {I : ExecutionEnv} {g : Sat256} {s0 : St
       omega
     have rd1 := poolManagerBlocks.poolManager_block_7456_taken
       (by simp only [List.length_cons]; omega) (by rw [hm, hclean, ugt_zero hb]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨_, _, rd1⟩
 
 theorem tickSpacingUpperGuardTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}

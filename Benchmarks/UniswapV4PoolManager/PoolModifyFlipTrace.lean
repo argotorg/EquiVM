@@ -61,7 +61,7 @@ theorem poolModifyFlipExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     obtain ⟨k1, C1, rd1⟩ := he
     have hc := tickBitmapExactResultTrace (poolModifyFlipAliasFrame f id upper) v
       (by simp only [List.length_cons]; omega) hI ht hc hb
-      (by cases upper <;> rw [deployedRuntime_jumps] <;> jump_dest) rd1
+      (by cases upper <;> exact poolManagerJumpdest _ rfl rfl) rd1
     apply blockResultTrace_resumeCall hc
     intro cf post values _ hv
     cases values with

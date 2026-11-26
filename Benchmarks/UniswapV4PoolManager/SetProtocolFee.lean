@@ -38,8 +38,6 @@ theorem poolManagerSetProtocolFeeBody {σ σ₀ A I} {g : UInt256} (v : PoolMana
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3673⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_3673_fallthrough (by simp) hwv rdEntry
     by_cases hlen : 196 ≤ I.calldata.size
@@ -47,7 +45,7 @@ theorem poolManagerSetProtocolFeeBody {σ σ₀ A I} {g : UInt256} (v : PoolMana
       · have rdPrepare := poolManagerBlocks.poolManager_block_3679_fallthrough (by simp)
           (viaIRStaticLenCheckOk (words := 6) hlen hhi hsize) rdSize
         have rdDecode := poolManagerBlocks.poolManager_block_3721 (by simp)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdPrepare
+          rdPrepare
         let key := poolKeyOfCalldata I.calldata
         let fee := calldataWord I.calldata 164
         let args := poolKeyFeeArgs "key" "newProtocolFee" key fee
@@ -57,14 +55,14 @@ theorem poolManagerSetProtocolFeeBody {σ σ₀ A I} {g : UInt256} (v : PoolMana
             if PoolKeyCanonical key ∧ fee.toNat < 2^24 then some args else none :=
           decodeCalldata_poolKey_uint24 hlen hhi
         have hkey := decodePoolKeyTrace v (by simp) (by omega) hhi hsize
-          (by rw [deployedRuntime_jumps]; jump_dest) rdDecode
+          (by exact poolManagerJumpdest _ rfl rfl) rdDecode
         rcases hkey with ⟨hbad, hr⟩ | ⟨hcanon, aw1, k1, C1, rdFee⟩
         · rw [if_neg (fun hh => hbad hh.1)] at hdecAll
           exact hr.reEquivDecodingFailed hcode hd hdecAll
         · have rdFeeDecode := poolManagerBlocks.poolManager_block_3729 (by simp)
-            (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdFee
+            rdFee
           have hfee := decodeFee164Trace v (by simp)
-            (by rw [deployedRuntime_jumps]; jump_dest) rdFeeDecode
+            (by exact poolManagerJumpdest _ rfl rfl) rdFeeDecode
           rcases hfee with ⟨hfeeCanon, k2, C2, rdBody⟩ | ⟨hbad, hr⟩
           · rw [if_pos ⟨hcanon, hfeeCanon⟩] at hdecAll
             let evm := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -103,15 +101,15 @@ theorem poolManagerSetProtocolFeeBody {σ σ₀ A I} {g : UInt256} (v : PoolMana
             exact hr.reEquivDecodingFailed hcode hd hdecAll
       · have hguard := viaIRStaticLenCheckHuge (words := 6) (Nat.le_of_not_gt hhi) hsize (by decide)
         have rdRevert := poolManagerBlocks.poolManager_block_3679_taken (by simp)
-          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
         exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
           (decodeCalldata_poolKey_uint24_none_huge (Nat.le_of_not_gt hhi))
     · have hguard := viaIRStaticLenCheckShort (words := 6) hsz (Nat.lt_of_not_ge hlen) (by decide) hsize
       have rdRevert := poolManagerBlocks.poolManager_block_3679_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
       exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
         (decodeCalldata_poolKey_uint24_none_short hsz (Nat.lt_of_not_ge hlen))
-  · have rdRevert := poolManagerBlocks.poolManager_block_3673_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_3673_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

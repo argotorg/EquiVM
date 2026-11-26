@@ -23,13 +23,13 @@ theorem poolKeyDecodePrepareWords {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have rd1 := poolManagerBlocks.poolManager_block_11905_fallthrough (by simp; omega)
     (viaIRStaticLenCheckOk (words := 5) hlen hhi hsize) h
   have rd2 := poolManagerBlocks.poolManager_block_11948 (by simp; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   change RD fork _ _ _ _ ⟨11794⟩ (memLoad ⟨64⟩ entryMemory :: ⟨11960⟩ :: ret :: memLoad ⟨64⟩ entryMemory :: R)
     entryMemory _ _ _ _ _ at rd2
   rw [entryMemory_load64] at rd2
   have rd3 := poolManagerBlocks.poolManager_block_11794_fallthrough (by simp; omega) (by native_decide) rd2
   obtain ⟨k4, C4, rd4⟩ := RD.pack (poolManagerBlocks.poolManager_block_11818 (by simp; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3)
+    (by exact poolManagerJumpdest v rfl rfl) rd3)
   refine ⟨_, k4, C4, ?_, rd4⟩
   have hm : 3 ≤ max aw.toNat 3 := le_max_right _ _
   iterate 2 apply memoryWords_le
@@ -47,8 +47,6 @@ theorem decodePoolKeyTraceWords {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (PoolKeyCanonical (poolKeyOfCalldata I.calldata) ∧ ∃ aw' k' C', aw'.toNat ≤ max aw.toNat 10 ∧
       RD fork (deployedRuntime v) I g s0 ret (⟨160⟩ :: R) (poolKeyMemory (poolKeyOfCalldata I.calldata))
         aw' rdata σ k' C') := by
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps v]; jump_dest
   obtain ⟨aw0, k0, C0, haw0, rd0⟩ := poolKeyDecodePrepareWords v hstack hlen hhi hsize h
   by_cases hc0 : (calldataWord I.calldata 4).toNat < 2^160
   · have rd1 := poolManagerBlocks.poolManager_block_11960_fallthrough (by simp; omega)
@@ -85,14 +83,14 @@ theorem decodePoolKeyTraceWords {I : ExecutionEnv} {g : Sat256} {s0 : State}
             · change 256+32 ≤ 32*max aw.toNat 10; omega
             · change 288+32 ≤ 32*max aw.toNat 10; omega
           · obtain ⟨aw5, k5, C5, rd5⟩ := poolManagerBlocks.poolManager_block_12066_taken_packed
-              (by simp; omega) (addressSubMask_nonzero hhooks) hjump rd4
+              (by simp; omega) (addressSubMask_nonzero hhooks) rd4
             exact .inl ⟨fun hk => hhooks hk.2.2.2.2, emptyRevert v (by change R.length+6 ≤ 1024; omega) rd5⟩
         · have hbad : UInt256.sub (calldataWord I.calldata 100)
               (UInt256.signextend (UInt256.ofNat 2) (calldataWord I.calldata 100)) ≠ ⟨0⟩ := by
             apply u256_sub_ne_zero_of_ne
             exact fun he => htick ((signextend24_eq_iff _).1 he.symm)
           obtain ⟨aw4, k4, C4, rd4⟩ := poolManagerBlocks.poolManager_block_12048_taken_packed
-            (by simp; omega) hbad hjump rd3
+            (by simp; omega) hbad rd3
           exact .inl ⟨fun hk => htick hk.2.2.2.1, emptyRevert v (by change R.length+6 ≤ 1024; omega) rd4⟩
       · have hbad : UInt256.sub (calldataWord I.calldata 68)
             (UInt256.land (calldataWord I.calldata 68) (UInt256.ofNat 16777215)) ≠ ⟨0⟩ := by
@@ -100,13 +98,13 @@ theorem decodePoolKeyTraceWords {I : ExecutionEnv} {g : Sat256} {s0 : State}
           intro he
           exact hfee ((landMask_eq_iff _ _ rfl).1 he.symm)
         obtain ⟨aw3, k3, C3, rd3⟩ := poolManagerBlocks.poolManager_block_12028_taken_packed
-          (by simp; omega) hbad hjump rd2
+          (by simp; omega) hbad rd2
         exact .inl ⟨fun hk => hfee hk.2.2.1, emptyRevert v (by change R.length+6 ≤ 1024; omega) rd3⟩
     · obtain ⟨aw2, k2, C2, rd2⟩ := poolManagerBlocks.poolManager_block_11994_taken_packed
-        (by simp; omega) (addressSubMask_nonzero hc1) hjump rd1
+        (by simp; omega) (addressSubMask_nonzero hc1) rd1
       exact .inl ⟨fun hk => hc1 hk.2.1, emptyRevert v (by change R.length+6 ≤ 1024; omega) rd2⟩
   · have rd1 := poolManagerBlocks.poolManager_block_11960_taken (by simp; omega)
-      (addressSubMask_nonzero hc0) hjump rd0
+      (addressSubMask_nonzero hc0) rd0
     exact .inl ⟨fun hk => hc0 hk.1, emptyRevert v (by change R.length+6 ≤ 1024; omega) rd1⟩
 
 end Benchmarks.UniswapV4PoolManager

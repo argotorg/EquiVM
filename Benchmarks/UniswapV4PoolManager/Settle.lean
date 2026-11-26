@@ -52,14 +52,14 @@ theorem poolManagerSettleBody {σ σ₀ A I} {g : UInt256} (v : PoolManagerImmut
     · have rdRevert := poolManagerBlocks.poolManager_block_10927_taken (by simp)
         (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) ≠ ⟨0⟩
             rw [← transientWord_accountMap hI, hl]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdLock
+        rdLock
       exact (poolManagerBlocks.poolManager_block_1239 (by simp) rdRevert).reEquivExecutionRevert hcode hd hdec
         (settleEntryLocked (.env .caller) hhi hl)
     · have rdCall := poolManagerBlocks.poolManager_block_10927_fallthrough (by simp)
         (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) = ⟨0⟩
             rw [← transientWord_accountMap hI]; exact isZero_eq_zero_of_ne hl) rdLock
       have rdSettle := poolManagerBlocks.poolManager_block_10966 (by simp)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdCall
+        rdCall
       let caller := settleEntryFrame ∅ (immStore v) evm
       let callee : Frame := {caller with locals := (∅ : Store).insert "recipient" (.address I.source)}
       obtain ⟨result, hb, ht⟩ := settleFunctionTrace (evm := evm) (f := callee) (ptr := ⟨160⟩) v (by simp)
@@ -73,7 +73,7 @@ theorem poolManagerSettleBody {σ σ₀ A I} {g : UInt256} (v : PoolManagerImmut
   · have hguard := viaIRStaticLenCheckHuge (words := 0) (Nat.le_of_not_gt hhi) hsize (by decide)
     have rdRevert := poolManagerBlocks.poolManager_block_10885_taken (by simp)
       (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+      rdEntry
     exact (emptyRevert v (by simp) rdRevert).reEquivExecutionRevert hcode hd hdec
       (calldataBodyReverts (rest := settleTransition.body.drop 2) hhi)
 

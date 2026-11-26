@@ -33,17 +33,17 @@ theorem amount0UpCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_23218_taken
       (by change R.length+7 ≤ 1024; omega)
       (by rw [hlo, hz]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_23330 (by change R.length+7 ≤ 1024; omega) rd1
   · have rd1 := poolManagerBlocks.poolManager_block_23218_fallthrough
       (by change R.length+7 ≤ 1024; omega) (by rw [hlo]; exact isZero_eq_zero_of_ne hz) h
     have rd2 := poolManagerBlocks.poolManager_block_23249
       (by change R.length+10 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_23249_stack] at rd2
     rw [amount0Numerator1_clean hl, hn2, hhi, hlo] at rd2
     have hfull := fullMathRoundTrace v (by change R.length+2+14 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd2
+      (by exact poolManagerJumpdest v rfl rfl) rd2
     by_cases hf : fullMathRoundFits (amount0Numerator1 liquidity) (amount0Numerator2 lo hi) hi
     · rw [if_pos hf] at hfull
       obtain ⟨k3, C3, rd3⟩ := hfull
@@ -76,17 +76,17 @@ theorem amount0DownCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_23400_taken
       (by change R.length+7 ≤ 1024; omega)
       (by rw [hlo, hz]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_23330 (by change R.length+7 ≤ 1024; omega) rd1
   · have rd1 := poolManagerBlocks.poolManager_block_23400_fallthrough
       (by change R.length+7 ≤ 1024; omega) (by rw [hlo]; exact isZero_eq_zero_of_ne hz) h
     have rd2 := poolManagerBlocks.poolManager_block_23431
       (by change R.length+11 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_23431_stack] at rd2
     rw [amount0Numerator1_clean hl, hn2, hhi, hlo] at rd2
     have hfull := fullMathTrace v (by change R.length+3+10 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd2
+      (by exact poolManagerJumpdest v rfl rfl) rd2
     by_cases hf : fullMathFits (amount0Numerator1 liquidity) (amount0Numerator2 lo hi) hi
     · rw [if_pos hf] at hfull
       obtain ⟨k3, C3, rd3⟩ := hfull
@@ -94,12 +94,12 @@ theorem amount0DownCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [if_pos hfit]
       have rd4 := poolManagerBlocks.poolManager_block_23504
         (by change R.length+5 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       have rd5 := poolManagerBlocks.poolManager_block_18722_fallthrough
         (by change R.length+6 ≤ 1024; omega) (isZero_eq_zero_of_ne hz) rd4
       have rd6 := poolManagerBlocks.poolManager_block_18729
         (by change R.length+4 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd5
+        (by exact poolManagerJumpdest v rfl rfl) rd5
       exact ⟨_, _, poolManagerBlocks.poolManager_block_13903
         (by change R.length+2 ≤ 1024; omega) hret rd6⟩
     · rw [if_neg hf] at hfull

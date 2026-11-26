@@ -23,7 +23,7 @@ theorem beforeLiquidityContinueTrace {I : ExecutionEnv} {g : Sat256} {s0 : State
       (src :: params :: len :: key :: a :: b :: R) mem aw rdata σ k C) :
     beforeLiquidityContinuation fork v I g s0 mem rdata σ src params len key a b R := by
   have hr := poolManager_block_8036 hstack
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact ⟨_, _, _, _, _, by omega, hr⟩
 
 theorem beforeLiquiditySkipTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -34,7 +34,7 @@ theorem beforeLiquiditySkipTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (junk :: src :: params :: len :: key :: a :: b :: R) mem aw rdata σ k C) :
     beforeLiquidityContinuation fork v I g s0 mem rdata σ src params len key a b R := by
   have hr := poolManager_block_8057 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact beforeLiquidityContinueTrace v hstack (by omega) hr
 
 theorem beforeLiquidityResumeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -47,7 +47,7 @@ theorem beforeLiquidityResumeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases add with
   | false =>
     have hr := poolManager_block_8129 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact beforeLiquiditySkipTrace v hstack (by omega) hr
   | true =>
     have hr := poolManager_block_8034 (by simp only [List.length_cons]; omega) h

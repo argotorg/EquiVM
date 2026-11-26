@@ -36,11 +36,11 @@ theorem swapAccountingCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · have rd1 := poolManagerBlocks.poolManager_block_1935_taken
       (R := [UInt256.ofNat 32, junk] ++ R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hz
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_1962
       (R := [⟨1954⟩, delta, UInt256.ofNat 32, junk] ++ R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     let hook := AccountAddress.ofNat key.hooks.toNat
     change RD fork (deployedRuntime v) I g s0 ⟨13906⟩
       ([keyPtr, hookDelta, UInt256.land (memLoad (keyPtr+UInt256.ofNat 128) mem) solcAddrMask,
@@ -49,7 +49,7 @@ theorem swapAccountingCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have ht := accountPoolCallTrace (ret := ⟨1996⟩) (target := hook)
       (R := [keyPtr, ⟨1954⟩, delta, UInt256.ofNat 32, junk] ++ R) f "ignored" v
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hI hkey hkl
-      (by rw [deployedRuntime_jumps]; jump_dest) rd2
+      (by exact poolManagerJumpdest _ rfl rfl) rd2
     have hkexpr := evalLocalValue (cfg := config) (evm := evm) hk
     have hcall := accountPoolCall (fork := fork) hf hkexpr (evalLocalValue hh)
       (evalStructField hkexpr (field := "hooks") rfl) "ignored"
@@ -62,7 +62,7 @@ theorem swapAccountingCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     | ok ff post =>
         obtain ⟨rfl, rfl, aw1, k1, C1, rd3⟩ := ht
         have rd4 := poolManagerBlocks.poolManager_block_1996 (R := R)
-          (by omega) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+          (by omega) rd3
         have hI' := (accountPoolPost_env evm key hookDelta hook).trans hI
         have hf' : ({f with locals := f.locals.insert "ignored" .unit} : Frame).contract = contract := hf
         have hk' := (store_get_ne _ .unit (by decide : ("ignored" == "key") = false)).trans hk

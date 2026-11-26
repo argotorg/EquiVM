@@ -34,15 +34,13 @@ theorem bytesReturnHeadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         ((ptr+calldataWord out 0) :: calldataWord out (calldataWord out 0).toNat ::
           (ptr+UInt256.ofNat out.size) :: R)
         (copiedReturnMemory out mem ptr.toNat next) aw' out σ k' C') := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have hm : 96 ≤ mem.size := by omega
   have hp64 : ptr.toNat ≤ 2^64-1 := hptr
   have ho255 : out.size < 2^255 := lt_trans hout (by decide)
   by_cases hs : 32 ≤ out.size
   swap
   · have rd := poolManager_block_9259_taken (by omega)
-      (by rw [word_add_sub_left, slt_ofNat_lit_one_low (by decide) (by omega)]; decide) hj h
+      (by rw [word_add_sub_left, slt_ofNat_lit_one_low (by decide) (by omega)]; decide) h
     exact .inl ⟨fun hb => hs hb.1, emptyRevert v
       (by simp only [poolManager_block_9259_taken_stack, List.length_cons]; omega) rd⟩
   have rd1 := poolManager_block_9259_fallthrough (by omega)
@@ -57,7 +55,7 @@ theorem bytesReturnHeadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by rw [hload]
           change UInt256.gt off (UInt256.ofNat solcMaxU64) ≠ ⟨0⟩
           rw [ugt_one (show (UInt256.ofNat solcMaxU64).toNat < off.toNat from Nat.lt_of_not_ge hoff)]; decide)
-      hj rd1
+      rd1
     exact .inl ⟨fun hb => hoff hb.2.2.1, emptyRevert v
       (by simp only [poolManager_block_9273_taken_stack, List.length_cons]; omega) rd⟩
   have rd2 := poolManager_block_9273_fallthrough (by simp only [List.length_cons]; omega)
@@ -88,7 +86,7 @@ theorem bytesReturnHeadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       apply slt_lit_zero (by rwa [he] at he255)
       · rw [hp31]; omega
       · rw [hp31]; omega
-    have rd := poolManager_block_9291_taken (by omega) (by rw [hc]; decide) hj rd2
+    have rd := poolManager_block_9291_taken (by omega) (by rw [hc]; decide) rd2
     exact .inl ⟨fun hb => hw hb.2.2.2.1, emptyRevert v
       (by simp only [poolManager_block_9291_taken_stack, List.length_cons]; omega) rd⟩
   have hc : UInt256.slt (ptr+off+UInt256.ofNat 31) (ptr+UInt256.ofNat out.size) = ⟨1⟩ := by
@@ -106,7 +104,7 @@ theorem bytesReturnHeadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by rw [hlen]
           change UInt256.gt len (UInt256.ofNat solcMaxU64) ≠ ⟨0⟩
           rw [ugt_one (show (UInt256.ofNat solcMaxU64).toNat < len.toNat from Nat.lt_of_not_ge hn)]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     exact .inl ⟨fun hb => hn hb.2.2.2.2.1, poolManager_block_7857
       (by simp only [poolManager_block_9303_taken_stack, List.length_cons]; omega) rd⟩
   have rd4 := poolManager_block_9303_fallthrough (by simp only [List.length_cons]; omega)

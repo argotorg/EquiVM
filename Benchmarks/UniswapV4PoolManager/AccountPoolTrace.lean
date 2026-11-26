@@ -34,7 +34,7 @@ theorem accountPoolCostTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         C+Cₘ aw' ≤ C'+Cₘ aw ∧ RD fork (deployedRuntime v) I g s0 ret R (accountPoolMemory mem key delta target)
           aw' rdata post.accountMap k' C') (accountPoolResult f evm key delta target) := by
   have rd0 := poolManagerBlocks.poolManager_block_13906 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork (deployedRuntime v) I g s0 ⟨12528⟩
     (UInt256.land (memLoad ptr mem) solcAddrMask :: UInt256.sar (UInt256.ofNat 128) delta ::
       accountWord target :: ⟨13953⟩ :: ptr :: ⟨32⟩ :: solcAddrMask :: delta ::
@@ -45,7 +45,7 @@ theorem accountPoolCostTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     (delta := balanceDeltaComponent false delta) (currency := accountPoolCurrency key false)
     (accountPoolStepFrame f delta false) (accountPoolAccountRet false) v
     (by simp only [List.length_cons]; omega) hI (solcAddrMask_clean (accountWord_canonical _))
-    (balanceDeltaComponent_fits false delta) (by rw [deployedRuntime_jumps]; jump_dest)
+    (balanceDeltaComponent_fits false delta) (by exact poolManagerJumpdest _ rfl rfl)
     (by simpa only [balanceDeltaComponent, Bool.false_eq_true, if_false, balanceDeltaAmount0,
       wordOfInt_signed] using rd0)
   have hsteps : blockResultTrace fork (deployedRuntime v) g s0 (fun _ post =>
@@ -57,7 +57,7 @@ theorem accountPoolCostTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     intro f1 post _ hh
     obtain ⟨rfl, aw1, k1, C1, hc0, rd1⟩ := hh
     have rd2 := poolManagerBlocks.poolManager_block_13953 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     change RD fork (deployedRuntime v) I g s0 ⟨12528⟩
       (UInt256.land (memLoad (ptr+UInt256.ofNat 32)
           (accountDeltaMemory mem target (accountPoolCurrency key false) (balanceDeltaComponent false delta))) solcAddrMask ::
@@ -69,7 +69,7 @@ theorem accountPoolCostTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (accountPoolStepFrame f1 delta true) (accountPoolAccountRet true) v
       (by simp only [List.length_cons]; omega) ((accountDeltaPost_env _ _ _ _).trans hI)
       (solcAddrMask_clean (accountWord_canonical _)) (balanceDeltaComponent_fits true delta)
-      (by rw [deployedRuntime_jumps]; jump_dest)
+      (by exact poolManagerJumpdest _ rfl rfl)
       (by simpa only [balanceDeltaComponent, if_true, balanceDeltaAmount1, wordOfInt_signed] using rd2)
     apply blockResultTrace_mono hr1
     intro f2 post _ hh

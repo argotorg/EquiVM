@@ -33,7 +33,7 @@ theorem decodeFee164Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       apply u256_sub_ne_zero_of_ne
       exact fun he => hf ((landMask_eq_iff _ _ rfl).1 he.symm)
     have rd1 := poolManagerBlocks.poolManager_block_11887_taken hstack hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact emptyRevert v (by change R.length+4 ≤ 1024; exact hstack) rd1
 
 theorem lpFeeValidateTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -54,7 +54,7 @@ theorem lpFeeValidateTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hv]
     have rd1 := poolManagerBlocks.poolManager_block_13966_taken (by simp; omega)
       (by rw [hclean, ugt_one (Nat.lt_of_not_ge hv)]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_13984 (by simp; omega) rd1
 
 end Benchmarks.UniswapV4PoolManager

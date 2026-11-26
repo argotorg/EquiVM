@@ -41,9 +41,9 @@ theorem beforeSwapDirectionTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     · have hc : UInt256.isZero (UInt256.slt amount ⟨0⟩) ≠ ⟨0⟩ := by
         rw [slt_signed, show EVM.signed (⟨0⟩ : UInt256) = 0 from rfl, decide_eq_false hn]; decide
       have hr := poolManager_block_15541_taken hstack hc
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have hg := poolManager_block_15601 hstack
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hr
+        hr
       have he : UInt256.slt adjusted ⟨0⟩ = UInt256.fromBool (decide (¬beforeSwapDirectionValid amount adjusted)) := by
         rw [slt_signed]
         simp only [beforeSwapDirectionValid, if_neg hn, not_le]
@@ -58,7 +58,7 @@ theorem beforeSwapDirectionTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨_, _, by omega, hr⟩
   · rw [if_neg hv]
     have hr := poolManager_block_15551_taken (by simp only [List.length_cons]; omega)
-      (by rw [decide_eq_true hv]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hguard
+      (by rw [decide_eq_true hv]; decide) hguard
     exact poolManager_block_15561 (by simp only [poolManager_block_15551_taken_stack, List.length_cons]; omega) hr
 
 theorem beforeSwapAmountTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -75,19 +75,19 @@ theorem beforeSwapAmountTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       else RDrev fork (deployedRuntime v) g s0
     else RDrev fork (deployedRuntime v) g s0 := by
   have hstart := poolManager_block_15529 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManager_block_15529_stack] at hstart
   by_cases hf : int256Fits (EVM.signed amount+EVM.signed delta)
   · rw [if_pos hf]
     obtain ⟨k1, C1, hc1, hadd⟩ := RD_retainCost (fun _ _ hin =>
       checkedSignedAddPass v (by simp only [List.length_cons]; omega) hf
-        (by rw [deployedRuntime_jumps]; jump_dest) hin) hstart
+        (by exact poolManagerJumpdest _ rfl rfl) hin) hstart
     have hdir := beforeSwapDirectionTrace v (by omega) hadd
     by_cases hv : beforeSwapDirectionValid amount (amount+delta)
     · rw [if_pos hv] at hdir ⊢
       obtain ⟨k2, C2, hc2, hguard⟩ := hdir
       have hdone := poolManager_block_15556 (by simp only [List.length_cons]; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hguard
+        hguard
       obtain ⟨k3, C3, hc3, hreturn⟩ := beforeSwapReturnTrace v
         (by simp only [List.length_cons]; omega) hret hdone
       exact ⟨k3, C3, by omega, hreturn⟩

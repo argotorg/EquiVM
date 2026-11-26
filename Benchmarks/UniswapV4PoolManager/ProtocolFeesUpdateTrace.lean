@@ -39,7 +39,7 @@ theorem protocolFeesUpdateTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (fun ac => ac.storage.getD (protocolFeesSlot currency) ⟨0⟩)) = protocolFeesWord evm currency :=
     (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
   obtain ⟨k', C', rd⟩ := poolManagerBlocks.poolManager_block_2003 hstack hperm
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_2003_stack,
     poolManagerBlocks.poolManager_block_2003_memory, hclean] at rd
   change RD fork _ _ _ _ ⟨1766⟩ _ (protocolFeesUpdateMemory mem currency) _ _

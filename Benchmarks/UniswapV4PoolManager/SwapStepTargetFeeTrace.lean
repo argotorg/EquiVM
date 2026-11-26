@@ -53,7 +53,7 @@ theorem swapStepTargetFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       decide +kernel
     have rd1 := poolManagerBlocks.poolManager_block_19643_taken
       (by change R.length+14 ≤ 1024; omega) hg
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_19643_taken_stack] at rd1
     have hr := swapStepInputFeeTrace v (by change R.length+23 ≤ 1024; exact hstack) hf rd1
     constructor

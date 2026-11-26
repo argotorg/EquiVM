@@ -64,7 +64,7 @@ theorem tickUpperStoreExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     · rw [if_pos hd0]
       obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_7205_taken hstack
         (Bool.eq_true_of_not_eq_false hp) (by rw [hcond, decide_eq_false (by omega)]; decide +kernel)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       simp only [poolManagerBlocks.poolManager_block_7205_taken_stack, poolManagerBlocks.poolManager_block_7205_taken_memory,
         hclean, ← hσ] at rd1
       exact ⟨k1, C1, rd1⟩

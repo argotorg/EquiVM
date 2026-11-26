@@ -30,9 +30,9 @@ theorem poolModifyOutsideEnterTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         ⟨6381⟩ :: poolModifyOutsideCastPC one :: R) mem aw rdata σ k' C' := by
   cases one with
   | false => exact ⟨_, _, poolManagerBlocks.poolManager_block_6344 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
   | true => exact ⟨_, _, poolManagerBlocks.poolManager_block_6569 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
 
 theorem poolModifyTwoPricesTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem rdata : ByteArray} {aw ret lower upper : UInt256} {delta : Int}
@@ -48,9 +48,9 @@ theorem poolModifyTwoPricesTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (tickSqrtPrice (EVM.signed upper) :: tickSqrtPrice (EVM.signed lower) :: EVM.wordOfInt delta :: R)
       mem aw rdata σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := tickSqrtCanonicalTrace v (by simp only [List.length_cons]; omega) hl hlb
-    (by rw [deployedRuntime_jumps]; jump_dest) h
+    (by exact poolManagerJumpdest _ rfl rfl) h
   have rd2 := poolManagerBlocks.poolManager_block_6365 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hs : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt delta) = EVM.wordOfInt delta :=
     signextend128_wordOfInt hd.1 hd.2
   simp only [poolManagerBlocks.poolManager_block_6365_stack, hs] at rd2
@@ -70,13 +70,13 @@ theorem poolModifyOutsidePricesTrace {I : ExecutionEnv} {g : Sat256} {s0 : State
   obtain ⟨k1, C1, rd1⟩ := poolModifyOutsideEnterTrace one v (by omega) h
   obtain ⟨k2, C2, rd2⟩ := poolModifyTwoPricesTrace v (by simp only [List.length_cons]; omega)
     hl hu (poolTicksValid_bounds ht).1 (poolTicksValid_bounds ht).2 hd
-    (by cases one <;> rw [deployedRuntime_jumps] <;> jump_dest) rd1
+    (by cases one <;> exact poolManagerJumpdest _ rfl rfl) rd1
   cases one with
   | false => exact ⟨_, _, poolManagerBlocks.poolManager_block_6375
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2⟩
+      rd2⟩
   | true => exact ⟨_, _, poolManagerBlocks.poolManager_block_6591
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2⟩
+      rd2⟩
 
 end Benchmarks.UniswapV4PoolManager

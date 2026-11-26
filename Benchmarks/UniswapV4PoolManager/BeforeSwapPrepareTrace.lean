@@ -36,11 +36,11 @@ theorem beforeSwapPrepareTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (words := swapHookHeadWords false I.source key p ⟨0⟩) (ret := UInt256.ofNat 15456)
       (R := UInt256.ofNat 15462 :: hook :: keyPtr :: R) v
       (by simp only [List.length_cons]; omega) (by change free.toNat+99+32*10+len.toNat < UInt256.size; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+      (by exact poolManagerJumpdest v rfl rfl) rd1
     rcases hr with ⟨hbad, _⟩ | ⟨_, aw2, k2, C2, hc2, rd2⟩
     · exact (hbad hb).elim
     · have rd3 := poolManager_block_15456 (by simp only [List.length_cons]; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact .inr ⟨hb, _, _, _, by omega, rd3⟩
   · apply Or.inl
     apply wordBytesCallAllocationGas (words := swapHookHeadWords false I.source key p ⟨0⟩)

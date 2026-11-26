@@ -48,7 +48,7 @@ theorem int128AddTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hfit]
     have rd1 := poolManagerBlocks.poolManager_block_15674_taken hstack
       (by rw [hsa, hsb, hg, decide_eq_true hfit]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_7572 (by change R.length+4 ≤ 1024; omega) rd1
 
 end Benchmarks.UniswapV4PoolManager
