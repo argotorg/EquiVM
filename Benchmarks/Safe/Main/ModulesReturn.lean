@@ -45,13 +45,13 @@ theorem safeModulesReturn {I g s0 σ k C aw mem rdata capacity words next} {R : 
     rfl
   have hfree : memLoad (UInt256.ofNat 64) baseMem = addressArrayFreePtr capacity :=
     memLoad_of_wordRead _ _ _ hbfree
-  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_1301_packed (by omega) (by jump_dest) h
+  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_1301_packed (by omega) h
   change RD fork safeBytecode I g s0 ⟨10638⟩
     (memLoad (UInt256.ofNat 64) baseMem :: next :: ⟨128⟩ :: ⟨771⟩ :: R)
     baseMem aw₁ rdata σ k₁ C₁ at h₁
   rw [hfree] at h₁
   obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_10638_packed (by simp; omega)
-    (by jump_dest) h₁
+    h₁
   simp only [safeRuntime_block_10638_stack, safeRuntime_block_10638_memory,
     hfp, hfpadd 64 (by decide)] at h₂
   have hcount : memLoad ⟨128⟩ (writeWord baseMem fp ⟨64⟩) = UInt256.ofNat words.length := by
@@ -77,9 +77,9 @@ theorem safeModulesReturn {I g s0 σ k C aw mem rdata capacity words next} {R : 
   obtain ⟨aw₄, k₄, C₄, h₄⟩ := safeAddressArrayCopyLoop words (i := 0) (src := 160) h₃
     (by simp; omega) hwords hmsize (by dsimp [fp]; omega) (by simp)
     (by change words.length < 2 ^ 256; omega)
-    (by change fp + 96 + 32 * words.length < 2 ^ 256; dsimp [fp]; omega) hc (by jump_dest)
+    (by change fp + 96 + 32 * words.length < 2 ^ 256; dsimp [fp]; omega) hc (by exact safeJumpdest rfl rfl)
   obtain ⟨aw₅, k₅, C₅, h₅⟩ := safeRuntime_block_10656_packed (by simp; omega)
-    (by jump_dest) h₄
+    (by exact safeJumpdest rfl rfl) h₄
   have hfp32 : (addressArrayFreePtr capacity + UInt256.ofNat 32).toNat = fp + 32 := by
     rw [hfpadd 32 (by decide), ulit_toNat' _ (by change fp + 32 < 2 ^ 256; dsimp [fp]; omega)]
   simp only [safeRuntime_block_10656_stack, safeRuntime_block_10656_memory,

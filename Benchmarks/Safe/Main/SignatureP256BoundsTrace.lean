@@ -30,8 +30,8 @@ theorem safeSignatureP256Bounds (p : SignatureInput)
   have hmul : (UInt256.mul p.required (UInt256.ofNat 65)).toNat = p.requiredBytes := by
     rw [u256_mul_toNat]
     exact Nat.mod_eq_of_lt hfit
-  have h₁ := safeRuntime_block_2218 (by simp; omega) (by jump_dest) h
-  obtain ⟨_, _, h₂⟩ := safeMulTrace h₁ hfit (by simp; omega) (by jump_dest)
+  have h₁ := safeRuntime_block_2218 (by simp; omega) h
+  obtain ⟨_, _, h₂⟩ := safeMulTrace h₁ hfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   by_cases hl : p.requiredBytes ≤ s.toNat
   swap
   · have hlt : UInt256.lt s (UInt256.mul p.required (UInt256.ofNat 65)) = ⟨1⟩ :=
@@ -40,32 +40,32 @@ theorem safeSignatureP256Bounds (p : SignatureInput)
       (by rw [hlt]; decide) h₂
     have h₄ := safeRuntime_block_2241 (by
       simp only [safeRuntime_block_2233_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact .inl ⟨safeRuntime_block_6898 (by
       simp only [safeRuntime_block_2241_stack, safeRuntime_block_2233_fallthrough_stack,
         List.length_cons]; omega) h₄, fun hh ↦ hl hh.1⟩
   have hlt : UInt256.lt s (UInt256.mul p.required (UInt256.ofNat 65)) = ⟨0⟩ :=
     ult_zero (by rw [hmul]; exact hl)
   have h₃ := safeRuntime_block_2233_taken (by simp; omega)
-    (by rw [hlt]; decide) (by jump_dest) h₂
-  have h₄ := safeRuntime_block_2257 (by simp; omega) (by jump_dest) h₃
+    (by rw [hlt]; decide) h₂
+  have h₄ := safeRuntime_block_2257 (by simp; omega) h₃
   by_cases hb : s.toNat + 128 < UInt256.size
   swap
   · exact .inl ⟨safeAddOverflow h₄ (by
       change UInt256.size ≤ s.toNat + 128; omega) (by simp; omega), fun hh ↦ hb (by omega)⟩
-  obtain ⟨_, _, h₅⟩ := safeAddTrace h₄ hb (by simp; omega) (by jump_dest)
+  obtain ⟨_, _, h₅⟩ := safeAddTrace h₄ hb (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hsum : (s + UInt256.ofNat 128).toNat = s.toNat + 128 := addWord_toNat _ _ hb
   by_cases hh : s.toNat + 128 ≤ p.signatures.size
   · have hgt : UInt256.gt (s + UInt256.ofNat 128) (memLoad (UInt256.ofNat src) mem) = ⟨0⟩ :=
       ugt_zero (by rw [hm.length, ulit_toNat' _ hn, hsum]; exact hh)
     have h₆ := safeRuntime_block_2270_taken (by simp; omega)
-      (by rw [hgt]; decide) (by jump_dest) h₅
+      (by rw [hgt]; decide) h₅
     exact .inr ⟨_, _, _, hl, hh, h₆⟩
   · have hgt : UInt256.gt (s + UInt256.ofNat 128) (memLoad (UInt256.ofNat src) mem) = ⟨1⟩ :=
       ugt_one (by rw [hm.length, ulit_toNat' _ hn, hsum]; omega)
     have h₆ := safeRuntime_block_2270_fallthrough (by simp; omega) (by rw [hgt]; decide) h₅
     have h₇ := safeRuntime_block_2277 (by
-      simp only [safeRuntime_block_2270_fallthrough_stack]; simp; omega) (by jump_dest) h₆
+      simp only [safeRuntime_block_2270_fallthrough_stack]; simp; omega) h₆
     exact .inl ⟨safeRuntime_block_6898 (by
       simp only [safeRuntime_block_2277_stack, safeRuntime_block_2270_fallthrough_stack,
         List.length_cons]; omega) h₇, fun hbad ↦ hh hbad.2⟩

@@ -46,7 +46,7 @@ theorem safePreModuleCheckTrace (words : List UInt256) (payload : ByteArray) (ev
           (UInt256.ofNat I.source.val) words) out (UInt256.ofNat ptr)) := by
   by_cases hz : UInt256.land guard solcAddrMask = ⟨0⟩
   · have h₁ := safeRuntime_block_7265_taken (by simp; omega)
-      (by rw [safeAddressMask, hz]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, hz]; decide) h
     refine Or.inr ⟨_, evm, σ, mem, _, rdata, ⟨0⟩, _, _,
       safePreModuleCheckZero evm _ value payload operation guard hz, ?_, ?_,
       hee, hacc, hworld, h₁, Or.inl rfl⟩ <;>

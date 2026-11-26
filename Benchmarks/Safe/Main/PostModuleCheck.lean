@@ -36,7 +36,7 @@ theorem safePostModuleCheckTrace {I g s0 σ k C aw mem rdata}
       addressOfNat_eq_of_masked_word guard
   by_cases hz : UInt256.land guard solcAddrMask = ⟨0⟩
   · have h₁ := safeRuntime_block_7476_taken (by simp; omega)
-      (by rw [safeAddressMask, hz]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, hz]; decide) h
     have ha : AccountAddress.ofUInt256 guard = 0 := by rw [ht, hz]; rfl
     refine Or.inr ⟨postModuleFrame 0 hash z, evm, σ, mem, _, rdata, _, _, ?_, ?_,
       hee, hacc, hworld, h₁, Or.inl rfl⟩
@@ -55,7 +55,7 @@ theorem safePostModuleCheckTrace {I g s0 σ k C aw mem rdata}
       simp only [safeRuntime_block_7492_fallthrough_stack, List.length_cons]; omega) h₂
     exact Or.inl ⟨hr, safePostModuleCheckNoCode hguard ht (by simpa only [hacc] using hc)⟩
   obtain ⟨k₂, C₂, h₂⟩ := safeRuntime_block_7492_taken (by simp; omega)
-    (by rw [safeAddressMask, isZero_eq_zero_of_ne hc]; decide) (by jump_dest) h₁
+    (by rw [safeAddressMask, isZero_eq_zero_of_ne hc]; decide) h₁
   have hmem := safePostModuleMemory (hash := hash) z hf hb
   have hfree : memLoad (UInt256.ofNat 64)
       (safeRuntime_block_7492_taken_memory (mem := mem) (x0 := z.toUInt256) (x1 := hash)) =
@@ -86,7 +86,7 @@ theorem safePostModuleCheckTrace {I g s0 σ k C aw mem rdata}
       simp only [safeRuntime_block_7566_fallthrough_stack, List.length_cons]; omega) h₅
     exact Or.inl ⟨hr,
       safePostModuleCheckFailed hguard ht (by simpa only [hacc] using hc) htyped⟩
-  · have h₅ := safeRuntime_block_7566_taken (by simp; omega) (by decide) (by jump_dest) h₄
+  · have h₅ := safeRuntime_block_7566_taken (by simp; omega) (by decide) h₄
     have h₆ := safeRuntime_block_7580 (by simp; omega) h₅
     refine Or.inr ⟨_, evm', σ', _, aw', out, _, _,
       safePostModuleCheckSuccess hguard ht (by simpa only [hacc] using hc) htyped,

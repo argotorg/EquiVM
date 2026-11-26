@@ -25,13 +25,13 @@ theorem safeGetstorageatBodyCore
     (g := Sat256.ofUInt256 g) ⟨0x5624b25b⟩ 0 ⟨887⟩ hcode hsize hlong hword (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h₁ := safeRuntime_block_887_taken (by simp) (by rw [hvalue]; decide)
-      (by jump_dest) hentry
-    have hdecode := safeRuntime_block_898 (by simp) (by jump_dest) h₁
+      hentry
+    have hdecode := safeRuntime_block_898 (by simp) h₁
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 68 ≤ I.calldata.size
       · obtain ⟨_, _, h₂⟩ := safeDecodeWordPair hdecode (by simp)
-          (solcDecodeLenCheckOk_4_64 hlen hbig hsize) (by jump_dest)
-        have h₃ := safeRuntime_block_913 (by simp) (by jump_dest) h₂
+          (solcDecodeLenCheckOk_4_64 hlen hbig hsize) (by exact safeJumpdest rfl rfl)
+        have h₃ := safeRuntime_block_913 (by simp) h₂
         let evm := initState σ σ₀ (.ofUInt256 g) A I
         let offset := calldataWord I.calldata 4
         let len := calldataWord I.calldata 36
@@ -60,7 +60,7 @@ theorem safeGetstorageatBodyCore
                 (by simpa only [u256_ofNat_toNat] using h₅) (by simp)
                 (by simpa only [List.nil_append] using hm)
                 (by simpa only [u256_ofNat_toNat] using safeStorageAtInitialLocals offset len)
-                hn (by simp) (by jump_dest)
+                hn (by simp) (by exact safeJumpdest rfl rfl)
             have hret := safeStorageAtReturnTrace hrd (by simp) hms hn
             have hbody : ExecTransitionBody fork config contract evm (storageAtArgs offset len)
                 getstorageatTransition.body

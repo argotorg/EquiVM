@@ -22,8 +22,8 @@ theorem safeDecodeTransactionArgsStart {I g s0 σ k C aw mem rdata} {stop ret : 
         ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ ::
         ⟨4⟩ :: stop :: ret :: R) mem aw rdata σ k' C' := by
   have h₁ := safeRuntime_block_10679_taken (by simp; omega) (by rw [hc]; decide)
-    (by jump_dest) h
-  have h₂ := safeRuntime_block_10706 (by simp; omega) (by jump_dest) h₁
+    h
+  have h₂ := safeRuntime_block_10706 (by simp; omega) h₁
   exact ⟨_, _, h₂⟩
 
 set_option maxHeartbeats 1000000 in
@@ -47,8 +47,8 @@ theorem safeDecodeTransactionArgsToBytes {I g s0 σ k C aw mem rdata} {stop ret 
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata 68) _) ≠ UInt256.ofNat 0
     rw [hm, ugt_zero (by simpa only [show
       (UInt256.ofNat (2 ^ 64 - 1)).toNat = 2 ^ 64 - 1 by decide +kernel] using hoff)]
-    decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_10750 (by simp; omega) (by jump_dest) h₁
+    decide) h
+  have h₂ := safeRuntime_block_10750 (by simp; omega) h₁
   simp only [safeRuntime_block_10750_stack, safeRuntime_block_10717_taken_stack,
     show ((⟨4⟩ : UInt256) + UInt256.ofNat 64).toNat = 68 by decide +kernel,
     show ((⟨4⟩ : UInt256) + UInt256.ofNat 32).toNat = 36 by decide +kernel] at h₂
@@ -77,9 +77,9 @@ theorem safeDecodeTransactionArgsToToken {I g s0 σ k C aw mem rdata}
         calldataWord I.calldata 132 :: calldataWord I.calldata 100 :: len :: off ::
         calldataWord I.calldata 36 :: calldataWord I.calldata 4 :: ⟨4⟩ :: stop :: ret :: R)
       mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_10762 (by simp; omega) (by jump_dest) h
-  obtain ⟨_, _, h₂⟩ := safeDecodeOperation h₁ ho (by simp; omega) (by jump_dest)
-  have h₃ := safeRuntime_block_10781 (by simp; omega) (by jump_dest) h₂
+  have h₁ := safeRuntime_block_10762 (by simp; omega) h
+  obtain ⟨_, _, h₂⟩ := safeDecodeOperation h₁ ho (by simp; omega) (by exact safeJumpdest rfl rfl)
+  have h₃ := safeRuntime_block_10781 (by simp; omega) h₂
   exact ⟨_, _, h₃⟩
 
 set_option maxHeartbeats 1000000 in
@@ -108,14 +108,14 @@ theorem safeDecodeTransactionArgsValid {I g s0 σ k C aw mem rdata len} {ret : U
   obtain ⟨_, _, h₁⟩ := safeDecodeTransactionArgsStart h
     (solcDecodeLenCheckOk hh (by simpa using (show I.calldata.size < 2 ^ 255 + 4 by omega))
       (lt_size_of_lt_sign hs) (by decide)) (by omega)
-  obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by simp; omega) hc (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by simp; omega) hc (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₃⟩ := safeDecodeTransactionArgsToBytes h₂ hoff (by omega)
   obtain ⟨_, _, h₄⟩ := safeDecodeCalldataBytesValid h₃ hw hin hs hn (by simp; omega)
-    (by jump_dest)
+    (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₅⟩ := safeDecodeTransactionArgsToToken h₄ ho (by omega)
-  obtain ⟨_, _, h₆⟩ := safeValidateAddress h₅ (by simp; omega) hgas (by jump_dest)
-  have h₇ := safeRuntime_block_10818 (by simp; omega) (by jump_dest) h₆
-  obtain ⟨_, _, h₈⟩ := safeValidateAddress h₇ (by simp; omega) href (by jump_dest)
+  obtain ⟨_, _, h₆⟩ := safeValidateAddress h₅ (by simp; omega) hgas (by exact safeJumpdest rfl rfl)
+  have h₇ := safeRuntime_block_10818 (by simp; omega) h₆
+  obtain ⟨_, _, h₈⟩ := safeValidateAddress h₇ (by simp; omega) href (by exact safeJumpdest rfl rfl)
   have h₉ := safeRuntime_block_10835 (by simp; omega) hret h₈
   exact ⟨_, _, h₉⟩
 
@@ -162,7 +162,7 @@ theorem safeDecodeTransactionArgsEvidence {I g s0 σ k C aw mem rdata} {ret : UI
   by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
   swap
   · exact Or.inl (safeValidateAddressRevert h₁ (by simp; omega) hc)
-  obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by simp; omega) hc (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by simp; omega) hc (by exact safeJumpdest rfl rfl)
   by_cases hoff : (calldataWord I.calldata 68).toNat ≤ 2 ^ 64 - 1
   swap
   · have hm : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
@@ -176,22 +176,22 @@ theorem safeDecodeTransactionArgsEvidence {I g s0 σ k C aw mem rdata} {ret : UI
       simp only [safeRuntime_block_10717_fallthrough_stack, List.length_cons]; omega) h₃)
   obtain ⟨_, _, h₃⟩ := safeDecodeTransactionArgsToBytes h₂ hoff (by omega)
   rcases safeDecodeCalldataBytesEvidence h₃ (by omega) hsize (by simp; omega)
-    (by jump_dest) with hr | ⟨len, k', C', hw, hn, hs, hin, h₄⟩
+    (by exact safeJumpdest rfl rfl) with hr | ⟨len, k', C', hw, hn, hs, hin, h₄⟩
   · exact Or.inl hr
   by_cases ho : (calldataWord I.calldata 100).toNat < 2
   swap
-  · have h₅ := safeRuntime_block_10762 (by simp; omega) (by jump_dest) h₄
+  · have h₅ := safeRuntime_block_10762 (by simp; omega) h₄
     exact Or.inl (safeDecodeOperationRevert h₅ ho (by simp; omega))
   obtain ⟨_, _, h₅⟩ := safeDecodeTransactionArgsToToken h₄ ho (by omega)
   by_cases hgas : (calldataWord I.calldata 228).toNat < EVM.addressModulus
   swap
   · exact Or.inl (safeValidateAddressRevert h₅ (by simp; omega) hgas)
-  obtain ⟨_, _, h₆⟩ := safeValidateAddress h₅ (by simp; omega) hgas (by jump_dest)
-  have h₇ := safeRuntime_block_10818 (by simp; omega) (by jump_dest) h₆
+  obtain ⟨_, _, h₆⟩ := safeValidateAddress h₅ (by simp; omega) hgas (by exact safeJumpdest rfl rfl)
+  have h₇ := safeRuntime_block_10818 (by simp; omega) h₆
   by_cases href : (calldataWord I.calldata 260).toNat < EVM.addressModulus
   swap
   · exact Or.inl (safeValidateAddressRevert h₇ (by simp; omega) href)
-  obtain ⟨_, _, h₈⟩ := safeValidateAddress h₇ (by simp; omega) href (by jump_dest)
+  obtain ⟨_, _, h₈⟩ := safeValidateAddress h₇ (by simp; omega) href (by exact safeJumpdest rfl rfl)
   have h₉ := safeRuntime_block_10835 (by simp; omega) hret h₈
   exact Or.inr ⟨len, _, _, hh, hs, hc, hoff, hw, hn, hin, ho, hgas, href, h₉⟩
 

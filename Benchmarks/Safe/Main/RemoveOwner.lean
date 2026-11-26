@@ -26,17 +26,17 @@ theorem safeRemoveownerBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1668 := safeRuntime_block_1657_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1657
-    have h11079 := safeRuntime_block_1668 (by simp) (by jump_dest) h1668
+      (by rw [hvalue]; decide) h1657
+    have h11079 := safeRuntime_block_1668 (by simp) h1668
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 100 ≤ I.calldata.size
       · have hcheck := solcCalldataStaticLenCheckOk (words := 3) hlen hbig hsize
         by_cases hp : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · by_cases hc : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · obtain ⟨_, _, h1683⟩ := safeDecodeAddressAddressWord h11079 (by simp)
-              hcheck hp hc (by jump_dest)
-            have h6566 := safeRuntime_block_1683 (by simp) (by jump_dest) h1683
-            have h6757 := safeRuntime_block_6566 (by simp) (by jump_dest) h6566
+              hcheck hp hc (by exact safeJumpdest rfl rfl)
+            have h6566 := safeRuntime_block_1683 (by simp) h1683
+            have h6757 := safeRuntime_block_6566 (by simp) h6566
             have hdec : config.externalABI.decodeCalldata?
                 (removeownerTransition.params.map Param.name)
                 (transitionSignature removeownerTransition).paramTypes I.calldata =
@@ -44,8 +44,8 @@ theorem safeRemoveownerBodyCore
                   (calldataWord I.calldata 68)) :=
               decodeCalldata_address_address_uint256_ok hlen hbig hp hc
             by_cases hauth : I.source = I.codeOwner
-            · obtain ⟨_, _, h6574⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by jump_dest)
-              obtain ⟨_, _, h11663⟩ := safeRuntime_block_6574 (by simp) (by jump_dest) h6574
+            · obtain ⟨_, _, h6574⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by exact safeJumpdest rfl rfl)
+              obtain ⟨_, _, h11663⟩ := safeRuntime_block_6574 (by simp) h6574
               let evm := initState σ σ₀ (.ofUInt256 g) A I
               let prev := calldataWord I.calldata 4
               let key := calldataWord I.calldata 36
@@ -62,7 +62,7 @@ theorem safeRemoveownerBodyCore
                 exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                   reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
               · obtain ⟨_, _, h6589⟩ := safeDecrementTrace h11663 (by simp)
-                  (by rwa [hcount] at hz) (by jump_dest)
+                  (by rwa [hcount] at hz) (by exact safeJumpdest rfl rfl)
                 cases hperm : I.perm with
                 | false =>
                     have hstatic := safeRemoveOwnerCountStatic h6589 (by simp) hperm
@@ -80,13 +80,13 @@ theorem safeRemoveownerBodyCore
                     by_cases hle : threshold.toNat ≤ (ownerCount counted).toNat
                     · obtain ⟨_, _, h6617⟩ := safeRemoveOwnerCountReach h6589 (by simp) hperm
                         (by rwa [hcounted] at hle)
-                      have h8528 := safeRuntime_block_6617 (by simp) (by jump_dest) h6617
+                      have h8528 := safeRuntime_block_6617 (by simp) h6617
                       by_cases hv : validOwner counted.accountMap counted.executionEnv key
                       · by_cases hl : ownerLink counted prev = key
                         · obtain ⟨mem₁, aw₁, k₁, C₁, hm₁, _, h6627⟩ :=
                             safeCanRemoveOwnerTrace h8528 (by simp) hp hc solcFreePtrMem_size
                               solcFreePtrMem_read64 (by rwa [hcacc, hcenv] at hv)
-                              (by rwa [ownerLink_eq_at, hcacc, hcenv] at hl) (by jump_dest)
+                              (by rwa [ownerLink_eq_at, hcacc, hcenv] at hl) (by exact safeJumpdest rfl rfl)
                           obtain ⟨_, _, _, _, _, h6700⟩ := safeRemoveOwnerLinksTrace h6627
                             (by simp) hm₁ hp hc hperm
                           let linked := removeOwnerLinks counted prev key
@@ -119,9 +119,9 @@ theorem safeRemoveownerBodyCore
                                 (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
                           · obtain ⟨_, _, _, h3415⟩ := safeRemoveOwnerThresholdChanged h6700
                               (by simp) hperm (by rwa [hlthreshold] at ht)
-                            have h6757' := safeRuntime_block_3415 (by simp) (by jump_dest) h3415
+                            have h6757' := safeRuntime_block_3415 (by simp) h3415
                             obtain ⟨_, _, h3423⟩ := safeAuthorizedTrace h6757' (by simp) hauth
-                              (by jump_dest)
+                              (by exact safeJumpdest rfl rfl)
                             by_cases hle' : threshold.toNat ≤ (ownerCount linked).toNat
                             · by_cases htz : threshold = ⟨0⟩
                               · have hrev := safeThresholdTraceZero (htz ▸ h3423) (by simp)
@@ -135,8 +135,8 @@ theorem safeRemoveownerBodyCore
                               · obtain ⟨_, _, h3474⟩ := safeThresholdReach h3423 (by simp)
                                   (by rwa [hlcount] at hle') htz
                                 obtain ⟨_, _, _, _, h6752⟩ := safeThresholdTrace h3474 (by simp)
-                                  hperm (by jump_dest)
-                                have h664 := safeRuntime_block_6752 (by simp) (by jump_dest) h6752
+                                  hperm (by exact safeJumpdest rfl rfl)
+                                have h664 := safeRuntime_block_6752 (by simp) (by exact safeJumpdest rfl rfl) h6752
                                 have hret := safeRuntime_block_664
                                   (by simp [safeRuntime_block_6752_stack]) h664
                                 have hbody := ExecFuncBody.execBlockOK

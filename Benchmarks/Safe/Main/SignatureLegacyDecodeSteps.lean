@@ -84,12 +84,12 @@ theorem safeSignatureLegacyStart (counted : Bool)
   | false =>
     simp only [signatureAddressHead, Bool.false_eq_true, if_false] at hc
     have h₁ := safeRuntime_block_10125_taken (by simp; omega) (by rw [hc]; decide)
-      (by jump_dest) h
+      h
     exact ⟨_, _, h₁⟩
   | true =>
     simp only [signatureAddressHead, if_true] at hc
     have h₁ := safeRuntime_block_9379_taken (by simp; omega) (by rw [hc]; decide)
-      (by jump_dest) h
+      h
     exact ⟨_, _, h₁⟩
 
 theorem safeSignatureLegacyDataOffsetRevert (counted : Bool)
@@ -130,8 +130,8 @@ theorem safeSignatureLegacyToData (counted : Bool)
   | false =>
     simp only [signatureLegacyOffsetPC, signatureLegacyInitialStack, Bool.false_eq_true, if_false,
       List.cons_append, List.nil_append] at h
-    have h₁ := safeRuntime_block_10144_taken (by simp; omega) (by exact hcond) (by jump_dest) h
-    have h₂ := safeRuntime_block_10172 (by simp; omega) (by jump_dest) h₁
+    have h₁ := safeRuntime_block_10144_taken (by simp; omega) (by exact hcond) h
+    have h₂ := safeRuntime_block_10172 (by simp; omega) h₁
     simp only [safeRuntime_block_10172_stack, safeRuntime_block_10144_taken_stack,
       show ((⟨4⟩ : UInt256) + UInt256.ofNat 32).toNat = 36 by decide +kernel] at h₂
     rw [hadd] at h₂
@@ -139,8 +139,8 @@ theorem safeSignatureLegacyToData (counted : Bool)
   | true =>
     simp only [signatureLegacyOffsetPC, signatureLegacyInitialStack, if_true,
       List.cons_append, List.nil_append] at h
-    have h₁ := safeRuntime_block_9399_taken (by simp; omega) (by exact hcond) (by jump_dest) h
-    have h₂ := safeRuntime_block_9427 (by simp; omega) (by jump_dest) h₁
+    have h₁ := safeRuntime_block_9399_taken (by simp; omega) (by exact hcond) h
+    have h₂ := safeRuntime_block_9427 (by simp; omega) h₁
     simp only [safeRuntime_block_9427_stack, safeRuntime_block_9399_taken_stack,
       show ((⟨4⟩ : UInt256) + UInt256.ofNat 32).toNat = 36 by decide +kernel] at h₂
     rw [hadd] at h₂

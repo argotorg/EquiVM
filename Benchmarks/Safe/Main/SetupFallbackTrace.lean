@@ -27,12 +27,12 @@ theorem safeSetupFallbackTrace (p : SetupInput) (evm : EVM.State)
         (x0 :: x1 :: x2 :: p.fallbackHandler :: R) mem aw rdata evm'.accountMap k' C' := by
   by_cases hz : p.fallbackHandler = ⟨0⟩
   · have h₁ := safeRuntime_block_4695_taken (by omega)
-      (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) h
     rw [← hacc] at h₁
     exact .inr ⟨locals, evm, _, _, safeSetupFallbackSkip p evm hl hc hz, hl, hee, rfl, h₁⟩
   have h₁ := safeRuntime_block_4695_fallthrough (by omega)
     (by rw [safeAddressMask, solcAddrMask_clean hc]; exact isZero_eq_zero_of_ne hz) h
-  have h₂ := safeRuntime_block_4711 (by omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_4711 (by omega) h₁
   simp only [safeRuntime_block_4711_stack] at h₂
   by_cases heq : AccountAddress.ofNat p.fallbackHandler.toNat = I.codeOwner
   · have h₃ := safeRuntime_block_8250_fallthrough (by simp; omega)
@@ -45,8 +45,8 @@ theorem safeSetupFallbackTrace (p : SetupInput) (evm : EVM.State)
   have h₃ := safeRuntime_block_8250_taken (by simp; omega)
     (by rw [safeAddressMask, solcAddrMask_clean hc]
         exact u256_sub_ne_zero_of_ne
-          (fun hw ↦ heq ((canonicalAddress_eq_address_iff _ _ hc).mpr hw))) (by jump_dest) h₂
-  obtain ⟨k', C', h₄⟩ := safeInternalFallbackTrace h₃ (by simp; omega) hperm (by jump_dest)
+          (fun hw ↦ heq ((canonicalAddress_eq_address_iff _ _ hc).mpr hw))) h₂
+  obtain ⟨k', C', h₄⟩ := safeInternalFallbackTrace h₃ (by simp; omega) hperm (by exact safeJumpdest rfl rfl)
   refine .inr ⟨locals.insert "_fallbackSet" .unit,
     Stele.EVM.storageStore evm evm.executionEnv.codeOwner fallbackHandlerSlot p.fallbackHandler,
     k', C', safeSetupFallbackCall p evm hl hc hz

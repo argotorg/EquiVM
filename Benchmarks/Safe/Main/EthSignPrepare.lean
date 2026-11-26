@@ -78,13 +78,13 @@ theorem safeEthSignPrepare {I g s0 σ k C aw mem rdata ptr}
     simp only [keccakWord, ethSignWord, uInt256OfByteArray_eq]
     rw [ulit_toNat' _ (by omega), show (⟨60⟩ : UInt256).toNat = 60 from rfl,
       ethSignMemory_read _ _ _ hp]
-  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_2405_packed (by omega) (by jump_dest) h
+  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_2405_packed (by omega) h
   simp only [safeRuntime_block_2405_stack] at h₁
   rw [← safeRuntime_block_2405_memory, hmemory] at h₁
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
   change memLoad (UInt256.ofNat 64) _ = UInt256.ofNat ptr at hfree
   rw [hf, hpay, hfree, hlength, h32, hhash] at h₁
-  obtain ⟨k', C', h₂⟩ := safeSubtractTrace h₁ (by simp; omega) hv (by jump_dest)
+  obtain ⟨k', C', h₂⟩ := safeSubtractTrace h₁ (by simp; omega) hv (by exact safeJumpdest rfl rfl)
   exact ⟨aw₁, k', C', h₂⟩
 
 end Benchmarks.Safe.Main

@@ -30,7 +30,7 @@ theorem safeFallbackBodyCore
   have hh : fallbackHandler evm = handler := storageLoad_eq_solcSlotWord evm I _
   by_cases hv : I.weiValue = ⟨0⟩
   · have h546 := safeRuntime_block_535_taken (by omega) (by rw [hv]; decide)
-      (by jump_dest) h535
+      h535
     by_cases hz : handler = ⟨0⟩
     · obtain ⟨_, _, h587⟩ := safeRuntime_block_546_fallthrough (by omega) hz h546
       have hret := safeRuntime_block_587 (by
@@ -40,7 +40,7 @@ theorem safeFallbackBodyCore
       exact RDret.reEquivElim hcode hret fun _ _ hΞ ↦
         reEquivFallbackExecution hdispatch hreceive rfl rfl rfl hbody
           (.success hΞ rfl rfl (.rawBytes rfl))
-    · obtain ⟨_, _, h588⟩ := safeRuntime_block_546_taken (by omega) hz (by jump_dest) h546
+    · obtain ⟨_, _, h588⟩ := safeRuntime_block_546_taken (by omega) hz h546
       change RD fork safeBytecode I (.ofUInt256 g) evm ⟨588⟩ (handler :: R)
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ _ _ at h588
       by_cases hsmall : I.calldata.size < 2 ^ 138

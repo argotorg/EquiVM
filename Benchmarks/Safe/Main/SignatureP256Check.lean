@@ -20,7 +20,7 @@ theorem safeSignatureP256Reject {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_2365_fallthrough (by omega) (by decide) h
   have h₂ := safeRuntime_block_2371
-    (by simp only [safeRuntime_block_2365_fallthrough_stack]; omega) (by jump_dest) h₁
+    (by simp only [safeRuntime_block_2365_fallthrough_stack]; omega) h₁
   exact safeRuntime_block_6898 (by
     simp only [safeRuntime_block_2371_stack, safeRuntime_block_2365_fallthrough_stack,
       List.length_cons]; omega) h₂
@@ -63,7 +63,7 @@ theorem safeSignatureP256Check (p : SignatureInput) (evm : EVM.State)
       rw [u256_land_comm]
       exact Ne.symm hv
     have h₁ := safeRuntime_block_2293_taken (by simp; omega)
-      (by rw [safeAddressMask, hh, heq]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, hh, heq]; decide) h
     simp only [safeRuntime_block_2293_taken_stack, safeAddressMask, hh, heq] at h₁
     exact .inl ⟨safeSignatureP256Reject h₁ (by simp; omega),
       signatureP256SourceSignerFailed hc hoff ho hbound hv⟩
@@ -76,10 +76,10 @@ theorem safeSignatureP256Check (p : SignatureInput) (evm : EVM.State)
     (by rw [safeAddressMask, hh, heq]; decide) h
   simp only [safeRuntime_block_2293_fallthrough_stack, safeAddressMask, hh, heq, hr, hs, hx, hy]
     at h₁
-  have h₂ := safeRuntime_block_2350 (by omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_2350 (by omega) h₁
   obtain ⟨evm', σ', z, out, aw', k', C', hcall, he, hac, hw, h₃⟩ :=
     safeP256Trace (p := signatureP256Input p off) evm h₂ hee hacc hworld hf hb
-      (by simp; omega) (by jump_dest)
+      (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hsource := signatureP256SourceVerified hc hoff ho hbound hv hcall
   have h₄ := safeRuntime_block_2363 (by simp; omega) h₃
   simp only [safeRuntime_block_2363_stack] at h₄
@@ -90,9 +90,9 @@ theorem safeSignatureP256Check (p : SignatureInput) (evm : EVM.State)
         simpa only [hzout, Bool.false_eq_true, if_false] using hsource⟩
   | true =>
       rw [hzout] at h₄
-      have h₅ := safeRuntime_block_2365_taken (by simp; omega) (by decide) (by jump_dest) h₄
+      have h₅ := safeRuntime_block_2365_taken (by simp; omega) (by decide) h₄
       obtain ⟨aw'', k'', C'', h₆⟩ := safeRuntime_block_2387_packed (by simp; omega)
-        (by jump_dest) h₅
+        h₅
       refine .inr ⟨evm', σ', _, aw'', out, k'', C'', ?_, he, hac, hw, h₆, ?_, ?_, ?_, ?_, ?_⟩
       · simpa only [hzout, if_true] using hsource
       · exact p256OutputMemory_bytes hm (by omega) ha (by omega)
