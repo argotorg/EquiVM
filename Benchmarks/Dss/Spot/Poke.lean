@@ -422,7 +422,7 @@ theorem spotPokeBodyCore {σ σ₀ A I} {g : UInt256}
                       spotSelWord I :: [])
                     (ret := (⟨766⟩ : UInt256))
                     (by simp only [List.length_cons, List.length_nil]; omega)
-                    (by native_decide)
+                    (by jump_dest)
                     (by simpa [val] using hfitVal) rd2051Val
                 obtain ⟨_, _, rd2093Par⟩ := RD.spotPokeValScaledToRdivPar rd766
                 have hparEq :
@@ -467,7 +467,7 @@ theorem spotPokeBodyCore {σ σ₀ A I} {g : UInt256}
                           spotSelWord I :: [])
                         (ret := (⟨774⟩ : UInt256))
                         (by simp only [List.length_cons, List.length_nil]; omega)
-                        (by native_decide) hfitPar hparZero rd2093Par
+                        (by jump_dest) hfitPar hparZero rd2093Par
                     obtain ⟨_, _, rd2093Mat⟩ :=
                       RD.spotPokeAfterRdivParToRdivMat hsz36 hmem192 hread64 rd774
                     let memHash := twoWordHashMem (pokeIlkWord I) ⟨1⟩
@@ -532,7 +532,7 @@ theorem spotPokeBodyCore {σ σ₀ A I} {g : UInt256}
                               spotSelWord I :: [])
                             (ret := (⟨798⟩ : UInt256))
                             (by simp only [List.length_cons, List.length_nil]; omega)
-                            (by native_decide) hfitMat hmatZero rd2093Mat
+                            (by jump_dest) hfitMat hmatZero rd2093Mat
                         have hmatNeS : pokeMatWord evmPipS.accountMap I ≠ ⟨0⟩ := by
                           intro hzero
                           exact hmatZero (by simpa [hmatEq] using hzero)

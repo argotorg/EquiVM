@@ -607,7 +607,7 @@ theorem RD.spotRdivReturns
     RD.spotCheckedMulReturns
       (R := denom :: ⟨0⟩ :: denom :: x :: ret :: R)
       (ret := (⟨2118⟩ : UInt256)) hmulRlen
-      (by native_decide) hfit rd2051
+      (by jump_dest) hfit rd2051
   have rd2123 := evm_run rd2118 with [
     raw jumpdest (by native_decide) (by evm_ov),
     raw dup2 (by native_decide) (by evm_ov),
@@ -681,7 +681,7 @@ theorem RD.spotRdivDivZeroInvalid
     RD.spotCheckedMulReturns
       (R := denom :: ⟨0⟩ :: denom :: x :: ret :: R)
       (ret := (⟨2118⟩ : UInt256)) hmulRlen
-      (by native_decide) hfit rd2051
+      (by jump_dest) hfit rd2051
   have rd2123 := evm_run rd2118 with [
     raw jumpdest (by native_decide) (by evm_ov),
     raw dup2 (by native_decide) (by evm_ov),
