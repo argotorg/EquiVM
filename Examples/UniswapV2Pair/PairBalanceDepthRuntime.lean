@@ -19,7 +19,7 @@ theorem RD.uniswapPairBalanceDepthReverts
     (by cases site <;> native_decide) (by cases site <;> native_decide)
     (by cases site <;> native_decide) (by cases site <;> native_decide)
     (by cases site <;> native_decide) (by cases site <;> native_decide)
-    (by cases site <;> native_decide) (by cases site <;> native_decide)
+    (by cases site <;> jump_dest) (by cases site <;> native_decide)
     (by cases site <;> native_decide) (by cases site <;> native_decide)
     (by simp only [List.length_cons]; omega)
   obtain ⟨_, _, rdResult⟩ := RD.solcStaticcallDepthLimit rdCall (by cases site <;> native_decide)
