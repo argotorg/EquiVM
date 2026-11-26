@@ -46,10 +46,10 @@ theorem cometAccrueThen {v : CometWithExtendedAssetListImmutables}
       (accrueThenOutcome v evm elapsed time) := by
   have r1 := cometWithExtendedAssetList_block_7946 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hindices := cometAccruedIndices (v := v)
     (by simpa only [List.length_cons] using hstack) ht
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   dsimp only at hindices
   have hr0 := hs.storageRead ⟨0⟩
   have hr1 := hs.storageRead ⟨1⟩
@@ -62,7 +62,7 @@ theorem cometAccrueThen {v : CometWithExtendedAssetListImmutables}
     by_cases hperm : ee.perm = true
     · obtain ⟨σ3, k3, C3, hs3, r3⟩ := cometAccrueIndicesWrite (v := v)
         (by simp only [List.length_cons]; omega) hperm hs
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+        (by exact cometJumpdest v rfl rfl) r2
       have hs3' : SourceState s0 ee σ3 (accrueIndicesState evm v elapsed) := by
         simpa only [accrueIndicesState, hr0, hr1] using hs3
       simp only [accrueThenOutcome, if_pos hv, hs.env, hperm, if_true]

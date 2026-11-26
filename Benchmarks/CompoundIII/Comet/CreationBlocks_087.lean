@@ -1,6 +1,6 @@
 import Reasoning.Reach
 import Reasoning.Initcode
-import Benchmarks.CompoundIII.Comet.Bytecode
+import Benchmarks.CompoundIII.Comet.CreationBytecode
 
 variable {fork : Ethereum.Fork}
 
@@ -9,7 +9,8 @@ open Reasoning.Theory Reasoning.Reach
 
 namespace cometWithExtendedAssetListCreationBlocks
 
-private abbrev d := Reasoning.Theory.decode_append_left_of_decode Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode
+set_option maxRecDepth 10000
+
 private abbrev j := Reasoning.Theory.D_J_contains_append_left Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_20316`. -/
@@ -23,10 +24,12 @@ theorem cometWithExtendedAssetListCreation_block_20316 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20316) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 x2 (cometWithExtendedAssetListCreation_block_20316_stack (R := R)) mem aw rdata σ (k + 3) (C + ((12))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail x2 hvalid) (by evm_ov)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20236) rfl).drop 39 20316 rfl
+  have r1 := r0.pop d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.jump d2.head (j tail x2 hvalid) (by evm_ov)
   exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
@@ -53,31 +56,51 @@ theorem cometWithExtendedAssetListCreation_block_20319 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20319) (x0 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2959) (cometWithExtendedAssetListCreation_block_20319_stack (tail := tail) (ee := ee) (mem := mem) (σ := σ) (x0 := x0) (R := R)) (cometWithExtendedAssetListCreation_block_20319_memory (tail := tail) (mem := mem)) (M (M (M (M aw (UInt256.ofNat 0) (⟨32⟩ : UInt256)) (UInt256.ofNat 0) (UInt256.ofNat 32)) (UInt256.ofNat 0) (⟨32⟩ : UInt256)) (UInt256.ofNat 0) (⟨32⟩ : UInt256)) rdata σ k' C' := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 0) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := RD.genMload r3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 18482) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := RD.genCodecopy r7 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := RD.genMload r9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := RD.genMstore r11 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.push2 (UInt256.ofNat 12737) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.push2 (UInt256.ofNat 12721) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.push1 (UInt256.ofNat 0) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.swap4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.push2 (UInt256.ofNat 17536) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 17530) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.dup7 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r20⟩ := RD.sload r19 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.push2 (UInt256.ofNat 2959) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := r21.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2959) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2959)) r22 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20319) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 0) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.dup1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := RD.genMload r3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 32) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.push2 (UInt256.ofNat 18482) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.dup4 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := RD.genCodecopy r7 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.dup2 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := RD.genMload r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.swap2 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := RD.genMstore r11 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push2 (UInt256.ofNat 12737) d12.head (by evm_ov)
+  have d13 := d12.next 3 rfl
+  have r14 := r13.push2 (UInt256.ofNat 12721) d13.head (by evm_ov)
+  have d14 := d13.next 3 rfl
+  have r15 := r14.push1 (UInt256.ofNat 0) d14.head (by evm_ov)
+  have d15 := d14.next 2 rfl
+  have r16 := r15.swap4 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.push2 (UInt256.ofNat 17536) d16.head (by evm_ov)
+  have d17 := d16.next 3 rfl
+  have r18 := r17.push2 (UInt256.ofNat 17530) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.dup7 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  obtain ⟨_, _, r20⟩ := RD.sload r19 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.push2 (UInt256.ofNat 2959) d20.head (by evm_ov)
+  have d21 := d20.next 3 rfl
+  have r22 := r21.jump d21.head (j tail (UInt256.ofNat 2959) hvalid) (by evm_ov)
+  exact ⟨_, _, r22⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20319_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -100,13 +123,15 @@ theorem cometWithExtendedAssetListCreation_block_20356 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20356) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 17913) (cometWithExtendedAssetListCreation_block_20356_stack (x0 := x0) (x1 := x1) (x2 := x2) (R := R)) mem aw rdata σ (k + 4) (C + ((15))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 17913) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 17913) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 17913)) r4 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20356) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.swap2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push2 (UInt256.ofNat 17913) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := r3.jump d3.head (j tail (UInt256.ofNat 17913) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r4 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20356_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
@@ -128,13 +153,15 @@ theorem cometWithExtendedAssetListCreation_block_20362 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20362) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 9318) (cometWithExtendedAssetListCreation_block_20362_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 4) (C + ((15))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 9318) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 9318) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9318)) r4 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20362) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.swap1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push2 (UInt256.ofNat 9318) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := r3.jump d3.head (j tail (UInt256.ofNat 9318) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r4 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20362_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -156,15 +183,19 @@ theorem cometWithExtendedAssetListCreation_block_20368 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20368) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 17240) (cometWithExtendedAssetListCreation_block_20368_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 6) (C + ((20))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 0) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.swap3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 17240) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 17240) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 17240)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20368) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 0) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.swap3 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pop d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 17240) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jump d5.head (j tail (UInt256.ofNat 17240) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20368_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
@@ -186,16 +217,21 @@ theorem cometWithExtendedAssetListCreation_block_20377 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20377) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 11456) (cometWithExtendedAssetListCreation_block_20377_stack (x0 := x0) (x1 := x1) (x2 := x2) (R := R)) mem aw rdata σ (k + 7) (C + ((24))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 17562) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.dup6 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 11456) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 11456) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 11456)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20377) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 17562) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.dup3 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.dup3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup6 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 11456) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jump d6.head (j tail (UInt256.ofNat 11456) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20377_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
@@ -218,12 +254,13 @@ theorem cometWithExtendedAssetListCreation_block_20388_taken {tail : ByteArray} 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20388) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 17578) (cometWithExtendedAssetListCreation_block_20388_taken_stack (R := R)) mem aw rdata σ (k + 3) (C + ((14))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 17578) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 17578) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 17578)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20388) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 17578) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jumpiT d2.head hcond (j tail (UInt256.ofNat 17578) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20388_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -246,12 +283,13 @@ theorem cometWithExtendedAssetListCreation_block_20388_fallthrough {tail : ByteA
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20388) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20393) (cometWithExtendedAssetListCreation_block_20388_fallthrough_stack (R := R)) mem aw rdata σ (k + 3) (C + ((14))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 17578) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 20393)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20388) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 17578) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jumpiNT d2.head hcond (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20388_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -273,16 +311,21 @@ theorem cometWithExtendedAssetListCreation_block_20393 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20393) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 17110) (cometWithExtendedAssetListCreation_block_20393_stack (x0 := x0) (R := R)) mem aw rdata σ (k + 7) (C + ((24))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 255) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 17110) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 17110) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 17110)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20393) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 1) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.add d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 255) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.and d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 17110) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jump d6.head (j tail (UInt256.ofNat 17110) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20393_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -304,16 +347,21 @@ theorem cometWithExtendedAssetListCreation_block_20404 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20404) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: x6 :: x7 :: x8 :: x9 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 7179) (cometWithExtendedAssetListCreation_block_20404_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (x6 := x6) (x7 := x7) (x8 := x8) (x9 := x9) (R := R)) mem aw rdata σ (k + 7) (C + ((24))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup7 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup11 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push2 (UInt256.ofNat 17589) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 7179) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 7179) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 7179)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20404) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup7 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup11 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push2 (UInt256.ofNat 17589) d3.head (by evm_ov)
+  have d4 := d3.next 3 rfl
+  have r5 := r4.dup4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 7179) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jump d6.head (j tail (UInt256.ofNat 7179) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20404_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 : UInt256} {R : List UInt256}
@@ -331,43 +379,61 @@ def cometWithExtendedAssetListCreation_block_20415_stack {mem : ByteArray} {x0 :
 /-- Automatically generated RD summary for bytecode block at pc 20415. -/
 theorem cometWithExtendedAssetListCreation_block_20415 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 : UInt256} {R : List UInt256}
     (hstack : R.length + 20 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20415) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: x6 :: x7 :: x8 :: x9 :: x10 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20415_stack (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (x6 := x6) (x7 := x7) (x8 := x8) (x9 := x9) (x10 := x10) (R := R)) mem (M aw (x0 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) rdata σ (k + 22) (C + ((69) + (memExpansionCost aw (x0 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := RD.genMload r4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 160) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.shl (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.swap12 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.dup13 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.push1 (UInt256.ofNat 6) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 17620) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.dup6 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.push2 (UInt256.ofNat 2428) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := r21.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2428) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2428)) r22 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20415) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 32) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.add d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := RD.genMload r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.dup4 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.swap1 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 1) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.push1 (UInt256.ofNat 1) d8.head (by evm_ov)
+  have d9 := d8.next 2 rfl
+  have r10 := r9.push1 (UInt256.ofNat 160) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.shl d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.sub d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.and d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.swap12 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup13 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.push1 (UInt256.ofNat 6) d15.head (by evm_ov)
+  have d16 := d15.next 2 rfl
+  have r17 := r16.dup2 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 17620) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.dup6 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.dup4 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.push2 (UInt256.ofNat 2428) d20.head (by evm_ov)
+  have d21 := d20.next 3 rfl
+  have r22 := r21.jump d21.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2428) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r22 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20415_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 : UInt256} {R : List UInt256}
     (hstack : R.length + 20 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20415) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: x6 :: x7 :: x8 :: x9 :: x10 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20415_stack (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (x6 := x6) (x7 := x7) (x8 := x8) (x9 := x9) (x10 := x10) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_20415 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_20415 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_20446`. -/
@@ -377,27 +443,29 @@ def cometWithExtendedAssetListCreation_block_20446_stack {x0 : UInt256} {x1 : UI
 /-- Automatically generated RD summary for bytecode block at pc 20446. -/
 theorem cometWithExtendedAssetListCreation_block_20446 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20446) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20446_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 6) (C + ((21))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 17630) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 2428) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2428) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2428)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20446) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.swap1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push2 (UInt256.ofNat 17630) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := r3.swap2 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 2428) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jump d5.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2428) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20446_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20446) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20446_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_20446 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_20446 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_20456`. -/
@@ -407,34 +475,43 @@ def cometWithExtendedAssetListCreation_block_20456_stack {ee : ExecutionEnv} {σ
 /-- Automatically generated RD summary for bytecode block at pc 20456. -/
 theorem cometWithExtendedAssetListCreation_block_20456 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 : UInt256} {R : List UInt256}
     (hstack : R.length + 8 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20456) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20456_stack (ee := ee) (σ := σ) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw rdata σ k' C' := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r2⟩ := RD.sload r1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 128) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.shl (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.swap4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.push2 (UInt256.ofNat 17650) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.push2 (UInt256.ofNat 2428) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2428) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2428)) r13 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20456) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  obtain ⟨_, _, r2⟩ := RD.sload r1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 1) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.push1 (UInt256.ofNat 1) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.push1 (UInt256.ofNat 128) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.shl d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.sub d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.and d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.swap4 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push2 (UInt256.ofNat 17650) d9.head (by evm_ov)
+  have d10 := d9.next 3 rfl
+  have r11 := r10.swap2 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push2 (UInt256.ofNat 2428) d11.head (by evm_ov)
+  have d12 := d11.next 3 rfl
+  have r13 := r12.jump d12.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2428) rfl rfl) (by evm_ov)
+  exact ⟨_, _, r13⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20456_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 : UInt256} {R : List UInt256}
     (hstack : R.length + 8 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20456) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20456_stack (ee := ee) (σ := σ) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k0, C0, h0⟩ := cometWithExtendedAssetListCreation_block_20456 hstack hvalid h
+  obtain ⟨k0, C0, h0⟩ := cometWithExtendedAssetListCreation_block_20456 hstack h
   obtain ⟨k', C', h'⟩ := RD.pack h0
   exact ⟨_, k', C', h'⟩
 
@@ -445,27 +522,29 @@ def cometWithExtendedAssetListCreation_block_20476_stack {x0 : UInt256} {x1 : UI
 /-- Automatically generated RD summary for bytecode block at pc 20476. -/
 theorem cometWithExtendedAssetListCreation_block_20476 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20476) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20476_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 6) (C + ((21))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 17660) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 2428) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2428) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2428)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20476) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.swap1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push2 (UInt256.ofNat 17660) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := r3.swap2 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 2428) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jump d5.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2428) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20476_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20476) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20476_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_20476 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_20476 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_20486`. -/
@@ -479,15 +558,19 @@ theorem cometWithExtendedAssetListCreation_block_20486 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20486) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 13718) (cometWithExtendedAssetListCreation_block_20486_stack (x0 := x0) (R := R)) mem aw rdata σ (k + 6) (C + ((21))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 0) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 17671) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 13718) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 13718) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 13718)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20486) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 0) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.push2 (UInt256.ofNat 17671) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := r3.swap2 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 13718) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jump d5.head (j tail (UInt256.ofNat 13718) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20486_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -505,27 +588,29 @@ def cometWithExtendedAssetListCreation_block_20497_stack {x0 : UInt256} {x1 : UI
 /-- Automatically generated RD summary for bytecode block at pc 20497. -/
 theorem cometWithExtendedAssetListCreation_block_20497 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 : UInt256} {R : List UInt256}
     (hstack : R.length + 17 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20497) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: x6 :: x7 :: x8 :: x9 :: x10 :: x11 :: x12 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20497_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (x6 := x6) (x7 := x7) (x8 := x8) (x9 := x9) (x10 := x10) (x11 := x11) (x12 := x12) (R := R)) mem aw rdata σ (k + 6) (C + ((21))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 17682) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup14 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 2) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 2428) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2428) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2428)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20497) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 17682) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.dup14 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 2) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.push2 (UInt256.ofNat 2428) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jump d5.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2428) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20497_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 : UInt256} {R : List UInt256}
     (hstack : R.length + 17 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2428) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20497) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: x6 :: x7 :: x8 :: x9 :: x10 :: x11 :: x12 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2428) (cometWithExtendedAssetListCreation_block_20497_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (x6 := x6) (x7 := x7) (x8 := x8) (x9 := x9) (x10 := x10) (x11 := x11) (x12 := x12) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_20497 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_20497 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_20508`. -/
@@ -539,17 +624,23 @@ theorem cometWithExtendedAssetListCreation_block_20508 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20508) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2451) (cometWithExtendedAssetListCreation_block_20508_stack (ee := ee) (σ := σ) (x0 := x0) (x1 := x1) (x2 := x2) (R := R)) mem aw rdata σ k' C' := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r4⟩ := RD.sload r3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 17694) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.push2 (UInt256.ofNat 2451) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2451) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2451)) r8 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20508) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup3 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  obtain ⟨_, _, r4⟩ := RD.sload r3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 17694) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.swap1 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push2 (UInt256.ofNat 2451) d6.head (by evm_ov)
+  have d7 := d6.next 3 rfl
+  have r8 := r7.jump d7.head (j tail (UInt256.ofNat 2451) hvalid) (by evm_ov)
+  exact ⟨_, _, r8⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20508_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
@@ -572,15 +663,19 @@ theorem cometWithExtendedAssetListCreation_block_20520 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20520) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 15305) (cometWithExtendedAssetListCreation_block_20520_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 6) (C + ((21))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 17704) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 15305) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 15305) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 15305)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20520) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.swap1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push2 (UInt256.ofNat 17704) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := r3.swap2 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 15305) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jump d5.head (j tail (UInt256.ofNat 15305) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20520_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -602,14 +697,17 @@ theorem cometWithExtendedAssetListCreation_block_20530 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20530) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 13718) (cometWithExtendedAssetListCreation_block_20530_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 5) (C + ((18))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 17713) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push2 (UInt256.ofNat 13718) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 13718) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 13718)) r5 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20530) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 17713) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.swap2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push2 (UInt256.ofNat 13718) d3.head (by evm_ov)
+  have d4 := d3.next 3 rfl
+  have r5 := r4.jump d4.head (j tail (UInt256.ofNat 13718) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r5 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20530_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -631,24 +729,37 @@ theorem cometWithExtendedAssetListCreation_block_20539 {tail : ByteArray} {ee : 
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 20539) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 9375) (cometWithExtendedAssetListCreation_block_20539_stack (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (R := R)) mem (M aw (x2 + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) rdata σ (k + 15) (C + ((48) + (memExpansionCost aw (x2 + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := RD.genMload r4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 160) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.shl (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.push2 (UInt256.ofNat 17736) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.push2 (UInt256.ofNat 9375) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 9375) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9375)) r15 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 20539) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 64) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.dup4 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.add d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := RD.genMload r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push1 (UInt256.ofNat 1) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.push1 (UInt256.ofNat 1) d6.head (by evm_ov)
+  have d7 := d6.next 2 rfl
+  have r8 := r7.push1 (UInt256.ofNat 160) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.shl d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.sub d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.and d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push2 (UInt256.ofNat 17736) d11.head (by evm_ov)
+  have d12 := d11.next 3 rfl
+  have r13 := r12.swap1 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.push2 (UInt256.ofNat 9375) d13.head (by evm_ov)
+  have d14 := d13.next 3 rfl
+  have r15 := r14.jump d14.head (j tail (UInt256.ofNat 9375) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r15 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_20539_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}

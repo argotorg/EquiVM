@@ -30,7 +30,7 @@ theorem cometTransferInBalanceBefore {v : CometWithExtendedAssetListImmutables}
           (tokenBalanceReturnMemory mem ptr ee.codeOwner out) aw' out σ' k' C'
       else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_13272 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   have ha : UInt256.land
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160)) (UInt256.ofNat 1))
       (EVM.word asset.val) = EVM.word asset.val :=
@@ -40,7 +40,7 @@ theorem cometTransferInBalanceBefore {v : CometWithExtendedAssetListImmutables}
     cometWithExtendedAssetList_block_13272_memory, hf, ha] at r1
   have r2 := cometWithExtendedAssetList_block_1550 (immWords := wordsOf (immStore v))
     (by change R.length + 9 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_13319 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 9 ≤ 1024; omega) r2
   have ho : UInt256.land (UInt256.ofNat ee.codeOwner.val)
@@ -70,10 +70,10 @@ theorem cometTransferInBalanceBefore {v : CometWithExtendedAssetListImmutables}
     rw [if_neg (by simp)]
     have r5 := cometWithExtendedAssetList_block_13325_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      (by decide) r4
     have r6 := cometWithExtendedAssetList_block_13637 (immWords := wordsOf (immStore v))
       (by change R.length + 7 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+      r5
     exact cometWithExtendedAssetList_block_7166 (immWords := wordsOf (immStore v))
       (by change R.length + 7 + 4 ≤ 1024; omega)
       (by change 0 + out.size % UInt256.size ≤ out.size; simpa using Nat.mod_le out.size _) r6
@@ -83,7 +83,7 @@ theorem cometTransferInBalanceBefore {v : CometWithExtendedAssetListImmutables}
       (by decide) r4
     have r6 := cometWithExtendedAssetList_block_13332_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+      (by decide) r5
     have hhi : out.size < UInt256.size := lt_trans hh (by change 2^138 < 2^256; decide)
     by_cases hlen : 32 ≤ out.size
     · rw [if_pos ⟨rfl, hlen⟩]
@@ -92,10 +92,10 @@ theorem cometTransferInBalanceBefore {v : CometWithExtendedAssetListImmutables}
         (ugt_zero (by rw [UInt256.toNat_ofNat_of_lt hhi]; exact hlen)) r6
       have r8 := cometWithExtendedAssetList_block_13621 (immWords := wordsOf (immStore v))
         (by change R.length + 6 + 6 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+        r7
       obtain ⟨aw9, k9, C9, r9⟩ := cometAllocatedWordDecode (v := v)
         (by change R.length + 5 + 9 ≤ 1024; omega) (by omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r8
+        (by exact cometJumpdest v rfl rfl) r8
       change RD fork _ _ _ _ ⟨13630⟩
         (memLoad ptr (tokenBalanceReturnMemory mem ptr ee.codeOwner out) :: amount ::
           EVM.word asset.val :: ⟨32⟩ :: EVM.word sender.val :: tokenBalanceSelectorWord :: R)
@@ -103,7 +103,7 @@ theorem cometTransferInBalanceBefore {v : CometWithExtendedAssetListImmutables}
       rw [tokenBalanceReturnMemory_word hlo hb hlen hhi] at r9
       have r10 := cometWithExtendedAssetList_block_13630 (immWords := wordsOf (immStore v))
         (by change R.length + 1 + 7 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r9
+        r9
       exact ⟨_, _, _, _, r10⟩
     · rw [if_neg (by simpa using hlen)]
       have r7 := cometWithExtendedAssetList_block_13606_taken
@@ -114,7 +114,7 @@ theorem cometTransferInBalanceBefore {v : CometWithExtendedAssetListImmutables}
             change out.size < 32
             omega)]
           decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+        r6
       exact cometShortWordDecode (by change R.length + 6 + 8 ≤ 1024; omega)
         (by omega) (Nat.lt_of_not_ge hlen) r7
 

@@ -29,14 +29,14 @@ theorem cometQuoteResult {v : CometWithExtendedAssetListImmutables}
     (¬ QuoteResultValid v out amount price discounted ∧ RDrev fork (deployedRuntime v) g s0) := by
   have r1 := cometWithExtendedAssetList_block_12057 (immWords := wordsOf (immStore v))
     (by change R.length + 10 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   by_cases hm1 : price.toNat * amount.toNat < UInt256.size
   · obtain ⟨k2, C2, r2⟩ := cometCheckedMul (v := v)
       (by change R.length + 7 + 5 ≤ 1024; omega) hm1
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     have r3 := cometWithExtendedAssetList_block_18155 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     have hl : memLoad (ptr + (⟨96⟩ : UInt256)) mem = calldataWord out 96 := hm.words 3 (by decide)
     have hc : UInt256.land (calldataWord out 96)
         (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
@@ -47,19 +47,19 @@ theorem cometQuoteResult {v : CometWithExtendedAssetListImmutables}
     by_cases hm2 : (UInt256.mul price amount).toNat * (calldataWord out 96).toNat < UInt256.size
     · obtain ⟨k4, C4, r4⟩ := cometCheckedMul (v := v)
         (by change R.length + 3 + 5 ≤ 1024; omega) hm2
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+        (by exact cometJumpdest v rfl rfl) r3
       by_cases hn1 : discounted ≠ ⟨0⟩
       · have r5 := cometWithExtendedAssetList_block_18165_fallthrough
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
           (isZero_eq_zero_of_ne hn1) r4
         have r6 := cometWithExtendedAssetList_block_18173 (immWords := wordsOf (immStore v))
           (by change R.length + 2 + 3 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+          r5
         simp only [cometWithExtendedAssetList_block_18173_stack,
           cometWithExtendedAssetList_block_18165_fallthrough_stack,
           wordsOf_immStore_baseScale, wordOfInt_ofNat_toNat] at r6
         have r7 := cometCheckedDiv (v := v) (by change R.length + 1 + 6 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r6
+          (by exact cometJumpdest v rfl rfl) r6
         by_cases hn2 : v.baseScale ≠ ⟨0⟩
         · left; refine ⟨⟨hm1, hm2, hn1, hn2⟩, ?_⟩
           rw [if_pos hn2] at r7
@@ -75,10 +75,10 @@ theorem cometQuoteResult {v : CometWithExtendedAssetListImmutables}
         have r5 := cometWithExtendedAssetList_block_18165_taken
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
           (by rw [hz]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+          r4
         have r6 := cometWithExtendedAssetList_block_18213 (immWords := wordsOf (immStore v))
           (by change R.length + 4 + 2 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+          r5
         exact cometWithExtendedAssetList_block_9151 (immWords := wordsOf (immStore v))
           (by change R.length + 4 + 2 ≤ 1024; omega) r6
     · right; refine ⟨fun h ↦ hm2 h.2.1, ?_⟩

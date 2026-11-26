@@ -34,7 +34,7 @@ theorem getAssetInfoX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLis
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachGetAssetInfoBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_871 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_5793_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -45,19 +45,19 @@ theorem getAssetInfoX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLis
           (calldataLength_ok (need := 32) (by decide) hlo hhi hsize) rd2
         have rd4 := cometWithExtendedAssetList_block_5812
           (immWords := wordsOf (immStore v)) (by decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         by_cases hc : (calldataWord I.calldata 4).toNat < 256
         · obtain ⟨k5, C5, rd5⟩ := cometValidate8_ok (v := v)
             (ret := UInt256.ofNat 5829) (by change 7 ≤ 1024; decide) hc
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+            (by exact cometJumpdest v rfl rfl) rd4
           have rd6 := cometWithExtendedAssetList_block_5829
             (immWords := wordsOf (immStore v)) (by change 4 ≤ 1024; decide)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd5
+            rd5
           change RD fork _ _ _ _ _ (calldataWord I.calldata 4 :: UInt256.ofNat 3164 ::
             UInt256.ofNat 2570 :: []) _ _ _ _ _ _ at rd6
           obtain ⟨evm', σ', z, out, hcall, hs', hout, hf⟩ := cometAssetInternal (v := v)
             (by change 14 ≤ 1024; decide) hc solcFreePtrMem_mload64 (by decide)
-            (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest)
+            (by decide) (by exact cometJumpdest v rfl rfl)
             SourceState.init rd6
           unfold GetAssetInfoResult
           rw [if_pos ⟨hv, hlo, hhi, hc⟩]
@@ -75,18 +75,18 @@ theorem getAssetInfoX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLis
         have rd3 := cometWithExtendedAssetList_block_5800_taken
           (immWords := wordsOf (immStore v)) (by decide)
           (calldataLength_huge (need := 32) (by decide) (by omega) hsize)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         exact cometRevert1410 (by decide) rd3
     · simp only [GetAssetInfoResult, hlo, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_5800_taken
         (immWords := wordsOf (immStore v)) (by decide)
         (calldataLength_short (need := 32) (by decide) hsz (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [GetAssetInfoResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_5793_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

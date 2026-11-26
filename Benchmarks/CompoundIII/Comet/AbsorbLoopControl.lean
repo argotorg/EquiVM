@@ -38,12 +38,12 @@ theorem cometAbsorbMembership {v : CometWithExtendedAssetListImmutables}
   have r1 := cometWithExtendedAssetList_block_17110_taken (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 4 ≤ 1024; omega)
     (by rw [hmask, hnum, ult_one (by rw [hin]; exact hi)]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_17551 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   exact cometIsInAsset (v := v) (by change R.length + 3 + 7 ≤ 1024; omega)
     ha (by rw [hin]; exact hi8) hr
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
 
 theorem cometAbsorbMemberBranch {v : CometWithExtendedAssetListImmutables}
     {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem rdata : ByteArray}
@@ -57,7 +57,7 @@ theorem cometAbsorbMemberBranch {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) hstack (by decide) h⟩
   · exact ⟨_, _, cometWithExtendedAssetList_block_17562_taken
       (immWords := wordsOf (immStore v)) hstack (by decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
 
 theorem cometAbsorbIncrement {v : CometWithExtendedAssetListImmutables}
     {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem rdata : ByteArray}
@@ -67,7 +67,7 @@ theorem cometAbsorbIncrement {v : CometWithExtendedAssetListImmutables}
     ∃ k' C', RD fork (deployedRuntime v) ee g s0 ⟨17110⟩
       (UInt256.ofNat (i + 1) :: R) mem aw rdata σ k' C' := by
   have hr := cometWithExtendedAssetList_block_17567 (immWords := wordsOf (immStore v))
-    hstack (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    hstack h
   dsimp only [cometWithExtendedAssetList_block_17567_stack] at hr
   simp only [show UInt256.ofNat 255 = (⟨255⟩ : UInt256) from rfl,
     uint8IncrementWord i hi] at hr

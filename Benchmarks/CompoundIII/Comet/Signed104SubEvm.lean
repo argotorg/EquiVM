@@ -72,10 +72,10 @@ theorem cometSigned104SubNonneg {v : CometWithExtendedAssetListImmutables}
       (by change UInt256.land (UInt256.sgt _ (_ + maxWord))
             (UInt256.slt (UInt256.signextend (UInt256.ofNat 12) b) (UInt256.ofNat 0)) ≠ _
           rw [hc1, hc2]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have r3 := cometWithExtendedAssetList_block_7775
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     exact Or.inr ⟨hf, cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega) r3⟩
 

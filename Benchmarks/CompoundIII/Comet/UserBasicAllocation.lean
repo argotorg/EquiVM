@@ -61,11 +61,11 @@ theorem cometAllocateUserBasic {v : CometWithExtendedAssetListImmutables}
         (userBasicAllocatedMemory mem ptr (solcSlotWordAt slot σ ee)) aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_7655
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_7655_stack, hfree] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometAllocate160 (v := v)
     (by change R.length + 3 + 6 ≤ 1024; omega) (by decide) hb
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   obtain ⟨k3, C3, r3⟩ := cometWithExtendedAssetList_block_7670
     (immWords := wordsOf (immStore v)) hstack hret r2
   rw [userBasicInlineLoad_memory, show allocationEnd ptr (UInt256.ofNat 160) =

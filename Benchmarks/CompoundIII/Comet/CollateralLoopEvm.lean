@@ -71,7 +71,7 @@ theorem cometCollateralLoop {v : CometWithExtendedAssetListImmutables}
             (by change R.length + 9 + 26 ≤ 1024; omega)
             (by rwa [UInt256.toNat_ofNat_of_lt (by change i < 2^256; omega)])
             hfree hlo (by omega) hs
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+            (by exact cometJumpdest v rfl rfl) r3
           cases result with
           | none => exact ⟨none, .failed hib hmember hneg ht, hrun⟩
           | some r =>

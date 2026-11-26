@@ -36,14 +36,14 @@ theorem cometSupplyAuth {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by omega) hw h
     have r2 := cometWithExtendedAssetList_block_12084
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨_, _, _, r3⟩ := cometHasPermission (v := v)
       (by change R.length + 5 + 8 ≤ 1024; omega)
       (addressWord_val_canonical sender) (addressWord_val_canonical operator)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_12096
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     by_cases ha : permissionBool evm sender operator = true
     · have hn : permissionRuntimeWord σ ee (EVM.word sender.val) (EVM.word operator.val) ≠ ⟨0⟩ :=
         permissionRuntime_nonzero hs ha
@@ -56,14 +56,14 @@ theorem cometSupplyAuth {v : CometWithExtendedAssetListImmutables}
       have r5 := cometWithExtendedAssetList_block_12100_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
         (by change UInt256.isZero _ ≠ ⟨0⟩; rw [hw]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       rw [if_neg (fun hh ↦ ha hh.2)]
       exact cometWithExtendedAssetList_block_3682 (immWords := wordsOf (immStore v))
         (by change R.length + 4 + 3 ≤ 1024; omega) r5
   · obtain ⟨_, _, r1⟩ := cometWithExtendedAssetList_block_12067_taken
       (immWords := wordsOf (immStore v)) (by omega)
       (by intro he; apply hz; exact congrArg UInt256.toNat (hp.trans he))
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     rw [if_neg (fun hh ↦ hz hh.1)]
     exact cometWithExtendedAssetList_block_6727 (immWords := wordsOf (immStore v))
       (by change R.length + 5 + 3 ≤ 1024; omega) r1

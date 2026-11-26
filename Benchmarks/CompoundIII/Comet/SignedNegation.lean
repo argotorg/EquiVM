@@ -60,10 +60,10 @@ theorem cometNegate256 {v : CometWithExtendedAssetListImmutables}
     have r1 := cometWithExtendedAssetList_block_10671_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
       (by rw [he, uInt256_eq_self]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_10658
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨hn, cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega) r2⟩
 

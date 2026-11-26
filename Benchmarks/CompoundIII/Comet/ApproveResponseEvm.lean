@@ -24,10 +24,10 @@ theorem cometApproveResponse {v : CometWithExtendedAssetListImmutables}
   | false =>
       have r1 := cometWithExtendedAssetList_block_5226_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
-        (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        (by decide) h
       have r2 := cometWithExtendedAssetList_block_5259
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact cometWithExtendedAssetList_block_7166 (immWords := wordsOf (immStore v))
         (by change R.length + 2 + 4 ≤ 1024; omega)
         (by change 0 + out.size % UInt256.size ≤ out.size
@@ -38,15 +38,15 @@ theorem cometApproveResponse {v : CometWithExtendedAssetListImmutables}
         (by decide) h
       have r2 := cometWithExtendedAssetList_block_5232_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 2 ≤ 1024; omega)
-        (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by decide) r1
       have r3 := cometWithExtendedAssetList_block_5238
         (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       obtain ⟨aw4, k4, C4, r4⟩ := cometAllocateBounded (v := v) (bound := 0)
         (by change R.length + 2 + 6 ≤ 1024; omega) (by decide) (by simpa using hb)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+        (by exact cometJumpdest v rfl rfl) r3
       obtain ⟨k5, C5, r7⟩ := cometDecodeEmptyTuple (v := v)
-        (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+        (by omega) (by exact cometJumpdest v rfl rfl) r4
       exact cometWithExtendedAssetList_block_22 (immWords := wordsOf (immStore v))
         (by omega) r7
 

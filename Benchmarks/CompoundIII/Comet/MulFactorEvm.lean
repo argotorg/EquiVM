@@ -23,11 +23,11 @@ theorem cometMulFactor {v : CometWithExtendedAssetListImmutables}
     else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_11132 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   by_cases hm : n.toNat * factor.toNat < UInt256.size
   · rw [if_pos hm]
     obtain ⟨k2, C2, r2⟩ := cometCheckedMul (v := v) (by simpa using hstack) hm
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     exact ⟨_, _, cometWithExtendedAssetList_block_9192
       (immWords := wordsOf (immStore v)) (by omega) hret r2⟩
   · rw [if_neg hm]

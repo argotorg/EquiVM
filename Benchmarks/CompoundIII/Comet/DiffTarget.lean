@@ -1,6 +1,7 @@
 import Stele.DiffTest.Harness
 import Benchmarks.CompoundIII.Comet.Spec
 import Benchmarks.CompoundIII.Comet.Bytecode
+import Benchmarks.CompoundIII.Comet.CreationBytecode
 import Benchmarks.CompoundIII.Comet.ImmutableCode
 
 /-- The fork these executable checks run the bytecode and the specification under. -/

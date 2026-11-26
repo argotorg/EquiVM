@@ -25,7 +25,7 @@ theorem cometBuyCollateralFinish {v : CometWithExtendedAssetListImmutables}
       mem aw rdata σ k C) :
     returnOutcomeRun fork (deployedRuntime v) g s0 ByteArray.empty (.ok (reentrancyState evm false)) := by
   obtain ⟨k', C', hr⟩ := cometWithExtendedAssetList_block_6622 (immWords := wordsOf (immStore v))
-    hstack hperm (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    hstack hperm h
   have hcopy : memLoad (UInt256.ofNat 0)
       ((immutableLayout.runtime cometWithExtendedAssetListBytecode (wordsOf (immStore v))).write
         (UInt256.ofNat 18514).toNat mem (UInt256.ofNat 0).toNat (UInt256.ofNat 32).toNat) =
@@ -50,29 +50,29 @@ theorem cometBuyCollateralTransfer {v : CometWithExtendedAssetListImmutables}
     ∃ result, BuyCollateralTransfer fork asset recipient amount evm result ∧
       returnOutcomeRun fork (deployedRuntime v) g s0 ByteArray.empty result := by
   have r1 := cometWithExtendedAssetList_block_6523 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   simp only [cometWithExtendedAssetList_block_6523_stack] at r1
   rcases cometSafe128 (v := v) (by change R.length + 8 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1 with
+      (by exact cometJumpdest v rfl rfl) r1 with
     ⟨hw, k1, C1, r1⟩ | ⟨hw, hr⟩
   · have r2 := cometWithExtendedAssetList_block_6575 (immWords := wordsOf (immStore v))
       (by change R.length + 9 + 1 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have r3 := cometMask128 (v := v) (by change R.length + 7 + 5 ≤ 1024; omega) hw
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_6580 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     simp only [cometWithExtendedAssetList_block_6580_stack] at r4
     obtain ⟨result, ht, hr⟩ := cometTransferOutInternal (v := v)
       (by change R.length + 5 + 17 ≤ 1024; omega) hfree hlo hb
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r4
+      (by exact cometJumpdest v rfl rfl) hs r4
     cases result with
     | none => exact ⟨.reverted, .failed hw ht, hr⟩
     | some evm' =>
       obtain ⟨σ', mem', aw', out, k', C', hs', _, _, hr⟩ := hr
       have r5 := cometWithExtendedAssetList_block_6587 (immWords := wordsOf (immStore v))
-        (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) hr
+        (by omega) (by exact cometJumpdest v rfl rfl) hr
       simp only [cometWithExtendedAssetList_block_6587_stack] at r5
       exact ⟨_, .done hw ht (by rw [hs'.env]; exact hperm),
         cometBuyCollateralFinish (v := v) (by omega) hperm hs' r5⟩

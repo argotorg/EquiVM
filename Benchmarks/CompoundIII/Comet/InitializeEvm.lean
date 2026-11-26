@@ -31,7 +31,7 @@ theorem initializeX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListI
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachInitializeStorageBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1330 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_1807_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -44,10 +44,10 @@ theorem initializeX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListI
           (immWords := wordsOf (immStore v)) (by decide)
           (by rw [lastAccrualWord_eq] at hz; exact hz) rd3
         have rd5 := cometWithExtendedAssetList_block_1845 (immWords := wordsOf (immStore v))
-          (by change 5 ≤ 1024; decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd4
+          (by change 5 ≤ 1024; decide) rd4
         by_cases ht : (timestampWord I).toNat < 2^40
         · obtain ⟨k6, C6, rd6⟩ := cometNow (v := v) (by change 6 ≤ 1024; decide) ht
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd5
+            (by exact cometJumpdest v rfl rfl) rd5
           unfold InitializeResult
           rw [if_pos ⟨hv, hhi, hz, ht⟩]
           by_cases hperm : I.perm = true
@@ -66,20 +66,20 @@ theorem initializeX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListI
         obtain ⟨k4, C4, rd4⟩ := cometWithExtendedAssetList_block_1827_taken
           (immWords := wordsOf (immStore v)) (by decide)
           (by rw [lastAccrualWord_eq] at hz; exact hz)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         exact cometWithExtendedAssetList_block_1921
           (immWords := wordsOf (immStore v)) (by change 5 ≤ 1024; decide) rd4
     · simp only [InitializeResult, hhi, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_1814_taken
         (immWords := wordsOf (immStore v)) (by decide)
         (by rw [u256_add_comm]; exact getterLength_huge (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometWithExtendedAssetList_block_1938
         (immWords := wordsOf (immStore v)) (by decide) rd3
   · simp only [InitializeResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_1807_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

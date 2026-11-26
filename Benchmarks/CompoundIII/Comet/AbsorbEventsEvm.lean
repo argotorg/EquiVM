@@ -38,11 +38,11 @@ theorem cometAbsorbEvents {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_17410_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega) hperm
       (by rw [hcond, decide_eq_true hpos]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     rw [he1] at r1
     obtain ⟨k2, C2, r2⟩ := cometWithExtendedAssetList_block_17493
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 9 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     let mem2 := cometWithExtendedAssetList_block_17493_memory
       (immWords := wordsOf (immStore v)) (mem := mem1)
     have hf2 := absorbTransferCopyMemory_free v mem1 (by
@@ -52,24 +52,24 @@ theorem cometAbsorbEvents {v : CometWithExtendedAssetListImmutables}
     have hm2 : mem.size ≤ mem2.size := by rw [hf2.2]; exact hf1.2
     have r3 := cometWithExtendedAssetList_block_2959 (immWords := wordsOf (immStore v))
       (by change R.length + 8 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_17530 (immWords := wordsOf (immStore v))
       (by change R.length + 6 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     obtain ⟨k5, C5, r5⟩ := cometUnsigned104 (v := v)
       (by change R.length + 7 + 5 ≤ 1024; omega) hp
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+      (by exact cometJumpdest v rfl rfl) r4
     have r6 := cometWithExtendedAssetList_block_17536 (immWords := wordsOf (immStore v))
       (by change R.length + 6 + 3 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+      r5
     obtain ⟨k7, C7, r7⟩ := cometPresentValue (v := v)
       (by change R.length + 5 + 8 ≤ 1024; omega)
       (by rw [u256_land_comm]; exact u256LandMaskToNatLtOfToNat _ _ (bits := 64) (by decide))
       (lt_trans hp (by decide))
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r6
+      (by exact cometJumpdest v rfl rfl) r6
     have r8 := cometWithExtendedAssetList_block_12721 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+      (by exact cometJumpdest v rfl rfl) r7
     have r9 := cometWithExtendedAssetList_block_12737 (immWords := wordsOf (immStore v))
       (by omega) hperm hret r8
     refine ⟨_, _, _, _, r9, ?_, ?_⟩

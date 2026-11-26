@@ -38,7 +38,7 @@ theorem cometTransferInternalAfter {v : CometWithExtendedAssetListImmutables}
     · have r2 := cometWithExtendedAssetList_block_14531_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
         (by rw [hm, hm, he, u256_eq_refl]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact ⟨.reverted, .selfTransfer hv he,
         cometWithExtendedAssetList_block_14646 (immWords := wordsOf (immStore v))
           (by change R.length + 6 + 3 ≤ 1024; omega) r2⟩

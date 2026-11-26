@@ -88,7 +88,7 @@ theorem cometConstructorChecks {ee : ExecutionEnv} {g : Sat256} {s0 : State}
           change c.baseMinForRewards.val = 0
           omega
         have r3 := cometWithExtendedAssetListCreation_block_811_taken
-          (by change 15 ≤ 1024; decide) (by rw [hb, hbc, hz]; decide) (by native_decide) r2
+          (by change 15 ≤ 1024; decide) (by rw [hb, hbc, hz]; decide) r2
         exact cometWithExtendedAssetListCreation_block_2374 (by change 14 ≤ 1024; decide) r3
     · rw [if_neg (fun hh ↦ hcount hh.2.1)]
       have r2 := cometWithExtendedAssetListCreation_block_796_taken
@@ -96,13 +96,13 @@ theorem cometConstructorChecks {ee : ExecutionEnv} {g : Sat256} {s0 : State}
           rw [constructorDecimalsReturnMemory_assets hsize hfree hout,
             constructorDecimalsReturnMemory_assetCount hsize hfree hout,
             ugt_one (by rw [hn]; change 24 < _; omega)]
-          decide) (by native_decide) r1
+          decide) r1
       exact cometWithExtendedAssetListCreation_block_2392 (by change 14 ≤ 1024; decide) r2
   · rw [if_neg (fun hh ↦ hfactor hh.1)]
     have r1 := cometWithExtendedAssetListCreation_block_764_taken
       (by change 16 ≤ 1024; decide) (by
         rw [hf, hfc, ugt_one (by rw [hfn]; change 1000000000000000000 < _; omega)]
-        decide) (by native_decide) h
+        decide) h
     exact cometWithExtendedAssetListCreation_block_2410 (by change 14 ≤ 1024; decide) r1
 
 end Benchmarks.CompoundIII.Comet

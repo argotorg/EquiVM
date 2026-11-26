@@ -23,7 +23,7 @@ theorem cometTransferInReturnWord {v : CometWithExtendedAssetListImmutables}
   split_ifs with hz
   · have r1 := cometWithExtendedAssetList_block_13443_taken
       (immWords := wordsOf (immStore v)) (by omega) (by rw [hz]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact cometWithExtendedAssetList_block_13545 (immWords := wordsOf (immStore v))
       hstack r1
   · have r1 := cometWithExtendedAssetList_block_13443_fallthrough
@@ -44,10 +44,10 @@ theorem cometTransferInReturn {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_13414_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
       (by rw [hz]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_13563 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hr := cometTransferInReturnWord (v := v) (by change R.length + 2 + 3 ≤ 1024; omega) r2
     rw [if_neg (by decide)] at hr
     obtain ⟨k3, C3, r3⟩ := hr
@@ -65,7 +65,7 @@ theorem cometTransferInReturn {v : CometWithExtendedAssetListImmutables}
     · have r2 := cometWithExtendedAssetList_block_13423_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega)
         (by rw [h32]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have r3 := cometWithExtendedAssetList_block_13434 (immWords := wordsOf (immStore v))
         (by omega) (by change 0 + 32 ≤ out.size; omega) r2
       change RD fork _ _ _ _ ⟨13443⟩
@@ -107,10 +107,10 @@ theorem cometTransferInResponse {v : CometWithExtendedAssetListImmutables}
   | false =>
     have r1 := cometWithExtendedAssetList_block_13403_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 3 ≤ 1024; omega)
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      (by decide) h
     have r2 := cometWithExtendedAssetList_block_13593 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨by simp, cometWithExtendedAssetList_block_7166
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 4 ≤ 1024; omega)
       (by change 0 + out.size % UInt256.size ≤ out.size
@@ -121,23 +121,23 @@ theorem cometTransferInResponse {v : CometWithExtendedAssetListImmutables}
       (by decide) h
     have r2 := cometWithExtendedAssetList_block_13409_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by decide) r1
     have r3 := cometWithExtendedAssetList_block_13572 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     obtain ⟨aw4, k4, C4, r4⟩ := cometAllocateBounded (v := v) (bound := 0)
       (by change R.length + 4 + 6 ≤ 1024; omega) (by decide) (by simpa using hb)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     have hp : allocationEnd ptr (UInt256.ofNat 0) = ptr := by
       change ptr + ⟨0⟩ = ptr
       exact u256_add_zero ptr
     rw [hp] at r4
     obtain ⟨k5, C5, r5⟩ := cometDecodeEmptyTuple (v := v)
       (by change R.length + 2 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+      (by exact cometJumpdest v rfl rfl) r4
     have r6 := cometWithExtendedAssetList_block_13587 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+      r5
     rcases cometTransferInReturn (v := v) (by omega) hh r6 with ⟨hv, hr⟩ | ⟨hv, hr⟩
     · exact Or.inl ⟨rfl, hv, hr⟩
     · exact Or.inr ⟨fun h ↦ hv h.2, hr⟩

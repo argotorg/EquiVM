@@ -42,20 +42,20 @@ theorem cometWithdrawBaseRead {v : CometWithExtendedAssetListImmutables}
         (withdrawBaseReadMemory mem free evm src) aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_15748
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 5 + 6 ≤ 1024; omega) (word_val_addr_canonical src)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_12490
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   have hf : memLoad (UInt256.ofNat 64)
       (twoWordHashMem (EVM.word src.val) (UInt256.ofNat 5) mem) = free := by
     rw [twoWordHashMem_load_ge (mem := mem) (ptr := UInt256.ofNat 64)
       (EVM.word src.val) (UInt256.ofNat 5) (by decide) hmem, hfree]
   obtain ⟨aw4, k4, C4, hm4, r4⟩ := cometAllocateUserBasic (v := v)
     (by change R.length + 4 + 9 ≤ 1024; omega) hf hb
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have hread : solcSlotWordAt (solcMappingSlot (UInt256.ofNat 5) (EVM.word src.val)) σ ee =
       (withdrawBaseBasic evm src).principal := by
     change solcSlotWordAt (userBasicSlot src) σ ee =
@@ -68,7 +68,7 @@ theorem cometWithdrawBaseRead {v : CometWithExtendedAssetListImmutables}
       UInt256.signextend (UInt256.ofNat 12) (withdrawBaseBasic evm src).principal := hm4.principal
   have r5 := cometWithExtendedAssetList_block_15762
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   change RD fork _ _ _ _ _ (UInt256.signextend (UInt256.ofNat 12)
     (memLoad free (withdrawBaseReadMemory mem free evm src)) :: UInt256.ofNat 15852 :: free ::
     recipient :: amount :: EVM.word src.val :: ret :: R) _ _ _ _ _ _ at r5

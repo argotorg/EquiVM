@@ -22,7 +22,7 @@ theorem cometQuoteAfterAssetBounded {v : CometWithExtendedAssetListImmutables}
     ∃ result, QuoteAfterAsset fork v assetOut amount evm result ∧ QuoteRunBounded fork v ee g s0 ret R (free.toNat + 320) result := by
   have r1 := cometWithExtendedAssetList_block_17981 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hf : memLoad (ptr + UInt256.ofNat 64) mem = calldataWord assetOut 64 :=
     hm.words 2 (by decide)
   have hc : (calldataWord assetOut 64).toNat < EVM.addressModulus := hv.2.2.2.1
@@ -35,7 +35,7 @@ theorem cometQuoteAfterAssetBounded {v : CometWithExtendedAssetListImmutables}
   obtain ⟨evm', σ', z, out, hcall, hs', hh, hr⟩ := cometPriceInternal (v := v)
     (AccountAddress.ofNat (calldataWord assetOut 64).toNat)
     (by change R.length + 8 + 12 ≤ 1024; omega) hm.freeWord hlo hgap (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   have hh' : out.size < 2^255 := lt_trans hh (by decide)
   by_cases hp : z = true ∧ PriceValid out
   · rw [if_pos hp] at hr
@@ -68,10 +68,10 @@ theorem cometQuoteInternalBounded {v : CometWithExtendedAssetListImmutables}
       (free.toNat + 576 + 768 * v.numAssets.toNat) result := by
   have r1 := cometWithExtendedAssetList_block_17965 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨searchResult, hsearch, hr⟩ := cometAssetSearchInternalBounded (v := v)
     (by change R.length + 4 + 18 ≤ 1024; omega) hfree hlo (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   cases searchResult with
   | none => exact ⟨none, QuoteTrace.assetFailed hsearch, hr⟩
   | some r =>

@@ -27,22 +27,22 @@ theorem cometAbsorbCollateralMathWords {v : CometWithExtendedAssetListImmutables
           mulPriceWord seized price scale :: R) mem aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_17736 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   dsimp only [cometWithExtendedAssetList_block_17736_stack] at r1
   rw [hms] at r1
   have r2 := cometWithExtendedAssetList_block_2959 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   dsimp only [cometWithExtendedAssetList_block_2959_stack] at r2
   rw [mask64Clean _ hs] at r2
   have r3 := cometWithExtendedAssetList_block_17750 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   dsimp only [cometWithExtendedAssetList_block_17750_stack] at r3
   rw [u256LandMaskCleanOfToNat seized _ (bits := 128) rfl hn] at r3
   have hprice := cometMulPrice (v := v) (n := seized) (p := price)
     (scale := scale) (by change R.length + 3 + 7 ≤ 1024; omega)
-    hs (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    hs (by exact cometJumpdest v rfl rfl) r3
   by_cases hv1 : MulPriceValid seized price scale
   · rw [if_pos hv1] at hprice
     obtain ⟨k4, C4, r4⟩ := hprice

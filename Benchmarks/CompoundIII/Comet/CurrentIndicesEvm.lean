@@ -45,11 +45,11 @@ theorem cometCurrentIndicesAfterLoad {v : CometWithExtendedAssetListImmutables}
   by_cases hle : (lastAccrualWord w1).toNat ≤ time.toNat
   · obtain ⟨k3, C3, r3⟩ := cometCheckedSub40 (v := v)
       (by simp only [List.length_cons]; omega) ht (lastAccrualWord_lt _) hle
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+      (by exact cometJumpdest v rfl rfl) h
     have hd := currentElapsed_lt ht hle
     have r4 := cometWithExtendedAssetList_block_1707
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     change RD fork _ _ _ _ _
       (UInt256.land (currentElapsed time w1) (UInt256.ofNat 1099511627775) ::
         ret :: R) _ _ _ _ _ _ at r4
@@ -95,19 +95,19 @@ theorem cometCurrentIndices {v : CometWithExtendedAssetListImmutables}
       mem aw rdata σ k' C' else _
   by_cases ht : time.toNat < 2^40
   · obtain ⟨k1, C1, r1⟩ := cometNow (v := v) (by omega) ht
-      (by cases borrow <;> rw [cometWithExtendedAssetListPatchedValidJumps v] <;> jump_dest) h
+      (by cases borrow <;> exact cometJumpdest v rfl rfl) h
     have hload : ∃ k' C', RD fork (deployedRuntime v) ee g s0 ⟨7753⟩
         (time :: UInt256.land (UInt256.shiftRight w1 ⟨208⟩) ⟨1099511627775⟩ :: ⟨1707⟩ ::
           ⟨1099511627775⟩ :: totalIndicesReturnPc borrow :: w1 :: R) mem aw rdata σ k' C' := by
       cases borrow
       · exact cometWithExtendedAssetList_block_1678 (immWords := wordsOf (immStore v))
-          (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+          (by omega) r1
       · exact cometWithExtendedAssetList_block_4270 (immWords := wordsOf (immStore v))
-          (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+          (by omega) r1
     obtain ⟨k2, C2, r2⟩ := hload
     rw [← lastAccrualWord_eq] at r2
     exact cometCurrentIndicesAfterLoad (v := v) (by simpa using hstack) ht
-      (by cases borrow <;> rw [cometWithExtendedAssetListPatchedValidJumps v] <;> jump_dest) r2
+      (by cases borrow <;> exact cometJumpdest v rfl rfl) r2
   · rw [if_neg (show ¬ CurrentIndicesValid v w0 w1 time from fun h ↦ ht h.1)]
     exact cometNow_revert (v := v) (by simp only [List.length_cons]; omega) ht h
 

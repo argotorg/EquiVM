@@ -41,7 +41,7 @@ theorem cometIsInAsset {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by simpa only [List.length_cons] using
         (show R.length + 1 + 5 ≤ 1024 by omega))
       (by rw [hc, ult_zero (by change 16 ≤ offset.toNat; omega)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [cometWithExtendedAssetList_block_11456_taken_stack] at r1
     rw [hc] at r1
     by_cases h24 : offset.toNat < 24
@@ -49,7 +49,7 @@ theorem cometIsInAsset {v : CometWithExtendedAssetListImmutables}
       have r2 := cometWithExtendedAssetList_block_11487_taken
         (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
         (by rw [ult_one h24]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have r3 := cometWithExtendedAssetList_block_11504
         (immWords := wordsOf (immStore v)) hstack hret r2
       dsimp only [cometWithExtendedAssetList_block_11504_stack] at r3

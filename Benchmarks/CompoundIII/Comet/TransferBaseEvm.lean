@@ -92,9 +92,9 @@ theorem cometTransferBase {v : CometWithExtendedAssetListImmutables}
       internalDynamicRun fork (deployedRuntime v) ee g s0 ret R result := by
   have r1 := cometWithExtendedAssetList_block_14664
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := cometAccrueInternal (v := v) (by change R.length + 4 + 37 ≤ 1024; omega) hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   cases ha : accrueOutcome v evm with
   | reverted => rw [ha] at hr; exact ⟨.reverted, .reverted ha, hr⟩
   | staticViolation => rw [ha] at hr; exact ⟨.staticViolation, .staticViolation ha, hr⟩

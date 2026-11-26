@@ -34,19 +34,19 @@ theorem cometDecodeTwoAddresses {v : CometWithExtendedAssetListImmutables}
         (solcCalldataStaticLenCheckOk (words := 2) hlo hhi hsize) h
       have rd2 := cometWithExtendedAssetList_block_2401
         (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       by_cases hc₀ : (calldataWord ee.calldata 4).toNat < EVM.addressModulus
       · obtain ⟨k₃, C₃, rd3⟩ := cometValidateAddress_ok (v := v) (ret := ⟨2413⟩)
           (by change R.length + 4 + 5 ≤ 1024; omega) hc₀
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd2
+          (by exact cometJumpdest v rfl rfl) rd2
         have rd4 := cometWithExtendedAssetList_block_2413
           (immWords := wordsOf (immStore v)) (by omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         by_cases hc₁ : (calldataWord ee.calldata 36).toNat < EVM.addressModulus
         · simp only [TwoAddressCalldataValid, hlo, hhi, hc₀, hc₁, and_self, if_true]
           obtain ⟨k₅, C₅, rd5⟩ := cometValidateAddress_ok (v := v) (ret := ⟨2425⟩)
             (by change R.length + 3 + 5 ≤ 1024; omega) hc₁
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+            (by exact cometJumpdest v rfl rfl) rd4
           have rd6 := cometWithExtendedAssetList_block_2425
             (immWords := wordsOf (immStore v))
             (by change R.length + 1 + 2 ≤ 1024; omega) hvalid rd5
@@ -61,13 +61,13 @@ theorem cometDecodeTwoAddresses {v : CometWithExtendedAssetListImmutables}
       have rd1 := cometWithExtendedAssetList_block_2388_taken
         (immWords := wordsOf (immStore v)) (by omega)
         (by rw [solcCalldataStaticLenCheckHuge (words := 2) (by omega) hsize (by decide)]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       exact cometRevert1410 (by change R.length + 2 + 2 ≤ 1024; omega) rd1
   · simp only [TwoAddressCalldataValid, hlo, false_and, if_false]
     have rd1 := cometWithExtendedAssetList_block_2388_taken
       (immWords := wordsOf (immStore v)) (by omega)
       (by rw [solcCalldataStaticLenCheckShort (words := 2) hsz (by omega) hsize (by decide)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact cometRevert1410 (by change R.length + 2 + 2 ≤ 1024; omega) rd1
 
 end Benchmarks.CompoundIII.Comet

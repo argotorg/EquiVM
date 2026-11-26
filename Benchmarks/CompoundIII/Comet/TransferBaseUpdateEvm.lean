@@ -28,10 +28,10 @@ theorem cometTransferBaseUpdate {v : CometWithExtendedAssetListImmutables}
       (transferBaseUpdateOutcome v evm src dst srcBasic dstBasic srcNext dstNext) := by
   have r1 := cometWithExtendedAssetList_block_14930
     (immWords := wordsOf (immStore v)) (by change R.length + 3 + 10 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := cometUpdateBasePrincipal (v := v) src
     (by change R.length + 8 + 25 ≤ 1024; omega) hsm hslo hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   cases hu : updateBaseOutcome v evm src srcBasic srcNext with
   | reverted =>
       simpa only [transferBaseUpdateOutcome, hu, internalMemoryRun] using hr
@@ -42,12 +42,12 @@ theorem cometTransferBaseUpdate {v : CometWithExtendedAssetListImmutables}
       obtain ⟨σ1, aw1, k1, C1, hs1, r2⟩ := hr
       have r3 := cometWithExtendedAssetList_block_14940
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 10 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       have hdm' := updateBaseMemory_preserveLater v evm src srcBasic dstBasic srcNext
         hsm hdm hdlo hsep
       have hr' := cometUpdateBasePrincipal (v := v) dst
         (by change R.length + 6 + 25 ≤ 1024; omega)
-        hdm' hdlo hs1 (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+        hdm' hdlo hs1 (by exact cometJumpdest v rfl rfl) r3
       simpa only [transferBaseUpdateOutcome, transferBaseUpdateMemory, hu] using hr'
 
 end Benchmarks.CompoundIII.Comet

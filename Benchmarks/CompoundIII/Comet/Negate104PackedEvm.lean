@@ -38,10 +38,10 @@ theorem cometNegate104Packed {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
       (by change UInt256.eq (UInt256.signextend (UInt256.ofNat 12) basic) int104MinWord ≠ _
           rw [he, uInt256_eq_self]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_10658
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨hmin, cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega) r2⟩
 

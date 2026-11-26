@@ -42,7 +42,7 @@ theorem cometAbsorbBodyRun {v : CometWithExtendedAssetListImmutables}
     obtain ⟨σ', mem', free, aw', data', k', C', hs', hlo, hb, hfree, hmem, _, _, r1⟩ := hr
     obtain ⟨endGas, hr⟩ := cometAbsorbAfterAccounts (v := v) addr (by omega)
       hnword hfree hmem hlo (by omega) hs'
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     let result := absorbAfterAccountsOutcome evm' addr (UInt256.ofNat (absorbArrayLength ee.calldata))
       startGas endGas
     refine Or.inr ⟨result, .finished startGas endGas ht, ?_⟩

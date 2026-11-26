@@ -36,11 +36,11 @@ theorem cometDecodeAbsorb {v : CometWithExtendedAssetListImmutables}
         (calldataLength_ok (need := 64) (by decide) hhead hhiHead hsize) h
       have r2 := cometWithExtendedAssetList_block_5520
         (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       by_cases hc : (calldataWord ee.calldata 4).toNat < EVM.addressModulus
       · have r3 := cometValidateAddress_cost (v := v)
           (by change R.length + 1 + 5 ≤ 1024; omega) hc
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+          (by exact cometJumpdest v rfl rfl) r2
         by_cases hoff : off.toNat ≤ solcMaxU64
         · have r4 := cometWithExtendedAssetList_block_5531_fallthrough
             (immWords := wordsOf (immStore v)) (by omega)
@@ -85,13 +85,13 @@ theorem cometDecodeAbsorb {v : CometWithExtendedAssetListImmutables}
                     (ugt_zero (by rw [hend, hsizeNat]; omega)) r6
                   have r8 := cometWithExtendedAssetList_block_5590
                     (immWords := wordsOf (immStore v)) (by omega)
-                    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+                    r7
                   simpa only [Nat.add_assoc] using r8
                 · rw [if_neg (by intro hv; exact hbound hv.2.2.2.2.2.2)]
                   have r7 := cometWithExtendedAssetList_block_5575_taken
                     (immWords := wordsOf (immStore v)) hstack
                     (by rw [ugt_one (by rw [hend, hsizeNat]; omega)]; decide)
-                    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+                    r6
                   exact cometRevert1410 (by change R.length + 3 + 2 ≤ 1024; omega) r7
               · rw [if_neg (by intro hv; exact hn hv.2.2.2.2.2.1)]
                 have r6 := cometWithExtendedAssetList_block_5563_taken
@@ -99,7 +99,7 @@ theorem cometDecodeAbsorb {v : CometWithExtendedAssetListImmutables}
                   (by change UInt256.gt (uInt256OfByteArray (ee.calldata.readBytes
                         ((UInt256.ofNat 4) + off).toNat 32)) _ ≠ _
                       rw [hload, ugt_one (by rw [hmask]; omega)]; decide)
-                  (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+                  r5
                 exact cometRevert1410 (by change R.length + 3 + 2 ≤ 1024; omega) r6
             · rw [if_neg (by intro hv; exact hword hv.2.2.2.2.1)]
               have hslt : UInt256.slt (off + UInt256.ofNat 35)
@@ -112,7 +112,7 @@ theorem cometDecodeAbsorb {v : CometWithExtendedAssetListImmutables}
                 (by change UInt256.isZero (UInt256.slt (off + UInt256.ofNat 35)
                       (UInt256.ofNat ee.calldata.size)) ≠ _
                     rw [hslt]; decide)
-                (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+                r4
               exact cometRevert1410 (by change R.length + 3 + 2 ≤ 1024; omega) r5
           · rw [if_neg (by intro hv; exact hhi hv.2.1)]
             have hslt : UInt256.slt (off + UInt256.ofNat 35)
@@ -123,13 +123,13 @@ theorem cometDecodeAbsorb {v : CometWithExtendedAssetListImmutables}
               (by change UInt256.isZero (UInt256.slt (off + UInt256.ofNat 35)
                     (UInt256.ofNat ee.calldata.size)) ≠ _
                   rw [hslt]; decide)
-              (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+              r4
             exact cometRevert1410 (by change R.length + 3 + 2 ≤ 1024; omega) r5
         · rw [if_neg (by intro hv; exact hoff hv.2.2.2.1)]
           have r4 := cometWithExtendedAssetList_block_5531_taken
             (immWords := wordsOf (immStore v)) (by omega)
             (by rw [ugt_one (by rw [hmask]; exact Nat.lt_of_not_ge hoff)]; decide)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+            r3
           exact cometRevert1410 (by change R.length + 3 + 2 ≤ 1024; omega) r4
       · rw [if_neg (by intro hv; exact hc hv.2.2.1)]
         exact cometValidateAddress_bad (v := v)
@@ -138,13 +138,13 @@ theorem cometDecodeAbsorb {v : CometWithExtendedAssetListImmutables}
       have r1 := cometWithExtendedAssetList_block_5508_taken
         (immWords := wordsOf (immStore v)) (by omega)
         (calldataLength_huge (need := 64) (by decide) (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       exact cometRevert1410 (by omega) r1
   · rw [if_neg (by intro hv; exact hhead hv.1)]
     have r1 := cometWithExtendedAssetList_block_5508_taken
       (immWords := wordsOf (immStore v)) (by omega)
       (calldataLength_short (need := 64) (by decide) hsz (by omega) hsize)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact cometRevert1410 (by omega) r1
 
 end Benchmarks.CompoundIII.Comet

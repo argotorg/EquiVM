@@ -40,7 +40,7 @@ theorem cometAccrueAccountUpdate {v : CometWithExtendedAssetListImmutables}
   have hslot : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) mem = userBasicSlot addr :=
     twoWordHashMem_solcMappingSlot_any ⟨5⟩ (EVM.word addr.val) solcFreePtrMem
   have r1 := cometWithExtendedAssetList_block_5313 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by decide) h
   dsimp only [cometWithExtendedAssetList_block_5313_stack,
     cometWithExtendedAssetList_block_5313_memory] at r1
   rw [hclean] at r1
@@ -51,22 +51,22 @@ theorem cometAccrueAccountUpdate {v : CometWithExtendedAssetListImmutables}
   rw [hfree, hslot] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometAllocate160 (v := v)
     (by change 11 ≤ 1024; decide) (by decide) (by decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   obtain ⟨aw3, k3, C3, hm3, r3⟩ := cometLoadUserBasic (v := v)
     (by change 9 ≤ 1024; decide) (by decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   have hread : solcSlotWordAt (userBasicSlot addr) σ ee =
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr) := by
     simpa only [hs.env] using (hs.storageRead (userBasicSlot addr)).symm
   rw [hread] at hm3 r3
   have r4 := cometWithExtendedAssetList_block_5416 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    (by decide) r3
   dsimp only [cometWithExtendedAssetList_block_5416_stack] at r4
   have hp : memLoad (UInt256.ofNat 128) _ = UInt256.signextend (UInt256.ofNat 12)
       (accrueAccountBasic evm addr).principal := hm3.principal
   rw [hp, signextend104_idem] at r4
   have hr := cometUpdateBasePrincipal (v := v) addr (by decide) hm3 (by decide) hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+    (by exact cometJumpdest v rfl rfl) r4
   change internalMemoryRun fork _ _ _ _ _ _ _ _ (accrueAccountUpdate v evm addr) at hr
   cases hx : accrueAccountUpdate v evm addr with
   | ok evm' =>

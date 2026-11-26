@@ -87,10 +87,10 @@ theorem cometSignedAddNonneg {v : CometWithExtendedAssetListImmutables}
       (by change UInt256.land (UInt256.sgt a limit)
             (UInt256.isZero (UInt256.slt b (UInt256.ofNat 0))) ≠ ⟨0⟩
           rw [hcmp, hb0]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_9812
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega) r2
 

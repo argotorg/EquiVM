@@ -66,13 +66,13 @@ theorem cometQuoteFinishBounded {v : CometWithExtendedAssetListImmutables}
   rcases hr with ⟨hd, aw1, k1, C1, r1⟩ | ⟨hd, hr⟩
   · have r2 := cometWithExtendedAssetList_block_18112 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 10 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [cometWithExtendedAssetList_block_18112_stack,
       wordsOf_immStore_baseTokenPriceFeed] at r2
     have hlo : 96 ≤ free.toNat := by have ha := hm.lower; have hb := hm.separate; omega
     obtain ⟨evm', σ', z, out, hc, hs', hh, hr⟩ := cometPriceInternal (v := v) v.baseTokenPriceFeed
       (by change R.length + 9 + 12 ≤ 1024; omega) hm.freeWord hlo hgap (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r2
+      (by exact cometJumpdest v rfl rfl) hs r2
     have hh' : out.size < 2^255 := lt_trans hh (by decide)
     by_cases hp : z = true ∧ PriceValid out
     · rw [if_pos hp] at hr

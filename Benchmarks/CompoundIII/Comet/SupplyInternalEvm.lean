@@ -34,7 +34,7 @@ theorem cometSupplyInternalAfter {v : CometWithExtendedAssetListImmutables}
     obtain ⟨result, ht, hr⟩ := cometSupplyAsset (v := v) sender dst asset hstack
       ((permissionMemory_free _ _ hmem).trans hfree) hlo
       (by rw [permissionMemory_size_ge _ _ (by omega)]; exact hmem) hbound
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+      (by exact cometJumpdest v rfl rfl) hs r1
     cases result with
     | reverted => exact ⟨.reverted, .reverted hv ht, hr⟩
     | staticViolation => exact ⟨.staticViolation, .staticViolation hv ht, hr⟩

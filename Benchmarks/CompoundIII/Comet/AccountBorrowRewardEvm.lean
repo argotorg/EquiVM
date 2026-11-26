@@ -36,22 +36,22 @@ theorem cometAccountBorrowReward {v : CometWithExtendedAssetListImmutables}
     rfl
   obtain ⟨_, _, r1⟩ := cometWithExtendedAssetList_block_12003
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 17 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [cometWithExtendedAssetList_block_12003_stack] at r1
   rw [hcurrent] at r1
   have hd := cometAccountDelta (v := v) (by change R.length + 15 + 8 ≤ 1024; omega)
     hm (accountRewardIndex_lt evm true)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   by_cases hle : basic.index.toNat ≤ (accountRewardIndex evm true).toNat
   · rw [if_pos hle] at hd
     obtain ⟨_, _, _, r2⟩ := hd
     have r3 := cometWithExtendedAssetList_block_12051 (immWords := wordsOf (immStore v))
       (by change R.length + 11 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     by_cases hmin : -(2^103 : Int) < signed104 principal
     · obtain ⟨_, _, r4⟩ := cometNegate104 (v := v)
         (by change R.length + 14 + 5 ≤ 1024; omega) (le_of_lt hneg) hmin
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+        (by exact cometJumpdest v rfl rfl) r3
       have hmag : UInt256.land
           (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 104)) (UInt256.ofNat 1))
           (negativePrincipal principal) = negativePrincipal principal := by
@@ -59,28 +59,28 @@ theorem cometAccountBorrowReward {v : CometWithExtendedAssetListImmutables}
         exact u256LandMaskCleanOfToNat _ _ (bits := 104) rfl (accountMagnitude_lt true hmin)
       have r5 := cometWithExtendedAssetList_block_7787 (immWords := wordsOf (immStore v))
         (by change R.length + 13 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        (by exact cometJumpdest v rfl rfl) r4
       simp only [cometWithExtendedAssetList_block_7787_stack, hmag] at r5
       have r6 := cometWithExtendedAssetList_block_8112 (immWords := wordsOf (immStore v))
         (by change R.length + 14 + 1 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+        r5
       have r7 := cometWithExtendedAssetList_block_7787 (immWords := wordsOf (immStore v))
         (by change R.length + 12 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+        (by exact cometJumpdest v rfl rfl) r6
       simp only [cometWithExtendedAssetList_block_7787_stack, hmag] at r7
       have r8 := cometWithExtendedAssetList_block_12057 (immWords := wordsOf (immStore v))
         (by change R.length + 13 + 1 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+        r7
       have hf := cometAccountRewardFinish (v := v) (by omega) hm
         (accountMagnitude_lt true hmin) (accountRewardDelta_lt hle)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r8
+        (by exact cometJumpdest v rfl rfl) r8
       by_cases hv : AccountRewardValid v evm basic principal true
       · rw [if_pos hv]
         rw [if_pos ⟨hv.2.2.1, hv.2.2.2⟩] at hf
         obtain ⟨_, _, _, hm', r9⟩ := hf
         have r10 := cometWithExtendedAssetList_block_12062 (immWords := wordsOf (immStore v))
           (by change R.length + 6 + 1 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r9
+          r9
         exact ⟨_, _, _, hm', r10⟩
       · rw [if_neg hv]
         rw [if_neg (fun h ↦ hv ⟨hle, hmin, h.1, h.2⟩)] at hf

@@ -70,15 +70,15 @@ theorem userCollateralX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetL
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachUserCollateralBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1276 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_2489_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
     have rd3 := cometWithExtendedAssetList_block_2496 (immWords := wordsOf (immStore v))
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by decide) rd2
     have hdecode := cometDecodeTwoAddresses (v := v) (ret := ⟨2512⟩)
       (by change 11 ≤ 1024; decide) hsz hsize
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd3
+      (by exact cometJumpdest v rfl rfl) rd3
     by_cases hd : TwoAddressCalldataValid I
     · rw [if_pos hd] at hdecode
       simp only [TwoAddressGetterResult, hv, true_and,
@@ -89,7 +89,7 @@ theorem userCollateralX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetL
       have hc₀ := hd.2.2.1
       have hc₁ := hd.2.2.2
       have rd5 := cometWithExtendedAssetList_block_2512 (immWords := wordsOf (immStore v))
-        (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd4
+        (by decide) rd4
       let w₀ := calldataWord I.calldata 4
       let w₁ := calldataWord I.calldata 36
       have hclean₀ : UInt256.land w₀
@@ -106,7 +106,7 @@ theorem userCollateralX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetL
         w₁, ⟨2542⟩, ⟨2570⟩] mem₀ _ _ _ _ _ at rd5
       rw [hhash₀] at rd5
       have rd6 := cometWithExtendedAssetList_block_2428 (immWords := wordsOf (immStore v))
-        (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd5
+        (by decide) (by exact cometJumpdest v rfl rfl) rd5
       have hclean₁ : UInt256.land
           (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
             (UInt256.ofNat 1)) w₁ = w₁ := solcAddrMask_clean_left hc₁
@@ -124,7 +124,7 @@ theorem userCollateralX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetL
       rw [hhash₁] at rd6
       obtain ⟨k₇, C₇, rd7⟩ := cometWithExtendedAssetList_block_2542
         (immWords := wordsOf (immStore v)) (by decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd6
+        rd6
       have hload : memLoad (UInt256.ofNat 64) mem₁ = ⟨128⟩ :=
         mloadFreePtrValue (by rw [hmem₁]; decide)
           (twoWordHashMem_read64 w₁ slot₀ hmem₀
@@ -147,7 +147,7 @@ theorem userCollateralX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetL
   · simp only [TwoAddressGetterResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_2489_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 /-- `userCollateral(address,address)`: the theorem `Correct.lean` routes selector 12 to. -/

@@ -50,28 +50,28 @@ theorem cometAbsorbClear {v : CometWithExtendedAssetListImmutables}
           scale :: principal :: R) (absorbClearMemory mem account) aw' rdata σ' k' C' := by
   have r1 := cometWithExtendedAssetList_block_17261 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 9 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw1, k1, C1, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 7 + 6 ≤ 1024; omega) (addressWord_val_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_17272 (immWords := wordsOf (immStore v))
     (by change R.length + 7 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   obtain ⟨k3, C3, r4⟩ := cometWithExtendedAssetList_block_11547
     (immWords := wordsOf (immStore v)) (by change R.length + 7 + 6 ≤ 1024; omega) hperm
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have hs' := sourceState_userBasicAssets hs (userBasicSlot account) ⟨0⟩
   have r5 := cometWithExtendedAssetList_block_17283 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    (by omega) r4
   obtain ⟨aw5, k5, C5, r6⟩ := cometMappingHash (v := v)
     (by change R.length + 8 + 6 ≤ 1024; omega) (addressWord_val_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r5
+    (by exact cometJumpdest v rfl rfl) r5
   have r7 := cometWithExtendedAssetList_block_17295 (immWords := wordsOf (immStore v))
     (by change R.length + 8 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+    r6
   obtain ⟨k7, C7, r8⟩ := cometWithExtendedAssetList_block_11083
     (immWords := wordsOf (immStore v)) (by change R.length + 8 + 7 ≤ 1024; omega) hperm
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+    (by exact cometJumpdest v rfl rfl) r7
   exact ⟨_, _, _, _, sourceState_userBasicReserved hs' (userBasicSlot account) ⟨0⟩, r8⟩
 
 end Benchmarks.CompoundIII.Comet

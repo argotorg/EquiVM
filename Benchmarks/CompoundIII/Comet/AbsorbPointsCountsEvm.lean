@@ -34,13 +34,13 @@ theorem cometAbsorbPointsCounts {v : CometWithExtendedAssetListImmutables}
     exact u256LandMaskCleanOfToNat _ _ (bits := 32) rfl ha
   have r1 := cometWithExtendedAssetList_block_16758
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 15 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_16758_stack, hm.absorbs, hmask] at r1
   have r2 := cometWithExtendedAssetList_block_16779
     (immWords := wordsOf (immStore v)) (by change R.length + 15 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   have hr := cometCheckedIncrement32 (v := v) (by change R.length + 13 + 5 ≤ 1024; omega) ha
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   by_cases hi : p.absorbs.toNat + 1 < 2^32
   · rw [if_pos hi] at hr
     obtain ⟨k3, C3, r3⟩ := hr
@@ -53,7 +53,7 @@ theorem cometAbsorbPointsCounts {v : CometWithExtendedAssetListImmutables}
       exact u256LandMaskCleanOfToNat _ _ (bits := 32) rfl hi'
     have r4 := cometWithExtendedAssetList_block_16784
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 13 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     simp only [cometWithExtendedAssetList_block_16784_memory, hmask'] at r4
     have hm4 := hm.writeField 0 (p.absorbs + ⟨1⟩)
     simp only [show (0 : Fin 4).val = 0 from rfl, Nat.mul_zero,
@@ -63,34 +63,34 @@ theorem cometAbsorbPointsCounts {v : CometWithExtendedAssetListImmutables}
       hm4.absorbed
     have r5 := cometWithExtendedAssetList_block_8229
       (immWords := wordsOf (immStore v)) (by change R.length + 12 + 1 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      r4
     obtain ⟨k6, C6, r6⟩ := cometSafe64 (v := v)
       (by change R.length + 10 + 5 ≤ 1024; omega) hn
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r5
+      (by exact cometJumpdest v rfl rfl) r5
     have r7 := cometWithExtendedAssetList_block_16794
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 14 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+      r6
     simp only [cometWithExtendedAssetList_block_16794_stack, hload] at r7
     have r8 := cometWithExtendedAssetList_block_2959
       (immWords := wordsOf (immStore v)) (by change R.length + 13 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+      (by exact cometJumpdest v rfl rfl) r7
     simp only [cometWithExtendedAssetList_block_2959_stack,
       mask64Clean _ hb] at r8
     have r9 := cometWithExtendedAssetList_block_8244
       (immWords := wordsOf (immStore v)) (by change R.length + 14 + 1 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
+      r8
     by_cases hj : p.absorbed.toNat + n.toNat < 2^64
     · rw [if_pos ⟨hi, hj⟩]
       obtain ⟨k10, C10, r10⟩ := cometCheckedAdd64 (v := v)
         (by change R.length + 11 + 6 ≤ 1024; omega) hb hn hj
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r9
+        (by exact cometJumpdest v rfl rfl) r9
       have hj' : (p.absorbed + n).toNat < 2^64 := by
         change (UInt256.add p.absorbed n).toNat < 2^64
         rw [addWord_toNat _ _ (lt_trans hj (by decide))]
         exact hj
       have r11 := cometWithExtendedAssetList_block_11918
         (immWords := wordsOf (immStore v)) (by change R.length + 9 + 6 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r10
+        (by exact cometJumpdest v rfl rfl) r10
       simp only [cometWithExtendedAssetList_block_11918_memory, mask64Clean _ hj'] at r11
       exact ⟨_, _, _, _, hm4.writeField 1 (p.absorbed + n), r11⟩
     · rw [if_neg (fun hh ↦ hj hh.2)]

@@ -112,12 +112,12 @@ theorem cometDivBaseWei {v : CometWithExtendedAssetListImmutables}
     else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_11151 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_11151_stack, wordsOf_immStore_baseScale,
     wordOfInt_ofNat_toNat] at r1
   by_cases hm : n.toNat * v.baseScale.toNat < UInt256.size
   · obtain ⟨k2, C2, r2⟩ := cometCheckedMul (v := v) (by simpa using hstack) hm
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     have r3 := cometCheckedDiv (v := v) (by omega) hvalid r2
     simpa only [DivBaseWeiValid, hm, true_and, divBaseWeiWord] using r3
   · rw [if_neg (show ¬ DivBaseWeiValid v n baseWei from fun h ↦ hm h.1)]

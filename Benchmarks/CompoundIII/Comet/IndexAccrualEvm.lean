@@ -27,24 +27,24 @@ theorem cometIndexAccrual {v : CometWithExtendedAssetListImmutables}
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨k1, C1, r1⟩ := cometCheckedMul (v := v) (by simpa using hstack)
     (lt_trans (rateTimeProduct_lt hr ht) (by decide))
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+    (by exact cometJumpdest v rfl rfl) h
   have r2 := cometWithExtendedAssetList_block_8559
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   obtain ⟨k3, C3, r3⟩ := cometCheckedMul (v := v) (by simp only [List.length_cons]; omega)
     (indexFactorProduct_lt hi hr ht)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   have r4 := cometWithExtendedAssetList_block_8565
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    r3
   change RD fork _ _ _ _ _ (indexIncrement index rate elapsed :: ⟨8571⟩ :: index :: ret :: R)
     _ _ _ _ _ _ at r4
   by_cases hs : (indexIncrement index rate elapsed).toNat < 2^64
   · obtain ⟨k5, C5, r5⟩ := cometSafe64 (v := v) (by simp only [List.length_cons]; omega)
-      hs (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+      hs (by exact cometJumpdest v rfl rfl) r4
     have r6 := cometWithExtendedAssetList_block_8571
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+      r5
     by_cases ha : index.toNat + (indexIncrement index rate elapsed).toNat < 2^64
     · simp only [IndexAccrualValid, hs, ha, and_self, if_true]
       exact cometCheckedAdd64 (v := v) (by omega) hi hs ha hvalid r6

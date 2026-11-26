@@ -32,7 +32,7 @@ theorem borrowPerSecondInterestRateSlopeHighX {σ σ₀ A I} {g : Sat256} (v : C
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachBorrowPerSecondInterestRateSlopeHighBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1285 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_2328_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hvalue rd1
@@ -47,12 +47,12 @@ theorem borrowPerSecondInterestRateSlopeHighX {σ σ₀ A I} {g : Sat256} (v : C
     · simp only [GetterResult, hvalue, hhi, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_2335_taken
         (immWords := wordsOf (immStore v)) (by decide) (getterLength_huge (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [GetterResult, hvalue, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_2328_taken
       (immWords := wordsOf (immStore v)) (by decide) hvalue
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 /-- `borrowPerSecondInterestRateSlopeHigh()`: the theorem `Correct.lean` routes selector 11 to. -/

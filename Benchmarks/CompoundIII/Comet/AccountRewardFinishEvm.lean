@@ -29,7 +29,7 @@ theorem cometAccountRewardFinish {v : CometWithExtendedAssetListImmutables}
     else RDrev fork (deployedRuntime v) g s0 := by
   dsimp only
   have hr := cometBaseReward (v := v) (by change R.length + 7 + 9 ≤ 1024; omega) hmag hdelta
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+    (by exact cometJumpdest v rfl rfl) h
   by_cases hv : BaseRewardValid v magnitude delta
   · rw [if_pos hv] at hr
     obtain ⟨_, _, rd⟩ := hr

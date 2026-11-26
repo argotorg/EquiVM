@@ -24,7 +24,7 @@ theorem cometAbsorbAssetMapping {v : CometWithExtendedAssetListImmutables}
         reserved :: old :: principal :: price :: EVM.word account.val :: EVM.word asset.val :: R)
       (userCollateralMemory mem account asset) aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_17589 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   have hmask : UInt256.land
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160)) (UInt256.ofNat 1))
       (EVM.word asset.val) = EVM.word asset.val :=
@@ -33,13 +33,13 @@ theorem cometAbsorbAssetMapping {v : CometWithExtendedAssetListImmutables}
   rw [hm, hmask] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 16 + 6 ≤ 1024; omega) (addressWord_val_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_17620 (immWords := wordsOf (immStore v))
     (by change R.length + 15 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   obtain ⟨aw4, k4, C4, r4⟩ := cometMappingHash (v := v)
     (by change R.length + 15 + 6 ≤ 1024; omega) (addressWord_val_canonical asset)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   exact ⟨_, _, _, r4⟩
 
 theorem cometAbsorbAssetSeize {v : CometWithExtendedAssetListImmutables}

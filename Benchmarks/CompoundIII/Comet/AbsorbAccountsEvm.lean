@@ -77,7 +77,7 @@ theorem cometAbsorbAccounts {v : CometWithExtendedAssetListImmutables}
         obtain hoog | ⟨result, ht, hr⟩ := cometAbsorbInternal_cost (v := v)
           (absorbArrayAccount ee.calldata i)
           (by change R.length + 6 + 39 ≤ 1024; omega) hfree hlo hmem hgap hbound hs
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+          (by exact cometJumpdest v rfl rfl) r1
         · exact Or.inl hoog
         · cases result with
           | reverted => exact Or.inr ⟨.reverted, .reverted hlt hc ht, hr⟩

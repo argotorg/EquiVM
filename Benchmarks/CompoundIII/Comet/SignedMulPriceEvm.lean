@@ -43,15 +43,14 @@ theorem cometSignedMulPrice {v : CometWithExtendedAssetListImmutables}
     slt_lit_zero (by decide) (Nat.zero_le _) hp'
   have r1 := cometWithExtendedAssetList_block_11226
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨k2, C2, r2⟩ := cometSigned256 (v := v) (n := p) (ret := UInt256.ofNat 11237)
     (R := scale :: UInt256.sub (UInt256.ofNat 0) m :: ret :: R)
     (by simp only [List.length_cons]; omega) hp'
     (by
       change (D_J (immutableLayout.runtime cometWithExtendedAssetListBytecode
         (wordsOf (immStore v))) 0).contains (UInt256.ofNat 11237) = true
-      rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]
-      jump_dest) r1
+      exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_11237_fallthrough
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
     (by rw [hng]; simp only [hzword, uint256_land_zero_right]) r2
@@ -78,10 +77,10 @@ theorem cometSignedMulPrice {v : CometWithExtendedAssetListImmutables}
       have r7 := cometWithExtendedAssetList_block_11323_taken
         (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
         (by rw [hs, hz]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+        r6
       have r8 := cometWithExtendedAssetList_block_11373
         (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+        r7
       exact cometWithExtendedAssetList_block_9151
         (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega) r8
     · rw [if_pos ⟨hfit, hz⟩]
@@ -125,10 +124,10 @@ theorem cometSignedMulPrice {v : CometWithExtendedAssetListImmutables}
     have r5 := cometWithExtendedAssetList_block_11294_taken
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
       (by rw [hcmp, hnl, hpg]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      r4
     have r6 := cometWithExtendedAssetList_block_11399
       (immWords := wordsOf (immStore v)) (by change R.length + 9 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+      r5
     exact cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 9 + 2 ≤ 1024; omega) r6
 

@@ -74,13 +74,13 @@ theorem cometCollateralDebt {v : CometWithExtendedAssetListImmutables}
       CollateralLoopRun fork v ee g s0 ret R (free.toNat + 160 + 928 * v.numAssets.toNat) result := by
   have r1 := cometWithExtendedAssetList_block_10259 (immWords := wordsOf (immStore v))
     (by change R.length + 7 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_10259_stack,
     wordsOf_immStore_baseTokenPriceFeed] at r1
   obtain ⟨evm', σ', z, out, hc, hs', hh, hr⟩ := cometPriceInternal (v := v)
     v.baseTokenPriceFeed (by change R.length + 7 + 12 ≤ 1024; omega)
     hfree hlo hgap (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   have hh' : out.size < 2^255 := lt_trans hh (by decide)
   by_cases hp : z = true ∧ PriceValid out
   · rw [if_pos hp] at hr
@@ -88,7 +88,7 @@ theorem cometCollateralDebt {v : CometWithExtendedAssetListImmutables}
     obtain ⟨aw2, k2, C2, r2⟩ := hr
     have r3 := cometWithExtendedAssetList_block_10300 (immWords := wordsOf (immStore v))
       (by change R.length + 6 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     simp only [cometWithExtendedAssetList_block_10300_stack, wordsOf_immStore_baseScale,
       wordOfInt_ofNat_toNat] at r3
     have hscale : UInt256.land
@@ -98,7 +98,7 @@ theorem cometCollateralDebt {v : CometWithExtendedAssetListImmutables}
     obtain ⟨hp0, hp1⟩ := pricePositive_bounds hv.2.2
     have hmath := cometSignedMulPrice_outcome (v := v)
       (by change R.length + 5 + 12 ≤ 1024; omega) hmagnitude hp0 hp1 (uintCastWord_lt _ _)
-      (by cases borrow <;> rw [cometWithExtendedAssetListPatchedValidJumps v] <;> jump_dest) r3
+      (by cases borrow <;> exact cometJumpdest v rfl rfl) r3
     rcases hmath with ⟨hm, k4, C4, r4⟩ | ⟨hm, hrev⟩
     · obtain ⟨k5, C5, r5⟩ := cometCollateralLoopInit borrow (by omega) r4
       have hfn : (free + (⟨160⟩ : UInt256)).toNat = free.toNat + 160 :=

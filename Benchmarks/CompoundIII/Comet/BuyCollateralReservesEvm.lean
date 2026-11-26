@@ -22,16 +22,16 @@ theorem cometBuyCollateralForSale {v : CometWithExtendedAssetListImmutables}
       slt_lit_zero (by decide) (Nat.zero_le _) hlo
     have r1 := cometWithExtendedAssetList_block_6424_taken (immWords := wordsOf (immStore v))
       hstack (by rw [hsign]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [cometWithExtendedAssetList_block_6424_taken_stack] at r1
     have r2 := cometWithExtendedAssetList_block_6684 (immWords := wordsOf (immStore v))
-      (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by omega) r1
     simp only [cometWithExtendedAssetList_block_6684_stack, wordsOf_immStore_targetReserves,
       wordOfInt_ofNat_toNat] at r2
     by_cases htarget : v.targetReserves.toNat ≤ reserves.toNat
     · have r3 := cometWithExtendedAssetList_block_6436_taken (immWords := wordsOf (immStore v))
         (by omega) (by rw [ugt_zero htarget]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       exact Or.inr ⟨fun hn ↦ hn ⟨(signedWord_nonneg_iff reserves).2 hlo, htarget⟩,
         cometWithExtendedAssetList_block_6666 (immWords := wordsOf (immStore v))
           (by change R.length + 3 ≤ 1024; omega) r3⟩
@@ -64,7 +64,7 @@ theorem cometBuyCollateralAfterReserves {v : CometWithExtendedAssetListImmutable
     ⟨hv, k1, C1, r1⟩ | ⟨hv, hr⟩
   · have r2 := cometWithExtendedAssetList_block_6442 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [cometWithExtendedAssetList_block_6442_stack, wordsOf_immStore_baseToken] at r2
     change RD fork _ _ _ _ _
       (EVM.word v.baseToken.val :: EVM.word ee.source.val :: calldataWord ee.calldata 68 ::
@@ -72,7 +72,7 @@ theorem cometBuyCollateralAfterReserves {v : CometWithExtendedAssetListImmutable
     rw [hbase] at r2
     obtain ⟨result, ht, hr⟩ := cometTransferInInternal (v := v)
       (by change R.length + 2 + 16 ≤ 1024; omega) hfree hlo (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r2
+      (by exact cometJumpdest v rfl rfl) hs r2
     have ht' : TransferInTrace fork v.baseToken evm.executionEnv.source base evm result := by
       simpa only [hs.env] using ht
     cases result with

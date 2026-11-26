@@ -25,7 +25,7 @@ theorem cometDispatchLastSelector {σ σ₀ A I} {g : Sat256} (v : CometWithExte
   have rd1 := cometWithExtendedAssetList_block_0_taken
     (immWords := wordsOf (immStore v))
     (by decide) (by rw [lt_four_eq_zero_of_ge hsz hsize]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd0
+    rd0
   have rd2 := cometWithExtendedAssetList_block_24_fallthrough
     (immWords := wordsOf (immStore v)) (by simp) (by simpa only [solcSelectorWord] using hmiss ⟨70124239⟩ (by decide)) rd1
   have rd3 := cometWithExtendedAssetList_block_42_fallthrough

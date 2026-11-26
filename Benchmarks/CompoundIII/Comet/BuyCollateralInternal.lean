@@ -32,10 +32,10 @@ theorem cometBuyCollateralAfterLock {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega) hw h
     have r2 := cometWithExtendedAssetList_block_6417 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨result, ht, hr⟩ := cometReservesTrace (v := v)
       (by change R.length + 2 + 35 ≤ 1024; omega) hfree hlo (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r2
+      (by exact cometJumpdest v rfl rfl) hs r2
     cases result with
     | none => exact ⟨.reverted, .failed hz ht, hr⟩
     | some r =>
@@ -52,7 +52,7 @@ theorem cometBuyCollateralAfterLock {v : CometWithExtendedAssetListImmutables}
     rw [hp] at hw
     obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_6403_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega) hw
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨.reverted, .paused hz,
       cometWithExtendedAssetList_block_6727 (immWords := wordsOf (immStore v))
         (by change R.length + 2 + 3 ≤ 1024; omega) r1⟩
@@ -70,9 +70,9 @@ theorem cometBuyCollateralCall {v : CometWithExtendedAssetListImmutables}
       returnOutcomeRun fork (deployedRuntime v) g s0 ByteArray.empty result := by
   have r1 := cometWithExtendedAssetList_block_6395 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := cometReentrancyBefore (v := v) (by change R.length + 2 + 6 ≤ 1024; omega) hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   cases he : reentrancyOutcome evm true with
   | reverted => rw [he] at hr; exact ⟨.reverted, .reverted he, hr⟩
   | staticViolation => rw [he] at hr; exact ⟨.staticViolation, .staticViolation he, hr⟩

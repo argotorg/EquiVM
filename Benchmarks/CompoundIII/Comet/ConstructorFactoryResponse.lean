@@ -45,27 +45,27 @@ theorem cometConstructorFactoryResponse {tail : ByteArray} {ee : ExecutionEnv} {
   | false =>
     rw [if_neg (by simp)]
     have r1 := cometWithExtendedAssetListCreation_block_1292_taken
-      (by omega) (by decide) (by native_decide) h
+      (by omega) (by decide) h
     exact cometWithExtendedAssetListCreation_block_2063 (by
       change R.length + 3 + 4 ≤ 1024; omega)
       (by rw [hout]; change 0 + out.size ≤ out.size; omega) r1
   | true =>
     have r1 := cometWithExtendedAssetListCreation_block_1292_fallthrough (by omega) (by decide) h
     have r2 := cometWithExtendedAssetListCreation_block_1300_taken
-      (by omega) (by decide) (by native_decide) r1
+      (by omega) (by decide) r1
     by_cases hlo : 32 ≤ out.size
     · have r3 := cometWithExtendedAssetListCreation_block_2211_fallthrough
         (by omega) (by apply ugt_zero; rw [hout]; exact hlo) r2
       have r4 := cometWithExtendedAssetListCreation_block_2226
-        (by change R.length + 3 + 7 ≤ 1024; omega) (by native_decide) r3
+        (by change R.length + 3 + 7 ≤ 1024; omega) r3
       obtain ⟨_, _, _, r5⟩ := cometCreationAllocateSmall
-        (by change R.length + 6 + 6 ≤ 1024; omega) (by decide) hfit (by native_decide) r4
+        (by change R.length + 6 + 6 ≤ 1024; omega) (by decide) hfit (by exact cometCreationJumpdest rfl rfl) r4
       have r6 := cometWithExtendedAssetListCreation_block_2241_fallthrough (by
         change R.length + 3 + 4 ≤ 1024; omega) (by
         rw [hsub 32]
         exact slt_ofNat_lit_zero (by decide) (by decide) (by decide)) r5
       have r7 := cometWithExtendedAssetListCreation_block_2251
-        (by change R.length + 1 + 4 ≤ 1024; omega) (by native_decide) r6
+        (by change R.length + 1 + 4 ≤ 1024; omega) r6
       have hread := constructorFactoryReturnMemory_word hmem hptr hsize hlo
       change RD fork (cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 ⟨2747⟩
         (ptr :: ⟨2265⟩ :: ⟨640⟩ :: base :: R)
@@ -73,9 +73,9 @@ theorem cometConstructorFactoryResponse {tail : ByteArray} {ee : ExecutionEnv} {
       by_cases hcanon : (calldataWord out 0).toNat < 2^160
       · rw [if_pos ⟨rfl, hlo, hcanon⟩]
         obtain ⟨_, _, _, r8⟩ := cometCreationReadAddress
-          (by change R.length + 2 + 5 ≤ 1024; omega) hread hcanon (by native_decide) r7
+          (by change R.length + 2 + 5 ≤ 1024; omega) hread hcanon (by exact cometCreationJumpdest rfl rfl) r7
         have r9 := cometWithExtendedAssetListCreation_block_2265
-          (by omega) (by native_decide) r8
+          (by omega) r8
         exact ⟨_, _, _, r9⟩
       · rw [if_neg (fun hh ↦ hcanon hh.2.2)]
         have r8 := cometWithExtendedAssetListCreation_block_2747_taken
@@ -85,22 +85,22 @@ theorem cometConstructorFactoryResponse {tail : ByteArray} {ee : ExecutionEnv} {
             intro he
             apply hcanon
             rw [he]
-            exact u256LandMaskToNatLtOfToNat _ _ (by native_decide)) (by native_decide) r7
+            exact u256LandMaskToNatLtOfToNat _ _ (by native_decide)) r7
         exact cometWithExtendedAssetListCreation_block_2684 (by
           change R.length + 4 + 2 ≤ 1024; omega) r8
     · rw [if_neg (fun hh ↦ hlo hh.2.1)]
       have r3 := cometWithExtendedAssetListCreation_block_2211_taken (by omega) (by
-        rw [ugt_one (by rw [hout]; change out.size < 32; omega)]; decide) (by native_decide) r2
+        rw [ugt_one (by rw [hout]; change out.size < 32; omega)]; decide) r2
       have r4 := cometWithExtendedAssetListCreation_block_2276
-        (by change R.length + 3 + 3 ≤ 1024; omega) (by native_decide) r3
+        (by change R.length + 3 + 3 ≤ 1024; omega) r3
       have r5 := cometWithExtendedAssetListCreation_block_2226
-        (by change R.length + 3 + 7 ≤ 1024; omega) (by native_decide) r4
+        (by change R.length + 3 + 7 ≤ 1024; omega) r4
       obtain ⟨_, _, _, r6⟩ := cometCreationAllocateSmall
-        (by change R.length + 6 + 6 ≤ 1024; omega) (by rw [hout]; omega) hfit (by native_decide) r5
+        (by change R.length + 6 + 6 ≤ 1024; omega) (by rw [hout]; omega) hfit (by exact cometCreationJumpdest rfl rfl) r5
       have r7 := cometWithExtendedAssetListCreation_block_2241_taken (by
         change R.length + 3 + 4 ≤ 1024; omega) (by
         rw [hsub out.size, slt_ofNat_lit_one_low (by decide) (by omega)]; decide)
-        (by native_decide) r6
+        r6
       exact cometWithExtendedAssetListCreation_block_2273 (by
         change R.length + 2 + 2 ≤ 1024; omega) r7
 

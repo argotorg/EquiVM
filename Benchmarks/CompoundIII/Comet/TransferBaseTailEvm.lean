@@ -35,12 +35,12 @@ theorem cometTransferBaseTail {v : CometWithExtendedAssetListImmutables}
       rw [decide_eq_true hn]; decide
     have r1 := cometWithExtendedAssetList_block_14950_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 3 ≤ 1024; omega)
-      hcond (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      hcond h
     have r2 := cometWithExtendedAssetList_block_15123
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 3 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     rcases cometNegate256 (v := v) (by change R.length + 5 + 4 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2 with
+        (by exact cometJumpdest v rfl rfl) r2 with
       ⟨_, _, _, r3⟩ | ⟨hbad, _⟩
     · have hmagnitude := signedWord_negativeMagnitude (le_of_lt hn)
       by_cases hm : WithdrawBaseBorrowMin v balance
@@ -53,10 +53,10 @@ theorem cometTransferBaseTail {v : CometWithExtendedAssetListImmutables}
           (by rw [wordsOf_immStore_baseBorrowMin, wordOfInt_ofNat_toNat]; exact ugt_zero hle) r3
         have r5 := cometWithExtendedAssetList_block_15171
           (immWords := wordsOf (immStore v)) (by change R.length + 3 + 6 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+          r4
         obtain ⟨result, ht, hr⟩ := cometCollateralCheck (v := v) true src
           (by change R.length + 6 + 35 ≤ 1024; omega) hfree hlo hmem hgap hbound
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r5
+          (by exact cometJumpdest v rfl rfl) hs r5
         cases result with
         | none => exact ⟨.reverted, .failed hn hm ht, hr⟩
         | some pair =>
@@ -64,11 +64,11 @@ theorem cometTransferBaseTail {v : CometWithExtendedAssetListImmutables}
           obtain ⟨σ', mem', free', aw', data, k', C', hs', _, hf', hlo', hb', _, r6⟩ := hr
           have r7 := cometWithExtendedAssetList_block_12096
             (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+            (by exact cometJumpdest v rfl rfl) r6
           cases value
           · have r8 := cometWithExtendedAssetList_block_15182_taken
               (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-              (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+              (by decide) r7
             exact ⟨.reverted, .rejected hn hm ht,
               cometWithExtendedAssetList_block_15192 (immWords := wordsOf (immStore v))
                 (by change R.length + 5 + 3 ≤ 1024; omega) r8⟩
@@ -77,7 +77,7 @@ theorem cometTransferBaseTail {v : CometWithExtendedAssetListImmutables}
               (by decide) r7
             have r9 := cometWithExtendedAssetList_block_15187
               (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-              (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
+              r8
             obtain ⟨mem'', aw'', k'', C'', r10⟩ := cometTransferBaseEvents
               (by omega) hW hS hperm hret r9
             exact ⟨.ok evm', .accepted hn hm ht, σ', mem'', aw'', data, k'', C'', hs', r10⟩
@@ -88,7 +88,7 @@ theorem cometTransferBaseTail {v : CometWithExtendedAssetListImmutables}
         have r4 := cometWithExtendedAssetList_block_15132_taken
           (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
           (by rw [wordsOf_immStore_baseBorrowMin, wordOfInt_ofNat_toNat, ugt_one hlt]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         exact ⟨.reverted, .tooSmall hn hm,
           cometWithExtendedAssetList_block_15210 (immWords := wordsOf (immStore v))
             (by change R.length + 5 + 3 ≤ 1024; omega) r4⟩

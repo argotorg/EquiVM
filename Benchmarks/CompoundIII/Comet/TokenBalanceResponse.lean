@@ -21,10 +21,10 @@ theorem cometTokenBalanceFailed {v : CometWithExtendedAssetListImmutables}
       mem aw out σ k C) : RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_9600_taken
     (immWords := wordsOf (immStore v)) (by omega) (by decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_9700
     (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   exact cometWithExtendedAssetList_block_7166 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 4 ≤ 1024; omega)
     (by change 0 + out.size % UInt256.size ≤ out.size; simpa using Nat.mod_le out.size _) r2
@@ -41,7 +41,7 @@ theorem cometTokenBalanceResponseStart {v : CometWithExtendedAssetListImmutables
     (immWords := wordsOf (immStore v)) hstack (by decide) h
   have r2 := cometWithExtendedAssetList_block_9607_taken
     (immWords := wordsOf (immStore v)) hstack (by decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   exact ⟨_, _, r2⟩
 
 theorem cometTokenBalanceShort {v : CometWithExtendedAssetListImmutables}
@@ -55,24 +55,24 @@ theorem cometTokenBalanceShort {v : CometWithExtendedAssetListImmutables}
   have r1 := cometWithExtendedAssetList_block_9652_taken
     (immWords := wordsOf (immStore v)) (by omega)
     (by rw [ugt_one (by rw [UInt256.toNat_ofNat_of_lt hsize]; exact hshort)]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_9693
     (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   have r3 := cometWithExtendedAssetList_block_9668
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   obtain ⟨aw4, k4, C4, r4⟩ := cometAllocateBounded (v := v) (bound := 1)
     (by change R.length + 4 + 6 ≤ 1024; omega)
     (by rw [UInt256.toNat_ofNat_of_lt hsize]; omega) hptr
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have r5 := cometWithExtendedAssetList_block_9678
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   have r6 := cometWithExtendedAssetList_block_9546_taken
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
     (by rw [word_add_sub_left, slt_ofNat_lit_one_low (by decide) hshort]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+    r5
   exact cometRevert1410 (by change R.length + 3 + 2 ≤ 1024; omega) r6
 
 theorem cometTokenBalanceFull {v : CometWithExtendedAssetListImmutables}
@@ -90,23 +90,23 @@ theorem cometTokenBalanceFull {v : CometWithExtendedAssetListImmutables}
     (ugt_zero (by rw [UInt256.toNat_ofNat_of_lt hhi]; exact hout)) h
   have r2 := cometWithExtendedAssetList_block_9668
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   obtain ⟨aw3, k3, C3, r3⟩ := cometAllocateBounded (v := v) (bound := 1)
     (by change R.length + 4 + 6 ≤ 1024; omega) (by decide) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   rw [show allocationEnd ptr (UInt256.ofNat 32) = ptr + ⟨32⟩ from rfl] at r3
   have r4 := cometWithExtendedAssetList_block_9678
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    r3
   have r5 := cometWithExtendedAssetList_block_9546_fallthrough
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
     (by rw [word_add_sub_left]; decide) r4
   have r6 := cometWithExtendedAssetList_block_9558
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+    (by exact cometJumpdest v rfl rfl) r5
   have r7 := cometWithExtendedAssetList_block_9686
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+    r6
   have hw := tokenBalanceReturnMemory_word (mem := mem) (owner := ee.codeOwner) hlo
     (by change ptr.toNat + 36 < 2^256; omega) hout hhi
   change RD fork _ _ _ _ _

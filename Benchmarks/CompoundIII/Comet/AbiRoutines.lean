@@ -69,7 +69,7 @@ theorem cometValidateAddress_bad {v : CometWithExtendedAssetListImmutables}
     exact u256_sub_ne_zero_of_ne hne
   have rd1 := cometWithExtendedAssetList_block_1393_taken
     (immWords := wordsOf (immStore v)) hstack hcond
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometRevert1410 (by change R.length + 2 ≤ 1024; omega) rd1
 
 end Benchmarks.CompoundIII.Comet

@@ -46,15 +46,15 @@ theorem cometCollateralBalanceRead {v : CometWithExtendedAssetListImmutables}
         UInt256.ofNat (collateralFactorOffset borrow) :: ⟨10587⟩ :: ⟨10592⟩ :: ptr :: R)
       (collateralReadMemory mem account out) aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_10490 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   simp only [cometWithExtendedAssetList_block_10490_stack,
     show UInt256.ofNat 6 = (⟨6⟩ : UInt256) from rfl] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 7 + 6 ≤ 1024; omega) (word_val_addr_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have hm2 := hm.scratch (EVM.word account.val) ⟨6⟩
   have r3 := cometWithExtendedAssetList_block_10498 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by omega) r2
   dsimp only [cometWithExtendedAssetList_block_10498_stack] at r3
   have hasset : memLoad (ptr + UInt256.ofNat 32)
       (twoWordHashMem (EVM.word account.val) ⟨6⟩ mem) = calldataWord out 32 :=
@@ -66,11 +66,11 @@ theorem cometCollateralBalanceRead {v : CometWithExtendedAssetListImmutables}
   rw [hasset, hmask] at r3
   obtain ⟨aw4, k4, C4, r4⟩ := cometMappingHash (v := v)
     (by change R.length + 6 + 6 ≤ 1024; omega) hc.2.1
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   obtain ⟨k5, C5, r5⟩ := cometWithExtendedAssetList_block_10518
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 5 ≤ 1024; omega)
     (by cases borrow <;>
-      rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v] <;> jump_dest) r4
+      exact cometJumpdest v rfl rfl) r4
   dsimp only [cometWithExtendedAssetList_block_10518_stack] at r5
   have hslot : solcMappingSlot (solcMappingSlot ⟨6⟩ (EVM.word account.val))
       (calldataWord out 32) = userCollateralSlot account
@@ -112,13 +112,13 @@ theorem cometCollateralPriceStart {v : CometWithExtendedAssetListImmutables}
   cases borrow with
   | false =>
       have r1 := cometWithExtendedAssetList_block_11010 (immWords := wordsOf (immStore v))
-        hstack (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        hstack h
       dsimp only [cometWithExtendedAssetList_block_11010_stack] at r1
       rw [hfeed, hmask] at r1
       exact ⟨_, _, _, r1⟩
   | true =>
       have r1 := cometWithExtendedAssetList_block_10531 (immWords := wordsOf (immStore v))
-        hstack (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        hstack h
       dsimp only [cometWithExtendedAssetList_block_10531_stack] at r1
       rw [hfeed, hmask] at r1
       exact ⟨_, _, _, r1⟩

@@ -34,10 +34,10 @@ theorem cometAbsorbBeforePoints {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by omega) hw h
     have r2 := cometWithExtendedAssetList_block_16683
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     let startGas := (g.subNat (C1 + 2)).toUInt256
     have hr := cometAccrueInternal (v := v) (by change R.length + 6 + 37 ≤ 1024; omega) hs
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     cases ha : accrueOutcome v evm with
     | reverted =>
         rw [ha] at hr
@@ -62,7 +62,7 @@ theorem cometAbsorbBeforePoints {v : CometWithExtendedAssetListImmutables}
     rw [hp] at hw
     obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_16664_taken
       (immWords := wordsOf (immStore v)) (by omega) hw
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact Or.inr ⟨⟨0⟩, .reverted, .paused hz,
       cometWithExtendedAssetList_block_6727 (immWords := wordsOf (immStore v))
         (by change R.length + 5 + 3 ≤ 1024; omega) r1⟩

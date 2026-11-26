@@ -30,10 +30,10 @@ theorem cometAccountIndices {v : CometWithExtendedAssetListImmutables}
   by_cases ht : (timestampWord ee).toNat < 2^40
   · obtain ⟨k1, C1, r1⟩ := cometNow (v := v)
       (by simp only [List.length_cons]; omega) ht
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+      (by exact cometJumpdest v rfl rfl) h
     obtain ⟨k2, C2, r2⟩ := cometWithExtendedAssetList_block_18263
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     change RD fork _ _ _ _ _
       (timestampWord ee :: UInt256.land
         (UInt256.shiftRight (solcSlotWordAt ⟨1⟩ σ ee) ⟨208⟩) ⟨1099511627775⟩ ::

@@ -29,7 +29,7 @@ theorem absorbX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListImmut
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachAbsorbBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_898 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_5501_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -48,7 +48,7 @@ theorem absorbX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListImmut
   · simp only [AbsorbResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_5501_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

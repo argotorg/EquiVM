@@ -38,7 +38,7 @@ theorem cometAbsorbCollateralPriceMath {v : CometWithExtendedAssetListImmutables
     ∃ result, AbsorbCollateralPriceTrace fork assetOut delta seized evm result ∧
       AbsorbCollateralPricedRun fork v ee g s0 mem free delta seized assetOut R result := by
   have r1 := cometWithExtendedAssetList_block_17713 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   dsimp only [cometWithExtendedAssetList_block_17713_stack] at r1
   have hmask : UInt256.land
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160)) (UInt256.ofNat 1))
@@ -49,7 +49,7 @@ theorem cometAbsorbCollateralPriceMath {v : CometWithExtendedAssetListImmutables
   obtain ⟨evm', σ', z, priceOut, hcall, hs', hh, hr⟩ := cometPriceInternal (v := v)
     (AccountAddress.ofNat (calldataWord assetOut 64).toNat)
     (by change R.length + 3 + 12 ≤ 1024; omega) hm.freeWord hlo hgap (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   have hh' : priceOut.size < 2^255 := lt_trans hh (by decide)
   by_cases hp : z = true ∧ PriceValid priceOut
   · rw [if_pos hp] at hr

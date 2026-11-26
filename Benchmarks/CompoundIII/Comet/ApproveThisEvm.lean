@@ -30,15 +30,15 @@ theorem approveThisX {σ σ₀ A I} {g : Sat256}
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachApproveThisBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_934 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_5107_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
     have rd3 := cometWithExtendedAssetList_block_5114
       (immWords := wordsOf (immStore v)) (by decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have hd := cometDecodeTwoAddressesUint (v := v) (by decide) hsz hsize
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd3
+      (by exact cometJumpdest v rfl rfl) rd3
     by_cases hargs : TwoAddressUintCalldataValid I
     · rw [if_pos hargs] at hd
       obtain ⟨k4, C4, rd4⟩ := hd
@@ -52,7 +52,7 @@ theorem approveThisX {σ σ₀ A I} {g : Sat256}
   · simp only [ApproveThisResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_5107_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

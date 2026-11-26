@@ -30,22 +30,22 @@ theorem cometWithdrawBaseMath {v : CometWithExtendedAssetListImmutables}
     (¬ WithdrawBaseMathFits evm principal amount ∧ RDrev fork (deployedRuntime v) g s0) := by
   have r1 := cometWithExtendedAssetList_block_15776
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases cometSignedPresentValue (v := v) (by change R.length + 8 + 12 ≤ 1024; omega) hs
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1 with
+      (by exact cometJumpdest v rfl rfl) r1 with
     ⟨hm, k2, C2, r2⟩ | ⟨hm, hr⟩
   · have r3 := cometWithExtendedAssetList_block_15788
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 10 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     by_cases ha : amount.toNat < 2^255
     · obtain ⟨k4, C4, r4⟩ := cometSigned256 (v := v)
         (by change R.length + 9 + 5 ≤ 1024; omega) ha
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+        (by exact cometJumpdest v rfl rfl) r3
       have r5 := cometWithExtendedAssetList_block_10048
         (immWords := wordsOf (immStore v)) (by change R.length + 8 + 3 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       rcases cometSignedSubNonnegRight (v := v) (by change R.length + 7 + 7 ≤ 1024; omega)
-          ha (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r5 with
+          ha (by exact cometJumpdest v rfl rfl) r5 with
         ⟨hb, k6, C6, r6⟩ | ⟨hb, hr⟩
       · have hbalance : WithdrawBaseBalanceFits evm principal amount :=
           ⟨hm, ha, by simpa only [withdrawBaseBalanceInt,
@@ -55,15 +55,15 @@ theorem cometWithdrawBaseMath {v : CometWithExtendedAssetListImmutables}
           recipient :: amount :: src :: ret :: R) _ _ _ _ _ _ at r6
         have r7 := cometWithExtendedAssetList_block_15797
           (immWords := wordsOf (immStore v)) (by change R.length + 4 + 9 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+          r6
         rcases cometPrincipalValue (v := v) (by change R.length + 10 + 12 ≤ 1024; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r7 with
+            (by exact cometJumpdest v rfl rfl) hs r7 with
           ⟨hp, k8, C8, r8⟩ | ⟨hp, hr⟩
         · have r9 := cometWithExtendedAssetList_block_15813
             (immWords := wordsOf (immStore v)) (by change R.length + 6 + 7 ≤ 1024; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
+            r8
           rcases cometWithdrawAmounts (v := v) (by change R.length + 9 + 10 ≤ 1024; omega)
-              (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r9 with
+              (by exact cometJumpdest v rfl rfl) r9 with
             ⟨hw, k10, C10, r10⟩ | ⟨hw, hr⟩
           · have hw' : WithdrawAmountsFits principal (withdrawBasePrincipal evm principal amount) :=
               by simpa only [WithdrawAmountsFits, signed104_signextend] using hw

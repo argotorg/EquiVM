@@ -31,15 +31,15 @@ theorem cometWithdrawReservesChecks {v : CometWithExtendedAssetListImmutables}
     have r1 := cometWithExtendedAssetList_block_6208_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 4 ≤ 1024; omega)
       (by rw [hslt]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_6334
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 3 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨k3, C3, r3⟩ := cometUnsigned256 (v := v) (by change R.length + 3 + 4 ≤ 1024; omega)
-      hslt (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      hslt (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_6344
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     by_cases ha : amount.toNat ≤ n.toNat
     · have r5 := cometWithExtendedAssetList_block_6220_fallthrough
         (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
@@ -48,7 +48,7 @@ theorem cometWithdrawReservesChecks {v : CometWithExtendedAssetListImmutables}
     · have r5 := cometWithExtendedAssetList_block_6220_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
         (by rw [ugt_one (Nat.lt_of_not_ge ha)]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       exact Or.inr ⟨fun hv ↦ ha hv.2,
         cometWithExtendedAssetList_block_6316 (immWords := wordsOf (immStore v))
           (by change R.length + 3 + 3 ≤ 1024; omega) r5⟩
@@ -59,7 +59,7 @@ theorem cometWithdrawReservesChecks {v : CometWithExtendedAssetListImmutables}
       (isZero_eq_zero_of_ne hslt) h
     have r2 := cometWithExtendedAssetList_block_6220_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega) hslt
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨fun hv ↦ hn hv.1,
       cometWithExtendedAssetList_block_6316 (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 3 ≤ 1024; omega) r2⟩

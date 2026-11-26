@@ -35,10 +35,10 @@ theorem cometAbsorbSeize {v : CometWithExtendedAssetListImmutables}
   · rw [hp] at hr
     obtain ⟨σ1, aw1, k1, C1, hs1, r1⟩ := hr
     have r2 := cometWithExtendedAssetList_block_17671 (immWords := wordsOf (immStore v))
-      (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by omega) r1
     obtain ⟨aw3, k3, C3, r3⟩ := cometMappingHash (v := v)
       (by change R.length + 13 + 6 ≤ 1024; omega) (addressWord_val_canonical asset)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have hrT := cometAbsorbSeizeTotals (v := v) asset
       (by change R.length + 11 + 9 ≤ 1024; omega) (low128_lt _)
       (by rw [← hs.env]; exact hp) hs1 r3

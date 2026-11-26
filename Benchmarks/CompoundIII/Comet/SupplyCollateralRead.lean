@@ -50,17 +50,17 @@ theorem cometSupplyCollateralRead {v : CometWithExtendedAssetListImmutables}
         (supplyCollateralReadMemory mem free evm asset) aw' out σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_13861
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 8 + 6 ≤ 1024; omega) (word_val_addr_canonical asset)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_13876
     (immWords := wordsOf (immStore v)) (by change R.length + 9 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   have hm' := hm.scratch (EVM.word asset.val) ⟨2⟩
   obtain ⟨aw4, k4, C4, ht, r4⟩ := cometAllocateTotalsCollateral (v := v)
     (by change R.length + 7 + 9 ≤ 1024; omega) hm'.freeWord hb
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have hread : solcSlotWordAt (solcMappingSlot (UInt256.ofNat 2) (EVM.word asset.val)) σ ee =
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset) := by
     simpa only [hs.env] using (hs.storageRead (totalsCollateralSlot asset)).symm

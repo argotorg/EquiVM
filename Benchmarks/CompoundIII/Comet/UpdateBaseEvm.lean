@@ -40,7 +40,7 @@ theorem cometUpdateBasePrincipal {v : CometWithExtendedAssetListImmutables}
       (updateBaseOutcome v evm addr basic principal) := by
   have r1 := cometWithExtendedAssetList_block_11701 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [cometWithExtendedAssetList_block_11701_stack] at r1
   rw [show memLoad ptr mem = UInt256.signextend (UInt256.ofNat 12) basic.principal from
       hm.principal,
@@ -54,7 +54,7 @@ theorem cometUpdateBasePrincipal {v : CometWithExtendedAssetListImmutables}
     have r2 := cometWithExtendedAssetList_block_11720_taken (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 11 ≤ 1024; omega)
       (by rw [signextend104_idem, uint256_sgt_swap]; exact signed104_slt_neg hn)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hr := cometAccountBorrowReward (v := v) (by change R.length + 2 + 23 ≤ 1024; omega)
       hm2 hs hn r2
     dsimp only at hr

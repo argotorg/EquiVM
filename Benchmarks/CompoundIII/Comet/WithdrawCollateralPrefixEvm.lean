@@ -53,14 +53,14 @@ theorem cometWithdrawCollateralPrefix {v : CometWithExtendedAssetListImmutables}
     src recipient asset (by omega) hs h
   rcases cometCheckedSub128 (v := v) (by change R.length + 10 + 6 ≤ 1024; omega)
       (low128_lt _) hamount
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1 with
+      (by exact cometJumpdest v rfl rfl) r1 with
     ⟨hb, k2, C2, r2⟩ | ⟨hb, hr⟩
   · change amount.toNat ≤ (withdrawCollateralBalance evm src asset).toNat at hb
     obtain ⟨aw3, k3, C3, r3⟩ := cometWithdrawCollateralTotalRead (v := v)
       src recipient asset (by omega) hs r2
     rcases cometCheckedSub128 (v := v) (by change R.length + 15 + 6 ≤ 1024; omega)
         (low128_lt _) hamount
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3 with
+        (by exact cometJumpdest v rfl rfl) r3 with
       ⟨ht, k4, C4, r4⟩ | ⟨ht, hr⟩
     · change amount.toNat ≤ (withdrawCollateralTotal evm asset).toNat at ht
       have hw := cometWithdrawCollateralWrite (v := v) src recipient asset hstack hs r4

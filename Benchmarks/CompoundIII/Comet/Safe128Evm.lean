@@ -33,7 +33,7 @@ theorem cometSafe128 {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_12207_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [ugt_one (by change mask.toNat < n.toNat; rw [hm]; omega)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact Or.inr ⟨hn, cometWithExtendedAssetList_block_12227
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 3 ≤ 1024; omega) r1⟩
 

@@ -22,10 +22,10 @@ theorem cometAssetCallFailed {v : CometWithExtendedAssetListImmutables}
       mem aw out σ k C) : RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_7265_taken
     (immWords := wordsOf (immStore v)) (by dsimp only [List.length_cons]; omega)
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by decide) h
   have r2 := cometWithExtendedAssetList_block_7469
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   exact cometWithExtendedAssetList_block_7166 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 4 ≤ 1024; omega)
     (by change 0 + out.size % UInt256.size ≤ out.size; simpa using Nat.mod_le out.size _) r2
@@ -43,7 +43,7 @@ theorem cometAssetResponseStart {v : CometWithExtendedAssetListImmutables}
     (by decide) h
   have r2 := cometWithExtendedAssetList_block_7272_taken
     (immWords := wordsOf (immStore v)) (by dsimp only [List.length_cons]; omega)
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by decide) r1
   exact ⟨_, _, r2⟩
 
 theorem cometAssetResponseShort {v : CometWithExtendedAssetListImmutables}
@@ -57,23 +57,23 @@ theorem cometAssetResponseShort {v : CometWithExtendedAssetListImmutables}
   have r1 := cometWithExtendedAssetList_block_7284_taken
     (immWords := wordsOf (immStore v)) (by dsimp only [List.length_cons]; omega)
     (by rw [ugt_one (by rw [UInt256.toNat_ofNat_of_lt hsize]; exact hshort)]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_7462
     (immWords := wordsOf (immStore v)) (by dsimp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   have r3 := cometWithExtendedAssetList_block_7297
     (immWords := wordsOf (immStore v)) (by dsimp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   obtain ⟨aw4, k4, C4, r4⟩ := cometAllocateBounded (v := v) (bound := 8)
     (by dsimp only [List.length_cons]; omega)
     (by rw [UInt256.toNat_ofNat_of_lt hsize]; omega) hptr
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have r5 := cometWithExtendedAssetList_block_7307_taken
     (immWords := wordsOf (immStore v)) (by dsimp only [List.length_cons]; omega)
     (by rw [word_add_sub_left]
         change UInt256.slt (UInt256.ofNat out.size) (UInt256.ofNat 256) ≠ ⟨0⟩
         rw [slt_ofNat_lit_one_low (by decide) hshort]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   exact cometWithExtendedAssetList_block_1938 (immWords := wordsOf (immStore v))
     (by dsimp only [List.length_cons]; omega) r5
 
@@ -91,10 +91,10 @@ theorem cometAssetResponseFull {v : CometWithExtendedAssetListImmutables}
     (ugt_zero (by rw [UInt256.toNat_ofNat_of_lt hhi]; exact hout)) h
   have r2 := cometWithExtendedAssetList_block_7297
     (immWords := wordsOf (immStore v)) (by dsimp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   obtain ⟨aw3, k3, C3, r3⟩ := cometAllocateBounded (v := v) (bound := 8)
     (by dsimp only [List.length_cons]; omega) (by decide) hptr
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   rw [allocationEnd_256] at r3
   have r4 := cometWithExtendedAssetList_block_7307_fallthrough
     (immWords := wordsOf (immStore v)) (by dsimp only [List.length_cons]; omega)
@@ -112,7 +112,7 @@ theorem cometAssetResponseAllocate {v : CometWithExtendedAssetListImmutables}
       (assetDecodeMemory mem ptr out) aw' out σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_7316
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_7316_stack,
     show memLoad (UInt256.ofNat 64) (assetReserveMemory mem ptr out) = ptr + ⟨256⟩ from
       assetReserveMemory_free mem out ptr] at r1
@@ -121,7 +121,7 @@ theorem cometAssetResponseAllocate {v : CometWithExtendedAssetListImmutables}
       have ha := uadd_word_ofNat_toNat ptr 256 (by change ptr.toNat + 256 < 2^256; omega)
       change (ptr + UInt256.ofNat 256).toNat + 32 * 8 < 2^64
       rw [ha]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   rw [allocationEnd_256] at r2
   exact ⟨_, _, _, r2⟩
 

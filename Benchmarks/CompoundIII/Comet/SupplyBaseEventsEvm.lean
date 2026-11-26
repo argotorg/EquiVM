@@ -32,16 +32,16 @@ theorem cometSupplyBaseEvents {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_12604_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 7 ≤ 1024; omega)
       hperm (by rw [u256_land_comm, mask104Clean supplied hsupplied]; exact hz)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     obtain ⟨_, _, r2⟩ := cometWithExtendedAssetList_block_12682
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 8 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨_, _, r5⟩ := cometPresentSupplyFromPacked (v := v)
       (by change R.length + 5 + 8 ≤ 1024; omega) hsupplied
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r6 := cometWithExtendedAssetList_block_12721
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+      (by exact cometJumpdest v rfl rfl) r5
     have r7 := cometWithExtendedAssetList_block_12737
       (immWords := wordsOf (immStore v)) (by omega) hperm hret r6
     exact ⟨_, _, _, _, r7⟩

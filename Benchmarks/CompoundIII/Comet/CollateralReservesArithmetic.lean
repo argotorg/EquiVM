@@ -54,10 +54,10 @@ theorem cometCollateralSubtract {v : CometWithExtendedAssetListImmutables}
           (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
             (twoWordHashMem (EVM.word asset.val) ⟨2⟩ mem)) σ ee)) ≠ ⟨0⟩
           rw [hl, ult_one (Nat.lt_of_not_ge hle)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_7775
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega) r2
 

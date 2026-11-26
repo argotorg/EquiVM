@@ -56,64 +56,64 @@ theorem cometAccruedIndices {v : CometWithExtendedAssetListImmutables}
     exact ⟨_, _, r2⟩
   · obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_8445_taken
       (immWords := wordsOf (immStore v)) (by omega) hz
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     change RD fork _ _ _ _ _ (mask :: elapsed :: UInt256.land mask w0 :: ret ::
       UInt256.land mask (UInt256.shiftRight w0 ⟨64⟩) :: R) _ _ _ _ _ _ at r1
     rw [hiS, hiB] at r1
     have r2 := cometWithExtendedAssetList_block_8482
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨k3, C3, r3⟩ := cometUtilization (v := v)
       (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_8520
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     have rs := cometSupplyRate (v := v) (u := u)
       (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+      (by exact cometJumpdest v rfl rfl) r4
     simp only [AccruedIndicesValid, if_neg hz]
     by_cases hs : RateValid (rateParams v false) u
     · rw [if_pos hs] at rs
       obtain ⟨k5, C5, r5⟩ := rs
       have r6 := cometWithExtendedAssetList_block_8527
         (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+        r5
       simp only [cometWithExtendedAssetList_block_8527_stack] at r6
       rw [u256LandMaskCleanOfToNat _ _ (bits := 64) rfl (rateWord_lt hs)] at r6
       have rb := cometBorrowRate (v := v) (u := u)
         (by simp only [List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r6
+        (by exact cometJumpdest v rfl rfl) r6
       by_cases hb : RateValid (rateParams v true) u
       · rw [if_pos hb] at rb
         obtain ⟨k7, C7, r7⟩ := rb
         have r8 := cometWithExtendedAssetList_block_8534
           (immWords := wordsOf (immStore v)) (by omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+          r7
         simp only [cometWithExtendedAssetList_block_8534_stack] at r8
         rw [u256LandMaskCleanOfToNat _ _ (bits := 64) rfl (rateWord_lt hb)] at r8
         have ris := cometIndexAccrual (v := v) (index := totalsIndexWord w0 false)
           (rate := accruedRate v w0 w1 false) (elapsed := elapsed)
           (by simp only [List.length_cons]; omega) (totalsIndexWord_lt _ _) (rateWord_lt hs) ht
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r8
+          (by exact cometJumpdest v rfl rfl) r8
         by_cases hsf : IndexAccrualValid (totalsIndexWord w0 false)
             (accruedRate v w0 w1 false) elapsed
         · rw [if_pos hsf] at ris
           obtain ⟨k9, C9, r9⟩ := ris
           have r10 := cometWithExtendedAssetList_block_8577
             (immWords := wordsOf (immStore v)) (by omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r9
+            r9
           have rib := cometIndexAccrual (v := v) (index := totalsIndexWord w0 true)
             (rate := accruedRate v w0 w1 true) (elapsed := elapsed)
             (by simp only [List.length_cons]; omega) (totalsIndexWord_lt _ _) (rateWord_lt hb) ht
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r10
+            (by exact cometJumpdest v rfl rfl) r10
           by_cases hbf : IndexAccrualValid (totalsIndexWord w0 true)
               (accruedRate v w0 w1 true) elapsed
           · rw [if_pos hbf] at rib
             obtain ⟨k11, C11, r11⟩ := rib
             have r12 := cometWithExtendedAssetList_block_8583
               (immWords := wordsOf (immStore v)) (by omega)
-              (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r11
+              r11
             have r13 := cometWithExtendedAssetList_block_8476
               (immWords := wordsOf (immStore v)) (by omega) hvalid r12
             rw [if_pos (show AccruedWorkValid v w0 w1 elapsed from ⟨hs, hb, hsf, hbf⟩)]

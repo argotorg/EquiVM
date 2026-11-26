@@ -45,7 +45,7 @@ theorem cometCreateAssetListStep {tail : ByteArray} {ee : ExecutionEnv} {g : Sat
           UInt256.toNat_ofNat_of_lt (show c.assetConfigs.length < UInt256.size by
             change _ < 2^256; omega)]
         exact hi)]
-      decide) (by native_decide) h
+      decide) h
   have hsbound : constructorAssetFree c i + 224 ≤
       constructorAssetFree c c.assetConfigs.length := by unfold constructorAssetFree; omega
   obtain ⟨aw2, k2, C2, r2⟩ := cometCreateAssetListEncodeAsset

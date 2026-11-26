@@ -22,9 +22,9 @@ theorem cometRateFinish {v : CometWithExtendedAssetListImmutables}
     ∃ k' C', RD fork (deployedRuntime v) ee g s0 ret (x :: R) mem aw rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_8229
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨k2, C2, r2⟩ := cometSafe64 (v := v) (by simpa using hstack) hfit
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_2425
     (immWords := wordsOf (immStore v)) (by omega) hvalid r2
   exact ⟨_, _, r3⟩
@@ -37,7 +37,7 @@ theorem cometRateFinish_revert {v : CometWithExtendedAssetListImmutables}
     RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_8229
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometSafe64_revert (v := v) hstack hfit r1
 
 end Benchmarks.CompoundIII.Comet

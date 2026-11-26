@@ -61,7 +61,7 @@ theorem cometConstructorDecodeHead {σ σ₀ A I} {g : Sat256} {c : ConstructorC
     apply slt_lit_zero (by decide)
     · rw [htail]; omega
     · rw [htail]; omega) r2
-  have r4 := cometWithExtendedAssetListCreation_block_82 (by decide) (by native_decide) r3
+  have r4 := cometWithExtendedAssetListCreation_block_82 (by decide) r3
   simp only [cometWithExtendedAssetListCreation_block_82_stack, constructorCopiedMemory_free] at r4
   exact ⟨_, _, _, r4⟩
 
