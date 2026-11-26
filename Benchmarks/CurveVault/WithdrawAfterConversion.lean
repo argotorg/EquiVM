@@ -58,7 +58,7 @@ theorem vaultWithdrawAfterConversion {I : ExecutionEnv} {g : Sat256} {s0 evm : S
     · obtain ⟨aw0, k0, C0, rdBurn⟩ := vaultBlocks.vault_block_4412_taken_packed (by omega)
         (by
           change UInt256.eq (memLoad (UInt256.ofNat 608) ((memLoad (UInt256.ofNat 704) mem).toByteArray.write 0 mem 672 32)) _ ≠ _
-          rw [hmv, ho0, heq, u256_eq_refl]; decide +kernel) (by native_decide) h
+          rw [hmv, ho0, heq, u256_eq_refl]; decide +kernel) h
       change RD fork vaultBytecode I g s0 (UInt256.ofNat 4549) R
         ((memLoad (UInt256.ofNat 704) mem).toByteArray.write 0 mem 672 32) aw0 rdata σ k0 C0 at rdBurn
       rw [hmv] at rdBurn

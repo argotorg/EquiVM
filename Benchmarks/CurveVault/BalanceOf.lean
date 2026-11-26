@@ -52,7 +52,7 @@ theorem vaultBalanceOfBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := balanceOfTransition) (pc := UInt256.ofNat 6718)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (decodeCalldataWithMode_vyper_address_none_short hsz)
     (vaultReachBalanceOfBody hcode hsz hsize hsel)
   intro hvalue hargs k' C' rdBody
@@ -75,7 +75,7 @@ theorem vaultBalanceOfBodyCore {σ σ₀ A I} {g : UInt256}
       (returnEquiv_of_encode (uint256ReturnEncoding _))
   · have rdRevert := vaultBlocks.vault_block_6718_taken (by simp)
       (fun h => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h))
-      (by native_decide) rdBody
+      rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_6718_taken_stack]) rdRevert
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldataWithMode_vyper_address_none_noncanon hargs hcanon) rfl rfl

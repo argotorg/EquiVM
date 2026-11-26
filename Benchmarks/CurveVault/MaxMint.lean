@@ -19,7 +19,7 @@ theorem vaultMaxMintBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := maxMintTransition) (pc := UInt256.ofNat 2886)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (decodeCalldataWithMode_vyper_address_none_short hsz) (vaultReachMaxMintBody hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
   by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
@@ -39,7 +39,7 @@ theorem vaultMaxMintBodyCore {σ σ₀ A I} {g : UInt256}
     by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
     · have rdRevert := vaultBlocks.vault_block_2898_taken (by simp)
         (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _
-            rw [hlocked]; decide +kernel) (by native_decide) rd2898
+            rw [hlocked]; decide +kernel) rd2898
       have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_2898_taken_stack]) rdRevert
       have hsource (l : Store) := vaultLockedBodyReverts (fork := fork) (initState σ σ₀ (Sat256.ofUInt256 g) A I) l
         [.internalCall "maxMint_body" [.var "_receiver"] "__r", .return [.var "__r"]] hvalue
@@ -58,7 +58,7 @@ theorem vaultMaxMintBodyCore {σ σ₀ A I} {g : UInt256}
           (by rw [hload]; exact hlocked) hargEval rfl rfl hcallee
         exact hrev.reEquivExecutionRevert hcode hd hdec hsource
   · have rdRevert := vaultBlocks.vault_block_2886_taken (by simp)
-      (fun hz => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rdBody
+      (fun hz => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_2886_taken_stack]) rdRevert
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldataWithMode_vyper_address_none_noncanon hargs hcanon) rfl rfl

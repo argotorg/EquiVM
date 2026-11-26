@@ -33,7 +33,7 @@ theorem vaultPriceRoundReach {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases isFloor with
   | true =>
     have rd1739 := vaultBlocks.vault_block_1689_taken (by omega)
-      (by change memLoad (UInt256.ofNat 320) mem2 ≠ _; rw [hf2]; decide +kernel) (by native_decide) h
+      (by change memLoad (UInt256.ofNat 320) mem2 ≠ _; rw [hf2]; decide +kernel) h
     have rd1754 := vaultBlocks.vault_block_1739_fallthrough (by simp only [vaultBlocks.vault_block_1689_taken_stack]; omega)
       (by change UInt256.isZero (memLoad (UInt256.ofNat 448) mem2) = _
           rw [hy2]; exact isZero_eq_zero_of_ne hy0) rd1739
@@ -45,7 +45,7 @@ theorem vaultPriceRoundReach {I : ExecutionEnv} {g : Sat256} {s0 : State}
   | false =>
     have rd1708 := vaultBlocks.vault_block_1689_fallthrough (by omega)
       (by change memLoad (UInt256.ofNat 320) mem2 = _; rw [hf2]; rfl) h
-    have rd6946 := vaultBlocks.vault_block_1708 (by simp only [vaultBlocks.vault_block_1689_fallthrough_stack]; omega) (by native_decide) rd1708
+    have rd6946 := vaultBlocks.vault_block_1708 (by simp only [vaultBlocks.vault_block_1689_fallthrough_stack]; omega) rd1708
     let argMem := mem2.write 416 mem2 64 64
     have hargX : memLoad (UInt256.ofNat 64) argMem = x := by
       rw [memLoad_copyWindow mem2 mem2 416 64 64 0 (by omega) (by omega) (by omega) (by omega)
@@ -53,11 +53,11 @@ theorem vaultPriceRoundReach {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have hargY : memLoad (UInt256.ofNat 96) argMem = y := by
       rw [memLoad_copyWindow mem2 mem2 416 64 64 32 (by omega) (by omega) (by omega) (by omega)
         (by decide +kernel) (by decide +kernel), hy2]
-    obtain ⟨aw1, k1, C1, rd1726⟩ := vaultCeilDivReach hargX hargY hy0 hstack (by native_decide) rd6946
+    obtain ⟨aw1, k1, C1, rd1726⟩ := vaultCeilDivReach hargX hargY hy0 hstack (by exact vaultJumpdest rfl rfl) rd6946
     let scratch := (vaultCeilDivWord x y).toByteArray.write 0 argMem 512 32
     have hv : memLoad (UInt256.ofNat 512) scratch = vaultCeilDivWord x y :=
       memLoad_write_back _ _ 512 (by decide +kernel) (hgap _ (by omega) _)
-    have rd1765 := vaultBlocks.vault_block_1726 (by omega) (by native_decide) rd1726
+    have rd1765 := vaultBlocks.vault_block_1726 (by omega) rd1726
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 1765) R
       ((memLoad (UInt256.ofNat 512) scratch).toByteArray.write 0 scratch 480 32) _ rdata σ _ _ at rd1765
     rw [hv] at rd1765
@@ -78,7 +78,7 @@ theorem vaultPriceFinish {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have hvalue := memLoad_write_back (vaultConversionResult isFloor x y) scratch 480 (by decide +kernel) hgap
   by_cases hz : vaultConversionResult isFloor x y = ⟨0⟩
   · have rdFail := vaultBlocks.vault_block_1765_taken (by omega)
-      (by rw [hvalue, hz]; decide +kernel) (by native_decide) rd1765
+      (by rw [hvalue, hz]; decide +kernel) rd1765
     exact Or.inl ⟨hz, vaultBlocks.vault_block_8284 (by omega) rdFail⟩
   · have rd1775 := vaultBlocks.vault_block_1765_fallthrough (by omega)
       (by rw [hvalue]; exact isZero_eq_zero_of_ne hz) rd1765

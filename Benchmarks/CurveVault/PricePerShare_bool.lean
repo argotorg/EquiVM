@@ -20,7 +20,7 @@ theorem vaultPricePerShare_boolBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := pricePerShare_boolTransition) (pc := UInt256.ofNat 1517)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     decodeCalldataWithMode_vyper_bool_none_short (vaultReachPricePerShare_boolBody hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
   by_cases hcanon : (calldataWord I.calldata 4).toNat < 2
@@ -43,7 +43,7 @@ theorem vaultPricePerShare_boolBodyCore {σ σ₀ A I} {g : UInt256}
     by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
     · have rdRevert := vaultBlocks.vault_block_1533_taken (by simp [vaultBlocks.vault_block_1529_stack])
         (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _
-            rw [hlocked]; decide +kernel) (by native_decide) rd1533
+            rw [hlocked]; decide +kernel) rd1533
       have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_1529_stack]) rdRevert
       have hsource (l : Store) := vaultLockedBodyReverts (fork := fork) (initState σ σ₀ (Sat256.ofUInt256 g) A I) l
         [.internalCall "pricePerShare_body" [.var "_is_floor"] "__r", .return [.var "__r"]] hvalue
@@ -69,7 +69,7 @@ theorem vaultPricePerShare_boolBodyCore {σ σ₀ A I} {g : UInt256}
           (by rw [hload]; exact hlocked) hargEval rfl rfl hcallee
         exact hrev.reEquivExecutionRevert hcode hd hdec hsource
   · have rdRevert := vaultBlocks.vault_block_1517_taken (by simp)
-      (fun hz => hcanon (u256_lt_two_of_shiftRight1_zero _ hz)) (by native_decide) rdBody
+      (fun hz => hcanon (u256_lt_two_of_shiftRight1_zero _ hz)) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_1517_taken_stack]) rdRevert
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldataWithMode_vyper_bool_none_noncanon hargs

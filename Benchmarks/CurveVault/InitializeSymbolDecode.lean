@@ -37,7 +37,7 @@ theorem vaultInitializeSymbolDecode {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases h425 : UInt256.lt ptr (UInt256.ofNat 288) = ⟨0⟩
   swap
   · have rdFail := vaultBlocks.vault_block_425_taken
-      (by simp only [List.length_cons]; omega) h425 (by native_decide) h
+      (by simp only [List.length_cons]; omega) h425 h
     refine Or.inr ⟨?_, vaultBlocks.vault_block_8284 (by simp only [List.length_cons]; omega) rdFail⟩
     by_contra hvalid
     exact h425 (hchecks hvalid).1
@@ -49,7 +49,7 @@ theorem vaultInitializeSymbolDecode {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (UInt256.ofNat 288 + UInt256.ofNat (min out.size 96)) = ⟨0⟩
   swap
   · have rdFail := vaultBlocks.vault_block_441_taken
-      (by simp only [List.length_cons]; omega) h441 (by native_decide) rd441
+      (by simp only [List.length_cons]; omega) h441 rd441
     refine Or.inr ⟨?_, vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_441_taken_stack, List.length_cons]; omega) rdFail⟩
     by_contra hvalid
@@ -72,7 +72,7 @@ theorem vaultInitializeSymbolDecode {I : ExecutionEnv} {g : Sat256} {s0 : State}
   swap
   · have rdFail := vaultBlocks.vault_block_468_taken
       (by simp only [vaultBlocks.vault_block_441_fallthrough_stack, List.length_cons]; omega)
-      h468 (by native_decide) rd468
+      h468 rd468
     refine Or.inr ⟨?_, vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_441_fallthrough_stack, List.length_cons]; omega) rdFail⟩
     by_contra hvalid

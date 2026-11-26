@@ -17,14 +17,14 @@ theorem vaultMint_uint256_addressBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := mint_uint256_addressTransition) (pc := UInt256.ofNat 3146)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 68 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 68 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (decodeCalldata_vyper_uint256_address_none_short hsz)
     (vaultReachMint_uint256_addressBody hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
   by_cases hcanon : (calldataWord I.calldata 36).toNat < EVM.addressModulus
   swap
   · obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_3146_taken_packed (by simp)
-      (fun hz => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rdBody
+      (fun hz => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_3146_taken_stack]) rdFail
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldata_vyper_uint256_address_none_noncanon hargs hcanon) rfl rfl

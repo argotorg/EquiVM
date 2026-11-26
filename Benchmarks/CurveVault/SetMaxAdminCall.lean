@@ -57,7 +57,7 @@ theorem vaultSetMaxAdminCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     hs0 (by simp only [List.length_cons]; omega) (by native_decide) (vaultAdminCalldata mem) hbuffer
     (fun {mem' aw' out σ' k' C'} h32 hwide rdCall => by
       have rd898 := vaultBlocks.vault_block_887_taken (by simp only [List.length_cons]; omega)
-        (by decide +kernel) (by native_decide) rdCall
+        (by decide +kernel) rdCall
       have rd921 := vaultBlocks.vault_block_898_fallthrough
         (by simp only [vaultBlocks.vault_block_887_taken_stack, List.length_cons]; omega)
         (rdsCheck_ok 64 96 out.size rfl (by decide +kernel) h32 hwide) rd898
@@ -69,10 +69,10 @@ theorem vaultSetMaxAdminCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       exact vaultBlocks.vault_block_891 (by simp only [vaultBlocks.vault_block_887_fallthrough_stack, List.length_cons]; omega) rd891)
     (fun {mem' aw' out σ' k' C'} hshort rdCall => by
       have rd898 := vaultBlocks.vault_block_887_taken (by simp only [List.length_cons]; omega)
-        (by decide +kernel) (by native_decide) rdCall
+        (by decide +kernel) rdCall
       have rdFail := vaultBlocks.vault_block_898_taken
         (by simp only [vaultBlocks.vault_block_887_taken_stack, List.length_cons]; omega)
-        (rdsCheck_short 64 96 out.size rfl (by decide +kernel) hshort) (by native_decide) rd898
+        (rdsCheck_short 64 96 out.size rfl (by decide +kernel) hshort) rd898
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_898_taken_stack, vaultBlocks.vault_block_887_taken_stack, List.length_cons]; omega) rdFail) rd886
   rcases hbridge with ⟨evm', σ', out, aw', k', C', h32, hwide, hcall, hs', rd921⟩ |
@@ -101,7 +101,7 @@ theorem vaultSetMaxAdminCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         change (ABI.decodeReturnValueWithMode? .vyper (.elem .address) out).map (fun v => [v]) = _
         rw [decodeReturn_vyper_address_ok out h32 hcanon]; rfl
     · have rdFail := vaultBlocks.vault_block_921_taken (by simp only [List.length_cons]; omega)
-        (by rw [hword]; exact fun hz => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rd921
+        (by rw [hword]; exact fun hz => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rd921
       have hrev := vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_921_taken_stack, List.length_cons]; omega) rdFail
       refine Or.inr ⟨ExecStmt.externalCallReturnDecodeRevert (hperm := by first | exact Or.inl rfl | assumption | exact Or.inr ‹_›) (sendVal := 0) (argVals := []) hreceiver

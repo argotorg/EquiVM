@@ -42,7 +42,7 @@ theorem vaultGuardNonpayable {I : ExecutionEnv} {g : Sat256} {s0 : State}
     RDrev fork vaultBytecode g s0 := by
   have rdRevert := vaultBlocks.vault_block_73_taken hstack
     (by rw [hpayable, u256_one_mul, u256_lor_comm]; exact u256_lor_ne_zero_right hvalue)
-    (by native_decide) h
+    h
   exact vaultBlocks.vault_block_8284 (by simp only [List.length_cons]; omega) rdRevert
 
 theorem vaultGuardShort {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -59,7 +59,7 @@ theorem vaultGuardShort {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact hshort
   have rdRevert := vaultBlocks.vault_block_73_taken hstack
     (by rw [hminimum, hlt]; exact u256_lor_one_right_ne_zero _)
-    (by native_decide) h
+    h
   exact vaultBlocks.vault_block_8284 (by simp only [List.length_cons]; omega) rdRevert
 
 theorem vaultGuardedEntry {σ σ₀ A I} {g : UInt256} {t : TransitionDecl}

@@ -1,6 +1,7 @@
 import Stele.DiffTest.Harness
 import Benchmarks.CurveVault.Spec
 import Benchmarks.CurveVault.Bytecode
+import Benchmarks.CurveVault.CreationBytecode
 import Benchmarks.CurveVault.Fixtures
 
 /-!

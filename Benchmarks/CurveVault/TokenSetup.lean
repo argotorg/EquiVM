@@ -60,7 +60,7 @@ theorem vaultTokenSetup (flow : VaultFlow) {I : ExecutionEnv} {g : Sat256} {s0 :
   | deposit =>
     change memLoad (UInt256.ofNat 608) mem1 = controller at hc1
     change calldataWord I.calldata 4 = amount at ha
-    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_2718_packed hstack (by native_decide) h
+    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_2718_packed hstack h
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7556) (UInt256.ofNat 2749 :: R)
       (vaultTokenArguments mem token sender (memLoad (UInt256.ofNat 608) mem1) (calldataWord I.calldata 4)) aw' rdata σ k' C' at rd
     rw [hc1, ha] at rd
@@ -69,7 +69,7 @@ theorem vaultTokenSetup (flow : VaultFlow) {I : ExecutionEnv} {g : Sat256} {s0 :
     change memLoad (UInt256.ofNat 608) mem1 = controller at hc1
     change memLoad (UInt256.ofNat 672) mem = amount at ha
     change memLoad (UInt256.ofNat 672) (controller.toByteArray.write 0 mem1 128 32) = _ at ha2
-    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_3722_packed hstack (by native_decide) h
+    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_3722_packed hstack h
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7556) (UInt256.ofNat 3754 :: R)
       (vaultTokenArguments mem token sender (memLoad (UInt256.ofNat 608) mem1)
         (memLoad (UInt256.ofNat 672) ((memLoad (UInt256.ofNat 608) mem1).toByteArray.write 0 mem1 128 32))) aw' rdata σ k' C' at rd
@@ -79,7 +79,7 @@ theorem vaultTokenSetup (flow : VaultFlow) {I : ExecutionEnv} {g : Sat256} {s0 :
     change memLoad (UInt256.ofNat 704) mem0 = controller at hc0
     change calldataWord I.calldata 4 = amount at ha
     change memLoad (UInt256.ofNat 576) (controller.toByteArray.write 0 mem0 96 32) = receiver at hr1
-    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_4630_packed hstack (by native_decide) h
+    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_4630_packed hstack h
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7556) (UInt256.ofNat 4664 :: R)
       (vaultTokenArguments mem token (memLoad (UInt256.ofNat 704) mem0)
         (memLoad (UInt256.ofNat 576) ((memLoad (UInt256.ofNat 704) mem0).toByteArray.write 0 mem0 96 32))
@@ -92,7 +92,7 @@ theorem vaultTokenSetup (flow : VaultFlow) {I : ExecutionEnv} {g : Sat256} {s0 :
     change memLoad (UInt256.ofNat 576) (controller.toByteArray.write 0 mem0 96 32) = receiver at hr1
     change memLoad (UInt256.ofNat 672)
       (receiver.toByteArray.write 0 (controller.toByteArray.write 0 mem0 96 32) 128 32) = _ at ha2
-    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_5534_packed hstack (by native_decide) h
+    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_5534_packed hstack h
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7556) (UInt256.ofNat 5569 :: R)
       (vaultTokenArguments mem token (memLoad (UInt256.ofNat 704) mem0)
         (memLoad (UInt256.ofNat 576) ((memLoad (UInt256.ofNat 704) mem0).toByteArray.write 0 mem0 96 32))

@@ -63,6 +63,17 @@ python3 -B scripts/scaffold.py check --dir Benchmarks/CurveVault
 lake build Benchmarks.CurveVault.Correct
 ```
 
+These were the commands of the original run. `Bytecode.lean` and `CreationBytecode.lean` are
+now bytecode files (`scaffold.py lean`, or `python3 -B scripts/gen_bytecode.py --dir
+Benchmarks/CurveVault [--creation] --force` alone): they define `vaultBytecode` and
+`vaultCreationBytecode` as kernel-checked tables of decoded instructions, and
+`generate_blocks.py` proves the block summaries by `RD.<opcode>` rule chains whose decode
+facts come from the disassembly (`--no-disassembly`: from decoding tactics). Blocks jumping to a literal `JUMPDEST` no longer take `hvalid`; the remaining
+jump-validity facts are `vaultJumpdest rfl rfl` (`Common.lean`). `scaffold.py lean --force`
+also rewrites `Selectors.lean`. Do not rerun `generate_codesize.py`: it overwrites `Common.lean`,
+`Dispatch.lean`, `Constructor.lean`, `Correct.lean` and the function files with the skeleton's
+stubs.
+
 `SpecSyntax.lean` is the audited, authored specification. Do not replace it with the
 translator's initial draft. The standard proof generator was run with force before
 the allowed ABI/storage edits to `Spec.lean`. Its Vyper transient-layout and

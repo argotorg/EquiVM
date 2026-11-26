@@ -19,14 +19,14 @@ theorem vaultWithdraw_uint256_address_addressBodyCore {σ σ₀ A I} {g : UInt25
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := withdraw_uint256_address_addressTransition) (pc := UInt256.ofNat 4147)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 100 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 100 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (decodeCalldata_vyper_uint256_address_address_none_short hsz)
     (vaultReachWithdraw_uint256_address_addressBody hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
   by_cases hcanon : (calldataWord I.calldata 36).toNat < EVM.addressModulus
   swap
   · obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_4147_taken_packed (by simp)
-      (fun hz => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rdBody
+      (fun hz => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_4147_taken_stack]) rdFail
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldata_vyper_uint256_address_address_none_noncanon0 hargs hcanon) rfl rfl
@@ -36,7 +36,7 @@ theorem vaultWithdraw_uint256_address_addressBodyCore {σ σ₀ A I} {g : UInt25
   swap
   · obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_4159_taken_packed
       (by simp [vaultBlocks.vault_block_4147_fallthrough_stack])
-      (fun hz => hocanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rdOwner
+      (fun hz => hocanon (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rdOwner
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_4159_taken_stack]) rdFail
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldata_vyper_uint256_address_address_none_noncanon1 hargs hcanon hocanon) rfl rfl

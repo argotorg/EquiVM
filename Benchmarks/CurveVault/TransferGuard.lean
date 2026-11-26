@@ -44,24 +44,24 @@ theorem vaultTransferGuard {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   rw [hs.env] at heval
   by_cases hself : recipient = UInt256.ofNat I.codeOwner.val
   · have rd8151 := vaultBlocks.vault_block_8133_taken (by omega)
-      (by rw [hmto, hself, u256_eq_refl]; decide +kernel) (by native_decide) h
+      (by rw [hmto, hself, u256_eq_refl]; decide +kernel) h
     have rd8153 := vaultBlocks.vault_block_8151
       (by simp only [vaultBlocks.vault_block_8133_taken_stack, List.length_cons]; omega) rd8151
-    have rdFail := vaultBlocks.vault_block_8153_taken (by omega) (by decide +kernel) (by native_decide) rd8153
+    have rdFail := vaultBlocks.vault_block_8153_taken (by omega) (by decide +kernel) rd8153
     have hrev := vaultBlocks.vault_block_8284 (by simp only [vaultBlocks.vault_block_8153_taken_stack]; omega) rdFail
     refine Or.inr ⟨?_, hrev⟩
     rw [heval, hself, addressWord_roundtrip]
     simp
   have rd8144 := vaultBlocks.vault_block_8133_fallthrough (by omega)
     (by rw [hmto]; exact u256_eq_of_ne hself) h
-  have rd8153 := vaultBlocks.vault_block_8144 (by omega) (by native_decide) rd8144
+  have rd8153 := vaultBlocks.vault_block_8144 (by omega) rd8144
   change RD fork vaultBytecode I g s0 (UInt256.ofNat 8153)
     (UInt256.isZero (UInt256.isZero (memLoad (UInt256.ofNat 96) mem)) :: memLoad (UInt256.ofNat 96) mem :: R)
     mem _ rdata σ _ _ at rd8153
   rw [hmto] at rd8153
   have haself : AccountAddress.ofNat recipient.toNat ≠ I.codeOwner := fun he => hself ((addressOfWord_eq_iff hcanon _).mp he)
   by_cases hz : recipient = ⟨0⟩
-  · have rdFail := vaultBlocks.vault_block_8153_taken (by omega) (by rw [hz]; decide +kernel) (by native_decide) rd8153
+  · have rdFail := vaultBlocks.vault_block_8153_taken (by omega) (by rw [hz]; decide +kernel) rd8153
     have hrev := vaultBlocks.vault_block_8284 (by simp only [vaultBlocks.vault_block_8153_taken_stack]; omega) rdFail
     refine Or.inr ⟨?_, hrev⟩
     rw [heval, hz]

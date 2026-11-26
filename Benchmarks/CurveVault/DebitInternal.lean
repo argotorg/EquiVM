@@ -51,7 +51,7 @@ theorem vaultDebitRoutine (isWithdraw : Bool) {I : ExecutionEnv} {g : Sat256} {s
     cases isWithdraw
     · rcases vaultRedeemAllowance hs hsize ho hi hallow hmo hocanon hperm (by omega) h with
         ⟨evm0, σ0, locals0, mem0, aw0, k0, C0, hallowance, hs0, hframe, hget, rdNext⟩ | ⟨hallowance, hrev⟩
-      · obtain ⟨aw1, k1, C1, rdAssets⟩ := vaultBlocks.vault_block_5221_packed (by omega) (by native_decide) rdNext
+      · obtain ⟨aw1, k1, C1, rdAssets⟩ := vaultBlocks.vault_block_5221_packed (by omega) rdNext
         exact Or.inl ⟨evm0, σ0, locals0, mem0, aw1, k1, C1,
           ExecBlock.consNormal hallowance ExecBlock.nil, hs0, hframe, hget, rdAssets⟩
       · exact Or.inr ⟨ExecFuncBody.execBlockRevert (ExecBlock.consRevert hallowance), hrev⟩
@@ -59,7 +59,7 @@ theorem vaultDebitRoutine (isWithdraw : Bool) {I : ExecutionEnv} {g : Sat256} {s
         unfold vaultSetLock
         rw [hs.env]
         exact sourceStateTransientWrite hs ⟨0⟩ ⟨1⟩
-      obtain ⟨aw0, k0, C0, rdAssets⟩ := vaultBlocks.vault_block_4188_packed (by omega) hperm (by native_decide) h
+      obtain ⟨aw0, k0, C0, rdAssets⟩ := vaultBlocks.vault_block_4188_packed (by omega) hperm h
       exact Or.inl ⟨_, _, locals, mem, aw0, k0, C0, ExecBlock.nil, hs0, WordMemoryRange.refl _ _ _,
         fun _ _ _ => rfl, rdAssets⟩
   rcases hprep with ⟨evm0, σ0, locals0, mem0, aw0, k0, C0, hprefix, hs0, hframe, hget, rdAssets⟩ | hrev

@@ -23,7 +23,7 @@ theorem vaultConvertToSharesBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := convertToSharesTransition) (pc := UInt256.ofNat 1782)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     decodeCalldataWithMode_vyper_uint256_none_short (vaultReachConvertToSharesBody hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
   let assets := calldataWord I.calldata 4
@@ -41,7 +41,7 @@ theorem vaultConvertToSharesBodyCore {σ σ₀ A I} {g : UInt256}
   by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
   · have rdRevert := vaultBlocks.vault_block_1782_taken (by simp)
       (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _
-          rw [hlocked]; decide +kernel) (by native_decide) rdBody
+          rw [hlocked]; decide +kernel) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp) rdRevert
     have hsource (l : Store) := vaultLockedBodyReverts (fork := fork) (initState σ σ₀ (Sat256.ofUInt256 g) A I) l
       [.internalCall "convertToShares_body" [.var "_assets"] "__r", .return [.var "__r"]] hvalue
@@ -49,10 +49,10 @@ theorem vaultConvertToSharesBodyCore {σ σ₀ A I} {g : UInt256}
     exact RDrev.reEquivOfDispatch hcode hd hsource hrev
   · have rd1792 := vaultBlocks.vault_block_1782_fallthrough (by simp)
       (u256_eq_of_ne (Ne.symm hlocked)) rdBody
-    have rd7108 := vaultBlocks.vault_block_1792 (by simp) (by native_decide) rd1792
+    have rd7108 := vaultBlocks.vault_block_1792 (by simp) rd1792
     have hm := vaultConversionArgsMemory_reads (vaultDispatchMemory ⟨3337024914⟩) assets ⟨1⟩ vaultMaxWord
     rcases vaultConvertSharesRoutine (isFloor := true) SourceState.init hm.1 hm.2.1 hm.2.2.1 hm.2.2.2
-      (by simp) (by native_decide) rd7108 with hsuccess | ⟨hcallee, hrev⟩
+      (by simp) (by exact vaultJumpdest rfl rfl) rd7108 with hsuccess | ⟨hcallee, hrev⟩
     · rcases hsuccess with ⟨evm', σ', locals', scratch, value, aw', out, k', C', hcallee, hs, _, rd1854⟩
       have hret := vaultBlocks.vault_block_1854 (by simp) rd1854
       change RDret fork vaultBytecode (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) σ'

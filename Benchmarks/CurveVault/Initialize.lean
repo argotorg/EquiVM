@@ -34,34 +34,34 @@ theorem vaultInitializeBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := initializeTransition) (pc := UInt256.ofNat 158)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 132 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 132 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (vaultInitializeDecodeShort I.calldata hsz) (vaultReachInitializeBody hcode hsz hsize hsel)
   intro hvalue hargs k C rd158
   by_cases ha : (calldataWord I.calldata 4).toNat < EVM.addressModulus
   swap
   · have rdFail := vaultBlocks.vault_block_158_taken (by simp)
-      (fun hz => ha (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rd158
+      (fun hz => ha (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rd158
     exact (vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_158_taken_stack]) rdFail).reEquivDecodingFailed
       hcode hd (by rw [vaultInitializeDecode _ hargs, if_neg ha]) rfl rfl
   have rd170 := vaultBlocks.vault_block_158_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ ha) rd158
   by_cases hc : (calldataWord I.calldata 36).toNat < EVM.addressModulus
   swap
   · have rdFail := vaultBlocks.vault_block_170_taken (by simp)
-      (fun hz => hc (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rd170
+      (fun hz => hc (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rd170
     exact (vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_170_taken_stack]) rdFail).reEquivDecodingFailed
       hcode hd (by rw [vaultInitializeDecode _ hargs, if_pos ha, if_neg hc]) rfl rfl
   have rd184 := vaultBlocks.vault_block_170_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hc) rd170
   by_cases ht : (calldataWord I.calldata 68).toNat < EVM.addressModulus
   swap
   · have rdFail := vaultBlocks.vault_block_184_taken (by simp)
-      (fun hz => ht (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rd184
+      (fun hz => ht (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rd184
     exact (vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_184_taken_stack]) rdFail).reEquivDecodingFailed
       hcode hd (by rw [vaultInitializeDecode _ hargs, if_pos ha, if_pos hc, if_neg ht]) rfl rfl
   have rd198 := vaultBlocks.vault_block_184_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ ht) rd184
   by_cases hl : (calldataWord I.calldata 100).toNat < EVM.addressModulus
   swap
   · have rdFail := vaultBlocks.vault_block_198_taken (by simp)
-      (fun hz => hl (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) (by native_decide) rd198
+      (fun hz => hl (u256_lt_addressModulus_of_shiftRight160_zero _ hz)) rd198
     exact (vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_198_taken_stack]) rdFail).reEquivDecodingFailed
       hcode hd (by rw [vaultInitializeDecode _ hargs, if_pos ha, if_pos hc, if_pos ht, if_neg hl]) rfl rfl
   have rd212 := vaultBlocks.vault_block_198_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hl) rd198
@@ -85,7 +85,7 @@ theorem vaultInitializeBodyCore {σ σ₀ A I} {g : UInt256}
   rw [hload] at hguard
   by_cases hz : codeOwnerStorageWord I σ ⟨0⟩ = ⟨0⟩
   swap
-  · obtain ⟨k', C', rdFail⟩ := vaultBlocks.vault_block_212_taken (by simp) hz (by native_decide) rd212
+  · obtain ⟨k', C', rdFail⟩ := vaultBlocks.vault_block_212_taken (by simp) hz rd212
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_212_taken_stack]) rdFail
     have hsource : ExecTransitionBody fork config contract evm locals initializeTransition.body .reverted :=
       ExecFuncBody.execBlockRevert (nonpayableSecondRequireReverts hvalue

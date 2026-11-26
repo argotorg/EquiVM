@@ -52,7 +52,7 @@ theorem vaultSetMaxGuard {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · have rd947 := vaultBlocks.vault_block_932_fallthrough hstack
       (by rw [hword, ha, u256_xor_self]; rfl) h
     have rd960 := vaultBlocks.vault_block_947 (by simp only [vaultBlocks.vault_block_932_fallthrough_stack]; omega)
-      (by native_decide) rd947
+      rd947
     have rd966 := vaultBlocks.vault_block_960_fallthrough
       (by simp only [vaultBlocks.vault_block_932_fallthrough_stack]; omega) (by decide +kernel) rd960
     refine Or.inl ⟨?_, _, _, _, rd966⟩
@@ -61,7 +61,7 @@ theorem vaultSetMaxGuard {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     rw [heval]
     simp only [haa, decide_true, Bool.true_or]
   · have rd953 := vaultBlocks.vault_block_932_taken hstack
-      (by rw [hword]; exact u256_xor_ne_zero_of_ne ha) (by native_decide) h
+      (by rw [hword]; exact u256_xor_ne_zero_of_ne ha) h
     obtain ⟨_, _, rd960⟩ := vaultBlocks.vault_block_953
       (by simp only [vaultBlocks.vault_block_932_taken_stack]; omega) rd953
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 960)
@@ -78,7 +78,7 @@ theorem vaultSetMaxGuard {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       rw [heval]
       simp only [hfa, decide_true, Bool.or_true]
     · have rdFail := vaultBlocks.vault_block_960_taken (by omega)
-        (by rw [isZero_xor_eq_zero_of_ne hf]; decide +kernel) (by native_decide) rd960
+        (by rw [isZero_xor_eq_zero_of_ne hf]; decide +kernel) rd960
       have hrev := vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_960_taken_stack]; omega) rdFail
       refine Or.inr ⟨?_, hrev⟩

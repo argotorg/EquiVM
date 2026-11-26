@@ -52,11 +52,11 @@ theorem vaultCreditRoutine (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} {s
       have hpos : 0 < (calldataWord I.calldata 4).toNat := by
         have hne : (calldataWord I.calldata 4).toNat ≠ 0 := fun heq => hz (u256_inj heq)
         omega
-      obtain ⟨aw0, k0, C0, rdCache⟩ := vaultBlocks.vault_block_3172_taken_packed (by omega) hperm hz (by native_decide) h
-      obtain ⟨aw1, k1, C1, rdAssets⟩ := vaultBlocks.vault_block_3302_packed (by omega) (by native_decide) rdCache
+      obtain ⟨aw0, k0, C0, rdCache⟩ := vaultBlocks.vault_block_3172_taken_packed (by omega) hperm hz h
+      obtain ⟨aw1, k1, C1, rdAssets⟩ := vaultBlocks.vault_block_3302_packed (by omega) rdCache
       exact Or.inl ⟨ExecBlock.consNormal (ExecStmt.requireTrue
         (by simpa only [hpos, decide_true] using heval)) ExecBlock.nil, aw1, k1, C1, rdAssets⟩
-    · obtain ⟨aw0, k0, C0, rdAssets⟩ := vaultBlocks.vault_block_2169_packed (by omega) hperm (by native_decide) h
+    · obtain ⟨aw0, k0, C0, rdAssets⟩ := vaultBlocks.vault_block_2169_packed (by omega) hperm h
       exact Or.inl ⟨ExecBlock.nil, aw0, k0, C0, rdAssets⟩
   rcases hprep with ⟨hprefix, aw0, k0, C0, rdAssets⟩ | hrev
   swap

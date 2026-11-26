@@ -59,7 +59,7 @@ theorem vaultDepositConversion {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   obtain ⟨aw2, k2, C2, rdNext⟩ := vaultBlocks.vault_block_2530_taken_packed (by omega)
     (by
       change memLoad (UInt256.ofNat 672) ((memLoad (UInt256.ofNat 704) returned).toByteArray.write 0 returned 672 32) ≠ _
-      rw [hread, hread']; exact hz) (by native_decide) rdCheck
+      rw [hread, hread']; exact hz) rdCheck
   change RD fork vaultBytecode I g s0 (UInt256.ofNat 2666) R
     ((memLoad (UInt256.ofNat 704) returned).toByteArray.write 0 returned 672 32) aw2 out σ1 k2 C2 at rdNext
   rw [hread] at rdNext

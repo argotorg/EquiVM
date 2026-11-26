@@ -38,7 +38,7 @@ theorem vaultPriceRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   by_cases hz : supply = ⟨0⟩
   · obtain ⟨_, _, rd1558⟩ := vaultBlocks.vault_block_1543_fallthrough (by omega)
       (by change memLoad (UInt256.ofNat 352) mem1 = _; rw [hmSupply, hz]; rfl) h
-    have rd1780 := vaultBlocks.vault_block_1558 (by omega) (by native_decide) rd1558
+    have rd1780 := vaultBlocks.vault_block_1558 (by omega) rd1558
     have hret := vaultBlocks.vault_block_1780 (by omega) rd1780
     change RDret fork vaultBytecode g s0 σ
       (((UInt256.ofNat 1000000000000000).toByteArray.write 0 mem1 384 32).readWithPadding 384 32) at hret
@@ -56,8 +56,8 @@ theorem vaultPriceRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       evalExpr_eq_int_false hsLocal (by simp [evalExpr?, pure])
         (fun hn => hz (uint256_toNat_eq_zero (Int.ofNat.inj hn)))
     obtain ⟨_, _, rd1579⟩ := vaultBlocks.vault_block_1543_taken (by omega)
-      (by change memLoad (UInt256.ofNat 352) mem1 ≠ _; rw [hmSupply]; exact hz) (by native_decide) h
-    obtain ⟨_, _, rd6772⟩ := vaultBlocks.vault_block_1579 (by omega) (by native_decide) rd1579
+      (by change memLoad (UInt256.ofNat 352) mem1 ≠ _; rw [hmSupply]; exact hz) h
+    obtain ⟨_, _, rd6772⟩ := vaultBlocks.vault_block_1579 (by omega) rd1579
     let mem2 := precision.toByteArray.write 0 mem1 384 32
     let locals2 := locals1.insert "precision_" (.int (Int.ofNat precision.toNat))
     have hsize2 : 416 ≤ mem2.size := toByteArray_write_size_ge_off_add32 _ _ 384 (hgap _ (by omega) _)
@@ -66,7 +66,7 @@ theorem vaultPriceRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       have hh := vaultEvalScalar evm locals1 "precision" (.int (.uint ⟨256, by decide⟩)) ⟨15⟩
         (by rw [store_get_ne _ _ (by decide +kernel)]; exact hprecision) rfl rfl
       simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using hh
-    rcases vaultTotalAssetsRoutine hs hstack (by native_decide) rd6772 with
+    rcases vaultTotalAssetsRoutine hs hstack (by exact vaultJumpdest rfl rfl) rd6772 with
       ⟨evm', σ', calleeLocals, a, b, c, aw', out, k', C', hcallee, hs', rd1597⟩ | ⟨hcallee, hrev⟩
     swap
     · refine Or.inr ⟨ExecFuncBody.execBlockRevert ?_, hrev⟩

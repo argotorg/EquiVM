@@ -23,8 +23,8 @@ theorem vaultLendTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     (ExecBlock fork config {contract := contract, locals := locals} evm vaultLendTailBody .reverted ∧ RDrev fork vaultBytecode g s0) := by
   have hgap (d : Nat) (hd : d < 1024) (m : ByteArray) : d - m.size < USize.size :=
     lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize d (by omega))
-  have rd6772 := vaultBlocks.vault_block_1288 (by omega) (by native_decide) h
-  rcases vaultTotalAssetsRoutine hs (by simp only [List.length_cons]; omega) (by native_decide) rd6772 with
+  have rd6772 := vaultBlocks.vault_block_1288 (by omega) h
+  rcases vaultTotalAssetsRoutine hs (by simp only [List.length_cons]; omega) (by exact vaultJumpdest rfl rfl) rd6772 with
     ⟨evm0, σ0, calleeLocals, a, b, c, aw0, out0, k0, C0, hcallee, hs0, rd1302⟩ | ⟨hcallee, hrev⟩
   swap
   · exact Or.inr ⟨ExecBlock.consRevert (internalCallFunctionRevert (callee := vaultTotalAssetsFunction)
@@ -44,7 +44,7 @@ theorem vaultLendTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     (show locals0.get? "__c2" = some (.int (Int.ofNat total.toNat)) by simp [locals0])
   by_cases hz : total = ⟨0⟩
   · have rdFail := vaultBlocks.vault_block_1302_taken (by simp only [List.length_cons]; omega)
-      (by change UInt256.isZero (memLoad (UInt256.ofNat 384) mem0) ≠ _; rw [hword, hz]; decide +kernel) (by native_decide) rd1302
+      (by change UInt256.isZero (memLoad (UInt256.ofNat 384) mem0) ≠ _; rw [hword, hz]; decide +kernel) rd1302
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1302_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨ExecBlock.consNormal hcall (ExecBlock.consRevert (ExecStmt.letDeclRevert ?_)), hrev⟩

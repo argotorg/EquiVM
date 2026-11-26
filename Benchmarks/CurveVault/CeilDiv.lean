@@ -63,12 +63,12 @@ theorem vaultCeilDivReach {I : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork vaultBytecode I g s0 returnPc R
       ((vaultCeilDivWord x y).toByteArray.write 0 mem dest.toNat 32) aw' rdata σ k' C' := by
   have rd7066 := vaultBlocks.vault_block_6946_taken
-    (by simp only [List.length_cons]; omega) (by rw [hy]; exact hy0) (by native_decide) h
+    (by simp only [List.length_cons]; omega) (by rw [hy]; exact hy0) h
   by_cases hx0 : x = ⟨0⟩
   · have rd7074 := vaultBlocks.vault_block_7066_fallthrough
       (by simp only [List.length_cons]; omega) (by rw [hx, hx0]; rfl) rd7066
     have rd7103 := vaultBlocks.vault_block_7074
-      (by simp only [List.length_cons]; omega) (by native_decide) rd7074
+      (by simp only [List.length_cons]; omega) rd7074
     have rdRet := vaultBlocks.vault_block_7103 (by omega) hvalid rd7103
     rw [vaultCeilDivWord, if_pos hx0]
     exact ⟨_, _, _, rdRet⟩
@@ -77,7 +77,7 @@ theorem vaultCeilDivReach {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have hn : x.toNat ≠ 0 := fun hz => hx0 (uint256_toNat_eq_zero hz)
       omega
     have rd7079 := vaultBlocks.vault_block_7066_taken
-      (by simp only [List.length_cons]; omega) (by rw [hx]; exact hx0) (by native_decide) rd7066
+      (by simp only [List.length_cons]; omega) (by rw [hx]; exact hx0) rd7066
     have rd7099 := vaultBlocks.vault_block_7079_fallthrough
       (by simp only [List.length_cons]; omega)
       (by rw [hx]; exact ugt_zero (by rw [usub_toNat hpos]; omega)) rd7079

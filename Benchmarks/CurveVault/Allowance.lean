@@ -81,7 +81,7 @@ theorem vaultAllowanceBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := allowanceTransition) (pc := UInt256.ofNat 6651)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 68 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 68 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (decodeCalldataWithMode_vyper_address_address_none_short hsz)
     (vaultReachAllowanceBody hcode hsz hsize hsel)
   intro hvalue hargs k' C' rdBody
@@ -112,13 +112,13 @@ theorem vaultAllowanceBodyCore {σ σ₀ A I} {g : UInt256}
         (returnEquiv_of_encode (uint256ReturnEncoding _))
     · have rdRevert := vaultBlocks.vault_block_6663_taken (by simp)
         (fun h => hcanon1 (u256_lt_addressModulus_of_shiftRight160_zero _ h))
-        (by native_decide) rd6663
+        rd6663
       have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_6663_taken_stack]) rdRevert
       exact hrev.reEquivDecodingFailed hcode hd
         (decodeCalldataWithMode_vyper_address_address_none_noncanon1 hargs hcanon0 hcanon1) rfl rfl
   · have rdRevert := vaultBlocks.vault_block_6651_taken (by simp)
       (fun h => hcanon0 (u256_lt_addressModulus_of_shiftRight160_zero _ h))
-      (by native_decide) rdBody
+      rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_6651_taken_stack]) rdRevert
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldataWithMode_vyper_address_address_none_noncanon0 hargs hcanon0) rfl rfl

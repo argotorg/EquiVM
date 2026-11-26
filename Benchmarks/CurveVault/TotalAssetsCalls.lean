@@ -33,7 +33,7 @@ theorem vaultTotalAssetsAvailableCall {I : ExecutionEnv} {g : Sat256} {s0 evm : 
     rw [decodeReturn_vyper_uint256_short out hshort]; rfl
   · intro mem' aw' out σ' k'' C'' h32 hwide rdCall
     have rdSize := vaultBlocks.vault_block_6795_taken
-      (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdCall
+      (by simp only [List.length_cons]; omega) (by decide +kernel) rdCall
     have rdNext := vaultBlocks.vault_block_6806_fallthrough
       (by simp only [vaultBlocks.vault_block_6795_taken_stack, List.length_cons]; omega)
       (ult_zero (by rw [ulit_toNat' _ hwide]; exact h32)) rdSize
@@ -45,11 +45,11 @@ theorem vaultTotalAssetsAvailableCall {I : ExecutionEnv} {g : Sat256} {s0 evm : 
       (by simp only [vaultBlocks.vault_block_6795_fallthrough_stack, List.length_cons]; omega) rdFail
   · intro mem' aw' out σ' k'' C'' hshort rdCall
     have rdSize := vaultBlocks.vault_block_6795_taken
-      (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdCall
+      (by simp only [List.length_cons]; omega) (by decide +kernel) rdCall
     have rdFail := vaultBlocks.vault_block_6806_taken
       (by simp only [vaultBlocks.vault_block_6795_taken_stack, List.length_cons]; omega)
       (by rw [ult_one (by rw [ulit_toNat' _ (lt_trans hshort (by decide +kernel))]; exact hshort)]; decide +kernel)
-      (by native_decide) rdSize
+      rdSize
     exact vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_6795_taken_stack, List.length_cons]; omega) rdFail
 
@@ -78,7 +78,7 @@ theorem vaultTotalAssetsDebtCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     rw [decodeReturn_vyper_uint256_short out hshort]; rfl
   · intro mem' aw' out σ' k'' C'' h32 hwide rdCall
     have rdSize := vaultBlocks.vault_block_6842_taken
-      (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdCall
+      (by simp only [List.length_cons]; omega) (by decide +kernel) rdCall
     have rdNext := vaultBlocks.vault_block_6853_fallthrough
       (by simp only [vaultBlocks.vault_block_6842_taken_stack, List.length_cons]; omega)
       (ult_zero (by rw [ulit_toNat' _ hwide]; exact h32)) rdSize
@@ -90,11 +90,11 @@ theorem vaultTotalAssetsDebtCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State
       (by simp only [vaultBlocks.vault_block_6842_fallthrough_stack, List.length_cons]; omega) rdFail
   · intro mem' aw' out σ' k'' C'' hshort rdCall
     have rdSize := vaultBlocks.vault_block_6842_taken
-      (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdCall
+      (by simp only [List.length_cons]; omega) (by decide +kernel) rdCall
     have rdFail := vaultBlocks.vault_block_6853_taken
       (by simp only [vaultBlocks.vault_block_6842_taken_stack, List.length_cons]; omega)
       (by rw [ult_one (by rw [ulit_toNat' _ (lt_trans hshort (by decide +kernel))]; exact hshort)]; decide +kernel)
-      (by native_decide) rdSize
+      rdSize
     exact vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_6842_taken_stack, List.length_cons]; omega) rdFail
 
@@ -123,7 +123,7 @@ theorem vaultTotalAssetsFeesCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     rw [decodeReturn_vyper_uint256_short out hshort]; rfl
   · intro mem' aw' out σ' k'' C'' h32 hwide rdCall
     have rdSize := vaultBlocks.vault_block_6903_taken
-      (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdCall
+      (by simp only [List.length_cons]; omega) (by decide +kernel) rdCall
     have rdNext := vaultBlocks.vault_block_6914_fallthrough
       (by simp only [vaultBlocks.vault_block_6903_taken_stack, List.length_cons]; omega)
       (ult_zero (by rw [ulit_toNat' _ hwide]; exact h32)) rdSize
@@ -135,11 +135,11 @@ theorem vaultTotalAssetsFeesCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State
       (by simp only [vaultBlocks.vault_block_6903_fallthrough_stack, List.length_cons]; omega) rdFail
   · intro mem' aw' out σ' k'' C'' hshort rdCall
     have rdSize := vaultBlocks.vault_block_6903_taken
-      (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdCall
+      (by simp only [List.length_cons]; omega) (by decide +kernel) rdCall
     have rdFail := vaultBlocks.vault_block_6914_taken
       (by simp only [vaultBlocks.vault_block_6903_taken_stack, List.length_cons]; omega)
       (by rw [ult_one (by rw [ulit_toNat' _ (lt_trans hshort (by decide +kernel))]; exact hshort)]; decide +kernel)
-      (by native_decide) rdSize
+      rdSize
     exact vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_6903_taken_stack, List.length_cons]; omega) rdFail
 
