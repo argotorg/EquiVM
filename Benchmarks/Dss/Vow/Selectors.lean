@@ -1,4 +1,5 @@
 import Benchmarks.Dss.Vow.Bytecode
+import Benchmarks.Dss.Vow.Spec
 import Stele.Semantics
 
 /-!

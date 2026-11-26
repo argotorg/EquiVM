@@ -32,7 +32,9 @@ Generated artifacts and scaffold files:
 - `creation.hex`: optimized creation bytecode, 5410 bytes.
 - `runtime.hex`: optimized deployed runtime bytecode, 5150 bytes.
 - `Vow.abi.json`: ABI emitted by solc.
-- `Bytecode.lean`: creation/runtime bytecode as Lean `ByteArray`s plus verified `JUMPDEST` sets.
+- `Bytecode.lean`, `CreationBytecode.lean`: runtime / creation bytecode with kernel-checked
+  disassembly (`scripts/gen_bytecode.py`), each with its `JUMPDEST` set (`@[valid_jumps]`, for
+  `jump_dest`).
 - `Spec.lean`: Stele AST benchmark scaffold with storage layout and full public ABI surface.
 - `SpecSyntax.lean`: Stele notation presentation for representative fragments, checked by `rfl`.
 - `Constructor.lean`: constructor source and EVM trace helpers.
