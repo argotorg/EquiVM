@@ -3,6 +3,7 @@ import Reasoning.SteleBody
 import Reasoning.WordArithmetic
 import Examples.TinyImmutable.Selectors
 import Examples.TinyImmutable.ImmutableCode
+import Examples.TinyImmutable.CreationBytecode
 import Reasoning.Dispatch
 import Reasoning.Initcode
 import Reasoning.MemCascade
@@ -216,73 +217,19 @@ theorem tinyScaleSelector_size {I : ExecutionEnv}
 /-- The patched runtime has the template's jump destinations: patch sites are push payloads,
     which the `D_J` scan skips. -/
 theorem tinyPatchedValidJumps (v : TinyImmutables) :
-    D_J (deployedRuntime v) 0 = D_J tinyImmutableBytecode 0 :=
-  Layout.D_J_runtime (by native_decide) (by native_decide)
-
-theorem tinyContains15 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨15⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains63 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨63⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains67 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨67⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains106 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨106⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains139 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨139⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains148 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨148⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
+    D_J (deployedRuntime v) 0 = D_J tinyImmutableBytecode 0 := by
+  rw [deployedRuntime, Layout.deployed, Examples.TinyImmutable.Bytecode.code_eq]
+  exact Examples.TinyImmutable.Bytecode.check.D_J_filled _
 
 theorem tinyContains162 (v : TinyImmutables) :
     (D_J (deployedRuntime v) 0).contains ⟨162⟩ = true := by
   rw [tinyPatchedValidJumps v]
-  native_decide
+  jump_dest
 
 theorem tinyContains167 (v : TinyImmutables) :
     (D_J (deployedRuntime v) 0).contains ⟨167⟩ = true := by
   rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains181 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨181⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains220 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨220⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains358 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨358⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains396 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨396⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
-
-theorem tinyContains412 (v : TinyImmutables) :
-    (D_J (deployedRuntime v) 0).contains ⟨412⟩ = true := by
-  rw [tinyPatchedValidJumps v]
-  native_decide
+  jump_dest
 
 theorem tinyOwnerEvmSelector {cd : ByteArray} (hsz : 4 ≤ cd.size) :
     UInt256.eq ⟨2376452955⟩

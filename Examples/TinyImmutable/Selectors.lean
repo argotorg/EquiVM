@@ -1,4 +1,5 @@
 import Examples.TinyImmutable.Bytecode
+import Examples.TinyImmutable.Spec
 import Reasoning.Dispatch
 
 /-!
