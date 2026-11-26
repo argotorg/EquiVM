@@ -1,4 +1,5 @@
 import Benchmarks.Dss.StairstepExponentialDecrease.Common
+import Benchmarks.Dss.StairstepExponentialDecrease.CreationBytecode
 import Reasoning.Constructor
 import Reasoning.Initcode
 import Stele.Refine
@@ -215,7 +216,7 @@ theorem stairstepCtorInitcodeSuccess {σ σ₀ A I} {g : Sat256}
       (by rw [show (⟨64⟩ : UInt256).toNat = 64 from by decide]; rfl)
       (by decide) (by evm_ov),
     callvalue, dup1, iszero, push2 ⟨16⟩,
-    jumpiT (by rw [hwv]; decide) (by native_decide)]
+    jumpiT (by rw [hwv]; decide) (by jump_dest)]
   have rd23pre := evm_run rd16 with [
     jumpdest, pop, caller, push1 ⟨0⟩, dup2, dup2]
   have rd24 := rd23pre.mstore 0
