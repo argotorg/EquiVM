@@ -1,5 +1,6 @@
 import Reasoning.ABIViews
 import Benchmarks.Dss.Dai.Bytecode
+import Benchmarks.Dss.Dai.CreationBytecode
 import Benchmarks.Dss.Dai.Storage
 import Benchmarks.Dss.Dai.Selectors
 import Reasoning.Initcode
@@ -114,6 +115,33 @@ end Benchmarks.Dss.Dai
 end
 
 namespace Benchmarks.Dss.Dai
+
+/-! Constructor-domain Keccak constants connecting the bytecode's EIP-712 literals to Stele. -/
+
+/-- `keccak("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)")`.
+-/
+theorem daiCtorTypeHashBytes_trusted :
+    UInt256.toByteArray
+        ⟨63076024560530113402979550242307453568063438748328787417531900361828837441551⟩ =
+      (List.toByteArray
+        (ByteArray.toList (KEC
+          (String.toByteArray
+            "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)")))) := by
+  decide +kernel
+
+/-- `keccak("Dai Stablecoin")`. -/
+theorem daiCtorNameHashBytes_trusted :
+    UInt256.toByteArray
+        ⟨5011453723555049355537294002125739255229783229906611468909068372094763020939⟩ =
+      (List.toByteArray (ByteArray.toList (KEC (String.toByteArray "Dai Stablecoin")))) := by
+  decide +kernel
+
+/-- `keccak("1")`. -/
+theorem daiCtorVersionHashBytes_trusted :
+    UInt256.toByteArray
+        ⟨90743482286830539503240959006302832933333810038750515972785732718729991261126⟩ =
+      (List.toByteArray (ByteArray.toList (KEC (String.toByteArray "1")))) := by
+  decide +kernel
 
 set_option maxRecDepth 2000000
 
@@ -233,8 +261,8 @@ macro "dai_ctor_decode" : tactic =>
 macro "dai_ctor_jd" : tactic =>
   `(tactic|
     (first
-      | (apply Reasoning.Theory.D_J_contains_append_left; native_decide)
-      | (unfold daiCtorCode; apply Reasoning.Theory.D_J_contains_append_left; native_decide)))
+      | (apply Reasoning.Theory.D_J_contains_append_left; jump_dest)
+      | (unfold daiCtorCode; apply Reasoning.Theory.D_J_contains_append_left; jump_dest)))
 
 open Lean in
 macro "dai_ctor_run " base:term " with " "[" steps:evmStep,* "]" : term => do
