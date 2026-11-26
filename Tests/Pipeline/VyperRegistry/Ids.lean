@@ -51,13 +51,13 @@ theorem registryIdsBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
       (selIs_exclusive (by native_decide) hsel) hsel
   have hmemsize : (registryDispatchMem 8).size = 32 := dispatchMem_size 8 (by decide)
   by_cases hshort : I.calldata.size < 36
-  · have rd1 := registryBlocks.registry_block_1498_taken (by simp) (guard_short hsize hshort) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_1498_taken (by simp) (guard_short hsize hshort) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode rd2 hd (idsDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
-  · have rd1 := registryBlocks.registry_block_1498_taken (by simp) (guard_wv hwv) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_1498_taken (by simp) (guard_wv hwv) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd
       (fun _ => by rw [idsBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -97,7 +97,7 @@ theorem registryIdsBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
     exact rd3.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
   · obtain ⟨_, _, rd2⟩ := registryBlocks.registry_block_1508_taken (by simp)
       (by rw [slotWord_eq, ult_zero (by show (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat ≤ (argWord I).toNat; omega)]; decide)
-      (by jump_dest) rd1
+      rd1
     have rd3 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_1508_taken_stack]) rd2
     refine RDrev.reEquivExecutionRevert hcode rd3 hd hdec ?_
     rw [idsBody_eq]

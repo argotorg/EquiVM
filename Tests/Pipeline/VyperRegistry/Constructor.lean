@@ -54,7 +54,7 @@ theorem registryConstructorCorrect :
     (RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode') rfl
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rd1 := registryCreationBlocks.registryCreation_block_0_fallthrough (by simp) (by rw [hwv]; rfl) rd0
-    have rd2 := registryCreationBlocks.registryCreation_block_5 (by simp) (by native_decide) rd1
+    have rd2 := registryCreationBlocks.registryCreation_block_5 (by simp) rd1
     simp only [registryCreationBlocks.registryCreation_block_5_stack] at rd2
     obtain ⟨_, _, rd3⟩ := registryCreationBlocks.registryCreation_block_35 (by simp) hperm (by native_decide) rd2
     simp only [registryCreationBlocks.registryCreation_block_35_stack] at rd3
@@ -108,7 +108,7 @@ theorem registryConstructorCorrect :
         (steleCtorExec.intro rfl (by rfl) (by rfl) hbody)
         (ctorResultEquiv.success rfl rfl ((hs1.storageWrite _ _).accounts) rfl)
         (ctorImmutablesFit_noImmutables noImmutables)
-  · have rd1 := registryCreationBlocks.registryCreation_block_0_taken (by simp) (fun h => hwv h) (by native_decide) rd0
+  · have rd1 := registryCreationBlocks.registryCreation_block_0_taken (by simp) (fun h => hwv h) rd0
     have rd2 := registryCreationBlocks.registryCreation_block_40 (by simp) rd1
     rcases rd2.xiResult hcode' with hoog | ⟨g', o, hxi⟩
     · exact typedConstructorRefinementFor.outOfGas (by simpa using hoog)

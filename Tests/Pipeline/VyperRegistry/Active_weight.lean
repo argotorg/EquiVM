@@ -215,7 +215,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
       (by
         simp only [ulit_toNat' 32 (by decide), ulit_toNat' 96 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl]
         rw [slotWord_eq, slotWord_eq, awM1_load96 hM, awH_kec _ _ hM1, hact]
-        decide) (by jump_dest) rd
+        decide) rd
     simp only [registryBlocks.registry_block_296_taken_memory, ulit_toNat' 32 (by decide), ulit_toNat' 96 (by decide),
       show (⟨0⟩ : UInt256).toNat = 0 from rfl] at rd1
     rw [slotWord_eq, awM1_load96 hM] at rd1
@@ -249,7 +249,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
       (by
         simp only [ulit_toNat' 32 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl]
         rw [hM2inv.load, hM2load96, awH_kec _ _ hM2, slotWord_eq, u256_add_overflow_lt total wt (by omega)]
-        decide) (by jump_dest) rd1
+        decide) rd1
     have rd3 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_331_taken_stack]) rd2
     exact Or.inr ⟨rd3, ExecForLoop.bodyRevert hcT (ExecBlock.consNormal (ExecStmt.letDecl hidRead)
       (ExecBlock.consRevert (ExecStmt.iteTrue hactT (ExecBlock.consRevert (ExecStmt.assignExprRevert
@@ -336,7 +336,7 @@ theorem awLoop {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
       rw [ulit_toNat' (i + 1) (lt_size_of_lt_sign (by omega))] at h'
       omega
     have rd2 := registryBlocks.registry_block_372_taken (by simp)
-      (by rw [hadd]; exact u256_xor_ne_zero_of_ne hne) (by jump_dest) rd1
+      (by rw [hadd]; exact u256_xor_ne_zero_of_ne hne) rd1
     simp only [registryBlocks.registry_block_372_taken_stack] at rd2
     rw [hadd] at rd2
     rcases ih (i + 1) total' mem' L' _ _ _ (by omega) hM' hL' rd2 with
@@ -362,7 +362,7 @@ theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF
       (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
-  · have rd1 := registryBlocks.registry_block_268_taken (by simp) (fun h => hwv h) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_268_taken (by simp) (fun h => hwv h) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd
       (fun _ => by rw [active_weightBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -386,7 +386,7 @@ theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF
   swap
   · obtain ⟨_, _, rd2⟩ := registryBlocks.registry_block_273_taken (by simp)
       (by rw [slotWord_eq, ugt_one (a := solcSlotWordAt (UInt256.ofNat 2) σ I) (by rw [ulit_toNat' 16 (by decide)]; omega)]
-          decide) (by jump_dest) rd1
+          decide) rd1
     have rd3 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_273_taken_stack]) rd2
     have hleF : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         (.binary .le (.var "__n0") (.intLit 16)) = .ok (.bool false) :=
@@ -424,7 +424,7 @@ theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF
     · rw [hL2def, store_get_ne _ _ (by decide), hL1def]; exact store_get_self _ _ _
   -- pc 289: the empty check
   by_cases hpos : solcSlotWordAt (UInt256.ofNat 2) σ I = ⟨0⟩
-  · have rd3 := registryBlocks.registry_block_289_taken (by simp) (by rw [hpos]; decide) (by jump_dest) rd2
+  · have rd3 := registryBlocks.registry_block_289_taken (by simp) (by rw [hpos]; decide) rd2
     have rd4 := registryBlocks.registry_block_383 (by simp) rd3
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide), hmem0.1] at rd4
     have hcF : evalExpr? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool false) := by

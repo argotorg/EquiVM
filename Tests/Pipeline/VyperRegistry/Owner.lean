@@ -54,7 +54,7 @@ theorem registryOwnerBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     rw [addressReturnEncoding]
     show some (UInt256.toByteArray (UInt256.ofNat (AccountAddress.ofNat _).val)) = _
     rw [word_roundtrip hwf.1]
-  · have rd1 := registryBlocks.registry_block_403_taken (by simp) (fun h => hwv h) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_403_taken (by simp) (fun h => hwv h) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd (fun _ => by rw [ownerBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
 

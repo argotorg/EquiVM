@@ -61,7 +61,7 @@ theorem registryCountBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
         ((ABlock.start.requireStep (evalCallvalueEq_true (by simpa [initState] using hwv))).returns
           (evalIdsLength ∅ (by simp)))
     exact rd2.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
-  · have rd1 := registryBlocks.registry_block_1379_taken (by simp) (fun h => hwv h) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_1379_taken (by simp) (fun h => hwv h) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd (fun _ => by rw [countBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
 
