@@ -600,7 +600,7 @@ theorem flipperDentX_afterLotOneOk {σ I} {g : Sat256} {s0 : State}
   obtain ⟨_, _, rd4638⟩ := flipperCheckedMulOk
     (ret := ⟨4638⟩) (x := bidLotWord (dentId I) σ I)
     (y := flipperONEWord) (R := [dentBid I, dentLot I, dentId I, ret, sel])
-    (by native_decide) (by simp) hfit rd6305
+    (by jump_dest) (by simp) hfit rd6305
   exact ⟨_, _, by simpa [dentLotOneWord] using rd4638⟩
 
 theorem flipperDentX_begLotCheckedMulCall {σ I} {g : Sat256} {s0 : State}
@@ -658,7 +658,7 @@ theorem flipperDentX_checkedMulOk {σ I} {g : Sat256} {s0 : State}
   obtain ⟨_, _, rd4650⟩ := flipperCheckedMulOk
     (ret := ⟨4650⟩) (x := dentBegWord σ I) (y := dentLot I)
     (R := [dentLotOneWord σ I, dentBid I, dentLot I, dentId I, ret, sel])
-    (by native_decide) (by simp) hfitBeg rd6305
+    (by jump_dest) (by simp) hfitBeg rd6305
   exact ⟨_, _, by simpa [dentBegLotWord] using rd4650⟩
 
 theorem flipperDentX_decreaseOk {σ I} {g : Sat256} {s0 : State}
