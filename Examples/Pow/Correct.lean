@@ -2,6 +2,8 @@ import Reasoning.SteleArithmetic
 import Reasoning.ABIViews
 import Reasoning.WordArithmetic
 import Examples.Pow.Bytecode
+import Examples.Pow.Selectors
+import Examples.Pow.Initcode
 import Examples.Pow.Spec
 import Reasoning.ABI
 import Reasoning.EVMWord
