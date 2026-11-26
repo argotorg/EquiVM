@@ -49,10 +49,10 @@ the Reasoning library were changed.
 
 Lean's `#print axioms` reports are saved as:
 
-- [Runtime](axioms-runtime.txt): 3008 dependencies, including 3005 native-evaluation facts.
-- [Constructor and runtime](axioms-contract.txt): 3034 dependencies, including 3031
+- [Runtime](axioms-runtime.txt): 2805 dependencies, including 2802 native-evaluation facts.
+- [Constructor and runtime](axioms-contract.txt): 2829 dependencies, including 2826
   native-evaluation facts.
-- [Constructor](axioms-constructor.txt): 29 dependencies, including 26 native-evaluation facts.
+- [Constructor](axioms-constructor.txt): 27 dependencies, including 24 native-evaluation facts.
 
 Apart from the native-evaluation facts, each theorem depends only on Lean's standard logical
 axioms (`propext`, `Classical.choice`, and `Quot.sound`).
