@@ -316,6 +316,132 @@ theorem writeWord_sparse_read_back (mem : ByteArray) (off : Nat) (word : UInt256
       rw [← toByteArray_size word]
       exact byteArray_extract_self _] using h
 
+/-- A word read after a write to the same offset, including sparse expansion. -/
+theorem memoryWordLoad_writeWord (mem : ByteArray) (off word : UInt256) :
+    memoryWordLoad (writeWord mem off.toNat word) off = word := by
+  apply mloadWordValue_of_readWithPadding
+  · rw [writeWord_sparse_size]
+    exact lt_of_lt_of_le (by omega) (Nat.le_max_right _ _)
+  · exact writeWord_sparse_read_back mem off.toNat word
+
+/-- A word write ending below `start` cannot change the high-memory suffix. -/
+theorem writeWord_preserves_suffix (mem : ByteArray) (off : Nat) (word : UInt256)
+    {start : Nat} (below : off + 32 ≤ start) :
+    (writeWord mem off word).extract start (writeWord mem off word).size =
+      mem.extract start mem.size := by
+  by_cases small : mem.size ≤ start
+  · rw [byteArray_extract_empty_of_le _ (by rw [writeWord_sparse_size]; omega),
+      byteArray_extract_empty_of_le _ small]
+  · have sameSize : (writeWord mem off word).size = mem.size := by
+      rw [writeWord_sparse_size, max_eq_left (by omega)]
+    rw [sameSize]
+    unfold Reasoning.Theory.writeWord
+    rw [write32_eq _ _ _ (by rw [toByteArray_size]) (by omega)]
+    have prefixSize : (mem.extract 0 off ++ word.toByteArray.extract 0 32).size = off + 32 := by
+      rw [ByteArray.size_append, ByteArray.size_extract, ByteArray.size_extract, toByteArray_size]
+      omega
+    rw [extract_append_right_window _ _ _ _ (by rw [prefixSize]; omega), prefixSize,
+      extract_extract_BA, show off + 32 + (start - (off + 32)) = start by omega,
+      show min (off + 32 + (mem.size - (off + 32))) mem.size = mem.size by omega]
+
+theorem memoryWordLoad_writeWord_above (mem : ByteArray) (off : Nat) (word read : UInt256)
+    (below : off + 32 ≤ read.toNat) :
+    memoryWordLoad (writeWord mem off word) read = memoryWordLoad mem read :=
+  memoryWordLoad_eq_of_suffix (Nat.le_refl _) (writeWord_preserves_suffix mem off word below)
+
+private theorem extract_zeroes (n lo hi : Nat) (hle : hi ≤ n) :
+    (ByteArray.zeroes n).extract lo hi = ByteArray.zeroes (hi - lo) := by
+  apply ByteArray.ext
+  apply Array.toList_inj.mp
+  rw [ByteArray.data_extract, Array.toList_extract, byteArray_zeroes_toList,
+    byteArray_zeroes_toList, List.extract_eq_take_drop, List.drop_replicate,
+    List.take_replicate, min_eq_left (by omega)]
+
+/-- MLOAD observes the padded bytes even when the entire word is beyond
+the current range. -/
+theorem memoryWordLoad_eq_readWithPadding (mem : ByteArray) (off : UInt256) :
+    memoryWordLoad mem off = UInt256.ofNat (fromByteArrayBigEndian (mem.readWithPadding off.toNat 32)) := by
+  by_cases outside : mem.size ≤ off.toNat
+  · simp only [memoryWordLoad, ByteArray.readWithPadding,
+      ByteArray.readWithoutPadding, if_pos outside]
+    change (⟨0⟩ : UInt256) = UInt256.ofNat (fromByteArrayBigEndian (ByteArray.zeroes 32))
+    rw [← zero_toByteArray_eq_zeroes32, fromByteArrayBigEndian_toByteArray]
+    rfl
+  · exact if_neg outside
+
+/-- A word write does not affect a disjoint load, including the zero padding
+that becomes explicit when memory grows. -/
+theorem memoryWordLoad_writeWord_disjoint (mem : ByteArray) (off : Nat) (word read : UInt256)
+    (apart : read.toNat + 32 ≤ off ∨ off + 32 ≤ read.toNat) :
+    memoryWordLoad (writeWord mem off word) read = memoryWordLoad mem read := by
+  rcases apart with below | above
+  · rw [memoryWordLoad_eq_readWithPadding, memoryWordLoad_eq_readWithPadding mem]
+    congr 2
+    by_cases inBounds : read.toNat + 32 ≤ mem.size
+    · exact writeWord_sparse_read_preserved mem off read.toNat word (Or.inl ⟨below, inBounds⟩)
+    rw [writeWord_sparse_eq _ _ _ (by omega),
+      readWithPadding_eq_extract _ _ (by
+        rw [ByteArray.size_append, ByteArray.size_append, ByteArray_zeroes_size, toByteArray_size]
+        omega),
+      extract_append_left _ _ _ _ (by rw [ByteArray.size_append, ByteArray_zeroes_size]; omega),
+      readWithPadding_eq_padded_extract', byteArray_extract'_eq_extract]
+    by_cases startsInside : read.toNat ≤ mem.size
+    · rw [extract_append_span _ _ _ _ startsInside (by omega), extract_zeroes _ _ _ (by omega)]
+      have clipped : mem.extract read.toNat (read.toNat + 32) = mem.extract read.toNat mem.size := by
+        apply ByteArray.ext
+        simp only [ByteArray.data_extract]
+        exact Array.extract_eq_of_size_le_stop (by change mem.size ≤ read.toNat + 32; omega)
+      rw [clipped, ByteArray.size_extract, Nat.min_self]
+      congr 2
+      omega
+    · rw [extract_append_right_window _ _ _ _ (by omega), extract_zeroes _ _ _ (by omega)]
+      have empty : mem.extract read.toNat (read.toNat + 32) = ByteArray.empty := by
+        apply ByteArray.ext
+        simp only [ByteArray.data_extract]
+        exact Array.extract_eq_empty_of_le
+          ((Nat.min_le_right ..).trans (show mem.data.size ≤ read.toNat from Nat.le_of_not_ge startsInside))
+      rw [empty]
+      change ByteArray.zeroes (read.toNat + 32 - mem.size - (read.toNat - mem.size)) =
+        ByteArray.empty ++ ByteArray.zeroes 32
+      rw [show read.toNat + 32 - mem.size - (read.toNat - mem.size) = 32 by omega]
+      apply ByteArray.ext
+      simp
+  · exact memoryWordLoad_writeWord_above mem off word read above
+
+theorem memoryWordLoad_writeCascade_disjoint (mem : ByteArray) (writes : List (Nat × UInt256))
+    (offset : UInt256) (apart : ∀ w ∈ writes, offset.toNat + 32 ≤ w.1 ∨ w.1 + 32 ≤ offset.toNat) :
+    memoryWordLoad (writeCascade mem writes) offset = memoryWordLoad mem offset := by
+  induction writes generalizing mem with
+  | nil => rfl
+  | cons w rest ih =>
+    rcases w with ⟨off, word⟩
+    rw [writeCascade_cons, ih _ (fun w hw => apart w (List.mem_cons_of_mem _ hw))]
+    exact memoryWordLoad_writeWord_disjoint mem off word offset (apart _ List.mem_cons_self)
+
+/-- Any word above every write in a cascade is unchanged, with padding or
+without. This does not require the initial memory to extend to the read. -/
+theorem memoryWordLoad_writeCascade_above (mem : ByteArray) (writes : List (Nat × UInt256))
+    (offset : UInt256) (above : ∀ w ∈ writes, w.1 + 32 ≤ offset.toNat) :
+    memoryWordLoad (writeCascade mem writes) offset = memoryWordLoad mem offset :=
+  memoryWordLoad_writeCascade_disjoint mem writes offset (fun w hw => Or.inr (above w hw))
+
+/-- Read the two-word preimage after storing the higher word first, without a
+precondition on the original memory size. -/
+theorem writeWord_pair_read64 (mem : ByteArray) (head tail : UInt256) :
+    (writeWord (writeWord mem 32 tail) 0 head).readWithPadding 0 64 =
+      head.toByteArray ++ tail.toByteArray := by
+  have midSize : 64 ≤ (writeWord mem 32 tail).size := by
+    rw [writeWord_sparse_size]
+    exact Nat.le_max_right _ _
+  have size : 64 ≤ (writeWord (writeWord mem 32 tail) 0 head).size := by
+    rw [writeWord_sparse_size]
+    exact midSize.trans (Nat.le_max_left _ _)
+  rw [byteArray_readWithPadding_split _ 0 32 32 (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by simpa using size),
+    writeWord_sparse_read_back,
+    writeWord_sparse_read_preserved _ 0 32 head (Or.inr ⟨by decide, midSize⟩),
+    writeWord_sparse_read_back]
+
 theorem sparseCascade_read_below (mem : ByteArray) (writes : List (Nat × UInt256)) (read : Nat)
     (hin : read + 32 ≤ mem.size) (hbelow : ∀ w ∈ writes, read + 32 ≤ w.1) :
     (writeCascade mem writes).readWithPadding read 32 = mem.readWithPadding read 32 := by
