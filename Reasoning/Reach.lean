@@ -4503,6 +4503,12 @@ def RDrev (fork : Ethereum.Fork) (code : ByteArray) (g : Sat256) (s0 : State) : 
   X fork (g.toNat + 1) (D_J code 0) s0 = .error .OutOfGass
   ∨ ∃ g' o, X fork (g.toNat + 1) (D_J code 0) s0 = .ok (.revert g' o)
 
+/-- Like `RDrev`, but retain the exact bytes available to the caller. -/
+def RDrevExact (fork : Ethereum.Fork) (code : ByteArray) (g : Sat256)
+    (s0 : State) (payload : ByteArray) : Prop :=
+  X fork (g.toNat + 1) (D_J code 0) s0 = .error .OutOfGass
+  ∨ ∃ g', X fork (g.toNat + 1) (D_J code 0) s0 = .ok (.revert g' payload)
+
 /-! ## Static mode
 
 With `ee.perm = false` the first `SSTORE`, `LOG*` or value-transferring `CALL` raises
@@ -4981,8 +4987,29 @@ theorem RD.stop {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       by simp only [stStop]; exact hacc⟩
     rw [if_neg (Nat.not_lt_zero _)]; exact st
 
-/-- `REVERT`: terminate with a revert returning `mem[off .. off+len]`.  Turns an `RD` cursor into the
-    halting-revert terminal `RDrev`. -/
+/-- `REVERT`: terminate with exactly the padded memory slice at the stack offsets. -/
+theorem RD.revExact {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
+    {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
+    {acc : AccountMap} {k C : ℕ}
+    {off len : UInt256} {t : List UInt256} (mcost : ℕ)
+    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C)
+    (hdec : decode code pc = some (.REVERT, .none))
+    (hmc : Cₘ (M aw off len) - Cₘ aw = mcost)
+    (hov : t.length ≤ 1024) :
+    RDrevExact fork code g s0 (mem.readWithPadding off.toNat len.toNat) := by
+  unfold RD at h
+  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, _hrdata, _hacc, _hee⟩
+  · exact Or.inl hoog
+  · have hmcS : memoryExpansionCost s .REVERT = mcost := by
+      simpa only [memoryExpansionCost, memoryExpansionCost.μᵢ', haw, hstk,
+        List.getElem!_cons_zero, List.getElem!_cons_succ, M] using hmc
+    have st := revert_xstep (fork := fork) hcode hpc hdec hstk hov
+    rw [hmcS, hmem] at st
+    by_cases gg : g.toNat < C + mcost
+    · exact Or.inl (RD.terminalOOG hgas st hk hC gg hX)
+    · exact Or.inr ⟨_, hX.trans (stepHaltRevert hgas st hk (by omega))⟩
+
+/-- `REVERT`, forgetting the exact output when only the status is observed. -/
 theorem RD.rev {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
@@ -4992,17 +5019,9 @@ theorem RD.rev {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (hmc : Cₘ (M aw off len) - Cₘ aw = mcost)
     (hov : t.length ≤ 1024) :
     RDrev fork code g s0 := by
-  unfold RD at h
-  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, _hmem, haw, _hrdata, _hacc, _hee⟩
+  rcases RD.revExact mcost h hdec hmc hov with hoog | ⟨g', hrev⟩
   · exact Or.inl hoog
-  · have hmcS : memoryExpansionCost s .REVERT = mcost := by
-      simpa only [memoryExpansionCost, memoryExpansionCost.μᵢ', haw, hstk,
-        List.getElem!_cons_zero, List.getElem!_cons_succ, M] using hmc
-    have st := revert_xstep (fork := fork) hcode hpc hdec hstk hov
-    rw [hmcS] at st
-    by_cases gg : g.toNat < C + mcost
-    · exact Or.inl (RD.terminalOOG hgas st hk hC gg hX)
-    · exact Or.inr ⟨_, _, hX.trans (stepHaltRevert hgas st hk (by omega))⟩
+  · exact Or.inr ⟨g', _, hrev⟩
 
 theorem RD.genRev {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
@@ -5186,20 +5205,29 @@ theorem RDret.reEquivElim {immutables : Store}
 `xiResult` turns an `RDret`/`RDrev` over `initState` into the `Ξ`-level disjunction (out-of-gas or
 the concrete halt). -/
 
-/-- A success segment's **raw `Ξ` result**: either the run OOGs, or `Ξ` halts with success returning
-    `o`, with the account map projected back to the carried `σ`. -/
-theorem RDret.xiResult {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
+/-- The raw `Ξ` result of a success segment, retaining the segment's post-state
+account map even when it differs from the frame's input map. -/
+theorem RDret.xiResult {σ σ₀ final A I} {g : Sat256} {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) σ o) :
+    (h : RDret fork code g (initState σ σ₀ g A I) final o) :
     Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
-        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A') o) := by
+        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (final, g', A') o) := by
   rcases h with hoog | ⟨s, hX, hacc⟩
   · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
-  · have hσ : s.accountMap = σ := hacc
-    have hxi := Xi_success_of_X_sat (by rw [← hcode] at hX; exact hX)
-    rw [hσ] at hxi
+  · have hxi := Xi_success_of_X_sat (by rw [← hcode] at hX; exact hX)
+    rw [hacc] at hxi
     exact Or.inr ⟨_, _, hxi⟩
+
+/-- Preserve the exact revert payload when projecting a traced frame to `Ξ`. -/
+theorem RDrevExact.xiResult {σ σ₀ A I} {g : Sat256} {code payload : ByteArray}
+    (hcode : I.code = code)
+    (h : RDrevExact fork code g (initState σ σ₀ g A I) payload) :
+    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
+    ∨ ∃ g', Ξ fork σ σ₀ g.toUInt256 A I = .ok (.revert g' payload) := by
+  rcases h with hoog | ⟨g', hX⟩
+  · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
+  · exact Or.inr ⟨g', Xi_revert_of_X_sat (by rw [← hcode] at hX; exact hX)⟩
 
 /-- A revert segment's **raw `Ξ` result**: either the run OOGs, or `Ξ` halts with a revert. -/
 theorem RDrev.xiResult {σ σ₀ A I} {g : Sat256} {code : ByteArray}
