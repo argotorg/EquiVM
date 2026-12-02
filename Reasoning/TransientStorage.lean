@@ -13,6 +13,25 @@ open Ethereum Ethereum.EVM Stele ABI
 
 namespace Reasoning.Theory
 
+/-- Transient storage updates do not change persistent slot reads, even when
+the reader and writer are the same account. -/
+theorem tstoreAccountMap_preserves_storage (accounts : AccountMap)
+    (owner reader : AccountAddress) (key value slot : UInt256) :
+    ((tstoreAccountMap owner accounts key value).get? reader).option ⟨0⟩
+      (Account.lookupStorage (k := slot)) =
+    (accounts.get? reader).option ⟨0⟩ (Account.lookupStorage (k := slot)) := by
+  unfold tstoreAccountMap
+  cases found : accounts.get? owner with
+  | none => rfl
+  | some account =>
+    simp only [Option.option]
+    by_cases same : reader = owner
+    · subst reader
+      simp only [Std.ExtTreeMap.get?_eq_getElem?, Std.ExtTreeMap.getElem?_insert_self]
+      rw [← Std.ExtTreeMap.get?_eq_getElem?, found]
+      split <;> rfl
+    · rw [accountMap_get?_insert_ne accounts reader owner _ same]
+
 /-- The executing account's transient word in an account map. -/
 abbrev codeOwnerTransientWord (ee : ExecutionEnv) (σ : AccountMap)
     (slot : UInt256) : UInt256 :=
