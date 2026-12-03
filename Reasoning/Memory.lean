@@ -238,7 +238,12 @@ theorem zeroes_zero {n : Nat} (hn : n = 0) : ByteArray.zeroes n = ByteArray.empt
 
 theorem zero_toByteArray_eq_zeroes32 :
     UInt256.toByteArray (⟨0⟩ : UInt256) = ByteArray.zeroes 32 := by
-  native_decide
+  have empty : BE 0 = ByteArray.empty := by
+    simp [BE, toBytesBigEndian, toBytes', List.toByteArray, List.toByteArray.loop]
+  change ByteArray.zeroes (32 - (BE 0).size) ++ BE 0 = ByteArray.zeroes 32
+  rw [empty]
+  apply ByteArray.ext
+  simp
 
 /-- Reading zero bytes with padding returns the empty bytearray. -/
 theorem byteArray_readWithPadding_zero (mem : ByteArray) (addr : ℕ) :
@@ -1843,6 +1848,16 @@ theorem memoryWords_bounds (aw off size : Nat) (ha : aw ≤ 2 ^ 200)
   unfold MachineState.M
   split <;> omega
 
+/-! ## Copying in-bounds source windows
+
+The `copyWindow_*` lemmas require a nonempty copy, `srcOff + len ≤ src.size`, and
+`dest ≤ mem.size`. The destination may extend past `mem.size`, but its start cannot leave a
+gap. The source and destination may be the same buffer: all copied bytes come from the old
+source. Preserved-word lemmas also require that the word be fully present in the old destination
+and disjoint from the destination window. These byte-array lemmas are not complete `MCOPY`
+coverage and do not replace the opcode-specific source bounds on `RETURNDATACOPY`.
+-/
+
 theorem copyWindow_eq (src mem : ByteArray) (srcOff dest len : Nat)
     (hpos : len ≠ 0) (hsrc : srcOff + len ≤ src.size) (hdest : dest ≤ mem.size) :
     src.write srcOff mem dest len = mem.extract 0 dest ++ src.extract srcOff (srcOff + len) ++
@@ -1956,8 +1971,10 @@ theorem readWithPadding_write_full_zero (output mem : ByteArray) :
     rw [ByteArray.data_extract, bytes, Array.extract_append_of_stop_le_size_left (by simp),
       Array.extract_eq_self_of_le (by simpa only [Nat.zero_add] using Nat.le_refl output.size)]
 
-/-- The pinned `write` clips a copy from end-of-source to existing memory.
-The copied part and the implicit padding of a read are both zero. -/
+/-- With the source offset exactly `src.size` and a nonzero length, the pinned `write`
+zeroes the requested destination window only where it intersects existing memory; it does not
+grow the buffer. A padded read wholly within that window sees zeroes, including beyond the
+buffer. This is a byte-array fact, not a way to discharge `RETURNDATACOPY` bounds. -/
 theorem readWithPadding_writePastEnd (src mem : ByteArray)
     {dest len off width : Nat} (nonempty : len ≠ 0)
     (hdest : dest ≤ off) (covered : off + width ≤ dest + len) :
