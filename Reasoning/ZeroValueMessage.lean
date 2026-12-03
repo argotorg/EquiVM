@@ -104,4 +104,19 @@ theorem theta_zero_value_code_success
     · cases success
       assumption
 
+/-- A raw success commits through the zero-transfer wrapper exactly as returned,
+provided its final account map is not the wrapper's empty-map rollback sentinel. -/
+theorem theta_zero_value_code_of_success
+    {fork : Fork} {accounts original post : AccountMap} {substate accrued : Substate}
+    {sender origin target : AccountAddress} {code input output : ByteArray}
+    {gas price contextValue gasLeft : UInt256} {depth : Fin 1025} {header : BlockHeader}
+    {blobs : List ByteArray} {blocks : ProcessedBlocks} {writable : Bool}
+    (success : Ξ fork accounts original gas substate
+        (codeMessageEnv sender origin target code price contextValue input depth header blobs blocks writable) =
+      .ok (.success (post, gasLeft, accrued) output))
+    (nonempty : post.isEmpty = false) :
+    Θ fork accounts original substate sender origin target (.Code code) gas price
+      ⟨0⟩ contextValue input depth header blobs blocks writable = (post, gasLeft, accrued, true, output) := by
+  simp only [theta_zero_value_code, success, nonempty, Bool.false_eq_true, if_false]
+
 end Ethereum.EVM
