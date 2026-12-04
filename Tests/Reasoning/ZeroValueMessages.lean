@@ -1,6 +1,6 @@
 import Reasoning.ZeroValueMessage
 
-namespace Tests.Review.ZeroValueMessages
+namespace Tests.Reasoning.ZeroValueMessages
 
 open Ethereum Ethereum.EVM
 
@@ -127,4 +127,4 @@ private def committedSubstate : Substate :=
   | _ => false)
 #guard matchesCall (call world (statefulCode 0xfd)) world 24487 accrued false abByte
 
-end Tests.Review.ZeroValueMessages
+end Tests.Reasoning.ZeroValueMessages
