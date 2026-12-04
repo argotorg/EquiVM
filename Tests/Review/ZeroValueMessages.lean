@@ -10,7 +10,10 @@ private def ownerAddr : AccountAddress := .ofNat 0x33
 private def gas : UInt256 := .ofNat 30000
 
 private def owner : Account :=
-  { (default : Account) with balance := .ofNat 0x77, storage := (∅ : Storage).insert ⟨0⟩ (.ofNat 0x44) }
+  { (default : Account) with
+    balance := .ofNat 0x77
+    storage := (∅ : Storage).insert ⟨0⟩ ⟨0x44⟩
+    tstorage := (∅ : Storage).insert ⟨0⟩ ⟨0x88⟩ }
 
 private def world : AccountMap :=
   (∅ : AccountMap)
@@ -100,10 +103,12 @@ private def identityBytes : ByteArray := ⟨#[
 #guard (let (post, left, _, ok, output) := call world identityCode
   post == world && left.toNat == 25251 && ok && output == identityBytes)
 
--- Clear the owner's slot 0, put AB in memory, and emit it with LOG0. Only the
--- final instruction differs: RETURN witnesses the changes that REVERT discards.
+-- Clear persistent slot 0, replace transient slot 0 (88 → 33), and log AB.
+-- Only the final instruction differs: RETURN witnesses both writes and the log
+-- that REVERT must discard, while both halts return the same byte and gas.
 private def statefulCode (halt : UInt8) : ByteArray := ⟨#[
-  0x5f, 0x5f, 0x55, 0x60, 0xab, 0x5f, 0x53, 0x60, 0x01, 0x5f, 0xa0,
+  0x5f, 0x5f, 0x55, 0x60, 0x33, 0x5f, 0x5d,
+  0x60, 0xab, 0x5f, 0x53, 0x60, 0x01, 0x5f, 0xa0,
   0x60, 0x01, 0x5f, halt]⟩
 
 private def abByte : ByteArray := ⟨#[0xab]⟩
@@ -115,10 +120,11 @@ private def committedSubstate : Substate :=
     logSeries := accrued.logSeries.push { address := ownerAddr, topics := #[], data := abByte } }
 
 #guard matchesCall (call world (statefulCode 0xf3))
-  (world.insert ownerAddr { owner with storage := ∅ }) 24592 committedSubstate true abByte
+  (world.insert ownerAddr { owner with storage := ∅, tstorage := (∅ : Storage).insert ⟨0⟩ ⟨0x33⟩ })
+  24487 committedSubstate true abByte
 #guard (match rawCall world (statefulCode 0xfd) with
-  | .ok (.revert left output) => left.toNat == 24592 && output == abByte
+  | .ok (.revert left output) => left.toNat == 24487 && output == abByte
   | _ => false)
-#guard matchesCall (call world (statefulCode 0xfd)) world 24592 accrued false abByte
+#guard matchesCall (call world (statefulCode 0xfd)) world 24487 accrued false abByte
 
 end Tests.Review.ZeroValueMessages
