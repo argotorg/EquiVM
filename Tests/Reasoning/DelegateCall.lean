@@ -2,7 +2,7 @@ import Reasoning.DelegateCall
 
 open Ethereum Ethereum.EVM Reasoning.Reach
 
-namespace Tests.Review.DelegateCall
+namespace Tests.Reasoning.DelegateCall
 
 /-- The state accepted by the next step is the same state observed by this
 consumer. Losing the state index on `after` breaks these projections even if the
@@ -117,4 +117,4 @@ theorem selectsIdentityPrecompile :
 #guard matchesCall precompileFixture identityAddr ⟨1⟩ 4882
   ⟨#[0xa1, 0xb2, 0xc3]⟩ ⟨#[0xa1, 0xa1, 0xb2, 0xe4]⟩
 
-end Tests.Review.DelegateCall
+end Tests.Reasoning.DelegateCall
