@@ -1,7 +1,7 @@
 import Reasoning.Reach
 import Reasoning.TransientStorage
 
-namespace Tests.Review.StorageFrames
+namespace Tests.Reasoning.StorageFrames
 
 open Ethereum Ethereum.EVM Reasoning.Reach Reasoning.Theory
 
@@ -142,4 +142,4 @@ theorem staticTstoreAtCost :
       snapshot s.accountMap == (some ⟨11⟩, some ⟨31⟩, some otherAccount)
   | _ => false)
 
-end Tests.Review.StorageFrames
+end Tests.Reasoning.StorageFrames
