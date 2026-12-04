@@ -71,4 +71,50 @@ example : args.childGas .cancun (entry 2603) = 0 := by decide
       next.accountMap == world && next.substate.accessedAccounts.contains target
   | _ => false)
 
+private def matchesCall (s : State) (callee : AccountAddress)
+    (status : UInt256) (gasLeft : Nat) (output memory : ByteArray) : Bool :=
+  match Xstep .cancun (D_J outerCode 0) s with
+  | .ok (next, none) =>
+    next.machineState.stack == [status] && next.machineState.gasAvailable.toNat == gasLeft &&
+      next.machineState.returnData == output && next.machineState.memory == memory &&
+      next.machineState.activeWords.toNat == 1 && next.accountMap == s.accountMap &&
+      next.σ₀ == s.σ₀ && next.substate.accessedAccounts.contains callee
+  | _ => false
+
+private def oneByte : ByteArray := ⟨#[0xab]⟩
+
+private def depthFixture (depth : Fin 1025) : State :=
+  let code : ByteArray := ⟨#[0x60, 0xab, 0x5f, 0x53, 0x60, 0x01, 0x5f, 0xf3]⟩
+  let accounts := world.insert target { (world.getD target default) with code := code }
+  { entry 5000 with
+    accountMap := accounts, σ₀ := accounts, executionEnv.depth := depth }
+
+-- Only the depth changes. The below-limit child spends 16 gas and returns AB;
+-- at the limit the call returns failure without running the child. Both warm B.
+#guard matchesCall (depthFixture 1023) target ⟨1⟩ 2381 oneByte oneByte
+#guard matchesCall (depthFixture 1024) target ⟨0⟩ 2397 .empty .empty
+
+private def identityAddr : AccountAddress := .ofNat 4
+
+private def precompileFixture : State :=
+  let accounts := world.insert identityAddr { (default : Account) with code := ⟨#[0xfe]⟩ }
+  { entry 5000 with
+    accountMap := accounts
+    σ₀ := accounts
+    substate := A0 .cancun
+    machineState.stack := [⟨100⟩, ⟨4⟩, ⟨0⟩, ⟨3⟩, ⟨1⟩, ⟨2⟩]
+    machineState.memory := ⟨#[0xa1, 0xb2, 0xc3, 0xe4]⟩
+    machineState.activeWords := ⟨1⟩ }
+
+-- Supply conflicting bytecode so treating this as an ordinary code call would
+-- fail. Cancun selects identity at address 4 even with that supplied code.
+theorem selectsIdentityPrecompile :
+    toExecute .cancun precompileFixture.accountMap identityAddr = .Precompiled identityAddr :=
+  rfl
+
+-- The warm account costs 100 gas and identity costs 18 for the three bytes.
+-- The output window copies two bytes; returndata still contains all three.
+#guard matchesCall precompileFixture identityAddr ⟨1⟩ 4882
+  ⟨#[0xa1, 0xb2, 0xc3]⟩ ⟨#[0xa1, 0xa1, 0xb2, 0xe4]⟩
+
 end Tests.Review.DelegateCall
