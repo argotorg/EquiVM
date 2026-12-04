@@ -35,6 +35,9 @@ jobs:
       - name: Check Stele semantics
         run: lake build Stele.CastTests Stele.IntegerTests Stele.TransientTests Stele.PermissionTests Stele.ForkTests
 
+      - name: Check reasoning regressions
+        run: bash scripts/check_reasoning_tests.sh
+
       # Mirrors the imports of Examples.lean. Remove lines to prune.
       - name: Build examples
         run: |
