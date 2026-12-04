@@ -4556,6 +4556,27 @@ theorem RD.sstoreStatic {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 
     · exact Or.inl (hX.trans h)
     · exact Or.inr (hX.trans h)
 
+/-- The transient analogue of `RD.sstoreStatic`. The gas check precedes the
+static-mode fault, so both terminal outcomes are preserved. -/
+theorem RD.tstoreStatic {code : ByteArray} {env : ExecutionEnv}
+    {gas : Sat256} {start : State} {pc slot value aw : UInt256} {stack : List UInt256}
+    {mem rdata : ByteArray} {accounts : AccountMap} {steps cost : Nat}
+    (reached : RD fork code env gas start pc (slot :: value :: stack) mem aw rdata accounts steps cost)
+    (static : env.perm = false) (op : decode code pc = some (.TSTORE, .none))
+    (fits : stack.length ≤ 1024) : RDstatic fork code gas start := by
+  rcases reached with oog | ⟨s, trace, hcode, hpc, hstack, _, hsteps, hcost, _, _, _, _, henv, _⟩
+  · exact Or.inl oog
+  · have decoded : decode s.executionEnv.code s.machineState.pc = some (.TSTORE, .none) := by
+      rwa [hcode, hpc]
+    have step : Xstep fork (D_J code 0) s =
+        if s.machineState.gasAvailable.toNat < Ctstore then .error .OutOfGass
+        else .error .StaticModeViolation := by
+      rw [← hcode, step_tstore s decoded, hstack]
+      simp [Nat.add_assoc, Nat.not_lt.mpr fits, henv, static]
+    rcases stepStatic (g := gas) step hsteps hcost with oog | denied
+    · exact Or.inl (trace.trans oog)
+    · exact Or.inr (trace.trans denied)
+
 theorem RD.log1Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ} {a b c : UInt256} {t : List UInt256}
