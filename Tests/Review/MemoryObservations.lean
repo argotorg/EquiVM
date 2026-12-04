@@ -83,6 +83,14 @@ private theorem encodeTail : tail.toByteArray = tailBytes :=
 theorem sparseReadBack : ((emptyMem.mstore ⟨64⟩ head).mload ⟨64⟩).1 = head :=
   memoryWordLoad_writeWord ByteArray.empty ⟨64⟩ head
 
+theorem sparsePaddingAtZero : ((emptyMem.mstore ⟨64⟩ head).mload ⟨0⟩).1 = ⟨0⟩ := by
+  change memoryWordLoad (writeWord ByteArray.empty 64 head) ⟨0⟩ = ⟨0⟩
+  rw [memoryWordLoad_writeWord_disjoint _ _ _ _ (Or.inl (by decide))]
+  rfl
+
+#guard (let written := emptyMem.mstore ⟨64⟩ head
+  (written.mload ⟨64⟩).1 == head && (written.mload ⟨0⟩).1 == ⟨0⟩)
+
 theorem sparseDisjointPadding : ((emptyMem.mstore ⟨64⟩ head).mload ⟨32⟩).1 = ⟨0⟩ := by
   change memoryWordLoad (writeCascade ByteArray.empty [(64, head)]) ⟨32⟩ = ⟨0⟩
   rw [memoryWordLoad_writeCascade_disjoint]
