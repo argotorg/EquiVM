@@ -7,18 +7,13 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 open Reasoning.Immutables Benchmarks.UniswapV3.Pool.Immutables
 namespace Benchmarks.UniswapV3.Pool
 
--- GENERALIZES RDret.xiResult to a final account map that may differ from the initial map.
+/-- The constructor's return may carry accounts different from the initial map. -/
 theorem constructorReturnXi {σ σ₀ σ' : AccountMap} {A : Substate} {I : ExecutionEnv}
     {g : UInt256} {code out : ByteArray} (hcode : I.code = code)
     (rd : RDret fork code (.ofUInt256 g) (initState σ σ₀ (.ofUInt256 g) A I) σ' out) :
     Ξ fork σ σ₀ g A I = .error .OutOfGass ∨
-      ∃ g' A', Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') out) := by
-  rcases rd with hg | ⟨s, hr, ha⟩
-  · exact Or.inl (Xi_error_of_X (by simpa only [hcode] using hg))
-  · have hx := Xi_success_of_X (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-      (s' := s) (o := out) (by simpa only [hcode] using hr)
-    rw [ha] at hx
-    exact Or.inr ⟨_, _, hx⟩
+      ∃ g' A', Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') out) :=
+  RDret.xiResult hcode rd
 
 theorem constructorRefinesRevert {σ σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
     {g : UInt256} {code : ByteArray} (hcode : I.code = code)
