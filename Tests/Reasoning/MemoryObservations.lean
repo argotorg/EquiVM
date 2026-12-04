@@ -1,6 +1,6 @@
 import Reasoning.MemCascade
 
-namespace Tests.Review.MemoryObservations
+namespace Tests.Reasoning.MemoryObservations
 
 open Ethereum Ethereum.EVM
 
@@ -181,4 +181,4 @@ theorem shortOutputWordObservations :
       decodeTailBytes]
 
 end Proofs
-end Tests.Review.MemoryObservations
+end Tests.Reasoning.MemoryObservations
