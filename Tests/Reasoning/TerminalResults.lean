@@ -2,7 +2,7 @@ import Reasoning.Reach
 
 open Ethereum Ethereum.EVM Reasoning.Reach Reasoning.Theory
 
-namespace Tests.Review.TerminalResults
+namespace Tests.Reasoning.TerminalResults
 
 private def owner : AccountAddress := .ofNat 0x100
 private def budget : Sat256 := 30000
@@ -181,4 +181,4 @@ theorem fundedExactRevert :
   | .ok (.revert _ bytes) => bytes == ⟨#[0xab]⟩
   | _ => false
 
-end Tests.Review.TerminalResults
+end Tests.Reasoning.TerminalResults
