@@ -35,7 +35,7 @@ theorem evalExpr_live_true_of_none (evm : EVM.State) (locals : Store)
       (her := evalStorageRef_live_of_none evm locals hlive)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm ⟨4⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨4⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -60,7 +60,7 @@ theorem evalExpr_live_false_of_none (evm : EVM.State) (locals : Store)
       (her := evalStorageRef_live_of_none evm locals hlive)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨4⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨4⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩).toNat) ≠
@@ -299,7 +299,7 @@ theorem assign_fileParStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [parRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm ⟨3⟩ (fileParData I)
+  simpa [evm'] using storageLocStore_uint256_own evm ⟨3⟩ (fileParData I)
 
 theorem spotFileParSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)

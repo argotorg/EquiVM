@@ -64,7 +64,7 @@ theorem vowAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         vowCallerWardsEvaledRef, vowCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
@@ -94,7 +94,7 @@ theorem vowAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         vowCallerWardsEvaledRef, vowCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
@@ -247,8 +247,8 @@ theorem vowDenyBodyCore
           evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
           EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
       have hstore :
-          storageLocStore evm0 (wordLoc (denySlotFor I)) (.int 0) = some evm1 := by
-        simpa [evm1] using storageLocStore_uint256 evm0 (denySlotFor I) ⟨0⟩
+          (storageLocStore (Stele.EVM.storage evm0) (wordLoc (denySlotFor I)) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
+        simpa [evm1] using storageLocStore_uint256_own evm0 (denySlotFor I) ⟨0⟩
       exact assignStorageRef_storage_scalar (hbackend := rfl)
           (hleaf := Or.inl ⟨_, rfl⟩)
         (ty := .elem (.int uint256Int)) (loc := wordLoc (denySlotFor I))

@@ -60,7 +60,7 @@ def liquidatorPointsValue (p : LiquidatorPointsData) : Value :=
 theorem readLiquidatorPointsField (evm : State) (addr : AccountAddress) (i : Fin 4) :
     config.storageBackend.read
       ⟨"liquidatorPoints", [.mindex (.address addr), .field (liquidatorFieldName i)]⟩
-      (.elem (.int (.uint (liquidatorFieldWidth i)))) evm =
+      (.elem (.int (.uint (liquidatorFieldWidth i)))) (Stele.EVM.storage evm) =
     .ok (.int (liquidatorFieldWord
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (liquidatorSlot addr)) i).toNat) := by
   rw [readStorage?_elem (hbackend := rfl)
@@ -77,12 +77,12 @@ theorem readLiquidatorPointsField (evm : State) (addr : AccountAddress) (i : Fin
 
 theorem readLiquidatorPoints (evm : State) (addr : AccountAddress) :
     config.storageBackend.read ⟨"liquidatorPoints", [.mindex (.address addr)]⟩
-      liquidatorPointsType evm =
+      liquidatorPointsType (Stele.EVM.storage evm) =
     .ok (liquidatorPointsValue (liquidatorPointsData
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (liquidatorSlot addr)))) := by
-  change solidityReadStorage? config.storageBackend.locate? evm _ _ = _
+  change solidityReadStorage? config.storageBackend.locate? (Stele.EVM.storage evm) _ _ = _
   let w := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (liquidatorSlot addr)
-  have hf := solidityReadFields_from_fields config.storageBackend.locate? evm
+  have hf := solidityReadFields_from_fields config.storageBackend.locate? (Stele.EVM.storage evm)
     ⟨"liquidatorPoints", [.mindex (.address addr)]⟩ liquidatorPointsTypes
     [("numAbsorbs", .int (liquidatorFieldWord w 0).toNat),
       ("numAbsorbed", .int (liquidatorFieldWord w 1).toNat),
@@ -116,12 +116,26 @@ def storeLiquidatorPoints (evm : State) (addr : AccountAddress) (p : LiquidatorP
   let evm := storePackedWord evm (liquidatorSlot addr) p.spend 12 16
   storePackedWord evm (liquidatorSlot addr) p.reserved 28 4
 
-theorem writeLiquidatorPointsField (evm : State) (addr : AccountAddress) (i : Fin 4)
+def storeLiquidatorPointsSlot (s : SlotMap) (addr : AccountAddress) (p : LiquidatorPointsData) :
+    SlotMap :=
+  let s := storePackedSlot s (liquidatorSlot addr) p.absorbs 0 4
+  let s := storePackedSlot s (liquidatorSlot addr) p.absorbed 4 8
+  let s := storePackedSlot s (liquidatorSlot addr) p.spend 12 16
+  storePackedSlot s (liquidatorSlot addr) p.reserved 28 4
+
+theorem setStorage_storeLiquidatorPointsSlot (evm : State) (addr : AccountAddress)
+    (p : LiquidatorPointsData) :
+    Stele.EVM.setStorage evm (storeLiquidatorPointsSlot (Stele.EVM.storage evm) addr p) =
+      storeLiquidatorPoints evm addr p := by
+  simp only [storeLiquidatorPointsSlot, storeLiquidatorPoints, setStorage_storePackedSlot,
+    setStorage_storage]
+
+theorem writeLiquidatorPointsField (s : SlotMap) (addr : AccountAddress) (i : Fin 4)
     (word : UInt256) :
     config.storageBackend.write
       ⟨"liquidatorPoints", [.mindex (.address addr), .field (liquidatorFieldName i)]⟩
-      (.elem (.int (.uint (liquidatorFieldWidth i)))) (.int word.toNat) evm =
-    .ok (storePackedWord evm (liquidatorSlot addr) word
+      (.elem (.int (.uint (liquidatorFieldWidth i)))) (.int word.toNat) s =
+    .ok (storePackedSlot s (liquidatorSlot addr) word
       (liquidatorFieldOffset i).val (liquidatorFieldSize i).val) := by
   apply solidityStorageBackend_write_elem _ _ _ _ _ _
     { slot := liquidatorSlot addr, offset := liquidatorFieldOffset i,
@@ -129,16 +143,16 @@ theorem writeLiquidatorPointsField (evm : State) (addr : AccountAddress) (i : Fi
       type := .int (.uint (liquidatorFieldWidth i)) }
   · fin_cases i <;> simp only [liquidatorSlot, liquidatorFieldName, liquidatorFieldOffset,
       liquidatorFieldSize, liquidatorFieldWidth, solcMappingSlot, keyValueToWord_address] <;> rfl
-  · exact storageLocStore_packed_int evm _ word _ _ _
+  · exact storageLocStore_packed_int_slot s _ word _ _ _
 
-theorem writeLiquidatorPoints (evm : State) (addr : AccountAddress) (p : LiquidatorPointsData) :
+theorem writeLiquidatorPoints (s : SlotMap) (addr : AccountAddress) (p : LiquidatorPointsData) :
     config.storageBackend.write ⟨"liquidatorPoints", [.mindex (.address addr)]⟩
-      liquidatorPointsType (liquidatorPointsValue p) evm =
-    .ok (storeLiquidatorPoints evm addr p) := by
-  change solidityWriteStorage? config.storageBackend.locate? evm _ _ _ = _
+      liquidatorPointsType (liquidatorPointsValue p) s =
+    .ok (storeLiquidatorPointsSlot s addr p) := by
+  change solidityWriteStorage? config.storageBackend.locate? s _ _ _ = _
   rw [liquidatorPointsType, liquidatorPointsValue, solidityWriteStorage?, if_pos rfl]
   apply solidityWriteFields_cons
-  · exact writeLiquidatorPointsField evm addr 0 p.absorbs
+  · exact writeLiquidatorPointsField s addr 0 p.absorbs
   apply solidityWriteFields_cons
   · exact writeLiquidatorPointsField _ addr 1 p.absorbed
   apply solidityWriteFields_cons
@@ -154,12 +168,12 @@ theorem assignLiquidatorPoints (frame : Frame) (evm : State) (addr : AccountAddr
     (harg : evalExpr? config frame evm arg = .ok (.address addr)) :
     assignStorageRef? config frame evm .storage ⟨"liquidatorPoints", [.mindex arg]⟩
       (liquidatorPointsValue p) = .ok (frame, storeLiquidatorPoints evm addr p) := by
-  apply assignStorageRef_storage_typed hlocal
-    (er := ⟨"liquidatorPoints", [.mindex (.address addr)]⟩) (ty := liquidatorPointsType)
+  refine assignStorageRef_storage_typed hlocal
+    (er := ⟨"liquidatorPoints", [.mindex (.address addr)]⟩) (ty := liquidatorPointsType) ?_ ?_
+    (writeLiquidatorPoints _ addr p) (setStorage_storeLiquidatorPointsSlot evm addr p)
   · simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, harg,
       valueToKey?, pure, bind, EvalResult.bind, EvalResult.ofOption]
   · rw [hc]; rfl
-  · exact writeLiquidatorPoints evm addr p
 
 theorem evalLiquidatorPointsLocalField {cfg frame evm expr p}
     (i : Fin 4) (he : evalExpr? cfg frame evm expr = .ok (liquidatorPointsValue p)) :

@@ -21,7 +21,7 @@ set_option maxHeartbeats 1000000 in
 theorem potConstructorCorrect :
     typedConstructorRefinement config potCreationBytecode contract (fun _ => potBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases potCtorDeployment_shape hdeploy with ⟨vat, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = potCtorCode vat := by

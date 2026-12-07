@@ -2678,7 +2678,7 @@ theorem evalExpr_endThaw_vat {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_vat hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0 evm ⟨1⟩)
+    (hload := storageLocLoad_address_offset0_own evm ⟨1⟩)
 
 theorem evalExpr_endThaw_vow {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "vow" = none) :
@@ -2697,7 +2697,7 @@ theorem evalExpr_endThaw_vow {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_vow hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0 evm ⟨4⟩)
+    (hload := storageLocLoad_address_offset0_own evm ⟨4⟩)
 
 theorem evalExpr_endThaw_cure {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "cure" = none) :
@@ -2716,7 +2716,7 @@ theorem evalExpr_endThaw_cure {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_cure hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0 evm ⟨7⟩)
+    (hload := storageLocLoad_address_offset0_own evm ⟨7⟩)
 
 theorem evalExpr_endThaw_when {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "when" = none) :
@@ -2733,7 +2733,7 @@ theorem evalExpr_endThaw_when {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_when hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm ⟨9⟩)
+    (hload := storageLocLoad_uint256_own evm ⟨9⟩)
 
 theorem evalExpr_endThaw_wait {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "wait" = none) :
@@ -2750,7 +2750,7 @@ theorem evalExpr_endThaw_wait {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_wait hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm ⟨10⟩)
+    (hload := storageLocLoad_uint256_own evm ⟨10⟩)
 
 theorem evalExpr_endThaw_timestamp {locals : Store} (evm : EVM.State) :
     evalExpr? config { contract := contract, locals := locals } evm nowT =
@@ -2777,7 +2777,7 @@ theorem evalExpr_endThaw_live_zero_false (evm : EVM.State)
       (her := evalStorageRef_endThaw_live evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨8⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
@@ -2857,7 +2857,7 @@ theorem evalExpr_endThaw_debt_zero_false (evm : EVM.State)
       (her := evalStorageRef_endThaw_debt evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨11⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨11⟩)
   have hzero :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm
         (.intLit 0) = .ok (.int 0) := by
@@ -2902,7 +2902,7 @@ theorem endThawBodyReverts_debtNonzero {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -2957,7 +2957,7 @@ theorem endThawBodyReverts_daiNoCode {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -2981,7 +2981,7 @@ theorem endThawBodyReverts_daiNoCode {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3090,7 +3090,7 @@ theorem endThawBodyReverts_daiCallFailed {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3114,7 +3114,7 @@ theorem endThawBodyReverts_daiCallFailed {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3232,7 +3232,7 @@ theorem endThawBodyReverts_daiBlockReverted {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3256,7 +3256,7 @@ theorem endThawBodyReverts_daiBlockReverted {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3407,7 +3407,7 @@ theorem endThawBodyReverts_daiOkTailReverted {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3431,7 +3431,7 @@ theorem endThawBodyReverts_daiOkTailReverted {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -4081,7 +4081,7 @@ theorem endThawAssignDebt {locals : Store} (evm : EVM.State) (debtNew : UInt256)
       (her := evalStorageRef_endThaw_debt_of_locals hbase evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (by simpa [endThawPostState] using storageLocStore_uint256 evm ⟨11⟩ debtNew)
+      (by simpa [endThawPostState] using storageLocStore_uint256_own evm ⟨11⟩ debtNew)
 
 theorem endThawCheckedDebtNoCode (evm : EVM.State) (out : ByteArray)
     (deadline : UInt256)
@@ -4587,7 +4587,7 @@ theorem endThawBodyBlock_daiOkTail {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -4611,7 +4611,7 @@ theorem endThawBodyBlock_daiOkTail {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by

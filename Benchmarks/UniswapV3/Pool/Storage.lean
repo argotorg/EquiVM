@@ -20,7 +20,7 @@ theorem evalExpr_storage_uint256_base {cfg : Config} {layout : StorageLayout}
       .ok (.int (Int.ofNat (solcSlotWordAt slot evm.accountMap evm.executionEnv).toNat)) := by
   apply evalExpr_storage_scalar_value hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, bind, pure]) htype hbackend hloc
-  rw [storageLocLoad_uint256, storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv slot rfl]
+  rw [storageLocLoad_uint256_own, storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv slot rfl]
 
 theorem evalFeeGrowthGlobal0X128 (locals imms : Store) (evm : EVM.State)
     (hbase : locals.get? "feeGrowthGlobal0X128" = none) :
@@ -48,7 +48,7 @@ theorem evalLiquidity (locals imms : Store) (evm : EVM.State)
               type := .int (.uint ⟨128, by decide⟩), hbound := by decide }) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint_offset0 _ _ _ _ rfl (by decide),
+  rw [storageLocLoad_uint_offset0_own _ _ _ _ rfl (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨4⟩ rfl]
   rfl
 
@@ -70,7 +70,7 @@ theorem evalProtocolFeesToken0 (locals imms : Store) (evm : EVM.State)
               type := .int (.uint ⟨128, by decide⟩), hbound := by decide }) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint_offset0 _ _ _ _ rfl (by decide),
+  rw [storageLocLoad_uint_offset0_own _ _ _ _ rfl (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨3⟩ rfl]
   rfl
 
@@ -85,7 +85,7 @@ theorem evalProtocolFeesToken1 (locals imms : Store) (evm : EVM.State)
               type := .int (.uint ⟨128, by decide⟩), hbound := by decide }) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨3⟩ rfl]
   rfl
 
@@ -94,7 +94,7 @@ theorem storageLocLoad_elem_offset (evm : EVM.State) (slot : UInt256)
     (offset : Fin 32) (size : Fin 33) (ty : ABI.ElemType)
     {hbound : offset.val + size.val - 1 < 32}
     (hoff : 8 * offset.val < 256) (hsize : 8 * size.val ≤ 256) :
-    storageLocLoad evm
+    storageLocLoad (Stele.EVM.storage evm)
         { slot := slot, offset := offset, size := size, hbound := hbound, type := ty } =
       wordToElem ty (UInt256.land
         (UInt256.div (EVM.storageLoad evm evm.executionEnv.codeOwner slot)
@@ -102,6 +102,7 @@ theorem storageLocLoad_elem_offset (evm : EVM.State) (slot : UInt256)
   unfold storageLocLoad
   dsimp only
   congr
+  rw [Stele.EVM.storage_load]
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof
     (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract
       offset.val (offset.val + size.val)) = _
@@ -123,7 +124,7 @@ theorem evalTickBitmap (locals imms : Store) (evm : EVM.State) (key : Int)
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, hkey, valueToKey?, EvalResult.bind, bind, pure, EvalResult.ofOption])
     (by rfl) poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint256,
+  rw [storageLocLoad_uint256_own,
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
 
 

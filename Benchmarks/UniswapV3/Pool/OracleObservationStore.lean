@@ -12,9 +12,9 @@ def oracleObservationState (evm : EVM.State) (index : UInt256) (obs : OracleObse
   observationFieldState e2 index .initialized obs
 
 theorem oracleObservationWrite (evm : EVM.State) (index : UInt256) (obs : OracleObservation) :
-    solidityWriteStorage? storageBackend.locate? evm
+    ∃ s, solidityWriteStorage? storageBackend.locate? (Stele.EVM.storage evm)
       ⟨"observations", [.aindex (.int (Int.ofNat index.toNat))]⟩ observationStorageType obs.value =
-      .ok (oracleObservationState evm index obs) := by
+      .ok s ∧ Stele.EVM.setStorage evm s = oracleObservationState evm index obs := by
   let e0 := observationFieldState evm index .timestamp obs
   let e1 := observationFieldState e0 index .cumulative obs
   let e2 := observationFieldState e1 index .secondsPerLiquidity obs
@@ -28,13 +28,16 @@ theorem oracleObservationWrite (evm : EVM.State) (index : UInt256) (obs : Oracle
   have hl3 := observationWriteLocate index .initialized
   dsimp only [ObservationWriteField.name] at hl0 hl1 hl2 hl3
   dsimp only [ObservationWriteField.value] at h0 h1 h2 h3
-  dsimp only [e0, e1, e2] at h1 h2 h3
+  obtain ⟨s0, hs0, r0⟩ := (StorageRel.base evm).step h0
+  obtain ⟨s1, hs1, r1⟩ := r0.step h1
+  obtain ⟨s2, hs2, r2⟩ := r1.step h2
+  obtain ⟨s3, hs3, r3⟩ := r2.step h3
+  refine ⟨s3, ?_, r3.1.symm⟩
   simp only [observationStorageType, OracleObservation.value, solidityWriteStorage?,
     solidityWriteFields?, ↓reduceIte, List.cons_append, List.nil_append,
     solidityLeafLoc?_of_leaf hl0, solidityLeafLoc?_of_leaf hl1,
     solidityLeafLoc?_of_leaf hl2, solidityLeafLoc?_of_leaf hl3,
-    h0, h1, h2, h3, EvalResult.ofOption, bind, EvalResult.bind]
-  rfl
+    hs0, hs1, hs2, hs3, EvalResult.ofOption, bind, EvalResult.bind]
 
 def oracleObservationWord (obs : OracleObservation) (old : UInt256) : UInt256 :=
   let w0 := packedFieldUpdate old obs.timestamp 0 32
@@ -73,14 +76,15 @@ theorem assignOracleObservation (locals imms : Store) (evm : EVM.State) (expr : 
       ⟨"observations", [.aindex expr]⟩ obs.value =
       .ok ({contract := contract, locals := locals, immutables := imms},
         oracleObservationState evm index obs) := by
-  have hbound : arrayIndexInBounds? config evm contract.storage "observations" []
+  have hbound : arrayIndexInBounds? config.storageBackend (Stele.EVM.storage evm) contract.storage "observations" []
       (.int (Int.ofNat index.toNat)) = .ok () := by rw [observationArrayBounds, if_pos hin]
   have hresolve : resolveStorageRef? config
       {contract := contract, locals := locals, immutables := imms} evm
       ⟨"observations", [.aindex expr]⟩ =
       .ok (⟨"observations", [.aindex (.int (Int.ofNat index.toNat))]⟩, observationStorageType) :=
     resolveStorageRef?_ok hbase (evalStorageRef_aindex_ok he rfl hbound) rfl
+  obtain ⟨s, hw, hs⟩ := oracleObservationWrite evm index obs
   simp only [assignStorageRef?, hresolve, poolStorageBackend_eq, solidityStorageBackend,
-    oracleObservationWrite, bind, EvalResult.bind, pure]
+    hw, hs, bind, EvalResult.bind, pure]
 
 end Benchmarks.UniswapV3.Pool

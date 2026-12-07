@@ -23,7 +23,7 @@ theorem evalPauseFlags (evm : EVM.State) (locals imms : Store)
   · change storageTypeAt? contract.storage ⟨"pauseFlags", []⟩ = _
     decide +kernel
   · rfl
-  · exact storageLocLoad_uint_offset evm ⟨1⟩ ⟨31, by decide⟩ ⟨1, by decide⟩
+  · exact storageLocLoad_uint_offset_own evm ⟨1⟩ ⟨31, by decide⟩ ⟨1, by decide⟩
       ⟨8, by decide⟩ rfl (by decide) (by decide)
 
 theorem pauseFlagsWord_lt (evm : EVM.State) : (pauseFlagsWord evm).toNat < 256 :=
@@ -82,6 +82,6 @@ theorem evalIsAllowed (evm : EVM.State) (locals imms : Store)
     rfl
   · simp only [isAllowedSlot, solcMappingSlot, keyValueToWord_address, boolOffset0Loc]
     rfl
-  · exact storageLocLoad_bool_offset0 evm (isAllowedSlot owner manager)
+  · exact storageLocLoad_bool_offset0_own evm (isAllowedSlot owner manager)
 
 end Benchmarks.CompoundIII.Comet

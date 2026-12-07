@@ -95,26 +95,26 @@ theorem jugNoSelectorMatches {I : ExecutionEnv}
 theorem jugCorrect :
     runtimeRefinement config jugBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hbase : selIs I (jugSelBytes 0)
     · exact jugBaseBody hcode hsize hwv hbase
     · by_cases hdeny : selIs I (jugSelBytes 1)
-      · exact jugDenyBodyAnyPerm hcode hsize hwv hdeny
+      · exact jugDenyBodyAnyPerm (hexists := hexists) hcode hsize hwv hdeny
       · by_cases hdrip : selIs I (jugSelBytes 2)
         · exact jugDripBody hcode hsize hwv hdrip
         · by_cases hfileBase : selIs I (jugSelBytes 3)
-          · exact jugFileBaseBodyAnyPerm hcode hsize hwv hfileBase
+          · exact jugFileBaseBodyAnyPerm (hexists := hexists) hcode hsize hwv hfileBase
           · by_cases hfileDuty : selIs I (jugSelBytes 4)
-            · exact jugFileDutyBodyAnyPerm hcode hsize hwv hfileDuty
+            · exact jugFileDutyBodyAnyPerm (hexists := hexists) hcode hsize hwv hfileDuty
             · by_cases hfileVow : selIs I (jugSelBytes 5)
-              · exact jugFileVowBodyAnyPerm hcode hsize hwv hfileVow
+              · exact jugFileVowBodyAnyPerm (hexists := hexists) hcode hsize hwv hfileVow
               · by_cases hilks : selIs I (jugSelBytes 6)
                 · exact jugIlksBody hcode hsize hwv hilks
                 · by_cases hinit : selIs I (jugSelBytes 7)
-                  · exact jugInitBodyAnyPerm hcode hsize hwv hinit
+                  · exact jugInitBodyAnyPerm (hexists := hexists) hcode hsize hwv hinit
                   · by_cases hrely : selIs I (jugSelBytes 8)
-                    · exact jugRelyBodyAnyPerm hcode hsize hwv hrely
+                    · exact jugRelyBodyAnyPerm (hexists := hexists) hcode hsize hwv hrely
                     · by_cases hvat : selIs I (jugSelBytes 9)
                       · exact jugVatBody hcode hsize hwv hvat
                       · by_cases hvow : selIs I (jugSelBytes 10)

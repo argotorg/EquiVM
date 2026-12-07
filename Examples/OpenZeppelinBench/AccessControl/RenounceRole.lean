@@ -387,7 +387,7 @@ theorem evalExpr_renounceRole_target_true (evm : EVM.State) (I : ExecutionEnv)
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_true evm _ hnz]
+  erw [storageLocLoad_bool_offset0_true_own evm _ hnz]
 
 theorem evalExpr_renounceRole_target_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -406,7 +406,7 @@ theorem evalExpr_renounceRole_target_false (evm : EVM.State) (I : ExecutionEnv)
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_false evm _ hzero]
+  erw [storageLocLoad_bool_offset0_false_own evm _ hzero]
 
 theorem renounceRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size) :
@@ -432,7 +432,7 @@ theorem renounceRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
       (hleaf := Or.inl ⟨_, rfl⟩)
       (hstore := by
         simpa [boolLoc, boolOffset0Loc, renounceRoleClearLowByteWord] using
-          storageLocStore_bool_false_offset0 evm (renounceRoleTargetSlot I))
+          storageLocStore_bool_false_offset0_own evm (renounceRoleTargetSlot I))
 
 theorem accessControlRenounceRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)

@@ -37,7 +37,7 @@ namespace Benchmarks.Dss.Cure
 theorem cureCorrect :
     runtimeRefinementWithWF cureStorageWF noGasBound config cureBytecode contract := by
   refine runtimeRefinementWithWF.intro ?_
-  intro σ σ₀ g A I hcode hsize hStorageWF _
+  intro σ σ₀ g A I hcode hsize hStorageWF _ _hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hamt : selIs I (cureSelBytes 0)
     · exact cureAmtBodyCore hcode hsize hwv hamt

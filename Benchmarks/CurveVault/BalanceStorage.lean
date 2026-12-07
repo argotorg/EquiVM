@@ -26,13 +26,14 @@ theorem vaultBalanceAssign (evm : State) (locals : Store) (argName : Ident)
       {base := "balanceOf", steps := [.mindex (.var argName)]} (.int (Int.ofNat value.toNat)) =
       .ok ({contract := contract, locals := locals},
         Stele.EVM.storageStore evm evm.executionEnv.codeOwner (vyperMappingSlot ⟨13⟩ (.address a)) value) := by
+  rw [← Stele.EVM.setStorage_store]
   apply assignStorageRef_storage_of_write
     (er := {base := "balanceOf", steps := [.mindex (.address a)]}) hbase
     (by simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, evalExpr?, harg,
       valueToKey?, EvalResult.bind, EvalResult.ofOption, pure, bind]) rfl
   change (do
-    let _ ← vyperCheckRef? boundedStorage.locate? _ evm {base := "balanceOf", steps := [.mindex (.address a)]}
-    vyperWriteRaw? boundedStorage.locate? _ evm {base := "balanceOf", steps := [.mindex (.address a)]}
+    let _ ← vyperCheckRef? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := "balanceOf", steps := [.mindex (.address a)]}
+    vyperWriteRaw? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := "balanceOf", steps := [.mindex (.address a)]}
       (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat))) = _
   have hloc : boundedStorage.locate? {base := "balanceOf", steps := [.mindex (.address a)]} =
       some (.leaf (uint256Loc (vyperMappingSlot ⟨13⟩ (.address a)))) := rfl

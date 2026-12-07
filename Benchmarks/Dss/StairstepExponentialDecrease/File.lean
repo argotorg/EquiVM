@@ -224,7 +224,7 @@ theorem evalExpr_file_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [hload] using storageLocLoad_uint256 evm (relyAuthStorageSlot I))]
+        simpa [hload] using storageLocLoad_uint256_own evm (relyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -251,7 +251,7 @@ theorem evalExpr_file_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_file_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm (relyAuthStorageSlot I))
+      (hload := by exact storageLocLoad_uint256_own evm (relyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -291,7 +291,7 @@ theorem assign_fileCutStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [cutRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [fileCutPostState] using storageLocStore_uint256 evm ⟨2⟩ (fileData I)
+  simpa [fileCutPostState] using storageLocStore_uint256_own evm ⟨2⟩ (fileData I)
 
 theorem assign_fileStepStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileLocals I } evm
@@ -305,7 +305,7 @@ theorem assign_fileStepStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [stepRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [fileStepPostState] using storageLocStore_uint256 evm ⟨1⟩ (fileData I)
+  simpa [fileStepPostState] using storageLocStore_uint256_own evm ⟨1⟩ (fileData I)
 
 theorem stairstepFileSourceBodyCutSplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)

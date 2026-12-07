@@ -58,7 +58,7 @@ theorem evalExpr_flopSumpStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flopSumpEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨9⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨9⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨9⟩)
   · exact hbase
   · simp [flopSumpEvaledRef, sumpRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]

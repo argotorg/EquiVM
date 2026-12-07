@@ -978,10 +978,9 @@ by_cases hageOne : age = ⟨1⟩
                   ((dripVatIlksPrevWord out).toNat : Int))).insert
                     "_foldRet" .unit
             let evmRhoS :=
-              Stele.EVM.storageStore evmFoldS
-                evmFoldS.executionEnv.codeOwner
-                (fileDutyRhoSlotFor I)
-                (UInt256.ofNat evmFoldS.executionEnv.header.timestamp)
+              Stele.EVM.setStorage evmFoldS
+                (SlotMap.store (Stele.EVM.storage evmFoldS) (fileDutyRhoSlotFor I)
+                  (UInt256.ofNat evmFoldS.executionEnv.header.timestamp))
             have hboth :=
                 (jugDripSourceBodyVatFoldCallSucceededReturnsNOneSplit
                   (σ := σ)
@@ -1029,8 +1028,9 @@ by_cases hageOne : age = ⟨1⟩
             · exact hret.reEquivExecutionGen hcode hdispatch
                 (jugDecode_drip_ok hsz36) (hbody hpt)
                 (by
-                  simp [evmRhoS, evmFoldS, evmVatS, evm, σ''_stele,
-                    A''_stele, σ'_stele, initState, storageStore_accountMap])
+                  simp only [evmRhoS]
+                  rw [setStorage_storage_store_accountMap]
+                  simp [evmFoldS, evmVatS, evm, σ''_stele, A''_stele, σ'_stele, initState])
                 (by
                   rw [show dripTransition.returnType = [uint256] by rfl]
                   exact returnEquiv_of_encode

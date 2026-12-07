@@ -308,7 +308,7 @@ set_option maxHeartbeats 0 in
 theorem vowConstructorCorrect :
     typedConstructorRefinement config vowCreationBytecode contract (fun _ => vowBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases vowCtorDeployment_shape hdeploy with ⟨vat, flapper, flopper, hargs, hdeployed⟩
   subst args
   have hcodeTail : I.code = vowCreationBytecode ++ vowCtorArgsTail vat flapper flopper := by

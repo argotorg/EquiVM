@@ -111,7 +111,7 @@ theorem AuthorizationLocals.assignNonce {a cd locals} (hl : AuthorizationLocals 
   · rfl
   · exact morphoLayout_nonce a.authorizer hc.1
   · exact Or.inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 evm _ value
+  · exact storageLocStore_uint256_own evm _ value
 
 theorem authorizationUsedFrame_eval (frame : Frame) (evm : EVM.State) (n : UInt256) :
     evalExpr? config (authorizationUsedFrame frame n) evm (.var "usedNonce") =

@@ -15,11 +15,12 @@ theorem storageLocStore_packed_of_toNat (evm : EVM.State) (loc : StorageLoc)
       256 ^ (loc.offset.val + loc.size.val) *
         ((EVM.storageLoad evm evm.executionEnv.codeOwner loc.slot).toNat /
           256 ^ (loc.offset.val + loc.size.val))) :
-    storageLocStore evm loc value =
+    (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) =
       some (EVM.storageStore evm evm.executionEnv.codeOwner loc.slot result) := by
   unfold storageLocStore storageLocWriteWord
   simp only [hvalue, hbit, bind, Option.bind]
-  congr 2
+  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
+  refine congrArg (fun w => some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner loc.slot w)) ?_
   apply u256_inj
   change fromBytes'
     (((EVM.Word.toBytesLEWithSizeProof
@@ -97,5 +98,62 @@ theorem shiftLeft_land_mask (word : UInt256) (width bits : Nat)
   rw [← Nat.shiftLeft_and_distrib]
   change Nat.land word.toNat (2 ^ width - 1) <<< bits = _
   rw [nat_land_mask_eq_mod, Nat.mod_eq_of_lt hword]
+
+/-! ## Threading a slot map through successive executing-account writes
+
+LIBRARY CANDIDATE (Reasoning.Storage): field-by-field Solidity writes thread one slot map, while
+the per-field lemmas here are stated over EVM states via `storage`/`setStorage`.
+`StorageRel e₀ e s` says `e` is `e₀` with own storage `s`, and that `s` is `e`'s own storage
+whenever the executing account exists. -/
+
+theorem storageLocStore_eq_none_iff (s : SlotMap) (loc : StorageLoc) (value : Value) :
+    storageLocStore s loc value = none ↔ valueToWord value = none := by
+  unfold storageLocStore
+  cases valueToWord value <;> simp [bind, Option.bind]
+
+def StorageRel (e₀ e : EVM.State) (s : SlotMap) : Prop :=
+  e = Stele.EVM.setStorage e₀ s ∧
+    (e.accountMap.get? e.executionEnv.codeOwner ≠ none → Stele.EVM.storage e = s)
+
+theorem StorageRel.base (e₀ : EVM.State) : StorageRel e₀ e₀ (Stele.EVM.storage e₀) :=
+  ⟨(setStorage_storage e₀).symm, fun _ => rfl⟩
+
+theorem StorageRel.step {e₀ e e' : EVM.State} {s : SlotMap} {loc : StorageLoc} {value : Value}
+    (hr : StorageRel e₀ e s)
+    (h : (storageLocStore (Stele.EVM.storage e) loc value).map (Stele.EVM.setStorage e) =
+      some e') :
+    ∃ s', storageLocStore s loc value = some s' ∧ StorageRel e₀ e' s' := by
+  obtain ⟨he, hown⟩ := hr
+  cases hex : e.accountMap.get? e.executionEnv.codeOwner with
+  | some acc =>
+    have hs := hown (by rw [hex]; simp)
+    rw [hs] at h
+    cases hst : storageLocStore s loc value with
+    | none => rw [hst] at h; cases h
+    | some s' =>
+      rw [hst, Option.map_some, Option.some.injEq] at h
+      subst h
+      refine ⟨s', rfl, ?_, fun _ => storage_setStorage (by rw [hex]; simp) s'⟩
+      rw [he, setStorage_setStorage]
+  | none =>
+    have hsome : (storageLocStore (Stele.EVM.storage e) loc value).isSome := by
+      cases hx : storageLocStore (Stele.EVM.storage e) loc value with
+      | none => rw [hx] at h; cases h
+      | some _ => rfl
+    cases hst : storageLocStore s loc value with
+    | none =>
+      rw [storageLocStore_eq_none_iff, ← storageLocStore_eq_none_iff _ loc value] at hst
+      rw [hst] at hsome; cases hsome
+    | some s' =>
+      have he' : e' = e := by
+        cases hx : storageLocStore (Stele.EVM.storage e) loc value with
+        | none => rw [hx] at h; cases h
+        | some x =>
+          rw [hx, Option.map_some, Option.some.injEq] at h
+          rw [← h, setStorage_of_get?_none hex]
+      rw [he']
+      refine ⟨s', rfl, ?_, fun hne => absurd hex hne⟩
+      calc e = Stele.EVM.setStorage e s' := (setStorage_of_get?_none hex s').symm
+        _ = Stele.EVM.setStorage e₀ s' := by rw [he, setStorage_setStorage]
 
 end Benchmarks.UniswapV3.Pool

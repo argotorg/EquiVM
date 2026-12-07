@@ -60,7 +60,7 @@ theorem clipperEvalBuf (v : ClipperImmutables) (evm : EVM.State) (locals : Store
   have hloc : config.storageBackend.locate? er = some (.leaf (wordLoc ⟨5⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_uint256 evm ⟨5⟩)
+    (storageLocLoad_uint256_own evm ⟨5⟩)
 
 theorem clipperBufBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "buf" = none) :

@@ -47,13 +47,13 @@ theorem winnerNameNameSlot_spec (w : UInt256) :
 
 theorem winnerNameArrayIndexInBounds_ok (evm : EVM.State) (w : UInt256)
     (hbound : w.toNat < (winningProposalLengthCurrent evm).toNat) :
-    arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
       (.int (Int.ofNat w.toNat)) = .ok () :=
   winningProposalArrayIndexInBounds_ok evm w hbound
 
 theorem winnerNameArrayIndexInBounds_revert (evm : EVM.State) (w : UInt256)
     (hbound : ¬ w.toNat < (winningProposalLengthCurrent evm).toNat) :
-    arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
       (.int (Int.ofNat w.toNat)) = .revert := by
   have hboundStorage :
       ¬ w.toNat <
@@ -82,7 +82,7 @@ theorem winnerNameEvalName (evm : EVM.State) (locals : Store) (w : UInt256)
         (.var "w") = .ok (.int (Int.ofNat w.toNat)) :=
     winningProposalEvalVar evm locals "w" w hw
   have hboundsOk :
-      arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
         (.int (Int.ofNat w.toNat)) = .ok () :=
     winnerNameArrayIndexInBounds_ok evm w hbound
   have her :
@@ -104,11 +104,11 @@ theorem winnerNameEvalName (evm : EVM.State) (locals : Store) (w : UInt256)
     simp [winnerNameNameEvaledRef, winnerNameNameLoc, ballotConfig,
       winnerNameNameSlot_spec]
   have hload :
-      storageLocLoad evm (winnerNameNameLoc w) =
+      storageLocLoad (Stele.EVM.storage evm) (winnerNameNameLoc w) =
         .fixedBytes ⟨31, by decide⟩
           (EVM.Word.toBytesBE
             (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (winnerNameNameSlot w))) := by
-    simpa [winnerNameNameLoc] using (storageLocLoad_bytes32 evm (winnerNameNameSlot w))
+    simpa [winnerNameNameLoc] using (storageLocLoad_bytes32_own evm (winnerNameNameSlot w))
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bytes ⟨31, by decide⟩) (hbase := hbase)
     (her := her) (hty := hty) (hloc := hloc)]
   rw [hload]
@@ -128,7 +128,7 @@ theorem winnerNameEvalName_revert (evm : EVM.State) (locals : Store) (w : UInt25
         (.var "w") = .ok (.int (Int.ofNat w.toNat)) :=
     winningProposalEvalVar evm locals "w" w hw
   have hboundsRevert :
-      arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
         (.int (Int.ofNat w.toNat)) = .revert :=
     winnerNameArrayIndexInBounds_revert evm w hbound
   have herNameRevert :

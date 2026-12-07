@@ -27,7 +27,7 @@ theorem cageAssignLive (evm : EVM.State) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [cagePostState] using storageLocStore_uint256 evm ⟨5⟩ ⟨0⟩
+  simpa [cagePostState] using storageLocStore_uint256_own evm ⟨5⟩ ⟨0⟩
 
 theorem gemJoinCageBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)

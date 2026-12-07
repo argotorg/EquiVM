@@ -67,7 +67,7 @@ set_option maxHeartbeats 4000000
 
 
 theorem weth9DecimalsStore (evm : EVM.State) :
-    storageLocStore evm (uint8Loc ⟨2⟩) (.int 18) =
+    (storageLocStore (Stele.EVM.storage evm) (uint8Loc ⟨2⟩) (.int 18)).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
         (UInt256.lor (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
           (UInt256.lnot ⟨255⟩)) ⟨18⟩)) := by
@@ -75,6 +75,7 @@ theorem weth9DecimalsStore (evm : EVM.State) :
   simp only [valueToWord, wordOfInt_nonneg 18 (by norm_num), bind, Option.bind, pure]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
     (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)).2
+  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
   show fromBytes'
@@ -109,52 +110,55 @@ theorem weth9SteleAssignBytes (evm : EVM.State) (frame : Frame) (slotRef : Stora
     assignStorageRef? config frame evm .storage slotRef (.bytes bs) =
       .ok (frame,
         Stele.EVM.storageStore
-          (clearSolidityBytesDataWordsFrom evm slotIdx 0
+          (Stele.EVM.setStorage evm (clearSolidityBytesDataWordsFrom (Stele.EVM.storage evm) slotIdx 0
             (solidityBytesDataWordCount
               (weth9DecodeLenWord
-                (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slotIdx)).toNat))
+                (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slotIdx)).toNat)))
           evm.executionEnv.codeOwner slotIdx (solidityShortBytesWord bs)) := by
-  have hbsl : weth9BytesBaseSlotAndLength? storageLayoutRaw { base := slotRef.base, steps := [] } evm =
+  have hbsl : weth9BytesBaseSlotAndLength? storageLayoutRaw { base := slotRef.base, steps := [] }
+      (Stele.EVM.storage evm) =
       .ok (slotIdx,
         (weth9DecodeLenWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slotIdx)).toNat) := by
     simp [weth9BytesBaseSlotAndLength?, hlen, weth9DecodeBytesLengthHeader_eq]
-  have hbytes : weth9WriteBytesValue? storageLayoutRaw { base := slotRef.base, steps := [] } bs evm =
-      .ok (Stele.EVM.storageStore
-        (clearSolidityBytesDataWordsFrom evm slotIdx 0
+  have hbytes : weth9WriteBytesValue? storageLayoutRaw { base := slotRef.base, steps := [] } bs
+      (Stele.EVM.storage evm) =
+      .ok (SlotMap.store
+        (clearSolidityBytesDataWordsFrom (Stele.EVM.storage evm) slotIdx 0
           (solidityBytesDataWordCount
             (weth9DecodeLenWord
               (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slotIdx)).toNat))
-        evm.executionEnv.codeOwner slotIdx (solidityShortBytesWord bs)) := by
+        slotIdx (solidityShortBytesWord bs)) := by
     rw [weth9WriteBytesValue?, hbsl]
-    simp only [hsize, ↓reduceIte, clearSolidityBytesDataWordsFrom_executionEnv]
+    simp only [hsize, ↓reduceIte]
   have hwrite : config.storageBackend.write { base := slotRef.base, steps := [] }
-      .string (.bytes bs) evm =
-      .ok (Stele.EVM.storageStore
-        (clearSolidityBytesDataWordsFrom evm slotIdx 0
+      .string (.bytes bs) (Stele.EVM.storage evm) =
+      .ok (SlotMap.store
+        (clearSolidityBytesDataWordsFrom (Stele.EVM.storage evm) slotIdx 0
           (solidityBytesDataWordCount
             (weth9DecodeLenWord
               (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slotIdx)).toNat))
-        evm.executionEnv.codeOwner slotIdx (solidityShortBytesWord bs)) := by
+        slotIdx (solidityShortBytesWord bs)) := by
     simpa [config, storageLayout, weth9StorageBackend,
       solidityStateResultToEval] using congrArg solidityStateResultToEval hbytes
   rw [assignStorageRef?]
-  simp only [resolveStorageRef?_ok hbase her hty, bind, EvalResult.bind, pure, hwrite]
+  simp only [resolveStorageRef?_ok hbase her hty, bind, EvalResult.bind, pure, hwrite,
+    setStorage_slotStore]
 
 /-! ## The Stele constructor final state -/
 
 def weth9SteleNameState (evm : EVM.State) : EVM.State :=
   Stele.EVM.storageStore
-    (clearSolidityBytesDataWordsFrom evm ⟨0⟩ 0
+    (Stele.EVM.setStorage evm (clearSolidityBytesDataWordsFrom (Stele.EVM.storage evm) ⟨0⟩ 0
       (solidityBytesDataWordCount
-        (weth9DecodeLenWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)).toNat))
+        (weth9DecodeLenWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)).toNat)))
     evm.executionEnv.codeOwner ⟨0⟩ (solidityShortBytesWord (String.toByteArray "Wrapped Ether"))
 
 def weth9SteleSymbolState (evm : EVM.State) : EVM.State :=
   Stele.EVM.storageStore
-    (clearSolidityBytesDataWordsFrom (weth9SteleNameState evm) ⟨1⟩ 0
+    (Stele.EVM.setStorage (weth9SteleNameState evm) (clearSolidityBytesDataWordsFrom (Stele.EVM.storage (weth9SteleNameState evm)) ⟨1⟩ 0
       (solidityBytesDataWordCount
         (weth9DecodeLenWord (Stele.EVM.storageLoad (weth9SteleNameState evm)
-          (weth9SteleNameState evm).executionEnv.codeOwner ⟨1⟩)).toNat))
+          (weth9SteleNameState evm).executionEnv.codeOwner ⟨1⟩)).toNat)))
     (weth9SteleNameState evm).executionEnv.codeOwner ⟨1⟩
     (solidityShortBytesWord (String.toByteArray "WETH"))
 
@@ -178,19 +182,19 @@ theorem weth9SteleCtorBodyReturns (evm : EVM.State) (hwv : evm.executionEnv.weiV
       Stmt.assign .storage decimalsRef (.intLit 18) :: []) _
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa [weth9SteleNameState, weth9SteleSymbolState, clearSolidityBytesDataWordsFrom_executionEnv] using hperm)) (value := .bytes (String.toByteArray "Wrapped Ether")) (by unfold evalExpr?; rfl)
+    (ExecStmt.assign (hperm := Or.inr (by simpa [weth9SteleNameState, weth9SteleSymbolState, setStorage_executionEnv] using hperm)) (value := .bytes (String.toByteArray "Wrapped Ether")) (by unfold evalExpr?; rfl)
       (weth9SteleAssignBytes evm { contract := contract, locals := ∅ } nameRef ⟨0⟩
         (String.toByteArray "Wrapped Ether")
         (by simp) (by simp [evalStorageRef, nameRef, EvalResult.bind, bind, pure])
         (by simp [storageTypeAt?, contract, storageDecls, nameRef]) rfl (by native_decide))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa [weth9SteleNameState, weth9SteleSymbolState, clearSolidityBytesDataWordsFrom_executionEnv] using hperm)) (value := .bytes (String.toByteArray "WETH")) (by unfold evalExpr?; rfl)
+    (ExecStmt.assign (hperm := Or.inr (by simpa [weth9SteleNameState, weth9SteleSymbolState, setStorage_executionEnv] using hperm)) (value := .bytes (String.toByteArray "WETH")) (by unfold evalExpr?; rfl)
       (weth9SteleAssignBytes (weth9SteleNameState evm) { contract := contract, locals := ∅ }
         symbolRef ⟨1⟩ (String.toByteArray "WETH")
         (by simp) (by simp [evalStorageRef, symbolRef, EvalResult.bind, bind, pure])
         (by simp [storageTypeAt?, contract, storageDecls, symbolRef]) rfl (by native_decide))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa [weth9SteleNameState, weth9SteleSymbolState, clearSolidityBytesDataWordsFrom_executionEnv] using hperm)) (value := .int 18) (by unfold evalExpr?; rfl)
+    (ExecStmt.assign (hperm := Or.inr (by simpa [weth9SteleNameState, weth9SteleSymbolState, setStorage_executionEnv] using hperm)) (value := .int 18) (by unfold evalExpr?; rfl)
       (assignStorageRef_storage_scalar (hleaf := by simp [uint256St, uint8St]) (er := { base := "decimals", steps := [] })
         (ty := uint8St) (loc := uint8Loc ⟨2⟩)
         (by simp) (by simp [evalStorageRef, decimalsRef, EvalResult.bind, bind, pure])

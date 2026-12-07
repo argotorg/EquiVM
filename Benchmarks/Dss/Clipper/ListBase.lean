@@ -78,7 +78,7 @@ theorem clipperDecode_list {I : ExecutionEnv}
 theorem clipperEvalActiveArray (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "active" = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm (.storage activeRef) =
-      solidityReadStorage? storageLayoutRaw evm ({ base := "active", steps := [] } : EvaledStorageRef)
+      solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm) ({ base := "active", steps := [] } : EvaledStorageRef)
         (.dynamicArray uint256St) := by
   let er : EvaledStorageRef := { base := "active", steps := [] }
   have her : evalStorageRef config
@@ -165,42 +165,42 @@ theorem clipperListReturnEquiv (evm : EVM.State) :
   exact returnEquiv_of_encode (clipperActiveArrayReturnEncoding evm)
 
 theorem clipperReadActiveElemAt (evm : EVM.State) (k : Nat) :
-    solidityReadStorage? storageLayoutRaw evm
+    solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm)
       ({ base := "active", steps := [.aindex (.int (Int.ofNat k))] } : EvaledStorageRef)
       uint256St =
       .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
         (activeSlot (.int (Int.ofNat k)))).toNat)) := by
   simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
     solidityReadStorage?, solidityLeafLoc?, EvalResult.ofOption,
-    storageLocLoad_uint256, uint256St]
+    storageLocLoad_uint256_own, uint256St]
   simp only [EvalResult.bind, bind, pure]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   rfl
 
 theorem clipperReadActiveArrayElemsFrom (v : ClipperImmutables) (evm : EVM.State) :
     ∀ k n,
-      solidityReadArray? storageLayoutRaw evm ({ base := "active", steps := [] } : EvaledStorageRef)
+      solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm) ({ base := "active", steps := [] } : EvaledStorageRef)
         uint256St k n = .ok (clipperActiveArrayValuesFrom evm k n)
   | _k, 0 => by
-      change solidityReadArray? storageLayoutRaw evm
+      change solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
         ({ base := "active", steps := [] } : EvaledStorageRef) uint256St _k 0 =
           .ok (clipperActiveArrayValuesFrom evm _k 0)
       simp [solidityReadArray?, clipperActiveArrayValuesFrom]
   | k, n + 1 => by
-      change solidityReadArray? storageLayoutRaw evm
+      change solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
         ({ base := "active", steps := [] } : EvaledStorageRef) uint256St k (n + 1) =
           .ok (clipperActiveArrayValuesFrom evm k (n + 1))
       rw [solidityReadArray?]
       change (do
-          let elem ← solidityReadStorage? storageLayoutRaw evm
+          let elem ← solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm)
             ({ base := "active",
                steps := [EvaledStorageRefStep.aindex (KeyValue.int (Int.ofNat k))] } :
               EvaledStorageRef)
             uint256St
-          let vrest ← solidityReadArray? storageLayoutRaw evm
+          let vrest ← solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
             ({ base := "active", steps := [] } : EvaledStorageRef) uint256St (k + 1) n
           pure (elem :: vrest)) = .ok (clipperActiveArrayValuesFrom evm k (n + 1))
-      have hread : solidityReadStorage? storageLayoutRaw evm
+      have hread : solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm)
           ({ base := "active", steps := [.aindex (.int (Int.ofNat k))] } : EvaledStorageRef)
           uint256St =
             .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -208,7 +208,7 @@ theorem clipperReadActiveArrayElemsFrom (v : ClipperImmutables) (evm : EVM.State
         exact clipperReadActiveElemAt evm k
       rw [hread]
       simp only [bind, EvalResult.bind, pure]
-      have hrest : solidityReadArray? storageLayoutRaw evm
+      have hrest : solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
           ({ base := "active", steps := [] } : EvaledStorageRef) uint256St (k + 1) n =
             .ok (clipperActiveArrayValuesFrom evm (k + 1) n) := by
         exact clipperReadActiveArrayElemsFrom v evm (k + 1) n
@@ -216,13 +216,13 @@ theorem clipperReadActiveArrayElemsFrom (v : ClipperImmutables) (evm : EVM.State
       rfl
 
 theorem clipperReadActiveArray (v : ClipperImmutables) (evm : EVM.State) :
-    solidityReadStorage? storageLayoutRaw evm ({ base := "active", steps := [] } : EvaledStorageRef)
+    solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm) ({ base := "active", steps := [] } : EvaledStorageRef)
       (.dynamicArray uint256St) = .ok (.array (clipperActiveArrayValues evm)) := by
-  change solidityReadStorage? storageLayoutRaw evm
+  change solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm)
     ({ base := "active", steps := [] } : EvaledStorageRef) (.dynamicArray uint256St) =
       .ok (.array (clipperActiveArrayValues evm))
   rw [solidityReadStorage?, clipperActiveDynamicLength]
-  have harray : solidityReadArray? storageLayoutRaw evm
+  have harray : solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
       ({ base := "active", steps := [] } : EvaledStorageRef) uint256St 0
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat =
         .ok (clipperActiveArrayValues evm) := by
@@ -234,7 +234,7 @@ theorem clipperListBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "active" = none)
     {value : Value}
     (hread :
-      solidityReadStorage? storageLayoutRaw evm ({ base := "active", steps := [] } : EvaledStorageRef)
+      solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm) ({ base := "active", steps := [] } : EvaledStorageRef)
         (.dynamicArray uint256St) = .ok value) :
     ExecTransitionBody config contract evm locals listTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm (some [value])) (immStore v) := by

@@ -76,10 +76,10 @@ def storeProtocolFee (evm : EVM.State) (second : Bool) (value : UInt256) : EVM.S
 
 -- LIBRARY CANDIDATE: update either half of a pair of uint128 storage fields.
 theorem storageLocStore_uint128PairField (evm : EVM.State) (slot : UInt256) (second : Bool) (value : UInt256) :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       { slot := slot, offset := if second then 16 else 0, size := 16,
         type := .int (.uint ⟨128, by decide⟩), hbound := by cases second <;> decide }
-      (.int (Int.ofNat value.toNat)) = some (EVM.storageStore evm evm.executionEnv.codeOwner slot
+      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some (EVM.storageStore evm evm.executionEnv.codeOwner slot
         (protocolFeeUpdateWord second (EVM.storageLoad evm evm.executionEnv.codeOwner slot) value)) := by
   apply storageLocStore_packed_of_toNat evm _ _ value _
     (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
@@ -94,10 +94,10 @@ theorem storageLocStore_uint128PairField (evm : EVM.State) (slot : UInt256) (sec
     omega
 
 theorem storageLocStore_protocolFee (evm : EVM.State) (second : Bool) (value : UInt256) :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       { slot := ⟨3⟩, offset := if second then 16 else 0, size := 16,
         type := .int (.uint ⟨128, by decide⟩), hbound := by cases second <;> decide }
-      (.int (Int.ofNat value.toNat)) = some (storeProtocolFee evm second value) :=
+      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some (storeProtocolFee evm second value) :=
   storageLocStore_uint128PairField evm ⟨3⟩ second value
 
 def protocolFeesField (second : Bool) : Ident := if second then "token1" else "token0"

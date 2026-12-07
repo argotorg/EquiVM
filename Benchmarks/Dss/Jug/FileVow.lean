@@ -158,37 +158,45 @@ theorem evalExpr_fileVowWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {local
   simp [evalExpr?, evalBinaryOp?, hwhat]
   all_goals decide
 
-theorem assign_fileVowStorage (evm : EVM.State) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
-        (fileVowDataMaskedWord I))
-    assignStorageRef? config { contract := contract, locals := fileVowLocals I } evm
+/-! ### Stele-side source execution
+
+The body runs on the threaded state `setStorage evm₀ s`; `henv` pins its environment to `I`. -/
+
+/-- The storage map after `vow = data`. -/
+def fileVowSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  SlotMap.store s ⟨3⟩ (setAddressOffset0Word (SlotMap.load s ⟨3⟩) (fileVowDataMaskedWord I))
+
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_fileVowStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileVowLocals I }
+      (Stele.EVM.setStorage evm₀ s)
       .storage vowRef (.address (fileVowData I)) =
-        .ok ({ contract := contract, locals := fileVowLocals I }, evm') := by
-  intro evm'
+        .ok ({ contract := contract, locals := fileVowLocals I },
+          Stele.EVM.setStorage evm₀ (fileVowSlots s I)) := by
   rw [fileVowData_value_masked I]
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := addrSt)
       (er := ({ base := "vow", steps := [] } : EvaledStorageRef))
-      (loc := addrLoc ⟨3⟩) (hleaf := by exact Or.inl ⟨_, rfl⟩)
+      (loc := addrLoc ⟨3⟩) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := fileVowLocals_get_vow I)
       (her := by simp [vowRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
       (hloc := by rfl)
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 s ⟨3⟩ (fileVowDataMaskedWord I)
+      (fileVowDataMaskedWord_canonical I))
 
-  simpa [addrLoc, evm'] using
-    storageLocStore_address_offset0 evm ⟨3⟩ (fileVowDataMaskedWord I)
-      (fileVowDataMaskedWord_canonical I)
-
-theorem jugFileVowSourceBodySplit {σ σ₀ A I} {g : UInt256}
+theorem jugFileVowSourceBodySplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
+    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileVowWhat I = fileVowBytes) :
     let locals := fileVowLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨3⟩)
-        (fileVowDataMaskedWord I))
+    let evm0 := Stele.EVM.setStorage evm₀ s
+    let evm1 := Stele.EVM.setStorage evm₀ (fileVowSlots s I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileVowTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -196,13 +204,9 @@ theorem jugFileVowSourceBodySplit {σ σ₀ A I} {g : UInt256}
   intro locals evm0 evm1
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
-      (by simpa [locals] using fileVowLocals_get_wards I)
-      (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
+    evalExpr_auth_true_of_wards_none hex s I locals
+      (by simpa [locals] using fileVowLocals_get_wards I) (by rw [henv]) hauth
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vowParamLit) = .ok (.bool true) := by
@@ -217,94 +221,63 @@ theorem jugFileVowSourceBodySplit {σ σ₀ A I} {g : UInt256}
   have hassign :
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage vowRef (.address (fileVowData I)) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1, evm0, initState] using assign_fileVowStorage evm0 I
+          .ok ({ contract := contract, locals := locals }, evm1) :=
+    assign_fileVowStorage hex s I
   have hbody : ∀ r, ExecStmt config { contract := contract, locals := locals } evm0
       (.assign .storage vowRef (.var "data")) r →
       ExecBlock config { contract := contract, locals := locals } evm0
         fileVowTransition.body r := by
     intro r h
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguard) ?_
     exact execBlock_singleton (ExecStmt.iteTrue hcond
       (execBlock_singleton h))
   refine ⟨fun hperm => ?_, fun hpf => ?_⟩
   · simpa [ExecTransitionBody, locals, evm0, evm1] using
-      ExecFuncBody.execBlockOK (hbody _ (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign))
+      ExecFuncBody.execBlockOK (hbody _ (ExecStmt.assign
+        (hperm := Or.inr (by simpa [evm0, henv] using hperm)) hdata hassign))
   · simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockStatic
-      (hbody _ (ExecStmt.assignStatic hdata hassign (by simp [evm0, initState]; exact hpf)))
+      (hbody _ (ExecStmt.assignStatic hdata hassign (by simpa [evm0, henv] using hpf)))
 
-theorem jugFileVowSourceBody {σ σ₀ A I} {g : UInt256}
+theorem jugFileVowSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
-    (hwhat : fileVowWhat I = fileVowBytes)
-    (hperm : I.perm = true) :
-    let locals := fileVowLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨3⟩)
-        (fileVowDataMaskedWord I))
-    ExecTransitionBody config contract evm0 locals fileVowTransition.body
-      (.returned { contract := contract, locals := locals } evm1 none) :=
-  (jugFileVowSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hwhat).1 hperm
-
-theorem jugFileVowSourceBodyStatic {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
-    (hwhat : fileVowWhat I = fileVowBytes)
-    (hperm : I.perm = false) :
-    let locals := fileVowLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 locals fileVowTransition.body
-      .staticViolation :=
-  (jugFileVowSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hwhat).2 hperm
-
-theorem jugFileVowSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I ≠ ⟨1⟩) :
-    let locals := fileVowLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 locals fileVowTransition.body .reverted := by
-  intro locals evm0
+    (hauth : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileVowLocals I)
+      fileVowTransition.body .reverted := by
   have hguard :
-      evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    exact evalExpr_auth_false_of_wards_none evm0 I locals
-      (by simpa [locals] using fileVowLocals_get_wards I)
-      (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+      evalExpr? config { contract := contract, locals := fileVowLocals I }
+        (Stele.EVM.setStorage evm₀ s)
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
+    evalExpr_auth_false_of_wards_none hex s I (fileVowLocals I)
+      (fileVowLocals_get_wards I) (by rw [henv]) hauth
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileVowTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
       (cfg := config)
-      (stele := { contract := contract, locals := locals })
-      (evm := evm0)
+      (stele := { contract := contract, locals := fileVowLocals I })
+      (evm := Stele.EVM.setStorage evm₀ s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.ite (.binary .eq (.var "what") vowParamLit)
         [.assign .storage vowRef (.var "data")] [.require (.boolLit false)]])
-      (by simp [evm0, initState]; exact hwv)
+      (by simpa [henv] using hwv)
       hguard
 
-theorem jugFileVowSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
+theorem jugFileVowSourceBodyUnrecognized (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
+    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileVowWhat I ≠ fileVowBytes) :
-    let locals := fileVowLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 locals fileVowTransition.body .reverted := by
-  intro locals evm0
+    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileVowLocals I)
+      fileVowTransition.body .reverted := by
+  let locals := fileVowLocals I
+  let evm0 := Stele.EVM.setStorage evm₀ s
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
-      (by simpa [locals] using fileVowLocals_get_wards I)
-      (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
+    evalExpr_auth_true_of_wards_none hex s I locals
+      (by simpa [locals] using fileVowLocals_get_wards I) (by rw [henv]) hauth
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vowParamLit) = .ok (.bool false) := by
@@ -323,10 +296,12 @@ theorem jugFileVowSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0 fileVowTransition.body
         .reverted := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguard) ?_
     exact ExecBlock.consRevert (ExecStmt.iteFalse hcond helse)
   simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockRevert hblock
+
+end Stele
 
 theorem jugReachFileVowBody {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = jugBytecode) (hwv : I.weiValue = ⟨0⟩)
@@ -689,23 +664,17 @@ theorem jugFileVowBodyCoreOk
         (transitionSignature fileVowTransition).paramTypes I.calldata = some (fileVowLocals I))
     (hreach : ∃ k C, RD jugBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨505⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
   let data := fileVowDataMaskedWord I
-  let locals := fileVowLocals I
   let stored := setAddressOffset0Word (solcSlotWord σ I ⟨3⟩) data
-  let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ stored
-  have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
-  have hstoredStele :
-      stored = setAddressOffset0Word (solcSlotWord σ I ⟨3⟩) data := rfl
-  have hbody :
-      ExecTransitionBody config contract evm0 locals fileVowTransition.body
-        (.returned { contract := contract, locals := locals } evm1 none) := by
-    simpa [evm0, evm1, locals, stored, data, hstoredStele, solcSlotWord, initState,
-      Stele.EVM.storageLoad] using
-      (jugFileVowSourceBody (hperm := hperm) (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hwhat)
+  have hbody := (jugFileVowSourceBodySplit hex acc.storage (I := I) rfl hwv hauthS hwhat).1 hperm
+  rw [hself] at hbody
   obtain ⟨_, _, hdecoded⟩ := jugFileVowX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := jugFileVowX_authorized (I := I) hauth hdecoded
@@ -717,8 +686,13 @@ theorem jugFileVowBodyCoreOk
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         (sstoreAccountMap I.codeOwner σ ⟨3⟩ stored) ByteArray.empty := by
     simpa [stored, data] using hret
-  have hMap : sstoreAccountMap I.codeOwner σ ⟨3⟩ stored = evm1.accountMap := by
-    simp [evm1, evm0, initState, storageStore_accountMap]
+  have hMap : sstoreAccountMap I.codeOwner σ ⟨3⟩ stored =
+      (Stele.EVM.setStorage (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (fileVowSlots acc.storage I)).accountMap := by
+    rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc,
+      show stored = setAddressOffset0Word (SlotMap.load acc.storage ⟨3⟩) data from by
+        rw [← solcSlotWord_of_get? hacc]]
+    rfl
   exact hret'.reEquivExecutionGen hcode hdispatch hdecode hbody hMap
     (by
       simpa [fileVowTransition] using
@@ -738,17 +712,22 @@ theorem jugFileVowBodyCoreStatic
         (transitionSignature fileVowTransition).paramTypes I.calldata = some (fileVowLocals I))
     (hreach : ∃ k C, RD jugBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨505⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
+  have hbody := (jugFileVowSourceBodySplit hex acc.storage (I := I) rfl hwv hauthS hwhat).2 hperm
+  rw [hself] at hbody
   obtain ⟨_, _, hdecoded⟩ := jugFileVowX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := jugFileVowX_authorized (I := I) hauth hdecoded
   have hmatch : calldataWord I.calldata 4 = ABI.bytesToWord fileVowBytes :=
     fileVowWhatWord_eq_of_bytes_eq (by omega) hwhat
   exact (permSplit_false hperm (jugFileVowX_storeAuthorizedSplit hmatch hswitch))
-    |>.reEquivStaticHalt hcode hdispatch hdecode
-      (jugFileVowSourceBodyStatic (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-        hwv hauth hwhat hperm)
+    |>.reEquivStaticHalt hcode hdispatch hdecode hbody
 
 theorem jugFileVowBodyCoreUnauthorized
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}
@@ -762,16 +741,16 @@ theorem jugFileVowBodyCoreUnauthorized
         (transitionSignature fileVowTransition).paramTypes I.calldata = some (fileVowLocals I))
     (hreach : ∃ k C, RD jugBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨505⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let locals := fileVowLocals I
-  let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthStele : relyAuthWord σ I ≠ ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evm0 locals fileVowTransition.body .reverted := by
-    simpa [evm0, locals] using
-      (jugFileVowSourceBodyAuthReverts (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele)
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) ≠ ⟨1⟩ := by
+    rw [← solcSlotWord_of_get? hacc]; exact hauth
+  have hbody := jugFileVowSourceBodyAuthReverts hex acc.storage (I := I) rfl hwv hauthS
+  rw [hself] at hbody
   obtain ⟨_, _, hdecoded⟩ := jugFileVowX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   exact (jugFileVowX_unauthorized (I := I) hauth hdecoded)
@@ -790,16 +769,15 @@ theorem jugFileVowBodyCoreUnrecognized
         (transitionSignature fileVowTransition).paramTypes I.calldata = some (fileVowLocals I))
     (hreach : ∃ k C, RD jugBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨505⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let locals := fileVowLocals I
-  let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evm0 locals fileVowTransition.body .reverted := by
-    simpa [evm0, locals] using
-      (jugFileVowSourceBodyUnrecognized (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hwhat)
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
+  have hbody := jugFileVowSourceBodyUnrecognized hex acc.storage (I := I) rfl hwv hauthS hwhat
+  rw [hself] at hbody
   obtain ⟨_, _, hdecoded⟩ := jugFileVowX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := jugFileVowX_authorized (I := I) hauth hdecoded
@@ -825,7 +803,8 @@ theorem jugFileVowBody {σ σ₀ A I} {g : UInt256}
     (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (jugSelBytes 5)) :
+    (hsel : selIs I (jugSelBytes 5))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (jugSelBytes 5) rfl hsel
@@ -837,11 +816,11 @@ theorem jugFileVowBody {σ σ₀ A I} {g : UInt256}
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hauth : relyAuthWord σ I = ⟨1⟩
     · by_cases hwhat : fileVowWhat I = fileVowBytes
-      · exact jugFileVowBodyCoreOk hcode hsize hperm hwv hsz68 hauth hwhat hdispatch
+      · exact jugFileVowBodyCoreOk (hexists := hexists) hcode hsize hperm hwv hsz68 hauth hwhat hdispatch
           (jugDecode_fileVow_ok hsz68) hreach
-      · exact jugFileVowBodyCoreUnrecognized hcode hsize hwv hsz68 hauth hwhat hdispatch
+      · exact jugFileVowBodyCoreUnrecognized (hexists := hexists) hcode hsize hwv hsz68 hauth hwhat hdispatch
           (jugDecode_fileVow_ok hsz68) hreach
-    · exact jugFileVowBodyCoreUnauthorized hcode hsize hwv hsz68 hauth hdispatch
+    · exact jugFileVowBodyCoreUnauthorized (hexists := hexists) hcode hsize hwv hsz68 hauth hdispatch
         (jugDecode_fileVow_ok hsz68) hreach
   · exact jugFileVowBodyCoreDecodeFailed_short hcode hsize hsz4 (by omega)
       hdispatch hreach
@@ -852,10 +831,11 @@ theorem jugFileVowBodyAnyPerm {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = jugBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (jugSelBytes 5)) :
+    (hsel : selIs I (jugSelBytes 5))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   by_cases hperm : I.perm = true
-  · exact jugFileVowBody hcode hsize hperm hwv hsel
+  · exact jugFileVowBody (hexists := hexists) hcode hsize hperm hwv hsel
   replace hperm : I.perm = false := by simpa using hperm
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (jugSelBytes 5) rfl hsel
@@ -867,11 +847,11 @@ theorem jugFileVowBodyAnyPerm {σ σ₀ A I} {g : UInt256}
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hauth : relyAuthWord σ I = ⟨1⟩
     · by_cases hwhat : fileVowWhat I = fileVowBytes
-      · exact jugFileVowBodyCoreStatic hcode hsize hperm hwv hsz68 hauth hwhat hdispatch
+      · exact jugFileVowBodyCoreStatic (hexists := hexists) hcode hsize hperm hwv hsz68 hauth hwhat hdispatch
           (jugDecode_fileVow_ok hsz68) hreach
-      · exact jugFileVowBodyCoreUnrecognized hcode hsize hwv hsz68 hauth hwhat hdispatch
+      · exact jugFileVowBodyCoreUnrecognized (hexists := hexists) hcode hsize hwv hsz68 hauth hwhat hdispatch
           (jugDecode_fileVow_ok hsz68) hreach
-    · exact jugFileVowBodyCoreUnauthorized hcode hsize hwv hsz68 hauth hdispatch
+    · exact jugFileVowBodyCoreUnauthorized (hexists := hexists) hcode hsize hwv hsz68 hauth hdispatch
         (jugDecode_fileVow_ok hsz68) hreach
   · exact jugFileVowBodyCoreDecodeFailed_short hcode hsize hsz4 (by omega)
       hdispatch hreach

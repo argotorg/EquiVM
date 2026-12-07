@@ -32,7 +32,7 @@ theorem evalExpr_burn_liquidity (evm : EVM.State) (locals : Store)
       uint256St, storageTypeStep?]) (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, burnLiquidityWord, burnFunctionFromSlot,
     burnFunctionFromBalanceWord,
-    storageLocLoad_uint256]
+    storageLocLoad_uint256_own]
 
 theorem burnLiquidityStore_reserve0
     (reserveEvm callEvm : EVM.State) (I : ExecutionEnv) (balance0 balance1 : UInt256) :

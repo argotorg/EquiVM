@@ -50,7 +50,7 @@ theorem positionFee_read {f : Frame} {evm : EVM.State} {name : Ident} {id key : 
       .ok (.int (Int.ofNat (positionFeeWord evm id key second).toNat)) := by
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasField hs (positionFee_type second)) rfl (positionFee_loc id key second)
-  simpa only [storageLocLoad_uint256] using hr
+  simpa only [storageLocLoad_uint256_own] using hr
 
 theorem positionFee_write {f : Frame} {evm : EVM.State} {name : Ident} {id key value : UInt256}
     (hs : f.locals.get? name = some (positionRefValue id key)) (second : Bool) :
@@ -58,6 +58,6 @@ theorem positionFee_write {f : Frame} {evm : EVM.State} {name : Ident} {id key v
       (.int (Int.ofNat value.toNat)) = .ok (f, Stele.EVM.storageStore evm evm.executionEnv.codeOwner
         (positionFeeSlot id key second) value) :=
   assignResolvedStorageScalar (resolveStorageAliasField hs (positionFee_type second)) rfl
-    (positionFee_loc id key second) (storageLocStore_uint256 evm _ value)
+    (positionFee_loc id key second) (storageLocStore_uint256_own evm _ value)
 
 end Benchmarks.UniswapV4PoolManager

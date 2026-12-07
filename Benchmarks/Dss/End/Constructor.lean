@@ -93,10 +93,10 @@ theorem assign_endCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
         some (endCtorAfterWardsState evm) := by
     simpa [endCtorAfterWardsState] using
-      storageLocStore_uint256 evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int))
     (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -117,9 +117,9 @@ theorem assign_endCtorLive (evm : EVM.State) {locals : Store}
         .ok { base := "live", steps := [] } := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, pure, bind, EvalResult.bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨8⟩) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨8⟩) (.int 1)).map (Stele.EVM.setStorage evm) =
         some (endCtorAfterLiveState evm) := by
-    simpa [endCtorAfterLiveState] using storageLocStore_uint256 evm ⟨8⟩ ⟨1⟩
+    simpa [endCtorAfterLiveState] using storageLocStore_uint256_own evm ⟨8⟩ ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int))
     (loc := wordLoc ⟨8⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -334,7 +334,7 @@ set_option maxHeartbeats 1200000 in
 theorem endConstructorCorrect :
     typedConstructorRefinement config endCreationBytecode contract (fun _ => endBytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode _hcalldata hperm
+      args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   have hdeployed := emptyCtorDeployment_eq_initcode end_selfDeployment_eq
     end_ctor_params_nil hdeploy
   rw [hdeployed] at hcode

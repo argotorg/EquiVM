@@ -58,8 +58,7 @@ theorem jugBaseBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (baseWord σ I).toNat))])) := by
-    simpa [baseTransition, baseWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       jugUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := baseRef) (er := ({ base := "base", steps := [] } : EvaledStorageRef))
@@ -67,6 +66,8 @@ theorem jugBaseBodyCore
         (by simp only [initState]; exact hwv) (by simp [baseRef])
         (by simp [evalStorageRef, evalStorageRefSteps, baseRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [baseTransition, baseWord, solcSlotWordAt] using h
   exact jugUint256GetterBodyCore (entry := ⟨375⟩) (returnPc := ⟨357⟩)
     (routine := ⟨1699⟩) (slot := ⟨4⟩)
     hcode hdispatch hdecode hreach

@@ -78,8 +78,8 @@ theorem catBiteSuccessBranch {σ σ₀ A I} {g : UInt256}
         [bw (biteDartRateV I evmUrn iRate art)] (true, evmFess, fessOut) true)
     (hFessDec : config.externalABI.decode? "fess" fessOut = some [])
     (hLitStore :
-      storageLocStore evmFess (wordLoc ⟨6⟩)
-        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat)) = some evmLit)
+      (storageLocStore (Stele.EVM.storage evmFess) (wordLoc ⟨6⟩)
+        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map (Stele.EVM.setStorage evmFess) = some evmLit)
     (hflipCode :
       0 < (UInt256.ofNat
         ((evmLit.lookupAccount (biteFlipAddrV I evmUrn)).option 0 (fun acc => acc.code.size))).toNat)

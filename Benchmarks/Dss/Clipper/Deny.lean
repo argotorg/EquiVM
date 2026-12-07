@@ -43,7 +43,7 @@ theorem clipperDenyAssign (v : ClipperImmutables) (evm : EVM.State) (I : Executi
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [clipperDenyPostState] using
-    storageLocStore_uint256 evm (clipperRelyUsrStorageSlot I) ⟨0⟩
+    storageLocStore_uint256_own evm (clipperRelyUsrStorageSlot I) ⟨0⟩
 
 theorem clipperDenyBodyReturns (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) (hwv : evm.executionEnv.weiValue = ⟨0⟩)

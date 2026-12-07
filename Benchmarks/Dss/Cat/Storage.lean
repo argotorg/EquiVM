@@ -106,7 +106,7 @@ theorem catAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         catCallerWardsEvaledRef, catCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
@@ -136,7 +136,7 @@ theorem catAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         catCallerWardsEvaledRef, catCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat

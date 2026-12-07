@@ -87,7 +87,7 @@ theorem erc20BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       rw [show erc20BalanceOfSlot
             (KeyValue.address (AccountAddress.ofNat (balanceOfOwnerWord I).toNat)) =
           balanceOfSlot I from rfl]
-      erw [storageLocLoad_uint256])
+      erw [storageLocLoad_uint256_own])
 
 def balanceOfDispatchMem : ByteArray :=
   vyperERC20Bytecode.write 805 ByteArray.empty 30 2

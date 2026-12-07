@@ -223,7 +223,7 @@ theorem assign_fileBegStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [fileBegPostState, wordLoc, uint256Loc] using
-    storageLocStore_uint256 evm ⟨4⟩ (fileData I)
+    storageLocStore_uint256_own evm ⟨4⟩ (fileData I)
 
 theorem assign_fileLidStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileLocals I } evm
@@ -238,7 +238,7 @@ theorem assign_fileLidStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [fileLidPostState, wordLoc, uint256Loc] using
-    storageLocStore_uint256 evm ⟨8⟩ (fileData I)
+    storageLocStore_uint256_own evm ⟨8⟩ (fileData I)
 
 theorem assign_fileTtlStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileLocals I } evm
@@ -253,7 +253,7 @@ theorem assign_fileTtlStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint48St])
       (hloc := by rfl)
   simpa [fileTtlPostState, fileTtlStoredWord, uint48Loc] using
-    storageLocStore_uint48_offset0_word evm ⟨5⟩ (fileData I)
+    storageLocStore_uint48_offset0_word_own evm ⟨5⟩ (fileData I)
 
 theorem assign_fileTauStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileLocals I } evm
@@ -268,7 +268,7 @@ theorem assign_fileTauStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint48St])
       (hloc := by rfl)
   simpa [fileTauPostState, fileTauStoredWord, uint48Loc] using
-    storageLocStore_uint48_offset6_word evm ⟨5⟩ (fileData I)
+    storageLocStore_uint48_offset6_word_own evm ⟨5⟩ (fileData I)
 
 theorem flapperFileBegSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)

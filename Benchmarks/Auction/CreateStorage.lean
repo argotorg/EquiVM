@@ -20,12 +20,13 @@ theorem clearAuctionPackedWord_toNat (old : UInt256) :
 -- GENERALIZES the offset-zero bool write to the settled flag at byte 20.
 set_option maxRecDepth 2048 in
 theorem storageLocStore_settledFalse (evm : EVM.State) (slot : UInt256) :
-    storageLocStore evm (auctionBoolLocAt slot 20) (.bool false) =
+    (storageLocStore (Stele.EVM.storage evm) (auctionBoolLocAt slot 20) (.bool false)).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (clearSettledWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot))) := by
   unfold storageLocStore storageLocWriteWord auctionBoolLocAt
   simp only [valueToWord, bind, Option.bind]
-  congr 2
+  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
+  refine congrArg (fun w => some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot w)) ?_
   apply u256_inj
   change fromBytes'
     ((EVM.Word.toBytesLEWithSizeProof
@@ -71,7 +72,7 @@ theorem auctionFieldWrite (evm evm' : EVM.State) (locals : Store) (name : Ident)
     (hloc : auctionConfig.storageBackend.locate?
       { base := "auction", steps := [.field name] } = some (.leaf loc))
     (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (hstore : storageLocStore evm loc value = some evm') :
+    (hstore : (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some evm') :
     assignStorageRef? auctionConfig { contract := auctionContract, locals := locals } evm
       .storage (aField name) value =
         .ok ({ contract := auctionContract, locals := locals }, evm') := by

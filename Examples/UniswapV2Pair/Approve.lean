@@ -101,7 +101,7 @@ theorem approveAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by
         simp [storageTypeAt?, contract, storageDecls, uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [approvePostState, approveStorageSlot]
 
 theorem uniswapDecode_approve_ok {I : ExecutionEnv}

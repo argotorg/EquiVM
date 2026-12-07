@@ -181,7 +181,7 @@ theorem clipperKickAssignSalesTop (v : ClipperImmutables)
       SaleStructTy, uint256St]
   · rfl
   · simpa [clipperKickSourceTopState, wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm (clipperKickSourceSalesBaseSlot evmLock + ⟨4⟩) top
+      storageLocStore_uint256_own evm (clipperKickSourceSalesBaseSlot evmLock + ⟨4⟩) top
 
 theorem clipperKickLocalsTop_get_tip (evmLock : EVM.State) (I : ExecutionEnv)
     (feedPrice top : UInt256) :

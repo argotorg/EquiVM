@@ -134,7 +134,7 @@ theorem evalExpr_flapFlapperStorage (evm : EVM.State) {locals : Store}
       .ok (.address (flapFlapperAddressOf evm)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := ({ base := "flapper", steps := [] } : EvaledStorageRef))
     (t := .address) (loc := addrLoc ⟨2⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm ⟨2⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm ⟨2⟩)
   · exact hbase
   · simp [flapperRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, addrSt]
@@ -151,7 +151,7 @@ theorem evalExpr_flapBumpStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flapBumpEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨10⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨10⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨10⟩)
   · exact hbase
   · simp [flapBumpEvaledRef, bumpRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -169,7 +169,7 @@ theorem evalExpr_flapHumpStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flapHumpEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨11⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨11⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨11⟩)
   · exact hbase
   · simp [flapHumpEvaledRef, humpRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]

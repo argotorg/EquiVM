@@ -910,11 +910,11 @@ theorem assign_fileIlkClipClipStorage (v : DogImmutables) (evm : EVM.State)
       valueToKey?, fileIlkClipIlkKey, fileIlkClipIlkValue, hkeyLen, EvalResult.ofOption,
       EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (addrLoc (fileIlkClipSlotFor I))
-          (.address (AccountAddress.ofNat (fileIlkClipClipKey I).toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc (fileIlkClipSlotFor I))
+          (.address (AccountAddress.ofNat (fileIlkClipClipKey I).toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0 evm (fileIlkClipSlotFor I) (fileIlkClipClipKey I)
+      storageLocStore_address_offset0_own evm (fileIlkClipSlotFor I) (fileIlkClipClipKey I)
         (fileIlkClipClipKey_canonical I)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc (fileIlkClipSlotFor I)) (hleaf := by exact Or.inl ⟨_, rfl⟩)

@@ -57,7 +57,7 @@ theorem tickField_read {f : Frame} {evm : EVM.State} {name : Ident} {id : UInt25
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasField hs (tickField_type field)) rfl
     (tickField_loc id tick field)
-  simpa only [storageLocLoad_uint256] using hr
+  simpa only [storageLocLoad_uint256_own] using hr
 
 theorem tickField_write {f : Frame} {evm : EVM.State} {name : Ident} {id : UInt256} {tick : Int}
     (hs : f.locals.get? name = some (tickRefValue id tick)) (field : TickField) (word : UInt256) :
@@ -65,6 +65,6 @@ theorem tickField_write {f : Frame} {evm : EVM.State} {name : Ident} {id : UInt2
       (.int (Int.ofNat word.toNat)) = .ok (f, Stele.EVM.storageStore evm evm.executionEnv.codeOwner
         (field.slot (tickSlot id tick)) word) :=
   assignResolvedStorageScalar (resolveStorageAliasField hs (tickField_type field)) rfl
-    (tickField_loc id tick field) (storageLocStore_uint256 evm _ word)
+    (tickField_loc id tick field) (storageLocStore_uint256_own evm _ word)
 
 end Benchmarks.UniswapV4PoolManager

@@ -34,7 +34,7 @@ namespace BlindAuction
 /-- The deployed BlindAuction runtime bytecode refines the Stele specification. -/
 theorem blindAuctionCorrect :
     runtimeRefinement blindAuctionConfig blindAuctionBytecode blindAuctionContract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hsz : 4 ≤ I.calldata.size
   · by_cases h0 : selIs I ⟨#[0x95, 0x7b, 0xb1, 0xe0]⟩
     · exact blindAuctionBidBodyCore hcode hsize h0
@@ -1089,7 +1089,7 @@ theorem blindAuctionCtorAssignBeneficiary (evm : EVM.State) (biddingTime revealT
         decide)
       (hloc := blindAuctionConfig_storage_beneficiary)
   simpa [blindAuctionCtorAfterBeneficiaryState, accountAddress_of_addressWord_toNat] using
-    storageLocStore_address_offset0 evm ⟨0⟩ (EVM.word beneficiaryAddress)
+    storageLocStore_address_offset0_own evm ⟨0⟩ (EVM.word beneficiaryAddress)
       (addressWord_canonical_of_address beneficiaryAddress)
 
 theorem blindAuctionCtorBiddingEndExprReverts
@@ -1207,7 +1207,7 @@ theorem blindAuctionCtorAssignBiddingEnd (evm : EVM.State) (biddingTime revealTi
       (hty := by
         simp [storageTypeAt?, blindAuctionContract, storageDecls, uint256St])
       (hloc := blindAuctionConfig_storage_biddingEnd)
-  exact storageLocStore_uint256 evm ⟨1⟩
+  exact storageLocStore_uint256_own evm ⟨1⟩
     (blindAuctionCtorBiddingEndSteleWord evm biddingTime)
 
 theorem blindAuctionCtorRevealEndExprReverts
@@ -1242,7 +1242,7 @@ theorem blindAuctionCtorRevealEndExprReverts
       (hbase := by simp [blindAuctionCtorLocals, biddingEndRef, blindAuctionContract,
         constructorDecl])
       (her := her) (hty := hty) (hloc := blindAuctionConfig_storage_biddingEnd)]
-    erw [storageLocLoad_uint256]
+    erw [storageLocLoad_uint256_own]
   have hge :
       Int.ofNat ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat +
           revealTime.toNat) ≥ (2 : Int) ^ 256 := by
@@ -1302,7 +1302,7 @@ theorem blindAuctionCtorRevealEndExprOK
       (hbase := by simp [blindAuctionCtorLocals, biddingEndRef, blindAuctionContract,
         constructorDecl])
       (her := her) (hty := hty) (hloc := blindAuctionConfig_storage_biddingEnd)]
-    erw [storageLocLoad_uint256]
+    erw [storageLocLoad_uint256_own]
   have hsumlt :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat + revealTime.toNat <
         UInt256.size := by
@@ -1367,7 +1367,7 @@ theorem blindAuctionCtorAssignRevealEnd (evm : EVM.State) (biddingTime revealTim
       (hty := by
         simp [storageTypeAt?, blindAuctionContract, storageDecls, uint256St])
       (hloc := blindAuctionConfig_storage_revealEnd)
-  exact storageLocStore_uint256 evm ⟨2⟩ val
+  exact storageLocStore_uint256_own evm ⟨2⟩ val
 
 theorem blindAuctionSteleCtorExecReverts_nonpayable
     {σ : AccountMap}
@@ -1736,7 +1736,7 @@ theorem blindAuctionConstructorCorrect :
     typedConstructorRefinement blindAuctionConfig blindAuctionInitcode blindAuctionContract
       (fun _ => blindAuctionBytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode hcalldata hperm
+      args deployedInitcode hdeploy hcode hcalldata hperm _hacc
   rcases blindAuctionDeployment_shape hdeploy with
     ⟨biddingTime, revealTime, beneficiaryAddress, hargs, h0Bid, hltBid, h0Reveal, hltReveal,
       hdeployed⟩

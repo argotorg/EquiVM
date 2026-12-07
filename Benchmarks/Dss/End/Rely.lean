@@ -116,7 +116,7 @@ theorem evalExpr_endRely_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [hload] using storageLocLoad_uint256 evm (endRelyAuthStorageSlot I))]
+        simpa [hload] using storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -144,7 +144,7 @@ theorem evalExpr_endRely_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endRely_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm (endRelyAuthStorageSlot I))
+      (hload := by exact storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -179,7 +179,7 @@ theorem endRelyAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [endRelyPostState] using
-    storageLocStore_uint256 evm (endRelyUsrStorageSlot I) ⟨1⟩
+    storageLocStore_uint256_own evm (endRelyUsrStorageSlot I) ⟨1⟩
 
 theorem endRelyBodyReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)

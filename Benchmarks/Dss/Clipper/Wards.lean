@@ -173,7 +173,7 @@ theorem clipperWardsBodyReturns (v : ClipperImmutables) (evm : EVM.State)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc] using
-            storageLocLoad_uint256 evm (clipperWardsStorageSlot I))])
+            storageLocLoad_uint256_own evm (clipperWardsStorageSlot I))])
 
 /-! ## EVM trace -/
 

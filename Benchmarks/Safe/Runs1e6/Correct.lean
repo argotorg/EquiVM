@@ -19,7 +19,7 @@ namespace Benchmarks.Safe.Runs1e6
 
 theorem safeCorrect :
     runtimeRefinement config safeBytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc ↦ ?_⟩
   by_cases hempty : I.calldata.size = 0
   · exact safeReceiveRefines hcode hempty
   cases hdispatch : selectorDispatchMsg contract I.calldata with

@@ -38,17 +38,17 @@ theorem sourceState_low128Write {s0 I σ evm} (hs : SourceState s0 I σ evm)
   rw [low128WriteWord_packed] at hw
   exact hw
 
-theorem writeUserCollateralBalance (evm : EVM.State) (account asset : AccountAddress)
+theorem writeUserCollateralBalance (s : SlotMap) (account asset : AccountAddress)
     (word : UInt256) :
     config.storageBackend.write
       ⟨"userCollateral", [.mindex (.address account), .mindex (.address asset), .field "balance"]⟩
-      (.elem (.int (.uint ⟨128, by decide⟩))) (.int word.toNat) evm =
-      .ok (storePackedWord evm (userCollateralSlot account asset) word 0 16) := by
+      (.elem (.int (.uint ⟨128, by decide⟩))) (.int word.toNat) s =
+      .ok (storePackedSlot s (userCollateralSlot account asset) word 0 16) := by
   apply solidityStorageBackend_write_elem _ _ _ _ _ _
     { slot := userCollateralSlot account asset, offset := 0, size := 16, hbound := by decide,
       type := .int (.uint ⟨128, by decide⟩) }
   · simp only [userCollateralSlot, solcMappingSlot, keyValueToWord_address]; rfl
-  · exact storageLocStore_packed_int evm _ word _ _ _
+  · exact storageLocStore_packed_int_slot s _ word _ _ _
 
 theorem assignUserCollateralBalance (frame : Frame) (evm : EVM.State)
     (account asset : AccountAddress) (accountExpr assetExpr : Expr) (word : UInt256)
@@ -59,25 +59,26 @@ theorem assignUserCollateralBalance (frame : Frame) (evm : EVM.State)
       ⟨"userCollateral", [.mindex accountExpr, .mindex assetExpr, .field "balance"]⟩
       (.int word.toNat) =
       .ok (frame, storePackedWord evm (userCollateralSlot account asset) word 0 16) := by
-  apply assignStorageRef_storage_typed hu
+  refine assignStorageRef_storage_typed hu
     (er := ⟨"userCollateral", [.mindex (.address account), .mindex (.address asset),
-      .field "balance"]⟩) (ty := .elem (.int (.uint ⟨128, by decide⟩)))
+      .field "balance"]⟩) (ty := .elem (.int (.uint ⟨128, by decide⟩))) ?_ ?_
+    (writeUserCollateralBalance _ account asset word) ?_
   · simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, ha, hb,
       valueToKey?, pure, bind, EvalResult.bind, EvalResult.ofOption]
   · rw [hc]; rfl
-  · exact writeUserCollateralBalance evm account asset word
+  · rw [setStorage_storePackedSlot, setStorage_storage]
 
-theorem writeTotalsCollateralBalance (evm : EVM.State) (asset : AccountAddress)
+theorem writeTotalsCollateralBalance (s : SlotMap) (asset : AccountAddress)
     (word : UInt256) :
     config.storageBackend.write
       ⟨"totalsCollateral", [.mindex (.address asset), .field "totalSupplyAsset"]⟩
-      (.elem (.int (.uint ⟨128, by decide⟩))) (.int word.toNat) evm =
-      .ok (storePackedWord evm (totalsCollateralSlot asset) word 0 16) := by
+      (.elem (.int (.uint ⟨128, by decide⟩))) (.int word.toNat) s =
+      .ok (storePackedSlot s (totalsCollateralSlot asset) word 0 16) := by
   apply solidityStorageBackend_write_elem _ _ _ _ _ _
     { slot := totalsCollateralSlot asset, offset := 0, size := 16, hbound := by decide,
       type := .int (.uint ⟨128, by decide⟩) }
   · simp only [totalsCollateralSlot, solcMappingSlot, keyValueToWord_address]; rfl
-  · exact storageLocStore_packed_int evm _ word _ _ _
+  · exact storageLocStore_packed_int_slot s _ word _ _ _
 
 theorem assignTotalsCollateralBalance (frame : Frame) (evm : EVM.State)
     (asset : AccountAddress) (assetExpr : Expr) (word : UInt256)
@@ -86,12 +87,13 @@ theorem assignTotalsCollateralBalance (frame : Frame) (evm : EVM.State)
     assignStorageRef? config frame evm .storage
       ⟨"totalsCollateral", [.mindex assetExpr, .field "totalSupplyAsset"]⟩ (.int word.toNat) =
       .ok (frame, storePackedWord evm (totalsCollateralSlot asset) word 0 16) := by
-  apply assignStorageRef_storage_typed hu
+  refine assignStorageRef_storage_typed hu
     (er := ⟨"totalsCollateral", [.mindex (.address asset), .field "totalSupplyAsset"]⟩)
-    (ty := .elem (.int (.uint ⟨128, by decide⟩)))
+    (ty := .elem (.int (.uint ⟨128, by decide⟩))) ?_ ?_
+    (writeTotalsCollateralBalance _ asset word) ?_
   · simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, ha,
       valueToKey?, pure, bind, EvalResult.bind, EvalResult.ofOption]
   · rw [hc]; rfl
-  · exact writeTotalsCollateralBalance evm asset word
+  · rw [setStorage_storePackedSlot, setStorage_storage]
 
 end Benchmarks.CompoundIII.Comet

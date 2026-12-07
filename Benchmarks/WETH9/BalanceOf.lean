@@ -98,7 +98,7 @@ theorem weth9BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256 evm (balanceOfStorageSlot I))])
+            storageLocLoad_uint256_own evm (balanceOfStorageSlot I))])
 
 /-! ## EVM trace -/
 

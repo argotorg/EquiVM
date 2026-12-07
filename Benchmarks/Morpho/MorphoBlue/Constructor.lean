@@ -9,7 +9,7 @@ set_option maxRecDepth 1000
 /-- Creation code refines the source constructor and returns the runtime with its computed domain separator. -/
 theorem morphoConstructorCorrect :
     typedConstructorRefinement config morphoCreationBytecode contract (immutableLayout.deployed morphoBytecode) := by
-  intro σ σ₀ g A I args deployedCode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedCode hdeploy hcode _hcalldata hperm _hacc
   obtain ⟨a, rfl, rfl⟩ := morphoConstructorDeployment hdeploy
   let w := UInt256.ofNat a.val
   have hc : w.toNat < EVM.addressModulus := addressWord_val_canonical a

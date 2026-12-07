@@ -124,7 +124,7 @@ theorem cageAssignLive (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [cageLivePostState, wordLoc, uint256Loc] using storageLocStore_uint256 evm ⟨7⟩ ⟨0⟩
+  simpa [cageLivePostState, wordLoc, uint256Loc] using storageLocStore_uint256_own evm ⟨7⟩ ⟨0⟩
 
 theorem evalExpr_cage_rad_var (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := cageLocals I } evm (.var "rad") =
@@ -769,7 +769,7 @@ theorem evalExpr_cage_vat_storage_of_locals
     (by rfl)
     (by
       simpa [solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨2⟩)
+        storageLocLoad_address_offset0_own evm ⟨2⟩)
 
 theorem evalExpr_cage_this (evm : EVM.State) (locals : Store) :
     evalExpr? config { contract := contract, locals := locals } evm thisAddr =

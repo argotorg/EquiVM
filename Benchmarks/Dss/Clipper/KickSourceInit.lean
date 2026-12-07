@@ -148,7 +148,7 @@ theorem evalExpr_clipperStopped_lt_one (v : ClipperImmutables)
         rfl)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa using storageLocLoad_uint256 evm ⟨14⟩)
+      (hload := by simpa using storageLocLoad_uint256_own evm ⟨14⟩)
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.lt
       (.int (Int.ofNat
@@ -180,7 +180,7 @@ theorem evalExpr_clipperStopped_lt_one_false (v : ClipperImmutables)
         rfl)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa using storageLocLoad_uint256 evm ⟨14⟩)
+      (hload := by simpa using storageLocLoad_uint256_own evm ⟨14⟩)
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.lt
       (.int (Int.ofNat
@@ -296,7 +296,7 @@ theorem clipperEvalKickIdExpr (v : ClipperImmutables) (evm : EVM.State)
         rfl)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa using storageLocLoad_uint256 evm ⟨10⟩)
+      (hload := by simpa using storageLocLoad_uint256_own evm ⟨10⟩)
   let old := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩
   rw [wrap256]
   simp only [evalExpr?, hkicks, EvalResult.bind, bind, pure]
@@ -331,7 +331,7 @@ theorem clipperKickAssignId (v : ClipperImmutables) (evm : EVM.State)
   · simp [storageTypeAt?, contract, storageDecls, uint256St]
   · rfl
   · simpa [clipperKickSourceIdState, wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm ⟨10⟩ (clipperKickSourceIdWord evm)
+      storageLocStore_uint256_own evm ⟨10⟩ (clipperKickSourceIdWord evm)
 
 theorem clipperEvalKickIdPositive (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) (h : clipperKickSourceIdWord evm ≠ ⟨0⟩) :
@@ -368,6 +368,7 @@ theorem clipperEvalKickIdNotPositive (v : ClipperImmutables) (evm : EVM.State)
   rw [h]
   native_decide
 
+set_option maxHeartbeats 1000000 in
 theorem clipperKickPushActive (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv)
     (hlen : (clipperKickSourceActiveLengthWord evm).toNat + 1 < UInt256.size) :
@@ -390,58 +391,53 @@ theorem clipperKickPushActive (v : ClipperImmutables) (evm : EVM.State)
     simp [resolveStorageRef?, evalStorageRef, activeRef, hactiveElem, config,
       storageTypeAt?, contract, storageDecls, EvalResult.bind, bind, pure]
     rfl
-  have hlenLoad : storageLocLoad evmId (wordLoc ⟨11⟩) =
+  have hlenLoad : storageLocLoad (Stele.EVM.storage evmId) (wordLoc ⟨11⟩) =
       .int (Int.ofNat len.toNat) := by
     simpa [len, evmId, clipperKickSourceIdState, storageStore_executionEnv] using
-      storageLocLoad_uint256 evmId ⟨11⟩
+      storageLocLoad_uint256_own evmId ⟨11⟩
   have hlenNat :
       (Stele.EVM.storageLoad evmId evmId.executionEnv.codeOwner ⟨11⟩).toNat = len.toNat := by
-    simpa [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256] using hlenLoad
+    simpa [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own] using hlenLoad
   have hinc : (len + ⟨1⟩).toNat = len.toNat + 1 := by
     rw [uadd_toNat, show (⟨1⟩ : UInt256).toNat = 1 by native_decide,
       Nat.mod_eq_of_lt hlen]
   have hstoreLen :
-      storageLocStore evmId (wordLoc ⟨11⟩) (.int ((len.toNat : Int) + 1)) =
-      some evmLen := by
+      storageLocStore (Stele.EVM.storage evmId) (wordLoc ⟨11⟩) (.int ((len.toNat : Int) + 1)) =
+      some ((Stele.EVM.storage evmId).store ⟨11⟩ (len + ⟨1⟩)) := by
     rw [show (len.toNat : Int) + 1 = Int.ofNat (len.toNat + 1) by simp, ← hinc]
-    dsimp [evmLen, clipperKickSourceActiveLengthState]
-    simpa [evmId, len, wordLoc, uint256Loc]
-      using storageLocStore_uint256 evmId ⟨11⟩ (len + ⟨1⟩)
+    simpa [wordLoc, uint256Loc] using storageLocStore_uint256 (Stele.EVM.storage evmId) ⟨11⟩ (len + ⟨1⟩)
   have hwrite :
-      solidityWriteStorage? storageLayoutRaw evmLen
+      solidityWriteStorage? storageLayoutRaw
+        ((Stele.EVM.storage evmId).store ⟨11⟩ (len + ⟨1⟩))
         ({ base := "active", steps := [.aindex (.int (Int.ofNat len.toNat))] } :
           EvaledStorageRef)
         uint256St (.int (Int.ofNat (clipperKickSourceIdWord evm).toNat)) =
-      .ok (clipperKickSourceActiveState evm) := by
+      .ok (((Stele.EVM.storage evmId).store ⟨11⟩ (len + ⟨1⟩)).store
+        (activeDataSlot + len) (clipperKickSourceIdWord evm)) := by
     have hstore :
-        storageLocStore evmLen
+        storageLocStore ((Stele.EVM.storage evmId).store ⟨11⟩ (len + ⟨1⟩))
           (wordLoc (activeSlot (.int (Int.ofNat len.toNat))))
           (.int (Int.ofNat (clipperKickSourceIdWord evm).toNat)) =
-        some (clipperKickSourceActiveState evm) := by
+        some (((Stele.EVM.storage evmId).store ⟨11⟩ (len + ⟨1⟩)).store
+          (activeDataSlot + len) (clipperKickSourceIdWord evm)) := by
       unfold activeSlot
       rw [keyValueToWord_uint256]
-      dsimp [clipperKickSourceActiveState]
-      simpa [evmLen,
-        clipperKickSourceActiveLengthState, clipperKickSourceActiveElemSlot,
-        len, wordLoc, uint256Loc]
-        using storageLocStore_uint256 evmLen
-          (activeDataSlot + len) (clipperKickSourceIdWord evm)
-    change solidityWriteStorage? storageLayoutRaw evmLen
+      exact storageLocStore_uint256 _ _ _
+    change solidityWriteStorage? storageLayoutRaw
+      ((Stele.EVM.storage evmId).store ⟨11⟩ (len + ⟨1⟩))
       { base := "active", steps := [.aindex (.int (Int.ofNat len.toNat))] }
       uint256St (.int (Int.ofNat (clipperKickSourceIdWord evm).toNat)) = _
     simp [uint256St, solidityWriteStorage?, solidityLeafLoc?, storageLayoutRaw,
       EvalResult.ofOption, EvalResult.bind, bind, hstore]
-    change (match storageLocStore evmLen
-        (wordLoc (activeSlot (.int (Int.ofNat len.toNat))))
-        (.int (Int.ofNat (clipperKickSourceIdWord evm).toNat)) with
-      | some a => EvalResult.ok a
-      | none => EvalResult.error EvalError.storageError) = _
+    simp only [Int.ofNat_eq_natCast] at hstore ⊢
     rw [hstore]
   unfold pushArray?
   rw [hresolve]
-  change solidityPushStorage? storageLayoutRaw
-    { base := "active", steps := [] } (.dynamicArray uint256St)
-      (some (.int (Int.ofNat (clipperKickSourceIdWord evm).toNat))) evmId = _
+  change (do
+    let s' ← solidityPushStorage? storageLayoutRaw
+      { base := "active", steps := [] } (.dynamicArray uint256St)
+        (some (.int (Int.ofNat (clipperKickSourceIdWord evm).toNat))) (Stele.EVM.storage evmId)
+    pure (Stele.EVM.setStorage evmId s')) = _
   simp only [solidityPushStorage?]
   rw [clipperActiveDynamicLength, hlenNat]
   simp only [EvalResult.bind, bind]
@@ -450,7 +446,11 @@ theorem clipperKickPushActive (v : ClipperImmutables) (evm : EVM.State)
   simp only [EvalResult.ofOption, EvalResult.bind, bind]
   rw [hstoreLen]
   simp only [EvalResult.bind, bind, List.nil_append]
-  exact hwrite
+  simp only [Int.ofNat_eq_natCast] at hwrite ⊢
+  rw [hwrite]
+  exact congrArg EvalResult.ok
+    (((StorageRel.refl evmId).store ⟨11⟩ (fun _ => len + ⟨1⟩)).store
+      (activeDataSlot + len) (fun _ => clipperKickSourceIdWord evm)).1
 
 theorem clipperEvalKickActiveLengthAfterPush (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv) :
@@ -562,7 +562,7 @@ theorem clipperKickAssignSalesPos (v : ClipperImmutables)
       uint256St]
   · rfl
   · simpa [clipperKickSourceSalesPosState, wordLoc, uint256Loc] using
-      storageLocStore_uint256 (clipperKickSourceActiveState evm)
+      storageLocStore_uint256_own (clipperKickSourceActiveState evm)
         (clipperKickSourceSalesBaseSlot evm) (clipperKickSourceActivePosWord evm)
 
 theorem clipperKickAssignSalesTab (v : ClipperImmutables)
@@ -593,7 +593,7 @@ theorem clipperKickAssignSalesTab (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperKickSourceSalesTabState, wordLoc, uint256Loc] using
-      storageLocStore_uint256 (clipperKickSourceSalesPosState evm)
+      storageLocStore_uint256_own (clipperKickSourceSalesPosState evm)
         (clipperKickSourceSalesBaseSlot evm + ⟨1⟩) (clipperKickTabWord I)
 
 theorem clipperKickAssignSalesLot (v : ClipperImmutables)
@@ -625,7 +625,7 @@ theorem clipperKickAssignSalesLot (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperKickSourceSalesLotState, wordLoc, uint256Loc] using
-      storageLocStore_uint256 (clipperKickSourceSalesTabState evm I)
+      storageLocStore_uint256_own (clipperKickSourceSalesTabState evm I)
         (clipperKickSourceSalesBaseSlot evm + ⟨2⟩) (clipperKickLotWord I)
 
 theorem clipperKickUsrMaskedWord_canonical (I : ExecutionEnv) :
@@ -690,7 +690,7 @@ theorem clipperKickAssignSalesUsr (v : ClipperImmutables)
       storageDecls, SaleStructTy, addrSt]
   · rfl
   · simpa [clipperKickSourceSalesUsrState, addrLoc] using
-      storageLocStore_address_offset0 (clipperKickSourceSalesLotState evm I)
+      storageLocStore_address_offset0_own (clipperKickSourceSalesLotState evm I)
         (clipperKickSourceSalesBaseSlot evm + ⟨3⟩) (clipperKickUsrMaskedWord I)
         (clipperKickUsrMaskedWord_canonical I)
 

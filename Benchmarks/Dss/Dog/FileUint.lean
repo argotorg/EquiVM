@@ -151,8 +151,8 @@ theorem assign_fileUintHoleStorage (v : DogImmutables) (evm : EVM.State)
         .ok { base := "Hole", steps := [] } := by
     simp [HoleRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨4⟩) (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨4⟩ data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨4⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨4⟩ data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)

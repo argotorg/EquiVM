@@ -342,7 +342,7 @@ theorem erc20NonPayable {σ σ₀ A I} {g : UInt256}
     (`erc20ReachBody`) drives the EVM to the matched function's body entry, handed to that function's
     body obligation. -/
 theorem erc20Correct : runtimeRefinement erc20Config erc20Bytecode erc20Contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · -- callvalue = 0, size ≥ 4: dispatch on the selector, driving the machinery to each body
@@ -909,7 +909,7 @@ theorem erc20SteleCtorExecSuccess
 theorem erc20ConstructorCorrect :
     typedConstructorRefinement erc20Config erc20Initcode erc20Contract (fun _ => erc20Bytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode hcalldata hperm
+      args deployedInitcode hdeploy hcode hcalldata hperm _hacc
   rcases erc20Deployment_shape hdeploy with ⟨initialSupply, hargs, h0, hlt, hdeployed⟩
   subst args
   by_cases hwv : I.weiValue = ⟨0⟩

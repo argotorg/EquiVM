@@ -2,47 +2,42 @@ import Benchmarks.EAS.EAS.StoredBytesWrite
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace Benchmarks.EAS.EAS
 
--- LIBRARY CANDIDATE: preserve the source/EVM state relation through ordered bytes storage loops.
-theorem sourceState_clearBytes {s0 ee σ evm} (hs : SourceState s0 ee σ evm)
-    (slot : UInt256) (idx fuel : Nat) :
-    SourceState s0 ee
-      (clearDataWordsForwardFrom ee.codeOwner σ (solidityBytesDataBaseSlot slot) (UInt256.ofNat idx) fuel)
-      (clearSolidityBytesDataWordsFrom evm slot idx fuel) := by
-  induction fuel generalizing idx σ evm with
-  | zero => exact hs
-  | succ fuel ih =>
-    simp only [clearDataWordsForwardFrom,clearSolidityBytesDataWordsFrom,u256_one_add_ofNat]
-    apply ih
-    simpa only [solidityBytesDataSlot,hs.env] using hs.storageWrite (solidityBytesDataSlot slot idx) ⟨0⟩
+-- LIBRARY CANDIDATE: a lifted slot-map write keeps the source/EVM relation on its account map.
+theorem sourceState_setStorage {s0 ee σ evm} (hs : SourceState s0 ee σ evm) (s : SlotMap) :
+    SourceState s0 ee (Stele.EVM.setStorage evm s).accountMap (Stele.EVM.setStorage evm s) := by
+  refine ⟨?_, ?_, rfl⟩
+  · rw [← setStorage_eq_accountMap_update]
+    exact hs.world
+  · rw [setStorage_executionEnv]
+    exact hs.env
 
-theorem sourceState_writeBytes {s0 ee σ evm} (hs : SourceState s0 ee σ evm)
-    (slot : UInt256) (bytes : ByteArray) (idx fuel : Nat) :
-    SourceState s0 ee (solidityDataWordsForwardFrom ee.codeOwner σ slot bytes idx fuel)
-      (writeSolidityBytesDataWordsFrom evm slot bytes idx fuel) := by
-  induction fuel generalizing idx σ evm with
-  | zero => exact hs
-  | succ fuel ih =>
-    simp only [solidityDataWordsForwardFrom,writeSolidityBytesDataWordsFrom]
-    apply ih
-    simpa only [hs.env] using hs.storageWrite (solidityBytesDataSlot slot idx)
-      (uInt256OfByteArray (bytes.readWithPadding (idx*32) 32))
-
-theorem sourceState_bytesClean {s0 ee σ evm} (hs : SourceState s0 ee σ evm)
-    (slot : UInt256) (oldLen newLen : Nat) :
-    SourceState s0 ee (bytesCleanAccounts σ ee slot oldLen newLen) (bytesWriteClean evm slot oldLen newLen) := by
+theorem bytesWriteClean_accountMap (evm : EVM.State) (slot : UInt256) (oldLen newLen : Nat) :
+    (Stele.EVM.setStorage evm (bytesWriteClean (Stele.EVM.storage evm) slot oldLen newLen)).accountMap =
+      bytesCleanAccounts evm.accountMap evm.executionEnv slot oldLen newLen := by
   unfold bytesCleanAccounts bytesWriteClean
   split
-  · exact hs
-  · exact sourceState_clearBytes hs slot _ _
+  · rw [setStorage_storage]
+  · exact clearSolidityBytesDataWordsFrom_accountMap _ _ _ _
+
+theorem bytesWriteState_accountMap (evm : EVM.State) (slot : UInt256) (bytes : ByteArray)
+    (oldLen : Nat) :
+    (bytesWriteState evm slot bytes oldLen).accountMap =
+      bytesWriteAccounts evm.accountMap evm.executionEnv slot bytes oldLen := by
+  unfold bytesWriteState bytesWriteSlots bytesWriteAccounts
+  dsimp only
+  split
+  · rw [setStorage_slotStore, storageStore_accountMap, bytesWriteClean_accountMap]
+  · rw [setStorage_slotStore, storageStore_accountMap,
+      setStorage_writeSolidityBytesDataWordsFrom_accountMap, bytesWriteClean_accountMap]
 
 theorem sourceState_bytesWrite {s0 ee σ evm} (hs : SourceState s0 ee σ evm)
     (slot : UInt256) (bytes : ByteArray) (oldLen : Nat) :
     SourceState s0 ee (bytesWriteAccounts σ ee slot bytes oldLen) (bytesWriteState evm slot bytes oldLen) := by
-  have hc := sourceState_bytesClean hs slot oldLen bytes.size
-  dsimp only [bytesWriteAccounts,bytesWriteState]
-  split
-  · simpa only [hc.env] using hc.storageWrite slot (solidityShortBytesWord bytes)
-  · have hw := sourceState_writeBytes hc slot bytes 0 (solidityBytesDataWordCount bytes.size)
-    simpa only [hw.env] using hw.storageWrite slot (solidityBytesHeaderWord bytes.size)
+  have h := sourceState_setStorage hs
+    (bytesWriteSlots (Stele.EVM.storage evm) slot bytes oldLen)
+  change SourceState s0 ee (bytesWriteState evm slot bytes oldLen).accountMap _ at h
+  obtain ⟨_, rfl, rfl⟩ := hs
+  rw [bytesWriteState_accountMap] at h
+  exact h
 
 end Benchmarks.EAS.EAS

@@ -20,7 +20,7 @@ theorem safeEvalOwnerCount (evm : EVM.State) (locals : Store)
   · rfl
   · rfl
   · rfl
-  · exact storageLocLoad_uint256 evm ⟨3⟩
+  · exact storageLocLoad_uint256_own evm ⟨3⟩
 
 theorem safeAssignOwnerCount (evm : EVM.State) (locals : Store) (value : UInt256)
     (hb : locals["ownerCount"]? = none) :
@@ -35,7 +35,7 @@ theorem safeAssignOwnerCount (evm : EVM.State) (locals : Store) (value : UInt256
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 evm ⟨3⟩ value
+  · exact storageLocStore_uint256_own evm ⟨3⟩ value
 
 theorem safeEvalStoredThreshold (evm : EVM.State) (locals : Store)
     (hb : locals["threshold"]? = none) :
@@ -47,7 +47,7 @@ theorem safeEvalStoredThreshold (evm : EVM.State) (locals : Store)
   · rfl
   · rfl
   · rfl
-  · exact storageLocLoad_uint256 evm ⟨4⟩
+  · exact storageLocLoad_uint256_own evm ⟨4⟩
 
 theorem safeEvalOwnerSentinel (evm : EVM.State) (locals : Store) :
     evalExpr? config { contract := contract, locals := locals } evm sentinelAddr =

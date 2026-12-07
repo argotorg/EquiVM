@@ -62,9 +62,9 @@ theorem poolSlot0_read {f : Frame} {evm : EVM.State} {name : Ident} {id : UInt25
       .ok (wordBytes32Value (poolSlot0Word evm id)) := by
   rw [evalExpr?, resolveStorageAliasField hs poolState_slot0_type]
   simp only [bind, EvalResult.bind]
-  have hr := readStorage?_elem (cfg := config) (evm := evm) (er := poolSlot0Ref id)
+  have hr := readStorage?_elem (cfg := config) (s := Stele.EVM.storage evm) (er := poolSlot0Ref id)
     (t := .bytes abiBytes32Width) (hbackend := rfl) (hloc := poolSlot0_loc id)
-  rw [storageLocLoad_bytes32] at hr
+  rw [storageLocLoad_bytes32_own] at hr
   exact hr
 
 -- GENERALIZES Reasoning.Theory.assignStorageRef_storage_scalar_value to resolved storage aliases.
@@ -72,16 +72,20 @@ theorem assignResolvedStorageScalar {cfg : Config} {layout : StorageLayout} {f :
     {ref : StorageRef} {er : EvaledStorageRef} {t : ElemType} {loc : StorageLoc} {value : Value}
     (hr : resolveStorageRef? cfg f evm ref = .ok (er, .elem t))
     (hb : cfg.storageBackend = solidityStorageBackend layout)
-    (hl : layout er = some (.leaf loc)) (hs : storageLocStore evm loc value = some evm') :
+    (hl : layout er = some (.leaf loc)) (hs : (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some evm') :
     assignStorageRef? cfg f evm .storage ref value = .ok (f, evm') := by
-  simp only [assignStorageRef?, hr, bind, EvalResult.bind, hb, solidityStorageBackend,
-    solidityWriteStorage?, solidityLeafLoc?_of_leaf hl, hs, EvalResult.ofOption, pure]
+  rcases h : storageLocStore (Stele.EVM.storage evm) loc value with _ | s'
+  · simp [h] at hs
+  · simp only [h, Option.map_some, Option.some.injEq] at hs
+    subst hs
+    simp only [assignStorageRef?, hr, bind, EvalResult.bind, hb, solidityStorageBackend,
+      solidityWriteStorage?, solidityLeafLoc?_of_leaf hl, h, EvalResult.ofOption, pure]
 
 theorem poolSlot0_write {f : Frame} {evm : EVM.State} {name : Ident} {id : UInt256}
     (hs : f.locals.get? name = some (poolRefValue id)) (word : UInt256) :
     assignStorageRef? config f evm .storage {base := name, steps := [.field "slot0"]} (wordBytes32Value word) =
       .ok (f, Stele.EVM.storageStore evm evm.executionEnv.codeOwner (poolSlot id) word) := by
   exact assignResolvedStorageScalar (resolveStorageAliasField hs poolState_slot0_type) rfl
-    (poolSlot0_loc id) (storageLocStore_bytes32 evm _ word _ (valueToWord_bytes32_word word))
+    (poolSlot0_loc id) (storageLocStore_bytes32_own evm _ word _ (valueToWord_bytes32_word word))
 
 end Benchmarks.UniswapV4PoolManager

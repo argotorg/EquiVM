@@ -44,6 +44,6 @@ theorem evalCallerBal (evm : EVM.State) (I : ExecutionEnv) (locals : Store)
       evalExpr?, envValue, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure]
   · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
   · simpa [wordLoc, uint256Loc, uint256Int, callerBalSlot] using
-      storageLocLoad_uint256 evm (callerBalSlot I)
+      storageLocLoad_uint256_own evm (callerBalSlot I)
 
 end Benchmarks.WETH9

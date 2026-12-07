@@ -22,11 +22,12 @@ def setUint128HighWord (old value : UInt256) : UInt256 :=
 -- LIBRARY CANDIDATE: storing the upper uint128 preserves the lower half.
 theorem storageLocStore_uint128High (evm : EVM.State) (slot value : UInt256)
     (hc : value.toNat < 2 ^ 128) :
-    storageLocStore evm (uint128HalfLoc slot true) (.int (Int.ofNat value.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint128HalfLoc slot true) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (setUint128HighWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value)) := by
   unfold storageLocStore storageLocWriteWord uint128HalfLoc
   simp only [↓reduceIte, valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind]
+  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof

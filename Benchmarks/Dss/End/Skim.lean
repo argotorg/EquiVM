@@ -4383,7 +4383,7 @@ theorem evalExpr_endSkim_tag (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endSkim_tag evm I hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endSkimTagSlot I))
+    (hload := storageLocLoad_uint256_own evm (endSkimTagSlot I))
 
 theorem evalExpr_endSkim_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -5546,7 +5546,7 @@ theorem endSkimAssignGap {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
       (her := by simpa [endSkimGapSlot, endFlowGapSlot] using href)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa only [endSkimPostGapState] using storageLocStore_uint256 evm (endSkimGapSlot I)
+  simpa only [endSkimPostGapState] using storageLocStore_uint256_own evm (endSkimGapSlot I)
     gapNew
 
 theorem endSkimStmtGapAssignSplit (evm : EVM.State) (I : ExecutionEnv)

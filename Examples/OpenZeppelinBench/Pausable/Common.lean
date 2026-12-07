@@ -90,7 +90,7 @@ theorem pausableEvalPausedFalse (evm : EVM.State) (locals : Store)
       ({ base := "_paused", steps := [] } : EvaledStorageRef) = some (.elem .bool) := by
     decide
   erw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := hlocals) (her := her) (hty := hty)
-    (hloc := by rfl), storageLocLoad_bool_offset0_false evm ⟨0⟩ hstorageZero]
+    (hloc := by rfl), storageLocLoad_bool_offset0_false_own evm ⟨0⟩ hstorageZero]
 
 theorem pausableEvalPausedTrue (evm : EVM.State) (locals : Store)
     (hnz : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩)
@@ -108,7 +108,7 @@ theorem pausableEvalPausedTrue (evm : EVM.State) (locals : Store)
       ({ base := "_paused", steps := [] } : EvaledStorageRef) = some (.elem .bool) := by
     decide
   erw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := hlocals) (her := her) (hty := hty)
-    (hloc := by rfl), storageLocLoad_bool_offset0_true evm ⟨0⟩ hstorageNz]
+    (hloc := by rfl), storageLocLoad_bool_offset0_true_own evm ⟨0⟩ hstorageNz]
 
 theorem pausableEvalWhenNotPausedTrue (evm : EVM.State) (locals : Store)
     (hzero : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩)

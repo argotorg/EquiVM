@@ -283,8 +283,8 @@ theorem evalExpr_priceStep_zero {evm : EVM.State} {I : ExecutionEnv}
     (hstep : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := priceLocals I } evm (.storage stepRef) =
       .ok (.int 0) := by
-  have hload : storageLocLoad evm (wordLoc ⟨1⟩) = .int 0 := by
-    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, hstep]
+  have hload : storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨1⟩) = .int 0 := by
+    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own, hstep]
     native_decide
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := priceLocals I }) (evm := evm)
@@ -300,8 +300,8 @@ theorem evalExpr_priceStep_word {evm : EVM.State} {I : ExecutionEnv} {step : UIn
     (hstep : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = step) :
     evalExpr? config { contract := contract, locals := priceLocals I } evm (.storage stepRef) =
       .ok (.int (Int.ofNat step.toNat)) := by
-  have hload : storageLocLoad evm (wordLoc ⟨1⟩) = .int (Int.ofNat step.toNat) := by
-    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, hstep]
+  have hload : storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨1⟩) = .int (Int.ofNat step.toNat) := by
+    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own, hstep]
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := priceLocals I }) (evm := evm)
     (slot := stepRef) (er := ({ base := "step", steps := [] } : EvaledStorageRef))
@@ -317,8 +317,8 @@ theorem evalExpr_priceCut_word {evm : EVM.State} {locals : Store} {cut : UInt256
     (hcut : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = cut) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage cutRef) =
       .ok (.int (Int.ofNat cut.toNat)) := by
-  have hload : storageLocLoad evm (wordLoc ⟨2⟩) = .int (Int.ofNat cut.toNat) := by
-    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, hcut]
+  have hload : storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨2⟩) = .int (Int.ofNat cut.toNat) := by
+    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own, hcut]
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := locals }) (evm := evm)
     (slot := cutRef) (er := ({ base := "cut", steps := [] } : EvaledStorageRef))

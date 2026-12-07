@@ -104,12 +104,12 @@ theorem bidsElementSlot_spec (I : ExecutionEnv)
 theorem bidsArrayLength (evm : EVM.State) (a : KeyValue) :
     blindAuctionConfig.storageBackend.length
       { base := "bids", steps := [.mindex a] }
-      (.dynamicArray bidStructTy) evm =
+      (.dynamicArray bidStructTy) (Stele.EVM.storage evm) =
       .ok (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
         (bidsBase a)).toNat := by
   change solidityStorageLength? blindAuctionStorageLayout
     { base := "bids", steps := [.mindex a] }
-    (.dynamicArray bidStructTy) evm = _
+    (.dynamicArray bidStructTy) (Stele.EVM.storage evm) = _
   have hanchor : blindAuctionStorageLayout
       { base := "bids", steps := [.mindex a] } =
       some (.anchor (bidsBase a)) :=
@@ -120,12 +120,12 @@ theorem bidsArrayLength (evm : EVM.State) (a : KeyValue) :
     simp [solidityLengthLoc?, solidityAnchor?, hanchor, solidityAnchorWordLoc, uint256Loc]
   simp only [solidityStorageLength?, solidityDynamicLength?, hloc,
     EvalResult.ofOption, EvalResult.bind, bind]
-  rw [storageLocLoad_uint256]
+  rw [storageLocLoad_uint256_own]
   simp
 
 theorem bidsArrayIndexInBounds_ok (evm : EVM.State) (I : ExecutionEnv)
     (hbound : (bidsIndexWord I).toNat < (bidsLengthCurrent evm I).toNat) :
-    arrayIndexInBounds? blindAuctionConfig evm blindAuctionContract.storage "bids"
+    arrayIndexInBounds? blindAuctionConfig.storageBackend (Stele.EVM.storage evm) blindAuctionContract.storage "bids"
       [.mindex (bidsAddressKey I)] (bidsIndexKey I) = .ok () := by
   have hboundStorage :
       (bidsIndexWord I).toNat <
@@ -139,7 +139,7 @@ theorem bidsArrayIndexInBounds_ok (evm : EVM.State) (I : ExecutionEnv)
 
 theorem bidsArrayIndexInBounds_revert (evm : EVM.State) (I : ExecutionEnv)
     (hbound : ¬ (bidsIndexWord I).toNat < (bidsLengthCurrent evm I).toNat) :
-    arrayIndexInBounds? blindAuctionConfig evm blindAuctionContract.storage "bids"
+    arrayIndexInBounds? blindAuctionConfig.storageBackend (Stele.EVM.storage evm) blindAuctionContract.storage "bids"
       [.mindex (bidsAddressKey I)] (bidsIndexKey I) = .revert := by
   have hboundStorage :
       ¬ (bidsIndexWord I).toNat <
@@ -162,7 +162,7 @@ theorem evalStorageRef_bidsField_ok (evm : EVM.State) (I : ExecutionEnv) (field 
       (bidF (.var "a") (.var "i") field) = .ok (bidsEvaledRef I field) := by
   have hboundsOk := bidsArrayIndexInBounds_ok evm I hbound
   have hboundsOk' :
-      arrayIndexInBounds? blindAuctionConfig evm blindAuctionContract.storage "bids"
+      arrayIndexInBounds? blindAuctionConfig.storageBackend (Stele.EVM.storage evm) blindAuctionContract.storage "bids"
         [EvaledStorageRefStep.mindex
           (KeyValue.address (AccountAddress.ofNat (bidsAddressWord I).toNat))]
         (KeyValue.int (Int.ofNat (bidsIndexWord I).toNat)) = .ok () := by
@@ -191,7 +191,7 @@ theorem evalStorageRef_bidsField_oob (evm : EVM.State) (I : ExecutionEnv) (field
       (bidF (.var "a") (.var "i") field) = .revert := by
   have hboundsRevert := bidsArrayIndexInBounds_revert evm I hbound
   have hboundsRevert' :
-      arrayIndexInBounds? blindAuctionConfig evm blindAuctionContract.storage "bids"
+      arrayIndexInBounds? blindAuctionConfig.storageBackend (Stele.EVM.storage evm) blindAuctionContract.storage "bids"
         [EvaledStorageRefStep.mindex
           (KeyValue.address (AccountAddress.ofNat (bidsAddressWord I).toNat))]
         (KeyValue.int (Int.ofNat (bidsIndexWord I).toNat)) = .revert := by
@@ -250,15 +250,15 @@ theorem blindAuctionBidsBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             some (.leaf (blindAuctionUint256Loc (bidsDepositSlot I))) := by
         simp [bidsEvaledRef, bidsDepositSlot, bidsElementSlot]
       have hloadBlinded :
-          storageLocLoad evm (blindAuctionBytes32Loc (bidsElementSlot I)) =
+          storageLocLoad (Stele.EVM.storage evm) (blindAuctionBytes32Loc (bidsElementSlot I)) =
             .fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE (bidsBlindedCurrent evm I)) := by
         simpa [bidsBlindedCurrent] using
-          storageLocLoad_bytes32 evm (bidsElementSlot I)
+          storageLocLoad_bytes32_own evm (bidsElementSlot I)
       have hloadDeposit :
-          storageLocLoad evm (blindAuctionUint256Loc (bidsDepositSlot I)) =
+          storageLocLoad (Stele.EVM.storage evm) (blindAuctionUint256Loc (bidsDepositSlot I)) =
             .int (Int.ofNat (bidsDepositCurrent evm I).toNat) := by
         simpa [bidsDepositCurrent, show blindAuctionUint256Loc = uint256Loc from rfl] using
-          storageLocLoad_uint256 evm (bidsDepositSlot I)
+          storageLocLoad_uint256_own evm (bidsDepositSlot I)
       simp only [Stele.evalExprs?.eq_def,
         evalExpr_storage_scalar (hbackend := rfl) (t := .bytes ⟨31, by decide⟩) (hbase := hbaseBlinded)
           (her := evalStorageRef_bidsField_ok evm I "blindedBid" hbound)

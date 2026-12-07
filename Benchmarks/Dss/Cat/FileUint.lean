@@ -133,8 +133,8 @@ theorem assign_fileUintBoxStorage (evm : EVM.State) {locals : Store} (data : UIn
         .ok { base := "box", steps := [] } := by
     simp [boxRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨5⟩) (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨5⟩ data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)

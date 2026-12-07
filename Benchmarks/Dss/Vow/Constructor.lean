@@ -1232,9 +1232,9 @@ theorem assign_vowCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm
+    simpa [evm'] using storageLocStore_uint256_own evm
       (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -1264,11 +1264,11 @@ private theorem assign_vowCtorAddressStorage (evm : EVM.State) (locals : Store)
     rw [accountAddress_of_word_val]
   rw [hvalue]
   have hstore :
-      storageLocStore evm (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
+          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0 evm slot (EVM.word addrValue.val)
+      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
         (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
@@ -1337,8 +1337,8 @@ theorem assign_vowCtorLiveStorage (evm : EVM.State) {locals : Store}
       evalStorageRef config { contract := contract, locals := locals } evm liveRef =
         .ok { base := "live", steps := [] } := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  have hstore : storageLocStore evm (wordLoc ⟨12⟩) (.int 1) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨12⟩ ⟨1⟩
+  have hstore : (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨12⟩) (.int 1)).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨12⟩ ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨12⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [liveRef] using hbase)
@@ -1359,7 +1359,7 @@ theorem evalExpr_vowCtorVatStorage (evm : EVM.State) {locals : Store}
       .ok (.address (vowCtorVatAddressOf evm)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))
     (t := .address) (loc := addrLoc ⟨1⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0 _ ⟨1⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own _ ⟨1⟩)
   · exact hbase
   · simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, addrSt]

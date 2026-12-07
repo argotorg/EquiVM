@@ -32,7 +32,7 @@ theorem tickBitmapWord_read {f : Frame} {evm : EVM.State} {name : Ident} {id : U
       .ok (.int (Int.ofNat (tickBitmapWord evm id position).toNat)) := by
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasMapping hs hp rfl) rfl (tickBitmapWord_loc id position)
-  simpa only [storageLocLoad_uint256] using hr
+  simpa only [storageLocLoad_uint256_own] using hr
 
 theorem tickBitmapWord_write {f : Frame} {evm : EVM.State} {name : Ident} {id : UInt256}
     {e : Expr} {position : Int} (hs : f.locals.get? name = some (tickBitmapRefValue id))
@@ -41,6 +41,6 @@ theorem tickBitmapWord_write {f : Frame} {evm : EVM.State} {name : Ident} {id : 
       (.int (Int.ofNat word.toNat)) = .ok (f, Stele.EVM.storageStore evm evm.executionEnv.codeOwner
         (tickBitmapSlot id position) word) :=
   assignResolvedStorageScalar (resolveStorageAliasMapping hs hp rfl) rfl
-    (tickBitmapWord_loc id position) (storageLocStore_uint256 evm _ word)
+    (tickBitmapWord_loc id position) (storageLocStore_uint256_own evm _ word)
 
 end Benchmarks.UniswapV4PoolManager

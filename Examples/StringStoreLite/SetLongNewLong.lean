@@ -142,18 +142,18 @@ theorem stringStoreLiteSetNewLongRuntime
       · obtain ⟨accStele0, haccStele0⟩ := haccStele0
         let evmStele1 : EVM.State :=
           Stele.EVM.storageStore
-            (writeSolidityBytesDataWordsFrom evmStele0
+            (evmWriteDataWords evmStele0
               ⟨0⟩ (setDecodedValueBytes I) 0 (((setDecodedValueBytes I).size + 31) / 32))
-            (writeSolidityBytesDataWordsFrom evmStele0
+            (evmWriteDataWords evmStele0
               ⟨0⟩ (setDecodedValueBytes I) 0
               (((setDecodedValueBytes I).size + 31) / 32)).executionEnv.codeOwner
             ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size)
         have hdataWrite :
             Stele.EVM.storageStore
-              (writeSolidityBytesDataWordsFrom
+              (evmWriteDataWords
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 ⟨0⟩ (setDecodedValueBytes I) 0 (((setDecodedValueBytes I).size + 31) / 32))
-              (writeSolidityBytesDataWordsFrom
+              (evmWriteDataWords
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 ⟨0⟩ (setDecodedValueBytes I) 0
                 (((setDecodedValueBytes I).size + 31) / 32)).executionEnv.codeOwner
@@ -167,15 +167,16 @@ theorem stringStoreLiteSetNewLongRuntime
             evmStele1 hdataWrite
         let oldLen : UInt256 :=
           UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
-        have hpacked : checkBytesPacked ⟨0⟩ evmStele0 = true :=
-          checkBytesPacked_of_storageLoad_land_one_zero hload hflag
+        have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
+          checkBytesPacked_of_storageLoad_land_one_zero
+          (by rw [Stele.EVM.storage_load]; exact hload) hflag
         have hwrite₀ :=
           writeCurrentLongPacked (evm := evmStele0)
             (header := currentLengthHeaderWord σ I) (len := oldLen)
             (value := setDecodedValueBytes I)
             hvalueSizeLong hload hpacked hflag rfl (by simpa [oldLen] using hvalid)
         have hwrite :
-            stringStoreLiteConfig.storageBackend.write { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) evmStele0 = .ok evmStele1 := by
+            stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
           simpa [evmStele1, evmStele0, initState] using hwrite₀
         by_cases hperm : I.perm = true
         swap
@@ -200,10 +201,11 @@ theorem stringStoreLiteSetNewLongRuntime
           simpa [initState] using hmissingEvmI
         let oldLen : UInt256 :=
           UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
-        have hpacked : checkBytesPacked ⟨0⟩ evmStele0 = true :=
-          checkBytesPacked_of_storageLoad_land_one_zero hload hflag
+        have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
+          checkBytesPacked_of_storageLoad_land_one_zero
+          (by rw [Stele.EVM.storage_load]; exact hload) hflag
         have hwrite :
-            stringStoreLiteConfig.storageBackend.write { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) evmStele0 = .ok evmStele0 :=
+            stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) = .ok evmStele0 :=
           writeCurrentLongPackedAbsent (evm := evmStele0)
             (header := currentLengthHeaderWord σ I) (len := oldLen)
             (value := setDecodedValueBytes I)
@@ -403,7 +405,7 @@ theorem stringStoreLiteSetNewLongRuntime
       have hrev := stringStoreLiteX_setShortNonemptyWriteShortMalformed
         (payloadStart := payloadStart) (len := len) hnz hlenMaxLen hsrc rd1350 hflag hbad
       have hwrite :
-          stringStoreLiteConfig.storageBackend.write { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) evmStele0 = .revert :=
+          stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) = .revert :=
         writeCurrentMalformedShort (evm := evmStele0)
           (header := currentLengthHeaderWord σ I)
           (value := setDecodedValueBytes I) hload hflag hbad
@@ -418,7 +420,7 @@ theorem stringStoreLiteSetNewLongRuntime
     · have hrev := stringStoreLiteX_setShortNonemptyWriteLongMalformed
         (payloadStart := payloadStart) (len := len) hnz hlenMaxLen hsrc rd1350 hflag hbadLong
       have hwrite :
-          stringStoreLiteConfig.storageBackend.write { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) evmStele0 = .revert :=
+          stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) = .revert :=
         writeCurrentMalformedLong (evm := evmStele0)
           (header := currentLengthHeaderWord σ I)
           (value := setDecodedValueBytes I) hload hflag hbadLong
@@ -443,15 +445,15 @@ theorem stringStoreLiteSetNewLongRuntime
       obtain ⟨accStele0, haccStele0⟩ := haccStele0
       let evmStele1 : EVM.State :=
         Stele.EVM.storageStore
-          (writeSolidityBytesDataWordsFrom
-            (clearSolidityBytesDataWordsFrom evmStele0
+          (evmWriteDataWords
+            (evmClearDataWords evmStele0
               ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
               (solidityBytesDataWordCount oldLen.toNat -
                 solidityBytesDataWordCount (setDecodedValueBytes I).size))
             ⟨0⟩ (setDecodedValueBytes I) 0
             (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-          (writeSolidityBytesDataWordsFrom
-            (clearSolidityBytesDataWordsFrom evmStele0
+          (evmWriteDataWords
+            (evmClearDataWords evmStele0
               ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
               (solidityBytesDataWordCount oldLen.toNat -
                 solidityBytesDataWordCount (setDecodedValueBytes I).size))
@@ -460,8 +462,8 @@ theorem stringStoreLiteSetNewLongRuntime
           ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size)
       have hdataWrite :
           Stele.EVM.storageStore
-            (writeSolidityBytesDataWordsFrom
-              (clearSolidityBytesDataWordsFrom
+            (evmWriteDataWords
+              (evmClearDataWords
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
                 (solidityBytesDataWordCount
@@ -469,8 +471,8 @@ theorem stringStoreLiteSetNewLongRuntime
                   solidityBytesDataWordCount (setDecodedValueBytes I).size))
               ⟨0⟩ (setDecodedValueBytes I) 0
               (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-            (writeSolidityBytesDataWordsFrom
-              (clearSolidityBytesDataWordsFrom
+            (evmWriteDataWords
+              (evmClearDataWords
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
                 (solidityBytesDataWordCount
@@ -492,7 +494,7 @@ theorem stringStoreLiteSetNewLongRuntime
           (value := setDecodedValueBytes I)
           hvalueSizeLong hload hflag rfl (by simpa [oldLen] using hbadLong)
       have hwrite :
-          stringStoreLiteConfig.storageBackend.write { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) evmStele0 = .ok evmStele1 := by
+          stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
         simpa [evmStele1, evmStele0, oldLen, initState] using hwrite₀
       by_cases hperm : I.perm = true
       swap

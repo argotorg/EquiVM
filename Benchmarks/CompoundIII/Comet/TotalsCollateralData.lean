@@ -23,11 +23,24 @@ def storeTotalsCollateral (evm : EVM.State) (asset : AccountAddress)
   storePackedWord (storePackedWord evm (totalsCollateralSlot asset) total 0 16)
     (totalsCollateralSlot asset) reserved 16 16
 
+def storeTotalsCollateralSlot (s : SlotMap) (asset : AccountAddress)
+    (total reserved : UInt256) : SlotMap :=
+  storePackedSlot (storePackedSlot s (totalsCollateralSlot asset) total 0 16)
+    (totalsCollateralSlot asset) reserved 16 16
+
+theorem setStorage_storeTotalsCollateralSlot (evm : EVM.State) (asset : AccountAddress)
+    (total reserved : UInt256) :
+    Stele.EVM.setStorage evm
+        (storeTotalsCollateralSlot (Stele.EVM.storage evm) asset total reserved) =
+      storeTotalsCollateral evm asset total reserved := by
+  simp only [storeTotalsCollateralSlot, storeTotalsCollateral, setStorage_storePackedSlot,
+    setStorage_storage]
+
 theorem readTotalsCollateralField (evm : EVM.State) (asset : AccountAddress) (upper : Bool) :
     config.storageBackend.read
       ⟨"totalsCollateral", [.mindex (.address asset),
         .field (if upper then "_reserved" else "totalSupplyAsset")]⟩
-      (.elem (.int (.uint ⟨128, by decide⟩))) evm =
+      (.elem (.int (.uint ⟨128, by decide⟩))) (Stele.EVM.storage evm) =
     .ok (.int ((if upper then high128 else low128)
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset))).toNat) := by
   cases upper <;> simp only [Bool.false_eq_true, if_false, if_true]
@@ -46,12 +59,12 @@ theorem readTotalsCollateralField (evm : EVM.State) (asset : AccountAddress) (up
 
 theorem readTotalsCollateral (evm : EVM.State) (asset : AccountAddress) :
     config.storageBackend.read ⟨"totalsCollateral", [.mindex (.address asset)]⟩
-      totalsCollateralType evm =
+      totalsCollateralType (Stele.EVM.storage evm) =
     .ok (totalsCollateralValue
       (low128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset)))
       (high128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset)))) := by
-  change solidityReadStorage? config.storageBackend.locate? evm _ _ = _
-  have hf := solidityReadFields_from_fields config.storageBackend.locate? evm
+  change solidityReadStorage? config.storageBackend.locate? (Stele.EVM.storage evm) _ _ = _
+  have hf := solidityReadFields_from_fields config.storageBackend.locate? (Stele.EVM.storage evm)
     ⟨"totalsCollateral", [.mindex (.address asset)]⟩ totalsCollateralTypes
     [("totalSupplyAsset", .int (low128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
         (totalsCollateralSlot asset))).toNat),
@@ -77,27 +90,27 @@ theorem evalTotalsCollateral (frame : Frame) (evm : EVM.State) (asset : AccountA
   · rw [hc]; rfl
   · exact readTotalsCollateral evm asset
 
-theorem writeTotalsCollateralReserved (evm : EVM.State) (asset : AccountAddress)
+theorem writeTotalsCollateralReserved (s : SlotMap) (asset : AccountAddress)
     (word : UInt256) :
     config.storageBackend.write
       ⟨"totalsCollateral", [.mindex (.address asset), .field "_reserved"]⟩
-      (.elem (.int (.uint ⟨128, by decide⟩))) (.int word.toNat) evm =
-    .ok (storePackedWord evm (totalsCollateralSlot asset) word 16 16) := by
+      (.elem (.int (.uint ⟨128, by decide⟩))) (.int word.toNat) s =
+    .ok (storePackedSlot s (totalsCollateralSlot asset) word 16 16) := by
   apply solidityStorageBackend_write_elem _ _ _ _ _ _
     { slot := totalsCollateralSlot asset, offset := 16, size := 16, hbound := by decide,
       type := .int (.uint ⟨128, by decide⟩) }
   · simp only [totalsCollateralSlot, solcMappingSlot, keyValueToWord_address]; rfl
-  · exact storageLocStore_packed_int evm _ word _ _ _
+  · exact storageLocStore_packed_int_slot s _ word _ _ _
 
-theorem writeTotalsCollateral (evm : EVM.State) (asset : AccountAddress)
+theorem writeTotalsCollateral (s : SlotMap) (asset : AccountAddress)
     (total reserved : UInt256) :
     config.storageBackend.write ⟨"totalsCollateral", [.mindex (.address asset)]⟩
-      totalsCollateralType (totalsCollateralValue total reserved) evm =
-    .ok (storeTotalsCollateral evm asset total reserved) := by
-  change solidityWriteStorage? config.storageBackend.locate? evm _ _ _ = _
+      totalsCollateralType (totalsCollateralValue total reserved) s =
+    .ok (storeTotalsCollateralSlot s asset total reserved) := by
+  change solidityWriteStorage? config.storageBackend.locate? s _ _ _ = _
   rw [totalsCollateralType, totalsCollateralValue, solidityWriteStorage?, if_pos rfl]
   apply solidityWriteFields_cons
-  · exact writeTotalsCollateralBalance evm asset total
+  · exact writeTotalsCollateralBalance s asset total
   apply solidityWriteFields_cons
   · exact writeTotalsCollateralReserved _ asset reserved
   simp only [solidityWriteFields?]
@@ -110,12 +123,13 @@ theorem assignTotalsCollateral (frame : Frame) (evm : EVM.State) (asset : Accoun
     assignStorageRef? config frame evm .storage ⟨"totalsCollateral", [.mindex arg]⟩
       (totalsCollateralValue total reserved) =
     .ok (frame, storeTotalsCollateral evm asset total reserved) := by
-  apply assignStorageRef_storage_typed hlocal
-    (er := ⟨"totalsCollateral", [.mindex (.address asset)]⟩) (ty := totalsCollateralType)
+  refine assignStorageRef_storage_typed hlocal
+    (er := ⟨"totalsCollateral", [.mindex (.address asset)]⟩) (ty := totalsCollateralType) ?_ ?_
+    (writeTotalsCollateral _ asset total reserved)
+    (setStorage_storeTotalsCollateralSlot evm asset total reserved)
   · simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, harg,
       valueToKey?, pure, bind, EvalResult.bind, EvalResult.ofOption]
   · rw [hc]; rfl
-  · exact writeTotalsCollateral evm asset total reserved
 
 theorem evalTotalsCollateralTotal {cfg frame evm expr total reserved}
     (he : evalExpr? cfg frame evm expr = .ok (totalsCollateralValue total reserved)) :

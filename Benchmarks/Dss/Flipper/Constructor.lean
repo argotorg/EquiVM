@@ -470,9 +470,9 @@ theorem assign_flipperCtorBegStorage (evm : EVM.State) {locals : Store}
         .ok { base := "beg", steps := [] } := by
     simp [begRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨4⟩) (.int defaultBeg) = some evm' := by
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨4⟩) (.int defaultBeg)).map (Stele.EVM.setStorage evm) = some evm' := by
     simpa [evm', wordLoc, defaultBeg, uint256Int] using
-      storageLocStore_uint256 evm ⟨4⟩ (⟨1050000000000000000⟩ : UInt256)
+      storageLocStore_uint256_own evm ⟨4⟩ (⟨1050000000000000000⟩ : UInt256)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [begRef] using hbase)
@@ -496,8 +496,8 @@ theorem assign_flipperCtorTtlStorage (evm : EVM.State) {locals : Store}
         .ok { base := "ttl", steps := [] } := by
     simp [ttlRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide))
-        (.int defaultTtl) = some evm' := by
+      (storageLocStore (Stele.EVM.storage evm) (uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide))
+        (.int defaultTtl)).map (Stele.EVM.setStorage evm) = some evm' := by
     simpa [evm', defaultTtl] using
       flipperStorageLocStore_uint48_offset0 evm ⟨5⟩ (⟨10800⟩ : UInt256)
         (by native_decide)
@@ -524,8 +524,8 @@ theorem assign_flipperCtorTauStorage (evm : EVM.State) {locals : Store}
         .ok { base := "tau", steps := [] } := by
     simp [tauRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide))
-        (.int defaultTau) = some evm' := by
+      (storageLocStore (Stele.EVM.storage evm) (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide))
+        (.int defaultTau)).map (Stele.EVM.setStorage evm) = some evm' := by
     simpa [evm', defaultTau] using
       flipperStorageLocStore_uint48_offset6 evm ⟨5⟩ (⟨172800⟩ : UInt256)
         (by native_decide)
@@ -549,9 +549,9 @@ theorem assign_flipperCtorKicksStorage (evm : EVM.State) {locals : Store}
       evalStorageRef config { contract := contract, locals := locals } evm kicksRef =
         .ok { base := "kicks", steps := [] } := by
     simp [kicksRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  have hstore : storageLocStore evm (wordLoc ⟨6⟩) (.int 0) = some evm' := by
+  have hstore : (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨6⟩) (.int 0)).map (Stele.EVM.setStorage evm) = some evm' := by
     simpa [evm', wordLoc, uint256Int] using
-      storageLocStore_uint256 evm ⟨6⟩ (⟨0⟩ : UInt256)
+      storageLocStore_uint256_own evm ⟨6⟩ (⟨0⟩ : UInt256)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨6⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [kicksRef] using hbase)
@@ -580,11 +580,11 @@ private theorem assign_flipperCtorAddressStorage (evm : EVM.State) (locals : Sto
     rw [accountAddress_of_word_val]
   rw [hvalue]
   have hstore :
-      storageLocStore evm (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
+          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0 evm slot (EVM.word addrValue.val)
+      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
         (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
@@ -643,9 +643,9 @@ theorem assign_flipperCtorIlkStorage (evm : EVM.State) {locals : Store}
         .ok { base := "ilk", steps := [] } := by
     simp [ilkRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (bytes32Loc ⟨3⟩) (.fixedBytes bytes32Width ilk) = some evm' := by
+      (storageLocStore (Stele.EVM.storage evm) (bytes32Loc ⟨3⟩) (.fixedBytes bytes32Width ilk)).map (Stele.EVM.setStorage evm) = some evm' := by
     simpa [evm', bytes32Loc, Reasoning.Theory.bytes32Loc, bytes32Width] using
-      storageLocStore_bytes32 evm ⟨3⟩ (flipperIlkWord ilk)
+      storageLocStore_bytes32_own evm ⟨3⟩ (flipperIlkWord ilk)
         (.fixedBytes bytes32Width ilk) (valueToWord_flipperIlk ilk hilk)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem (.bytes bytes32Width)) (loc := bytes32Loc ⟨3⟩) (hleaf := by exact Or.inl ⟨_, rfl⟩)
@@ -672,9 +672,9 @@ theorem assign_flipperCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm
+    simpa [evm'] using storageLocStore_uint256_own evm
       (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -1659,7 +1659,7 @@ set_option maxHeartbeats 1000000 in
 theorem flipperConstructorCorrect :
     typedConstructorRefinement config flipperCreationBytecode contract (fun _ => flipperBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases flipperCtorDeployment_shape hdeploy with ⟨vat, cat, ilk, hargs, hilk, hdeployed⟩
   subst args
   have hcodeTail : I.code = flipperCreationBytecode ++ flipperCtorArgsTail vat cat ilk := by

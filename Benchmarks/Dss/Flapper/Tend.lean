@@ -635,7 +635,7 @@ theorem evalExpr_tend_live_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [tendLiveWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨7⟩)
+    (by simpa [tendLiveWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨7⟩)
 
 theorem evalExpr_tend_live_one_false (evm : EVM.State) (I : ExecutionEnv)
     (hlive : tendLiveWord evm ≠ ⟨1⟩) :
@@ -700,7 +700,7 @@ theorem evalExpr_tend_bid_storage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [tendBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionBidSlot (tendIdWord I)))
+      storageLocLoad_uint256_own evm (auctionBidSlot (tendIdWord I)))
 
 theorem evalExpr_tend_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendLocals I } evm
@@ -722,7 +722,7 @@ theorem evalExpr_tend_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [tendLotStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionLotSlot (tendIdWord I)))
+      storageLocLoad_uint256_own evm (auctionLotSlot (tendIdWord I)))
 
 theorem evalExpr_tend_guy_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendLocals I } evm
@@ -745,7 +745,7 @@ theorem evalExpr_tend_guy_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [tendGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm (auctionPackedSlot (tendIdWord I)))
+        storageLocLoad_address_offset0_own evm (auctionPackedSlot (tendIdWord I)))
 
 theorem evalExpr_tend_guy_ne_zero_false (evm : EVM.State) (I : ExecutionEnv)
     (hguy : tendGuyWord evm I = ⟨0⟩) :
@@ -815,10 +815,10 @@ theorem evalExpr_tend_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tendTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tendLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (tendIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (tendTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20]
+    erw [storageLocLoad_uint48_offset20_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -938,10 +938,10 @@ theorem evalExpr_tend_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tendEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tendLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (tendIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (tendEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26]
+    erw [storageLocLoad_uint48_offset26_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -1107,7 +1107,7 @@ theorem evalExpr_tend_beg_storage_bidOneLocals (evm : EVM.State) (I : ExecutionE
       begRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [tendBegWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨4⟩)
+    (by simpa [tendBegWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨4⟩)
 
 theorem evalExpr_tend_beg_storage_begBidLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendBegBidLocals evm I } evm
@@ -1124,7 +1124,7 @@ theorem evalExpr_tend_beg_storage_begBidLocals (evm : EVM.State) (I : ExecutionE
       begRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [tendBegWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨4⟩)
+    (by simpa [tendBegWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨4⟩)
 
 theorem evalExpr_tend_bid_storage_bidOneLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendBidOneLocals I } evm
@@ -1146,7 +1146,7 @@ theorem evalExpr_tend_bid_storage_bidOneLocals (evm : EVM.State) (I : ExecutionE
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [tendBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionBidSlot (tendIdWord I)))
+      storageLocLoad_uint256_own evm (auctionBidSlot (tendIdWord I)))
 
 theorem evalExpr_tend_bid_storage_begBidLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendBegBidLocals evm I } evm
@@ -1168,7 +1168,7 @@ theorem evalExpr_tend_bid_storage_begBidLocals (evm : EVM.State) (I : ExecutionE
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [tendBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionBidSlot (tendIdWord I)))
+      storageLocLoad_uint256_own evm (auctionBidSlot (tendIdWord I)))
 
 theorem tendBidOneWord_toNat_of_fit (I : ExecutionEnv)
     (hfit : (tendBidWord I).toNat * tendOneWord.toNat < UInt256.size) :
@@ -1453,7 +1453,7 @@ theorem evalExpr_tend_gem_storage_of_locals
     (by rfl)
     (by
       simpa [tendGemWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨3⟩)
+        storageLocLoad_address_offset0_own evm ⟨3⟩)
 
 theorem evalExpr_tend_guy_storage_of_locals
     (evm : EVM.State) (I : ExecutionEnv) {locals : Store}
@@ -1478,7 +1478,7 @@ theorem evalExpr_tend_guy_storage_of_locals
     (by rfl)
     (by
       simpa [tendGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm (auctionPackedSlot (tendIdWord I)))
+        storageLocLoad_address_offset0_own evm (auctionPackedSlot (tendIdWord I)))
 
 theorem evalExpr_tend_bid_storage_of_locals
     (evm : EVM.State) (I : ExecutionEnv) {locals : Store}
@@ -1502,7 +1502,7 @@ theorem evalExpr_tend_bid_storage_of_locals
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [tendBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionBidSlot (tendIdWord I)))
+      storageLocLoad_uint256_own evm (auctionBidSlot (tendIdWord I)))
 
 theorem evalExpr_tend_sender_ne_guy_false_begBidLocals (evm : EVM.State)
     (I : ExecutionEnv)
@@ -1693,7 +1693,7 @@ theorem assign_tendGuyStorage_of_locals
   have hcanon : src.toNat < EVM.addressModulus := by
     simpa [src, solcSourceWord] using solcSourceWord_canonical evm.executionEnv
   simpa [tendAfterGuyStore, addrLoc, src] using
-    storageLocStore_address_offset0 evm (auctionPackedSlot (tendIdWord I)) src hcanon
+    storageLocStore_address_offset0_own evm (auctionPackedSlot (tendIdWord I)) src hcanon
 
 set_option maxHeartbeats 1000000 in
 theorem assign_tendBidStorage_of_locals
@@ -1725,7 +1725,7 @@ theorem assign_tendBidStorage_of_locals
       exact auctionBidLayout evm (tendIdWord I))
     (by
       simpa [wordLoc, uint256Loc, tendAfterBidStore] using
-        storageLocStore_uint256 evm (auctionBidSlot (tendIdWord I)) (tendBidWord I))
+        storageLocStore_uint256_own evm (auctionBidSlot (tendIdWord I)) (tendBidWord I))
 
 theorem tendNow48Word_toNat (evm : EVM.State) :
     (tendNow48Word evm).toNat = (tendTimestampWord evm).toNat % 2 ^ 48 := by
@@ -1764,10 +1764,10 @@ theorem evalExpr_tend_ttl_storage_afterBid_of_locals
       .ok (.int (Int.ofNat (tendTtlWord (tendAfterBidStore evm I)).toNat)) := by
   let frame : Frame := { contract := contract, locals := locals }
   have hload :
-      storageLocLoad (tendAfterBidStore evm I) (uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide)) =
+      storageLocLoad (Stele.EVM.storage (tendAfterBidStore evm I)) (uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide)) =
         .int (Int.ofNat (tendTtlWord (tendAfterBidStore evm I)).toNat) := by
     simpa [tendTtlWord, uint48Offset0Word, solcSlotWordAt] using
-      storageLocLoad_uint48_offset0 (tendAfterBidStore evm I) ⟨5⟩
+      storageLocLoad_uint48_offset0_own (tendAfterBidStore evm I) ⟨5⟩
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := tendAfterBidStore evm I)
     (slot := ttlRef) (er := tendTtlEvaledRef)
@@ -1949,7 +1949,7 @@ theorem assign_tendTicStorage_of_locals
       exact auctionTicLayout evm (tendIdWord I))
     (by
       simpa [tendPostState, tendAfterTicStore, uint48Loc] using
-        Reasoning.Theory.storageLocStore_uint48_offset20_word (tendAfterBidStore evm I)
+        storageLocStore_uint48_offset20_word_own (tendAfterBidStore evm I)
           (auctionPackedSlot (tendIdWord I)) (tendTicPostWord evm I))
 
 theorem tendTicPostWord_mod (evm : EVM.State) (I : ExecutionEnv)

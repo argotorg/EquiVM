@@ -52,8 +52,8 @@ theorem stringStoreLiteX_setLongValueLongValidNoClearResidual
     (evmStele1 : EVM.State)
     (hdataWrite :
       Stele.EVM.storageStore
-        (writeSolidityBytesDataWordsFrom
-          (clearSolidityBytesDataWordsFrom
+        (evmWriteDataWords
+          (evmClearDataWords
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
             (solidityBytesDataWordCount
@@ -61,8 +61,8 @@ theorem stringStoreLiteX_setLongValueLongValidNoClearResidual
               solidityBytesDataWordCount (setDecodedValueBytes I).size))
           ⟨0⟩ (setDecodedValueBytes I) 0
           (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-        (writeSolidityBytesDataWordsFrom
-          (clearSolidityBytesDataWordsFrom
+        (evmWriteDataWords
+          (evmClearDataWords
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
             (solidityBytesDataWordCount
@@ -176,13 +176,13 @@ theorem stringStoreLiteX_setLongValueLongValidNoClearResidual
           ⟨0⟩ header := by
     rw [← hdataWrite]
     simp [header, oldLen, oldFuel, clearFuel, solidityBytesDataWordCount,
-      writeSolidityBytesDataWordsFrom_accountMap, clearSolidityBytesDataWordsFrom_accountMap,
-      writeSolidityBytesDataWordsFrom_executionEnv, clearSolidityBytesDataWordsFrom_executionEnv,
+      evmWriteDataWords_accountMap, evmClearDataWords_accountMap,
+      evmWriteDataWords_executionEnv, evmClearDataWords_executionEnv,
       storageStore_accountMap, initState, bytesLikeDataBase, solidityBytesDataBaseSlot]
   have hsteleEnv : evmStele1.executionEnv = I := by
     rw [← hdataWrite]
-    simp [writeSolidityBytesDataWordsFrom_executionEnv,
-      clearSolidityBytesDataWordsFrom_executionEnv, storageStore_executionEnv, initState]
+    simp [evmWriteDataWords_executionEnv,
+      evmClearDataWords_executionEnv, storageStore_executionEnv, initState]
   have holdLenLe : oldLen.toNat ≤ len.toNat :=
     ugt_eq_zero_to_le hgtOldNew'
   by_cases hmod : len.toNat % 32 = 0
@@ -430,8 +430,8 @@ theorem stringStoreLiteX_setLongValueLongValidClearResidual
     (evmStele1 : EVM.State)
     (hdataWrite :
       Stele.EVM.storageStore
-        (writeSolidityBytesDataWordsFrom
-          (clearSolidityBytesDataWordsFrom
+        (evmWriteDataWords
+          (evmClearDataWords
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
             (solidityBytesDataWordCount
@@ -439,8 +439,8 @@ theorem stringStoreLiteX_setLongValueLongValidClearResidual
               solidityBytesDataWordCount (setDecodedValueBytes I).size))
           ⟨0⟩ (setDecodedValueBytes I) 0
           (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-        (writeSolidityBytesDataWordsFrom
-          (clearSolidityBytesDataWordsFrom
+        (evmWriteDataWords
+          (evmClearDataWords
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
             (solidityBytesDataWordCount
@@ -555,13 +555,13 @@ theorem stringStoreLiteX_setLongValueLongValidClearResidual
           ⟨0⟩ header := by
     rw [← hdataWrite]
     simp [header, oldLen, oldFuel, clearFuel, solidityBytesDataWordCount,
-      writeSolidityBytesDataWordsFrom_accountMap, clearSolidityBytesDataWordsFrom_accountMap,
-      writeSolidityBytesDataWordsFrom_executionEnv, clearSolidityBytesDataWordsFrom_executionEnv,
+      evmWriteDataWords_accountMap, evmClearDataWords_accountMap,
+      evmWriteDataWords_executionEnv, evmClearDataWords_executionEnv,
       storageStore_accountMap, initState, bytesLikeDataBase, solidityBytesDataBaseSlot]
   have hsteleEnv : evmStele1.executionEnv = I := by
     rw [← hdataWrite]
-    simp [writeSolidityBytesDataWordsFrom_executionEnv,
-      clearSolidityBytesDataWordsFrom_executionEnv, storageStore_executionEnv, initState]
+    simp [evmWriteDataWords_executionEnv,
+      evmClearDataWords_executionEnv, storageStore_executionEnv, initState]
   have holdGtNat : len.toNat < oldLen.toNat :=
     ugt_eq_one_toNat_lt hgtOldNew'
   have hclearFuelCeil : clearFuel = (len.toNat + 31) / 32 := by
@@ -928,8 +928,8 @@ theorem stringStoreLiteX_setLongValueLongValidResidual
     (evmStele1 : EVM.State)
     (hdataWrite :
       Stele.EVM.storageStore
-        (writeSolidityBytesDataWordsFrom
-          (clearSolidityBytesDataWordsFrom
+        (evmWriteDataWords
+          (evmClearDataWords
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
             (solidityBytesDataWordCount
@@ -937,8 +937,8 @@ theorem stringStoreLiteX_setLongValueLongValidResidual
               solidityBytesDataWordCount (setDecodedValueBytes I).size))
           ⟨0⟩ (setDecodedValueBytes I) 0
           (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-        (writeSolidityBytesDataWordsFrom
-          (clearSolidityBytesDataWordsFrom
+        (evmWriteDataWords
+          (evmClearDataWords
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
             (solidityBytesDataWordCount

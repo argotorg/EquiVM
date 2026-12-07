@@ -58,8 +58,7 @@ theorem jugVowBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (vowWord σ I).toNat))])) := by
-    simpa [vowTransition, vowWord, solcAddressSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       jugAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vowRef) (er := ({ base := "vow", steps := [] } : EvaledStorageRef))
@@ -67,6 +66,8 @@ theorem jugVowBodyCore
         (by simp only [initState]; exact hwv) (by simp [vowRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vowRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vowTransition, vowWord, solcAddressSlotWord] using h
   exact jugAddressGetterBodyCore (entry := ⟨383⟩) (returnPc := ⟨271⟩)
     (routine := ⟨1705⟩) (slot := ⟨3⟩)
     hcode hdispatch hdecode hreach

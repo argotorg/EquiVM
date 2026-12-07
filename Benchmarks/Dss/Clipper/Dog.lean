@@ -77,7 +77,7 @@ theorem clipperEvalDog (v : ClipperImmutables) (evm : EVM.State) (locals : Store
   have hloc : config.storageBackend.locate? er = some (.leaf (addrLoc ⟨1⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_address_offset0 evm ⟨1⟩)
+    (storageLocLoad_address_offset0_own evm ⟨1⟩)
 
 theorem clipperDogBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "dog" = none) :

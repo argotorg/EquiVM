@@ -64,7 +64,7 @@ theorem clipperEvalCalc (v : ClipperImmutables) (evm : EVM.State) (locals : Stor
   have hloc : config.storageBackend.locate? er = some (.leaf (addrLoc ⟨4⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_address_offset0 evm ⟨4⟩)
+    (storageLocLoad_address_offset0_own evm ⟨4⟩)
 
 theorem clipperCalcBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "calc" = none) :

@@ -123,7 +123,7 @@ theorem clipperCtorFinalImms_fit (vat : AccountAddress) (ilk : List UInt8)
 theorem clipperConstructorCorrect :
     typedConstructorRefinement config clipperCreationBytecode contract
       (immutableLayout.deployed clipperBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   rcases clipperCtorDeployment_shape hdeploy with
     ⟨vat, spotter, dog, ilk, hilk, hargs, hdeployed⟩
   subst args

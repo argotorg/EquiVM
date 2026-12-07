@@ -99,7 +99,7 @@ theorem runtime_refinement_fails :
   cases h with
   | intro h =>
       exact refinement_fails (h zeroTarget.world zeroTarget.world (.ofNat 3000000)
-        default zeroEnv rfl (by native_decide) trivial gas_within_bound)
+        default zeroEnv rfl (by native_decide) trivial gas_within_bound (by native_decide))
 
 #eval (runCase zeroTarget
   { label := "dirty address, static accrual", σ := zeroTarget.world, I := zeroEnv }).verdict.describe

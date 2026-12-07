@@ -205,7 +205,7 @@ theorem setOperatorAssign (evm : EVM.State) (I : ExecutionEnv) :
         simp [config, setOperatorEvaledRef, setOperatorSlot])
       (hstore := by
         simpa [boolLoc, boolOffset0Loc, setOperatorBoolWord, setBoolOffset0Word] using
-          storageLocStore_bool_word_offset0 evm (setOperatorSlot evm I)
+          storageLocStore_bool_word_offset0_own evm (setOperatorSlot evm I)
             (setOperatorApprovedWord I))
 
 theorem evalExpr_setOperator_sender_ne_zero_true (evm : EVM.State)

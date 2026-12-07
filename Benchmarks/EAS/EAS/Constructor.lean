@@ -4,7 +4,7 @@ namespace Benchmarks.EAS.EAS
 
 theorem easConstructorCorrect :
     typedConstructorRefinement config easCreationBytecode contract (immutableLayout.deployed easBytecode) := by
-  intro σ σ₀ g A I args code hdeploy hcode _hcalldata _hperm
+  intro σ σ₀ g A I args code hdeploy hcode _hcalldata _hperm _hacc
   obtain ⟨registry,rfl,hdeployed⟩ := easCtorDeployment_shape hdeploy
   rw [hdeployed] at hcode
   have hcode' : I.code = easCtorCode registry := hcode

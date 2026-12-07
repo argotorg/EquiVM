@@ -64,7 +64,7 @@ theorem winningProposalVoteCountSlot_spec (p : UInt256) :
 
 theorem winningProposalArrayIndexInBounds_ok (evm : EVM.State) (p : UInt256)
     (hbound : p.toNat < (winningProposalLengthCurrent evm).toNat) :
-    arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
       (.int (Int.ofNat p.toNat)) = .ok () := by
   have hboundStorage :
       p.toNat <
@@ -106,7 +106,7 @@ theorem winningProposalEvalVoteCount (evm : EVM.State) (locals : Store) (p : UIn
       exact hp
     simp [evalExpr?, hpGet, EvalResult.ofOption]
   have hboundsOk :
-      arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
         (.int (Int.ofNat p.toNat)) = .ok () :=
     winningProposalArrayIndexInBounds_ok evm p hbound
   have her :
@@ -128,10 +128,10 @@ theorem winningProposalEvalVoteCount (evm : EVM.State) (locals : Store) (p : UIn
     simp [winningProposalCountEvaledRef, winningProposalVoteCountSlot_spec, ballotConfig,
       u256_add_comm]
   have hload :
-      storageLocLoad evm (wordLoc (winningProposalVoteCountSlot p)) =
+      storageLocLoad (Stele.EVM.storage evm) (wordLoc (winningProposalVoteCountSlot p)) =
         .int (Int.ofNat (winningProposalVoteCountCurrent evm p).toNat) := by
     simpa [winningProposalVoteCountCurrent] using
-      (storageLocLoad_uint256 evm (winningProposalVoteCountSlot p))
+      (storageLocLoad_uint256_own evm (winningProposalVoteCountSlot p))
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase) (her := her)
     (hty := hty) (hloc := hloc)]
   rw [hload]

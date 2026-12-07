@@ -14,6 +14,7 @@ def typedConstructorRefinementWithCodeBound (cfg : Config) (initcode : ByteArray
     I.calldata = .empty →
     I.perm = true →
     I.code.size < Ethereum.UInt256.size →
+    σ.get? I.codeOwner ≠ none →
     typedConstructorRefinementFor cfg contract args σ σ₀ g A I runtimeCodeOf
 
 /-- `contractRefinementWF` with the deployment domain of
@@ -29,6 +30,7 @@ inductive contractRefinementWFWithCodeBound (wf : StorageWF) (gasBound : GasBoun
       I.calldata = .empty →
       I.perm = true →
       I.code.size < Ethereum.UInt256.size →
+      σ.get? I.codeOwner ≠ none →
       deploymentRefinement wf gasBound cfg contract args σ σ₀ g A I runtimeCodeOf) →
     contractRefinementWFWithCodeBound wf gasBound cfg initcode contract
 
@@ -37,8 +39,8 @@ theorem typedConstructorRefinement.withCodeBound {cfg : Config} {initcode : Byte
     {contract : ContractDecl} {runtimeCodeOf : Store → ByteArray}
     (h : typedConstructorRefinement cfg initcode contract runtimeCodeOf) :
     typedConstructorRefinementWithCodeBound cfg initcode contract runtimeCodeOf :=
-  fun σ σ₀ g A I args d hdeploy hcode hcalldata hperm _ =>
-    h σ σ₀ g A I args d hdeploy hcode hcalldata hperm
+  fun σ σ₀ g A I args d hdeploy hcode hcalldata hperm _ hacc =>
+    h σ σ₀ g A I args d hdeploy hcode hcalldata hperm hacc
 
 /-- An existing whole-contract proof also applies on the smaller deployment domain. -/
 theorem contractRefinementWF.withCodeBound {wf : StorageWF} {gasBound : GasBound}
@@ -47,8 +49,8 @@ theorem contractRefinementWF.withCodeBound {wf : StorageWF} {gasBound : GasBound
     contractRefinementWFWithCodeBound wf gasBound cfg initcode contract := by
   cases h with
   | intro runtimeCodeOf h =>
-    exact .intro runtimeCodeOf fun σ σ₀ g A I args d hdeploy hcode hcalldata hperm _ =>
-      h σ σ₀ g A I args d hdeploy hcode hcalldata hperm
+    exact .intro runtimeCodeOf fun σ σ₀ g A I args d hdeploy hcode hcalldata hperm _ hacc =>
+      h σ σ₀ g A I args d hdeploy hcode hcalldata hperm hacc
 
 /-- Assemble a constructor proof under the initcode-size bound and the usual runtime proof. -/
 theorem contractRefinementWFWithCodeBound.of_runtime {wf : StorageWF} {gasBound : GasBound}
@@ -59,7 +61,7 @@ theorem contractRefinementWFWithCodeBound.of_runtime {wf : StorageWF} {gasBound 
       runtimeRefinementWithWF wf gasBound cfg (runtimeCodeOf imms) contract
         (restrictImmutables contract imms)) :
     contractRefinementWFWithCodeBound wf gasBound cfg initcode contract :=
-  .intro runtimeCodeOf fun σ σ₀ g A I args d hdeploy hcode hcalldata hperm hsize =>
-    (hctor σ σ₀ g A I args d hdeploy hcode hcalldata hperm hsize).toDeployment hrt
+  .intro runtimeCodeOf fun σ σ₀ g A I args d hdeploy hcode hcalldata hperm hsize hacc =>
+    (hctor σ σ₀ g A I args d hdeploy hcode hcalldata hperm hsize hacc).toDeployment hrt
 
 end Stele

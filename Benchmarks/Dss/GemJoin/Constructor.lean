@@ -78,7 +78,7 @@ theorem gemJoinCtorPrefixAccountMapEquiv
 theorem gemJoinConstructorCorrect :
     typedConstructorRefinement config gemJoinCreationBytecode contract (fun _ => gemJoinBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases gemJoinCtorDeployment_shape hdeploy with ⟨vat, ilk, gem, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = gemJoinCtorCode vat ilk gem := by

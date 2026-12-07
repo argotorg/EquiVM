@@ -49,10 +49,10 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
     (evmStele1 : EVM.State)
     (hdataWrite :
       Stele.EVM.storageStore
-        (writeSolidityBytesDataWordsFrom
+        (evmWriteDataWords
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           ⟨0⟩ (setDecodedValueBytes I) 0 (((setDecodedValueBytes I).size + 31) / 32))
-        (writeSolidityBytesDataWordsFrom
+        (evmWriteDataWords
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           ⟨0⟩ (setDecodedValueBytes I) 0
           (((setDecodedValueBytes I).size + 31) / 32)).executionEnv.codeOwner
@@ -153,11 +153,11 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
             ⟨0⟩ (setDecodedValueBytes I) 0 dataFuel)
           ⟨0⟩ header := by
     rw [← hdataWrite]
-    simp [header, dataFuel, writeSolidityBytesDataWordsFrom_accountMap,
-      writeSolidityBytesDataWordsFrom_executionEnv, storageStore_accountMap, initState]
+    simp [header, dataFuel, evmWriteDataWords_accountMap,
+      evmWriteDataWords_executionEnv, storageStore_accountMap, initState]
   have hsteleEnv : evmStele1.executionEnv = I := by
     rw [← hdataWrite]
-    simp [writeSolidityBytesDataWordsFrom_executionEnv,
+    simp [evmWriteDataWords_executionEnv,
       storageStore_executionEnv, initState]
   by_cases hmod : len.toNat % 32 = 0
   · refine permSplit_bind (

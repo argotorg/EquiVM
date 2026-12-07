@@ -117,7 +117,7 @@ theorem safeAssignGuard (evm : EVM.State) (locals : Store) (guard : UInt256)
   · rfl
   · cases kind <;> rfl
   · exact .inl ⟨.address, rfl⟩
-  · exact storageLocStore_bytes32 evm (guardStorageSlot kind) guard _
+  · exact storageLocStore_bytes32_own evm (guardStorageSlot kind) guard _
       (valueToWord_address_ofNat_canonical guard hc)
 
 theorem safeGuardSourceSuccess {evm evm' : EVM.State} {guard : UInt256} {locals : Store}

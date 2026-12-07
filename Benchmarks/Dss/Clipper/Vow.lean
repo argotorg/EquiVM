@@ -114,7 +114,7 @@ theorem clipperEvalVow (v : ClipperImmutables) (evm : EVM.State) (locals : Store
   have hloc : config.storageBackend.locate? er = some (.leaf (addrLoc ⟨2⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_address_offset0 evm ⟨2⟩)
+    (storageLocLoad_address_offset0_own evm ⟨2⟩)
 
 theorem clipperVowBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "vow" = none) :

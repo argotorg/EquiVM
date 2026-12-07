@@ -247,7 +247,7 @@ theorem truthReEquiv_callvalueZero
 /-- The runtime bytecode refines the Stele specification, for every initial state. -/
 theorem truthCorrect :
     runtimeRefinement truthConfig truthBytecode truthContract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · exact truthReEquiv_callvalueZero (g := Sat256.ofUInt256 g) hcode hsize hwv
   · -- callvalue ≠ 0: the non-payable guard reverts; the generic helper handles the Stele coupling

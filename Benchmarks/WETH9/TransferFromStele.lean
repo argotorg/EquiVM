@@ -167,7 +167,7 @@ theorem tfEvalSrcBal (evm : EVM.State) (I : ExecutionEnv) :
   · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
   · rw [show wordLoc (balanceOfSlot (.address (AccountAddress.ofNat (tfSrcWord I).toNat)))
         = uint256Loc (balanceOfSlot (.address (AccountAddress.ofNat (tfSrcWord I).toNat))) from rfl,
-      storageLocLoad_uint256, tfBalSrcSlot_eq]
+      storageLocLoad_uint256_own, tfBalSrcSlot_eq]
 
 theorem tfEvalDstBal (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tfStore I } evm
@@ -188,7 +188,7 @@ theorem tfEvalDstBal (evm : EVM.State) (I : ExecutionEnv) :
   · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
   · rw [show wordLoc (balanceOfSlot (.address (AccountAddress.ofNat (tfDstWord I).toNat)))
         = uint256Loc (balanceOfSlot (.address (AccountAddress.ofNat (tfDstWord I).toNat))) from rfl,
-      storageLocLoad_uint256, tfBalDstSlot_eq]
+      storageLocLoad_uint256_own, tfBalDstSlot_eq]
 
 theorem tfEvalAllow (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.executionEnv = I) :
     evalExpr? config { contract := contract, locals := tfStore I } evm
@@ -214,7 +214,7 @@ theorem tfEvalAllow (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.executionEn
           (.address I.source))
         = uint256Loc (allowanceSlot (.address (AccountAddress.ofNat (tfSrcWord I).toNat))
           (.address I.source)) from rfl,
-      storageLocLoad_uint256, tfAllowSlot_eq]
+      storageLocLoad_uint256_own, tfAllowSlot_eq]
 
 /-! ### Require / condition evaluations -/
 
@@ -392,7 +392,7 @@ theorem tfAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
   · unfold tfSrcSt
     rw [show wordLoc (balanceOfSlot (.address (AccountAddress.ofNat (tfSrcWord I).toNat)))
         = uint256Loc (balanceOfSlot (.address (AccountAddress.ofNat (tfSrcWord I).toNat))) from rfl,
-      storageLocStore_uint256_int, tfBalSrcSlot_eq, wordOfInt_sub_natCasts]
+      storageLocStore_uint256_int_own, tfBalSrcSlot_eq, wordOfInt_sub_natCasts]
 
 theorem tfAssignDst (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := tfStore I } evm
@@ -412,7 +412,7 @@ theorem tfAssignDst (evm : EVM.State) (I : ExecutionEnv) :
   · unfold tfDstSt
     rw [show wordLoc (balanceOfSlot (.address (AccountAddress.ofNat (tfDstWord I).toNat)))
         = uint256Loc (balanceOfSlot (.address (AccountAddress.ofNat (tfDstWord I).toNat))) from rfl,
-      storageLocStore_uint256_int, tfBalDstSlot_eq, wordOfInt_add_words]
+      storageLocStore_uint256_int_own, tfBalDstSlot_eq, wordOfInt_add_words]
 
 theorem tfAssignAllow (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.executionEnv = I) :
     assignStorageRef? config { contract := contract, locals := tfStore I } evm
@@ -436,7 +436,7 @@ theorem tfAssignAllow (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.execution
           (.address I.source))
         = uint256Loc (allowanceSlot (.address (AccountAddress.ofNat (tfSrcWord I).toNat))
           (.address I.source)) from rfl,
-      storageLocStore_uint256_int, tfAllowSlot_eq, wordOfInt_sub_natCasts]
+      storageLocStore_uint256_int_own, tfAllowSlot_eq, wordOfInt_sub_natCasts]
 
 /-- Body, case `src == msg.sender`: the `&&` short-circuits, no allowance spend. -/
 theorem weth9TFSteleSkipSenderSplit {σ σ₀ A I} {g : Sat256}

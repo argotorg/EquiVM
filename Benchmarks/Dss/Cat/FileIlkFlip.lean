@@ -91,7 +91,7 @@ theorem fifFlipRead {I : ExecutionEnv} (hsz100 : 100 ≤ I.calldata.size)
       simp [fileIlkFlipIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, addrSt, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_address_offset0 evm (ilksBase (fileIlkFlipIlkKey I)))
+    (by simpa [solcSlotWordAt] using storageLocLoad_address_offset0_own evm (ilksBase (fileIlkFlipIlkKey I)))
 
 theorem fifWhatFlipTrue {I : ExecutionEnv} {evm : EVM.State} {locals : Store} {bs : List UInt8}
     (hget : locals.get? "what" = some (.fixedBytes bytes32Width (fileIlkFlipWhat I)))
@@ -167,11 +167,11 @@ theorem assign_fileIlkFlipStorage (evm : EVM.State) {I : ExecutionEnv} {locals :
     simp [fileIlkFlipIlkKey, evalStorageRef, evalStorageRefSteps, evalStorageRefStep, ilksF,
       hvar, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind, hkeyLen]
   have hstore :
-      storageLocStore evm (addrLoc (ilksBase (fileIlkFlipIlkKey I)))
-          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc (ilksBase (fileIlkFlipIlkKey I)))
+          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0 evm (ilksBase (fileIlkFlipIlkKey I))
+      storageLocStore_address_offset0_own evm (ilksBase (fileIlkFlipIlkKey I))
         (UInt256.land solcAddrMask data) (by
           rw [u256_land_comm solcAddrMask data]
           exact solcAddrMask_result_canonical data)

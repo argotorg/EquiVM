@@ -14,20 +14,21 @@ theorem wordLowSet_toNat (old value : UInt256) (bits : Nat) (hb : bits ≤ 256)
   change Nat.lor (old.toNat / 2^bits * 2^bits) value.toNat = _
   rw [nat_lor_comm, nat_lor_shift_add _ _ _ hv]
 
--- GENERALIZES storageLocStore_uint8 and storageLocStore_address_offset0 to any packed unsigned width.
+-- GENERALIZES storageLocStore_uint8_own and storageLocStore_address_offset0_own to any packed unsigned width.
 theorem storageLocStore_uintOffset0 (evm : EVM.State) (slot value : UInt256)
     (size : Fin 33) (width : BitWidth) (hbound : (0 : Fin 32).val + size.val - 1 < 32)
     (hv : value.toNat < 2^(8*size.val)) :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       {slot := slot, offset := 0, size := size, hbound := hbound, type := .int (.uint width)}
-      (.int (Int.ofNat value.toNat)) =
+      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (wordLowSet (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value (8*size.val))) := by
   have hsize : size.val ≤ 32 := Nat.le_of_lt_succ size.isLt
   have hbits : 8*size.val ≤ 256 := by omega
   unfold storageLocStore storageLocWriteWord
   simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind]
-  congr 2
+  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
+  refine congrArg (fun w => some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot w)) ?_
   apply u256_inj
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.take 0 ++
     (EVM.Word.toBytesLEWithSizeProof value).1.take size.val ++

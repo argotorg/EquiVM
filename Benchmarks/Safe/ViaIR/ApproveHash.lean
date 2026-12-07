@@ -42,7 +42,7 @@ theorem safeApproveHashGuard (evm : EVM.State) (key : UInt256) :
       (keyValueToWord (.address evm.executionEnv.source)) ⟨2⟩))) = _
     rw [keyValueToWord_address]
     rfl
-  · exact storageLocLoad_address_offset0 evm (mapSlot (solcSourceWord evm.executionEnv) ⟨2⟩)
+  · exact storageLocLoad_address_offset0_own evm (mapSlot (solcSourceWord evm.executionEnv) ⟨2⟩)
 
 theorem safeAssignApprovedHash (evm : EVM.State) (key : UInt256) :
     assignStorageRef? config (approveHashFrame key) evm .storage
@@ -68,7 +68,7 @@ theorem safeAssignApprovedHash (evm : EVM.State) (key : UInt256) :
       from keyValueToWord_fixedBytes32 key, keyValueToWord_address]
     rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 evm (approveHashSlot evm.executionEnv key) ⟨1⟩
+  · exact storageLocStore_uint256_own evm (approveHashSlot evm.executionEnv key) ⟨1⟩
 
 theorem safeApproveHashSource (evm : EVM.State) (key : UInt256)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)

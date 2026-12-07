@@ -80,7 +80,7 @@ theorem easNoSelectorMatches {I : ExecutionEnv}
 
 theorem easCorrect (v : EASImmutables) :
     runtimeRefinement config (deployedRuntime v) contract (immStore v) := by
-  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc ↦ ?_⟩
   by_cases h0 : selIs I (easSelBytes 0)
   · exact easGetAttestTypeHashBody v hcode hsize h0
   · by_cases h1 : selIs I (easSelBytes 1)

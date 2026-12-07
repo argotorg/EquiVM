@@ -2008,7 +2008,7 @@ theorem evalExpr_grab_urn_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_grab_urn_ink_locals evm I locals hsz196 hi hu)
     (hty := grabStorageType_urn_ink I)
     (hloc := grabStorageLayout_urn_ink_source I)
-    (hload := storageLocLoad_uint256 evm (grabUrnInkSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (grabUrnInkSourceSlot I))
 
 theorem evalExpr_grab_urn_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -2024,7 +2024,7 @@ theorem evalExpr_grab_urn_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_grab_urn_art_locals evm I locals hsz196 hi hu)
     (hty := grabStorageType_urn_art I)
     (hloc := grabStorageLayout_urn_art_source I)
-    (hload := storageLocLoad_uint256 evm (grabUrnArtSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (grabUrnArtSourceSlot I))
 
 theorem evalExpr_grab_ilk_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -2039,7 +2039,7 @@ theorem evalExpr_grab_ilk_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_grab_ilk_art_locals evm I locals hsz196 hi)
     (hty := grabStorageType_ilk_art I)
     (hloc := grabStorageLayout_ilk_art_source I)
-    (hload := storageLocLoad_uint256 evm (grabIlkArtSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (grabIlkArtSourceSlot I))
 
 theorem evalExpr_grab_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -2054,7 +2054,7 @@ theorem evalExpr_grab_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_grab_ilk_rate_locals evm I locals hsz196 hi)
     (hty := grabStorageType_ilk_rate I)
     (hloc := grabStorageLayout_ilk_rate_source I)
-    (hload := storageLocLoad_uint256 evm (grabIlkRateSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (grabIlkRateSourceSlot I))
 
 theorem evalExpr_grab_gem_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -2070,7 +2070,7 @@ theorem evalExpr_grab_gem_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_grab_gem_locals evm I locals hsz196 hi hv)
     (hty := grabStorageType_gem I)
     (hloc := grabStorageLayout_gem_source I)
-    (hload := storageLocLoad_uint256 evm (grabGemSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (grabGemSourceSlot I))
 
 theorem evalExpr_grab_sin_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store)
@@ -2085,7 +2085,7 @@ theorem evalExpr_grab_sin_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_grab_sin_locals evm I locals hw)
     (hty := grabStorageType_sin I)
     (hloc := grabStorageLayout_sin_source I)
-    (hload := storageLocLoad_uint256 evm (grabSinSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (grabSinSourceSlot I))
 
 theorem evalExpr_grab_vice_locals {evm : EVM.State} (locals : Store)
     (hbase : locals.get? "vice" = none) :
@@ -2098,7 +2098,7 @@ theorem evalExpr_grab_vice_locals {evm : EVM.State} (locals : Store)
     (her := evalStorageRef_grab_vice_locals evm locals)
     (hty := grabStorageType_vice)
     (hloc := grabStorageLayout_vice_source)
-    (hload := storageLocLoad_uint256 evm grabViceSourceSlot)
+    (hload := storageLocLoad_uint256_own evm grabViceSourceSlot)
 
 theorem assignStorageRef_grab_urn_ink (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (urnInkNew : UInt256) (hsz196 : 196 ≤ I.calldata.size)
@@ -2118,7 +2118,7 @@ theorem assignStorageRef_grab_urn_ink (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_urn_ink I)
     (hloc := grabStorageLayout_urn_ink_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (grabUrnInkSourceSlot I) urnInkNew)
+      storageLocStore_uint256_own evm (grabUrnInkSourceSlot I) urnInkNew)
 
 theorem assignStorageRef_grab_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (urnArtNew : UInt256) (hsz196 : 196 ≤ I.calldata.size)
@@ -2138,7 +2138,7 @@ theorem assignStorageRef_grab_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_urn_art I)
     (hloc := grabStorageLayout_urn_art_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (grabUrnArtSourceSlot I) urnArtNew)
+      storageLocStore_uint256_own evm (grabUrnArtSourceSlot I) urnArtNew)
 
 theorem assignStorageRef_grab_ilk_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkArtNew : UInt256) (hsz196 : 196 ≤ I.calldata.size)
@@ -2157,7 +2157,7 @@ theorem assignStorageRef_grab_ilk_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_ilk_art I)
     (hloc := grabStorageLayout_ilk_art_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (grabIlkArtSourceSlot I) ilkArtNew)
+      storageLocStore_uint256_own evm (grabIlkArtSourceSlot I) ilkArtNew)
 
 theorem assignStorageRef_grab_gem (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (gemNew : UInt256) (hsz196 : 196 ≤ I.calldata.size)
@@ -2177,7 +2177,7 @@ theorem assignStorageRef_grab_gem (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_gem I)
     (hloc := grabStorageLayout_gem_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (grabGemSourceSlot I) gemNew)
+      storageLocStore_uint256_own evm (grabGemSourceSlot I) gemNew)
 
 theorem assignStorageRef_grab_sin (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (sinNew : UInt256)
@@ -2196,7 +2196,7 @@ theorem assignStorageRef_grab_sin (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_sin I)
     (hloc := grabStorageLayout_sin_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (grabSinSourceSlot I) sinNew)
+      storageLocStore_uint256_own evm (grabSinSourceSlot I) sinNew)
 
 theorem assignStorageRef_grab_vice (evm : EVM.State)
     (locals : Store) (viceNew : UInt256)
@@ -2214,7 +2214,7 @@ theorem assignStorageRef_grab_vice (evm : EVM.State)
     (hty := grabStorageType_vice)
     (hloc := grabStorageLayout_vice_source)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm grabViceSourceSlot viceNew)
+      storageLocStore_uint256_own evm grabViceSourceSlot viceNew)
 
 theorem execGrabUrnInkUpdateSplit {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (urnInkOld urnInkNew : UInt256)

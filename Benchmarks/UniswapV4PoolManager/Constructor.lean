@@ -268,7 +268,7 @@ theorem ctorTraceReverts {σ σ₀ A I} {g : Sat256} (a : AccountAddress)
 theorem poolManagerConstructorCorrect :
     typedConstructorRefinement config poolManagerCreationBytecode contract
       (immutableLayout.deployed poolManagerBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   obtain ⟨a, hargs, hdeployed⟩ := addressConstructorDeploymentShape
     (name := "initialOwner") hdeploy
   subst args

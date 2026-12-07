@@ -87,7 +87,7 @@ def observationFieldState (evm : EVM.State) (index : UInt256) (field : Observati
 
 theorem observationWriteFieldStore (evm : EVM.State) (index : UInt256)
     (field : ObservationWriteField) (obs : OracleObservation) :
-    storageLocStore evm (field.loc index) (field.value obs) =
+    (storageLocStore (Stele.EVM.storage evm) (field.loc index) (field.value obs)).map (Stele.EVM.setStorage evm) =
       some (observationFieldState evm index field obs) := by
   have h := storageLocStore_packedValue evm (field.loc index) (field.value obs) (field.word obs)
     (field.wordValue obs) (by cases field <;> rfl)

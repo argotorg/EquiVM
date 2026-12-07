@@ -65,7 +65,7 @@ theorem clipperEvalChost (v : ClipperImmutables) (evm : EVM.State) (locals : Sto
   have hloc : config.storageBackend.locate? er = some (.leaf (wordLoc ⟨9⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_uint256 evm ⟨9⟩)
+    (storageLocLoad_uint256_own evm ⟨9⟩)
 
 theorem clipperChostBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "chost" = none) :

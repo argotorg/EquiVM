@@ -34,7 +34,7 @@ theorem rawTransient_writeInt {f : Frame} {evm : EVM.State} {index : Expr} {slot
     (hbackend := rfl) (hloc := rawTransient_loc slot)
   · rw [hf]; exact rawTransient_type slot
   · exact Or.inl ⟨_, rfl⟩
-  · exact transientLocStore_uint256_int _ _ _
+  · rw [storageLocStore_uint256_int]; simp
 
 theorem rawTransient_write {f : Frame} {evm : EVM.State} {index : Expr} {slot : UInt256}
     (value : UInt256) (hf : f.contract = contract)

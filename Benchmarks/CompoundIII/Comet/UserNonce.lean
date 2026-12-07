@@ -44,7 +44,7 @@ theorem evalUserNonce (evm : EVM.State) (locals imms : Store) (addr : AccountAdd
     rfl
   · simp only [userNonceSlot, solcMappingSlot, uint256Loc, keyValueToWord_address]
     rfl
-  · exact storageLocLoad_uint256 evm (userNonceSlot addr)
+  · exact storageLocLoad_uint256_own evm (userNonceSlot addr)
 
 theorem userNonce_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
     (hvalue : I.weiValue = ⟨0⟩) (hhi : I.calldata.size < 2 ^ 255 + 4) :

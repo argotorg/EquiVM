@@ -41,10 +41,10 @@ theorem vaultStringRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     rw [hcount, hoff,
       vaultStringCopyMemory_header hs _ _ _ hhead hn, hstorage] at rdEnd
     have hret := vaultStringFinish isName (by omega) rdEnd
-    have hdata : (vyperReadDataWords evm (vaultStringSlot isName) 0 ((length.toNat + 31) / 32)).size =
+    have hdata : (vyperReadDataWords (Stele.EVM.storage evm) (vaultStringSlot isName) 0 ((length.toNat + 31) / 32)).size =
         ABI.paddedSize length.toNat := by rw [vyperReadDataWords_size]; rfl
     have hencode := vaultStringOutputNormal I front
-      (vyperReadDataWords evm (vaultStringSlot isName) 0 ((length.toNat + 31) / 32)) length
+      (vyperReadDataWords (Stele.EVM.storage evm) (vaultStringSlot isName) 0 ((length.toNat + 31) / 32)) length
       hcd hfront hnormal hdata
     have hsource := vaultStringSourceReturns evm isName hvalueS (by rw [hstorage]; exact hnormal)
     simp only [vaultStringBytes, hstorage] at hsource

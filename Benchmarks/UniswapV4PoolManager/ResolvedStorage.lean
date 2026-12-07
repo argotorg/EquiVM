@@ -34,7 +34,7 @@ theorem readResolvedStorageScalar {cfg : Config} {layout : StorageLayout} {f : F
     (hr : resolveStorageRef? cfg f evm ref = .ok (er, .elem t))
     (hb : cfg.storageBackend = solidityStorageBackend layout)
     (hl : layout er = some (.leaf loc)) :
-    evalExpr? cfg f evm (.storage ref) = .ok (storageLocLoad evm loc) := by
+    evalExpr? cfg f evm (.storage ref) = .ok (storageLocLoad (Stele.EVM.storage evm) loc) := by
   rw [evalExpr?, hr]
   simp only [bind, EvalResult.bind]
   exact readStorage?_elem hb hl

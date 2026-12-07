@@ -174,8 +174,9 @@ theorem deleteStorage_yankMove_bid (evm : EVM.State) (I : ExecutionEnv) :
   rw [resolveStorageRef_yankMove_bid]
   simp only [EvalResult.bind, bind]
   have hfields : config.storageBackend.clear
-      { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] } BidStructTy evm =
-      solidityClearFields? config.storageBackend.locate? evm
+      { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] } BidStructTy
+        (Stele.EVM.storage evm) =
+      solidityClearFields? config.storageBackend.locate? (Stele.EVM.storage evm)
         { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] }
         [("bid", uint256St), ("lot", uint256St), ("guy", addrSt),
           ("tic", uint48St), ("end", uint48St)] := by
@@ -188,43 +189,37 @@ theorem deleteStorage_yankMove_bid (evm : EVM.State) (I : ExecutionEnv) :
   simp only [List.cons_append, List.nil_append]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint256_zero (slot := auctionBidSlot (yankIdWord I))
     (hloc := auctionBidLayout evm (yankIdWord I))]
-  change solidityClearFields? config.storageBackend.locate? (yankDeleteAfterBid evm I)
-      { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] }
-      [("lot", uint256St), ("guy", addrSt), ("tic", uint48St), ("end", uint48St)] =
-    .ok (yankDeletePostState evm I)
+  try simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
-  simp only [show uint256St = Benchmarks.Dss.Flopper.uint256St by rfl]
+  try simp only [show uint256St = Benchmarks.Dss.Flopper.uint256St by rfl]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint256_zero (slot := auctionLotSlot (yankIdWord I))
-    (hloc := auctionLotLayout (yankDeleteAfterBid evm I) (yankIdWord I))]
-  change solidityClearFields? config.storageBackend.locate? (yankDeleteAfterLot evm I)
-      { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] }
-      [("guy", addrSt), ("tic", uint48St), ("end", uint48St)] =
-    .ok (yankDeletePostState evm I)
+    (hloc := auctionLotLayout evm (yankIdWord I))]
+  try simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
-  simp only [show addrSt = Benchmarks.Dss.Flopper.addrSt by rfl]
+  try simp only [show addrSt = Benchmarks.Dss.Flopper.addrSt by rfl]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_addr_zero (slot := auctionPackedSlot (yankIdWord I))
-    (hloc := auctionGuyLayout (yankDeleteAfterLot evm I) (yankIdWord I))]
-  change solidityClearFields? config.storageBackend.locate? (yankDeleteAfterGuy evm I)
-      { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] }
-      [("tic", uint48St), ("end", uint48St)] =
-    .ok (yankDeletePostState evm I)
+    (hloc := auctionGuyLayout evm (yankIdWord I))]
+  try simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
-  simp only [show uint48St = Benchmarks.Dss.Flopper.uint48St by rfl]
+  try simp only [show uint48St = Benchmarks.Dss.Flopper.uint48St by rfl]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint48_offset20_zero (slot := auctionPackedSlot (yankIdWord I))
-    (hloc := auctionTicLayout (yankDeleteAfterGuy evm I) (yankIdWord I))]
-  change solidityClearFields? config.storageBackend.locate? (yankDeleteAfterTic evm I)
-      { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] }
-      [("end", uint48St)] =
-    .ok (yankDeletePostState evm I)
+    (hloc := auctionTicLayout evm (yankIdWord I))]
+  try simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
-  simp only [show uint48St = Benchmarks.Dss.Flopper.uint48St by rfl]
+  try simp only [show uint48St = Benchmarks.Dss.Flopper.uint48St by rfl]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint48_offset26_zero (slot := auctionPackedSlot (yankIdWord I))
-    (hloc := auctionEndLayout (yankDeleteAfterTic evm I) (yankIdWord I))]
-  simp [solidityClearFields?, yankDeletePostState, bind, EvalResult.bind]
+    (hloc := auctionEndLayout evm (yankIdWord I))]
+  simp only [solidityClearFields?, EvalResult.bind, bind]
+  exact congrArg EvalResult.ok
+    ((((((StorageRel.refl evm).store (auctionBidSlot (yankIdWord I)) (fun _ => ⟨0⟩)).store
+      (auctionLotSlot (yankIdWord I)) (fun _ => ⟨0⟩)).store
+      (auctionPackedSlot (yankIdWord I)) (fun w => setAddressOffset0Word w ⟨0⟩)).store
+      (auctionPackedSlot (yankIdWord I)) clearUint48Offset20Word).store
+      (auctionPackedSlot (yankIdWord I)) clearUint48Offset26Word).1
 
 theorem yankDeletePackedFinalWord_zero (evm : EVM.State) (I : ExecutionEnv) :
     clearUint48Offset26Word
@@ -719,7 +714,7 @@ theorem evalExpr_yank_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
         liveRef, EvalResult.bind, bind, pure])
       (hty := by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm ⟨7⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨7⟩)]
   change evalExpr? config frame evm (.binary .eq (.storage liveRef) (.intLit 0)) =
     .ok (.bool true)
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
@@ -745,7 +740,7 @@ theorem evalExpr_yank_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
         liveRef, EvalResult.bind, bind, pure])
       (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (by rfl)
-      (by exact storageLocLoad_uint256 evm ⟨7⟩)
+      (by exact storageLocLoad_uint256_own evm ⟨7⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat) ≠
@@ -793,7 +788,7 @@ theorem evalExpr_yank_guy_ne_zero_false (evm : EVM.State) (I : ExecutionEnv)
       (by rfl)
       (by
         simpa [solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0 evm (auctionPackedSlot (yankIdWord I)))
+          storageLocLoad_address_offset0_own evm (auctionPackedSlot (yankIdWord I)))
   have hzero :
       evalExpr? config frame evm zeroAddr = .ok (.address (AccountAddress.ofNat 0)) := by
     simp only [zeroAddr, evalExpr?, pure, EvalResult.bind, bind]
@@ -835,7 +830,7 @@ theorem evalExpr_yank_guy_ne_zero_true (evm : EVM.State) (I : ExecutionEnv)
       (by rfl)
       (by
         simpa [guyWord, solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0 evm (auctionPackedSlot (yankIdWord I)))
+          storageLocLoad_address_offset0_own evm (auctionPackedSlot (yankIdWord I)))
   have hzero :
       evalExpr? config frame evm zeroAddr = .ok (.address (AccountAddress.ofNat 0)) := by
     simp only [zeroAddr, evalExpr?, pure, EvalResult.bind, bind]
@@ -885,7 +880,7 @@ theorem evalExpr_yank_gem_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨3⟩)
+        storageLocLoad_address_offset0_own evm ⟨3⟩)
 
 theorem evalExpr_yank_this (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := yankLocals I } evm thisAddr =
@@ -917,7 +912,7 @@ theorem evalExpr_yank_bid_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [solcSlotWordAt] using
-        storageLocLoad_uint256 evm (auctionBidSlot (yankIdWord I)))
+        storageLocLoad_uint256_own evm (auctionBidSlot (yankIdWord I)))
 
 theorem evalExprs_yank_move_args (evm : EVM.State) (I : ExecutionEnv) :
     evalExprs? config { contract := contract, locals := yankLocals I } evm
@@ -955,7 +950,7 @@ theorem evalExprs_yank_move_args (evm : EVM.State) (I : ExecutionEnv) :
       (by rfl)
       (by
         simpa [solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0 evm (auctionPackedSlot (yankIdWord I)))
+          storageLocLoad_address_offset0_own evm (auctionPackedSlot (yankIdWord I)))
   simp [evalExprs?, evalExpr_yank_this, hguy, evalExpr_yank_bid_storage]
   rfl
 

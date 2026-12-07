@@ -34,7 +34,7 @@ theorem unpauseStoreSourceSplit {evm : EVM.State} {locals : Store}
       evm (.boolLit false) = .ok (.bool false) := by simp only [evalExpr?, pure]
   have hassign := scalarWrite evm _ locals "_paused" (.elem .bool)
     (auctionBoolLoc ⟨51⟩) (.bool false) hb (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-    (storageLocStore_bool_false_offset0 evm ⟨51⟩)
+    (storageLocStore_bool_false_offset0_own evm ⟨51⟩)
   exact ⟨fun hperm ↦ ExecStmt.assign (hperm := Or.inr hperm) hvalue hassign,
     fun hperm ↦ ExecStmt.assignStatic hvalue hassign hperm⟩
 

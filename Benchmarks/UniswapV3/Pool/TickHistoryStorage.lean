@@ -83,7 +83,7 @@ theorem assignTickFeeOutside (locals imms : Store) (evm : EVM.State) (bindingNam
     locals imms evm _ bindingName tick _ hget
   · cases second <;> rfl
   · cases second <;> rfl
-  · exact storageLocStore_uint256 evm _ word
+  · exact storageLocStore_uint256_own evm _ word
 
 theorem tickFeeOutsideState_executionEnv (evm : EVM.State) (tick : Int) (second : Bool)
     (word : UInt256) : (tickFeeOutsideState evm tick second word).executionEnv = evm.executionEnv :=

@@ -545,7 +545,7 @@ theorem evalExpr_permit_domainSeparator_afterNonce_at {σ σ₀ A I} {g : Sat256
       (hbackend := rfl)
       (hloc := by rfl)
       (hload := by
-        erw [storageLocLoad_bytes32, hloadNonce]
+        erw [storageLocLoad_bytes32_own, hloadNonce]
         simp [wordBytes32Value, bytes32Width, abiBytes32Width])
   simpa [evmS, evmNonceS] using hread
 
@@ -809,7 +809,7 @@ theorem permitApproveAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by
         simp [storageTypeAt?, contract, storageDecls, uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [permitApprovePostState, permitApproveStorageSlot]
 
 theorem uniswapLookupApproveFunction :
@@ -1217,7 +1217,7 @@ theorem evalExpr_permit_domainSeparator_storage (evm : EVM.State) (I : Execution
       (hbackend := rfl)
       (hloc := storageLayout_permit_domainSeparator)
       (hload := by
-        erw [storageLocLoad_bytes32]
+        erw [storageLocLoad_bytes32_own]
         simp [permitDomainSeparatorLoadedValue, wordBytes32Value, bytes32Width, abiBytes32Width])
 
 theorem evalExpr_permit_nonce_storage (evm : EVM.State) (I : ExecutionEnv) :
@@ -1232,7 +1232,7 @@ theorem evalExpr_permit_nonce_storage (evm : EVM.State) (I : ExecutionEnv) :
       (hbackend := rfl)
       (hloc := storageLayout_permit_nonce I)
       (hload := by
-        erw [storageLocLoad_uint256])
+        erw [storageLocLoad_uint256_own])
 
 theorem evalExpr_permit_afterDomain_nonce_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := permitAfterDomainLoadStore evm I } evm
@@ -1246,7 +1246,7 @@ theorem evalExpr_permit_afterDomain_nonce_storage (evm : EVM.State) (I : Executi
       (hbackend := rfl)
       (hloc := storageLayout_permit_nonce I)
       (hload := by
-        erw [storageLocLoad_uint256])
+        erw [storageLocLoad_uint256_own])
 
 theorem evalExpr_permit_nonce_next (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config
@@ -1274,12 +1274,15 @@ theorem permitAssignNonce (evm : EVM.State) (I : ExecutionEnv) :
     solidityStorageBackend_write_elem
       (layout := storageLayout) (er := permitNonceEvaledRef I)
       (ty := .int uint256Int) (value := permitNonceNextLoadedValue evm I)
-      (evm := evm) (evm' := permitAfterNonceState evm I)
+      (s := Stele.EVM.storage evm)
+      (s' := (Stele.EVM.storage evm).store (permitNonceStorageSlot I)
+        (permitNonceNextLoadedWord evm I))
       (loc := wordLoc (permitNonceStorageSlot I))
       (hloc := storageLayout_permit_nonce I)
-      (hstore := by simpa [permitNonceNextLoadedValue, permitAfterNonceState] using
-        (storageLocStore_uint256 evm (permitNonceStorageSlot I)
+      (hstore := by simpa [permitNonceNextLoadedValue] using
+        (storageLocStore_uint256 (Stele.EVM.storage evm) (permitNonceStorageSlot I)
           (permitNonceNextLoadedWord evm I)))]
+  simp only [pure, Stele.EVM.setStorage_store]
   rfl
 
 theorem permitNonceLoadedWord_initState {σ σ₀ A I} {g : Sat256} :

@@ -37,15 +37,15 @@ theorem uniswapUpdateFunctionReturns_conditionFalse_packed
       (setUint112Offset14Word
         (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
   have hstoreR0 :
-      storageLocStore evm (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0) =
+      (storageLocStore (Stele.EVM.storage evm) (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0)).map (Stele.EVM.setStorage evm) =
         some evmR0 := by
     simpa [evmR0] using uniswapStorageLocStore_uint112_offset0 evm ⟨8⟩ balance0
   have hstoreR1 :
-      storageLocStore evmR0 (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1) =
+      (storageLocStore (Stele.EVM.storage evmR0) (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1)).map (Stele.EVM.setStorage evmR0) =
         some evmR1 := by
     simpa [evmR1] using uniswapStorageLocStore_uint112_offset14 evmR0 ⟨8⟩ balance1
   have hstoreTs :
-      storageLocStore evmR1 (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm) =
+      (storageLocStore (Stele.EVM.storage evmR1) (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm)).map (Stele.EVM.setStorage evmR1) =
         some (syncUpdatePackedReserveState evm balance0 balance1) := by
     rw [syncBlockTimestampValue_eq_updateTimestampWord evm]
     simpa [syncUpdatePackedReserveState, evmR0, evmR1] using
@@ -151,15 +151,15 @@ theorem uniswapUpdateFunctionReturns_conditionFalse_packed_with
       (setUint112Offset14Word
         (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
   have hstoreR0 :
-      storageLocStore evm (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0) =
+      (storageLocStore (Stele.EVM.storage evm) (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0)).map (Stele.EVM.setStorage evm) =
         some evmR0 := by
     simpa [evmR0] using uniswapStorageLocStore_uint112_offset0 evm ⟨8⟩ balance0
   have hstoreR1 :
-      storageLocStore evmR0 (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1) =
+      (storageLocStore (Stele.EVM.storage evmR0) (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1)).map (Stele.EVM.setStorage evmR0) =
         some evmR1 := by
     simpa [evmR1] using uniswapStorageLocStore_uint112_offset14 evmR0 ⟨8⟩ balance1
   have hstoreTs :
-      storageLocStore evmR1 (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm) =
+      (storageLocStore (Stele.EVM.storage evmR1) (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm)).map (Stele.EVM.setStorage evmR1) =
         some (syncUpdatePackedReserveState evm balance0 balance1) := by
     rw [syncBlockTimestampValue_eq_updateTimestampWord evm]
     simpa [syncUpdatePackedReserveState, evmR0, evmR1] using

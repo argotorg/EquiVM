@@ -201,11 +201,11 @@ theorem assign_fileAddressVowStorage (evm : EVM.State) {locals : Store} (data : 
         .ok { base := "vow", steps := [] } := by
     simp [vowRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (addrLoc ⟨4⟩)
-          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨4⟩)
+          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0 evm ⟨4⟩ (UInt256.land solcAddrMask data) (by
+      storageLocStore_address_offset0_own evm ⟨4⟩ (UInt256.land solcAddrMask data) (by
         rw [u256_land_comm solcAddrMask data]
         exact solcAddrMask_result_canonical data)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)

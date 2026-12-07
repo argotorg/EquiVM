@@ -181,7 +181,7 @@ theorem safeIRNonceSourceCannotRevert {I : ExecutionEnv} {σ σ₀ : AccountMap}
     (t := .int (.uint ⟨256, by decide⟩))
     (by simp)
     (by simp [evalStorageRef, evalStorageRefSteps, nonceRef, EvalResult.bind, pure, bind])
-    (by decide) rfl (by rfl) (storageLocLoad_uint256 (initState σ σ₀ g A I) ⟨5⟩)
+    (by decide) rfl (by rfl) (storageLocLoad_uint256_own (initState σ σ₀ g A I) ⟨5⟩)
   simp only [evalExprs?, hload, EvalResult.bind, pure, bind]
   rfl
 

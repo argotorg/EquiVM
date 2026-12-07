@@ -260,7 +260,7 @@ theorem assign_fileIlkChopStorage (evm : EVM.State) (I : ExecutionEnv)
         simp [fileIlkUintIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, addrSt, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm (fileIlkUintChopSlotFor I) (fileIlkUintData I)
+  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkUintChopSlotFor I) (fileIlkUintData I)
 
 theorem assign_fileIlkDunkStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size) :
@@ -285,7 +285,7 @@ theorem assign_fileIlkDunkStorage (evm : EVM.State) (I : ExecutionEnv)
         simp [fileIlkUintIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, addrSt, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm (fileIlkUintDunkSlotFor I) (fileIlkUintData I)
+  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkUintDunkSlotFor I) (fileIlkUintData I)
 
 /-! ### Stele-side body execution -/
 

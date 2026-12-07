@@ -70,7 +70,7 @@ theorem evalExpr_healSinCapitalStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := healSinCapitalEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨5⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨5⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨5⟩)
   · exact hbase
   · simp [healSinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]

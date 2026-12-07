@@ -1118,7 +1118,7 @@ theorem evalExpr_joinChiOf {evm : EVM.State} {locals : Store}
     (by simp [chiRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (storageLocLoad_uint256 evm ⟨4⟩)
+    (storageLocLoad_uint256_own evm ⟨4⟩)
 
 theorem evalExpr_joinPieScalarOf {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "Pie" = none) :
@@ -1131,7 +1131,7 @@ theorem evalExpr_joinPieScalarOf {evm : EVM.State} {locals : Store}
     (by simp [PieRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (storageLocLoad_uint256 evm ⟨2⟩)
+    (storageLocLoad_uint256_own evm ⟨2⟩)
 
 theorem evalExpr_joinRhoOf {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "rho" = none) :
@@ -1144,7 +1144,7 @@ theorem evalExpr_joinRhoOf {evm : EVM.State} {locals : Store}
     (by simp [rhoRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (storageLocLoad_uint256 evm ⟨7⟩)
+    (storageLocLoad_uint256_own evm ⟨7⟩)
 
 theorem evalExpr_joinVatOf {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "vat" = none) :
@@ -1159,7 +1159,7 @@ theorem evalExpr_joinVatOf {evm : EVM.State} {locals : Store}
     (by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
-    (storageLocLoad_address_offset0 evm ⟨5⟩)
+    (storageLocLoad_address_offset0_own evm ⟨5⟩)
 
 theorem evalStorageRef_joinPie (evm : EVM.State) {locals : Store} :
     evalStorageRef config { contract := contract, locals := locals } evm (pieRef sender) =
@@ -1181,7 +1181,7 @@ theorem evalExpr_joinPieMapOf {evm : EVM.State} {locals : Store}
     (evalStorageRef_joinPie evm)
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (by rfl)
-    (storageLocLoad_uint256 evm (pieSlot (.address evm.executionEnv.source)))
+    (storageLocLoad_uint256_own evm (pieSlot (.address evm.executionEnv.source)))
 
 theorem joinAssignPieMap (evm : EVM.State) {locals : Store} (v : UInt256)
     (hbase : locals.get? "pie" = none) :
@@ -1194,7 +1194,7 @@ theorem joinAssignPieMap (evm : EVM.State) {locals : Store} (v : UInt256)
     (loc := wordLoc (pieSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     hbase (evalStorageRef_joinPie evm)
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]) (by rfl)
-  exact storageLocStore_uint256 evm (pieSlot (.address evm.executionEnv.source)) v
+  exact storageLocStore_uint256_own evm (pieSlot (.address evm.executionEnv.source)) v
 
 theorem joinAssignPieScalar (evm : EVM.State) {locals : Store} (v : UInt256)
     (hbase : locals.get? "Pie" = none) :
@@ -1207,7 +1207,7 @@ theorem joinAssignPieScalar (evm : EVM.State) {locals : Store} (v : UInt256)
     hbase
     (by simp [PieRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl)
-  exact storageLocStore_uint256 evm ⟨2⟩ v
+  exact storageLocStore_uint256_own evm ⟨2⟩ v
 
 theorem evalExpr_joinExtCodeGuard_true {evm : EVM.State} {locals : Store}
     {receiver : Expr} {target : AccountAddress}

@@ -39,9 +39,9 @@ def preModuleAuthorized (evm : EVM.State) : Prop :=
 instance (evm : EVM.State) : Decidable (preModuleAuthorized evm) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
--- GENERALIZES storageLocLoad_address_offset0 to assembly's full-slot address loads.
+-- GENERALIZES storageLocLoad_address_offset0_own to assembly's full-slot address loads.
 theorem storageLocLoad_address_word (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm
+    storageLocLoad (Stele.EVM.storage evm)
       { slot := slot, offset := 0, size := 32, hbound := by decide, type := .address } =
       .address (AccountAddress.ofUInt256
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)) := by
@@ -55,6 +55,7 @@ theorem storageLocLoad_address_word (evm : EVM.State) (slot : UInt256) :
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2)
   unfold storageLocLoad wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
+  rw [Stele.EVM.storage_load]
   change Value.address (AccountAddress.ofNat (fromBytes'
     ((EVM.Word.toBytesLEWithSizeProof
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract 0 32))) = _

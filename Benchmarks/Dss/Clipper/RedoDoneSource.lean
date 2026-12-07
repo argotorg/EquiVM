@@ -370,7 +370,7 @@ theorem clipperEvalRedoSalesTabAfterStatusTrue (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperRedoSalesTabEVMWord, clipperRedoSalesTabSlot, wordLoc, uint256Loc]
-      using storageLocLoad_uint256 evmRead (clipperRedoSalesTabSlot I))
+      using storageLocLoad_uint256_own evmRead (clipperRedoSalesTabSlot I))
 
 theorem clipperEvalRedoSalesLotAfterTab (v : ClipperImmutables)
     (evmLoc evmRead : EVM.State) (I : ExecutionEnv) (price : UInt256) :
@@ -395,7 +395,7 @@ theorem clipperEvalRedoSalesLotAfterTab (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperRedoSalesLotEVMWord, clipperRedoSalesLotSlot, wordLoc, uint256Loc]
-      using storageLocLoad_uint256 evmRead (clipperRedoSalesLotSlot I))
+      using storageLocLoad_uint256_own evmRead (clipperRedoSalesLotSlot I))
 
 theorem clipperEvalRedoTimestamp96 (v : ClipperImmutables)
     (evm : EVM.State) (locals : Store) :
@@ -424,8 +424,8 @@ private theorem clipperSalesUint96Mask_idempotent (w : UInt256) :
 
 theorem clipperStorageLocStore_uint96_offset20
     (evm : EVM.State) (slot val : UInt256) :
-    storageLocStore evm (uint96Loc slot ⟨20, by decide⟩ (by decide))
-        (.int (Int.ofNat val.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint96Loc slot ⟨20, by decide⟩ (by decide))
+        (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (UInt256.lor
           (UInt256.mul (UInt256.land val clipperSalesUint96Mask)
@@ -433,7 +433,8 @@ theorem clipperStorageLocStore_uint96_offset20
           (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
             solcAddrMask))) := by
   unfold storageLocStore storageLocWriteWord uint96Loc
-  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
+  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure, Option.map_some,
+    Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
     (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof val).2
@@ -674,7 +675,7 @@ theorem clipperRedoAssignSalesTicTimestampExact (v : ClipperImmutables)
     UInt256.land (UInt256.ofNat evmRead.executionEnv.header.timestamp) clipperSalesUint96Mask
   let loc : StorageLoc := uint96Loc (clipperRedoSalesPackedSlot I) ⟨20, by decide⟩ (by decide)
   have hstore :
-      storageLocStore evmRead loc (.int (Int.ofNat ticWord.toNat)) =
+      (storageLocStore (Stele.EVM.storage evmRead) loc (.int (Int.ofNat ticWord.toNat))).map (Stele.EVM.setStorage evmRead) =
         some (Stele.EVM.storageStore evmRead evmRead.executionEnv.codeOwner
           (clipperRedoSalesPackedSlot I)
           (UInt256.lor

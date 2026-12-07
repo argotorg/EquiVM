@@ -10,7 +10,7 @@ def vaultStringBody (isName : Bool) : List Stmt := if isName then nameTransition
 
 def vaultStringBytes (evm : State) (slot : UInt256) : ByteArray :=
   let length := (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat
-  (vyperReadDataWords evm slot 0 ((length + 31) / 32)).extract 0 length
+  (vyperReadDataWords (Stele.EVM.storage evm) slot 0 ((length + 31) / 32)).extract 0 length
 
 def vaultStringLocals (length : UInt256) : Store :=
   (∅ : Store).insert "stored_length" (.int (Int.ofNat length.toNat))
@@ -44,6 +44,7 @@ theorem vaultStringLengthEval (evm : State) (locals : Store) (isName : Bool)
       .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (vaultStringSlot isName)).toNat)) := by
   rw [evalExpr?]
   simp only [vaultStringResolve evm locals isName hbase, EvalResult.bind, bind]
+  rw [← Stele.EVM.storage_load]
   cases isName <;> rfl
 
 theorem vaultStringValueEval (evm : State) (locals : Store) (isName : Bool)
@@ -53,9 +54,11 @@ theorem vaultStringValueEval (evm : State) (locals : Store) (isName : Bool)
       .ok (.bytes (vaultStringBytes evm (vaultStringSlot isName))) := by
   rw [evalExpr?]
   simp only [vaultStringResolve evm locals isName hbase, EvalResult.bind, bind]
-  change vyperReadRaw? boundedStorage.locate? _ evm
+  change vyperReadRaw? boundedStorage.locate? _ (Stele.EVM.storage evm)
     {base := vaultStringName isName, steps := []} .string = _
   rw [vyperReadRaw?]
+  unfold vaultStringBytes
+  rw [← Stele.EVM.storage_load]
   cases isName <;> rfl
 
 theorem vaultStringWrapEval (evm : State) (locals : Store) (length : UInt256)

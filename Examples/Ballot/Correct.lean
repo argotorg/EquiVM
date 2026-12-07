@@ -594,7 +594,7 @@ theorem ballotNoDispatch {σ σ₀ A I} {g : UInt256}
 /-- The deployed Ballot runtime bytecode refines the Stele specification, for every initial state. -/
 theorem ballotCorrect :
     runtimeRefinement ballotConfig ballotBytecode ballotContract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · -- callvalue = 0, size ≥ 4: dispatch on the selector

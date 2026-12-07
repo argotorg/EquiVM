@@ -261,7 +261,7 @@ theorem evalExpr_transfer_sender_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hty := by simp [storageTypeAt?, transferSenderEvaledRef, erc20Contract,
        ERC20.erc20StorageDecls, uint256Storage, ERC20.uint256Storage, storageTypeStep?])
     (hloc := vyperERC20Config_storage_balanceOf (.address evm.executionEnv.source))]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   simp [transferSenderEvaledRef, transferSenderSlot, transferFromBalanceWord]
 
 theorem evalStorageRef_transfer_sender_balance_fromBalance
@@ -349,7 +349,7 @@ theorem transferAssignSender (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, transferSenderEvaledRef, erc20Contract,
          ERC20.erc20StorageDecls, uint256Storage, ERC20.uint256Storage, storageTypeStep?])
       (hloc := vyperERC20Config_storage_balanceOf (.address evm.executionEnv.source))
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferAfterDebitState, transferSenderSlot]
 
 theorem evalExpr_transfer_to_balance (evm : EVM.State) (I : ExecutionEnv) :
@@ -364,7 +364,7 @@ theorem evalExpr_transfer_to_balance (evm : EVM.State) (I : ExecutionEnv) :
        ERC20.erc20StorageDecls, uint256Storage, ERC20.uint256Storage, storageTypeStep?])
     (hloc := vyperERC20Config_storage_balanceOf
       (.address (AccountAddress.ofNat (transferToWord I).toNat)))]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   simp [transferToEvaledRef, transferToSlot, transferToBalanceWord, transferAfterDebit_codeOwner]
 
 theorem evalExpr_transfer_newToBalance (evm : EVM.State) (I : ExecutionEnv)
@@ -449,7 +449,7 @@ theorem transferAssignTo (evm : EVM.State) (I : ExecutionEnv)
     (n := Int.ofNat (transferNewToNat evm I))
     hbase her hty hloc (Or.inl ⟨_, rfl⟩) ?_
   rw [← transferNewToWord_toNat evm I hfit]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferPostState, transferToSlot, transferAfterDebit_codeOwner]
 
 theorem erc20TransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)

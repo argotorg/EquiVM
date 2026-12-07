@@ -154,7 +154,7 @@ theorem weth9StringSlotWord_bridge {σ : AccountMap} {I : ExecutionEnv} (slot : 
 
 /-- The keccak-region reads agree when both sides use the same EVM state. -/
 theorem weth9DataWords_bridge {σ σ₀ A I} {g : Sat256} (baseSlot : UInt256) (n : Nat) :
-    readSolidityBytesDataWordsFrom (initState σ σ₀ g A I) baseSlot 0 n =
-      readSolidityBytesDataWordsFrom (initState σ σ₀ g A I) baseSlot 0 n := rfl
+    readSolidityBytesDataWordsFrom (Stele.EVM.storage (initState σ σ₀ g A I)) baseSlot 0 n =
+      readSolidityBytesDataWordsFrom (Stele.EVM.storage (initState σ σ₀ g A I)) baseSlot 0 n := rfl
 
 end Benchmarks.WETH9

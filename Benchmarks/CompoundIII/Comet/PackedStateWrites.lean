@@ -10,6 +10,34 @@ def storePackedWord (evm : EVM.State) (slot data : UInt256) (offset size : Nat) 
   Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
     (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) data offset size)
 
+-- LIBRARY CANDIDATE: slot-map update for one byte-aligned packed storage field.
+def storePackedSlot (s : SlotMap) (slot data : UInt256) (offset size : Nat) : SlotMap :=
+  s.store slot (packedWriteWord (s.load slot) data offset size)
+
+-- LIBRARY CANDIDATE: reading the executing account's storage after replacing it.
+theorem storageLoad_setStorage {evm : EVM.State}
+    (hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none) (s : SlotMap) (key : UInt256) :
+    Stele.EVM.storageLoad (Stele.EVM.setStorage evm s) evm.executionEnv.codeOwner key =
+      s.load key := by
+  have h := Stele.EVM.storage_load (Stele.EVM.setStorage evm s) key
+  rw [setStorage_executionEnv, storage_setStorage hex s] at h
+  exact h.symm
+
+-- LIBRARY CANDIDATE: lifting a slot-map packed write to the source state.
+theorem setStorage_storePackedSlot (evm : EVM.State) (s : SlotMap) (slot data : UInt256)
+    (offset size : Nat) :
+    Stele.EVM.setStorage evm (storePackedSlot s slot data offset size) =
+      storePackedWord (Stele.EVM.setStorage evm s) slot data offset size := by
+  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
+  | none =>
+      rw [setStorage_of_get?_none hacc, setStorage_of_get?_none hacc, storePackedWord,
+        storageStore_absent evm _ hacc]
+  | some acc =>
+      have hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none := by
+        rw [hacc]; exact Option.some_ne_none _
+      rw [storePackedSlot, setStorage_slotStore, storePackedWord, setStorage_executionEnv,
+        storageLoad_setStorage hex]
+
 -- LIBRARY CANDIDATE: repeated writes to one slot, including an absent account.
 theorem storageStore_same (evm : EVM.State) (owner : AccountAddress)
     (slot first last : UInt256) :

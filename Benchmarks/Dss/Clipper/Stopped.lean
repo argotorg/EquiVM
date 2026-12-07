@@ -100,7 +100,7 @@ theorem clipperEvalStopped (v : ClipperImmutables) (evm : EVM.State) (locals : S
   have hloc : config.storageBackend.locate? er = some (.leaf (wordLoc ⟨14⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_uint256 evm ⟨14⟩)
+    (storageLocLoad_uint256_own evm ⟨14⟩)
 
 theorem clipperStoppedBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "stopped" = none) :

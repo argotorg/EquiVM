@@ -14,7 +14,7 @@ theorem evalReentrancy (frame : Frame) (evm : EVM.State) (hc : frame.contract = 
   · rw [hc]; rfl
   · rfl
   · rfl
-  · exact storageLocLoad_uint256 _ _
+  · exact storageLocLoad_uint256_own _ _
 
 theorem assignReentrancy (frame : Frame) (evm : EVM.State) (enter : Bool)
     (hc : frame.contract = contract) (hl : frame.locals.get? "__reentrancyGuard" = none) :
@@ -27,7 +27,7 @@ theorem assignReentrancy (frame : Frame) (evm : EVM.State) (enter : Bool)
   · rfl
   · rfl
   · exact Or.inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 _ _ _
+  · exact storageLocStore_uint256_own _ _ _
 
 theorem sourceState_reentrancy {s0 I σ evm} (hs : SourceState s0 I σ evm) (enter : Bool) :
     SourceState s0 I (sstoreAccountMap I.codeOwner σ reentrancySlot (reentrancyValue enter))

@@ -89,7 +89,7 @@ theorem clipperEvalYankRemoveSalesPos (v : ClipperImmutables) (evm : EVM.State)
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperYankSalesPosSlot, clipperYankSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evm (clipperYankSalesPosSlot I))
+      storageLocLoad_uint256_own evm (clipperYankSalesPosSlot I))
 
 theorem clipperEvalYankRemoveLastIndex (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv)
@@ -160,11 +160,11 @@ theorem clipperEvalYankRemoveActiveElem (v : ClipperImmutables) (evm : EVM.State
         evalStorageRef, evalStorageRefStep, evalExpr?, valueToKey?,
         EvalResult.bind, EvalResult.ofOption, bind, pure, config, storageLayout,
         solidityStorageBackend, storageLayoutRaw, storageTypeAt?, contract, storageDecls,
-        storageLocLoad_uint256, clipperActiveLength, hbound])
+        storageLocLoad_uint256_own, clipperActiveLength, hbound])
     (by simp [frame, storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (by rfl)
     (by simpa [wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evm (clipperYankActiveSlot idx))
+      storageLocLoad_uint256_own evm (clipperYankActiveSlot idx))
 
 abbrev clipperYankRemoveMoveStore (I : ExecutionEnv) (lastIndex move : UInt256) : Store :=
   (clipperYankRemoveLastIndexStore I lastIndex).insert "_move" (.int (Int.ofNat move.toNat))
@@ -279,11 +279,11 @@ theorem clipperYankRemoveAssignActive (v : ClipperImmutables) (evm : EVM.State)
       clipperYankRemoveLastIndexStore, clipperYankRemoveStore, activeElemRef, evalStorageRef,
       evalStorageRefStep, evalExpr?, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind,
       pure, config, storageLayout, solidityStorageBackend, storageLayoutRaw, storageTypeAt?,
-      contract, storageDecls, storageLocLoad_uint256, clipperActiveLength, hbound]
+      contract, storageDecls, storageLocLoad_uint256_own, clipperActiveLength, hbound]
   · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
   · rfl
   · simpa [wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm (clipperYankActiveSlot idx) move
+      storageLocStore_uint256_own evm (clipperYankActiveSlot idx) move
 
 theorem clipperYankRemoveAssignMovePos (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) (lastIndex move idx : UInt256) :
@@ -315,25 +315,25 @@ theorem clipperYankRemoveAssignMovePos (v : ClipperImmutables) (evm : EVM.State)
   · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperYankSalesMovePosSlot, clipperYankSalesBaseSlotOfWord, wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm (clipperYankSalesMovePosSlot move) idx
+      storageLocStore_uint256_own evm (clipperYankSalesMovePosSlot move) idx
 
-theorem clipperStorageLocStore_address_zero (evm : EVM.State) (slot : UInt256) :
-    storageLocStore evm (addrLoc slot) (.int 0) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+theorem clipperStorageLocStore_address_zero (s : SlotMap) (slot : UInt256) :
+    storageLocStore s (addrLoc slot) (.int 0) =
+      some (SlotMap.store s slot
+        (UInt256.land (SlotMap.load s slot)
           (UInt256.lnot solcAddrMask))) := by
   unfold storageLocStore storageLocWriteWord addrLoc
   simp only [valueToWord, bind, Option.bind, pure]
   rw [show EVM.wordOfInt 0 = (⟨0⟩ : UInt256) by native_decide]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2
+    (SlotMap.load s slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof (⟨0⟩ : UInt256)).2
   congr 2
   apply u256_inj
   show fromBytes'
       (List.take (0 : Fin 32).val _ ++ List.take (20 : Fin 33).val _
         ++ List.drop ((0 : Fin 32).val + (20 : Fin 33).val) _) =
-      (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+      (UInt256.land (SlotMap.load s slot)
         (UInt256.lnot solcAddrMask)).toNat
   rw [show (0 : Fin 32).val = 0 from rfl, show (20 : Fin 33).val = 20 from rfl,
     List.take_zero, List.nil_append]
@@ -349,22 +349,22 @@ theorem clipperStorageLocStore_address_zero (evm : EVM.State) (slot : UInt256) :
   rw [addressOffset0High160Mask_toNat]
   ring
 
-theorem clipperStorageLocStore_uint96_offset20_zero (evm : EVM.State) (slot : UInt256) :
-    storageLocStore evm (uint96Loc slot ⟨20, by decide⟩ (by decide)) (.int 0) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+theorem clipperStorageLocStore_uint96_offset20_zero (s : SlotMap) (slot : UInt256) :
+    storageLocStore s (uint96Loc slot ⟨20, by decide⟩ (by decide)) (.int 0) =
+      some (SlotMap.store s slot
+        (UInt256.land (SlotMap.load s slot)
           solcAddrMask)) := by
   unfold storageLocStore storageLocWriteWord uint96Loc
   simp only [valueToWord, bind, Option.bind, pure]
   rw [show EVM.wordOfInt 0 = (⟨0⟩ : UInt256) by native_decide]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2
+    (SlotMap.load s slot)).2
   congr 2
   apply u256_inj
   show fromBytes'
       (List.take (20 : Fin 32).val _ ++ List.take (12 : Fin 33).val _
         ++ List.drop ((20 : Fin 32).val + (12 : Fin 33).val) _) =
-      (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+      (UInt256.land (SlotMap.load s slot)
         solcAddrMask).toNat
   rw [show (20 : Fin 32).val = 20 from rfl, show (12 : Fin 33).val = 12 from rfl]
   rw [show 20 + 12 = 32 by norm_num, List.drop_eq_nil_of_le (by rw [hslen]),
@@ -372,7 +372,7 @@ theorem clipperStorageLocStore_uint96_offset20_zero (evm : EVM.State) (slot : UI
   rw [fromBytes'_append, fromBytes'_take20_wordLE_solcAddrMask, fromBytes'_take_wordLE]
   rw [show (⟨0⟩ : UInt256).toNat % 256 ^ 12 = 0 by native_decide]
   have hlen20 : ((EVM.Word.toBytesLEWithSizeProof
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.take 20).length =
+      (SlotMap.load s slot)).1.take 20).length =
       20 := by
     rw [List.length_take, hslen]
     norm_num
@@ -391,6 +391,7 @@ abbrev clipperYankDeleteSaleState (evm : EVM.State) (I : ExecutionEnv) : EVM.Sta
   let evm3 := Stele.EVM.storageStore evmUsr evmUsr.executionEnv.codeOwner (base + ⟨3⟩) ⟨0⟩
   Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner (base + ⟨4⟩) ⟨0⟩
 
+set_option maxHeartbeats 1000000 in
 theorem clipperYankDeleteSale (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) (locals : Store)
     {acc : Account} (hacc : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
@@ -427,131 +428,100 @@ theorem clipperYankDeleteSale (v : ClipperImmutables) (evm : EVM.State)
     simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, SaleStructTy,
       EvalResult.bind, EvalResult.ofOption, bind, pure]
   have hclear :
-      solidityClearStorage? storageLayoutRaw evm (clipperYankSalesDeleteRef I) SaleStructTy =
+      (solidityClearStorage? storageLayoutRaw (Stele.EVM.storage evm)
+          (clipperYankSalesDeleteRef I) SaleStructTy).bind
+          (fun s' => .ok (Stele.EVM.setStorage evm s')) =
         .ok (clipperYankDeleteSaleState evm I) := by
     let base := clipperYankSalesBaseSlot I
-    let evm0 := Stele.EVM.storageStore evm evm.executionEnv.codeOwner base ⟨0⟩
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (base + ⟨1⟩) ⟨0⟩
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner (base + ⟨2⟩) ⟨0⟩
-    let evmUsr := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner (base + ⟨3⟩)
-      (UInt256.land (Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner (base + ⟨3⟩))
-        (UInt256.lnot solcAddrMask))
-    let evm3 := Stele.EVM.storageStore evmUsr evmUsr.executionEnv.codeOwner (base + ⟨3⟩) ⟨0⟩
-    have haccElem := hacc
-    rw [Std.ExtTreeMap.get?_eq_getElem?] at haccElem
-    have hacc2 : ∃ acc2, evm2.accountMap.get? evm2.executionEnv.codeOwner = some acc2 := by
-      simp [evm2, evm1, evm0, storageStore_accountMap, storageStore_executionEnv,
-        sstoreAccountMap, haccElem, Option.option, Std.ExtTreeMap.getElem?_insert_self]
-    have hpos :
-        storageLocStore evm (wordLoc base) (.int 0) = some evm0 := by
-      simpa [evm0, wordLoc, uint256Loc] using storageLocStore_uint256 evm base ⟨0⟩
-    have htab :
-        storageLocStore evm0 (wordLoc (base + ⟨1⟩)) (.int 0) = some evm1 := by
-      simpa [evm1, wordLoc, uint256Loc] using storageLocStore_uint256 evm0 (base + ⟨1⟩) ⟨0⟩
-    have hlot :
-        storageLocStore evm1 (wordLoc (base + ⟨2⟩)) (.int 0) = some evm2 := by
-      simpa [evm2, wordLoc, uint256Loc] using storageLocStore_uint256 evm1 (base + ⟨2⟩) ⟨0⟩
-    have husr :
-        storageLocStore evm2 (addrLoc (base + ⟨3⟩)) (.int 0) = some evmUsr := by
-      simpa [evmUsr] using clipperStorageLocStore_address_zero evm2 (base + ⟨3⟩)
+    obtain ⟨S0, hS0⟩ : ∃ S, S = (Stele.EVM.storage evm).store base ⟨0⟩ := ⟨_, rfl⟩
+    obtain ⟨S1, hS1⟩ : ∃ S, S = S0.store (base + ⟨1⟩) ⟨0⟩ := ⟨_, rfl⟩
+    obtain ⟨S2, hS2⟩ : ∃ S, S = S1.store (base + ⟨2⟩) ⟨0⟩ := ⟨_, rfl⟩
+    obtain ⟨Su, hSu⟩ : ∃ S, S = S2.store (base + ⟨3⟩)
+      (UInt256.land (S2.load (base + ⟨3⟩)) (UInt256.lnot solcAddrMask)) := ⟨_, rfl⟩
+    obtain ⟨S3, hS3⟩ : ∃ S, S = Su.store (base + ⟨3⟩) ⟨0⟩ := ⟨_, rfl⟩
+    obtain ⟨S4, hS4⟩ : ∃ S, S = S3.store (base + ⟨4⟩) ⟨0⟩ := ⟨_, rfl⟩
+    have hpos : storageLocStore (Stele.EVM.storage evm) (wordLoc base) (.int 0) = some S0 := by
+      rw [hS0]; simpa [wordLoc, uint256Loc] using storageLocStore_uint256 (Stele.EVM.storage evm) base ⟨0⟩
+    have htab : storageLocStore S0 (wordLoc (base + ⟨1⟩)) (.int 0) = some S1 := by
+      rw [hS1]; simpa [wordLoc, uint256Loc] using storageLocStore_uint256 S0 (base + ⟨1⟩) ⟨0⟩
+    have hlot : storageLocStore S1 (wordLoc (base + ⟨2⟩)) (.int 0) = some S2 := by
+      rw [hS2]; simpa [wordLoc, uint256Loc] using storageLocStore_uint256 S1 (base + ⟨2⟩) ⟨0⟩
+    have husr : storageLocStore S2 (addrLoc (base + ⟨3⟩)) (.int 0) = some Su := by
+      rw [hSu]; simpa using clipperStorageLocStore_address_zero S2 (base + ⟨3⟩)
     have htic :
-        storageLocStore evmUsr (uint96Loc (base + ⟨3⟩) ⟨20, by decide⟩ (by decide))
-            (.int 0) =
-          some evm3 := by
-      have hload :
-          Stele.EVM.storageLoad evmUsr evmUsr.executionEnv.codeOwner (base + ⟨3⟩) =
-            UInt256.land (Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner (base + ⟨3⟩))
-              (UInt256.lnot solcAddrMask) := by
-        obtain ⟨acc2, hacc2'⟩ := hacc2
-        simpa [evmUsr, storageStore_executionEnv] using
-          storageLoad_storageStore_same_present evm2 evm2.executionEnv.codeOwner hacc2'
-            (base + ⟨3⟩)
-            (UInt256.land
-              (Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner (base + ⟨3⟩))
-              (UInt256.lnot solcAddrMask))
-      rw [clipperStorageLocStore_uint96_offset20_zero]
-      rw [hload, addressMask_land_complement_eq_zero]
-    have htop :
-        storageLocStore evm3 (wordLoc (base + ⟨4⟩)) (.int 0) =
-          some (Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner (base + ⟨4⟩) ⟨0⟩) := by
-      simpa [wordLoc, uint256Loc] using storageLocStore_uint256 evm3 (base + ⟨4⟩) ⟨0⟩
+        storageLocStore Su (uint96Loc (base + ⟨3⟩) ⟨20, by decide⟩ (by decide)) (.int 0) =
+          some S3 := by
+      rw [clipperStorageLocStore_uint96_offset20_zero, hS3, hSu, SlotMap.load_store_self,
+        addressMask_land_complement_eq_zero]
+    have htop : storageLocStore S3 (wordLoc (base + ⟨4⟩)) (.int 0) = some S4 := by
+      rw [hS4]; simpa [wordLoc, uint256Loc] using storageLocStore_uint256 S3 (base + ⟨4⟩) ⟨0⟩
     have hclearPos :
-        solidityClearStorage? storageLayoutRaw evm
+        solidityClearStorage? storageLayoutRaw (Stele.EVM.storage evm)
           { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "pos"] }
-          uint256St = .ok evm0 := by
+          uint256St = .ok S0 := by
       simp [uint256St, config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         solidityClearStorage?, solidityLeafLoc?, EvalResult.ofOption, base, hpos]
       simp [EvalResult.bind, bind, hpos]
       rw [show salesBase (clipperYankArgKey I) = base by rfl, hpos]
     have hclearTab :
-        solidityClearStorage? storageLayoutRaw evm0
+        solidityClearStorage? storageLayoutRaw S0
           { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "tab"] }
-          uint256St = .ok evm1 := by
+          uint256St = .ok S1 := by
       simp [uint256St, config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         solidityClearStorage?, solidityLeafLoc?, EvalResult.ofOption, base, htab]
       simp [EvalResult.bind, bind, htab]
       rw [show salesBase (clipperYankArgKey I) = base by rfl, htab]
     have hclearLot :
-        solidityClearStorage? storageLayoutRaw evm1
+        solidityClearStorage? storageLayoutRaw S1
           { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "lot"] }
-          uint256St = .ok evm2 := by
+          uint256St = .ok S2 := by
       simp [uint256St, config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         solidityClearStorage?, solidityLeafLoc?, EvalResult.ofOption, base, hlot]
       simp [EvalResult.bind, bind, hlot]
       rw [show salesBase (clipperYankArgKey I) = base by rfl, hlot]
     have hclearUsr :
-        solidityClearStorage? storageLayoutRaw evm2
+        solidityClearStorage? storageLayoutRaw S2
           { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "usr"] }
-          addrSt = .ok evmUsr := by
+          addrSt = .ok Su := by
       simp [addrSt, config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         solidityClearStorage?, solidityLeafLoc?, EvalResult.ofOption, base, husr]
       simp [EvalResult.bind, bind, husr]
       rw [show salesBase (clipperYankArgKey I) = base by rfl, husr]
     have hclearTic :
-        solidityClearStorage? storageLayoutRaw evmUsr
+        solidityClearStorage? storageLayoutRaw Su
           { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "tic"] }
-          uint96St = .ok evm3 := by
+          uint96St = .ok S3 := by
       simp [uint96St, config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         solidityClearStorage?, solidityLeafLoc?, EvalResult.ofOption]
       simp [EvalResult.bind, bind, htic]
-      change (match storageLocStore evmUsr
+      change (match storageLocStore Su
           (uint96Loc (base + ⟨3⟩) ⟨20, by decide⟩ (by decide)) (.int 0) with
         | some a => EvalResult.ok a
-        | none => EvalResult.error EvalError.storageError) = .ok evm3
+        | none => EvalResult.error EvalError.storageError) = .ok S3
       rw [htic]
     have hclearTop :
-        solidityClearStorage? storageLayoutRaw evm3
+        solidityClearStorage? storageLayoutRaw S3
           { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "top"] }
-          uint256St =
-            .ok (Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner (base + ⟨4⟩) ⟨0⟩) := by
+          uint256St = .ok S4 := by
       simp [uint256St, config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         solidityClearStorage?, solidityLeafLoc?, EvalResult.ofOption, base, clipperYankSalesBaseSlot, htop]
       simp [EvalResult.bind, bind, htop]
       rw [show salesBase (clipperYankArgKey I) = base by rfl, htop]
-    have hclearPos' : solidityClearStorage? storageLayoutRaw evm
-        { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "pos"] }
-        uint256St = .ok evm0 := hclearPos
-    have hclearTab' : solidityClearStorage? storageLayoutRaw evm0
-        { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "tab"] }
-        uint256St = .ok evm1 := hclearTab
-    have hclearLot' : solidityClearStorage? storageLayoutRaw evm1
-        { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "lot"] }
-        uint256St = .ok evm2 := hclearLot
-    have hclearUsr' : solidityClearStorage? storageLayoutRaw evm2
-        { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "usr"] }
-        addrSt = .ok evmUsr := hclearUsr
-    have hclearTic' : solidityClearStorage? storageLayoutRaw evmUsr
-        { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "tic"] }
-        uint96St = .ok evm3 := hclearTic
-    have hclearTop' : solidityClearStorage? storageLayoutRaw evm3
-        { base := "sales", steps := [.mindex (clipperYankArgKey I), .field "top"] }
-        uint256St = .ok (Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner (base + ⟨4⟩) ⟨0⟩) := hclearTop
-    change solidityClearStorage? storageLayoutRaw evm (clipperYankSalesDeleteRef I)
-      SaleStructTy = .ok (clipperYankDeleteSaleState evm I)
+    change (solidityClearStorage? storageLayoutRaw (Stele.EVM.storage evm) (clipperYankSalesDeleteRef I)
+      SaleStructTy).bind (fun s' => .ok (Stele.EVM.setStorage evm s')) =
+        .ok (clipperYankDeleteSaleState evm I)
     simp only [SaleStructTy, solidityClearStorage?, solidityClearFields?,
-      clipperYankSalesDeleteRef, List.singleton_append, hclearPos', hclearTab',
-      hclearLot', hclearUsr', hclearTic', hclearTop', EvalResult.bind, bind]
-    rfl
+      clipperYankSalesDeleteRef, List.singleton_append, hclearPos, hclearTab,
+      hclearLot, hclearUsr, hclearTic, hclearTop, EvalResult.bind, bind]
+    have hrel := (((((((StorageRel.refl evm).store base (fun _ => ⟨0⟩)).store
+        (base + ⟨1⟩) (fun _ => ⟨0⟩)).store
+        (base + ⟨2⟩) (fun _ => ⟨0⟩)).store
+        (base + ⟨3⟩) (fun w => UInt256.land w (UInt256.lnot solcAddrMask))).store
+        (base + ⟨3⟩) (fun _ => ⟨0⟩)).store
+        (base + ⟨4⟩) (fun _ => ⟨0⟩))
+    simp only at hrel
+    rw [← hS0, ← hS1, ← hS2, ← hSu, ← hS3, ← hS4] at hrel
+    exact congrArg EvalResult.ok hrel.1
   unfold deleteStorage?
   rw [hresolve]
   simp only [EvalResult.bind, bind]
@@ -612,56 +582,60 @@ theorem clipperYankRemovePopActive (v : ClipperImmutables) (evm : EVM.State)
         uint256St.dynamicArray)
     rfl
   have hlenLoad :
-      storageLocLoad evm (wordLoc ⟨11⟩) =
+      storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨11⟩) =
         .int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat) :=
-    storageLocLoad_uint256 evm ⟨11⟩
+    storageLocLoad_uint256_own evm ⟨11⟩
   have hlenNatNe :
       ¬ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat = 0 :=
     Nat.ne_of_gt hpos
+  let Sc := (Stele.EVM.storage evm).store (clipperYankActiveSlot lastIndex) ⟨0⟩
   have hclear :
-      solidityClearStorage? storageLayoutRaw evm
+      solidityClearStorage? storageLayoutRaw (Stele.EVM.storage evm)
           ({ base := "active", steps := [.aindex (.int (Int.ofNat lastIndex.toNat))] } :
             EvaledStorageRef)
-          uint256St =
-        .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (clipperYankActiveSlot lastIndex) ⟨0⟩) := by
+          uint256St = .ok Sc := by
     have hstoreActive :
-        storageLocStore evm (wordLoc (activeSlot (.int (lastIndex.toNat : Int)))) (.int 0) =
-          some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
+        storageLocStore (Stele.EVM.storage evm)
+            (wordLoc (activeSlot (.int (lastIndex.toNat : Int)))) (.int 0) =
+          some ((Stele.EVM.storage evm).store
             (activeSlot (.int (lastIndex.toNat : Int))) ⟨0⟩) := by
       simpa [wordLoc, uint256Loc] using
-        storageLocStore_uint256 evm (activeSlot (.int (Int.ofNat lastIndex.toNat))) ⟨0⟩
+        storageLocStore_uint256 (Stele.EVM.storage evm)
+          (activeSlot (.int (Int.ofNat lastIndex.toNat))) ⟨0⟩
     simp [uint256St, config, storageLayout, solidityStorageBackend, storageLayoutRaw,
-      solidityClearStorage?, solidityLeafLoc?, EvalResult.ofOption, clipperYankActiveSlot]
+      solidityClearStorage?, solidityLeafLoc?, EvalResult.ofOption, clipperYankActiveSlot, Sc]
     simp [EvalResult.bind, bind, hstoreActive]
-  let evmClear :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (clipperYankActiveSlot lastIndex) ⟨0⟩
   have hstoreLen :
-      storageLocStore evmClear (wordLoc ⟨11⟩) (.int (lastIndex.toNat : Int)) =
-        some (Stele.EVM.storageStore evmClear evmClear.executionEnv.codeOwner ⟨11⟩ lastIndex) := by
-    simpa using storageLocStore_uint256 evmClear ⟨11⟩ lastIndex
+      storageLocStore Sc (wordLoc ⟨11⟩) (.int (lastIndex.toNat : Int)) =
+        some (Sc.store ⟨11⟩ lastIndex) := by
+    simpa using storageLocStore_uint256 Sc ⟨11⟩ lastIndex
   unfold popArray?
   rw [hresolve]
-  change solidityPopStorage? storageLayoutRaw
-    { base := "active", steps := [] } (.dynamicArray uint256St) evm = _
+  change (do
+    let s' ← solidityPopStorage? storageLayoutRaw
+      { base := "active", steps := [] } (.dynamicArray uint256St) (Stele.EVM.storage evm)
+    pure (Stele.EVM.setStorage evm s')) = _
   simp only [solidityPopStorage?]
   rw [clipperActiveDynamicLength]
   simp only [EvalResult.bind, bind]
   rw [if_neg hlenNatNe]
   rw [← hlastNat]
   simp only [List.nil_append]
-  have hclear' : solidityClearStorage? storageLayoutRaw evm
+  have hclear' : solidityClearStorage? storageLayoutRaw (Stele.EVM.storage evm)
       { base := "active", steps := [.aindex (.int (lastIndex.toNat : Int))] }
-      uint256St = .ok evmClear := by
+      uint256St = .ok Sc := by
     exact hclear
   simp only [hclear', EvalResult.bind, bind]
   rw [show solidityLengthLoc? storageLayoutRaw { base := "active", steps := [] } =
     some (wordLoc ⟨11⟩) from rfl]
   simp only [EvalResult.ofOption, EvalResult.bind, bind]
   rw [hstoreLen]
-  simp [clipperYankRemovePopState, evmClear, storageStore_executionEnv]
+  have hrel := ((StorageRel.refl evm).store (clipperYankActiveSlot lastIndex)
+    (fun _ => ⟨0⟩)).store ⟨11⟩ (fun _ => lastIndex)
+  simp only at hrel
+  refine (congrArg EvalResult.ok hrel.1).trans ?_
+  simp [clipperYankRemovePopState, storageStore_executionEnv]
 
 theorem clipperYankRemoveIdEqMoveSource (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv)
@@ -797,7 +771,7 @@ theorem clipperEvalYankSalesUsr (v : ClipperImmutables) (evm : EVM.State)
       storageDecls, SaleStructTy, addrSt])
     (by rfl)
     (by simpa [clipperYankSalesUsrSlot, clipperYankSalesBaseSlot] using
-      storageLocLoad_address_offset0 evm (clipperYankSalesUsrSlot I))
+      storageLocLoad_address_offset0_own evm (clipperYankSalesUsrSlot I))
 
 theorem clipperEvalYankSalesUsrNeZero_false (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv)
@@ -925,7 +899,7 @@ theorem clipperEvalYankSalesTab (v : ClipperImmutables) (evm : EVM.State)
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperYankSalesTabSlot, clipperYankSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evm (clipperYankSalesTabSlot I))
+      storageLocLoad_uint256_own evm (clipperYankSalesTabSlot I))
 
 theorem clipperEvalYankSalesLot (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
@@ -952,7 +926,7 @@ theorem clipperEvalYankSalesLot (v : ClipperImmutables) (evm : EVM.State)
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperYankSalesLotSlot, clipperYankSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evm (clipperYankSalesLotSlot I))
+      storageLocLoad_uint256_own evm (clipperYankSalesLotSlot I))
 
 theorem clipperEvalYankIlkExpr (v : ClipperImmutables) (evm : EVM.State)
     (locals : Store) :
@@ -1035,7 +1009,7 @@ theorem clipperEvalYankSalesLotAfterDog (v : ClipperImmutables) (evm : EVM.State
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperYankSalesLotSlot, clipperYankSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evm (clipperYankSalesLotSlot I))
+      storageLocLoad_uint256_own evm (clipperYankSalesLotSlot I))
 
 theorem clipperEvalYankVatFluxArgsAfterDog (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :

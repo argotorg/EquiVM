@@ -119,7 +119,7 @@ theorem uniswapV3PoolNoSelectorMatches {I : ExecutionEnv}
 
 theorem uniswapV3PoolCorrect (v : UniswapV3PoolImmutables) :
     runtimeRefinement config (deployedRuntime v) contract (immStore v) := by
-  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc ↦ ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases h0 : selIs I (uniswapV3PoolSelBytes 0)
     · exact uniswapV3PoolToken0Body v hcode hsize hwv h0

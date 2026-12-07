@@ -40,7 +40,7 @@ theorem uniswapConstructorBodyCore
 theorem uniswapV2PairConstructorCorrect :
     typedConstructorRefinement config uniswapV2PairInitcode contract (fun _ => uniswapV2PairBytecode) := by
   intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata
-    hperm
+    hperm _hacc
   have hargs := emptyCtorDeployment_args_length (cfg := config) (contract := contract)
     rfl rfl hdeploy
   have hargsNil : args = [] := by simpa [contract, constructorDecl] using hargs

@@ -41,8 +41,8 @@ Transient state is declared with `uint256 transient flag;` and stored separately
 The two layouts each start at slot zero and use the current Solidity packing rules.
 
 A `StorageBackend` acts on a single storage map (`SlotMap`). The semantics passes
-it the executing account's storage (`EVM.ownStorage`, or `EVM.ownTransient` for the
-transient backend) and writes the result back (`EVM.setOwnStorage` / `EVM.setOwnTransient`).
+it the executing account's storage (`EVM.storage`, or `EVM.transient` for the
+transient backend) and writes the result back (`EVM.setStorage` / `EVM.setTransient`).
 
 Reads and assignments resolve the declared storage kind. `delete`, `push`, and `pop`
 also select the appropriate backend; local persistent-storage aliases take precedence.

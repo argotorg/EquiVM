@@ -18,7 +18,7 @@ set_option maxRecDepth 100000
 theorem auctionConstructorBodyCore :
     typedConstructorRefinement auctionConfig auctionCreationBytecode Auction.auctionContract
       (fun _ => auctionBytecode) := by
-  intro σ σ₀ g A I args deployed hdeploy hcode _hcalldata _hperm
+  intro σ σ₀ g A I args deployed hdeploy hcode _hcalldata _hperm _hacc
   have hdeployed := emptyCtorDeployment_eq_initcode
     (cfg := auctionConfig) (contract := Auction.auctionContract) rfl rfl hdeploy
   rw [hdeployed] at hcode

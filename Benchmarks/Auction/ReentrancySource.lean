@@ -50,7 +50,7 @@ theorem statusStoreSourceSplit {evm locals e word}
         (.assign .storage statusRef e) .staticViolation) := by
   have hassign := scalarWrite evm _ locals "_status" (.elem (.int uint256Int))
     (auctionUint256Loc ⟨101⟩) _ hl (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-    (storageLocStore_uint256 evm ⟨101⟩ word)
+    (storageLocStore_uint256_own evm ⟨101⟩ word)
   exact ⟨fun hperm ↦ ExecStmt.assign (hperm := Or.inr hperm) he hassign, fun hperm ↦ ExecStmt.assignStatic he hassign hperm⟩
 
 theorem statusStoreSource {evm locals e word}

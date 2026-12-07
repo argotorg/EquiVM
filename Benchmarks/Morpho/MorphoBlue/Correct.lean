@@ -82,7 +82,7 @@ theorem morphoNoSelectorMatches {I : ExecutionEnv}
 
 theorem morphoCorrect (v : MorphoImmutables) :
     runtimeRefinement config (deployedRuntime v) contract (immStore v) := by
-  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc ↦ ?_⟩
   by_cases h0 : selIs I (morphoSelBytes 0)
   · exact morphoSetOwnerBody v hcode hsize h0
   · by_cases h1 : selIs I (morphoSelBytes 1)

@@ -1,4 +1,5 @@
-import Examples.SimpleAuction.Storage
+import Examples.SimpleAuction.Common
+import Reasoning.Storage
 import Reasoning.SteleBody
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
@@ -16,7 +17,7 @@ theorem simpleAuctionHighestBidBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm locals highestBidGetter.body
       (.returned { contract := simpleAuctionContract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat))])) := by
+          (SlotMap.load (Stele.EVM.storage evm) ⟨3⟩).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       have her : evalStorageRef simpleAuctionConfig
@@ -141,10 +142,11 @@ theorem simpleAuctionHighestBidBody {σ σ₀ A I}
           (.returned { contract := simpleAuctionContract, locals := ∅ }
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (some [(.int (Int.ofNat (highestBidWord σ I).toNat))])) := by
-      simpa [highestBidWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-        simpleAuctionHighestBidBodyReturns
+      have h := simpleAuctionHighestBidBodyReturns
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
           (by simp only [initState]; exact hwv) (by simp)
+      rw [storage_initState_load] at h
+      exact h
     exact (simpleAuctionX_highestBid (g := Sat256.ofUInt256 g) hreach hwv)
       |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
         (returnEquiv_of_encode (uint256ReturnEncoding (highestBidWord σ I)))

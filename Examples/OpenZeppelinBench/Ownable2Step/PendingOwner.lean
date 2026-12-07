@@ -33,7 +33,7 @@ theorem ownable2StepPendingOwnerBodyReturns (evm : EVM.State) (locals : Store)
           some (.elem .address) := by
         decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := hlocals) (her := her)
-        (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0])
+        (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0_own])
 
 theorem ownable2StepPendingOwnerSelector_size {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xe3, 0x0c, 0x39, 0x78]⟩) :

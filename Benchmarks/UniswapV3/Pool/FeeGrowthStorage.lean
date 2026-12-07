@@ -36,7 +36,7 @@ theorem assignFeeGrowth (locals imms : Store) (evm : EVM.State) (second : Bool) 
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, bind, pure])
     (by cases second <;> dsimp only <;> decide +kernel) poolStorageBackend_eq
     (by cases second <;> rfl) (Or.inl ⟨_, rfl⟩)
-  exact storageLocStore_uint256 evm (feeGrowthSlot second) value
+  exact storageLocStore_uint256_own evm (feeGrowthSlot second) value
 
 def addFeeGrowth (evm : EVM.State) (second : Bool) (amount : UInt256) : EVM.State :=
   storeFeeGrowth evm second (feeGrowthWord second evm.accountMap evm.executionEnv + amount)

@@ -10,7 +10,7 @@ theorem scalarWrite (evm evm' : EVM.State) (locals : Store) (name : Ident)
     (hty : storageTypeAt? auctionContract.storage { base := name } = some ty)
     (hloc : auctionConfig.storageBackend.locate? { base := name } = some (.leaf loc))
     (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (hstore : storageLocStore evm loc value = some evm') :
+    (hstore : (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some evm') :
     assignStorageRef? auctionConfig { contract := auctionContract, locals := locals } evm
       .storage { base := name } value =
         .ok ({ contract := auctionContract, locals := locals }, evm') := by
@@ -41,7 +41,7 @@ theorem ownerSetUint256Split (evm : EVM.State) (locals : Store) (name param : Id
     simp only [evalExpr?, hparam, EvalResult.ofOption]
   have hassign := scalarWrite evm _ locals name (.elem (.int uint256Int))
     (auctionUint256Loc slot) _ hbase hty hloc
-    (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256 evm slot value)
+    (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own evm slot value)
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK

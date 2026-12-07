@@ -272,7 +272,7 @@ theorem assign_fileIlkSpotStorage (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm (fileIlkSpotSlotFor I) (fileIlkData I)
+  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkSpotSlotFor I) (fileIlkData I)
 
 theorem assign_fileIlkLineStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz100 : 100 ≤ I.calldata.size) :
@@ -292,7 +292,7 @@ theorem assign_fileIlkLineStorage (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm (fileIlkLineSlotFor I) (fileIlkData I)
+  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkLineSlotFor I) (fileIlkData I)
 
 theorem assign_fileIlkDustStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz100 : 100 ≤ I.calldata.size) :
@@ -312,7 +312,7 @@ theorem assign_fileIlkDustStorage (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm (fileIlkDustSlotFor I) (fileIlkData I)
+  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkDustSlotFor I) (fileIlkData I)
 
 private theorem fileIlkLine_ne_spot : fileIlkLineBytes ≠ fileIlkSpotBytes := by
   native_decide

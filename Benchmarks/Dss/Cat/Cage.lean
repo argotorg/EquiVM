@@ -122,8 +122,8 @@ theorem catCageBodyCore
               liveRef = .ok ({ base := "live", steps := [] } : EvaledStorageRef) := by
           simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
         have hstore :
-            storageLocStore evm0 (wordLoc ⟨2⟩) (.int 0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256 evm0 ⟨2⟩ ⟨0⟩
+            (storageLocStore (Stele.EVM.storage evm0) (wordLoc ⟨2⟩) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
+          simpa [evm1] using storageLocStore_uint256_own evm0 ⟨2⟩ ⟨0⟩
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨2⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
           (hbase := by simp [locals, liveRef])

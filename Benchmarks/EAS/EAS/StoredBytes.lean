@@ -7,7 +7,8 @@ set_option maxRecDepth 10000
 -- LIBRARY CANDIDATE: exact byte payload read from Solidity's short/long storage encoding.
 def storedBytesPayload (evm : EVM.State) (slot : UInt256) (len : Nat) : ByteArray :=
   if len < 32 then (EVM.storageLoad evm evm.executionEnv.codeOwner slot).toByteArray.extract 0 len
-  else (readSolidityBytesDataWordsFrom evm slot 0 (solidityBytesDataWordCount len)).extract 0 len
+  else (readSolidityBytesDataWordsFrom (Stele.EVM.storage evm) slot 0
+    (solidityBytesDataWordCount len)).extract 0 len
 
 theorem storedBytesPayload_size (evm : EVM.State) (slot : UInt256) (len : Nat) :
     (storedBytesPayload evm slot len).size = len := by
@@ -22,12 +23,13 @@ theorem storedBytesRead {cfg : Config} {layout : StorageLayout} {evm : EVM.State
     {er : EvaledStorageRef} {slot : UInt256}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hloc : layout er = some (.anchor slot)) :
-    cfg.storageBackend.read er .bytes evm =
+    cfg.storageBackend.read er .bytes (Stele.EVM.storage evm) =
       if storedBytesValid (EVM.storageLoad evm evm.executionEnv.codeOwner slot) then
         .ok (.bytes (storedBytesPayload evm slot (storedBytesLengthWord (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).toNat))
       else .revert := by
   simp only [hcfg, solidityStorageBackend, solidityReadStorage?, solidityReadBytesValue?,
-    solidityBytesBaseSlotAndLength?, solidityAnchor?, hloc, storedBytesDecode]
+    solidityBytesBaseSlotAndLength?, solidityAnchor?, hloc, Stele.EVM.storage_load,
+    storedBytesDecode]
   by_cases hv : storedBytesValid (EVM.storageLoad evm evm.executionEnv.codeOwner slot)
   · simp only [if_pos hv]
     unfold storedBytesPayload

@@ -61,7 +61,7 @@ theorem assignPositionLast (locals imms : Store) (evm : EVM.State) (bindingName 
           UInt256.ofNat _))) = _
       rw [keyValueToWord_fixedBytes32]
       rfl
-  · exact storageLocStore_uint256 evm _ word
+  · exact storageLocStore_uint256_own evm _ word
 
 theorem positionLiquidityState_executionEnv (evm : EVM.State) (key word : UInt256) :
     (positionLiquidityState evm key word).executionEnv = evm.executionEnv :=

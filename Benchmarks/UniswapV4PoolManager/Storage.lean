@@ -21,7 +21,7 @@ theorem addressScalarRead {f : Frame} {evm : EVM.State} {name : Ident} {slot : U
     (hbackend := rfl) (hloc := hloc)
   · simp only [evalStorageRef, evalStorageRefSteps, pure, bind, EvalResult.bind]
   · rw [hf]; exact hty
-  · exact storageLocLoad_address_offset0 _ _
+  · exact storageLocLoad_address_offset0_own _ _
 
 theorem addressScalarWrite {f : Frame} {evm : EVM.State} {name : Ident} {slot : UInt256}
     (value : UInt256) (hf : f.contract = contract) (hc : value.toNat < EVM.addressModulus)
@@ -36,7 +36,7 @@ theorem addressScalarWrite {f : Frame} {evm : EVM.State} {name : Ident} {slot : 
     (er := {base := name}) (hbackend := rfl) (hloc := hloc) (hleaf := Or.inl ⟨_, rfl⟩)
   · simp only [evalStorageRef, evalStorageRefSteps, pure, bind, EvalResult.bind]
   · rw [hf]; exact hty
-  · exact storageLocStore_address_offset0 _ _ _ hc
+  · exact storageLocStore_address_offset0_own _ _ _ hc
 
 /-- Both address getters load the low 160 bits of their physical slot. -/
 theorem addressGetterBodyReturns (evm : EVM.State) (locals imms : Store)
@@ -101,13 +101,13 @@ theorem rawSlots_read {f : Frame} {evm : EVM.State} {index : Expr} {slot : UInt2
   apply evalExpr_storage_scalar_value hbase (rawSlots_ref hf he)
     (hbackend := rfl) (hloc := rawSlots_loc slot)
   · rw [hf]; exact rawSlots_type slot
-  · exact storageLocLoad_uint256 evm slot
+  · exact storageLocLoad_uint256_own evm slot
 
 theorem rawTransient_loc (slot : UInt256) :
     config.transientBackend.locate?
       {base := "rawTransient", steps := [.aindex (.int (Int.ofNat slot.toNat))]} =
       some (.leaf (uint256Loc slot)) := by
-  simp only [config, solidityTransientStorageBackend, keyValueToWord_uint256,
+  simp only [config, solidityStorageBackend, keyValueToWord_uint256,
     Nat.div_one, Nat.mod_one, Nat.zero_mul, u256_ofNat_toNat, u256_zero_add]
   rfl
 
@@ -146,7 +146,7 @@ theorem rawTransient_read {f : Frame} {evm : EVM.State} {index : Expr} {slot : U
   apply evalExpr_transient_scalar_value (rawTransient_ref hf he)
     (hbackend := rfl) (hloc := rawTransient_loc slot)
   · rw [hf]; exact rawTransient_type slot
-  · exact transientLocLoad_uint256 evm slot
+  · simpa using storageLocLoad_uint256 (Stele.EVM.transient evm) slot
 
 def mappingSlotWord (key base : UInt256) : UInt256 :=
   uInt256OfByteArray (KEC (key.toByteArray ++ base.toByteArray))
@@ -253,7 +253,7 @@ theorem allowanceWrite {f : Frame} {evm : EVM.State} {e0 e1 e2 : Expr}
     hbase (evalMappingRef3 h0 rfl h1 rfl h2 rfl)
     (hbackend := rfl) (hloc := allowance_loc a b id hca hcb) (hleaf := Or.inl ⟨_, rfl⟩)
   · rw [hf]; exact allowance_type _ _ _
-  · exact storageLocStore_uint256 _ _ _
+  · exact storageLocStore_uint256_own _ _ _
 
 theorem isOperatorWrite {f : Frame} {evm : EVM.State} {e0 e1 : Expr}
     (a b approved : UInt256) (hf : f.contract = contract)
@@ -273,7 +273,7 @@ theorem isOperatorWrite {f : Frame} {evm : EVM.State} {e0 e1 : Expr}
     hbase (evalMappingRef2 h0 rfl h1 rfl)
     (hbackend := rfl) (hloc := isOperator_loc a b hca hcb) (hleaf := Or.inl ⟨_, rfl⟩)
   · rw [hf]; exact isOperator_type _ _
-  · exact storageLocStore_bool_word_offset0 _ _ _
+  · exact storageLocStore_bool_word_offset0_own _ _ _
 
 def balanceSlot (owner id : UInt256) : UInt256 := mappingSlotWord id (mappingSlotWord owner ⟨4⟩)
 
@@ -297,7 +297,7 @@ theorem balanceOfRead {f : Frame} {evm : EVM.State} {e0 e1 : Expr}
   apply evalExpr_storage_scalar_value hbase (evalMappingRef2 (base := "balanceOf") h0 rfl h1 rfl)
     (hbackend := rfl) (hloc := balanceOf_loc owner id hc)
   · rw [hf]; exact balanceOf_type _ _
-  · exact storageLocLoad_uint256 _ _
+  · exact storageLocLoad_uint256_own _ _
 
 theorem balanceOfWrite {f : Frame} {evm : EVM.State} {e0 e1 : Expr}
     (owner id value : UInt256) (hf : f.contract = contract)
@@ -311,7 +311,7 @@ theorem balanceOfWrite {f : Frame} {evm : EVM.State} {e0 e1 : Expr}
     hbase (evalMappingRef2 h0 rfl h1 rfl)
     (hbackend := rfl) (hloc := balanceOf_loc owner id hc) (hleaf := Or.inl ⟨_, rfl⟩)
   · rw [hf]; exact balanceOf_type _ _
-  · exact storageLocStore_uint256 _ _ _
+  · exact storageLocStore_uint256_own _ _ _
 
 def operatorWord (evm : EVM.State) (owner operator : UInt256) : UInt256 :=
   UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -328,7 +328,7 @@ theorem isOperatorRead {f : Frame} {evm : EVM.State} {e0 e1 : Expr}
   apply evalExpr_storage_scalar_value hbase (evalMappingRef2 (base := "isOperator") h0 rfl h1 rfl)
     (hbackend := rfl) (hloc := isOperator_loc owner operator hca hcb)
   · rw [hf]; exact isOperator_type _ _
-  · exact storageLocLoad_bool_offset0 _ _
+  · exact storageLocLoad_bool_offset0_own _ _
 
 def allowanceSlot (owner spender id : UInt256) : UInt256 :=
   mappingSlotWord id (mappingSlotWord spender (mappingSlotWord owner ⟨5⟩))
@@ -348,6 +348,6 @@ theorem allowanceRead {f : Frame} {evm : EVM.State} {e0 e1 e2 : Expr}
   apply evalExpr_storage_scalar_value hbase (evalMappingRef3 (base := "allowance") h0 rfl h1 rfl h2 rfl)
     (hbackend := rfl) (hloc := allowance_loc owner spender id hca hcb)
   · rw [hf]; exact allowance_type _ _ _
-  · exact storageLocLoad_uint256 _ _
+  · exact storageLocLoad_uint256_own _ _
 
 end Benchmarks.UniswapV4PoolManager

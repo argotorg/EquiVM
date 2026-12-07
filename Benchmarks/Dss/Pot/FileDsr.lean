@@ -188,7 +188,7 @@ theorem evalExpr_fileDsr_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileDsr_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm (relyAuthStorageSlot I))]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm (relyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -215,7 +215,7 @@ theorem evalExpr_fileDsr_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileDsr_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := storageLocLoad_uint256 evm (relyAuthStorageSlot I))
+      (hload := storageLocLoad_uint256_own evm (relyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -265,7 +265,7 @@ theorem evalExpr_fileDsrLiveEq_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileDsr_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm ⟨8⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨8⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -289,7 +289,7 @@ theorem evalExpr_fileDsrLiveEq_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileDsr_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := storageLocLoad_uint256 evm ⟨8⟩)
+      (hload := storageLocLoad_uint256_own evm ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠ Value.int 1 := by
@@ -324,7 +324,7 @@ theorem evalExpr_fileDsrStorageRho (evm : EVM.State) (I : ExecutionEnv) :
     (her := evalStorageRef_fileDsr_rho evm I)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm ⟨7⟩)
+    (hload := storageLocLoad_uint256_own evm ⟨7⟩)
 
 theorem evalExpr_fileDsrNowEqRho_true (evm : EVM.State) (I : ExecutionEnv)
     (htime :
@@ -372,7 +372,7 @@ theorem assign_fileDsrStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [dsrRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm ⟨3⟩ (fileDsrData I)
+  simpa [evm'] using storageLocStore_uint256_own evm ⟨3⟩ (fileDsrData I)
 
 /-! ### Stele-side transition body results -/
 

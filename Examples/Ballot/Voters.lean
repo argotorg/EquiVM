@@ -106,7 +106,7 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             voterStructTy, uint256St, storageTypeStep?])
           (hloc := by simpa only [votersEvaledRef, votersBaseSlot] using
             (ballotStorageLayout_voterWeight (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
-          show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+          show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
         simp [votersWeightWord, votersBaseSlot, howner, Stele.EVM.storageLoad,
           State.lookupAccount, Account.lookupStorage]
       have hvoted :
@@ -121,7 +121,7 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
           (hloc := by simpa only [votersEvaledRef, votersPackedSlot, votersBaseSlot] using
             (ballotStorageLayout_voterVoted (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
           storageLocLoad_bool_offset0']
-        simp [votersVotedWord, votersPackedWord, votersPackedSlot, votersBaseSlot, howner,
+        simp [Stele.EVM.storage_load, votersVotedWord, votersPackedWord, votersPackedSlot, votersBaseSlot, howner,
           Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
       have hdelegate :
           evalExpr? ballotConfig { contract := ballotContract, locals := votersStore I } evm
@@ -134,7 +134,7 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             voterStructTy, addrSt, storageTypeStep?])
           (hloc := by simpa only [votersEvaledRef, votersPackedSlot, votersBaseSlot] using
             (ballotStorageLayout_voterDelegate (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
-          storageLocLoad_address_offset1]
+          storageLocLoad_address_offset1_own]
         simp [votersDelegateWord, votersPackedWord, votersPackedSlot, votersBaseSlot, howner,
           Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
       have hvote :
@@ -148,7 +148,7 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             voterStructTy, uint256St, storageTypeStep?])
           (hloc := by simpa only [votersEvaledRef, votersVoteSlot, votersBaseSlot] using
             (ballotStorageLayout_voterVote (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
-          show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+          show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
         simp [votersVoteWord, votersVoteSlot, votersBaseSlot, howner, Stele.EVM.storageLoad,
           State.lookupAccount, Account.lookupStorage]
       simp only [Stele.evalExprs?.eq_def, EvalResult.bind, bind, pure,

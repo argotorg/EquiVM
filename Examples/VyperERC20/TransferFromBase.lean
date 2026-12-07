@@ -519,7 +519,7 @@ theorem evalExpr_transferFrom_currentAllowance (evm : EVM.State) (I : ExecutionE
     (hloc := vyperERC20Config_storage_allowance
       (.address (AccountAddress.ofNat (transferFromFromWord I).toNat))
       (.address evm.executionEnv.source))]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   simp [transferFromAllowanceEvaledRef, transferFromAllowanceSlot,
     transferFromCurrentAllowanceWord]
 
@@ -587,7 +587,7 @@ theorem evalExpr_transferFrom_from_balance (evm : EVM.State) (I : ExecutionEnv) 
       ERC20.uint256Storage, storageTypeStep?])
     (hloc := vyperERC20Config_storage_balanceOf
       (.address (AccountAddress.ofNat (transferFromFromWord I).toNat)))]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   simp [transferFromFromBalanceEvaledRef, transferFromFromSlot, transferFromFromBalanceWord]
 
 theorem evalExpr_transferFrom_from_balance_fromBalance
@@ -606,7 +606,7 @@ theorem evalExpr_transferFrom_from_balance_fromBalance
       ERC20.uint256Storage, storageTypeStep?])
     (hloc := vyperERC20Config_storage_balanceOf
       (.address (AccountAddress.ofNat (transferFromFromWord I).toNat)))]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   simp [transferFromFromBalanceEvaledRef, transferFromFromSlot, transferFromFromBalanceWord]
 
 theorem evalExpr_transferFrom_require_from_true (evm : EVM.State) (I : ExecutionEnv)
@@ -682,7 +682,7 @@ theorem transferFromAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := vyperERC20Config_storage_allowance
         (.address (AccountAddress.ofNat (transferFromFromWord I).toNat))
         (.address evm.executionEnv.source))
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromAfterAllowanceState, transferFromAllowanceSlot]
 
 theorem evalExpr_transferFrom_balance_debit_raw (evm evm' : EVM.State) (I : ExecutionEnv) :
@@ -793,7 +793,7 @@ theorem transferFromAssignFrom (evm : EVM.State) (I : ExecutionEnv) :
         ERC20.uint256Storage, storageTypeStep?])
       (hloc := vyperERC20Config_storage_balanceOf
         (.address (AccountAddress.ofNat (transferFromFromWord I).toNat)))
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromAfterBalanceState, transferFromFromSlot, transferFromAfterAllowance_codeOwner]
 
 def transferFromToEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
@@ -834,7 +834,7 @@ theorem evalExpr_transferFrom_to_balance (evm : EVM.State) (I : ExecutionEnv) :
       ERC20.uint256Storage, storageTypeStep?])
     (hloc := vyperERC20Config_storage_balanceOf
       (.address (AccountAddress.ofNat (transferFromToWord I).toNat)))]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   simp [transferFromToEvaledRef, transferFromToSlot, transferFromToBalanceWord,
     transferFromAfterBalance_codeOwner]
 
@@ -908,7 +908,7 @@ theorem transferFromAssignTo (evm : EVM.State) (I : ExecutionEnv)
       (hloc := vyperERC20Config_storage_balanceOf
         (.address (AccountAddress.ofNat (transferFromToWord I).toNat)))
   rw [← transferFromNewToWord_toNat evm I hfit]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromPostState, transferFromToSlot, transferFromAfterBalance_codeOwner]
 
 theorem erc20TransferFromBodyReturns (evm : EVM.State) (I : ExecutionEnv)

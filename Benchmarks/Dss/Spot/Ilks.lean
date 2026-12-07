@@ -381,7 +381,7 @@ theorem spotIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
       (by rfl)
       (by
         simpa [solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0 evm (ilksPipSlotFor I))
+          storageLocLoad_address_offset0_own evm (ilksPipSlotFor I))
   have hmat :
       evalExpr? config frame evm (.storage (ilksF (.var "arg0") "mat")) =
         .ok (.int (Int.ofNat
@@ -403,7 +403,7 @@ theorem spotIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
         simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
           storageDecls, IlkStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (ilksMatSlotFor I))
+      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (ilksMatSlotFor I))
   have hreturns :
       evalExprs? config frame evm
         [.storage (ilksF (.var "arg0") "pip"), .storage (ilksF (.var "arg0") "mat")] =

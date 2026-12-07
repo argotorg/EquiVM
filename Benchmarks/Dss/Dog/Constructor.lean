@@ -44,7 +44,7 @@ set_option maxHeartbeats 1000000 in
 theorem dogConstructorCorrect :
     typedConstructorRefinement config dogCreationBytecode contract
       (immutableLayout.deployed dogBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   rcases dogCtorDeployment_shape hdeploy with ⟨vat, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = dogCtorCode vat := by

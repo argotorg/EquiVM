@@ -1039,7 +1039,7 @@ theorem daiCtorAssignWards (evm : EVM.State) (I : ExecutionEnv) (chainId : Int)
           uint256St])
       (hloc := by rfl)
   simpa [wordLoc, uint256Loc, uint256Int] using
-    storageLocStore_uint256 evm (daiCtorWardsSlot I) ⟨1⟩
+    storageLocStore_uint256_own evm (daiCtorWardsSlot I) ⟨1⟩
 
 theorem daiCtorAssignDomain (evm : EVM.State) (I : ExecutionEnv) (chainId : Int)
     (chainIdWord : UInt256) :
@@ -1058,7 +1058,7 @@ theorem daiCtorAssignDomain (evm : EVM.State) (I : ExecutionEnv) (chainId : Int)
       (hloc := by rfl)
 
   simpa [wordLoc, bytes32Loc, bytes32Width] using
-    storageLocStore_bytes32 evm daiCtorDomainSlot
+    storageLocStore_bytes32_own evm daiCtorDomainSlot
       (daiCtorDomainWord chainIdWord (daiCtorThisWord I))
       (.fixedBytes bytes32Width (daiCtorDomainBytes chainIdWord (daiCtorThisWord I)))
       (daiCtorDomainValueToWord chainIdWord (daiCtorThisWord I))
@@ -1544,7 +1544,7 @@ theorem daiSteleCtorExecSuccess
 theorem daiConstructorCorrect :
     typedConstructorRefinement config daiCreationBytecode contract (fun _ => daiBytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode _hcalldata hperm
+      args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   rcases daiDeployment_shape hdeploy with ⟨chainId, hargs, h0, hlt, hdeployed⟩
   subst args
   by_cases hwv : I.weiValue = ⟨0⟩

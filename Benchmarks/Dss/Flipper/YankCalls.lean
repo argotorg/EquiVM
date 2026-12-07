@@ -477,7 +477,7 @@ theorem evalExpr_bidBid_of_get_id_evm {evm : EVM.State} {locals : Store}
         bidEvaledRefOfWord, bidSlotOfWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (bidBaseOfWord id))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (bidBaseOfWord id))
 
 abbrev yankMoveArgValsOf (evm : EVM.State) (id : UInt256) : List Value :=
   [.address evm.executionEnv.source,

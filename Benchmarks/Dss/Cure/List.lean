@@ -1308,21 +1308,16 @@ theorem cureListReturnCopyLoopExit {g : Sat256} {s0 : State}
     hreturn (by omega)
 
 theorem storageLocLoad_addrLoc (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm (addrLoc slot) =
+    storageLocLoad (Stele.EVM.storage evm) (addrLoc slot) =
       .address (AccountAddress.ofNat
         (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           solcAddrMask).toNat) := by
-  unfold storageLocLoad addrLoc wordToElem
-  simp only [Fin.val_zero, Nat.zero_add]
-  change Value.address (AccountAddress.ofNat
-      (fromBytes' (((EVM.Word.toBytesLEWithSizeProof
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1).extract 0 20))) = _
-  rw [List.extract_eq_take_drop, List.drop_zero]
-  rw [fromBytes'_take20_wordLE_solcAddrMask]
+  rw [show addrLoc slot = addressOffset0Loc slot from rfl]
+  exact storageLocLoad_address_offset0_own evm slot
 
 theorem readStorage_srcsElem_address_ok
     {σ σ₀ A I} {g : Sat256} (idx : Nat) :
-    solidityReadStorage? storageLayoutRaw (initState σ σ₀ g A I)
+    solidityReadStorage? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
       ({ base := "srcs", steps := [.aindex (.int (Int.ofNat idx))] } : EvaledStorageRef)
       (.elem .address) =
         .ok (.address (AccountAddress.ofNat
@@ -1337,10 +1332,10 @@ theorem readStorage_srcsElem_address_ok
 
 theorem readArrayElems_srcs_address_ok
     {σ σ₀ A I} {g : Sat256} (idx n : Nat) :
-    solidityReadArray? storageLayoutRaw (initState σ σ₀ g A I)
+    solidityReadArray? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
       ({ base := "srcs", steps := [] } : EvaledStorageRef) (.elem .address) idx n =
         .ok (listSrcsValuesFrom σ I idx n) := by
-  change solidityReadArray? storageLayoutRaw (initState σ σ₀ g A I)
+  change solidityReadArray? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
     ({ base := "srcs", steps := [] } : EvaledStorageRef) (.elem .address) idx n =
       .ok (listSrcsValuesFrom σ I idx n)
   induction n generalizing idx with
@@ -1349,13 +1344,13 @@ theorem readArrayElems_srcs_address_ok
   | succ n ih =>
       rw [solidityReadArray?]
       change (do
-        let value ← solidityReadStorage? storageLayoutRaw (initState σ σ₀ g A I)
+        let value ← solidityReadStorage? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
           ({ base := "srcs", steps := [.aindex (.int (Int.ofNat idx))] } : EvaledStorageRef)
           (.elem .address)
-        let values ← solidityReadArray? storageLayoutRaw (initState σ σ₀ g A I)
+        let values ← solidityReadArray? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
           ({ base := "srcs", steps := [] } : EvaledStorageRef) (.elem .address) (idx + 1) n
         pure (value :: values)) = .ok (listSrcsValuesFrom σ I idx (n + 1))
-      have hread : solidityReadStorage? storageLayoutRaw (initState σ σ₀ g A I)
+      have hread : solidityReadStorage? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
           ({ base := "srcs", steps := [.aindex (.int (Int.ofNat idx))] } : EvaledStorageRef)
           (.elem .address) =
             .ok (.address (AccountAddress.ofNat
@@ -1368,14 +1363,14 @@ theorem readArrayElems_srcs_address_ok
       rfl
 
 theorem readStorage_srcs_ok {σ σ₀ A I} {g : Sat256} :
-    solidityReadStorage? storageLayoutRaw (initState σ σ₀ g A I)
+    solidityReadStorage? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
       ({ base := "srcs", steps := [] } : EvaledStorageRef) (.dynamicArray (.elem .address)) =
         .ok (.array (listSrcsValues σ I)) := by
-  change solidityReadStorage? storageLayoutRaw (initState σ σ₀ g A I)
+  change solidityReadStorage? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
     ({ base := "srcs", steps := [] } : EvaledStorageRef) (.dynamicArray (.elem .address)) =
       .ok (.array (listSrcsValues σ I))
   rw [solidityReadStorage?, cureSrcsDynamicLength]
-  have harray : solidityReadArray? storageLayoutRaw (initState σ σ₀ g A I)
+  have harray : solidityReadArray? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I))
       ({ base := "srcs", steps := [] } : EvaledStorageRef) (.elem .address) 0
       (Stele.EVM.storageLoad (initState σ σ₀ g A I)
         (initState σ σ₀ g A I).executionEnv.codeOwner ⟨2⟩).toNat =

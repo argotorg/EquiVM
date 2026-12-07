@@ -116,7 +116,7 @@ theorem catNoSelectorMatches {I : ExecutionEnv}
 theorem catCorrect :
     runtimeRefinement config catBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize
+  intro σ σ₀ g A I hcode hsize _hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hbite : selIs I ⟨#[0x45, 0xcf, 0x22, 0x30]⟩
     · exact catBiteBody hcode hsize hwv hbite

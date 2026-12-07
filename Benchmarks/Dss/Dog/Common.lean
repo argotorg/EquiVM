@@ -194,7 +194,7 @@ theorem dogAddressGetterBodyReturns (v : DogImmutables) (evm : EVM.State) (local
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm slot))
 
 theorem dogUint256GetterBodyReturns (v : DogImmutables) (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -210,7 +210,7 @@ theorem dogUint256GetterBodyReturns (v : DogImmutables) (evm : EVM.State) (local
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
 
 theorem dogAddressGetterBodyCore
     {v : DogImmutables} {code : ByteArray}
@@ -388,7 +388,7 @@ theorem dogAuthGuardEval_true {v : DogImmutables}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         dogCallerWardsEvaledRef, dogCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
@@ -419,7 +419,7 @@ theorem dogAuthGuardEval_false {v : DogImmutables}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         dogCallerWardsEvaledRef, dogCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat

@@ -3215,7 +3215,7 @@ theorem evalExpr_endCageIlk_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endCageIlk_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨8⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
@@ -3282,7 +3282,7 @@ theorem evalExpr_endCageIlk_tag (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endCageIlk_tag evm I hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endCageIlkTagSlot I))
+    (hload := storageLocLoad_uint256_own evm (endCageIlkTagSlot I))
 
 theorem evalExpr_endCageIlk_tag_eq_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size)
@@ -3325,7 +3325,7 @@ theorem evalExpr_endCageIlk_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endCageIlk_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hlive] using storageLocLoad_uint256 evm ⟨8⟩)]
+      (hload := by simpa [hlive] using storageLocLoad_uint256_own evm ⟨8⟩)]
   have hzero :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
         (.intLit 0) = .ok (.int 0) := by
@@ -3354,7 +3354,7 @@ theorem evalExpr_endCageIlk_tag_eq_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [htag] using storageLocLoad_uint256 evm (endCageIlkTagSlot I))]
+        simpa [htag] using storageLocLoad_uint256_own evm (endCageIlkTagSlot I))]
   have hzero :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
         (.intLit 0) = .ok (.int 0) := by
@@ -3540,7 +3540,7 @@ theorem endCageIlk_evalExpr_spot {locals : Store} (evm : EVM.State)
     (hload := by
       simpa [-Std.ExtTreeMap.get?_eq_getElem?, endCageIlkSpotWord, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
         Stele.EVM.storageLoad, State.lookupAccount] using
-        storageLocLoad_address_offset0 evm ⟨6⟩)
+        storageLocLoad_address_offset0_own evm ⟨6⟩)
 
 
 theorem endCageIlkPipAddr_eq_ofUInt256 (out : ByteArray) :
@@ -4395,7 +4395,7 @@ theorem endCageIlkAssignArt {locals : Store} (evm : EVM.State) (I : ExecutionEnv
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [endCageIlkPostArtState] using
-    storageLocStore_uint256 evm (endCageIlkArtSlot I) (endFlowVatIlkArtWord vatOut)
+    storageLocStore_uint256_own evm (endCageIlkArtSlot I) (endFlowVatIlkArtWord vatOut)
 
 theorem endCageIlkStmtArtSplit (evm : EVM.State) (I : ExecutionEnv) (vatOut : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size) :
@@ -4666,7 +4666,7 @@ theorem endCageIlkAssignTag {locals : Store} (evm : EVM.State) (I : ExecutionEnv
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [endCageIlkPostTagState] using
-    storageLocStore_uint256 evm (endCageIlkTagSlot I) tagV
+    storageLocStore_uint256_own evm (endCageIlkTagSlot I) tagV
 
 theorem endCageIlkStmtTag (evm : EVM.State) (I : ExecutionEnv)
     (vatOut spotOut parOut readOut : ByteArray) (hsz36 : 36 ≤ I.calldata.size)
@@ -5646,7 +5646,7 @@ theorem endCageIlkBodyReverts_tagNonzero {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endCageIlk_live evm0 I)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := endCageIlkStore I } evm0
           (.intLit 0) = .ok (.int 0) := by

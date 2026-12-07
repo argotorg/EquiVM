@@ -285,7 +285,7 @@ theorem evalExpr_loadLiveEqZero_true (evm : EVM.State) (I : ExecutionEnv)
     rw [evalExpr_storage_scalar (hbackend := rfl)
       (er := ({ base := "live", steps := [] } : EvaledStorageRef))
       (t := .int uint256Int) (loc := wordLoc ⟨1⟩)]
-    · erw [storageLocLoad_uint256]
+    · erw [storageLocLoad_uint256_own]
       rw [hlive]
       simp only [evalExpr?, pure]
       native_decide
@@ -306,7 +306,7 @@ theorem evalExpr_loadLiveEqZero_false (evm : EVM.State) (I : ExecutionEnv)
     rw [evalExpr_storage_scalar (hbackend := rfl)
       (er := ({ base := "live", steps := [] } : EvaledStorageRef))
       (t := .int uint256Int) (loc := wordLoc ⟨1⟩)]
-    · erw [storageLocLoad_uint256]
+    · erw [storageLocLoad_uint256_own]
       simp only [evalExpr?, pure]
       change EvalResult.ok (Value.bool
           ((Value.int (Int.ofNat
@@ -334,7 +334,7 @@ theorem evalExpr_loadPosStorage (evm : EVM.State) (I : ExecutionEnv) :
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (loadPosSlotFor I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := loadPosEvaledRef I) (t := .int uint256Int) (loc := wordLoc (loadPosSlotFor I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (loadPosSlotFor I))
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (loadPosSlotFor I))
   · simp [loadLocals, posRef]
   · simp [loadPosEvaledRef, loadSrc, posRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, valueToKey?, EvalResult.ofOption, EvalResult.bind,
@@ -351,7 +351,7 @@ theorem evalExpr_loadAmtStorage (evm : EVM.State) (I : ExecutionEnv) :
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (loadAmtSlotFor I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := loadAmtEvaledRef I) (t := .int uint256Int) (loc := wordLoc (loadAmtSlotFor I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (loadAmtSlotFor I))
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (loadAmtSlotFor I))
   · simp [loadLocals, amtRef]
   · simp [loadAmtEvaledRef, loadSrc, amtRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, valueToKey?, EvalResult.ofOption, EvalResult.bind,
@@ -368,7 +368,7 @@ theorem evalExpr_loadSayStorage {evm : EVM.State} {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := loadSayEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨9⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 evm ⟨9⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm ⟨9⟩)
   · exact hbase
   · simp [loadSayEvaledRef, sayRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
@@ -387,7 +387,7 @@ theorem evalExpr_loadLoadedStorage {evm : EVM.State} {locals : Store} (I : Execu
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := loadLoadedEvaledRef I) (t := .int uint256Int)
     (loc := wordLoc (loadLoadedSlotFor I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (loadLoadedSlotFor I))
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (loadLoadedSlotFor I))
   · exact hbase
   · have hvar :
         evalExpr? config { contract := contract, locals := locals } evm (.var "src") =
@@ -453,7 +453,7 @@ theorem evalExpr_loadLCountStorage {evm : EVM.State} {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := loadLCountEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨8⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 evm ⟨8⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm ⟨8⟩)
   · exact hbase
   · simp [loadLCountEvaledRef, lCountRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -518,7 +518,7 @@ theorem assign_loadAmtStorage {evm : EVM.State} {locals : Store} (I : ExecutionE
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         loadAmtEvaledRef, loadAmtSlotFor])
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm (loadAmtSlotFor I) newAmt)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (loadAmtSlotFor I) newAmt)
 
 theorem assign_loadSayStorage {evm : EVM.State} {locals : Store} (sayNew : UInt256)
     (hbase : locals.get? "say" = none) :
@@ -536,7 +536,7 @@ theorem assign_loadSayStorage {evm : EVM.State} {locals : Store} (sayNew : UInt2
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, loadSayEvaledRef])
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm ⟨9⟩ sayNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm ⟨9⟩ sayNew)
 
 theorem assign_loadLoadedStorage {evm : EVM.State} {locals : Store} (I : ExecutionEnv)
     (value : UInt256)
@@ -568,7 +568,7 @@ theorem assign_loadLoadedStorage {evm : EVM.State} {locals : Store} (I : Executi
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         loadLoadedEvaledRef, loadLoadedSlotFor])
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm (loadLoadedSlotFor I) value)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (loadLoadedSlotFor I) value)
 
 theorem assign_loadLCountStorage {evm : EVM.State} {locals : Store} (value : UInt256)
     (hbase : locals.get? "lCount" = none) :
@@ -586,7 +586,7 @@ theorem assign_loadLCountStorage {evm : EVM.State} {locals : Store} (value : UIn
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, loadLCountEvaledRef])
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm ⟨8⟩ value)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm ⟨8⟩ value)
 
 theorem execLoadLoadedZeroTail {evm : EVM.State} {locals : Store} (I : ExecutionEnv)
     (hbaseLoaded : locals.get? "loaded" = none)

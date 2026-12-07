@@ -173,8 +173,8 @@ theorem evalExpr_join_live_true (evm : EVM.State) (I : ExecutionEnv)
   have hstorage :
       evalExpr? config { contract := contract, locals := joinStore I } evm
         (.storage liveRef) = .ok (.int 1) := by
-    have hload : storageLocLoad evm (wordLoc ⟨5⟩) = .int 1 := by
-      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, hlive]
+    have hload : storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨5⟩) = .int 1 := by
+      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own, hlive]
       native_decide
     rw [evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
@@ -211,7 +211,7 @@ theorem evalExpr_join_live_false (evm : EVM.State) (I : ExecutionEnv)
       (her := by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨5⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨5⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat) ≠ Value.int 1 := by
@@ -364,7 +364,7 @@ theorem evalExpr_join_vat (evm : EVM.State) (I : ExecutionEnv) :
     (her := by simp [evalStorageRef, evalStorageRefSteps, vatRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := by exact storageLocLoad_address_offset0 evm ⟨1⟩)]
+    (hload := by exact storageLocLoad_address_offset0_own evm ⟨1⟩)]
 
 theorem evalExpr_join_gem (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := joinStore I } evm (.storage gemRef) =
@@ -383,7 +383,7 @@ theorem evalExpr_join_gem (evm : EVM.State) (I : ExecutionEnv) :
     (her := by simp [evalStorageRef, evalStorageRefSteps, gemRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := by exact storageLocLoad_address_offset0 evm ⟨3⟩)]
+    (hload := by exact storageLocLoad_address_offset0_own evm ⟨3⟩)]
 
 theorem evalExpr_join_ilk (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := joinStore I } evm (.storage ilkRef) =
@@ -401,7 +401,7 @@ theorem evalExpr_join_ilk (evm : EVM.State) (I : ExecutionEnv) :
     (her := by simp [evalStorageRef, evalStorageRefSteps, ilkRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by rfl)
-    (hload := by exact storageLocLoad_bytes32 evm ⟨2⟩)]
+    (hload := by exact storageLocLoad_bytes32_own evm ⟨2⟩)]
   rfl
 
 theorem evalExpr_join_usr (evm : EVM.State) (I : ExecutionEnv) :
@@ -555,7 +555,7 @@ theorem evalExpr_join_gem_afterSlip (evm : EVM.State) (I : ExecutionEnv) :
         EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := by exact storageLocLoad_address_offset0 evm ⟨3⟩)]
+    (hload := by exact storageLocLoad_address_offset0_own evm ⟨3⟩)]
 
 theorem evalExpr_join_wad_afterSlip (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := joinLocalsAfterSlip I } evm (.var "wad") =

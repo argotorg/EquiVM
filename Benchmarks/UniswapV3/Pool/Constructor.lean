@@ -19,7 +19,7 @@ namespace Benchmarks.UniswapV3.Pool
 set_option maxRecDepth 1000 in
 theorem uniswapV3PoolConstructorCorrect :
     typedConstructorRefinement config uniswapV3PoolCreationBytecode contract (immutableLayout.deployed uniswapV3PoolBytecode) := by
-  intro σ σ₀ g A I args deployed hdeploy hcode _ _
+  intro σ σ₀ g A I args deployed hdeploy hcode _ _ _hacc
   obtain ⟨rfl, rfl⟩ := constructorDeploymentShape args deployed hdeploy
   have hcode' : I.code = uniswapV3PoolCreationBytecode ++ ByteArray.empty := by
     simpa only [ByteArray.append_empty] using hcode

@@ -313,7 +313,7 @@ theorem evalExpr_kickIlk_ofLocals {evm : EVM.State} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, ilkRef])]
-  exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm ⟨3⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm ⟨3⟩)
 
 theorem evalExprs_kickFluxArgs_ofLocals {evm : EVM.State} {locals : Store}
     (hilk : locals.get? "ilk" = none)
@@ -342,7 +342,7 @@ theorem assign_kickKicksStorage (evm : EVM.State) (σ : AccountMap) (I : Executi
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by
         simp only [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-  simpa [evm'] using storageLocStore_uint256 evm ⟨6⟩ (kickIdWord σ I)
+  simpa [evm'] using storageLocStore_uint256_own evm ⟨6⟩ (kickIdWord σ I)
 
 theorem assign_kickBidStorage (evm : EVM.State) (σ : AccountMap) (I : ExecutionEnv)
     {locals : Store}
@@ -366,7 +366,7 @@ theorem assign_kickBidStorage (evm : EVM.State) (σ : AccountMap) (I : Execution
       (hloc := by
         simp only [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
           bidEvaledRefOfWord, bidsBase_intOfNatWord, bidSlotOfWord])
-  simpa [evm'] using storageLocStore_uint256 evm (bidBaseOfWord (kickIdWord σ I))
+  simpa [evm'] using storageLocStore_uint256_own evm (bidBaseOfWord (kickIdWord σ I))
     (kickBid I)
 
 theorem assign_kickLotStorage (evm : EVM.State) (σ : AccountMap) (I : ExecutionEnv)
@@ -391,7 +391,7 @@ theorem assign_kickLotStorage (evm : EVM.State) (σ : AccountMap) (I : Execution
       (hloc := by
         simp only [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
           bidEvaledRefOfWord, bidsBase_intOfNatWord, bidSlotOfWord])
-  simpa [evm'] using storageLocStore_uint256 evm
+  simpa [evm'] using storageLocStore_uint256_own evm
     (bidSlotOfWord (kickIdWord σ I) ⟨1⟩) (kickLot I)
 
 theorem assign_kickGuyStorage (evm : EVM.State) (σ : AccountMap) (I : ExecutionEnv)
@@ -427,7 +427,7 @@ theorem assign_kickGuyStorage (evm : EVM.State) (σ : AccountMap) (I : Execution
           bidEvaledRefOfWord, bidsBase_intOfNatWord, bidPackedSlotOfWord])
 
   simpa [addrLoc, evm', solcSourceWord] using
-    storageLocStore_address_offset0 evm (bidPackedSlotOfWord (kickIdWord σ I))
+    storageLocStore_address_offset0_own evm (bidPackedSlotOfWord (kickIdWord σ I))
       (EVM.word I.source.val) (word_val_addr_canonical I.source)
 
 theorem assign_kickEndStorage (evm : EVM.State) (σ : AccountMap) (I : ExecutionEnv) :
@@ -501,7 +501,7 @@ theorem assign_kickUsrStorage (evm : EVM.State) (σ : AccountMap) (I : Execution
         bidEvaledRefOfWord, bidsBase_intOfNatWord, bidSlotOfWord])
     (by
       simpa [addrLoc, kickUsrWord_eq_key I] using
-        storageLocStore_address_offset0 evm (bidSlotOfWord (kickIdWord σ I) ⟨3⟩)
+        storageLocStore_address_offset0_own evm (bidSlotOfWord (kickIdWord σ I) ⟨3⟩)
           (EVM.word (kickUsr I).val) (word_val_addr_canonical (kickUsr I)))
 
 theorem assign_kickGalStorage (evm : EVM.State) (σ : AccountMap) (I : ExecutionEnv) :
@@ -540,7 +540,7 @@ theorem assign_kickGalStorage (evm : EVM.State) (σ : AccountMap) (I : Execution
         bidEvaledRefOfWord, bidsBase_intOfNatWord, bidSlotOfWord])
     (by
       simpa [addrLoc, kickGalWord_eq_key I] using
-        storageLocStore_address_offset0 evm (bidSlotOfWord (kickIdWord σ I) ⟨4⟩)
+        storageLocStore_address_offset0_own evm (bidSlotOfWord (kickIdWord σ I) ⟨4⟩)
           (EVM.word (kickGal I).val) (word_val_addr_canonical (kickGal I)))
 
 theorem assign_kickTabStorage (evm : EVM.State) (σ : AccountMap) (I : ExecutionEnv) :
@@ -568,7 +568,7 @@ theorem assign_kickTabStorage (evm : EVM.State) (σ : AccountMap) (I : Execution
     (by
       simp only [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         bidEvaledRefOfWord, bidsBase_intOfNatWord, bidSlotOfWord])
-    (storageLocStore_uint256 evm (bidSlotOfWord (kickIdWord σ I) ⟨5⟩) (kickTab I))
+    (storageLocStore_uint256_own evm (bidSlotOfWord (kickIdWord σ I) ⟨5⟩) (kickTab I))
 
 abbrev kickStoragePrefixStmts : List Stmt :=
   [ .letDecl "id" (some uint256) (wrap256 (.binary .add (.storage kicksRef) (.intLit 1))),

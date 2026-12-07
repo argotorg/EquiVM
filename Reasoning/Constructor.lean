@@ -106,7 +106,7 @@ theorem emptyConstructorCorrect_of_RDret
     (himm : contract.immutables = [] := by rfl) :
     typedConstructorRefinement cfg initcode contract (fun _ => runtimeCode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode _hcalldata _hperm
+      args deployedInitcode hdeploy hcode _hcalldata _hperm _hacc
   have hdeployed := emptyCtorDeployment_eq_initcode hself hparams hdeploy
   rw [hdeployed] at hcode
   have hrd := hrun (σ := σ) (σ₀ := σ₀)

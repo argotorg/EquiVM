@@ -161,7 +161,7 @@ theorem evalExpr_giveRight_chair_true (evm : EVM.State) (I : ExecutionEnv)
       (her := by simp [evalStorageRef, evalStorageRefSteps, chairpersonRef, EvalResult.bind,
         bind, pure])
       (hty := by simp [storageTypeAt?, ballotContract, ballotStorageDecls, addrSt])
-      (hloc := by rfl), storageLocLoad_address_offset0]
+      (hloc := by rfl), storageLocLoad_address_offset0_own]
   have haddr : AccountAddress.ofNat
       (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
         solcAddrMask).toNat = evm.executionEnv.source := by
@@ -197,7 +197,7 @@ theorem evalExpr_giveRight_chair_false (evm : EVM.State) (I : ExecutionEnv)
       (her := by simp [evalStorageRef, evalStorageRefSteps, chairpersonRef, EvalResult.bind,
         bind, pure])
       (hty := by simp [storageTypeAt?, ballotContract, ballotStorageDecls, addrSt])
-      (hloc := by rfl), storageLocLoad_address_offset0]
+      (hloc := by rfl), storageLocLoad_address_offset0_own]
   have haddr : AccountAddress.ofNat
       (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
         solcAddrMask).toNat ≠ evm.executionEnv.source := by
@@ -245,10 +245,11 @@ theorem evalExpr_giveRight_notVoted_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, giveRightVoterEvaledRef, ballotContract,
         ballotStorageDecls, voterStructTy, boolSt, storageTypeStep?])
       (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
         { slot := giveRightVotedSlot I, offset := 0, size := 1, hbound := _, type := .bool }) =
       EvalResult.ok (Value.bool false)
-    rw [storageLocLoad_bool_offset0_false' evm (giveRightVotedSlot I) hvoted]
+    rw [storageLocLoad_bool_offset0_false' (Stele.EVM.storage evm) (giveRightVotedSlot I)
+      (by rw [Stele.EVM.storage_load]; exact hvoted)]
   simp [evalExpr?, EvalResult.bind, EvalResult.ofOption, bind, hstorage, evalUnaryOp?]
 
 theorem evalExpr_giveRight_notVoted_false (evm : EVM.State) (I : ExecutionEnv)
@@ -265,10 +266,11 @@ theorem evalExpr_giveRight_notVoted_false (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, giveRightVoterEvaledRef, ballotContract,
         ballotStorageDecls, voterStructTy, boolSt, storageTypeStep?])
       (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
         { slot := giveRightVotedSlot I, offset := 0, size := 1, hbound := _, type := .bool }) =
       EvalResult.ok (Value.bool true)
-    rw [storageLocLoad_bool_offset0_true' evm (giveRightVotedSlot I) hvoted]
+    rw [storageLocLoad_bool_offset0_true' (Stele.EVM.storage evm) (giveRightVotedSlot I)
+      (by rw [Stele.EVM.storage_load]; exact hvoted)]
   simp [evalExpr?, EvalResult.bind, EvalResult.ofOption, bind, hstorage, evalUnaryOp?]
 
 theorem evalExpr_giveRight_weight_zero_true (evm : EVM.State) (I : ExecutionEnv)
@@ -287,8 +289,8 @@ theorem evalExpr_giveRight_weight_zero_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, giveRightVoterEvaledRef, ballotContract,
         ballotStorageDecls, voterStructTy, uint256St, storageTypeStep?])
       (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm (uint256Loc (giveRightVoterSlot I))) = _
-    rw [storageLocLoad_uint256]
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (giveRightVoterSlot I))) = _
+    rw [storageLocLoad_uint256_own]
   simp [EvalResult.bind, bind, pure, hstorage, evalExpr?, evalBinaryOp?, hweight]
 
 theorem evalExpr_giveRight_weight_zero_false (evm : EVM.State) (I : ExecutionEnv)
@@ -307,8 +309,8 @@ theorem evalExpr_giveRight_weight_zero_false (evm : EVM.State) (I : ExecutionEnv
       (hty := by simp [storageTypeAt?, giveRightVoterEvaledRef, ballotContract,
         ballotStorageDecls, voterStructTy, uint256St, storageTypeStep?])
       (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm (uint256Loc (giveRightVoterSlot I))) = _
-    rw [storageLocLoad_uint256]
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (giveRightVoterSlot I))) = _
+    rw [storageLocLoad_uint256_own]
   have hnat : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (giveRightVoterSlot I)).toNat ≠
       0 := by
     intro hz
@@ -328,9 +330,10 @@ theorem giveRightAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, giveRightVoterEvaledRef, ballotContract, ballotStorageDecls,
         voterStructTy, uint256St, storageTypeStep?])
       (hloc := by rfl)
-  change storageLocStore evm (wordLoc (giveRightVoterSlot I))
-      (.int (Int.ofNat (⟨1⟩ : UInt256).toNat)) = some (giveRightPostState evm I)
-  erw [storageLocStore_uint256]
+  change (storageLocStore (Stele.EVM.storage evm) (wordLoc (giveRightVoterSlot I))
+      (.int (Int.ofNat (⟨1⟩ : UInt256).toNat))).map (Stele.EVM.setStorage evm) =
+        some (giveRightPostState evm I)
+  erw [storageLocStore_uint256_own]
   simp [giveRightPostState]
 
 theorem ballotGiveRightToVoteBodyReturns (evm : EVM.State) (I : ExecutionEnv)

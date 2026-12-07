@@ -136,7 +136,7 @@ theorem evalExpr_initialize_factory (evm : EVM.State) (I : ExecutionEnv) :
       bind, pure])
     (hty := hty)
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm ⟨5⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm ⟨5⟩)
 
 theorem evalExpr_initialize_factory_eq_sender_true (evm : EVM.State) (I : ExecutionEnv)
     (hfactory :
@@ -223,11 +223,11 @@ theorem initializeAssignToken0 (evm : EVM.State) (I : ExecutionEnv) :
       ({ base := "token0", steps := [] } : EvaledStorageRef) = some addrSt := by
     decide
   have hstore :
-      storageLocStore evm (addrLoc ⟨6⟩) (initializeToken0Value I) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨6⟩) (initializeToken0Value I)).map (Stele.EVM.setStorage evm) =
         some (initializeToken0State evm I) := by
     rw [initializeToken0Value_masked I]
     simpa [initializeToken0State] using
-      storageLocStore_address_offset0 evm ⟨6⟩ (initializeToken0MaskedWord I)
+      storageLocStore_address_offset0_own evm ⟨6⟩ (initializeToken0MaskedWord I)
         (initializeToken0MaskedWord_canonical I)
   exact assignStorageRef_storage_scalar_value (cfg := config) (hbackend := rfl)
     (hleaf := Or.inl ⟨_, rfl⟩)
@@ -249,12 +249,12 @@ theorem initializeAssignToken1 (evm : EVM.State) (I : ExecutionEnv) :
       ({ base := "token1", steps := [] } : EvaledStorageRef) = some addrSt := by
     decide
   have hstore :
-      storageLocStore (initializeToken0State evm I) (addrLoc ⟨7⟩)
-          (initializeToken1Value I) =
+      (storageLocStore (Stele.EVM.storage (initializeToken0State evm I)) (addrLoc ⟨7⟩)
+          (initializeToken1Value I)).map (Stele.EVM.setStorage (initializeToken0State evm I)) =
         some (initializePostState evm I) := by
     rw [initializeToken1Value_masked I]
     simpa [initializePostState] using
-      storageLocStore_address_offset0 (initializeToken0State evm I) ⟨7⟩
+      storageLocStore_address_offset0_own (initializeToken0State evm I) ⟨7⟩
         (initializeToken1MaskedWord I) (initializeToken1MaskedWord_canonical I)
   exact assignStorageRef_storage_scalar_value (cfg := config) (hbackend := rfl)
     (hleaf := Or.inl ⟨_, rfl⟩)

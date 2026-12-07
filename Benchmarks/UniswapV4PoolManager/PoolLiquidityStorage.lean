@@ -37,7 +37,7 @@ theorem poolLiquidity_read {f : Frame} {evm : State} {name : Ident} {id : UInt25
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasField (field := "liquidity") hs rfl) rfl (poolLiquidity_loc id)
   exact hr.trans (congrArg EvalResult.ok
-    (storageLocLoad_uint_offset0 evm (poolLiquiditySlot id) ⟨16, by decide⟩ ⟨128, by decide⟩
+    (storageLocLoad_uint_offset0_own evm (poolLiquiditySlot id) ⟨16, by decide⟩ ⟨128, by decide⟩
       (hbound := by decide) rfl (by decide)))
 
 theorem poolLiquidity_write {f : Frame} {evm : State} {name : Ident} {id value : UInt256}

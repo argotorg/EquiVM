@@ -99,7 +99,7 @@ theorem evalExpr_initStorageRate (evm : EVM.State) (I : ExecutionEnv)
       simp [initIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (initRateSlot I))
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (initRateSlot I))
 
 theorem evalExpr_initRateEqZero_true {evm : EVM.State} {I : ExecutionEnv}
     (hsz36 : 36 ≤ I.calldata.size)
@@ -156,7 +156,7 @@ theorem assign_initRateStorage (evm : EVM.State) (I : ExecutionEnv)
         simp [initIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm (initRateSlot I) initRayWord
+  simpa [evm'] using storageLocStore_uint256_own evm (initRateSlot I) initRayWord
 
 theorem vatInitSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)

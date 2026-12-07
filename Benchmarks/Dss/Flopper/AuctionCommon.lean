@@ -76,38 +76,35 @@ theorem auctionEndLayout (evm : EVM.State) (id : UInt256) :
     auctionBaseSlot, bidsBase, auctionIdKey]
 
 
-theorem solidityClearStorage_uint256_zero {layout : StorageLayout} {evm : EVM.State}
+theorem solidityClearStorage_uint256_zero {layout : StorageLayout} {s : SlotMap}
     {er : EvaledStorageRef} {slot : UInt256}
     (hloc : layout er = some (.leaf (uint256Loc slot))) :
-    solidityClearStorage? layout evm er uint256St =
-      .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot ⟨0⟩) := by
+    solidityClearStorage? layout s er uint256St =
+      .ok (s.store slot ⟨0⟩) := by
   simpa [uint256St, packedUInt256StorageType] using
     (Reasoning.Theory.clearStorage_uint256_zero hloc)
 
-theorem solidityClearStorage_addr_zero {layout : StorageLayout} {evm : EVM.State}
+theorem solidityClearStorage_addr_zero {layout : StorageLayout} {s : SlotMap}
     {er : EvaledStorageRef} {slot : UInt256}
     (hloc : layout er = some (.leaf (addrLoc slot))) :
-    solidityClearStorage? layout evm er addrSt =
-      .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) ⟨0⟩)) := by
+    solidityClearStorage? layout s er addrSt =
+      .ok (s.store slot (setAddressOffset0Word (s.load slot) ⟨0⟩)) := by
   simpa [addrSt, packedAddressStorageType] using
     (Reasoning.Theory.clearStorage_addr_zero hloc)
 
-theorem solidityClearStorage_uint48_offset20_zero {layout : StorageLayout} {evm : EVM.State}
+theorem solidityClearStorage_uint48_offset20_zero {layout : StorageLayout} {s : SlotMap}
     {er : EvaledStorageRef} {slot : UInt256}
     (hloc : layout er = some (.leaf (uint48Loc slot ⟨20, by decide⟩ (by decide)))) :
-    solidityClearStorage? layout evm er uint48St =
-      .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (clearUint48Offset20Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot))) := by
+    solidityClearStorage? layout s er uint48St =
+      .ok (s.store slot (clearUint48Offset20Word (s.load slot))) := by
   simpa [uint48St, packedUInt48StorageType] using
     (Reasoning.Theory.clearStorage_uint48_offset20_zero hloc)
 
-theorem solidityClearStorage_uint48_offset26_zero {layout : StorageLayout} {evm : EVM.State}
+theorem solidityClearStorage_uint48_offset26_zero {layout : StorageLayout} {s : SlotMap}
     {er : EvaledStorageRef} {slot : UInt256}
     (hloc : layout er = some (.leaf (uint48Loc slot ⟨26, by decide⟩ (by decide)))) :
-    solidityClearStorage? layout evm er uint48St =
-      .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (clearUint48Offset26Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot))) := by
+    solidityClearStorage? layout s er uint48St =
+      .ok (s.store slot (clearUint48Offset26Word (s.load slot))) := by
   simpa [uint48St, packedUInt48StorageType] using
     (Reasoning.Theory.clearStorage_uint48_offset26_zero hloc)
 
@@ -201,8 +198,9 @@ theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt2
   rw [resolveStorageRef_auction_bid evm locals id hget hbase]
   simp only [EvalResult.bind, bind]
   have hfields : config.storageBackend.clear
-      { base := "bids", steps := [.mindex (auctionIdKey id)] } BidStructTy evm =
-      solidityClearFields? config.storageBackend.locate? evm
+      { base := "bids", steps := [.mindex (auctionIdKey id)] } BidStructTy
+        (Stele.EVM.storage evm) =
+      solidityClearFields? config.storageBackend.locate? (Stele.EVM.storage evm)
         { base := "bids", steps := [.mindex (auctionIdKey id)] }
         [("bid", uint256St), ("lot", uint256St), ("guy", addrSt),
           ("tic", uint48St), ("end", uint48St)] := by
@@ -211,39 +209,33 @@ theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt2
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
   rw [solidityClearStorage_uint256_zero (slot := auctionBidSlot id) (hloc := auctionBidLayout evm id)]
-  change solidityClearFields? config.storageBackend.locate? (auctionDeleteAfterBid id evm)
-      { base := "bids", steps := [.mindex (auctionIdKey id)] }
-      [("lot", uint256St), ("guy", addrSt), ("tic", uint48St), ("end", uint48St)] =
-    .ok (auctionDeletePostState id evm)
+  simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
   rw [solidityClearStorage_uint256_zero (slot := auctionLotSlot id)
-    (hloc := auctionLotLayout (auctionDeleteAfterBid id evm) id)]
-  change solidityClearFields? config.storageBackend.locate? (auctionDeleteAfterLot id evm)
-      { base := "bids", steps := [.mindex (auctionIdKey id)] }
-      [("guy", addrSt), ("tic", uint48St), ("end", uint48St)] =
-    .ok (auctionDeletePostState id evm)
+    (hloc := auctionLotLayout evm id)]
+  simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
   rw [solidityClearStorage_addr_zero (slot := auctionPackedSlot id)
-    (hloc := auctionGuyLayout (auctionDeleteAfterLot id evm) id)]
-  change solidityClearFields? config.storageBackend.locate? (auctionDeleteAfterGuy id evm)
-      { base := "bids", steps := [.mindex (auctionIdKey id)] }
-      [("tic", uint48St), ("end", uint48St)] =
-    .ok (auctionDeletePostState id evm)
+    (hloc := auctionGuyLayout evm id)]
+  simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
   rw [solidityClearStorage_uint48_offset20_zero (slot := auctionPackedSlot id)
-    (hloc := auctionTicLayout (auctionDeleteAfterGuy id evm) id)]
-  change solidityClearFields? config.storageBackend.locate? (auctionDeleteAfterTic id evm)
-      { base := "bids", steps := [.mindex (auctionIdKey id)] }
-      [("end", uint48St)] =
-    .ok (auctionDeletePostState id evm)
+    (hloc := auctionTicLayout evm id)]
+  simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
   rw [solidityClearStorage_uint48_offset26_zero (slot := auctionPackedSlot id)
-    (hloc := auctionEndLayout (auctionDeleteAfterTic id evm) id)]
-  simp [solidityClearFields?, auctionDeletePostState, bind, EvalResult.bind]
+    (hloc := auctionEndLayout evm id)]
+  simp only [solidityClearFields?, EvalResult.bind, bind]
+  exact congrArg EvalResult.ok
+    ((((((StorageRel.refl evm).store (auctionBidSlot id) (fun _ => ⟨0⟩)).store
+      (auctionLotSlot id) (fun _ => ⟨0⟩)).store
+      (auctionPackedSlot id) (fun w => setAddressOffset0Word w ⟨0⟩)).store
+      (auctionPackedSlot id) clearUint48Offset20Word).store
+      (auctionPackedSlot id) clearUint48Offset26Word).1
 
 theorem auctionDeletePackedFinalWord_zero (id : UInt256) (evm : EVM.State) :
     clearUint48Offset26Word

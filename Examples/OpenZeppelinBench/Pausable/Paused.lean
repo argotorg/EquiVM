@@ -27,7 +27,7 @@ theorem pausablePausedBodyReturns (evm : EVM.State) (locals : Store)
           ({ base := "_paused", steps := [] } : EvaledStorageRef) = some (.elem .bool) := by
         decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := hlocals) (her := her)
-        (hty := hty) (hloc := by rfl), storageLocLoad_bool_offset0])
+        (hty := hty) (hloc := by rfl), storageLocLoad_bool_offset0_own])
 
 theorem pausableX_paused {σ σ₀ A I} {g : Sat256}
     (hreach : ∃ k C, RD pausableBenchBytecode I g

@@ -102,7 +102,7 @@ theorem poolManagerNoSelectorMatches {I : ExecutionEnv}
 
 theorem poolManagerCorrect (v : PoolManagerImmutables) :
     runtimeRefinementWithWF Syntax.poolManagerWF Syntax.poolManagerGasBound config (deployedRuntime v) contract (immStore v) := by
-  refine ⟨fun σ σ₀ g A I hcode hsize hWF hGas ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hWF hGas _hacc ↦ ?_⟩
   by_cases h0 : selIs I (poolManagerSelBytes 0)
   · exact poolManagerBalanceOfBody v hcode hsize hWF hGas h0
   · by_cases h1 : selIs I (poolManagerSelBytes 1)

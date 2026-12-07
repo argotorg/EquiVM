@@ -17,7 +17,7 @@ theorem readPausedFalse (evm : EVM.State) (locals : Store)
       (.storage pausedRef) = .ok (.bool false) := by
   rw [pausedRef, scalarRead evm locals "_paused" .bool (auctionBoolLoc ⟨51⟩)
     hbase (by native_decide) rfl]
-  exact congrArg EvalResult.ok (storageLocLoad_bool_offset0_false evm ⟨51⟩ hp)
+  exact congrArg EvalResult.ok (storageLocLoad_bool_offset0_false_own evm ⟨51⟩ hp)
 
 theorem readPausedTrue (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "_paused" = none)
@@ -26,7 +26,7 @@ theorem readPausedTrue (evm : EVM.State) (locals : Store)
       (.storage pausedRef) = .ok (.bool true) := by
   rw [pausedRef, scalarRead evm locals "_paused" .bool (auctionBoolLoc ⟨51⟩)
     hbase (by native_decide) rfl]
-  exact congrArg EvalResult.ok (storageLocLoad_bool_offset0_true evm ⟨51⟩ hp)
+  exact congrArg EvalResult.ok (storageLocLoad_bool_offset0_true_own evm ⟨51⟩ hp)
 
 theorem readNotPausedTrue (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "_paused" = none)
@@ -61,7 +61,7 @@ theorem pauseBlockSplit (evm : EVM.State) (locals : Store)
       evm (.boolLit true) = .ok (.bool true) := by simp only [evalExpr?, pure]
   have hassign := scalarWrite evm _ locals "_paused" (.elem .bool)
     (auctionBoolLoc ⟨51⟩) (.bool true) hbase (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-    (storageLocStore_bool_true_offset0 evm ⟨51⟩)
+    (storageLocStore_bool_true_offset0_own evm ⟨51⟩)
   constructor
   · intro hperm
     exact ExecBlock.consNormal (ExecStmt.requireTrue hguard) (assignStorageBlock hvalue hassign hperm)

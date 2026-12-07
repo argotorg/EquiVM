@@ -112,7 +112,7 @@ theorem clipperEvalActiveElem_ok (v : ClipperImmutables) (evm : EVM.State)
         clipperActiveStore,
         clipperActiveArgValue, clipperActiveArgKey, valueToKey?, EvalResult.bind,
         EvalResult.ofOption, bind, pure, evalExpr?, config, storageLayout, solidityStorageBackend,
-        clipperActiveLength, storageTypeAt?, contract, storageDecls, storageLocLoad_uint256,
+        clipperActiveLength, storageTypeAt?, contract, storageDecls, storageLocLoad_uint256_own,
         hbound])
     (hty := by
       simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, clipperActiveArgKey,
@@ -120,7 +120,7 @@ theorem clipperEvalActiveElem_ok (v : ClipperImmutables) (evm : EVM.State)
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc] using
-        storageLocLoad_uint256 evm (clipperActiveSlot I))]
+        storageLocLoad_uint256_own evm (clipperActiveSlot I))]
 
 theorem clipperEvalActiveElem_revert (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv)
@@ -146,7 +146,7 @@ theorem clipperEvalActiveElem_revert (v : ClipperImmutables) (evm : EVM.State)
     evalStorageRefStep, activeElemRef,
     clipperActiveStore, clipperActiveArgValue, valueToKey?,
     EvalResult.bind, EvalResult.ofOption, bind, pure, config, storageLayout, solidityStorageBackend,
-    clipperActiveLength, storageTypeAt?, contract, storageDecls, storageLocLoad_uint256,
+    clipperActiveLength, storageTypeAt?, contract, storageDecls, storageLocLoad_uint256_own,
     hnot]
 
 theorem clipperActiveBodyReturns (v : ClipperImmutables) (evm : EVM.State)

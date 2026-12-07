@@ -73,11 +73,11 @@ theorem clipperEvalActiveLength (v : ClipperImmutables) (evm : EVM.State) (local
   rw [evalExpr?]
   simp only [hres, bind, EvalResult.bind]
   change (do
-    let len ← config.storageBackend.length er (.dynamicArray uint256St) evm
+    let len ← config.storageBackend.length er (.dynamicArray uint256St) (Stele.EVM.storage evm)
     pure (Value.int (Int.ofNat len))) =
     .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat))
   have hlength : solidityStorageLength? storageLayoutRaw { base := "active" }
-      (.dynamicArray uint256St) evm =
+      (.dynamicArray uint256St) (Stele.EVM.storage evm) =
         .ok (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat :=
     clipperActiveLength evm
   simp [config, solidityStorageBackend, storageLayout, er, hlength]

@@ -51,18 +51,18 @@ theorem balOf_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I :
 /-! ## Runtime -/
 
 /-- **Every call to the ERC20 bytecode preserves the supply invariant.**  If the EVM runs
-    `erc20Bytecode` — any accounts, gas, substate, caller, value and calldata whose written slots
-    are unshared (`CallClean`) — and succeeds, the account map it returns satisfies `Inv` at the
+    `erc20Bytecode` — any accounts containing the contract's own, gas, substate, caller, value and
+    calldata whose written slots are unshared (`CallClean`) — and succeeds, the account map it returns satisfies `Inv` at the
     contract's address if the initial one did. -/
 theorem erc20_bytecode_preserves_inv
     {σ σ₀ σ' : AccountMap} {g g' : UInt256} {A A' : Substate} {I : ExecutionEnv} {o : ByteArray}
     (hclean : CallClean I)
     (hcode : I.code = erc20Bytecode) (hsize : I.calldata.size < UInt256.size)
-    (hInv : InvAt σ I.codeOwner)
+    (hacc : σ.get? I.codeOwner ≠ none) (hInv : InvAt σ I.codeOwner)
     (hΞ : Ξ σ σ₀ g A I = .ok (.success (σ', g', A') o)) :
     InvAt σ' I.codeOwner := by
   obtain ⟨hrun⟩ := erc20Correct
-  cases hrun σ σ₀ g A I hcode hsize with
+  cases hrun σ σ₀ g A I hcode hsize hacc with
   | execution hΞ' hstele hequiv =>
     obtain rfl := hΞ'.symm.trans hΞ
     cases hequiv with
@@ -84,8 +84,8 @@ theorem erc20_bytecode_preserves_inv
 
 /-- **Deploying the ERC20 establishes the supply invariant.**  If the EVM runs the initcode of a
     deployment (`erc20Initcode` followed by the encoded constructor argument, as
-    `erc20Config.selfDeployment` produces it) from a state in which the contract has no balances
-    and succeeds, the account map it returns satisfies `Inv` at the contract's address, and the
+    `erc20Config.selfDeployment` produces it) from a state in which the contract account exists and
+    has no balances and succeeds, the account map it returns satisfies `Inv` at the contract's address, and the
     code it deploys is `erc20Bytecode`.  Assumes no balance slot is the `totalSupply` slot
     (`SupplyClean`) and the deployer's balance slot is unshared (`BalClean I.source`). -/
 theorem erc20_initcode_establishes_inv (hsup : SupplyClean)
@@ -94,10 +94,10 @@ theorem erc20_initcode_establishes_inv (hsup : SupplyClean)
     (hcd : BalClean I.source)
     (hdeploy : erc20Config.selfDeployment erc20Initcode args = some deployedInitcode)
     (hcode : I.code = deployedInitcode) (hcalldata : I.calldata = .empty) (hperm : I.perm = true)
-    (hzero : ∀ a, balOfAt σ I.codeOwner a = 0)
+    (hacc : σ.get? I.codeOwner ≠ none) (hzero : ∀ a, balOfAt σ I.codeOwner a = 0)
     (hΞ : Ξ σ σ₀ g A I = .ok (.success (σ', g', A') o)) :
     InvAt σ' I.codeOwner ∧ o = erc20Bytecode := by
-  cases erc20ConstructorCorrect σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm with
+  cases erc20ConstructorCorrect σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm hacc with
   | execution hΞ' hstele hequiv _ =>
     obtain rfl := hΞ'.symm.trans hΞ
     cases hequiv with

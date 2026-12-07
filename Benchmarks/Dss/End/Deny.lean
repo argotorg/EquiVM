@@ -40,7 +40,7 @@ theorem endDenyAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [endDenyPostState] using
-    storageLocStore_uint256 evm (endRelyUsrStorageSlot I) ⟨0⟩
+    storageLocStore_uint256_own evm (endRelyUsrStorageSlot I) ⟨0⟩
 
 theorem endDenyBodyReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)

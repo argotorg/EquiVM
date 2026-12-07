@@ -15,9 +15,9 @@ def storeObservationTimestampOne (evm : EVM.State) (index : UInt256) : EVM.State
     (observationTimestampOne (EVM.storageLoad evm evm.executionEnv.codeOwner (observationSlot index)))
 
 theorem storageLocStore_observationTimestampOne (evm : EVM.State) (index : UInt256) :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       { slot := observationSlot index, offset := 0, size := 4, hbound := by decide,
-        type := .int (.uint ⟨32, by decide⟩) } (.int 1) =
+        type := .int (.uint ⟨32, by decide⟩) } (.int 1)).map (Stele.EVM.setStorage evm) =
       some (storeObservationTimestampOne evm index) := by
   apply storageLocStore_packed_of_toNat evm _ _ ⟨1⟩ _ rfl rfl
   unfold observationTimestampOne

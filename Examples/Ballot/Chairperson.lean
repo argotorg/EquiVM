@@ -34,8 +34,8 @@ theorem ballotChairpersonBodyReturns (evm : EVM.State) (locals : Store)
         decide
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := by rfl)]
-      change EvalResult.ok (storageLocLoad evm (addressOffset0Loc ⟨0⟩)) = _
-      rw [storageLocLoad_address_offset0])
+      change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (addressOffset0Loc ⟨0⟩)) = _
+      rw [storageLocLoad_address_offset0_own])
 
 theorem ballotX_chairperson {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD ballotBytecode I g (initState σ σ₀ g A I) ⟨203⟩ [sel]

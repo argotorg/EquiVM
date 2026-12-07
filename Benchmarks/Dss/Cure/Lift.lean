@@ -86,10 +86,16 @@ theorem liftSrcElemSlot_intWord (w : UInt256) :
 
 
 theorem liftStorageLocStore_uint256_succ_coe (evm : EVM.State) (slot val : UInt256) :
-    storageLocStore evm (wordLoc slot) (.int ((↑val.toNat : Int) + 1)) =
+    (storageLocStore (Stele.EVM.storage evm) (wordLoc slot) (.int ((↑val.toNat : Int) + 1))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot (val + ⟨1⟩)) := by
   simpa [show wordLoc = uint256Loc from rfl] using
-    storageLocStore_uint256_succ evm slot val
+    storageLocStore_uint256_succ_own evm slot val
+
+theorem liftStorageLocStore_uint256_succ_coe_map (s : SlotMap) (slot val : UInt256) :
+    storageLocStore s (wordLoc slot) (.int ((↑val.toNat : Int) + 1)) =
+      some (s.store slot (val + ⟨1⟩)) := by
+  simpa [show wordLoc = uint256Loc from rfl] using
+    storageLocStore_uint256_succ s slot val
 
 theorem liftPushArray_ok {σ σ₀ A I} {g : Sat256}
     (hcanonSrc : (liftKey I).toNat < EVM.addressModulus) :
@@ -108,7 +114,7 @@ theorem liftPushArray_ok {σ σ₀ A I} {g : Sat256}
   rw [show solidityLengthLoc? storageLayoutRaw { base := "srcs" } =
     some (wordLoc ⟨2⟩) from rfl]
   simp only [EvalResult.ofOption, EvalResult.bind, bind]
-  rw [liftStorageLocStore_uint256_succ_coe]
+  rw [liftStorageLocStore_uint256_succ_coe_map]
   simp only [Option.bind, EvalResult.bind, bind, pure]
   rw [solidityWriteStorage?]
   simp only [solidityLeafLoc?, storageLayoutRaw, List.nil_append,
@@ -121,7 +127,15 @@ theorem liftPushArray_ok {σ σ₀ A I} {g : Sat256}
     simpa [liftSrc, liftKey] using solcAddressValue_masked (calldataWord I.calldata 4)
   rw [haddrWord]
   rw [storageLocStore_address_offset0]
-  · simp only [EvalResult.ofOption, storageStore_executionEnv, Stele.EVM.storageLoad,
+  · have hss := setStorage_store_store (initState σ σ₀ g A I) ⟨2⟩
+      (Stele.EVM.storageLoad (initState σ σ₀ g A I)
+        (initState σ σ₀ g A I).executionEnv.codeOwner ⟨2⟩ + ⟨1⟩)
+      (srcsDataSlot + Stele.EVM.storageLoad (initState σ σ₀ g A I)
+        (initState σ σ₀ g A I).executionEnv.codeOwner ⟨2⟩)
+      (fun w => setAddressOffset0Word w (liftKey I))
+    simp only at hss
+    simp only [hss]
+    simp only [EvalResult.ofOption, storageStore_executionEnv, Stele.EVM.storageLoad,
       State.lookupAccount, Account.lookupStorage, Std.ExtTreeMap.get?_eq_getElem?]
     simp [initState]
   · exact hcanonSrc
@@ -133,7 +147,7 @@ theorem evalExpr_liftPosStorage (evm : EVM.State) (I : ExecutionEnv) :
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (liftPosSlotFor I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := liftPosEvaledRef I) (t := .int uint256Int) (loc := wordLoc (liftPosSlotFor I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (liftPosSlotFor I))
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (liftPosSlotFor I))
   · simp [liftLocals, posRef]
   · simp [liftPosEvaledRef, liftSrc, posRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, valueToKey?, EvalResult.ofOption, EvalResult.bind,
@@ -177,11 +191,11 @@ theorem evalExpr_liftSrcsLength (evm : EVM.State) (I : ExecutionEnv) :
     storageTypeAt?, evalStorageRef, evalStorageRefSteps, wordLoc, EvalResult.ofOption,
     EvalResult.bind, pure, bind]
   change
-    (match storageLocLoad evm (wordLoc ⟨2⟩) with
+    (match storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨2⟩) with
     | Value.int n => EvalResult.ok (Value.int n)
     | _ => EvalResult.error EvalError.storageError) =
       EvalResult.ok (Value.int ↑(Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   rfl
 
 theorem liftAssignPos_ok (evm : EVM.State) (I : ExecutionEnv) :
@@ -197,12 +211,12 @@ theorem liftAssignPos_ok (evm : EVM.State) (I : ExecutionEnv) :
       evalStorageRefStep, evalExpr?, valueToKey?, EvalResult.ofOption, EvalResult.bind,
       pure, bind, liftLocals]
   have hstore :
-      storageLocStore evm (wordLoc (liftPosSlotFor I))
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (liftPosSlotFor I))
         (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)) =
+          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat))).map (Stele.EVM.setStorage evm) =
           some (liftAfterPosState evm I) := by
     simpa [liftAfterPosState] using
-      storageLocStore_uint256 evm (liftPosSlotFor I)
+      storageLocStore_uint256_own evm (liftPosSlotFor I)
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (liftPosSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)

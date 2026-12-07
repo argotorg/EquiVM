@@ -44,7 +44,7 @@ theorem evalTickAliasField (name : Ident) (ty : ABI.ElemType) (loc : StorageLoc)
     (htype : storageTypeStep? tickStorageType (.field name) = some (.elem ty))
     (hloc : storageBackend.locate? ⟨"ticks", [.mindex (.int key), .field name]⟩ = some (.leaf loc)) :
     evalExpr? config {contract := contract, locals := locals, immutables := imms} evm
-      (.storage ⟨bindingName, [.field name]⟩) = .ok (storageLocLoad evm loc) :=
+      (.storage ⟨bindingName, [.field name]⟩) = .ok (storageLocLoad (Stele.EVM.storage evm) loc) :=
   evalExpr_storage_resolved (resolveTickAliasField locals imms evm bindingName name key _ hget htype)
     poolStorageBackend_eq hloc
 
@@ -74,7 +74,7 @@ theorem evalTickAliasSecondsPerLiquidity (locals imms : Store) (evm : EVM.State)
     locals imms evm bindingName key hget rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 3, offset := 7, size := 20, hbound := by decide, type := .int (.uint ⟨160, by decide⟩) }) = _
       rfl)]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 
@@ -88,7 +88,7 @@ theorem evalTickAliasSeconds (locals imms : Store) (evm : EVM.State) (bindingNam
     locals imms evm bindingName key hget rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 3, offset := 27, size := 4, hbound := by decide, type := .int (.uint ⟨32, by decide⟩) }) = _
       rfl)]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 

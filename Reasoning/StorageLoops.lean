@@ -472,22 +472,6 @@ set_option autoImplicit false
 set_option maxRecDepth 2000000
 set_option maxHeartbeats 2000000
 
-theorem sstoreZero_clearDataWordsForwardFrom_absorb_first
-    {owner : AccountAddress} {τ : AccountMap} {base idx : UInt256} (fuel : Nat) :
-    sstoreAccountMap owner
-        (clearDataWordsForwardFrom owner τ base idx (fuel + 1)) (base + idx) ⟨0⟩ =
-      clearDataWordsForwardFrom owner τ base idx (fuel + 1) := by
-  simp [clearDataWordsForwardFrom]
-  have hcomm := sstoreZero_clearDataWordsForwardFrom_comm
-    owner (sstoreAccountMap owner τ (base + idx) ⟨0⟩)
-    base ((⟨1⟩ : UInt256) + idx) (base + idx) fuel
-  have hself := sstoreAccountMap_self_update
-    τ owner (base + idx) (⟨0⟩ : UInt256) (⟨0⟩ : UInt256)
-  have htailSelf := congrArg
-    (fun accounts => clearDataWordsForwardFrom owner accounts base
-      ((⟨1⟩ : UInt256) + idx) fuel) hself
-  exact Eq.trans hcomm (Eq.symm htailSelf)
-
 theorem clearDataWordsForwardFrom_double_prefix
     {owner : AccountAddress} {τ : AccountMap} {base idx : UInt256} :
     ∀ oldFuel newFuel : Nat, oldFuel ≤ newFuel →

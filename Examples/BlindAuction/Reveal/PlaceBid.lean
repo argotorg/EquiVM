@@ -61,13 +61,13 @@ theorem scratch_placeBid_bind (bidder : AccountAddress) (value : UInt256) :
 
 theorem scratch_blindAuctionStorageLocStore_address_offset0 (evm : EVM.State)
     (slot addr : UInt256) (hcanon : addr.toNat < EVM.addressModulus) :
-    storageLocStore evm (blindAuctionAddrLoc slot)
-        (.address (AccountAddress.ofNat addr.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (blindAuctionAddrLoc slot)
+        (.address (AccountAddress.ofNat addr.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (Reasoning.Theory.setAddressOffset0Word
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) addr)) := by
   simpa [blindAuctionAddrLoc, SimpleAuction.simpleAuctionAddrLoc] using
-    Reasoning.Theory.storageLocStore_address_offset0 evm slot addr hcanon
+    Reasoning.Theory.storageLocStore_address_offset0_own evm slot addr hcanon
 
 theorem scratch_eval_placeBid_highestBid
     (evm : EVM.State) (bidder : AccountAddress) (value high : UInt256)
@@ -82,7 +82,7 @@ theorem scratch_eval_placeBid_highestBid
     (er := { base := "highestBid", steps := [] })
     (t := .int uint256Int)
     (loc := blindAuctionUint256Loc ⟨6⟩)]
-  · erw [storageLocLoad_uint256, hhigh]
+  · erw [storageLocLoad_uint256_own, hhigh]
   · exact scratch_placeBidStore_base_none bidder value (by decide) (by decide)
   · simp [evalStorageRef, evalStorageRefSteps, highestBidRef, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, blindAuctionContract, storageDecls, highestBidRef, uint256St]
@@ -132,7 +132,7 @@ theorem scratch_eval_placeBid_highestBidder
     (er := { base := "highestBidder", steps := [] })
     (t := .address)
     (loc := blindAuctionAddrLoc ⟨5⟩)]
-  · erw [storageLocLoad_address_offset0, hold]
+  · erw [storageLocLoad_address_offset0_own, hold]
   · exact scratch_placeBidStore_base_none bidder value (by decide) (by decide)
   · simp [evalStorageRef, evalStorageRefSteps, highestBidderRef, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, blindAuctionContract, storageDecls, highestBidderRef, addrSt]
@@ -226,7 +226,7 @@ theorem scratch_eval_placeBid_pendingReturns
     (er := { base := "pendingReturns", steps := [.mindex (.address oldAddr)] })
     (t := .int uint256Int)
     (loc := blindAuctionUint256Loc (pendingReturnsSlot (.address oldAddr)))]
-  · erw [storageLocLoad_uint256, hpending]
+  · erw [storageLocLoad_uint256_own, hpending]
   · exact scratch_placeBidStore_base_none bidder value (by decide) (by decide)
   · exact scratch_evalStorageRef_placeBid_pendingReturns evm bidder oldAddr value old hold holdAddr
   · simp [storageTypeAt?, blindAuctionContract, storageDecls, storageTypeStep?,
@@ -382,7 +382,8 @@ theorem scratch_assign_placeBid_highestBidder
       (lt_of_lt_of_le bidder.isLt (by decide : AccountAddress.size ≤ UInt256.size))]
     simp [AccountAddress.ofNat, Nat.mod_eq_of_lt bidder.isLt]
   have hstore :
-      storageLocStore evm (blindAuctionAddrLoc ⟨5⟩) (.address bidder) =
+      (storageLocStore (Stele.EVM.storage evm) (blindAuctionAddrLoc ⟨5⟩)
+        (.address bidder)).map (Stele.EVM.setStorage evm) =
         some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
           (Reasoning.Theory.setAddressOffset0Word
             (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)

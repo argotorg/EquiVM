@@ -99,7 +99,7 @@ theorem evalExpr_daiJoinLiveStorage {evm : EVM.State} {locals : Store}
     (by rfl)
     (by
       simpa [exitLiveWord, solcSlotWordAt] using
-        storageLocLoad_uint256 evm ⟨3⟩)
+        storageLocLoad_uint256_own evm ⟨3⟩)
 
 theorem evalExpr_daiJoinLiveGuard_false {evm : EVM.State} {locals : Store}
     (hlive :

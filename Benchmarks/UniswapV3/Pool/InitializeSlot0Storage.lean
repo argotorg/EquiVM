@@ -27,15 +27,24 @@ def initializeUnlockedLoc : StorageLoc :=
 
 theorem initializeSlot0Fields (evm e0 e1 e2 e3 e4 e5 e6 : EVM.State)
     (price : UInt256) (tick : Int)
-    (h0 : storageLocStore evm initializePriceLoc (.int (Int.ofNat price.toNat)) = some e0)
-    (h1 : storageLocStore e0 initializeTickLoc (.int tick) = some e1)
-    (h2 : storageLocStore e1 initializeIndexLoc (.int 0) = some e2)
-    (h3 : storageLocStore e2 initializeCardinalityLoc (.int 1) = some e3)
-    (h4 : storageLocStore e3 initializeNextLoc (.int 1) = some e4)
-    (h5 : storageLocStore e4 initializeFeeLoc (.int 0) = some e5)
-    (h6 : storageLocStore e5 initializeUnlockedLoc (.bool true) = some e6) :
-    solidityWriteStorage? storageBackend.locate? evm ⟨"slot0", []⟩ slot0StorageType
-      (initializeSlot0Value price tick) = .ok e6 := by
+    (h0 : (storageLocStore (Stele.EVM.storage evm) initializePriceLoc (.int (Int.ofNat price.toNat))).map (Stele.EVM.setStorage evm) = some e0)
+    (h1 : (storageLocStore (Stele.EVM.storage e0) initializeTickLoc (.int tick)).map (Stele.EVM.setStorage e0) = some e1)
+    (h2 : (storageLocStore (Stele.EVM.storage e1) initializeIndexLoc (.int 0)).map (Stele.EVM.setStorage e1) = some e2)
+    (h3 : (storageLocStore (Stele.EVM.storage e2) initializeCardinalityLoc (.int 1)).map (Stele.EVM.setStorage e2) = some e3)
+    (h4 : (storageLocStore (Stele.EVM.storage e3) initializeNextLoc (.int 1)).map (Stele.EVM.setStorage e3) = some e4)
+    (h5 : (storageLocStore (Stele.EVM.storage e4) initializeFeeLoc (.int 0)).map (Stele.EVM.setStorage e4) = some e5)
+    (h6 : (storageLocStore (Stele.EVM.storage e5) initializeUnlockedLoc (.bool true)).map (Stele.EVM.setStorage e5) = some e6) :
+    ∃ s, solidityWriteStorage? storageBackend.locate? (Stele.EVM.storage evm) ⟨"slot0", []⟩
+      slot0StorageType (initializeSlot0Value price tick) = .ok s ∧
+        Stele.EVM.setStorage evm s = e6 := by
+  obtain ⟨s0, hs0, r0⟩ := (StorageRel.base evm).step h0
+  obtain ⟨s1, hs1, r1⟩ := r0.step h1
+  obtain ⟨s2, hs2, r2⟩ := r1.step h2
+  obtain ⟨s3, hs3, r3⟩ := r2.step h3
+  obtain ⟨s4, hs4, r4⟩ := r3.step h4
+  obtain ⟨s5, hs5, r5⟩ := r4.step h5
+  obtain ⟨s6, hs6, r6⟩ := r5.step h6
+  refine ⟨s6, ?_, r6.1.symm⟩
   have hl0 : storageBackend.locate? ⟨"slot0", [.field "sqrtPriceX96"]⟩ =
       some (.leaf initializePriceLoc) := rfl
   have hl1 : storageBackend.locate? ⟨"slot0", [.field "tick"]⟩ =
@@ -55,12 +64,13 @@ theorem initializeSlot0Fields (evm e0 e1 e2 e3 e4 e5 e6 : EVM.State)
     solidityLeafLoc?_of_leaf hl0, solidityLeafLoc?_of_leaf hl1,
     solidityLeafLoc?_of_leaf hl2, solidityLeafLoc?_of_leaf hl3,
     solidityLeafLoc?_of_leaf hl4, solidityLeafLoc?_of_leaf hl5, solidityLeafLoc?_of_leaf hl6,
-    h0, h1, h2, h3, h4, h5, h6, EvalResult.ofOption, bind, EvalResult.bind]
+    hs0, hs1, hs2, hs3, hs4, hs5, hs6, EvalResult.ofOption, bind, EvalResult.bind]
 
 theorem initializeSlot0Write (evm : EVM.State) (price : UInt256) (tick : Int)
     (hp : price.toNat < 2 ^ 160) :
-    solidityWriteStorage? storageBackend.locate? evm ⟨"slot0", []⟩ slot0StorageType
-      (initializeSlot0Value price tick) = .ok (initializeSlot0State evm price tick) := by
+    ∃ s, solidityWriteStorage? storageBackend.locate? (Stele.EVM.storage evm) ⟨"slot0", []⟩
+      slot0StorageType (initializeSlot0Value price tick) = .ok s ∧
+        Stele.EVM.setStorage evm s = initializeSlot0State evm price tick := by
   let old := EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
   let e0 := EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ (packedPrefixWord old price 160)
   let e1 := EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
@@ -80,36 +90,36 @@ theorem initializeSlot0Write (evm : EVM.State) (price : UInt256) (tick : Int)
   have hn232 := initializeNextLow_lt price tick hp
   have hn240 : (initializeNextLow price tick).toNat < 2 ^ 240 :=
     lt_of_lt_of_le hn232 (by decide)
-  have h0 : storageLocStore evm initializePriceLoc (.int (Int.ofNat price.toNat)) = some e0 := by
+  have h0 : (storageLocStore (Stele.EVM.storage evm) initializePriceLoc (.int (Int.ofNat price.toNat))).map (Stele.EVM.setStorage evm) = some e0 := by
     apply storageLocStore_packed_of_toNat evm _ _ price _
       (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
     rw [packedPrefixWord_toNat old price 160 (by decide) hp]
     change _ = old.toNat % 1 + 1 * (price.toNat % 2 ^ 160) + 2 ^ 160 * (old.toNat / 2 ^ 160)
     rw [Nat.mod_one, Nat.mod_eq_of_lt hp]
     omega
-  have h1 : storageLocStore e0 initializeTickLoc (.int tick) = some e1 := by
+  have h1 : (storageLocStore (Stele.EVM.storage e0) initializeTickLoc (.int tick)).map (Stele.EVM.setStorage e0) = some e1 := by
     apply storageLocStore_extendPrefix evm initializeTickLoc (.int tick) (EVM.wordOfInt tick)
       price (initializeTickLow price tick) rfl rfl hp
     exact packedAppend_toNat price (EVM.wordOfInt tick) 160 24 (by decide) hp
-  have h2 : storageLocStore e1 initializeIndexLoc (.int 0) = some e2 := by
+  have h2 : (storageLocStore (Stele.EVM.storage e1) initializeIndexLoc (.int 0)).map (Stele.EVM.setStorage e1) = some e2 := by
     apply storageLocStore_extendPrefix evm initializeIndexLoc (.int 0) ⟨0⟩
       (initializeTickLow price tick) (initializeTickLow price tick) rfl rfl ht184
     change _ = _ + 2 ^ 184 * 0
     omega
-  have h3 : storageLocStore e2 initializeCardinalityLoc (.int 1) = some e3 := by
+  have h3 : (storageLocStore (Stele.EVM.storage e2) initializeCardinalityLoc (.int 1)).map (Stele.EVM.setStorage e2) = some e3 := by
     apply storageLocStore_extendPrefix evm initializeCardinalityLoc (.int 1) ⟨1⟩
       (initializeTickLow price tick) (initializeCardinalityLow price tick) rfl rfl ht200
     exact packedAppend_toNat _ _ 200 16 (by decide) ht200
-  have h4 : storageLocStore e3 initializeNextLoc (.int 1) = some e4 := by
+  have h4 : (storageLocStore (Stele.EVM.storage e3) initializeNextLoc (.int 1)).map (Stele.EVM.setStorage e3) = some e4 := by
     apply storageLocStore_extendPrefix evm initializeNextLoc (.int 1) ⟨1⟩
       (initializeCardinalityLow price tick) (initializeNextLow price tick) rfl rfl hc216
     exact packedAppend_toNat _ _ 216 16 (by decide) hc216
-  have h5 : storageLocStore e4 initializeFeeLoc (.int 0) = some e5 := by
+  have h5 : (storageLocStore (Stele.EVM.storage e4) initializeFeeLoc (.int 0)).map (Stele.EVM.setStorage e4) = some e5 := by
     apply storageLocStore_extendPrefix evm initializeFeeLoc (.int 0) ⟨0⟩
       (initializeNextLow price tick) (initializeNextLow price tick) rfl rfl hn232
     change _ = _ + 2 ^ 232 * 0
     omega
-  have h6 : storageLocStore e5 initializeUnlockedLoc (.bool true) =
+  have h6 : (storageLocStore (Stele.EVM.storage e5) initializeUnlockedLoc (.bool true)).map (Stele.EVM.setStorage e5) =
       some (initializeSlot0State evm price tick) := by
     apply storageLocStore_extendPrefix evm initializeUnlockedLoc (.bool true) ⟨1⟩
       (initializeNextLow price tick) (initializeUnlockedLow price tick) rfl rfl hn240
@@ -128,7 +138,8 @@ theorem assignInitializeSlot0 (locals imms : Store) (evm : EVM.State)
       .ok (⟨"slot0", []⟩, slot0StorageType) :=
     resolveStorageRef?_ok hbase
       (by simp only [evalStorageRef, evalStorageRefSteps, bind, EvalResult.bind, pure]) rfl
+  obtain ⟨s, hw, hs⟩ := initializeSlot0Write evm price tick hp
   simp only [assignStorageRef?, hresolve, poolStorageBackend_eq, solidityStorageBackend,
-    initializeSlot0Write evm price tick hp, bind, EvalResult.bind, pure]
+    hw, hs, bind, EvalResult.bind, pure]
 
 end Benchmarks.UniswapV3.Pool

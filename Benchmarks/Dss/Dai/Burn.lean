@@ -2052,7 +2052,7 @@ theorem evalExpr_burn_usr_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, burnUsrBalanceWord] using
-        storageLocLoad_uint256 evm (burnUsrSlot I))]
+        storageLocLoad_uint256_own evm (burnUsrSlot I))]
 
 theorem evalExpr_burn_allowance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := burnStore I } evm
@@ -2075,7 +2075,7 @@ theorem evalExpr_burn_allowance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, burnAllowanceWord] using
-        storageLocLoad_uint256 evm (burnAllowanceSlot evm I))]
+        storageLocLoad_uint256_own evm (burnAllowanceSlot evm I))]
 
 theorem evalExpr_burn_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := burnStore I } evm
@@ -2096,7 +2096,7 @@ theorem evalExpr_burn_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, burnTotalSupplyWord, burnTotalSupplySlot] using
-        storageLocLoad_uint256 evm burnTotalSupplySlot)]
+        storageLocLoad_uint256_own evm burnTotalSupplySlot)]
 
 theorem evalExpr_burn_usr_balance_ge_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (burnWadWord I).toNat ≤ (burnUsrBalanceWord evm I).toNat) :
@@ -2470,7 +2470,7 @@ theorem burnAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (burnAllowanceSlot evm I) (ElemType.int uint256Int) =
     uint256Loc (burnAllowanceSlot evm I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   rfl
 
 theorem burnAssignUsr (evm : EVM.State) (I : ExecutionEnv) :
@@ -2490,7 +2490,7 @@ theorem burnAssignUsr (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (burnUsrSlot I) (ElemType.int uint256Int) =
     uint256Loc (burnUsrSlot I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   rfl
 
 theorem burnAssignSupply (evm : EVM.State) (I : ExecutionEnv) :
@@ -2512,7 +2512,7 @@ theorem burnAssignSupply (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc burnTotalSupplySlot (ElemType.int uint256Int) =
     uint256Loc burnTotalSupplySlot by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
 
 set_option maxHeartbeats 1000000 in
 theorem daiBurnBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)

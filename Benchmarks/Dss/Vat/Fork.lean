@@ -1756,7 +1756,7 @@ theorem evalExpr_fork_src_ink {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_src_ink evm I hsz164)
     (hty := forkStorageType_urn_uint256 I (forkSrcInkEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_ink I)
-    (hload := storageLocLoad_uint256 evm (forkSrcInkSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkSrcInkSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_src_art {evm : EVM.State} {I : ExecutionEnv}
@@ -1770,7 +1770,7 @@ theorem evalExpr_fork_src_art {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_src_art evm I hsz164)
     (hty := forkStorageType_urn_uint256 I (forkSrcArtEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_src_art I)
-    (hload := storageLocLoad_uint256 evm (forkSrcArtSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkSrcArtSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_dst_ink {evm : EVM.State} {I : ExecutionEnv}
@@ -1785,7 +1785,7 @@ theorem evalExpr_fork_dst_ink {evm : EVM.State} {I : ExecutionEnv}
     (hty := forkStorageType_urn_uint256 I (forkDstInkEvaledRef I)
       (Or.inr (Or.inr (Or.inl rfl))))
     (hloc := forkStorageLayout_dst_ink I)
-    (hload := storageLocLoad_uint256 evm (forkDstInkSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkDstInkSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_dst_art {evm : EVM.State} {I : ExecutionEnv}
@@ -1800,7 +1800,7 @@ theorem evalExpr_fork_dst_art {evm : EVM.State} {I : ExecutionEnv}
     (hty := forkStorageType_urn_uint256 I (forkDstArtEvaledRef I)
       (Or.inr (Or.inr (Or.inr rfl))))
     (hloc := forkStorageLayout_dst_art I)
-    (hload := storageLocLoad_uint256 evm (forkDstArtSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkDstArtSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_ilk_rate {evm : EVM.State} {I : ExecutionEnv}
@@ -1814,7 +1814,7 @@ theorem evalExpr_fork_ilk_rate {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_ilk_rate evm I hsz164)
     (hty := forkStorageType_ilk_uint256 I (forkIlkRateEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_ilk_rate I)
-    (hload := storageLocLoad_uint256 evm (forkIlkRateSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkIlkRateSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_ilk_spot {evm : EVM.State} {I : ExecutionEnv}
@@ -1828,7 +1828,7 @@ theorem evalExpr_fork_ilk_spot {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_ilk_spot evm I hsz164)
     (hty := forkStorageType_ilk_uint256 I (forkIlkSpotEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_ilk_spot I)
-    (hload := storageLocLoad_uint256 evm (forkIlkSpotSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkIlkSpotSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_ilk_dust {evm : EVM.State} {I : ExecutionEnv}
@@ -1842,7 +1842,7 @@ theorem evalExpr_fork_ilk_dust {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_ilk_dust evm I hsz164)
     (hty := forkStorageType_ilk_uint256 I (forkIlkDustEvaledRef I) (Or.inr (Or.inr rfl)))
     (hloc := forkStorageLayout_ilk_dust I)
-    (hload := storageLocLoad_uint256 evm (forkIlkDustSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkIlkDustSlot I))
 
 set_option linter.unusedSimpArgs false in
 theorem evalStorageRef_fork_src_ink_locals (evm : EVM.State) (I : ExecutionEnv)
@@ -1965,7 +1965,7 @@ theorem evalExpr_fork_src_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_src_ink_locals evm I locals hsz164 hilk hsrc)
     (hty := forkStorageType_urn_uint256 I (forkSrcInkEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_ink I)
-    (hload := storageLocLoad_uint256 evm (forkSrcInkSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkSrcInkSlot I))
 
 theorem evalExpr_fork_src_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -1981,7 +1981,7 @@ theorem evalExpr_fork_src_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_src_art_locals evm I locals hsz164 hilk hsrc)
     (hty := forkStorageType_urn_uint256 I (forkSrcArtEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_src_art I)
-    (hload := storageLocLoad_uint256 evm (forkSrcArtSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkSrcArtSlot I))
 
 theorem evalExpr_fork_dst_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -1998,7 +1998,7 @@ theorem evalExpr_fork_dst_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     (hty := forkStorageType_urn_uint256 I (forkDstInkEvaledRef I)
       (Or.inr (Or.inr (Or.inl rfl))))
     (hloc := forkStorageLayout_dst_ink I)
-    (hload := storageLocLoad_uint256 evm (forkDstInkSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkDstInkSlot I))
 
 theorem evalExpr_fork_dst_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -2015,7 +2015,7 @@ theorem evalExpr_fork_dst_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (hty := forkStorageType_urn_uint256 I (forkDstArtEvaledRef I)
       (Or.inr (Or.inr (Or.inr rfl))))
     (hloc := forkStorageLayout_dst_art I)
-    (hload := storageLocLoad_uint256 evm (forkDstArtSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkDstArtSlot I))
 
 theorem evalExpr_fork_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -2030,7 +2030,7 @@ theorem evalExpr_fork_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_ilk_rate_locals evm I locals hsz164 hilk)
     (hty := forkStorageType_ilk_uint256 I (forkIlkRateEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_ilk_rate I)
-    (hload := storageLocLoad_uint256 evm (forkIlkRateSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkIlkRateSlot I))
 
 theorem evalExpr_fork_ilk_spot_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -2045,7 +2045,7 @@ theorem evalExpr_fork_ilk_spot_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_ilk_spot_locals evm I locals hsz164 hilk)
     (hty := forkStorageType_ilk_uint256 I (forkIlkSpotEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_ilk_spot I)
-    (hload := storageLocLoad_uint256 evm (forkIlkSpotSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkIlkSpotSlot I))
 
 theorem evalExpr_fork_ilk_dust_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -2060,7 +2060,7 @@ theorem evalExpr_fork_ilk_dust_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_fork_ilk_dust_locals evm I locals hsz164 hilk)
     (hty := forkStorageType_ilk_uint256 I (forkIlkDustEvaledRef I) (Or.inr (Or.inr rfl)))
     (hloc := forkStorageLayout_ilk_dust I)
-    (hload := storageLocLoad_uint256 evm (forkIlkDustSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkIlkDustSlot I))
 
 theorem assignStorageRef_fork_src_ink (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (srcInkNew : UInt256) (hsz164 : 164 ≤ I.calldata.size)
@@ -2080,7 +2080,7 @@ theorem assignStorageRef_fork_src_ink (evm : EVM.State) (I : ExecutionEnv)
     (hty := forkStorageType_urn_uint256 I (forkSrcInkEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_ink I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (forkSrcInkSlot I) srcInkNew)
+      storageLocStore_uint256_own evm (forkSrcInkSlot I) srcInkNew)
 
 theorem assignStorageRef_fork_src_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (srcArtNew : UInt256) (hsz164 : 164 ≤ I.calldata.size)
@@ -2100,7 +2100,7 @@ theorem assignStorageRef_fork_src_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := forkStorageType_urn_uint256 I (forkSrcArtEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_src_art I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (forkSrcArtSlot I) srcArtNew)
+      storageLocStore_uint256_own evm (forkSrcArtSlot I) srcArtNew)
 
 theorem assignStorageRef_fork_dst_ink (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (dstInkNew : UInt256) (hsz164 : 164 ≤ I.calldata.size)
@@ -2121,7 +2121,7 @@ theorem assignStorageRef_fork_dst_ink (evm : EVM.State) (I : ExecutionEnv)
       (Or.inr (Or.inr (Or.inl rfl))))
     (hloc := forkStorageLayout_dst_ink I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (forkDstInkSlot I) dstInkNew)
+      storageLocStore_uint256_own evm (forkDstInkSlot I) dstInkNew)
 
 theorem assignStorageRef_fork_dst_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (dstArtNew : UInt256) (hsz164 : 164 ≤ I.calldata.size)
@@ -2142,7 +2142,7 @@ theorem assignStorageRef_fork_dst_art (evm : EVM.State) (I : ExecutionEnv)
       (Or.inr (Or.inr (Or.inr rfl))))
     (hloc := forkStorageLayout_dst_art I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (forkDstArtSlot I) dstArtNew)
+      storageLocStore_uint256_own evm (forkDstArtSlot I) dstArtNew)
 
 theorem execForkCheckedSubSignedRevertGuardNeg {evm : EVM.State} {locals : Store}
     {x y : Expr} {name : Ident} {old new : UInt256} {subtrahendInt : Int}
@@ -5187,7 +5187,7 @@ theorem evalExpr_fork_src_can_final {evm : EVM.State} {I : ExecutionEnv}
           srcInkSpot dstInkSpot))
     (hty := forkStorageType_can I (forkSrcWishEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_can I)
-    (hload := storageLocLoad_uint256 evm (forkSrcWishSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkSrcWishSlot I))
 
 theorem evalExpr_fork_dst_can_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
@@ -5215,7 +5215,7 @@ theorem evalExpr_fork_dst_can_final {evm : EVM.State} {I : ExecutionEnv}
           srcInkSpot dstInkSpot))
     (hty := forkStorageType_can I (forkDstWishEvaledRef I) (Or.inr rfl))
     (hloc := forkStorageLayout_dst_can I)
-    (hload := storageLocLoad_uint256 evm (forkDstWishSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkDstWishSlot I))
 
 theorem evalExpr_fork_src_sender_eq_true_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
@@ -5938,7 +5938,7 @@ theorem evalExpr_fork_src_can_final_store {evm : EVM.State} {I : ExecutionEnv}
           dstInkSpot))
     (hty := forkStorageType_can I (forkSrcWishEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_can I)
-    (hload := storageLocLoad_uint256 evm (forkSrcWishSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkSrcWishSlot I))
 
 theorem evalExpr_fork_dst_can_final_store {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew
@@ -5971,7 +5971,7 @@ theorem evalExpr_fork_dst_can_final_store {evm : EVM.State} {I : ExecutionEnv}
           dstInkSpot))
     (hty := forkStorageType_can I (forkDstWishEvaledRef I) (Or.inr rfl))
     (hloc := forkStorageLayout_dst_can I)
-    (hload := storageLocLoad_uint256 evm (forkDstWishSlot I))
+    (hload := storageLocLoad_uint256_own evm (forkDstWishSlot I))
 
 theorem evalExpr_fork_src_sender_eq_true_final_store {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew

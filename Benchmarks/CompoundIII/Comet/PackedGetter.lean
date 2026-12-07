@@ -26,19 +26,19 @@ theorem mask128Clean (w : UInt256) (hw : w.toNat < 2^128) :
   exact low128_clean w hw
 
 theorem low128_load (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm
+    storageLocLoad (Stele.EVM.storage evm)
       { slot := slot, offset := 0, size := ⟨16, by decide⟩, hbound := by decide,
         type := .int (.uint ⟨128, by decide⟩) } =
       .int (low128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).toNat := by
-  exact storageLocLoad_uint_offset0 evm slot ⟨16, by decide⟩ ⟨128, by decide⟩
+  exact storageLocLoad_uint_offset0_own evm slot ⟨16, by decide⟩ ⟨128, by decide⟩
     rfl (by decide)
 
 theorem high128_load (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm
+    storageLocLoad (Stele.EVM.storage evm)
       { slot := slot, offset := ⟨16, by decide⟩, size := ⟨16, by decide⟩, hbound := by decide,
         type := .int (.uint ⟨128, by decide⟩) } =
       .int (high128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).toNat := by
-  rw [storageLocLoad_uint_offset evm slot ⟨16, by decide⟩ ⟨16, by decide⟩
+  rw [storageLocLoad_uint_offset_own evm slot ⟨16, by decide⟩ ⟨16, by decide⟩
     ⟨128, by decide⟩ rfl (by decide) (by decide)]
   have hdiv : UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
       (UInt256.ofNat (256 ^ 16)) =

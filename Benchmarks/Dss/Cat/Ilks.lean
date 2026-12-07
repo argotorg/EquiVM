@@ -590,7 +590,7 @@ theorem catIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
         simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
           storageDecls, IlkStructTy, addrSt, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_address_offset0 evm (ilksFlipSlotFor I))
+      (by simpa [solcSlotWordAt] using storageLocLoad_address_offset0_own evm (ilksFlipSlotFor I))
   have hchop :
       evalExpr? config frame evm (.storage (ilksF (.var "arg0") "chop")) =
         .ok (.int (Int.ofNat
@@ -612,7 +612,7 @@ theorem catIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
         simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
           storageDecls, IlkStructTy, addrSt, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (ilksChopSlotFor I))
+      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (ilksChopSlotFor I))
   have hdunk :
       evalExpr? config frame evm (.storage (ilksF (.var "arg0") "dunk")) =
         .ok (.int (Int.ofNat
@@ -634,7 +634,7 @@ theorem catIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
         simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
           storageDecls, IlkStructTy, addrSt, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (ilksDunkSlotFor I))
+      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (ilksDunkSlotFor I))
   have hreturns :
       evalExprs? config frame evm
         [.storage (ilksF (.var "arg0") "flip"), .storage (ilksF (.var "arg0") "chop"),

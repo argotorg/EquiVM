@@ -6,6 +6,7 @@ import Reasoning.Reach
 import Reasoning.Solc
 import Reasoning.Memory
 import Reasoning.Storage
+import Reasoning.Storage
 import Reasoning.Dispatch
 import Reasoning.SteleBody
 import Mathlib.Tactic.IntervalCases
@@ -56,12 +57,11 @@ theorem jugAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          (UInt256.land (SlotMap.load (Stele.EVM.storage evm) slot)
             solcAddrMask).toNat))])) := by
-  simpa [nonpayable] using
-    nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
+  exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 (Stele.EVM.storage evm) slot))
 
 theorem jugUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -73,11 +73,10 @@ theorem jugUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) := by
-  simpa [nonpayable] using
-    nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
+          (SlotMap.load (Stele.EVM.storage evm) slot).toNat))])) := by
+  exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 (Stele.EVM.storage evm) slot))
 
 theorem jugAddressGetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

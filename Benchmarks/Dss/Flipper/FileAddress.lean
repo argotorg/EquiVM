@@ -177,7 +177,7 @@ theorem assign_fileAddressCatStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
 
   simpa [addrLoc, evm'] using
-    storageLocStore_address_offset0 evm ⟨7⟩ (fileAddressDataKey I)
+    storageLocStore_address_offset0_own evm ⟨7⟩ (fileAddressDataKey I)
       (fileAddressDataKey_canonical I)
 
 theorem flipperFileAddressSourceBodySplit {σ σ₀ A I} {g : UInt256}

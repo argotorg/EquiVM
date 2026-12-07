@@ -348,12 +348,12 @@ theorem evalExpr_delegate_sender_weight (evm : EVM.State) (I : ExecutionEnv) :
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (delegateSenderSlot I)).toNat)) := by
   have hresolve := resolveStorageRef_delegate_senderWeight evm I
   have hread :
-      ballotConfig.storageBackend.read (delegateSenderFieldRef I "weight") (.elem (.int uint256Int)) evm =
+      ballotConfig.storageBackend.read (delegateSenderFieldRef I "weight") (.elem (.int uint256Int)) (Stele.EVM.storage evm) =
         .ok (.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (delegateSenderSlot I)).toNat)) := by
     rw [readStorage?_elem (hbackend := rfl) (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm (uint256Loc (delegateSenderSlot I))) = _
-    rw [storageLocLoad_uint256]
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (delegateSenderSlot I))) = _
+    rw [storageLocLoad_uint256_own]
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
@@ -400,16 +400,16 @@ theorem evalExpr_delegate_sender_voted_false (evm : EVM.State) (I : ExecutionEnv
       (.storage (aliasF "sender" "voted")) = .ok (.bool false) := by
   have hresolve := resolveStorageRef_delegate_senderVoted evm I
   have hread :
-      ballotConfig.storageBackend.read (delegateSenderFieldRef I "voted") (.elem .bool) evm =
+      ballotConfig.storageBackend.read (delegateSenderFieldRef I "voted") (.elem .bool) (Stele.EVM.storage evm) =
         .ok (.bool false) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
         { slot := delegateSenderPackedSlot I, offset := 0, size := 1, hbound := _,
           type := .bool }) =
       EvalResult.ok (Value.bool false)
-    erw [storageLocLoad_bool_offset0_false evm (delegateSenderPackedSlot I)]
-    exact hvoted
+    erw [storageLocLoad_bool_offset0_false' (Stele.EVM.storage evm) (delegateSenderPackedSlot I)]
+    rw [Stele.EVM.storage_load]; exact hvoted
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
@@ -421,16 +421,16 @@ theorem evalExpr_delegate_sender_voted_true (evm : EVM.State) (I : ExecutionEnv)
       (.storage (aliasF "sender" "voted")) = .ok (.bool true) := by
   have hresolve := resolveStorageRef_delegate_senderVoted evm I
   have hread :
-      ballotConfig.storageBackend.read (delegateSenderFieldRef I "voted") (.elem .bool) evm =
+      ballotConfig.storageBackend.read (delegateSenderFieldRef I "voted") (.elem .bool) (Stele.EVM.storage evm) =
         .ok (.bool true) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
         { slot := delegateSenderPackedSlot I, offset := 0, size := 1, hbound := _,
           type := .bool }) =
       EvalResult.ok (Value.bool true)
-    erw [storageLocLoad_bool_offset0_true evm (delegateSenderPackedSlot I)]
-    exact hvoted
+    erw [storageLocLoad_bool_offset0_true' (Stele.EVM.storage evm) (delegateSenderPackedSlot I)]
+    rw [Stele.EVM.storage_load]; exact hvoted
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
@@ -680,17 +680,17 @@ theorem evalExpr_delegate_voter_delegate (evm : EVM.State) (I : ExecutionEnv) :
         .ok (.address (AccountAddress.ofNat (delegateVoterDelegateWordCurrent evm I).toNat)) := by
   have hresolve := resolveStorageRef_delegate_voterDelegate evm I
   have hread :
-      ballotConfig.storageBackend.read (delegateVoterFieldRef I "delegate") (.elem .address) evm =
+      ballotConfig.storageBackend.read (delegateVoterFieldRef I "delegate") (.elem .address) (Stele.EVM.storage evm) =
         .ok (.address
           (AccountAddress.ofNat (delegateVoterDelegateWordCurrent evm I).toNat)) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
         { slot := delegateVoterPackedSlot (delegateToWord I), offset := 1, size := 20,
           hbound := _, type := .address }) =
       EvalResult.ok
         (Value.address (AccountAddress.ofNat (delegateVoterDelegateWordCurrent evm I).toNat))
-    rw [storageLocLoad_address_offset1]
+    rw [storageLocLoad_address_offset1_own]
     simp [delegateVoterDelegateWordCurrent, delegateVoterPackedCurrent]
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
@@ -715,12 +715,42 @@ theorem delegateAssignVoted (evm : EVM.State) (I : ExecutionEnv) :
   rw [solidityStorageBackend_write_elem
     (loc := { slot := delegateSenderPackedSlot I, offset := 0, size := 1, hbound := by decide, type := .bool })
     (hloc := by rfl)
-    (hstore := by
-      change storageLocStore evm (boolOffset0Loc (delegateSenderPackedSlot I)) (.bool true) = _
-      rw [storageLocStore_bool_true_offset0])]
-  simp [delegateAfterVotedState, delegateSenderVotedStoreCurrent, delegateSenderPackedCurrent,
+    (hstore := storageLocStore_bool_true_offset0 _ (delegateSenderPackedSlot I))]
+  simp [Stele.EVM.storage_load, Stele.EVM.setStorage_store, delegateAfterVotedState, delegateSenderVotedStoreCurrent, delegateSenderPackedCurrent,
     delegateSenderPackedSlot, delegateSenderSlot]
 
+
+/-- EVM-level wrapper of `storageLocStore_address_offset1_after_bool_true`: writing the
+offset-1 address into the executing account's storage right after setting the offset-0 bool. -/
+theorem storageLocStore_address_offset1_after_bool_true_own (evm : EVM.State)
+    (slot val : UInt256) (hacc : evm.lookupAccount evm.executionEnv.codeOwner ≠ none)
+    (hcanon : val.toNat < EVM.addressModulus)
+    {hbound : (1 : Fin 32).val + (20 : Fin 33).val - 1 < 32} :
+    storageLocStore
+        (Stele.EVM.storage (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
+          (UInt256.lor
+            (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+              (UInt256.lnot ⟨255⟩)) ⟨1⟩)))
+        { slot := slot, offset := 1, size := 20, hbound := hbound, type := .address }
+        (.address (AccountAddress.ofNat val.toNat)) =
+      some (SlotMap.store
+        (Stele.EVM.storage (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
+          (UInt256.lor
+            (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+              (UInt256.lnot ⟨255⟩)) ⟨1⟩)))
+        slot
+        (UInt256.lor ⟨1⟩
+          (UInt256.lor
+            (UInt256.mul (UInt256.land val solcAddrMask) ⟨256⟩)
+            (UInt256.land
+              (UInt256.lnot
+                (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨168⟩) ⟨1⟩))
+              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot))))) := by
+  have hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none := by
+    simpa [State.lookupAccount] using hacc
+  rw [← Stele.EVM.setStorage_store, storage_setStorage hex,
+    ← Stele.EVM.storage_load]
+  exact storageLocStore_address_offset1_after_bool_true (Stele.EVM.storage evm) slot val hcanon
 
 theorem delegateAssignDelegate (evm : EVM.State) (I : ExecutionEnv)
     (hacc : evm.lookupAccount evm.executionEnv.codeOwner ≠ none)
@@ -735,16 +765,13 @@ theorem delegateAssignDelegate (evm : EVM.State) (I : ExecutionEnv)
   rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl]
   rw [solidityStorageBackend_write_elem
     (loc := { slot := delegateSenderPackedSlot I, offset := 1, size := 20, hbound := by decide, type := .address })
-    (evm' := delegateAfterSenderState evm I)
     (hloc := by rfl)
     (hstore := by
-      rcases hlookup : evm.lookupAccount evm.executionEnv.codeOwner with _ | acc
-      · exact False.elim (hacc hlookup)
-      unfold delegateAfterSenderState delegateAfterVotedState delegateSenderPackedStoreCurrent
-        delegateSenderVotedStoreCurrent delegateSenderPackedCurrent delegateToValue
-      unfold delegateSenderPackedSlot delegateSenderSlot
-      rw [storageLocStore_address_offset1_after_bool_true (acc := acc) (hacc := hlookup)
-        (hcanon := hcanon)])]
+      unfold delegateAfterVotedState delegateSenderVotedStoreCurrent delegateSenderPackedCurrent
+        delegateToValue
+      exact storageLocStore_address_offset1_after_bool_true_own evm _ _ hacc hcanon)]
+  simp [delegateAfterSenderState, delegateAfterVotedState, delegateSenderPackedStoreCurrent,
+    delegateSenderVotedStoreCurrent, delegateSenderPackedCurrent]
 
 theorem evalExpr_delegate_delegate_voted_false (evm : EVM.State) (I : ExecutionEnv)
     (hzero : delegateVoterVotedByteCurrent evm I = ⟨0⟩) :
@@ -752,14 +779,15 @@ theorem evalExpr_delegate_delegate_voted_false (evm : EVM.State) (I : ExecutionE
       (.storage (aliasF "delegate_" "voted")) = .ok (.bool false) := by
   have hresolve := resolveStorageRef_delegate_delegateField evm I "voted" (.elem .bool) (by rfl)
   have hread :
-      ballotConfig.storageBackend.read (delegateVoterFieldRef I "voted") (.elem .bool) evm =
+      ballotConfig.storageBackend.read (delegateVoterFieldRef I "voted") (.elem .bool) (Stele.EVM.storage evm) =
         .ok (.bool false) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
         { slot := delegateVoterPackedSlot (delegateToWord I), offset := 0, size := 1,
           hbound := _, type := .bool }) = EvalResult.ok (Value.bool false)
-    erw [storageLocLoad_bool_offset0_false]
+    erw [storageLocLoad_bool_offset0_false' (Stele.EVM.storage evm)]
+    rw [Stele.EVM.storage_load]
     simpa [delegateVoterVotedByteCurrent, delegateVoterPackedCurrent, u256_land_comm] using hzero
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
@@ -770,14 +798,15 @@ theorem evalExpr_delegate_delegate_voted_true (evm : EVM.State) (I : ExecutionEn
       (.storage (aliasF "delegate_" "voted")) = .ok (.bool true) := by
   have hresolve := resolveStorageRef_delegate_delegateField evm I "voted" (.elem .bool) (by rfl)
   have hread :
-      ballotConfig.storageBackend.read (delegateVoterFieldRef I "voted") (.elem .bool) evm =
+      ballotConfig.storageBackend.read (delegateVoterFieldRef I "voted") (.elem .bool) (Stele.EVM.storage evm) =
         .ok (.bool true) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
         { slot := delegateVoterPackedSlot (delegateToWord I), offset := 0, size := 1,
           hbound := _, type := .bool }) = EvalResult.ok (Value.bool true)
-    erw [storageLocLoad_bool_offset0_true]
+    erw [storageLocLoad_bool_offset0_true' (Stele.EVM.storage evm)]
+    rw [Stele.EVM.storage_load]
     simpa [delegateVoterVotedByteCurrent, delegateVoterPackedCurrent, u256_land_comm] using hnz
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
@@ -790,11 +819,11 @@ theorem evalExpr_delegate_delegate_weight (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
   have hread :
       ballotConfig.storageBackend.read (delegateVoterFieldRef I "weight")
-          (.elem (.int uint256Int)) evm =
+          (.elem (.int uint256Int)) (Stele.EVM.storage evm) =
         .ok (.int (Int.ofNat (delegateVoterWeightCurrent evm I).toNat)) := by
     rw [readStorage?_elem (hbackend := rfl) (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm (uint256Loc (delegateVoterSlot (delegateToWord I)))) = _
-    rw [storageLocLoad_uint256]
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (delegateVoterSlot (delegateToWord I)))) = _
+    rw [storageLocLoad_uint256_own]
     simp [delegateVoterWeightCurrent]
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
@@ -828,11 +857,11 @@ theorem evalExpr_delegate_sender_weight_afterDelegate (evm : EVM.State) (I : Exe
     (.elem (.int uint256Int)) (by rfl)
   have hread :
       ballotConfig.storageBackend.read (delegateSenderFieldRef I "weight")
-          (.elem (.int uint256Int)) evm =
+          (.elem (.int uint256Int)) (Stele.EVM.storage evm) =
         .ok (.int (Int.ofNat (delegateSenderWeightCurrent evm I).toNat)) := by
     rw [readStorage?_elem (hbackend := rfl) (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm (uint256Loc (delegateSenderSlot I))) = _
-    rw [storageLocLoad_uint256]
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (delegateSenderSlot I))) = _
+    rw [storageLocLoad_uint256_own]
     simp [delegateSenderWeightCurrent]
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
@@ -910,12 +939,9 @@ theorem delegateAssignVoterWeight (evm : EVM.State) (I : ExecutionEnv) :
   rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl]
   rw [solidityStorageBackend_write_elem
     (loc := wordLoc (delegateVoterSlot (delegateToWord I))) (hloc := by rfl)
-    (hstore := by
-      change storageLocStore (delegateAfterSenderState evm I)
-        (uint256Loc (delegateVoterSlot (delegateToWord I)))
-        (.int (Int.ofNat (delegateUpdatedVoterWeightCurrent evm I).toNat)) = _
-      rw [storageLocStore_uint256])]
-  simp [delegateFalseSuccessState, delegateUpdatedVoterWeightCurrent, delegateVoterSlot]
+    (hstore := storageLocStore_uint256 _ (delegateVoterSlot (delegateToWord I))
+      (delegateUpdatedVoterWeightCurrent evm I))]
+  simp [Stele.EVM.setStorage_store, delegateFalseSuccessState, delegateUpdatedVoterWeightCurrent, delegateVoterSlot]
 
 theorem evalExpr_delegate_delegate_vote (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateWithDelegateStore I } evm
@@ -925,11 +951,11 @@ theorem evalExpr_delegate_delegate_vote (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
   have hread :
       ballotConfig.storageBackend.read (delegateVoterFieldRef I "vote")
-          (.elem (.int uint256Int)) evm =
+          (.elem (.int uint256Int)) (Stele.EVM.storage evm) =
         .ok (.int (Int.ofNat (delegateVoterVoteCurrent evm I).toNat)) := by
     rw [readStorage?_elem (hbackend := rfl) (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm (uint256Loc (delegateVoterVoteSlot (delegateToWord I)))) = _
-    rw [storageLocLoad_uint256]
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (delegateVoterVoteSlot (delegateToWord I)))) = _
+    rw [storageLocLoad_uint256_own]
     simp [delegateVoterVoteCurrent]
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
@@ -951,7 +977,7 @@ theorem delegateArrayIndexInBounds_ok (evm : EVM.State) (I : ExecutionEnv)
     (hbound :
       (delegateVoterVoteCurrent (delegateAfterSenderState evm I) I).toNat <
         (delegateProposalsLengthCurrent (delegateAfterSenderState evm I)).toNat) :
-    arrayIndexInBounds? ballotConfig (delegateAfterSenderState evm I) ballotContract.storage
+    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage (delegateAfterSenderState evm I)) ballotContract.storage
       "proposals" []
       (.int (Int.ofNat (delegateVoterVoteCurrent (delegateAfterSenderState evm I) I).toNat)) =
         .ok () := by
@@ -968,7 +994,7 @@ theorem delegateArrayIndexInBounds_revert (evm : EVM.State) (I : ExecutionEnv)
     (hbound :
       ¬ (delegateVoterVoteCurrent (delegateAfterSenderState evm I) I).toNat <
         (delegateProposalsLengthCurrent (delegateAfterSenderState evm I)).toNat) :
-    arrayIndexInBounds? ballotConfig (delegateAfterSenderState evm I) ballotContract.storage
+    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage (delegateAfterSenderState evm I)) ballotContract.storage
       "proposals" []
       (.int (Int.ofNat (delegateVoterVoteCurrent (delegateAfterSenderState evm I) I).toNat)) =
         .revert := by
@@ -996,7 +1022,7 @@ theorem evalStorageRef_delegate_proposalCount (evm : EVM.State) (I : ExecutionEn
         .ok (delegateProposalCountEvaledRef evm I) := by
   have hvote := evalExpr_delegate_delegate_vote (delegateAfterSenderState evm I) I
   have hboundsOk :
-      arrayIndexInBounds? ballotConfig (delegateAfterSenderState evm I) ballotContract.storage
+      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage (delegateAfterSenderState evm I)) ballotContract.storage
         "proposals" []
         (.int (Int.ofNat (delegateVoterVoteCurrent (delegateAfterSenderState evm I) I).toNat)) =
           .ok () :=
@@ -1015,7 +1041,7 @@ theorem evalStorageRef_delegate_proposalCount_revert (evm : EVM.State) (I : Exec
       (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount") = .revert := by
   have hvote := evalExpr_delegate_delegate_vote (delegateAfterSenderState evm I) I
   have hboundsRevert :
-      arrayIndexInBounds? ballotConfig (delegateAfterSenderState evm I) ballotContract.storage
+      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage (delegateAfterSenderState evm I)) ballotContract.storage
         "proposals" []
         (.int (Int.ofNat (delegateVoterVoteCurrent (delegateAfterSenderState evm I) I).toNat)) =
           .revert :=
@@ -1048,16 +1074,16 @@ theorem evalExpr_delegate_proposal_count (evm : EVM.State) (I : ExecutionEnv)
     simp [delegateProposalCountEvaledRef, ballotConfig,
       delegateProposalCountSlotCurrent_spec, u256_add_comm]
   have hload :
-      storageLocLoad (delegateAfterSenderState evm I)
+      storageLocLoad (Stele.EVM.storage (delegateAfterSenderState evm I))
           (wordLoc (delegateProposalCountSlotCurrent evm I)) =
         .int (Int.ofNat
           (delegateProposalCountCurrent evm I).toNat) := by
-    change storageLocLoad (delegateAfterSenderState evm I)
+    change storageLocLoad (Stele.EVM.storage (delegateAfterSenderState evm I))
         (wordLoc (delegateProposalCountSlotCurrent evm I)) =
       .int (Int.ofNat (Stele.EVM.storageLoad (delegateAfterSenderState evm I)
         (delegateAfterSenderState evm I).executionEnv.codeOwner
         (delegateProposalCountSlotCurrent evm I)).toNat)
-    exact storageLocLoad_uint256 (delegateAfterSenderState evm I)
+    exact storageLocLoad_uint256_own (delegateAfterSenderState evm I)
       (delegateProposalCountSlotCurrent evm I)
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_delegate_proposalCount evm I hbound) (hty := hty) (hloc := hloc)]
@@ -1184,7 +1210,7 @@ theorem delegateAssignProposalCount (evm : EVM.State) (I : ExecutionEnv)
       (hloc := by
         simp [delegateProposalCountEvaledRef,
           delegateProposalCountSlotCurrent_spec, u256_add_comm])
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [delegateTrueSuccessState, delegateUpdatedProposalCountCurrent]
 
 theorem delegateSenderWeightCurrent_ne_zero_account (evm : EVM.State) (I : ExecutionEnv)

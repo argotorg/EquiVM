@@ -132,8 +132,8 @@ theorem vatCageBodyCore : VatBodyTheoremAnyPerm 1 := by
         simp [evm0, vatLiveEvaledRef, liveRef, evalStorageRef, evalStorageRefSteps,
           EvalResult.bind, pure, bind]
       have hstore :
-          storageLocStore evm0 (wordLoc ⟨10⟩) (.int 0) = some evm1 := by
-        simpa [evm1] using storageLocStore_uint256 evm0 ⟨10⟩ ⟨0⟩
+          (storageLocStore (Stele.EVM.storage evm0) (wordLoc ⟨10⟩) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
+        simpa [evm1] using storageLocStore_uint256_own evm0 ⟨10⟩ ⟨0⟩
       exact assignStorageRef_storage_scalar (hbackend := rfl)
           (hleaf := Or.inl ⟨_, rfl⟩)
         (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨10⟩)

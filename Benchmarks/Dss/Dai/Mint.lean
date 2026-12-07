@@ -206,7 +206,7 @@ theorem evalExpr_mint_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (hloc := by rfl)
       (hload := by
         simpa [wordLoc, uint256Loc, uint256Int, hload] using
-          storageLocLoad_uint256 evm (mintAuthStorageSlot I))]
+          storageLocLoad_uint256_own evm (mintAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -237,7 +237,7 @@ theorem evalExpr_mint_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (hloc := by rfl)
       (hload := by
         simpa [wordLoc, uint256Loc, uint256Int] using
-          storageLocLoad_uint256 evm (mintAuthStorageSlot I))
+          storageLocLoad_uint256_own evm (mintAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -279,7 +279,7 @@ theorem evalExpr_mint_usr_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, mintUsrBalanceWord] using
-        storageLocLoad_uint256 evm (mintUsrStorageSlot I))]
+        storageLocLoad_uint256_own evm (mintUsrStorageSlot I))]
 
 theorem evalExpr_mint_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := mintStore I } evm
@@ -301,7 +301,7 @@ theorem evalExpr_mint_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, mintTotalSupplyWord, mintTotalSupplySlot] using
-        storageLocLoad_uint256 evm mintTotalSupplySlot)]
+        storageLocLoad_uint256_own evm mintTotalSupplySlot)]
 
 theorem evalExpr_mint_usr_add_raw (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := mintStore I } evm
@@ -464,7 +464,7 @@ theorem mintAssignUsr (evm : EVM.State) (I : ExecutionEnv)
   rw [← htoNat]
   rw [show wordLoc (mintUsrStorageSlot I) (ElemType.int uint256Int) =
     uint256Loc (mintUsrStorageSlot I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   rfl
 
 theorem mintAssignSupply (evm : EVM.State) (I : ExecutionEnv)
@@ -491,7 +491,7 @@ theorem mintAssignSupply (evm : EVM.State) (I : ExecutionEnv)
   rw [← htoNat]
   rw [show wordLoc mintTotalSupplySlot (ElemType.int uint256Int) =
     uint256Loc mintTotalSupplySlot by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
 
 set_option maxHeartbeats 1000000 in
 theorem daiMintBodyReturns (evm : EVM.State) (I : ExecutionEnv)

@@ -5990,7 +5990,7 @@ theorem evalExpr_endSnip_tag (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endSnip_tag evm I hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endSnipTagSlot I))
+    (hload := storageLocLoad_uint256_own evm (endSnipTagSlot I))
 
 theorem evalExpr_endSnip_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -6077,7 +6077,7 @@ theorem evalExpr_endSnip_dog {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endSnip_dog hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0 evm ⟨3⟩)
+    (hload := storageLocLoad_address_offset0_own evm ⟨3⟩)
 
 theorem endSnipCheckedDogIlksNoCode {σ σ₀ A I} {g : UInt256}
     (hcodeSize :

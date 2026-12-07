@@ -328,8 +328,8 @@ theorem assign_cageLiveStorage (evm : EVM.State) {locals : Store} (value : UInt2
     simp [cureLiveEvaledRef, liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨1⟩) (.int (Int.ofNat value.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨1⟩ value
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨1⟩) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨1⟩ value
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨1⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -431,7 +431,7 @@ theorem evalExpr_cageWaitAfterLiveStore {σ σ₀ A I} {g : Sat256}
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := ({ base := "wait", steps := [] } : EvaledStorageRef))
     (t := .int uint256Int) (loc := wordLoc ⟨3⟩)]
-  · erw [storageLocLoad_uint256]
+  · erw [storageLocLoad_uint256_own]
     have hload :
         Stele.EVM.storageLoad evmLive evmLive.executionEnv.codeOwner ⟨3⟩ =
           Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨3⟩ := by
@@ -459,8 +459,8 @@ theorem assign_cageWhenStorage (evm : EVM.State) {locals : Store} (value : UInt2
         .ok ({ base := "when", steps := [] } : EvaledStorageRef) := by
     simp [whenRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨4⟩) (.int (Int.ofNat value.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨4⟩ value
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨4⟩) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨4⟩ value
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)

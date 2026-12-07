@@ -270,7 +270,7 @@ theorem evalExpr_move_src_dai_old {evm : EVM.State} {I : ExecutionEnv} :
     (her := evalStorageRef_move_src_dai evm I)
     (hty := moveStorageType_src_dai I)
     (hloc := moveStorageLayout_src_dai I)
-    (hload := storageLocLoad_uint256 evm (moveSrcDaiSlot I))
+    (hload := storageLocLoad_uint256_own evm (moveSrcDaiSlot I))
 
 theorem evalExpr_move_dst_dai_after_src {evm : EVM.State} {I : ExecutionEnv}
     (srcDaiNew : UInt256) :
@@ -283,7 +283,7 @@ theorem evalExpr_move_dst_dai_after_src {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_move_dst_dai_after_src evm I srcDaiNew)
     (hty := moveStorageType_dst_dai I)
     (hloc := moveStorageLayout_dst_dai I)
-    (hload := storageLocLoad_uint256 evm (moveDstDaiSlot I))
+    (hload := storageLocLoad_uint256_own evm (moveDstDaiSlot I))
 
 theorem evalExpr_move_src_dai_after_src {evm : EVM.State} {I : ExecutionEnv}
     (srcDaiNew : UInt256) :
@@ -296,7 +296,7 @@ theorem evalExpr_move_src_dai_after_src {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_move_src_dai_after_src evm I srcDaiNew)
     (hty := moveStorageType_src_dai I)
     (hloc := moveStorageLayout_src_dai I)
-    (hload := storageLocLoad_uint256 evm (moveSrcDaiSlot I))
+    (hload := storageLocLoad_uint256_own evm (moveSrcDaiSlot I))
 
 theorem evalExpr_move_dst_dai_after_dst {evm : EVM.State} {I : ExecutionEnv}
     (srcDaiNew dstDaiNew : UInt256) :
@@ -310,7 +310,7 @@ theorem evalExpr_move_dst_dai_after_dst {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_move_dst_dai_after_dst evm I srcDaiNew dstDaiNew)
     (hty := moveStorageType_dst_dai I)
     (hloc := moveStorageLayout_dst_dai I)
-    (hload := storageLocLoad_uint256 evm (moveDstDaiSlot I))
+    (hload := storageLocLoad_uint256_own evm (moveDstDaiSlot I))
 
 theorem evalExpr_move_can {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source) :
@@ -323,7 +323,7 @@ theorem evalExpr_move_can {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_move_can evm I hsrc)
     (hty := moveStorageType_can I)
     (hloc := moveStorageLayout_can I)
-    (hload := storageLocLoad_uint256 evm (moveWishSlot I))
+    (hload := storageLocLoad_uint256_own evm (moveWishSlot I))
 
 theorem evalExpr_move_src_sender_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
@@ -476,10 +476,10 @@ theorem assignStorageRef_move_src_dai {evm evm' : EVM.State} {I : ExecutionEnv}
       (daiRef (.var "src")) (.int (Int.ofNat srcDaiNew.toNat)) =
       .ok ({ contract := contract, locals := moveStoreSrcDaiNew I srcDaiNew }, evm') := by
   have hstore :
-      storageLocStore evm (wordLoc (moveSrcDaiSlot I)) (.int (Int.ofNat srcDaiNew.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (moveSrcDaiSlot I)) (.int (Int.ofNat srcDaiNew.toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256 evm (moveSrcDaiSlot I) srcDaiNew
+    exact storageLocStore_uint256_own evm (moveSrcDaiSlot I) srcDaiNew
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := moveStoreSrcDaiNew_dai I srcDaiNew)
     (her := evalStorageRef_move_src_dai_after_src evm I srcDaiNew)
@@ -498,10 +498,10 @@ theorem assignStorageRef_move_dst_dai {evm evm' : EVM.State} {I : ExecutionEnv}
       .ok ({ contract := contract, locals := moveStoreDstDaiNew I srcDaiNew dstDaiNew },
         evm') := by
   have hstore :
-      storageLocStore evm (wordLoc (moveDstDaiSlot I)) (.int (Int.ofNat dstDaiNew.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (moveDstDaiSlot I)) (.int (Int.ofNat dstDaiNew.toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256 evm (moveDstDaiSlot I) dstDaiNew
+    exact storageLocStore_uint256_own evm (moveDstDaiSlot I) dstDaiNew
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := moveStoreDstDaiNew_dai I srcDaiNew dstDaiNew)
     (her := evalStorageRef_move_dst_dai_after_dst evm I srcDaiNew dstDaiNew)

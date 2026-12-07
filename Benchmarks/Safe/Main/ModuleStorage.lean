@@ -43,7 +43,7 @@ theorem safeEvalModuleLink (evm : EVM.State) (locals : Store) (expr : Expr) (key
       (keyValueToWord (.address (AccountAddress.ofNat key.toNat))) ⟨1⟩))) = _
     rw [keyValueToWord_address_of_canonical key hcanon]
     rfl
-  · exact storageLocLoad_address_offset0 evm (mapSlot key ⟨1⟩)
+  · exact storageLocLoad_address_offset0_own evm (mapSlot key ⟨1⟩)
 
 theorem safeAssignModuleLink (evm : EVM.State) (locals : Store)
     (expr : Expr) (key value : UInt256)
@@ -67,7 +67,7 @@ theorem safeAssignModuleLink (evm : EVM.State) (locals : Store)
     rw [keyValueToWord_address_of_canonical key hkey]
     rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_address_offset0 evm (mapSlot key ⟨1⟩) value hvalue
+  · exact storageLocStore_address_offset0_own evm (mapSlot key ⟨1⟩) value hvalue
 
 -- LIBRARY CANDIDATE: equality to the zero address after canonical address evaluation.
 theorem evalAddressZero {cfg : Config} {frame : Frame} {evm : EVM.State}

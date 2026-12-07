@@ -16,6 +16,10 @@ The statement of Stele/EVM refinement, layered bottom-up:
 * **Top level** — the contract refinement (`contractRefinement`) composes the constructor
   (`typedConstructorRefinement`) and runtime relations through the immutables the constructor
   deploys.
+
+The ∀-closures assume that the executing account (`I.codeOwner`) exists in `σ`.  This excludes
+nothing reachable: code only runs at an existing account, and accounts are only removed at
+transaction finalization.
 -/
 
 namespace Stele
@@ -211,6 +215,7 @@ inductive runtimeRefinementWithWF (wf : StorageWF) (gasBound : GasBound) (cfg : 
     I.calldata.size < Ethereum.UInt256.size →
     wf σ I →
     gasBound g →
+    σ.get? I.codeOwner ≠ none →  -- the executing account exists (module doc)
     runtimeRefinementFor cfg contract σ σ₀ g A I immutables
     ) →
     runtimeRefinementWithWF wf gasBound cfg bytecode contract immutables
@@ -228,6 +233,7 @@ inductive runtimeRefinement (cfg : Config) (bytecode : ByteArray) (contract : Co
       (I : Ethereum.ExecutionEnv),
     I.code = bytecode →
     I.calldata.size < Ethereum.UInt256.size →
+    σ.get? I.codeOwner ≠ none →  -- the executing account exists (module doc)
     runtimeRefinementFor cfg contract σ σ₀ g A I immutables
     ) →
     runtimeRefinement cfg bytecode contract immutables
@@ -242,14 +248,14 @@ theorem runtimeRefinementWithWF_trivial_iff {cfg : Config} {bytecode : ByteArray
     cases h with
     | intro hrun =>
         refine runtimeRefinement.intro ?_
-        intro σ σ₀ g A I hcode hsize
-        exact hrun σ σ₀ g A I hcode hsize trivial trivial
+        intro σ σ₀ g A I hcode hsize hacc
+        exact hrun σ σ₀ g A I hcode hsize trivial trivial hacc
   · intro h
     cases h with
     | intro hrun =>
         refine runtimeRefinementWithWF.intro ?_
-        intro σ σ₀ g A I hcode hsize _hwf _hgas
-        exact hrun σ σ₀ g A I hcode hsize
+        intro σ σ₀ g A I hcode hsize _hwf _hgas hacc
+        exact hrun σ σ₀ g A I hcode hsize hacc
 
 /-! ## Contract refinement
 
@@ -345,6 +351,7 @@ inductive contractRefinementWF (wf : StorageWF) (gasBound : GasBound) (cfg : Con
       -- `CREATE`/`CREATE2` are themselves forbidden under `perm = false`, so `Λ` is never reached
       -- with it.  The hypothesis excludes nothing reachable.
       I.perm = true →
+      σ.get? I.codeOwner ≠ none →  -- the executing account exists (module doc)
       deploymentRefinement wf gasBound cfg contract args σ σ₀ g A I runtimeCodeOf) →
     contractRefinementWF wf gasBound cfg initcode contract
 
@@ -394,6 +401,7 @@ def typedConstructorRefinement (cfg : Config) (initcode : ByteArray) (contract :
     I.code = deployedInitcode →
     I.calldata = .empty →
     I.perm = true →  -- unreachable otherwise, see `contractRefinementWF`
+    σ.get? I.codeOwner ≠ none →  -- the executing account exists (module doc)
     typedConstructorRefinementFor cfg contract args σ σ₀ g A I runtimeCodeOf
 
 theorem typedConstructorRefinementFor.toDeployment {wf : StorageWF} {gasBound : GasBound}
@@ -425,8 +433,8 @@ theorem contractRefinementWF.of_runtime {wf : StorageWF} {gasBound : GasBound} {
       runtimeRefinementWithWF wf gasBound cfg (runtimeCodeOf imms) contract
         (restrictImmutables contract imms)) :
     contractRefinementWF wf gasBound cfg initcode contract :=
-  .intro runtimeCodeOf fun σ σ₀ g A I args d hdeploy hcode hcalldata hperm =>
-    (hctor σ σ₀ g A I args d hdeploy hcode hcalldata hperm).toDeployment hrt
+  .intro runtimeCodeOf fun σ σ₀ g A I args d hdeploy hcode hcalldata hperm hacc =>
+    (hctor σ σ₀ g A I args d hdeploy hcode hcalldata hperm hacc).toDeployment hrt
 
 /-- `contractRefinementWF.of_runtime` without a storage precondition or gas bound. -/
 theorem contractRefinement.of_runtime {cfg : Config} {initcode : ByteArray}

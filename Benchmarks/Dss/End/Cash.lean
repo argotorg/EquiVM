@@ -2504,7 +2504,7 @@ theorem evalExpr_endCash_fix (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endCash_fix evm I hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endCashFixSlot I))
+    (hload := storageLocLoad_uint256_own evm (endCashFixSlot I))
 
 theorem evalExpr_endCash_fix_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -2576,7 +2576,7 @@ theorem evalExpr_endCash_vat {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endCash_vat hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0 evm ⟨1⟩)
+    (hload := storageLocLoad_address_offset0_own evm ⟨1⟩)
 
 theorem endCashVatAddr_eq_ofUInt256 (σ : AccountMap) (I : ExecutionEnv) :
     endCashVatAddr σ I = AccountAddress.ofUInt256 (endCashVatWord σ I) := by
@@ -3012,7 +3012,7 @@ theorem evalExpr_endCash_out (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endCash_out evm I σ hsrc hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endCashOutSlot I))
+    (hload := storageLocLoad_uint256_own evm (endCashOutSlot I))
 
 theorem evalStorageRef_endCash_out_of_get {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv)
@@ -3051,7 +3051,7 @@ theorem evalExpr_endCash_out_of_get {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endCash_out_of_get evm I hget hsrc hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endCashOutSlot I))
+    (hload := storageLocLoad_uint256_own evm (endCashOutSlot I))
 
 theorem evalStorageRef_endCash_bag {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
     (_hbase : locals.get? "bag" = none)
@@ -3079,7 +3079,7 @@ theorem evalExpr_endCash_bag {locals : Store} (evm : EVM.State) (I : ExecutionEn
     (her := evalStorageRef_endCash_bag evm I hbase hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endCashBagSlot I))
+    (hload := storageLocLoad_uint256_own evm (endCashBagSlot I))
 
 theorem endCashAssignOut {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
     (outNew : UInt256)
@@ -3098,7 +3098,7 @@ theorem endCashAssignOut {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [endCashPostState] using
-    storageLocStore_uint256 evm (endCashOutSlot I) outNew
+    storageLocStore_uint256_own evm (endCashOutSlot I) outNew
 
 theorem endCashEvalExpr_le_int_true {evm : EVM.State} {locals : Store}
     {lhs rhs : Expr} {a b : Int}

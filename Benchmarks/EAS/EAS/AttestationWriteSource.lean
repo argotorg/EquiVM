@@ -39,21 +39,21 @@ theorem attestationScalarWrites_layout (word : UInt256) (a : AttestationRecord) 
     simp only [abiBytes32Width,keyValueToWord_fixedBytes32]
     rfl
 
-theorem attestation_writeFields (evm : EVM.State) (word : UInt256) (a : AttestationRecord) :
-    config.storageBackend.write (attestationER word) attestationType a.value evm =
+theorem attestation_writeFields (s : SlotMap) (word : UInt256) (a : AttestationRecord) :
+    config.storageBackend.write (attestationER word) attestationType a.value s =
       config.storageBackend.write (attestationFieldER word "data") .bytes (.bytes a.data)
-        (attestationWriteHead evm (dbSlot word) a) := by
+        (writeScalarSlots (attestationScalarWrites (dbSlot word) a) s) := by
   rw [easStorageBackend]
   simp only [solidityStorageBackend,attestationType,AttestationRecord.value,solidityWriteStorage?,if_pos rfl]
-  change solidityWriteFields? easStorageLayout evm (attestationER word)
+  change solidityWriteFields? easStorageLayout s (attestationER word)
     (scalarFieldTypes (attestationScalarWrites (dbSlot word) a) ++ [("data",.bytes)])
     (scalarFieldValues (attestationScalarWrites (dbSlot word) a) ++ [("data",.bytes a.data)]) = _
   rw [solidityWriteFields_scalarPrefix _ _ _ _ _ _ (attestationScalarWrites_layout word a)]
   rw [solidityWriteFields?,if_pos rfl]
-  change (solidityWriteStorage? easStorageLayout (attestationWriteHead evm (dbSlot word) a)
+  change (solidityWriteStorage? easStorageLayout (writeScalarSlots (attestationScalarWrites (dbSlot word) a) s)
       (attestationFieldER word "data") .bytes (.bytes a.data)).bind
       (fun e => solidityWriteFields? easStorageLayout e (attestationER word) [] []) = _
-  cases h : solidityWriteStorage? easStorageLayout (attestationWriteHead evm (dbSlot word) a)
+  cases h : solidityWriteStorage? easStorageLayout (writeScalarSlots (attestationScalarWrites (dbSlot word) a) s)
       (attestationFieldER word "data") .bytes (.bytes a.data)
   all_goals
     simp only [solidityWriteStorage?] at h

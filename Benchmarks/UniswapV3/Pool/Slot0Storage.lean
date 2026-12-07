@@ -24,7 +24,7 @@ theorem evalSlot0UIntField (name : Ident) (offset : Fin 32) (size : Fin 33)
   apply evalExpr_storage_scalar_value hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     htype poolStorageBackend_eq hloc
-  rw [storageLocLoad_uint_offset _ _ _ _ _ hwidth hoff hsize,
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ hwidth hoff hsize,
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨0⟩ rfl]
   rfl
 
@@ -126,9 +126,9 @@ def storeSlot0Unlocked (evm : EVM.State) (value : Bool) : EVM.State :=
     (slot0UnlockedWord (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) value)
 
 theorem storageLocStore_slot0Unlocked (evm : EVM.State) (value : Bool) :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       { slot := ⟨0⟩, offset := 30, size := 1, type := .bool, hbound := by decide }
-      (.bool value) = some (storeSlot0Unlocked evm value) := by
+      (.bool value)).map (Stele.EVM.setStorage evm) = some (storeSlot0Unlocked evm value) := by
   apply storageLocStore_packed_of_toNat evm _ _ value.toUInt256 _ rfl rfl
   rw [slot0UnlockedWord_toNat]
   cases value <;> simp [Bool.toUInt256, Bool.toNat, Nat.mul_comm] <;> decide +kernel
@@ -201,10 +201,10 @@ def storeSlot0FeeProtocol (evm : EVM.State) (value : UInt256) : EVM.State :=
     (slot0FeeProtocolWord (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) value)
 
 theorem storageLocStore_slot0FeeProtocol (evm : EVM.State) (value : UInt256) :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       { slot := ⟨0⟩, offset := 29, size := 1, type := .int (.uint ⟨8, by decide⟩),
         hbound := by decide }
-      (.int (Int.ofNat value.toNat)) = some (storeSlot0FeeProtocol evm value) := by
+      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some (storeSlot0FeeProtocol evm value) := by
   apply storageLocStore_packed_of_toNat evm _ _ value _
     (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
   rw [slot0FeeProtocolWord_toNat]

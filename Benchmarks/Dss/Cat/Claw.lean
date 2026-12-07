@@ -283,7 +283,7 @@ theorem catClawBodyCore
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by
           simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
-      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
       simp [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
         solcSlotWord]
     have hradExpr :
@@ -347,8 +347,8 @@ theorem catClawBodyCore
                 .ok (resumeAfterInternalCall { contract := contract, locals := clawLocals I }
                   "litterNew" (some [.int (Int.ofNat diff.toNat)]), evm1) := by
           have hstore :
-              storageLocStore evm0 (wordLoc ⟨6⟩) (.int (Int.ofNat diff.toNat)) = some evm1 := by
-            simpa [evm1] using storageLocStore_uint256 evm0 ⟨6⟩ diff
+              (storageLocStore (Stele.EVM.storage evm0) (wordLoc ⟨6⟩) (.int (Int.ofNat diff.toNat))).map (Stele.EVM.setStorage evm0) = some evm1 := by
+            simpa [evm1] using storageLocStore_uint256_own evm0 ⟨6⟩ diff
           have hassignRef :
               evalStorageRef config
                 (resumeAfterInternalCall { contract := contract, locals := clawLocals I } "litterNew"

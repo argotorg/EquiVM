@@ -96,13 +96,13 @@ def stringStoreLiteLayout : StorageLayout
   | ref => stringStoreLiteGeneratedLayout ref
 
 /-- Convenient names for the backend operations used throughout the string proofs. -/
-@[simp] def stringLength? (cfg : Config) (evm : EVM.State) (ref : EvaledStorageRef) :
+@[simp] def stringLength? (cfg : Config) (s : SlotMap) (ref : EvaledStorageRef) :
     EvalResult Nat :=
-  cfg.storageBackend.length ref .string evm
+  cfg.storageBackend.length ref .string s
 
-@[simp] def stringWrite? (cfg : Config) (evm : EVM.State) (ref : EvaledStorageRef)
-    (ty : StorageType) (value : Value) : EvalResult EVM.State :=
-  cfg.storageBackend.write ref ty value evm
+@[simp] def stringWrite? (cfg : Config) (s : SlotMap) (ref : EvaledStorageRef)
+    (ty : StorageType) (value : Value) : EvalResult SlotMap :=
+  cfg.storageBackend.write ref ty value s
 
 @[simp] theorem stringStoreLiteLayout_current :
     stringStoreLiteLayout { base := "current" } =

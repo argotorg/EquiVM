@@ -256,7 +256,7 @@ theorem evalExpr_transferFrom_operator (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by simp [config, transferFromOperatorEvaledRef,
       transferFromOperatorSlot])]
   simpa [transferFromOperatorValue, transferFromOperatorWord, boolLoc, boolOffset0Loc] using
-    storageLocLoad_bool_offset0 evm (transferFromOperatorSlot evm I)
+    storageLocLoad_bool_offset0_own evm (transferFromOperatorSlot evm I)
 
 theorem evalExpr_transferFrom_env_sender (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStore I } evm sender =
@@ -442,7 +442,7 @@ theorem evalExpr_transferFrom_currentAllowance (evm : EVM.State) (I : ExecutionE
       transferFromAllowanceSlot])]
   simp [show wordLoc = uint256Loc from rfl, transferFromCurrentAllowanceValue,
     transferFromCurrentAllowanceWord,
-    storageLocLoad_uint256]
+    storageLocLoad_uint256_own]
 
 theorem transferFromAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config
@@ -460,7 +460,7 @@ theorem transferFromAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
         simp [storageTypeAt?, transferFromAllowanceEvaledRef, contract, storageDecls, uint256St,
           storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromAfterAllowanceState, transferFromAllowanceSlot]
 
 theorem evalExpr_transferFrom_allowance_ge_true (evm : EVM.State) (I : ExecutionEnv)
@@ -566,7 +566,7 @@ theorem transferFromAssignSenderBalance (evm : EVM.State) (I : ExecutionEnv) :
           uint256St, storageTypeStep?])
       (hloc := by simp [config, transferFromSenderBalanceEvaledRef,
         transferFromSenderBalanceSlot])
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromAfterSenderBalanceState, transferFromSenderBalanceSlot,
     transferFromAfterAllowance_codeOwner]
 
@@ -598,7 +598,7 @@ theorem evalExpr_transferFrom_sender_balance (evm : EVM.State) (I : ExecutionEnv
       transferFromSenderBalanceSlot])]
   simp [show wordLoc = uint256Loc from rfl, transferFromSenderBalanceValue,
     transferFromSenderBalanceWord,
-    storageLocLoad_uint256, transferFromAfterAllowance_codeOwner]
+    storageLocLoad_uint256_own, transferFromAfterAllowance_codeOwner]
 
 theorem evalExpr_transferFrom_sender_balance_ge_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferFromAmountWord I).toNat ≤
@@ -683,7 +683,7 @@ theorem evalExpr_transferFrom_receiver_balance (evm : EVM.State) (I : ExecutionE
       transferFromReceiverBalanceSlot])]
   simp [show wordLoc = uint256Loc from rfl, transferFromReceiverBalanceValue,
     transferFromReceiverBalanceWord,
-    storageLocLoad_uint256, transferFromAfterSenderBalance_codeOwner]
+    storageLocLoad_uint256_own, transferFromAfterSenderBalance_codeOwner]
 
 theorem evalExpr_transferFrom_receiver_credit (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferFromReceiverCreditNat evm I < UInt256.size) :
@@ -753,7 +753,7 @@ theorem transferFromAssignReceiverBalance (evm : EVM.State) (I : ExecutionEnv)
       (hloc := by simp [config, transferFromReceiverBalanceEvaledRef,
         transferFromReceiverBalanceSlot])
   rw [← transferFromReceiverCreditWord_toNat evm I hfit]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromPostState, transferFromReceiverBalanceSlot,
     transferFromAfterSenderBalance_codeOwner]
 
@@ -781,7 +781,7 @@ theorem evalExpr_transferFrom_tail_sender_balance (evm : EVM.State) (I : Executi
       transferFromSenderBalanceSlot])]
   simp [show wordLoc = uint256Loc from rfl, transferFromSenderBalanceValue,
     transferFromSenderBalanceWord,
-    storageLocLoad_uint256]
+    storageLocLoad_uint256_own]
 
 theorem evalStorageRef_transferFrom_tail_sender_balance_fromBalance
     (evm evm' : EVM.State) (I : ExecutionEnv) :
@@ -828,7 +828,7 @@ theorem transferFromTailAssignSenderBalance (evm : EVM.State) (I : ExecutionEnv)
           uint256St, storageTypeStep?])
       (hloc := by simp [config, transferFromSenderBalanceEvaledRef,
         transferFromSenderBalanceSlot])
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromTailAfterSenderBalanceState, transferFromSenderBalanceSlot]
 
 theorem transferFromTailAssignSenderBalance_of_get (locals : Store)
@@ -853,7 +853,7 @@ theorem transferFromTailAssignSenderBalance_of_get (locals : Store)
           uint256St, storageTypeStep?])
       (hloc := by simp [config, transferFromSenderBalanceEvaledRef,
         transferFromSenderBalanceSlot])
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromTailAfterSenderBalanceState, transferFromSenderBalanceSlot]
 
 theorem evalExpr_transferFrom_tail_sender_balance_of_get (locals : Store)
@@ -884,7 +884,7 @@ theorem evalExpr_transferFrom_tail_sender_balance_of_get (locals : Store)
       transferFromSenderBalanceSlot])]
   simp [show wordLoc = uint256Loc from rfl, transferFromSenderBalanceValue,
     transferFromSenderBalanceWord,
-    storageLocLoad_uint256]
+    storageLocLoad_uint256_own]
 
 theorem evalExpr_transferFrom_tail_sender_balance_ge_true (evm : EVM.State)
     (I : ExecutionEnv)
@@ -1059,7 +1059,7 @@ theorem evalExpr_transferFrom_tail_receiver_balance (evm : EVM.State) (I : Execu
       transferFromReceiverBalanceSlot])]
   simp [show wordLoc = uint256Loc from rfl, transferFromTailReceiverBalanceValue,
     transferFromTailReceiverBalanceWord,
-    storageLocLoad_uint256, transferFromTailAfterSenderBalance_codeOwner]
+    storageLocLoad_uint256_own, transferFromTailAfterSenderBalance_codeOwner]
 
 theorem evalExpr_transferFrom_tail_receiver_balance_of_get (locals : Store)
     (evm : EVM.State) (I : ExecutionEnv)
@@ -1083,7 +1083,7 @@ theorem evalExpr_transferFrom_tail_receiver_balance_of_get (locals : Store)
       transferFromReceiverBalanceSlot])]
   simp [show wordLoc = uint256Loc from rfl, transferFromTailReceiverBalanceValue,
     transferFromTailReceiverBalanceWord,
-    storageLocLoad_uint256, transferFromTailAfterSenderBalance_codeOwner]
+    storageLocLoad_uint256_own, transferFromTailAfterSenderBalance_codeOwner]
 
 theorem evalExpr_transferFrom_tail_receiver_credit (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferFromTailReceiverCreditNat evm I < UInt256.size) :
@@ -1239,7 +1239,7 @@ theorem transferFromTailAssignReceiverBalance (evm : EVM.State) (I : ExecutionEn
       (hloc := by simp [config, transferFromReceiverBalanceEvaledRef,
         transferFromReceiverBalanceSlot])
   rw [← transferFromTailReceiverCreditWord_toNat evm I hfit]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromTailPostState, transferFromReceiverBalanceSlot,
     transferFromTailAfterSenderBalance_codeOwner]
 
@@ -1270,7 +1270,7 @@ theorem transferFromTailAssignReceiverBalance_of_get (locals : Store)
       (hloc := by simp [config, transferFromReceiverBalanceEvaledRef,
         transferFromReceiverBalanceSlot])
   rw [← transferFromTailReceiverCreditWord_toNat evm I hfit]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromTailPostState, transferFromReceiverBalanceSlot,
     transferFromTailAfterSenderBalance_codeOwner]
 

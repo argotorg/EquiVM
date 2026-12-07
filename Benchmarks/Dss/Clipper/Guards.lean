@@ -46,7 +46,7 @@ theorem evalExpr_clipperAuth_true (v : ClipperImmutables) (evm : EVM.State)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [hload] using storageLocLoad_uint256 evm
+        simpa [hload] using storageLocLoad_uint256_own evm
           (clipperRelyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
@@ -78,7 +78,7 @@ theorem evalExpr_clipperAuth_false (v : ClipperImmutables) (evm : EVM.State)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        exact storageLocLoad_uint256 evm (clipperRelyAuthStorageSlot I))
+        exact storageLocLoad_uint256_own evm (clipperRelyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -129,7 +129,7 @@ theorem evalExpr_clipperLocked_zero_true (v : ClipperImmutables) (evm : EVM.Stat
       (her := evalStorageRef_clipperLocked v evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm ⟨13⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨13⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -155,7 +155,7 @@ theorem evalExpr_clipperLocked_zero_false (v : ClipperImmutables) (evm : EVM.Sta
       (her := evalStorageRef_clipperLocked v evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨13⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨13⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩).toNat) ≠
@@ -191,6 +191,6 @@ theorem assign_clipperLocked (v : ClipperImmutables) (evm : EVM.State)
       (her := evalStorageRef_clipperLocked v evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨13⟩ value
+  simpa using storageLocStore_uint256_own evm ⟨13⟩ value
 
 end Benchmarks.Dss.Clipper

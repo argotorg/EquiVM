@@ -116,7 +116,7 @@ theorem clipperTakeAssignSalesTabAtDigsRet
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperTakeSalesTabSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm (clipperTakeSalesTabSlot I) tabNew
+      storageLocStore_uint256_own evm (clipperTakeSalesTabSlot I) tabNew
 
 theorem clipperTakeAssignSalesLotAtDigsRet
     (v : ClipperImmutables) (evmLoc evmRead evmVat evm : EVM.State)
@@ -150,7 +150,7 @@ theorem clipperTakeAssignSalesLotAtDigsRet
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperTakeSalesLotSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm (clipperTakeSalesLotSlot I) lotNew
+      storageLocStore_uint256_own evm (clipperTakeSalesLotSlot I) lotNew
 
 theorem clipperTakeDogDigsOweNonzeroStoreSourceOk (v : ClipperImmutables)
     (evmLoc evmRead evmVat evmMove evmDog : EVM.State) (I : ExecutionEnv)

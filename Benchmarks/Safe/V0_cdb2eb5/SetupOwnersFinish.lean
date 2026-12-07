@@ -20,7 +20,7 @@ theorem safeAssignThresholdLocals (evm : EVM.State) (locals : Store) (value : UI
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 evm ⟨4⟩ value
+  · exact storageLocStore_uint256_own evm ⟨4⟩ value
 
 def setupOwnersFinishState (p : SetupOwnersInput) (evm : EVM.State)
     (current : UInt256) : EVM.State :=

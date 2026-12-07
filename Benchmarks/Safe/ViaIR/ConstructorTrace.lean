@@ -24,7 +24,7 @@ theorem safeConstructorSource (evm : EVM.State) (hv : evm.executionEnv.weiValue 
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 evm ⟨4⟩ ⟨1⟩
+  · exact storageLocStore_uint256_own evm ⟨4⟩ ⟨1⟩
 
 theorem safeConstructorSourceRevert (evm : EVM.State)
     (hv : evm.executionEnv.weiValue ≠ ⟨0⟩) :

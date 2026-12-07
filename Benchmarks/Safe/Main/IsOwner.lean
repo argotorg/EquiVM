@@ -37,7 +37,7 @@ theorem safeIsOwnerSource (evm : EVM.State) (key : UInt256)
         (keyValueToWord (.address (AccountAddress.ofNat key.toNat))) ⟨2⟩))) = _
       rw [keyValueToWord_address_of_canonical key hcanon]
       rfl
-    · exact storageLocLoad_address_offset0 evm (mapSlot key ⟨2⟩)
+    · exact storageLocLoad_address_offset0_own evm (mapSlot key ⟨2⟩)
 
 set_option maxRecDepth 100000 in
 theorem safeIsOwnerTrace {I g s0 σ k C} {key : UInt256} {R : List UInt256}

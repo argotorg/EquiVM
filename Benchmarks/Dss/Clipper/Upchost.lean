@@ -2603,7 +2603,7 @@ theorem clipperUpchostAssignChost (v : ClipperImmutables) (evm : EVM.State)
       (her := evalStorageRef_clipperUpchost_chost v evm out outDog)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨9⟩ (clipperUpchostChostWord out outDog)
+  simpa using storageLocStore_uint256_own evm ⟨9⟩ (clipperUpchostChostWord out outDog)
 
 theorem clipperUpchostBodyDogChopSuccessSplit (v : ClipperImmutables)
     (evm evmVat evmDog : EVM.State) (out outDog : ByteArray)

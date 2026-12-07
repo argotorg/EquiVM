@@ -533,7 +533,7 @@ theorem evalExpr_transferFrom_currentAllowance (evm : EVM.State) (I : ExecutionE
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromAllowanceSlot,
     transferFromCurrentAllowanceWord,
-    storageLocLoad_uint256]
+    storageLocLoad_uint256_own]
 
 theorem evalExpr_transferFrom_currentAllowance_ne_max_true (evm : EVM.State) (I : ExecutionEnv)
     (hnotMax : (transferFromCurrentAllowanceWord evm I).toNat ≠ UInt256.size - 1) :
@@ -638,7 +638,7 @@ theorem transferFromAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
         simp [storageTypeAt?, transferFromAllowanceEvaledRef, contract, storageDecls, uint256St,
           storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   rfl
 
 theorem transferFromFromBalanceWord_initState_eq_uniswapCodeOwnerStorageWord
@@ -1316,7 +1316,7 @@ theorem evalExpr_transferFrom_from_balance (evm : EVM.State) (I : ExecutionEnv) 
       uint256St, storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromFromSlot, transferFromFromBalanceWord,
-    storageLocLoad_uint256, transferFromAfterAllowance_codeOwner]
+    storageLocLoad_uint256_own, transferFromAfterAllowance_codeOwner]
 
 theorem evalExpr_transferFrom_from_balance_max (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStoreCurrentAllowance evm I }
@@ -1330,7 +1330,7 @@ theorem evalExpr_transferFrom_from_balance_max (evm : EVM.State) (I : ExecutionE
       uint256St, storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromFromSlot, transferFromFromBalanceWord,
-    storageLocLoad_uint256]
+    storageLocLoad_uint256_own]
 
 theorem evalExpr_transferFrom_require_from_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferFromValueWord I).toNat ≤
@@ -1441,7 +1441,7 @@ theorem transferFromAssignFrom (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, transferFromFromBalanceEvaledRef, contract, storageDecls,
         uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromAfterBalanceState, transferFromFromSlot, transferFromAfterAllowance_codeOwner]
 
 theorem transferFromAssignFromMax (evm : EVM.State) (I : ExecutionEnv) :
@@ -1459,7 +1459,7 @@ theorem transferFromAssignFromMax (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, transferFromFromBalanceEvaledRef, contract, storageDecls,
         uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromAfterBalanceStateMax, transferFromFromSlot]
 
 def transferFromToEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
@@ -1538,7 +1538,7 @@ theorem evalExpr_transferFrom_to_balance (evm : EVM.State) (I : ExecutionEnv) :
       storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromToSlot, transferFromToBalanceWord,
-    storageLocLoad_uint256, transferFromAfterBalance_codeOwner]
+    storageLocLoad_uint256_own, transferFromAfterBalance_codeOwner]
 
 theorem evalExpr_transferFrom_to_balance_max (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStoreFromBalanceMax evm I }
@@ -1553,7 +1553,7 @@ theorem evalExpr_transferFrom_to_balance_max (evm : EVM.State) (I : ExecutionEnv
       storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromToSlot, transferFromToBalanceWordMax,
-    storageLocLoad_uint256,
+    storageLocLoad_uint256_own,
     transferFromAfterBalanceMax_codeOwner]
 
 set_option maxHeartbeats 1000000 in
@@ -1641,7 +1641,7 @@ theorem transferFromAssignTo (evm : EVM.State) (I : ExecutionEnv)
         storageTypeStep?])
       (hloc := by rfl)
   rw [← transferFromNewToWord_toNat evm I hfit]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromPostState, transferFromToSlot, transferFromAfterBalance_codeOwner]
 
 theorem transferFromAssignToMax (evm : EVM.State) (I : ExecutionEnv)
@@ -1661,7 +1661,7 @@ theorem transferFromAssignToMax (evm : EVM.State) (I : ExecutionEnv)
         storageTypeStep?])
       (hloc := by rfl)
   rw [← transferFromNewToWordMax_toNat evm I hfit]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferFromPostStateMax, transferFromToSlot, transferFromAfterBalanceMax_codeOwner]
 
 abbrev transferFromAllowancePrefixBody : List Stmt :=

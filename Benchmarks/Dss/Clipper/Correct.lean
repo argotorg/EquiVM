@@ -49,7 +49,7 @@ theorem clipperCorrect (v : ClipperImmutables) {code : ByteArray}
     (hcode : patchRuntime clipperBytecode (patches v) = some code) :
     runtimeRefinementWithWF clipperStorageWF noGasBound config code contract (immStore v) := by
   refine runtimeRefinementWithWF.intro ?_
-  intro σ σ₀ g A I hIcode hsize hStorageWF _
+  intro σ σ₀ g A I hIcode hsize hStorageWF _ _hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hactive : selIs I (clipperSelBytes 0)
     · exact clipperActiveBody v hcode hIcode hsize hwv hactive

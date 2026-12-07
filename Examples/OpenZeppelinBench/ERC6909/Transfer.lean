@@ -411,7 +411,7 @@ theorem evalExpr_transfer_from_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromEvaledRef, transferFromSlot,
     transferFromBalanceWord,
-    storageLocLoad_uint256]
+    storageLocLoad_uint256_own]
 
 theorem evalExpr_transfer_require_from_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferAmountWord I).toNat ≤ (transferFromBalanceWord evm I).toNat) :
@@ -480,7 +480,7 @@ theorem transferAssignFrom (evm : EVM.State) (I : ExecutionEnv) :
         simp [storageTypeAt?, transferFromEvaledRef, contract, storageDecls, uint256St,
           storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferAfterDebitState, transferFromSlot]
 
 def transferToEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
@@ -533,7 +533,7 @@ theorem evalExpr_transfer_to_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferToEvaledRef, transferToSlot,
     transferToBalanceWord,
-    storageLocLoad_uint256, transferAfterDebit_codeOwner]
+    storageLocLoad_uint256_own, transferAfterDebit_codeOwner]
 
 theorem evalExpr_transfer_newToBalance (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferNewToNat evm I < UInt256.size) :
@@ -599,7 +599,7 @@ theorem transferAssignTo (evm : EVM.State) (I : ExecutionEnv)
           storageTypeStep?])
       (hloc := by simp [config, transferToEvaledRef, transferToSlot])
   rw [← transferNewToWord_toNat evm I hfit]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [transferPostState, transferToSlot, transferAfterDebit_codeOwner]
 
 theorem erc6909TransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)

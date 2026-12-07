@@ -79,10 +79,10 @@ theorem assign_flopperCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [evm', flopperCtorAfterWardsState] using
-      storageLocStore_uint256 evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
@@ -111,7 +111,7 @@ private theorem assign_flopperCtorUint256Storage (evm : EVM.State) (locals : Sto
       (her := her)
       (hty := hty)
       (hloc := hloc)
-  simpa [evm'] using storageLocStore_uint256 evm slot value
+  simpa [evm'] using storageLocStore_uint256_own evm slot value
 
 theorem assign_flopperCtorBegStorage (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "beg" = none) :
@@ -160,7 +160,7 @@ theorem assign_flopperCtorTtlStorage (evm : EVM.State) (locals : Store)
       (hloc := by
         simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
   simpa [evm', flopperCtorAfterTtlState, defaultTtl, uint48Modulus] using
-    storageLocStore_uint48_offset0_word evm ⟨6⟩ flopperCtorTtlWord
+    storageLocStore_uint48_offset0_word_own evm ⟨6⟩ flopperCtorTtlWord
 
 theorem assign_flopperCtorTauStorage (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "tau" = none) :
@@ -179,7 +179,7 @@ theorem assign_flopperCtorTauStorage (evm : EVM.State) (locals : Store)
       (hloc := by
         simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
   simpa [evm', flopperCtorAfterTauState, defaultTau, uint48Modulus] using
-    storageLocStore_uint48_offset6_word evm ⟨6⟩ flopperCtorTauWord
+    storageLocStore_uint48_offset6_word_own evm ⟨6⟩ flopperCtorTauWord
 
 private theorem assign_flopperCtorAddressStorage (evm : EVM.State) (locals : Store)
     (ref : StorageRef) (er : EvaledStorageRef) (slot : UInt256) (addrValue : AccountAddress)
@@ -200,11 +200,11 @@ private theorem assign_flopperCtorAddressStorage (evm : EVM.State) (locals : Sto
     rw [accountAddress_of_word_val]
   rw [hvalue]
   have hstore :
-      storageLocStore evm (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
+          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0 evm slot (EVM.word addrValue.val)
+      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
         (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)

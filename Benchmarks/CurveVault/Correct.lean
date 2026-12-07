@@ -129,7 +129,7 @@ and compares raw storage words, so the spec's typed view refines the bytecode on
 storage; every writer stores validated words.  No gas bound. -/
 theorem vaultCorrect :
     runtimeRefinementWithWF storageWF noGasBound config (vaultBytecode) contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ _hacc ↦ ?_⟩
   by_cases h0 : selIs I (vaultSelBytes 0)
   · exact vaultWithdraw_uint256_addressBody hwf hcode hsize h0
   · by_cases h1 : selIs I (vaultSelBytes 1)

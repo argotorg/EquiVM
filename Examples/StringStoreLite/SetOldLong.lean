@@ -4074,33 +4074,33 @@ theorem clearDataWordsForwardFrom_shift_clearCurrentBase
     simpa using uint256_add_zero_right (UInt256.ofNat offset)
   simpa [hbase, hidx] using hshift
 
-theorem clearSolidityBytesDataWordsFrom_double_current_accountMap
+theorem evmClearDataWords_double_current_accountMap
     (evm : EVM.State) (oldFuel newFuel : Nat) :
-    (clearSolidityBytesDataWordsFrom
-        (clearSolidityBytesDataWordsFrom evm ⟨0⟩ 0 oldFuel)
+    (evmClearDataWords
+        (evmClearDataWords evm ⟨0⟩ 0 oldFuel)
         ⟨0⟩ 0 newFuel).accountMap =
       clearDataWordsForwardFrom evm.executionEnv.codeOwner
         (clearDataWordsForwardFrom evm.executionEnv.codeOwner evm.accountMap
           (bytesLikeDataBase ⟨0⟩) (UInt256.ofNat 0) oldFuel)
         (bytesLikeDataBase ⟨0⟩) (UInt256.ofNat 0) newFuel := by
   calc
-    (clearSolidityBytesDataWordsFrom
-        (clearSolidityBytesDataWordsFrom evm ⟨0⟩ 0 oldFuel)
+    (evmClearDataWords
+        (evmClearDataWords evm ⟨0⟩ 0 oldFuel)
         ⟨0⟩ 0 newFuel).accountMap =
       clearDataWordsForwardFrom
-        (clearSolidityBytesDataWordsFrom evm ⟨0⟩ 0 oldFuel).executionEnv.codeOwner
-        (clearSolidityBytesDataWordsFrom evm ⟨0⟩ 0 oldFuel).accountMap
+        (evmClearDataWords evm ⟨0⟩ 0 oldFuel).executionEnv.codeOwner
+        (evmClearDataWords evm ⟨0⟩ 0 oldFuel).accountMap
         (solidityBytesDataBaseSlot ⟨0⟩) (UInt256.ofNat 0) newFuel := by
         simpa using
-          clearSolidityBytesDataWordsFrom_accountMap
-            (clearSolidityBytesDataWordsFrom evm ⟨0⟩ 0 oldFuel) ⟨0⟩ 0 newFuel
+          evmClearDataWords_accountMap
+            (evmClearDataWords evm ⟨0⟩ 0 oldFuel) ⟨0⟩ 0 newFuel
     _ =
       clearDataWordsForwardFrom evm.executionEnv.codeOwner
         (clearDataWordsForwardFrom evm.executionEnv.codeOwner evm.accountMap
           (bytesLikeDataBase ⟨0⟩) (UInt256.ofNat 0) oldFuel)
         (bytesLikeDataBase ⟨0⟩) (UInt256.ofNat 0) newFuel := by
-        rw [clearSolidityBytesDataWordsFrom_executionEnv]
-        rw [clearSolidityBytesDataWordsFrom_accountMap]
+        rw [evmClearDataWords_executionEnv]
+        rw [evmClearDataWords_accountMap]
         simp [bytesLikeDataBase, solidityBytesDataBaseSlot]
 
 theorem longDataWordsForwardFrom_tail_zero_comm
@@ -4277,8 +4277,8 @@ theorem stringStoreLiteSetShortNonemptyLongValidRuntime
   let oldLen : UInt256 := UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   let evmStele1 := Stele.EVM.storageStore
-    (clearSolidityBytesDataWordsFrom evmStele0 ⟨0⟩ 0 ((oldLen.toNat + 31) / 32))
-    (clearSolidityBytesDataWordsFrom evmStele0 ⟨0⟩ 0
+    (evmClearDataWords evmStele0 ⟨0⟩ 0 ((oldLen.toNat + 31) / 32))
+    (evmClearDataWords evmStele0 ⟨0⟩ 0
       ((oldLen.toNat + 31) / 32)).executionEnv.codeOwner
     ⟨0⟩ (solidityShortBytesWord (setDecodedValueBytes I))
   have hlenAbi :
@@ -4340,8 +4340,8 @@ theorem stringStoreLiteSetShortNonemptyLongValidRuntime
     rw [setDecodedValueBytes_size hpayload]
     simpa [hlenAbi] using hshort
   have hwrite :
-      stringStoreLiteConfig.storageBackend.write { base := "current", steps := [] }
-        .string (.bytes (setDecodedValueBytes I)) evmStele0 = .ok evmStele1 := by
+      stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
+        .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
     have hwrite₀ := writeCurrentShortFromLongPrepared (evm := evmStele0)
       (header := currentLengthHeaderWord σ I) (len := oldLen)
       (value := setDecodedValueBytes I)
@@ -4388,8 +4388,8 @@ theorem stringStoreLiteSetShortNonemptyLongValidRuntime
     exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
   exact setRuntimeOfWriteAccountMapEq (hperm := by assumption) hcode hwv (permSplit_true hperm hsplit) hd hdec hwrite
     (by
-      simp [evmStele1, evmStele0, clearSolidityBytesDataWordsFrom_accountMap,
-        clearSolidityBytesDataWordsFrom_executionEnv, storageStore_accountMap, initState, hcountNat,
+      simp [evmStele1, evmStele0, evmClearDataWords_accountMap,
+        evmClearDataWords_executionEnv, storageStore_accountMap, initState, hcountNat,
         clearCurrentBaseWord_eq_solidityBytesDataBaseSlot, uint256_add_zero_right,
         hheaderEq]
       rfl)
@@ -4417,8 +4417,8 @@ theorem stringStoreLiteSetEmptyLongValidRuntime {σ σ₀ A I}
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   let len : UInt256 := UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩
   let evmStele1 := Stele.EVM.storageStore
-    (clearSolidityBytesDataWordsFrom evmStele0 ⟨0⟩ 0 ((len.toNat + 31) / 32))
-    (clearSolidityBytesDataWordsFrom evmStele0 ⟨0⟩ 0
+    (evmClearDataWords evmStele0 ⟨0⟩ 0 ((len.toNat + 31) / 32))
+    (evmClearDataWords evmStele0 ⟨0⟩ 0
       ((len.toNat + 31) / 32)).executionEnv.codeOwner
     ⟨0⟩ ⟨0⟩
   let payloadStart : UInt256 :=
@@ -4499,8 +4499,8 @@ theorem stringStoreLiteSetEmptyLongValidRuntime {σ σ₀ A I}
     rw [solidityShortBytesWord, empty_readWithPadding_word_zero]
     rfl
   have hwrite :
-      stringStoreLiteConfig.storageBackend.write { base := "current", steps := [] }
-        .string (.bytes ByteArray.empty) evmStele0 = .ok evmStele1 := by
+      stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
+        .string (.bytes ByteArray.empty) = .ok evmStele1 := by
     have hwrite₀ := writeCurrentShortFromLongPrepared (evm := evmStele0)
       (header := currentLengthHeaderWord σ I) (len := len) (value := ByteArray.empty)
       (by decide) hloadBytes hflag rfl (by simpa [len] using hvalid)
@@ -4511,8 +4511,8 @@ theorem stringStoreLiteSetEmptyLongValidRuntime {σ σ₀ A I}
     exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
   exact setRuntimeOfWriteAccountMapEq (hperm := by assumption) hcode hwv (permSplit_true hperm hsplit) hd hdec hwrite
     (by
-      simp [evmStele1, evmStele0, clearSolidityBytesDataWordsFrom_accountMap,
-        clearSolidityBytesDataWordsFrom_executionEnv, storageStore_accountMap, initState, hcountNat,
+      simp [evmStele1, evmStele0, evmClearDataWords_accountMap,
+        evmClearDataWords_executionEnv, storageStore_accountMap, initState, hcountNat,
         clearCurrentBaseWord_eq_solidityBytesDataBaseSlot, uint256_add_zero_right]
       rfl)
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))

@@ -49,7 +49,7 @@ theorem packedFieldValue_toNat (value : UInt256) (offset width : Nat)
 theorem storageLocStore_packedValue (evm : EVM.State) (loc : StorageLoc)
     (value : Value) (word : UInt256) (hv : valueToWord value = some word)
     (hbit : loc.bitOffset = none) :
-    storageLocStore evm loc value = some (modifyStorageWord evm loc.slot
+    (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some (modifyStorageWord evm loc.slot
       (fun old ↦ packedFieldUpdate old word (8 * loc.offset.val) (8 * loc.size.val))) := by
   apply storageLocStore_masked evm loc value word _ _ hv hbit
   · rw [packedFieldMask_toNat _ _ (by have h := loc.offset.isLt; omega), Nat.mul_add]

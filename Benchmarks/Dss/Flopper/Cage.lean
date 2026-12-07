@@ -47,7 +47,7 @@ theorem cageAssignLive (evm : EVM.State) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [cageLivePostState] using storageLocStore_uint256 evm ⟨8⟩ ⟨0⟩
+  simpa [cageLivePostState] using storageLocStore_uint256_own evm ⟨8⟩ ⟨0⟩
 
 theorem cageAssignVow (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source) :
@@ -68,7 +68,7 @@ theorem cageAssignVow (evm : EVM.State) (I : ExecutionEnv)
       (hloc := by rfl)
 
   simpa [cagePostState, addrLoc, relySourceWord, solcSourceWord] using
-    storageLocStore_address_offset0 (cageLivePostState evm) ⟨9⟩ (relySourceWord I)
+    storageLocStore_address_offset0_own (cageLivePostState evm) ⟨9⟩ (relySourceWord I)
       (by simpa [relySourceWord, solcSourceWord] using solcSourceWord_canonical I)
 
 theorem flopperCageBodyReturnsSplit (evm : EVM.State) (I : ExecutionEnv)

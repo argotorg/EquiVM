@@ -17,7 +17,7 @@ namespace Benchmarks.EAS.Attester
 theorem attesterConstructorCorrect :
     typedConstructorRefinement config attesterCreationBytecode contract
       (deployedRuntime attesterBytecode) := by
-  intro σ σ₀ g A I args code hdeploy hcode _hcalldata _hperm
+  intro σ σ₀ g A I args code hdeploy hcode _hcalldata _hperm _hacc
   obtain ⟨eas, rfl, hdeployed⟩ := constructorDeployment_shape hdeploy
   rw [hdeployed] at hcode
   have hcode' : I.code = constructorCode eas := hcode

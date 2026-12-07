@@ -268,7 +268,7 @@ theorem evalExpr_suck_sin_u_old (evm : EVM.State) (I : ExecutionEnv) :
       change storageLayoutRaw (suckSinEvaledRef I) =
         some (.leaf (wordLoc (suckSinSlot I)))
       simp [storageLayoutRaw, suckSinEvaledRef, suckSinSlot])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (suckSinSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (suckSinSlot I))
 
 theorem evalExpr_suck_sin_u (evm : EVM.State) (I : ExecutionEnv) (locals : Store)
     (hu : locals.get? "u" = some (suckUValue I)) (hbase : locals.get? "sin" = none) :
@@ -284,7 +284,7 @@ theorem evalExpr_suck_sin_u (evm : EVM.State) (I : ExecutionEnv) (locals : Store
       change storageLayoutRaw (suckSinEvaledRef I) =
         some (.leaf (wordLoc (suckSinSlot I)))
       simp [storageLayoutRaw, suckSinEvaledRef, suckSinSlot])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (suckSinSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (suckSinSlot I))
 
 set_option linter.unusedSimpArgs false in
 theorem evalStorageRef_suck_dai_v (evm : EVM.State) (I : ExecutionEnv) (locals : Store)
@@ -309,7 +309,7 @@ theorem evalExpr_suck_dai_v (evm : EVM.State) (I : ExecutionEnv) (locals : Store
       change storageLayoutRaw (suckDaiEvaledRef I) =
         some (.leaf (wordLoc (suckDaiSlot I)))
       simp [storageLayoutRaw, suckDaiEvaledRef, suckDaiSlot])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (suckDaiSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (suckDaiSlot I))
 
 theorem evalStorageRef_suck_vice (evm : EVM.State) (locals : Store) :
     evalStorageRef config { contract := contract, locals := locals } evm viceRef =
@@ -332,7 +332,7 @@ theorem evalExpr_suck_vice (evm : EVM.State) (locals : Store)
     (her := evalStorageRef_suck_vice evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm suckViceSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm suckViceSlot)
 
 theorem evalExpr_suck_debt (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "debt" = none) :
@@ -343,7 +343,7 @@ theorem evalExpr_suck_debt (evm : EVM.State) (locals : Store)
     (her := evalStorageRef_suck_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm suckDebtSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm suckDebtSlot)
 
 theorem suckEvalExpr_add256_ok {evm : EVM.State} {locals : Store}
     {x y : Expr} {a b sum : UInt256}
@@ -409,7 +409,7 @@ theorem assign_suck_sin_u (evm : EVM.State) (I : ExecutionEnv)
     (hloc := by
       change storageLayoutRaw (suckSinEvaledRef I) = some (.leaf (wordLoc (suckSinSlot I)))
       simp [storageLayoutRaw, suckSinEvaledRef, suckSinSlot])
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm (suckSinSlot I) sinNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (suckSinSlot I) sinNew)
 
 theorem assign_suck_dai_v (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (daiNew : UInt256)
@@ -427,7 +427,7 @@ theorem assign_suck_dai_v (evm : EVM.State) (I : ExecutionEnv)
     (hloc := by
       change storageLayoutRaw (suckDaiEvaledRef I) = some (.leaf (wordLoc (suckDaiSlot I)))
       simp [storageLayoutRaw, suckDaiEvaledRef, suckDaiSlot])
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm (suckDaiSlot I) daiNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (suckDaiSlot I) daiNew)
 
 theorem assign_suck_vice (evm : EVM.State) (locals : Store) (viceNew : UInt256)
     (hbase : locals.get? "vice" = none) :
@@ -442,7 +442,7 @@ theorem assign_suck_vice (evm : EVM.State) (locals : Store) (viceNew : UInt256)
     (her := evalStorageRef_suck_vice evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm suckViceSlot viceNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm suckViceSlot viceNew)
 
 theorem assign_suck_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (hbase : locals.get? "debt" = none) :
@@ -457,7 +457,7 @@ theorem assign_suck_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (her := evalStorageRef_suck_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm suckDebtSlot debtNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm suckDebtSlot debtNew)
 
 theorem vatSuckSinAddBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinVal sinNew : UInt256}

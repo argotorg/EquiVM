@@ -242,7 +242,7 @@ set_option maxHeartbeats 2000000 in
 theorem flapperConstructorCorrect :
     typedConstructorRefinement config flapperCreationBytecode contract (fun _ => flapperBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases flapperCtorDeployment_shape hdeploy with ⟨vat, gem, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = flapperCtorCode vat gem := by

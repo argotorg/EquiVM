@@ -245,7 +245,7 @@ theorem evalExpr_deal_live_storage (evm : EVM.State) (I : ExecutionEnv) :
       liveRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by exact storageLocLoad_uint256 evm ⟨8⟩)
+    (by exact storageLocLoad_uint256_own evm ⟨8⟩)
 
 theorem evalExpr_deal_live_one_true (evm : EVM.State) (I : ExecutionEnv)
     (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩) :
@@ -287,10 +287,10 @@ theorem evalExpr_deal_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dealTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (dealIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (dealTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20]
+    erw [storageLocLoad_uint48_offset20_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -321,10 +321,10 @@ theorem evalExpr_deal_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dealEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (dealIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (dealEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26]
+    erw [storageLocLoad_uint48_offset26_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -370,7 +370,7 @@ theorem evalExpr_deal_guy_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [dealGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm (auctionPackedSlot (dealIdWord I)))
+        storageLocLoad_address_offset0_own evm (auctionPackedSlot (dealIdWord I)))
 
 theorem evalExpr_deal_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm
@@ -392,7 +392,7 @@ theorem evalExpr_deal_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [dealLotWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionLotSlot (dealIdWord I)))
+      storageLocLoad_uint256_own evm (auctionLotSlot (dealIdWord I)))
 
 theorem evalExpr_deal_gem_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm (.storage gemRef) =
@@ -410,7 +410,7 @@ theorem evalExpr_deal_gem_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [dealGemWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨3⟩)
+        storageLocLoad_address_offset0_own evm ⟨3⟩)
 
 theorem evalExprs_deal_mint_args (evm : EVM.State) (I : ExecutionEnv) :
     evalExprs? config { contract := contract, locals := dealLocals I } evm

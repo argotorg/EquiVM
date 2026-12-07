@@ -193,7 +193,7 @@ theorem evalExpr_grantRole_adminHasRole_true (evm : EVM.State) (I : ExecutionEnv
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_true evm _ hnz]
+  erw [storageLocLoad_bool_offset0_true_own evm _ hnz]
 
 theorem evalExpr_grantRole_adminHasRole_false (evm : EVM.State) (I : ExecutionEnv)
     (hzero : UInt256.land
@@ -210,7 +210,7 @@ theorem evalExpr_grantRole_adminHasRole_false (evm : EVM.State) (I : ExecutionEn
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_false evm _ hzero]
+  erw [storageLocLoad_bool_offset0_false_own evm _ hzero]
 
 theorem evalStorageRef_grantRole_target (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size) :
@@ -246,7 +246,7 @@ theorem evalExpr_grantRole_target_true (evm : EVM.State) (I : ExecutionEnv)
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_true evm _ hnz]
+  erw [storageLocLoad_bool_offset0_true_own evm _ hnz]
 
 theorem evalExpr_grantRole_target_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -264,7 +264,7 @@ theorem evalExpr_grantRole_target_false (evm : EVM.State) (I : ExecutionEnv)
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_false evm _ hzero]
+  erw [storageLocLoad_bool_offset0_false_own evm _ hzero]
 
 theorem evalExpr_grantRole_target_not_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -310,7 +310,7 @@ theorem grantRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
       (hleaf := Or.inl ⟨_, rfl⟩)
       (hstore := by
         simpa [boolLoc, boolOffset0Loc, grantRoleSetTrueWord] using
-          storageLocStore_bool_true_offset0 evm (grantRoleTargetSlot I))
+          storageLocStore_bool_true_offset0_own evm (grantRoleTargetSlot I))
 
 theorem accessControlGrantRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)

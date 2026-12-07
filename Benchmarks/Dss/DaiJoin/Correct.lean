@@ -27,7 +27,7 @@ namespace Benchmarks.Dss.DaiJoin
 theorem daiJoinCorrect :
     runtimeRefinement config daiJoinBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize
+  intro σ σ₀ g A I hcode hsize _hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hcage : selIs I (daiJoinSelBytes 0)
     · exact daiJoinCageBodyCoreAnyPerm hcode hsize hwv hcage

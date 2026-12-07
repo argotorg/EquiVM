@@ -154,7 +154,7 @@ theorem erc721NoDispatch {σ σ₀ A I} {g : UInt256}
 
 /-- The deployed ERC721 runtime bytecode refines the Stele specification, for every initial state. -/
 theorem erc721Correct : runtimeRefinement erc721Config erc721Bytecode erc721Contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc ↦ ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases h0 : selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩

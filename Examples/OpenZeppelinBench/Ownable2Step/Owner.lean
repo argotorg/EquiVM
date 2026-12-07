@@ -32,7 +32,7 @@ theorem ownable2StepOwnerBodyReturns (evm : EVM.State) (locals : Store)
           ({ base := "_owner", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
         decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := hlocals) (her := her)
-        (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0])
+        (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0_own])
 
 theorem ownable2StepX_owner {σ σ₀ A I} {g : Sat256}
     (hreach : ∃ k C, RD ownable2StepBenchBytecode I g

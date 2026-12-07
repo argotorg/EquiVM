@@ -29,7 +29,7 @@ theorem dogCageAssignLive {v : DogImmutables} (evm : EVM.State) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [dogCagePostState] using storageLocStore_uint256 evm ⟨3⟩ ⟨0⟩
+  simpa [dogCagePostState] using storageLocStore_uint256_own evm ⟨3⟩ ⟨0⟩
 
 theorem dogReachCageBody {v : DogImmutables} {code : ByteArray}
     {σ σ₀ A I} {g : Sat256}

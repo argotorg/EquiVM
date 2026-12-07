@@ -241,7 +241,7 @@ theorem evalExpr_dealIlk_ofLocals {evm : EVM.State} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, ilkRef])]
-  exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm ⟨3⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm ⟨3⟩)
 
 theorem evalExpr_dealIlk {evm : EVM.State} :
     evalExpr? config { contract := contract, locals := dealLocals evm.executionEnv } evm

@@ -20,7 +20,7 @@ def swapSlotFieldState (evm : EVM.State) (tick : Bool) (value : UInt256) : EVM.S
   modifyStorageWord evm ⟨0⟩ (fun old ↦ swapSlotFieldWord old value tick)
 
 theorem storageLocStore_swapSlotField (evm : EVM.State) (tick : Bool) (value : Int) :
-    storageLocStore evm (swapSlotFieldLoc tick) (.int value) =
+    (storageLocStore (Stele.EVM.storage evm) (swapSlotFieldLoc tick) (.int value)).map (Stele.EVM.setStorage evm) =
       some (swapSlotFieldState evm tick (EVM.wordOfInt value)) := by
   have h := storageLocStore_packedValue evm (swapSlotFieldLoc tick) (.int value)
     (EVM.wordOfInt value) rfl rfl

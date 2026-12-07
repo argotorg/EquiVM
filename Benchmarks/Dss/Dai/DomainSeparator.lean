@@ -59,7 +59,7 @@ theorem daiDomainSeparatorBodyReturns (evm : EVM.State)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, bytes32Loc, bytes32Width] using
-            storageLocLoad_bytes32 evm domainSeparatorStorageSlot)])
+            storageLocLoad_bytes32_own evm domainSeparatorStorageSlot)])
 
 /-! ## EVM trace -/
 

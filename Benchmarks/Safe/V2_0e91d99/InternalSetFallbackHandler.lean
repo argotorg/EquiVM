@@ -45,7 +45,7 @@ theorem safeAssignFallbackHandler (evm : EVM.State) (handler : UInt256)
   · rfl
   · rfl
   · exact .inl ⟨.address, rfl⟩
-  · exact storageLocStore_bytes32 evm fallbackHandlerSlot handler _
+  · exact storageLocStore_bytes32_own evm fallbackHandlerSlot handler _
       (valueToWord_address_ofNat_canonical handler hcanon)
 
 theorem safeInternalSetFallbackHandlerSource (evm : EVM.State) (handler : UInt256)

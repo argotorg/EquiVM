@@ -964,7 +964,7 @@ theorem evalExpr_transferFrom_src_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromSrcBalanceWord] using
-        storageLocLoad_uint256 evm (transferFromSrcSlot I))]
+        storageLocLoad_uint256_own evm (transferFromSrcSlot I))]
 
 theorem evalExpr_transferFrom_dst_balance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -987,7 +987,7 @@ theorem evalExpr_transferFrom_dst_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromDstBalanceWord] using
-        storageLocLoad_uint256 evm (transferFromDstSlot I))]
+        storageLocLoad_uint256_own evm (transferFromDstSlot I))]
 
 theorem evalExpr_transferFrom_allowance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -1010,7 +1010,7 @@ theorem evalExpr_transferFrom_allowance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromAllowanceWord] using
-        storageLocLoad_uint256 evm (transferFromAllowanceSlot evm I))]
+        storageLocLoad_uint256_own evm (transferFromAllowanceSlot evm I))]
 
 theorem evalExpr_transferFrom_src_balance_ge_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferFromWadWord I).toNat ≤ (transferFromSrcBalanceWord evm I).toNat) :
@@ -1368,7 +1368,7 @@ theorem transferFromAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (transferFromAllowanceSlot evm I) (ElemType.int uint256Int) =
     uint256Loc (transferFromAllowanceSlot evm I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   rfl
 
 theorem transferFromAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
@@ -1391,7 +1391,7 @@ theorem transferFromAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (transferFromSrcSlot I) (ElemType.int uint256Int) =
     uint256Loc (transferFromSrcSlot I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   rfl
 
 theorem transferFromAssignDst (evm : EVM.State) (I : ExecutionEnv)
@@ -1416,7 +1416,7 @@ theorem transferFromAssignDst (evm : EVM.State) (I : ExecutionEnv)
   rw [← transferFromDstCreditWord_toNat (transferFromAfterSrcDebitState evm I) I hfit]
   rw [show wordLoc (transferFromDstSlot I) (ElemType.int uint256Int) =
     uint256Loc (transferFromDstSlot I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   simp only [transferFromPostStateFrom, transferFromAfterSrcDebit_codeOwner]
 
 set_option maxHeartbeats 1000000 in
@@ -1916,7 +1916,7 @@ theorem evalExpr_transferFromCall_src_balance (evm : EVM.State) (I : ExecutionEn
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromSrcBalanceWord] using
-        storageLocLoad_uint256 evm (transferFromSrcSlot I))]
+        storageLocLoad_uint256_own evm (transferFromSrcSlot I))]
 
 theorem evalExpr_transferFromCall_dst_balance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromCallStore I } evm
@@ -1939,7 +1939,7 @@ theorem evalExpr_transferFromCall_dst_balance (evm : EVM.State) (I : ExecutionEn
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromDstBalanceWord] using
-        storageLocLoad_uint256 evm (transferFromDstSlot I))]
+        storageLocLoad_uint256_own evm (transferFromDstSlot I))]
 
 theorem evalExpr_transferFromCall_allowance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromCallStore I } evm
@@ -1962,7 +1962,7 @@ theorem evalExpr_transferFromCall_allowance (evm : EVM.State) (I : ExecutionEnv)
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromAllowanceWord] using
-        storageLocLoad_uint256 evm (transferFromAllowanceSlot evm I))]
+        storageLocLoad_uint256_own evm (transferFromAllowanceSlot evm I))]
 
 theorem evalExpr_transferFromCall_src_balance_ge_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferFromWadWord I).toNat ≤ (transferFromSrcBalanceWord evm I).toNat) :
@@ -2320,7 +2320,7 @@ theorem transferFromCallAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (transferFromAllowanceSlot evm I) (ElemType.int uint256Int) =
     uint256Loc (transferFromAllowanceSlot evm I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   rfl
 
 theorem transferFromCallAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
@@ -2343,7 +2343,7 @@ theorem transferFromCallAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (transferFromSrcSlot I) (ElemType.int uint256Int) =
     uint256Loc (transferFromSrcSlot I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   rfl
 
 theorem transferFromCallAssignDst (evm : EVM.State) (I : ExecutionEnv)
@@ -2368,7 +2368,7 @@ theorem transferFromCallAssignDst (evm : EVM.State) (I : ExecutionEnv)
   rw [← transferFromDstCreditWord_toNat (transferFromAfterSrcDebitState evm I) I hfit]
   rw [show wordLoc (transferFromDstSlot I) (ElemType.int uint256Int) =
     uint256Loc (transferFromDstSlot I) by rfl]
-  rw [storageLocStore_uint256]
+  rw [storageLocStore_uint256_own]
   simp only [transferFromPostStateFrom, transferFromAfterSrcDebit_codeOwner]
 
 set_option maxHeartbeats 1000000 in

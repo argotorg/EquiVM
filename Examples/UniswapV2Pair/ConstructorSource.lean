@@ -29,7 +29,7 @@ theorem constructorAssignDomain (evm : EVM.State) :
   · native_decide
   · rfl
   · simpa [bytes32Loc, Reasoning.Theory.bytes32Loc] using
-      (storageLocStore_bytes32 evm _ _ _ (valueToWord_bytes32_word _))
+      (storageLocStore_bytes32_own evm _ _ _ (valueToWord_bytes32_word _))
 
 theorem constructorAssignFactory (evm : EVM.State) :
     assignStorageRef? config { contract := contract, locals := ∅ } evm .storage
@@ -43,7 +43,7 @@ theorem constructorAssignFactory (evm : EVM.State) :
   · native_decide
   · rfl
   · rw [← uniswapSource_ofNat evm.executionEnv]
-    exact storageLocStore_address_offset0 evm _ _ (uniswapSourceWord_canonical _)
+    exact storageLocStore_address_offset0_own evm _ _ (uniswapSourceWord_canonical _)
 
 theorem uniswapConstructorSourceReturns (evm : EVM.State) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :

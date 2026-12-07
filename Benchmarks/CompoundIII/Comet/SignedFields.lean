@@ -33,23 +33,31 @@ theorem normalizeSigned_bitvec (width : ABI.BitWidth) (hw : 0 < width.val) (n : 
   rw [← Int.natCast_emod]
   omega
 
--- LIBRARY CANDIDATE: signed packed loads retain the normalized low field bits.
-theorem packedSint_load (evm : EVM.State) (slot : UInt256)
+-- LIBRARY CANDIDATE: signed packed loads retain the normalized low field bits (slot map).
+theorem packedSint_load_slot (s : SlotMap) (slot : UInt256)
     (offset : Fin 32) (size : Fin 33) (width : ABI.BitWidth)
     {hbound : offset.val + size.val - 1 < 32} :
-    storageLocLoad evm
+    storageLocLoad s
       { slot := slot, offset := offset, size := size, hbound := hbound, type := .int (.sint width) } =
-      .int (normalizeInt (.sint width)
-        (packedUint (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-          offset.val size.val).toNat) := by
+      .int (normalizeInt (.sint width) (packedUint (s.load slot) offset.val size.val).toNat) := by
   unfold storageLocLoad wordToElem
   change Value.int (normalizeInt (.sint width) (Int.ofNat (fromBytes'
-    ((EVM.Word.toBytesLEWithSizeProof
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract
+    ((EVM.Word.toBytesLEWithSizeProof (s.load slot)).1.extract
         offset.val (offset.val + size.val))))) = _
   rw [List.extract_eq_take_drop, Nat.add_sub_cancel_left,
     fromBytes'_drop_take_wordLE_land_div_mask _ _ _ (by omega) (by omega)]
   rfl
+
+-- LIBRARY CANDIDATE: signed packed loads retain the normalized low field bits.
+theorem packedSint_load (evm : EVM.State) (slot : UInt256)
+    (offset : Fin 32) (size : Fin 33) (width : ABI.BitWidth)
+    {hbound : offset.val + size.val - 1 < 32} :
+    storageLocLoad (Stele.EVM.storage evm)
+      { slot := slot, offset := offset, size := size, hbound := hbound, type := .int (.sint width) } =
+      .int (normalizeInt (.sint width)
+        (packedUint (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          offset.val size.val).toNat) := by
+  rw [packedSint_load_slot, Stele.EVM.storage_load]
 
 theorem signextend104_bitvec (x : BitVec 256) :
     (UInt256.signextend ⟨12⟩ ⟨x.toFin⟩).val =

@@ -304,7 +304,7 @@ theorem evalExpr_digsDirtStorage {v : DogImmutables} {evm : EVM.State}
     (by simp [DirtRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm ⟨5⟩)
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨5⟩)
 
 theorem evalExpr_digsIlkDirtStorage {v : DogImmutables} {evm : EVM.State}
     {I : ExecutionEnv} {locals : Store}
@@ -339,7 +339,7 @@ theorem evalExpr_digsIlkDirtStorage {v : DogImmutables} {evm : EVM.State}
     (by simp [digsIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (digsDirtSlotFor I))
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (digsDirtSlotFor I))
 
 theorem assign_digsDirtStorage {v : DogImmutables} (evm : EVM.State)
     {locals : Store} (dirtNew : UInt256) (hbase : locals.get? "Dirt" = none) :
@@ -349,9 +349,9 @@ theorem assign_digsDirtStorage {v : DogImmutables} (evm : EVM.State)
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
   intro evm'
   have hstore :
-      storageLocStore evm (wordLoc ⟨5⟩) (.int (Int.ofNat dirtNew.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat dirtNew.toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨5⟩ dirtNew
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ dirtNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := ({ base := "Dirt", steps := [] } : EvaledStorageRef))
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -383,9 +383,9 @@ theorem assign_digsIlkDirtStorage {v : DogImmutables} (evm : EVM.State)
     rw [hilk]
     rfl
   have hstore :
-      storageLocStore evm (wordLoc (digsDirtSlotFor I))
-          (.int (Int.ofNat ilkDirtNew.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm (digsDirtSlotFor I) ilkDirtNew
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (digsDirtSlotFor I))
+          (.int (Int.ofNat ilkDirtNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm (digsDirtSlotFor I) ilkDirtNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := digsDirtEvaledRef I)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (digsDirtSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)

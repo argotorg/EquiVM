@@ -33,6 +33,6 @@ theorem poolFeeGrowth_read {f : Frame} {evm : EVM.State} {name : Ident} {id : UI
       .ok (.int (Int.ofNat (poolFeeGrowthWord evm id second).toNat)) := by
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasField hs (poolFeeGrowth_type second)) rfl (poolFeeGrowth_loc id second)
-  simpa only [storageLocLoad_uint256] using hr
+  simpa only [storageLocLoad_uint256_own] using hr
 
 end Benchmarks.UniswapV4PoolManager

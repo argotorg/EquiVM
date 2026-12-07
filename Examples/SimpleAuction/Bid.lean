@@ -1,5 +1,6 @@
 import Reasoning.WordArithmetic
-import Examples.SimpleAuction.Storage
+import Examples.SimpleAuction.Common
+import Reasoning.Storage
 import Reasoning.SteleBody
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
@@ -378,12 +379,6 @@ theorem bidPendingKeccak (σ : AccountMap) (I : ExecutionEnv) :
       = bidPendingSlot σ I := by
   rw [bidPendingHashMem_read0_64, bidPendingSlot_eq]
   exact mappingSlot_single (bidHighestBidderWord σ I) ⟨4⟩
-
-theorem bidStorageLocStore_uint256 (evm : EVM.State) (slot val : UInt256) :
-    storageLocStore evm (simpleAuctionUint256Loc slot) (.int (Int.ofNat val.toNat)) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot val) := by
-  exact storageLocStore_uint256 evm slot val
-
 
 theorem bidCheckedAddOk {g : Sat256} {s0 : State} {ee : ExecutionEnv} {k C : ℕ}
     {a b ret : UInt256} {R : List UInt256} {mem : ByteArray} {aw : UInt256}
@@ -905,41 +900,35 @@ theorem simpleAuctionX_bid_successWithPending {σ σ₀ A I} {g : Sat256}
   simpa [bidFinalMapWithPending, bidWriteHighestBidMap, bidWriteHighestBidderMap,
     bidPackedSenderWord, bidSenderWord] using rd123.stop (by decide) (by evm_ov)
 
-/-! ## `bid()` Stele-side source execution helpers -/
+/-! ## `bid()` Stele-side source execution
 
-def bidAfterHighestBidderState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) (bidSenderWord I))
+The body runs on the threaded state `setStorage evm₀ s`, where `s` is the contract's storage
+map; every statement maps it to `setStorage evm₀ s'` for a slot-map update `s'`. -/
 
-def bidPostStateNoPending (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (bidAfterHighestBidderState evm I)
-    (bidAfterHighestBidderState evm I).executionEnv.codeOwner ⟨3⟩ I.weiValue
+/-- The storage map after `highestBidder = msg.sender`. -/
+def bidHighestBidderSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  SlotMap.store s ⟨2⟩ (setAddressOffset0Word (SlotMap.load s ⟨2⟩) (bidSenderWord I))
 
-def bidHighestBidWordState (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩
+/-- The storage map after `highestBidder = msg.sender; highestBid = msg.value`. -/
+def bidSlotsNoPending (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  SlotMap.store (bidHighestBidderSlots s I) ⟨3⟩ I.weiValue
 
-def bidHighestBidderRawState (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩
+def bidHighestBidderKeyOf (s : SlotMap) : KeyValue :=
+  .address (AccountAddress.ofNat (UInt256.land (SlotMap.load s ⟨2⟩) solcAddrMask).toNat)
 
-def bidHighestBidderWordState (evm : EVM.State) : UInt256 :=
-  UInt256.land (bidHighestBidderRawState evm) solcAddrMask
+def bidPendingSlotOf (s : SlotMap) : UInt256 :=
+  pendingReturnsSlot (bidHighestBidderKeyOf s)
 
-def bidHighestBidderKeyState (evm : EVM.State) : KeyValue :=
-  .address (AccountAddress.ofNat (bidHighestBidderWordState evm).toNat)
+/-- `pendingReturns[highestBidder] + highestBid`. -/
+def bidPendingSumOf (s : SlotMap) : UInt256 :=
+  SlotMap.load s (bidPendingSlotOf s) + SlotMap.load s ⟨3⟩
 
-def bidPendingSlotState (evm : EVM.State) : UInt256 :=
-  pendingReturnsSlot (bidHighestBidderKeyState evm)
+/-- The storage map after `pendingReturns[highestBidder] += highestBid`. -/
+def bidPendingSlots (s : SlotMap) : SlotMap :=
+  SlotMap.store s (bidPendingSlotOf s) (bidPendingSumOf s)
 
-def bidPendingReturnsWordState (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidPendingSlotState evm)
-
-def bidAfterPendingState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (bidPendingSlotState evm)
-    (bidPendingReturnsWordState evm + bidHighestBidWordState evm)
-
-def bidPostStateWithPending (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  bidPostStateNoPending (bidAfterPendingState evm) I
+def bidSlotsWithPending (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  bidSlotsNoPending (bidPendingSlots s) I
 
 theorem bidSenderWord_toNat (I : ExecutionEnv) :
     (bidSenderWord I).toNat = I.source.val := by
@@ -961,431 +950,418 @@ theorem bidPackedSenderWord_eq_setAddress (old : UInt256) (I : ExecutionEnv) :
   rw [solcAddrMask_clean (bidSenderWord_canonical I)]
   exact u256_lor_comm (bidSenderWord I) (UInt256.land old (UInt256.lnot solcAddrMask))
 
-theorem evalExpr_bid_auctionEndTime (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage auctionEndTimeRef) =
-        .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm auctionEndTimeRef =
-      .ok { base := "auctionEndTime", steps := [] } := by
-    simp [evalStorageRef, evalStorageRefSteps, auctionEndTimeRef, EvalResult.bind, pure, bind]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "auctionEndTime", steps := [] } : EvaledStorageRef) =
-      some (.elem (.int uint256Int)) := by
-    decide
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_auctionEndTime)]
-  erw [storageLocLoad_uint256]
 
-theorem evalExpr_bid_highestBid (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage highestBidRef) =
-        .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat)) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm highestBidRef =
-      .ok { base := "highestBid", steps := [] } := by
-    simp [evalStorageRef, evalStorageRefSteps, highestBidRef, EvalResult.bind, pure, bind]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "highestBid", steps := [] } : EvaledStorageRef) =
-      some (.elem (.int uint256Int)) := by
-    decide
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_highestBid)]
-  erw [storageLocLoad_uint256]
+section Stele
 
-theorem evalExpr_bid_highestBidder (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage highestBidderRef) =
-        .ok (.address (AccountAddress.ofNat (bidHighestBidderWordState evm).toNat)) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm highestBidderRef =
-      .ok { base := "highestBidder", steps := [] } := by
-    simp [evalStorageRef, evalStorageRefSteps, highestBidderRef, EvalResult.bind, pure, bind]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "highestBidder", steps := [] } : EvaledStorageRef) =
-      some (.elem .address) := by
-    decide
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_highestBidder)]
-  erw [storageLocLoad_address_offset0]
-  rfl
+variable {evm₀ : EVM.State}
 
-theorem evalStorageRef_bid_pending_current (evm : EVM.State) :
-    evalStorageRef simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (pendingReturnsRef (.storage highestBidderRef)) =
-        .ok { base := "pendingReturns", steps := [.mindex (bidHighestBidderKeyState evm)] } := by
-  simp [evalStorageRef, evalStorageRefStep, pendingReturnsRef, evalExpr_bid_highestBidder,
-    bidHighestBidderKeyState, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure]
+theorem evalExpr_bid_auctionEndTime (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage auctionEndTimeRef) =
+        .ok (.int (Int.ofNat (SlotMap.load s ⟨1⟩).toNat)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp)
+    (her := by simp [evalStorageRef, evalStorageRefSteps, auctionEndTimeRef, EvalResult.bind,
+      pure, bind])
+    (hty := by decide) (hloc := simpleAuctionConfig_storage_auctionEndTime),
+    storage_setStorage hex]
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 s ⟨1⟩)
 
-theorem evalExpr_bid_pendingReturns_current (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage (pendingReturnsRef (.storage highestBidderRef))) =
-        .ok (.int (Int.ofNat (bidPendingReturnsWordState evm).toNat)) := by
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp [pendingReturnsRef])
-    (her := evalStorageRef_bid_pending_current evm)
+theorem evalExpr_bid_highestBid (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage highestBidRef) =
+        .ok (.int (Int.ofNat (SlotMap.load s ⟨3⟩).toNat)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp)
+    (her := by simp [evalStorageRef, evalStorageRefSteps, highestBidRef, EvalResult.bind,
+      pure, bind])
+    (hty := by decide) (hloc := simpleAuctionConfig_storage_highestBid),
+    storage_setStorage hex]
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 s ⟨3⟩)
+
+theorem evalExpr_bid_highestBidder (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage highestBidderRef) =
+        .ok (.address (AccountAddress.ofNat
+          (UInt256.land (SlotMap.load s ⟨2⟩) solcAddrMask).toNat)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp)
+    (her := by simp [evalStorageRef, evalStorageRefSteps, highestBidderRef, EvalResult.bind,
+      pure, bind])
+    (hty := by decide) (hloc := simpleAuctionConfig_storage_highestBidder),
+    storage_setStorage hex]
+  exact congrArg EvalResult.ok (storageLocLoad_address_offset0 s ⟨2⟩)
+
+theorem evalStorageRef_bid_pending_current (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalStorageRef simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (pendingReturnsRef (.storage highestBidderRef)) =
+        .ok { base := "pendingReturns", steps := [.mindex (bidHighestBidderKeyOf s)] } := by
+  simp [evalStorageRef, evalStorageRefStep, pendingReturnsRef, evalExpr_bid_highestBidder hex,
+    bidHighestBidderKeyOf, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure]
+
+theorem evalExpr_bid_pendingReturns_current (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage (pendingReturnsRef (.storage highestBidderRef))) =
+        .ok (.int (Int.ofNat (SlotMap.load s (bidPendingSlotOf s)).toNat)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int)
+    (hbase := by simp [pendingReturnsRef]) (her := evalStorageRef_bid_pending_current hex s)
     (hty := by simp [storageTypeAt?, simpleAuctionContract, storageDecls, uint256St,
       storageTypeStep?])
-    (hloc := simpleAuctionConfig_storage_pendingReturns (bidHighestBidderKeyState evm))]
-  erw [storageLocLoad_uint256]
-  rfl
+    (hloc := simpleAuctionConfig_storage_pendingReturns (bidHighestBidderKeyOf s)),
+    storage_setStorage hex]
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 s (bidPendingSlotOf s))
 
-theorem evalExpr_bid_sender (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      sender = .ok (.address evm.executionEnv.source) := by
+theorem evalExpr_bid_sender (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) sender = .ok (.address evm₀.executionEnv.source) := by
   simp [sender, evalExpr?, envValue, pure]
 
-theorem evalExpr_bid_callvalue_I (evm : EVM.State) (I : ExecutionEnv)
-    (hEnv : evm.executionEnv = I) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.env .callvalue) = .ok (.int (Int.ofNat I.weiValue.toNat)) := by
-  subst I
+theorem evalExpr_bid_callvalue (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.env .callvalue) =
+        .ok (.int (Int.ofNat evm₀.executionEnv.weiValue.toNat)) := by
   simp [evalExpr?, envValue, UInt256.toNat, pure]
 
-theorem evalExpr_bid_time_true (evm : EVM.State)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.binary .le now (.storage auctionEndTimeRef)) = .ok (.bool true) := by
-  simp only [evalExpr?, now, envValue, evalExpr_bid_auctionEndTime, bind, EvalResult.bind, pure]
+theorem evalExpr_bid_time_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat ≤
+      (SlotMap.load s ⟨1⟩).toNat) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.binary .le now (.storage auctionEndTimeRef)) =
+        .ok (.bool true) := by
+  simp only [evalExpr?, now, envValue, evalExpr_bid_auctionEndTime hex, bind, EvalResult.bind,
+    pure, setStorage_executionEnv]
   simpa [evalBinaryOp?, UInt256.toNat] using htime
 
-theorem evalExpr_bid_time_false (evm : EVM.State)
-    (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.binary .le now (.storage auctionEndTimeRef)) = .ok (.bool false) := by
-  simp only [evalExpr?, now, envValue, evalExpr_bid_auctionEndTime, bind, EvalResult.bind, pure]
+theorem evalExpr_bid_time_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (SlotMap.load s ⟨1⟩).toNat <
+      (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.binary .le now (.storage auctionEndTimeRef)) =
+        .ok (.bool false) := by
+  simp only [evalExpr?, now, envValue, evalExpr_bid_auctionEndTime hex, bind, EvalResult.bind,
+    pure, setStorage_executionEnv]
   simpa [evalBinaryOp?, UInt256.toNat] using htime
 
-theorem evalExpr_bid_value_gt_true (evm : EVM.State)
-    (hbid :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat <
-        evm.executionEnv.weiValue.toNat) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.binary .gt (.env .callvalue) (.storage highestBidRef)) = .ok (.bool true) := by
-  have hgt : Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat <
-      Int.ofNat evm.executionEnv.weiValue.toNat :=
-    Int.ofNat_lt.mpr hbid
-  simp only [evalExpr?, envValue, evalExpr_bid_highestBid, bind, EvalResult.bind, pure]
+theorem evalExpr_bid_value_gt_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hbid : (SlotMap.load s ⟨3⟩).toNat < evm₀.executionEnv.weiValue.toNat) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.binary .gt (.env .callvalue) (.storage highestBidRef)) =
+        .ok (.bool true) := by
+  simp only [evalExpr?, envValue, evalExpr_bid_highestBid hex, bind, EvalResult.bind, pure,
+    setStorage_executionEnv]
   simpa [evalBinaryOp?, UInt256.toNat] using hbid
 
-theorem evalExpr_bid_value_gt_false (evm : EVM.State)
-    (hbid :
-      evm.executionEnv.weiValue.toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.binary .gt (.env .callvalue) (.storage highestBidRef)) = .ok (.bool false) := by
-  simp only [evalExpr?, envValue, evalExpr_bid_highestBid, bind, EvalResult.bind, pure]
+theorem evalExpr_bid_value_gt_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hbid : evm₀.executionEnv.weiValue.toNat ≤ (SlotMap.load s ⟨3⟩).toNat) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.binary .gt (.env .callvalue) (.storage highestBidRef)) =
+        .ok (.bool false) := by
+  simp only [evalExpr?, envValue, evalExpr_bid_highestBid hex, bind, EvalResult.bind, pure,
+    setStorage_executionEnv]
   simpa [evalBinaryOp?, UInt256.toNat] using hbid
 
-theorem evalExpr_bid_highestBid_ne_true (evm : EVM.State)
-    (hnz : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩ ≠ ⟨0⟩) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.binary .ne (.storage highestBidRef) (.intLit 0)) = .ok (.bool true) := by
+theorem evalExpr_bid_highestBid_ne_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hnz : SlotMap.load s ⟨3⟩ ≠ ⟨0⟩) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.binary .ne (.storage highestBidRef) (.intLit 0)) =
+        .ok (.bool true) := by
   rw [evalExpr?]
-  simp only [evalExpr_bid_highestBid, evalExpr?, bind, EvalResult.bind, pure]
-  have hnat : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat ≠ 0 := by
+  simp only [evalExpr_bid_highestBid hex, evalExpr?, bind, EvalResult.bind, pure]
+  have hnat : (SlotMap.load s ⟨3⟩).toNat ≠ 0 := by
     intro h
     apply hnz
     apply u256_inj
     simpa [UInt256.toNat] using h
-  change evalBinaryOp? .ne
-      (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat))
-      (.int 0) = .ok (.bool true)
+  change evalBinaryOp? .ne (.int (Int.ofNat (SlotMap.load s ⟨3⟩).toNat)) (.int 0) =
+    .ok (.bool true)
   rw [evalBinaryOp_ne_int_ok]
   simp [hnat]
   all_goals decide
 
-theorem evalExpr_bid_highestBid_ne_false (evm : EVM.State)
-    (hzero : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩ = ⟨0⟩) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.binary .ne (.storage highestBidRef) (.intLit 0)) = .ok (.bool false) := by
+theorem evalExpr_bid_highestBid_ne_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hzero : SlotMap.load s ⟨3⟩ = ⟨0⟩) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.binary .ne (.storage highestBidRef) (.intLit 0)) =
+        .ok (.bool false) := by
   rw [evalExpr?]
-  simp only [evalExpr_bid_highestBid, evalExpr?, bind, EvalResult.bind, pure]
+  simp only [evalExpr_bid_highestBid hex, evalExpr?, bind, EvalResult.bind, pure]
   rw [hzero]
   change evalBinaryOp? .ne (.int 0) (.int 0) = .ok (.bool false)
   rw [evalBinaryOp_ne_int_ok]
   rfl
   all_goals decide
 
-theorem bidPendingSum_toNat (evm : EVM.State)
-    (hfit :
-      (bidPendingReturnsWordState evm).toNat + (bidHighestBidWordState evm).toNat < UInt256.size) :
-    (bidPendingReturnsWordState evm + bidHighestBidWordState evm).toNat =
-      (bidPendingReturnsWordState evm).toNat + (bidHighestBidWordState evm).toNat := by
-  rw [uadd_toNat, Nat.mod_eq_of_lt hfit]
-
-theorem evalExpr_bid_pending_add_ok (evm : EVM.State)
-    (hfit :
-      (bidPendingReturnsWordState evm).toNat + (bidHighestBidWordState evm).toNat < UInt256.size) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
+theorem evalExpr_bid_pending_add_ok (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hfit : (SlotMap.load s (bidPendingSlotOf s)).toNat + (SlotMap.load s ⟨3⟩).toNat <
+      UInt256.size) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s)
       (u256 (.binary .add
         (.storage (pendingReturnsRef (.storage highestBidderRef)))
         (.storage highestBidRef))) =
-        .ok (.int
-          (Int.ofNat (bidPendingReturnsWordState evm + bidHighestBidWordState evm).toNat)) := by
-  have hsumWord := bidPendingSum_toNat evm hfit
-  have hsumWordRaw :
-      (bidPendingReturnsWordState evm +
-          Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat =
-        (bidPendingReturnsWordState evm).toNat +
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat := by
-    simpa [bidHighestBidWordState] using hsumWord
-  have hfitNatRaw :
-      (bidPendingReturnsWordState evm).toNat +
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat < 2 ^ 256 := by
-    simpa [UInt256.size, bidHighestBidWordState] using hfit
-  simp only [u256, evalExpr?, evalExpr_bid_pendingReturns_current, evalExpr_bid_highestBid,
-    EvalResult.bind, bind, pure]
+        .ok (.int (Int.ofNat (bidPendingSumOf s).toNat)) := by
+  have hsum : (bidPendingSumOf s).toNat =
+      (SlotMap.load s (bidPendingSlotOf s)).toNat + (SlotMap.load s ⟨3⟩).toNat := by
+    rw [bidPendingSumOf, uadd_toNat, Nat.mod_eq_of_lt hfit]
+  simp only [u256, evalExpr?, evalExpr_bid_pendingReturns_current hex,
+    evalExpr_bid_highestBid hex, EvalResult.bind, bind, pure]
   simp only [evalBinaryOp?, uint256Int]
   rw [if_neg]
-  · simp only [bidHighestBidWordState]
-    have hInt :
-        Int.ofNat (bidPendingReturnsWordState evm).toNat +
-            Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat =
-          Int.ofNat ((bidPendingReturnsWordState evm).toNat +
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat) := by
-      norm_num
-    rw [hInt, ← hsumWordRaw]
-  · simp
+  · rw [hsum]; norm_num
+  · simp [UInt256.size] at hfit ⊢
     omega
 
-theorem evalExpr_bid_pending_add_revert (evm : EVM.State)
-    (hover :
-      UInt256.size ≤
-        (bidPendingReturnsWordState evm).toNat + (bidHighestBidWordState evm).toNat) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
+theorem evalExpr_bid_pending_add_revert (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hover : UInt256.size ≤
+      (SlotMap.load s (bidPendingSlotOf s)).toNat + (SlotMap.load s ⟨3⟩).toNat) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s)
       (u256 (.binary .add
         (.storage (pendingReturnsRef (.storage highestBidderRef)))
         (.storage highestBidRef))) = .revert := by
-  have hge :
-      Int.ofNat ((bidPendingReturnsWordState evm).toNat +
-          (bidHighestBidWordState evm).toNat) ≥ (2 : Int) ^ 256 := by
-    rw [UInt256.size] at hover
-    exact Int.ofNat_le.mpr hover
-  simp only [u256, evalExpr?, evalExpr_bid_pendingReturns_current, evalExpr_bid_highestBid,
-    EvalResult.bind, bind, pure]
+  have hge : Int.ofNat ((SlotMap.load s (bidPendingSlotOf s)).toNat +
+      (SlotMap.load s ⟨3⟩).toNat) ≥ (2 : Int) ^ 256 := by
+    have h2 : (2 : ℕ) ^ 256 ≤ (SlotMap.load s (bidPendingSlotOf s)).toNat +
+        (SlotMap.load s ⟨3⟩).toNat := hover
+    have h3 : ((2 ^ 256 : ℕ) : Int) ≤ Int.ofNat ((SlotMap.load s (bidPendingSlotOf s)).toNat +
+        (SlotMap.load s ⟨3⟩).toNat) := Int.ofNat_le.mpr h2
+    simpa using h3
+  simp only [u256, evalExpr?, evalExpr_bid_pendingReturns_current hex,
+    evalExpr_bid_highestBid hex, EvalResult.bind, bind, pure]
   simp [evalBinaryOp?, uint256Int]
   intro _
   simpa using hge
 
-theorem bidAssignPending (evm : EVM.State) :
-    assignStorageRef? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      .storage (pendingReturnsRef (.storage highestBidderRef))
-      (.int (Int.ofNat (bidPendingReturnsWordState evm + bidHighestBidWordState evm).toNat)) =
-        .ok ({ contract := simpleAuctionContract, locals := ∅ }, bidAfterPendingState evm) := by
-  apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256St)
-      (hbase := by simp [pendingReturnsRef])
-      (her := evalStorageRef_bid_pending_current evm)
-      (hty := by simp [storageTypeAt?, simpleAuctionContract, storageDecls, uint256St,
-        storageTypeStep?])
-      (hloc := simpleAuctionConfig_storage_pendingReturns (bidHighestBidderKeyState evm)
-       )
-  rw [bidStorageLocStore_uint256]
-  simp [bidAfterPendingState, bidPendingSlotState]
-
-theorem bidAssignHighestBidder (evm : EVM.State) (I : ExecutionEnv)
-    (hEnv : evm.executionEnv = I) :
-    assignStorageRef? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      .storage highestBidderRef (.address evm.executionEnv.source) =
-        .ok ({ contract := simpleAuctionContract, locals := ∅ },
-          bidAfterHighestBidderState evm I) := by
-  apply assignStorageRef_storage_scalar_value (hbackend := rfl) (ty := addrSt)
-      (hbase := by simp)
-      (her := by
-        simp [evalStorageRef, evalStorageRefSteps, highestBidderRef, EvalResult.bind, pure, bind])
-      (hty := by decide)
-      (hloc := simpleAuctionConfig_storage_highestBidder)
-      (hleaf := Or.inl ⟨_, rfl⟩)
-  have hsource : evm.executionEnv.source = AccountAddress.ofNat (bidSenderWord I).toNat := by
-    rw [hEnv, bidSender_ofNat]
-  rw [hsource]
-  erw [storageLocStore_address_offset0 evm ⟨2⟩ (bidSenderWord I)
-    (bidSenderWord_canonical I)]
-  rfl
-
-theorem bidAssignHighestBid (evm : EVM.State) (I : ExecutionEnv)
-    (_hEnv : evm.executionEnv = I) :
+theorem bidAssignPending (hex : CodeOwnerExists evm₀) (s : SlotMap) :
     assignStorageRef? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
-      (bidAfterHighestBidderState evm I) .storage highestBidRef
+      (Stele.EVM.setStorage evm₀ s) .storage (pendingReturnsRef (.storage highestBidderRef))
+      (.int (Int.ofNat (bidPendingSumOf s).toNat)) =
+        .ok ({ contract := simpleAuctionContract, locals := ∅ },
+          Stele.EVM.setStorage evm₀ (bidPendingSlots s)) := by
+  apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩)
+    (ty := uint256St) (hbase := by simp [pendingReturnsRef])
+    (her := evalStorageRef_bid_pending_current hex s)
+    (hty := by simp [storageTypeAt?, simpleAuctionContract, storageDecls, uint256St,
+      storageTypeStep?])
+    (hloc := simpleAuctionConfig_storage_pendingReturns (bidHighestBidderKeyOf s))
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s _ _)
+
+theorem bidAssignHighestBidder (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    assignStorageRef? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) .storage highestBidderRef
+      (.address evm₀.executionEnv.source) =
+        .ok ({ contract := simpleAuctionContract, locals := ∅ },
+          Stele.EVM.setStorage evm₀ (bidHighestBidderSlots s evm₀.executionEnv)) := by
+  apply assignStorageRef_storage_scalar_value (hbackend := rfl) (ty := addrSt)
+    (hbase := by simp)
+    (her := by
+      simp [evalStorageRef, evalStorageRefSteps, highestBidderRef, EvalResult.bind, pure, bind])
+    (hty := by decide)
+    (hloc := simpleAuctionConfig_storage_highestBidder)
+    (hleaf := Or.inl ⟨_, rfl⟩)
+  rw [← bidSender_ofNat evm₀.executionEnv]
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 s ⟨2⟩ _ (bidSenderWord_canonical evm₀.executionEnv))
+
+theorem bidAssignHighestBid (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ (bidHighestBidderSlots s I)) .storage highestBidRef
       (.int (Int.ofNat I.weiValue.toNat)) =
         .ok ({ contract := simpleAuctionContract, locals := ∅ },
-          bidPostStateNoPending evm I) := by
-  apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256St)
-      (hbase := by simp)
-      (her := by
-        simp [evalStorageRef, evalStorageRefSteps, highestBidRef, EvalResult.bind, pure, bind])
-      (hty := by decide)
-      (hloc := simpleAuctionConfig_storage_highestBid
-       )
-  rw [bidStorageLocStore_uint256]
-  simp [bidPostStateNoPending]
+          Stele.EVM.setStorage evm₀ (bidSlotsNoPending s I)) := by
+  apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩)
+    (ty := uint256St) (hbase := by simp)
+    (her := by
+      simp [evalStorageRef, evalStorageRefSteps, highestBidRef, EvalResult.bind, pure, bind])
+    (hty := by decide)
+    (hloc := simpleAuctionConfig_storage_highestBid)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 _ ⟨3⟩ I.weiValue)
 
-theorem simpleAuctionBidBodyReverts_time (evm : EVM.State)
-    (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body .reverted := by
+/-! ### The `bid()` body -/
+
+theorem simpleAuctionBidBodyReverts_time (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (SlotMap.load s ⟨1⟩).toNat <
+      (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ bidTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   unfold bidTransition
-  exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_bid_time_false evm htime))
+  exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_bid_time_false hex s htime))
 
-theorem simpleAuctionBidBodyReverts_bid (evm : EVM.State)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)
-    (hbid :
-      evm.executionEnv.weiValue.toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body .reverted := by
+theorem simpleAuctionBidBodyReverts_bid (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat ≤
+      (SlotMap.load s ⟨1⟩).toNat)
+    (hbid : evm₀.executionEnv.weiValue.toNat ≤ (SlotMap.load s ⟨3⟩).toNat) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ bidTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   unfold bidTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true evm htime)) ?_
-  exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_bid_value_gt_false evm hbid))
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true hex s htime)) ?_
+  exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_bid_value_gt_false hex s hbid))
 
-theorem simpleAuctionBidBodyReturnsNoPending (evm : EVM.State) (I : ExecutionEnv)
-    (hEnv : evm.executionEnv = I)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)
-    (hbid :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat <
-        evm.executionEnv.weiValue.toNat)
-    (hzero : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩ = ⟨0⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body
+theorem simpleAuctionBidBodyReturnsNoPending (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat ≤
+      (SlotMap.load s ⟨1⟩).toNat)
+    (hbid : (SlotMap.load s ⟨3⟩).toNat < evm₀.executionEnv.weiValue.toNat)
+    (hzero : SlotMap.load s ⟨3⟩ = ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ bidTransition.body
       (.returned { contract := simpleAuctionContract, locals := ∅ }
-        (bidPostStateNoPending evm I) none) := by
+        (Stele.EVM.setStorage evm₀ (bidSlotsNoPending s evm₀.executionEnv)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   unfold bidTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true evm htime)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true evm hbid)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true hex s htime)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true hex s hbid)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.iteFalse (evalExpr_bid_highestBid_ne_false evm hzero) ExecBlock.nil) ?_
+    (ExecStmt.iteFalse (evalExpr_bid_highestBid_ne_false hex s hzero) ExecBlock.nil) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign
-      (hperm := Or.inr hperm)
-      (evalExpr_bid_sender evm) (bidAssignHighestBidder evm I hEnv)) ?_
-  have hAfterEnv : (bidAfterHighestBidderState evm I).executionEnv = I := by
-    simp [bidAfterHighestBidderState, storageStore_executionEnv, hEnv]
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_bid_sender s) (bidAssignHighestBidder hex s)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign
-      (hperm := Or.inr (by simpa [bidAfterHighestBidderState] using hperm))
-      (evalExpr_bid_callvalue_I (bidAfterHighestBidderState evm I) I hAfterEnv)
-      (bidAssignHighestBid evm I hEnv)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_bid_callvalue _) (bidAssignHighestBid hex s evm₀.executionEnv)) ?_
   exact ExecBlock.nil
 
 /-- Static mode, no previous bid: the body halts at the `highestBidder` write. -/
-theorem simpleAuctionBidBodyStaticNoPending (evm : EVM.State) (I : ExecutionEnv)
-    (hEnv : evm.executionEnv = I)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)
-    (hbid :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat <
-        evm.executionEnv.weiValue.toNat)
-    (hzero : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩ = ⟨0⟩)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body
-      .staticViolation := by
+theorem simpleAuctionBidBodyStaticNoPending (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat ≤
+      (SlotMap.load s ⟨1⟩).toNat)
+    (hbid : (SlotMap.load s ⟨3⟩).toNat < evm₀.executionEnv.weiValue.toNat)
+    (hzero : SlotMap.load s ⟨3⟩ = ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ bidTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
   unfold bidTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true evm htime)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true evm hbid)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true hex s htime)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true hex s hbid)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.iteFalse (evalExpr_bid_highestBid_ne_false evm hzero) ExecBlock.nil) ?_
+    (ExecStmt.iteFalse (evalExpr_bid_highestBid_ne_false hex s hzero) ExecBlock.nil) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (evalExpr_bid_sender evm) (bidAssignHighestBidder evm I hEnv) hperm)
+    (ExecStmt.assignStatic (evalExpr_bid_sender s) (bidAssignHighestBidder hex s)
+      (by simpa using hperm))
 
-theorem simpleAuctionBidBodyReverts_pendingOverflow (evm : EVM.State)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)
-    (hbid :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat <
-        evm.executionEnv.weiValue.toNat)
-    (hnz : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩ ≠ ⟨0⟩)
-    (hover :
-      UInt256.size ≤
-        (bidPendingReturnsWordState evm).toNat + (bidHighestBidWordState evm).toNat) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body .reverted := by
+theorem simpleAuctionBidBodyReverts_pendingOverflow (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat ≤
+      (SlotMap.load s ⟨1⟩).toNat)
+    (hbid : (SlotMap.load s ⟨3⟩).toNat < evm₀.executionEnv.weiValue.toNat)
+    (hnz : SlotMap.load s ⟨3⟩ ≠ ⟨0⟩)
+    (hover : UInt256.size ≤
+      (SlotMap.load s (bidPendingSlotOf s)).toNat + (SlotMap.load s ⟨3⟩).toNat) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ bidTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   unfold bidTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true evm htime)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true evm hbid)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true hex s htime)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true hex s hbid)) ?_
   exact ExecBlock.consRevert
-    (ExecStmt.iteTrue (evalExpr_bid_highestBid_ne_true evm hnz)
+    (ExecStmt.iteTrue (evalExpr_bid_highestBid_ne_true hex s hnz)
       (ExecBlock.consRevert
-        (ExecStmt.assignExprRevert (evalExpr_bid_pending_add_revert evm hover))))
+        (ExecStmt.assignExprRevert (evalExpr_bid_pending_add_revert hex s hover))))
 
-theorem simpleAuctionBidBodyReturnsWithPending (evm : EVM.State) (I : ExecutionEnv)
-    (hEnv : evm.executionEnv = I)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)
-    (hbid :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat <
-        evm.executionEnv.weiValue.toNat)
-    (hnz : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩ ≠ ⟨0⟩)
-    (hfit :
-      (bidPendingReturnsWordState evm).toNat + (bidHighestBidWordState evm).toNat < UInt256.size)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body
+theorem simpleAuctionBidBodyReturnsWithPending (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat ≤
+      (SlotMap.load s ⟨1⟩).toNat)
+    (hbid : (SlotMap.load s ⟨3⟩).toNat < evm₀.executionEnv.weiValue.toNat)
+    (hnz : SlotMap.load s ⟨3⟩ ≠ ⟨0⟩)
+    (hfit : (SlotMap.load s (bidPendingSlotOf s)).toNat + (SlotMap.load s ⟨3⟩).toNat <
+      UInt256.size)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ bidTransition.body
       (.returned { contract := simpleAuctionContract, locals := ∅ }
-        (bidPostStateWithPending evm I) none) := by
+        (Stele.EVM.setStorage evm₀ (bidSlotsWithPending s evm₀.executionEnv)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   unfold bidTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true evm htime)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true evm hbid)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true hex s htime)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true hex s hbid)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.iteTrue (evalExpr_bid_highestBid_ne_true evm hnz)
+    (ExecStmt.iteTrue (evalExpr_bid_highestBid_ne_true hex s hnz)
       (ExecBlock.consNormal
-        (ExecStmt.assign
-          (hperm := Or.inr hperm)
-          (evalExpr_bid_pending_add_ok evm hfit) (bidAssignPending evm))
+        (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+          (evalExpr_bid_pending_add_ok hex s hfit) (bidAssignPending hex s))
         ExecBlock.nil)) ?_
-  have hPendingEnv : (bidAfterPendingState evm).executionEnv = I := by
-    simp [bidAfterPendingState, storageStore_executionEnv, hEnv]
   refine ExecBlock.consNormal
-    (ExecStmt.assign
-      (hperm := Or.inr (by simpa [bidAfterPendingState] using hperm))
-      (evalExpr_bid_sender (bidAfterPendingState evm))
-      (bidAssignHighestBidder (bidAfterPendingState evm) I hPendingEnv)) ?_
-  have hAfterEnv : (bidAfterHighestBidderState (bidAfterPendingState evm) I).executionEnv = I := by
-    simp [bidAfterHighestBidderState, storageStore_executionEnv, hPendingEnv]
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_bid_sender _) (bidAssignHighestBidder hex (bidPendingSlots s))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign
-      (hperm := Or.inr (by simpa [bidAfterHighestBidderState, bidAfterPendingState] using hperm))
-      (evalExpr_bid_callvalue_I (bidAfterHighestBidderState (bidAfterPendingState evm) I) I
-        hAfterEnv)
-      (bidAssignHighestBid (bidAfterPendingState evm) I hPendingEnv)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_bid_callvalue _)
+      (bidAssignHighestBid hex (bidPendingSlots s) evm₀.executionEnv)) ?_
   exact ExecBlock.nil
 
 /-- Static mode, previous bid present: the body halts at the `pendingReturns` write. -/
-theorem simpleAuctionBidBodyStaticWithPending (evm : EVM.State)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)
-    (hbid :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat <
-        evm.executionEnv.weiValue.toNat)
-    (hnz : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩ ≠ ⟨0⟩)
-    (hfit :
-      (bidPendingReturnsWordState evm).toNat + (bidHighestBidWordState evm).toNat < UInt256.size)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body
-      .staticViolation := by
+theorem simpleAuctionBidBodyStaticWithPending (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat ≤
+      (SlotMap.load s ⟨1⟩).toNat)
+    (hbid : (SlotMap.load s ⟨3⟩).toNat < evm₀.executionEnv.weiValue.toNat)
+    (hnz : SlotMap.load s ⟨3⟩ ≠ ⟨0⟩)
+    (hfit : (SlotMap.load s (bidPendingSlotOf s)).toNat + (SlotMap.load s ⟨3⟩).toNat <
+      UInt256.size)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ bidTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
   unfold bidTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true evm htime)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true evm hbid)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true hex s htime)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_value_gt_true hex s hbid)) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.iteTrue (evalExpr_bid_highestBid_ne_true evm hnz)
+    (ExecStmt.iteTrue (evalExpr_bid_highestBid_ne_true hex s hnz)
       (ExecBlock.consStatic
-        (ExecStmt.assignStatic (evalExpr_bid_pending_add_ok evm hfit) (bidAssignPending evm)
-          hperm)))
+        (ExecStmt.assignStatic (evalExpr_bid_pending_add_ok hex s hfit) (bidAssignPending hex s)
+          (by simpa using hperm))))
+
+end Stele
+
+/-! ## `bid()`: the EVM account map at the boundary -/
+
+section Boundary
+
+variable {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+
+theorem bidAuctionEndWord_of_get? (hacc : σ.get? I.codeOwner = some acc) :
+    bidAuctionEndWord σ I = SlotMap.load acc.storage ⟨1⟩ := solcSlotWord_of_get? hacc ⟨1⟩
+
+theorem bidHighestBidWord_of_get? (hacc : σ.get? I.codeOwner = some acc) :
+    bidHighestBidWord σ I = SlotMap.load acc.storage ⟨3⟩ := solcSlotWord_of_get? hacc ⟨3⟩
+
+theorem bidHighestBidderRawWord_of_get? (hacc : σ.get? I.codeOwner = some acc) :
+    bidHighestBidderRawWord σ I = SlotMap.load acc.storage ⟨2⟩ := solcSlotWord_of_get? hacc ⟨2⟩
+
+theorem bidPendingSlot_of_get? (hacc : σ.get? I.codeOwner = some acc) :
+    bidPendingSlot σ I = bidPendingSlotOf acc.storage := by
+  simp only [bidPendingSlot, bidHighestBidderKey, bidHighestBidderWord,
+    bidHighestBidderRawWord_of_get? hacc, bidPendingSlotOf, bidHighestBidderKeyOf]
+
+theorem bidPendingReturnsWord_of_get? (hacc : σ.get? I.codeOwner = some acc) :
+    bidPendingReturnsWord σ I = SlotMap.load acc.storage (bidPendingSlotOf acc.storage) := by
+  rw [show bidPendingReturnsWord σ I = solcSlotWord σ I (bidPendingSlot σ I) from rfl,
+    solcSlotWord_of_get? hacc, bidPendingSlot_of_get? hacc]
+
+theorem bidFinalMapNoPending_eq (hacc : σ.get? I.codeOwner = some acc) :
+    bidFinalMapNoPending σ I =
+      σ.insert I.codeOwner { acc with storage := bidSlotsNoPending acc.storage I } := by
+  unfold bidFinalMapNoPending bidWriteHighestBidMap bidWriteHighestBidderMap
+  rw [bidHighestBidderRawWord_of_get? hacc, sstoreAccountMap_of_get? hacc,
+    sstoreAccountMap_insert_storage, bidPackedSenderWord_eq_setAddress]
+  rfl
+
+theorem bidFinalMapWithPending_eq (hacc : σ.get? I.codeOwner = some acc) :
+    bidFinalMapWithPending σ I =
+      σ.insert I.codeOwner { acc with storage := bidSlotsWithPending acc.storage I } := by
+  have hpending :
+      bidPendingMap σ I = σ.insert I.codeOwner { acc with storage := bidPendingSlots acc.storage } := by
+    unfold bidPendingMap
+    rw [bidPendingReturnsWord_of_get? hacc, bidPendingSlot_of_get? hacc,
+      bidHighestBidWord_of_get? hacc, sstoreAccountMap_of_get? hacc]
+    rfl
+  unfold bidFinalMapWithPending bidWriteHighestBidMap bidWriteHighestBidderMap
+  rw [hpending, show bidHighestBidderRawWord (σ.insert I.codeOwner
+      { acc with storage := bidPendingSlots acc.storage }) I =
+      solcSlotWord (σ.insert I.codeOwner { acc with storage := bidPendingSlots acc.storage }) I ⟨2⟩
+      from rfl, solcSlotWord_insert_storage, sstoreAccountMap_insert_storage,
+    sstoreAccountMap_insert_storage, bidPackedSenderWord_eq_setAddress]
+  rfl
+
+end Boundary
 
 theorem simpleAuctionBidBody {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = simpleAuctionBytecode) (_hsize : I.calldata.size < UInt256.size)
@@ -1393,198 +1369,90 @@ theorem simpleAuctionBidBody {σ σ₀ A I} {g : UInt256}
     (hreach : ∃ k C, RD simpleAuctionBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨114⟩
       [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
-      σ k C) :
+      σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor simpleAuctionConfig simpleAuctionContract
       σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hsel' : ((⟨#[0x19, 0x98, 0xae, 0xef]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
   have hsz := simpleAuctionBidSelector_size hsel'
   have hd := simpleAuctionDispatch_bid (cd := I.calldata) hsel'
   have hdec := simpleAuctionDecode_bid (I := I) hsz
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hAuctionEnd : bidAuctionEndWord σ I = bidAuctionEndWord σ I := rfl
-  have hHighestBid : bidHighestBidWord σ I = bidHighestBidWord σ I := rfl
-  have hHighestBidderRaw : bidHighestBidderRawWord σ I = bidHighestBidderRawWord σ I := rfl
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hEnd := bidAuctionEndWord_of_get? hacc
+  have hHB := bidHighestBidWord_of_get? hacc
   by_cases htimeBad : (bidAuctionEndWord σ I).toNat < (bidTimestampWord I).toNat
-  · have htimeS' : (bidAuctionEndWord σ I).toNat < (bidTimestampWord I).toNat := by
-      simpa [hAuctionEnd] using htimeBad
-    have hbody :
-        ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-          bidTransition.body .reverted :=
-      simpleAuctionBidBodyReverts_time evmS (by
-        simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord, Stele.EVM.storageLoad,
-          State.lookupAccount] using htimeS')
+  · have hbody := simpleAuctionBidBodyReverts_time hex acc.storage
+      (by simpa [initState, bidTimestampWord, hEnd] using htimeBad)
+    rw [hself] at hbody
     exact (simpleAuctionX_bid_timeRevert (g := Sat256.ofUInt256 g) hreach htimeBad)
       |>.reEquivExecutionRevert hcode hd hdec hbody
-  · have htimeLe : (bidTimestampWord I).toNat ≤ (bidAuctionEndWord σ I).toNat := by
-      omega
-    have htimeS' : (bidTimestampWord I).toNat ≤ (bidAuctionEndWord σ I).toNat := by
-      simpa [hAuctionEnd] using htimeLe
-    by_cases hbidBad : I.weiValue.toNat ≤ (bidHighestBidWord σ I).toNat
-    · have hbidS' : I.weiValue.toNat ≤ (bidHighestBidWord σ I).toNat := by
-        simpa [hHighestBid] using hbidBad
-      have hbody :
-          ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-            bidTransition.body .reverted :=
-        simpleAuctionBidBodyReverts_bid evmS
-          (by
-            simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord, Stele.EVM.storageLoad,
-              State.lookupAccount] using htimeS')
-          (by
-            simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad, State.lookupAccount]
-              using hbidS')
-      exact (simpleAuctionX_bid_bidRevert (g := Sat256.ofUInt256 g) hreach htimeLe hbidBad)
-        |>.reEquivExecutionRevert hcode hd hdec hbody
-    · have hbidLt : (bidHighestBidWord σ I).toNat < I.weiValue.toNat := by
-        omega
-      by_cases hzero : bidHighestBidWord σ I = ⟨0⟩
-      · have hbidS' : (bidHighestBidWord σ I).toNat < I.weiValue.toNat := by
-          simpa [hHighestBid] using hbidLt
-        have hzeroS' : bidHighestBidWord σ I = ⟨0⟩ := by
-          simpa [hHighestBid] using hzero
-        by_cases hperm : I.perm = true
-        swap
-        · have hpf : I.perm = false := by simpa using hperm
-          have hbody := simpleAuctionBidBodyStaticNoPending evmS I (by simp [evmS, initState])
-            (by
-              simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord,
-                Stele.EVM.storageLoad, State.lookupAccount] using htimeS')
-            (by
-              simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                State.lookupAccount] using hbidS')
-            (by
-              simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                State.lookupAccount] using hzeroS')
-            (by simp only [evmS, initState]; exact hpf)
-          exact (permSplit_false hpf (simpleAuctionX_bid_successNoPending
-              (g := Sat256.ofUInt256 g) hreach htimeLe hbidLt hzero))
-            |>.reEquivStaticHalt hcode hd hdec hbody
-        have hbody :
-            ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-              bidTransition.body
-              (.returned { contract := simpleAuctionContract, locals := ∅ }
-                (bidPostStateNoPending evmS I) none) :=
-          simpleAuctionBidBodyReturnsNoPending (hperm := hperm) evmS I (by simp [evmS, initState])
-            (by
-              simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord,
-                Stele.EVM.storageLoad, State.lookupAccount] using htimeS')
-            (by
-              simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                State.lookupAccount] using hbidS')
-            (by
-              simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                State.lookupAccount] using hzeroS')
-        exact (permSplit_true hperm (simpleAuctionX_bid_successNoPending
-            (g := Sat256.ofUInt256 g) hreach htimeLe hbidLt hzero))
-          |>.reEquivExecutionGen hcode hd hdec hbody
-            (by simp [evmS, bidPostStateNoPending, bidAfterHighestBidderState, initState,
-                bidFinalMapNoPending, bidWriteHighestBidMap, bidWriteHighestBidderMap,
-                bidHighestBidderRawWord, bidPackedSenderWord_eq_setAddress,
-                Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                storageStore_executionEnv, storageStore_accountMap])
-            (returnEquiv.fallthrough rfl rfl (by native_decide))
-      · have hnzE : bidHighestBidWord σ I ≠ ⟨0⟩ := hzero
-        have hbidS' : (bidHighestBidWord σ I).toNat < I.weiValue.toNat := by
-          simpa [hHighestBid] using hbidLt
-        have hnzS' : bidHighestBidWord σ I ≠ ⟨0⟩ := by
-          intro hz
-          apply hnzE
-          simpa [hHighestBid] using hz
-        have hPendingSlot : bidPendingSlot σ I = bidPendingSlot σ I := rfl
-        have hPendingReturns : bidPendingReturnsWord σ I = bidPendingReturnsWord σ I := rfl
-        by_cases hfit :
-            (bidPendingReturnsWord σ I).toNat +
-              (bidHighestBidWord σ I).toNat < UInt256.size
-        · have hfitS' :
-              (bidPendingReturnsWord σ I).toNat +
-                (bidHighestBidWord σ I).toNat < UInt256.size := by
-            simpa [← hPendingReturns, ← hHighestBid] using hfit
-          have hfitSState :
-              (bidPendingReturnsWordState evmS).toNat +
-                (bidHighestBidWordState evmS).toNat < UInt256.size := by
-            simpa [evmS, initState, bidPendingReturnsWordState, bidHighestBidWordState,
-              bidPendingReturnsWord, bidHighestBidWord, Stele.EVM.storageLoad,
-              State.lookupAccount] using hfitS'
-          by_cases hperm : I.perm = true
-          swap
-          · have hpf : I.perm = false := by simpa using hperm
-            have hbody := simpleAuctionBidBodyStaticWithPending evmS
-              (by
-                simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord,
-                  Stele.EVM.storageLoad, State.lookupAccount] using htimeS')
-              (by
-                simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                  State.lookupAccount] using hbidS')
-              (by
-                simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                  State.lookupAccount] using hnzS')
-              hfitSState
-              (by simp only [evmS, initState]; exact hpf)
-            exact (permSplit_false hpf (simpleAuctionX_bid_afterPending
-                (g := Sat256.ofUInt256 g) hreach htimeLe hbidLt hnzE hfit))
-              |>.reEquivStaticHalt hcode hd hdec hbody
-          have hbody :
-              ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-                bidTransition.body
-                (.returned { contract := simpleAuctionContract, locals := ∅ }
-                  (bidPostStateWithPending evmS I) none) :=
-            simpleAuctionBidBodyReturnsWithPending (hperm := hperm) evmS I (by simp [evmS, initState])
-              (by
-                simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord,
-                  Stele.EVM.storageLoad, State.lookupAccount] using htimeS')
-              (by
-                simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                  State.lookupAccount] using hbidS')
-              (by
-                simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                  State.lookupAccount] using hnzS')
-              hfitSState
-          exact (simpleAuctionX_bid_successWithPending (g := Sat256.ofUInt256 g) hperm hreach
-              htimeLe hbidLt hnzE hfit)
-            |>.reEquivExecutionGen hcode hd hdec hbody
-              (by simp [evmS, bidPostStateWithPending, bidPostStateNoPending,
-                  bidAfterHighestBidderState, bidAfterPendingState, initState,
-                  bidFinalMapWithPending, bidWriteHighestBidMap, bidWriteHighestBidderMap,
-                  bidPendingMap, bidHighestBidderRawWord, bidPendingReturnsWord,
-                  bidPendingSlot, bidHighestBidderKey, bidHighestBidderWord, bidHighestBidWord,
-                  bidPendingReturnsWordState, bidPendingSlotState, bidHighestBidWordState,
-                  bidHighestBidderKeyState, bidHighestBidderWordState,
-                  bidHighestBidderRawState, bidPackedSenderWord_eq_setAddress,
-                  Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                  storageStore_executionEnv, storageStore_accountMap])
-              (returnEquiv.fallthrough rfl rfl (by native_decide))
-        · have hoverE : UInt256.size ≤
-              (bidPendingReturnsWord σ I).toNat +
-                (bidHighestBidWord σ I).toNat := by
-            omega
-          have hoverS' : UInt256.size ≤
-              (bidPendingReturnsWord σ I).toNat +
-                (bidHighestBidWord σ I).toNat := by
-            simpa [← hPendingReturns, ← hHighestBid] using hoverE
-          have hoverSState :
-              UInt256.size ≤
-                (bidPendingReturnsWordState evmS).toNat +
-                  (bidHighestBidWordState evmS).toNat := by
-            simpa [evmS, initState, bidPendingReturnsWordState, bidHighestBidWordState,
-              bidPendingReturnsWord, bidHighestBidWord, Stele.EVM.storageLoad,
-              State.lookupAccount] using hoverS'
-          have hbody :
-              ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-                bidTransition.body .reverted :=
-            simpleAuctionBidBodyReverts_pendingOverflow evmS
-              (by
-                simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord,
-                  Stele.EVM.storageLoad, State.lookupAccount] using htimeS')
-              (by
-                simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                  State.lookupAccount] using hbidS')
-              (by
-                simpa [evmS, initState, bidHighestBidWord, Stele.EVM.storageLoad,
-                  State.lookupAccount] using hnzS')
-              hoverSState
-          exact (simpleAuctionX_bid_pendingOverflow (g := Sat256.ofUInt256 g) hreach
-              htimeLe hbidLt hnzE hoverE)
-            |>.reEquivExecutionRevert hcode hd hdec hbody
+  have htimeLe : (bidTimestampWord I).toNat ≤ (bidAuctionEndWord σ I).toNat := by omega
+  have htime : (UInt256.ofNat (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.header.timestamp).toNat ≤
+      (SlotMap.load acc.storage ⟨1⟩).toNat := by
+    simpa [initState, bidTimestampWord, hEnd] using htimeLe
+  by_cases hbidBad : I.weiValue.toNat ≤ (bidHighestBidWord σ I).toNat
+  · have hbody := simpleAuctionBidBodyReverts_bid hex acc.storage htime
+      (by simpa [initState, hHB] using hbidBad)
+    rw [hself] at hbody
+    exact (simpleAuctionX_bid_bidRevert (g := Sat256.ofUInt256 g) hreach htimeLe hbidBad)
+      |>.reEquivExecutionRevert hcode hd hdec hbody
+  have hbidLt : (bidHighestBidWord σ I).toNat < I.weiValue.toNat := by omega
+  have hbid : (SlotMap.load acc.storage ⟨3⟩).toNat <
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.weiValue.toNat := by
+    simpa [initState, hHB] using hbidLt
+  by_cases hzero : bidHighestBidWord σ I = ⟨0⟩
+  · have hzeroS : SlotMap.load acc.storage ⟨3⟩ = ⟨0⟩ := hHB ▸ hzero
+    by_cases hperm : I.perm = true
+    swap
+    · have hpf : I.perm = false := by simpa using hperm
+      have hbody := simpleAuctionBidBodyStaticNoPending hex acc.storage htime hbid hzeroS hpf
+      rw [hself] at hbody
+      exact (permSplit_false hpf (simpleAuctionX_bid_successNoPending
+          (g := Sat256.ofUInt256 g) hreach htimeLe hbidLt hzero))
+        |>.reEquivStaticHalt hcode hd hdec hbody
+    have hbody := simpleAuctionBidBodyReturnsNoPending hex acc.storage htime hbid hzeroS hperm
+    rw [hself] at hbody
+    exact (permSplit_true hperm (simpleAuctionX_bid_successNoPending
+        (g := Sat256.ofUInt256 g) hreach htimeLe hbidLt hzero))
+      |>.reEquivExecutionGen hcode hd hdec hbody
+        (by rw [bidFinalMapNoPending_eq hacc, setStorage_initState_accountMap hacc]; rfl)
+        (returnEquiv.fallthrough rfl rfl (by native_decide))
+  have hnzS : SlotMap.load acc.storage ⟨3⟩ ≠ ⟨0⟩ := hHB ▸ hzero
+  have hPR := bidPendingReturnsWord_of_get? hacc
+  by_cases hfit :
+      (bidPendingReturnsWord σ I).toNat + (bidHighestBidWord σ I).toNat < UInt256.size
+  · have hfitS : (SlotMap.load acc.storage (bidPendingSlotOf acc.storage)).toNat +
+        (SlotMap.load acc.storage ⟨3⟩).toNat < UInt256.size := by
+      rwa [hPR, hHB] at hfit
+    by_cases hperm : I.perm = true
+    swap
+    · have hpf : I.perm = false := by simpa using hperm
+      have hbody := simpleAuctionBidBodyStaticWithPending hex acc.storage htime hbid hnzS hfitS hpf
+      rw [hself] at hbody
+      exact (permSplit_false hpf (simpleAuctionX_bid_afterPending
+          (g := Sat256.ofUInt256 g) hreach htimeLe hbidLt hzero hfit))
+        |>.reEquivStaticHalt hcode hd hdec hbody
+    have hbody := simpleAuctionBidBodyReturnsWithPending hex acc.storage htime hbid hnzS hfitS hperm
+    rw [hself] at hbody
+    exact (simpleAuctionX_bid_successWithPending (g := Sat256.ofUInt256 g) hperm hreach
+        htimeLe hbidLt hzero hfit)
+      |>.reEquivExecutionGen hcode hd hdec hbody
+        (by rw [bidFinalMapWithPending_eq hacc, setStorage_initState_accountMap hacc]; rfl)
+        (returnEquiv.fallthrough rfl rfl (by native_decide))
+  have hover : UInt256.size ≤
+      (bidPendingReturnsWord σ I).toNat + (bidHighestBidWord σ I).toNat := by omega
+  have hoverS : UInt256.size ≤
+      (SlotMap.load acc.storage (bidPendingSlotOf acc.storage)).toNat +
+        (SlotMap.load acc.storage ⟨3⟩).toNat := by
+    rwa [hPR, hHB] at hover
+  have hbody := simpleAuctionBidBodyReverts_pendingOverflow hex acc.storage htime hbid hnzS hoverS
+  rw [hself] at hbody
+  exact (simpleAuctionX_bid_pendingOverflow (g := Sat256.ofUInt256 g) hreach
+      htimeLe hbidLt hzero hover)
+    |>.reEquivExecutionRevert hcode hd hdec hbody
 
 end SimpleAuction

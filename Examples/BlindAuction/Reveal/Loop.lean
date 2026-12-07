@@ -384,7 +384,7 @@ theorem scratch_revealBid_arrayIndexInBounds_ok (evm : EVM.State) (i len : UInt2
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hbound : i.toNat < len.toNat) :
-    arrayIndexInBounds? blindAuctionConfig evm blindAuctionContract.storage "bids"
+    arrayIndexInBounds? blindAuctionConfig.storageBackend (Stele.EVM.storage evm) blindAuctionContract.storage "bids"
       [.mindex (.address evm.executionEnv.source)] (.int (Int.ofNat i.toNat)) = .ok () := by
   simp [arrayIndexInBounds?, storageTypeAt?, storageTypeStep?, blindAuctionContract,
     storageDecls]
@@ -594,11 +594,11 @@ theorem scratch_evalExpr_reveal_bid_blinded (evm : EVM.State) (locals : Store)
     EvalResult.bind, bind]
   unfold bytes32St
   rw [readStorage?_elem (hbackend := rfl) (cfg := blindAuctionConfig)
-    (evm := evm) (er := scratch_revealBidFieldRef evm i "blindedBid")
+    (s := Stele.EVM.storage evm) (er := scratch_revealBidFieldRef evm i "blindedBid")
     (t := .bytes ⟨31, by decide⟩)
     (loc := blindAuctionBytes32Loc (scratch_revealBidBlindedSlot evm i))
     (scratch_revealBid_blinded_layout evm i)]
-  erw [storageLocLoad_bytes32, hblinded]
+  erw [storageLocLoad_bytes32_own, hblinded]
 
 theorem scratch_evalExpr_reveal_hash_guard_true (evm : EVM.State) (locals : Store)
     (i blinded : UInt256) (hashBytes : List UInt8)
@@ -1122,11 +1122,11 @@ theorem scratch_evalExpr_reveal_bid_deposit (evm : EVM.State) (locals : Store)
     EvalResult.bind, bind]
   unfold uint256St
   rw [readStorage?_elem (hbackend := rfl) (cfg := blindAuctionConfig)
-    (evm := evm) (er := scratch_revealBidFieldRef evm i "deposit")
+    (s := Stele.EVM.storage evm) (er := scratch_revealBidFieldRef evm i "deposit")
     (t := .int uint256Int)
     (loc := blindAuctionUint256Loc (scratch_revealBidDepositSlot evm i))
     (scratch_revealBid_deposit_layout evm i)]
-  erw [storageLocLoad_uint256, hdeposit]
+  erw [storageLocLoad_uint256_own, hdeposit]
 
 theorem scratch_evalExpr_reveal_placeBid_cond_true (evm : EVM.State) (locals : Store)
     (i value deposit : UInt256)
@@ -1238,15 +1238,16 @@ theorem scratch_assign_reveal_blinded_zero (evm : EVM.State) (locals : Store)
       (ty := .bytes ⟨31, by decide⟩)
       (value := .fixedBytes ⟨31, by decide⟩
         (EVM.Word.toBytesBE (EVM.Word.ofNat 0)))
-      (evm := evm)
-      (evm' := scratch_revealZeroBlindedState evm i)
+      (s := Stele.EVM.storage evm)
+      (s' := (Stele.EVM.storage evm).store (scratch_revealBidBlindedSlot evm i)
+        (EVM.Word.ofNat 0))
       (loc := blindAuctionBytes32Loc (scratch_revealBidBlindedSlot evm i))
       (hloc := by simpa only [blindAuctionConfig, solidityStorageBackend] using
         scratch_revealBid_blinded_layout evm i)
       (hstore := by
         apply storageLocStore_bytes32
         native_decide)]
-  rfl
+  simp [scratch_revealZeroBlindedState, EvalResult.bind, bind, pure]
 
 theorem scratch_assign_local_value (evm : EVM.State) (locals : Store)
     (name : Ident) (old value : Value)

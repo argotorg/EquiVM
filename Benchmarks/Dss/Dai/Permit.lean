@@ -579,7 +579,7 @@ theorem evalExpr_permit_domainSeparator (evm : EVM.State) (I : ExecutionEnv) :
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by rfl)
     (hload := by simpa [wordLoc, bytes32Loc, bytes32Width] using
-      storageLocLoad_bytes32 evm domainSeparatorStorageSlot)]
+      storageLocLoad_bytes32_own evm domainSeparatorStorageSlot)]
 
 theorem evalExpr_permitStructHash (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := permitStore I } evm permitStructHashExpr =
@@ -1036,7 +1036,7 @@ theorem evalExpr_permitRecoveredStore_nonce_storage
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int] using
-        storageLocLoad_uint256 evm' (permitNonceStorageSlot I))
+        storageLocLoad_uint256_own evm' (permitNonceStorageSlot I))
 
 theorem evalExpr_permitRecoveredStore_nonce_eq_storage_true
     (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
@@ -1310,15 +1310,15 @@ theorem permitAssignSavedNonce (evm evm' : EVM.State) (I : ExecutionEnv)
         some (.leaf (wordLoc (permitNonceStorageSlot I) (.int uint256Int))) := by
     rfl
   have hstore :
-      storageLocStore evm' (wordLoc (permitNonceStorageSlot I) (.int uint256Int))
-          (.int (Int.ofNat (oldNonce).toNat + 1)) =
+      (storageLocStore (Stele.EVM.storage evm') (wordLoc (permitNonceStorageSlot I) (.int uint256Int))
+          (.int (Int.ofNat (oldNonce).toNat + 1))).map (Stele.EVM.setStorage evm') =
         some (permitPostNonceState evm' I) := by
     rw [show wordLoc (permitNonceStorageSlot I) (ElemType.int uint256Int) =
       uint256Loc (permitNonceStorageSlot I) by rfl]
     rw [show Int.ofNat (oldNonce).toNat + 1 =
         Int.ofNat ((oldNonce).toNat + 1) by
           exact Eq.symm (Int.natCast_add (oldNonce).toNat 1)]
-    rw [storageLocStore_uint256_ofNat]
+    rw [storageLocStore_uint256_ofNat_own]
     rw [show (Int.ofNat ((oldNonce).toNat + 1)).toNat =
         (oldNonce).toNat + 1 by simp]
     have hword : EVM.word ((oldNonce).toNat + 1) =
@@ -1394,15 +1394,15 @@ theorem permitAssignNonce (evm evm' : EVM.State) (I : ExecutionEnv)
         some (.leaf (wordLoc (permitNonceStorageSlot I) (.int uint256Int))) := by
     rfl
   have hstore :
-      storageLocStore evm' (wordLoc (permitNonceStorageSlot I) (.int uint256Int))
-          (.int (Int.ofNat (permitNonceWord I).toNat + 1)) =
+      (storageLocStore (Stele.EVM.storage evm') (wordLoc (permitNonceStorageSlot I) (.int uint256Int))
+          (.int (Int.ofNat (permitNonceWord I).toNat + 1))).map (Stele.EVM.setStorage evm') =
         some (permitPostNonceState evm' I) := by
     rw [show wordLoc (permitNonceStorageSlot I) (ElemType.int uint256Int) =
       uint256Loc (permitNonceStorageSlot I) by rfl]
     rw [show Int.ofNat (permitNonceWord I).toNat + 1 =
         Int.ofNat ((permitNonceWord I).toNat + 1) by
           exact Eq.symm (Int.natCast_add (permitNonceWord I).toNat 1)]
-    rw [storageLocStore_uint256_ofNat]
+    rw [storageLocStore_uint256_ofNat_own]
     rw [show (Int.ofNat ((permitNonceWord I).toNat + 1)).toNat =
         (permitNonceWord I).toNat + 1 by simp]
     have hword : EVM.word ((permitNonceWord I).toNat + 1) =
@@ -1572,13 +1572,14 @@ theorem permitAssignAllowance (evm evm' : EVM.State) (I : ExecutionEnv)
         some (.leaf (wordLoc (permitAllowanceStorageSlot I) (.int uint256Int))) := by
     rfl
   have hstore :
-      storageLocStore (permitPostNonceState evm' I)
+      (storageLocStore (Stele.EVM.storage (permitPostNonceState evm' I))
           (wordLoc (permitAllowanceStorageSlot I) (.int uint256Int))
-          (.int (Int.ofNat (permitWadWord I).toNat)) =
+          (.int (Int.ofNat (permitWadWord I).toNat))).map
+          (Stele.EVM.setStorage (permitPostNonceState evm' I)) =
         some (permitPostState evm' I) := by
     rw [show wordLoc (permitAllowanceStorageSlot I) (ElemType.int uint256Int) =
       uint256Loc (permitAllowanceStorageSlot I) by rfl]
-    rw [storageLocStore_uint256]
+    rw [storageLocStore_uint256_own]
     unfold permitPostState
     rw [show (permitPostNonceState evm' I).executionEnv.codeOwner =
         evm'.executionEnv.codeOwner by

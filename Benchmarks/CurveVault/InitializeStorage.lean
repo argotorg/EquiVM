@@ -13,11 +13,12 @@ theorem vaultAssignScalarAddress (evm : State) (locals : Store) (name : Ident)
       {base := name, steps := []} (.address value) =
       .ok ({contract := contract, locals := locals},
         Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot (UInt256.ofNat value.val)) := by
+  rw [← Stele.EVM.setStorage_store]
   apply assignStorageRef_storage_of_write (er := {base := name, steps := []}) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]) hty
   change (do
-    let _ ← vyperCheckRef? boundedStorage.locate? _ evm {base := name, steps := []}
-    vyperWriteRaw? boundedStorage.locate? _ evm {base := name, steps := []} (.elem .address) (.address value)) = _
+    let _ ← vyperCheckRef? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := name, steps := []}
+    vyperWriteRaw? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := name, steps := []} (.elem .address) (.address value)) = _
   simp only [vyperCheckRef?, vyperCheckSteps?, vyperWriteRaw?, vyperLeafLoc?, hloc,
     EvalResult.bind, EvalResult.ofOption, pure, bind, storageLocStore_vyperWord_address]
 
@@ -27,6 +28,7 @@ theorem vaultAssignController (evm : State) (locals : Store) (value : UInt256)
       {base := "_controller", steps := []} (.int (Int.ofNat value.toNat)) =
       .ok ({contract := contract, locals := locals},
         Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ value) := by
+  rw [← Stele.EVM.setStorage_store]
   apply assignStorageRef_storage_of_write (er := {base := "_controller", steps := []}) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]) rfl
   have hnonneg : ¬ (Int.ofNat value.toNat < 0) := Int.not_lt.mpr (Int.natCast_nonneg _)
@@ -35,16 +37,16 @@ theorem vaultAssignController (evm : State) (locals : Store) (value : UInt256)
     change ¬ (value.toNat : Int) ≥ (2 : Int) ^ 160
     exact_mod_cast Nat.not_le.mpr hcanon
   have hbackend : config.storageBackend.write {base := "_controller", steps := []}
-      (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat)) evm =
+      (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat)) (Stele.EVM.storage evm) =
       boundedStorage.write {base := "_controller", steps := []}
-        (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat)) evm := by
+        (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat)) (Stele.EVM.storage evm) := by
     simp only [config, storageBackend, beq_self_eq_true, List.isEmpty_nil, hnonneg, hsmall,
       decide_false, Bool.false_or, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
   rw [hbackend]
   have hloc : boundedStorage.locate? {base := "_controller", steps := []} = some (.leaf (uint256Loc ⟨3⟩)) := rfl
   change (do
-    let _ ← vyperCheckRef? boundedStorage.locate? _ evm {base := "_controller", steps := []}
-    vyperWriteRaw? boundedStorage.locate? _ evm {base := "_controller", steps := []}
+    let _ ← vyperCheckRef? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := "_controller", steps := []}
+    vyperWriteRaw? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := "_controller", steps := []}
       (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat))) = _
   simp only [vyperCheckRef?, vyperCheckSteps?, vyperWriteRaw?, vyperLeafLoc?, hloc,
     EvalResult.bind, EvalResult.ofOption, pure, bind, storageLocStore_uint256]

@@ -137,7 +137,7 @@ theorem evalExpr_acceptOwnership_pendingOwner (evm : EVM.State) :
       some (.elem .address) := by
     decide
   erw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0]
+    (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0_own]
 
 theorem evalExpr_acceptOwnership_sender (evm : EVM.State) :
     evalExpr? config { contract := contract, locals := ∅ } evm sender =
@@ -197,10 +197,11 @@ theorem acceptOwnershipAssignPending (evm : EVM.State) :
       some (.elem .address) := by
     decide
   have hstore :
-      storageLocStore evm (addrLoc ⟨1⟩) (.address (AccountAddress.ofNat 0)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨1⟩) (.address (AccountAddress.ofNat 0))).map
+          (Stele.EVM.setStorage evm) =
         some (acceptOwnershipAfterPendingState evm) := by
     simpa [acceptOwnershipAfterPendingState, acceptOwnershipClearPendingWord] using
-      storageLocStore_address_offset0 evm ⟨1⟩ ⟨0⟩ (by decide)
+      storageLocStore_address_offset0_own evm ⟨1⟩ ⟨0⟩ (by decide)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config) (stele := { contract := contract, locals := ∅ })
     (evm := evm) (evm' := acceptOwnershipAfterPendingState evm) (slot := pendingOwnerRef)
     (er := { base := "_pendingOwner", steps := [] }) (ty := .elem .address)
@@ -221,8 +222,9 @@ theorem acceptOwnershipAssignOwner (evm : EVM.State) :
       ({ base := "_owner", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
     decide
   have hstore :
-      storageLocStore (acceptOwnershipAfterPendingState evm) (addrLoc ⟨0⟩)
-          (.address (acceptOwnershipAfterPendingState evm).executionEnv.source) =
+      (storageLocStore (Stele.EVM.storage (acceptOwnershipAfterPendingState evm)) (addrLoc ⟨0⟩)
+          (.address (acceptOwnershipAfterPendingState evm).executionEnv.source)).map
+          (Stele.EVM.setStorage (acceptOwnershipAfterPendingState evm)) =
         some (acceptOwnershipAfterOwnerState evm) := by
     have hsource :
         AccountAddress.ofNat
@@ -231,7 +233,7 @@ theorem acceptOwnershipAssignOwner (evm : EVM.State) :
       simpa using acceptOwnershipSource_ofNat (acceptOwnershipAfterPendingState evm).executionEnv
     rw [← hsource]
     simpa [acceptOwnershipAfterOwnerState] using
-      storageLocStore_address_offset0 (acceptOwnershipAfterPendingState evm) ⟨0⟩
+      storageLocStore_address_offset0_own (acceptOwnershipAfterPendingState evm) ⟨0⟩
         (UInt256.ofNat (acceptOwnershipAfterPendingState evm).executionEnv.source.val)
         (ownable2StepSourceWord_canonical (acceptOwnershipAfterPendingState evm).executionEnv)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config) (stele := { contract := contract, locals := ∅ })

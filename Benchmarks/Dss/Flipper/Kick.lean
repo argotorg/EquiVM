@@ -1305,7 +1305,7 @@ theorem evalExpr_kickKicks {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
   exact congrArg EvalResult.ok
-    (storageLocLoad_uint256 (initState σ σ₀ g A I) ⟨6⟩)
+    (storageLocLoad_uint256_own (initState σ σ₀ g A I) ⟨6⟩)
 
 theorem evalExpr_kickKicksLtMax_false {σ σ₀ A I} {g : Sat256}
     {locals : Store}

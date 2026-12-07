@@ -67,10 +67,10 @@ theorem assign_potCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [evm', potCtorAfterWardsState] using
-      storageLocStore_uint256 evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
@@ -99,11 +99,11 @@ private theorem assign_potCtorAddressStorage (evm : EVM.State) (locals : Store)
     rw [accountAddress_of_word_val]
   rw [hvalue]
   have hstore :
-      storageLocStore evm (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
+          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0 evm slot (EVM.word addrValue.val)
+      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
         (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
@@ -141,7 +141,7 @@ theorem assign_potCtorDsrStorage (evm : EVM.State) (locals : Store)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
   rw [potCtorOne_eq_one]
-  exact storageLocStore_uint256 evm ⟨3⟩ potCtorOne
+  exact storageLocStore_uint256_own evm ⟨3⟩ potCtorOne
 
 theorem assign_potCtorChiStorage (evm : EVM.State) (locals : Store)
     (hbaseAbsent : locals.get? "chi" = none) :
@@ -155,7 +155,7 @@ theorem assign_potCtorChiStorage (evm : EVM.State) (locals : Store)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
   rw [potCtorOne_eq_one]
-  exact storageLocStore_uint256 evm ⟨4⟩ potCtorOne
+  exact storageLocStore_uint256_own evm ⟨4⟩ potCtorOne
 
 theorem assign_potCtorRhoStorage (evm : EVM.State) (locals : Store)
     (hbaseAbsent : locals.get? "rho" = none) :
@@ -169,7 +169,7 @@ theorem assign_potCtorRhoStorage (evm : EVM.State) (locals : Store)
     (her := by simp [rhoRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-  exact storageLocStore_uint256 evm ⟨7⟩
+  exact storageLocStore_uint256_own evm ⟨7⟩
     (UInt256.ofNat evm.executionEnv.header.timestamp)
 
 theorem assign_potCtorLiveStorage (evm : EVM.State) (locals : Store)
@@ -183,7 +183,7 @@ theorem assign_potCtorLiveStorage (evm : EVM.State) (locals : Store)
     (her := by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨8⟩ ⟨1⟩
+  simpa using storageLocStore_uint256_own evm ⟨8⟩ ⟨1⟩
 
 theorem potCtorCallerWardsSlot_eq (I : ExecutionEnv) :
     wardsSlot (.address I.source) = potCtorCallerWardsSlot I := by

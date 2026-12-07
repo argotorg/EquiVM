@@ -149,7 +149,7 @@ theorem evalExpr_isOperator_storage (evm : EVM.State) (I : ExecutionEnv) :
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool)
     (hbase := isOperatorStore_operatorApprovals I)
     (her := her) (hty := hty) (hloc := hloc)]
-  simpa [boolLoc, boolOffset0Loc] using storageLocLoad_bool_offset0 evm (isOperatorSlot I)
+  simpa [boolLoc, boolOffset0Loc] using storageLocLoad_bool_offset0_own evm (isOperatorSlot I)
 
 theorem erc6909IsOperatorBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩) :

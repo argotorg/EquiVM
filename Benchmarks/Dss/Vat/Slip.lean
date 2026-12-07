@@ -221,7 +221,7 @@ theorem evalExpr_slip_gem_old {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_slip_gem evm I hsz100)
     (hty := slipStorageType_gem I)
     (hloc := slipStorageLayout_gem I)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (slipStorageSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (slipStorageSlot I))
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_slip_gem_old_after_let {evm : EVM.State} {I : ExecutionEnv}
@@ -235,7 +235,7 @@ theorem evalExpr_slip_gem_old_after_let {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_slip_gemNew evm I gemNew hsz100)
     (hty := slipStorageType_gem I)
     (hloc := slipStorageLayout_gem I)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (slipStorageSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (slipStorageSlot I))
 
 theorem evalExpr_slip_gemNew {evm : EVM.State} {I : ExecutionEnv} {old gemNew : UInt256}
     (hsz100 : 100 ≤ I.calldata.size)
@@ -271,10 +271,10 @@ theorem assignStorageRef_slip_gemNew {evm evm' : EVM.State} {I : ExecutionEnv}
       (gemRef (.var "ilk") (.var "usr")) (.int (Int.ofNat gemNew.toNat)) =
       .ok ({ contract := contract, locals := slipStoreGemNew I gemNew }, evm') := by
   have hstore :
-      storageLocStore evm (wordLoc (slipStorageSlot I)) (.int (Int.ofNat gemNew.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (slipStorageSlot I)) (.int (Int.ofNat gemNew.toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256 evm (slipStorageSlot I) gemNew
+    exact storageLocStore_uint256_own evm (slipStorageSlot I) gemNew
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := slipStoreGemNew_gem I gemNew)
     (her := evalStorageRef_slip_gemNew evm I gemNew hsz100)

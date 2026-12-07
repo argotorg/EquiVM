@@ -102,7 +102,7 @@ theorem clipperEvalTail (v : ClipperImmutables) (evm : EVM.State) (locals : Stor
   have hloc : config.storageBackend.locate? er = some (.leaf (wordLoc ⟨6⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_uint256 evm ⟨6⟩)
+    (storageLocLoad_uint256_own evm ⟨6⟩)
 
 theorem clipperTailBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "tail" = none) :

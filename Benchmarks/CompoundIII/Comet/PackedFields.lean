@@ -23,10 +23,10 @@ theorem packedUint_load (evm : EVM.State) (slot : UInt256)
     (offset : Fin 32) (size : Fin 33) (width : ABI.BitWidth)
     {hbound : offset.val + size.val - 1 < 32}
     (hwidth : width.val = 8 * size.val) :
-    storageLocLoad evm
+    storageLocLoad (Stele.EVM.storage evm)
       { slot := slot, offset := offset, size := size, hbound := hbound, type := .int (.uint width) } =
       .int (packedUint (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) offset.val size.val).toNat :=
-  storageLocLoad_uint_offset evm slot offset size width hwidth (by omega) (by omega)
+  storageLocLoad_uint_offset_own evm slot offset size width hwidth (by omega) (by omega)
 
 theorem divBytePow_eq_shift (w : UInt256) (offset : Fin 32) :
     UInt256.div w (UInt256.ofNat (256 ^ offset.val)) =

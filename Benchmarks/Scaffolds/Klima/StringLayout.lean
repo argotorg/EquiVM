@@ -36,11 +36,11 @@ def klimaDecodeBytesLengthHeader (header : EVM.Word) : StorageReadResult Nat :=
 /-- Base data slot + decoded length for a `bytes`/`string` leaf, via the total decode. -/
 def klimaBytesBaseSlotAndLength?
     (layout : StorageLayout)
-    (er : EvaledStorageRef) (evm : EVM.State) : StorageReadResult (EVM.Word × Nat) :=
+    (er : EvaledStorageRef) (s : SlotMap) : StorageReadResult (EVM.Word × Nat) :=
   match layout { er with steps := er.steps ++ [.length] } with
   | some (.anchor slot) =>
       match klimaDecodeBytesLengthHeader
-          (EVM.storageLoad evm evm.executionEnv.codeOwner slot) with
+          (SlotMap.load s slot) with
       | .ok len => .ok (slot, len)
       | .revert => .revert
       | .error => .error
@@ -50,14 +50,14 @@ def klimaBytesBaseSlotAndLength?
     words).  Never reverts. -/
 def klimaReadBytesValue?
     (layout : StorageLayout)
-    (er : EvaledStorageRef) (evm : EVM.State) : StorageReadResult Value :=
-  match klimaBytesBaseSlotAndLength? layout er evm with
+    (er : EvaledStorageRef) (s : SlotMap) : StorageReadResult Value :=
+  match klimaBytesBaseSlotAndLength? layout er s with
   | .ok (baseSlot, len) =>
       if len < 32 then
-        let header := EVM.storageLoad evm evm.executionEnv.codeOwner baseSlot
+        let header := SlotMap.load s baseSlot
         .ok (.bytes (header.toByteArray.extract 0 len))
       else
-        let bytes := readSolidityBytesDataWordsFrom evm baseSlot 0
+        let bytes := readSolidityBytesDataWordsFrom s baseSlot 0
           (solidityBytesDataWordCount len)
         .ok (.bytes (bytes.extract 0 len))
   | .revert => .revert
@@ -67,10 +67,10 @@ def klimaReadBytesValue?
     `.layout`) for every scalar/structured leaf — so non-string reads are definitionally unchanged. -/
 def klimaReadValue?
     (layout : StorageLayout)
-    (er : EvaledStorageRef) (ty : StorageType) (evm : EVM.State) :
+    (er : EvaledStorageRef) (ty : StorageType) (s : SlotMap) :
     Option (StorageReadResult Value) :=
   match ty with
-  | .bytes | .string => some (klimaReadBytesValue? layout er evm)
+  | .bytes | .string => some (klimaReadBytesValue? layout er s)
   | _ => none
 
 /-- Write a `bytes`/`string` value the pre-0.8 way.  The short-value store clears `ceil(oldLen/32)`
@@ -82,26 +82,26 @@ def klimaReadValue?
     default. -/
 def klimaWriteBytesValue?
     (layout : StorageLayout)
-    (er : EvaledStorageRef) (bytes : ByteArray) (evm : EVM.State) :
-    StorageReadResult EVM.State :=
-  match klimaBytesBaseSlotAndLength? layout er evm with
+    (er : EvaledStorageRef) (bytes : ByteArray) (s : SlotMap) :
+    StorageReadResult SlotMap :=
+  match klimaBytesBaseSlotAndLength? layout er s with
   | .ok (baseSlot, oldLen) =>
       if bytes.size < 32 then
-        let evmClean := clearSolidityBytesDataWordsFrom evm baseSlot 0
+        let sClean := clearSolidityBytesDataWordsFrom s baseSlot 0
           (solidityBytesDataWordCount oldLen)
         .ok <|
-          EVM.storageStore evmClean evmClean.executionEnv.codeOwner baseSlot
+          SlotMap.store sClean baseSlot
             (solidityShortBytesWord bytes)
       else
-        let oldPacked := checkBytesPacked baseSlot evm
+        let oldPacked := checkBytesPacked baseSlot s
         let newWords := solidityBytesDataWordCount bytes.size
         let oldWords := solidityBytesDataWordCount oldLen
-        let evmClean :=
-          if oldPacked then evm
-          else clearSolidityBytesDataWordsFrom evm baseSlot newWords (oldWords - newWords)
-        let evmData := writeSolidityBytesDataWordsFrom evmClean baseSlot bytes 0 newWords
+        let sClean :=
+          if oldPacked then s
+          else clearSolidityBytesDataWordsFrom s baseSlot newWords (oldWords - newWords)
+        let sData := writeSolidityBytesDataWordsFrom sClean baseSlot bytes 0 newWords
         .ok <|
-          EVM.storageStore evmData evmData.executionEnv.codeOwner baseSlot
+          SlotMap.store sData baseSlot
             (solidityBytesHeaderWord bytes.size)
   | .revert => .revert
   | .error => .error
@@ -110,11 +110,11 @@ def klimaWriteBytesValue?
     (so non-string writes are definitionally unchanged). -/
 def klimaWriteValue?
     (layout : StorageLayout)
-    (er : EvaledStorageRef) (ty : StorageType) (value : Value) (evm : EVM.State) :
-    Option (StorageReadResult EVM.State) :=
+    (er : EvaledStorageRef) (ty : StorageType) (value : Value) (s : SlotMap) :
+    Option (StorageReadResult SlotMap) :=
   match ty, value with
-  | .bytes, .bytes bytes => some (klimaWriteBytesValue? layout er bytes evm)
-  | .string, .bytes bytes => some (klimaWriteBytesValue? layout er bytes evm)
+  | .bytes, .bytes bytes => some (klimaWriteBytesValue? layout er bytes s)
+  | .string, .bytes bytes => some (klimaWriteBytesValue? layout er bytes s)
   | _, _ => none
 
 /-- Klima storage layout: the Solidity layout with the `bytes`/`string` **read** overridden to the
@@ -125,14 +125,14 @@ def klimaWriteValue?
 def klimaStorageBackend (layout : StorageLayout) : StorageBackend :=
   let base := solidityStorageBackend layout
   { base with
-    read := fun er ty evm =>
+    read := fun er ty s =>
       match ty with
-      | .bytes | .string => solidityValueResultToEval (klimaReadBytesValue? layout er evm)
-      | _ => base.read er ty evm
-    write := fun er ty value evm =>
+      | .bytes | .string => solidityValueResultToEval (klimaReadBytesValue? layout er s)
+      | _ => base.read er ty s
+    write := fun er ty value s =>
       match ty, value with
-      | .bytes, .bytes bytes => solidityStateResultToEval (klimaWriteBytesValue? layout er bytes evm)
-      | .string, .bytes bytes => solidityStateResultToEval (klimaWriteBytesValue? layout er bytes evm)
-      | _, _ => base.write er ty value evm }
+      | .bytes, .bytes bytes => solidityStateResultToEval (klimaWriteBytesValue? layout er bytes s)
+      | .string, .bytes bytes => solidityStateResultToEval (klimaWriteBytesValue? layout er bytes s)
+      | _, _ => base.write er ty value s }
 
 end Benchmarks.Klima

@@ -83,47 +83,47 @@ theorem SlotMap.load_store_ne (s : SlotMap) {key key' : EVM.Word} (value : EVM.W
 namespace EVM
 
 /-- The executing account's persistent storage (empty if the account does not exist). -/
-def ownStorage (self : EVM.State) : SlotMap :=
+def storage (self : EVM.State) : SlotMap :=
   self.lookupAccount self.executionEnv.codeOwner |>.option ∅ (·.storage)
 
 /-- Replace the executing account's persistent storage (no change if the account does not
     exist). -/
-def setOwnStorage (self : EVM.State) (s : SlotMap) : EVM.State :=
+def setStorage (self : EVM.State) (s : SlotMap) : EVM.State :=
   self.lookupAccount self.executionEnv.codeOwner |>.option self fun acc ↦
     self.setAccount self.executionEnv.codeOwner { acc with storage := s }
 
 /-- The executing account's transient storage (empty if the account does not exist). -/
-def ownTransient (self : EVM.State) : SlotMap :=
+def transient (self : EVM.State) : SlotMap :=
   self.lookupAccount self.executionEnv.codeOwner |>.option ∅ (·.tstorage)
 
 /-- Replace the executing account's transient storage (no change if the account does not
     exist). -/
-def setOwnTransient (self : EVM.State) (s : SlotMap) : EVM.State :=
+def setTransient (self : EVM.State) (s : SlotMap) : EVM.State :=
   self.lookupAccount self.executionEnv.codeOwner |>.option self fun acc ↦
     self.setAccount self.executionEnv.codeOwner { acc with tstorage := s }
 
-@[simp] theorem ownStorage_load (self : EVM.State) (key : EVM.Word) :
-    (ownStorage self).load key = storageLoad self self.executionEnv.codeOwner key := by
-  unfold ownStorage storageLoad SlotMap.load
+@[simp] theorem storage_load (self : EVM.State) (key : EVM.Word) :
+    (storage self).load key = storageLoad self self.executionEnv.codeOwner key := by
+  unfold storage storageLoad SlotMap.load
   cases self.lookupAccount self.executionEnv.codeOwner <;> rfl
 
-@[simp] theorem ownTransient_load (self : EVM.State) (key : EVM.Word) :
-    (ownTransient self).load key = transientLoad self self.executionEnv.codeOwner key := by
-  unfold ownTransient transientLoad SlotMap.load
+@[simp] theorem transient_load (self : EVM.State) (key : EVM.Word) :
+    (transient self).load key = transientLoad self self.executionEnv.codeOwner key := by
+  unfold transient transientLoad SlotMap.load
   cases self.lookupAccount self.executionEnv.codeOwner <;> rfl
 
-@[simp] theorem setOwnStorage_store (self : EVM.State) (key value : EVM.Word) :
-    setOwnStorage self ((ownStorage self).store key value) =
+@[simp] theorem setStorage_store (self : EVM.State) (key value : EVM.Word) :
+    setStorage self ((storage self).store key value) =
       storageStore self self.executionEnv.codeOwner key value := by
-  unfold setOwnStorage ownStorage storageStore SlotMap.store Ethereum.Account.updateStorage
+  unfold setStorage storage storageStore SlotMap.store Ethereum.Account.updateStorage
   cases self.lookupAccount self.executionEnv.codeOwner with
   | none => rfl
   | some acc => simp only [Option.option]; split <;> rfl
 
-@[simp] theorem setOwnTransient_store (self : EVM.State) (key value : EVM.Word) :
-    setOwnTransient self ((ownTransient self).store key value) =
+@[simp] theorem setTransient_store (self : EVM.State) (key value : EVM.Word) :
+    setTransient self ((transient self).store key value) =
       transientStore self self.executionEnv.codeOwner key value := by
-  unfold setOwnTransient ownTransient transientStore SlotMap.store
+  unfold setTransient transient transientStore SlotMap.store
     Ethereum.Account.updateTransientStorage
   cases self.lookupAccount self.executionEnv.codeOwner with
   | none => rfl

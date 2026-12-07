@@ -133,7 +133,7 @@ theorem evalExpr_clipperRely_auth_true (v : ClipperImmutables) (evm : EVM.State)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [hload] using storageLocLoad_uint256 evm
+        simpa [hload] using storageLocLoad_uint256_own evm
           (clipperRelyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
@@ -163,7 +163,7 @@ theorem evalExpr_clipperRely_auth_false (v : ClipperImmutables) (evm : EVM.State
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        exact storageLocLoad_uint256 evm (clipperRelyAuthStorageSlot I))
+        exact storageLocLoad_uint256_own evm (clipperRelyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -199,7 +199,7 @@ theorem clipperRelyAssign (v : ClipperImmutables) (evm : EVM.State) (I : Executi
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [clipperRelyPostState] using
-    storageLocStore_uint256 evm (clipperRelyUsrStorageSlot I) ⟨1⟩
+    storageLocStore_uint256_own evm (clipperRelyUsrStorageSlot I) ⟨1⟩
 
 theorem clipperRelyBodyReturns (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) (hwv : evm.executionEnv.weiValue = ⟨0⟩)

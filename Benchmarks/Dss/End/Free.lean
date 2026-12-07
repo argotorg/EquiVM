@@ -1119,7 +1119,7 @@ theorem evalExpr_endFree_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endFree_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm ⟨8⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨8⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -1143,7 +1143,7 @@ theorem evalExpr_endFree_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endFree_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨8⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠

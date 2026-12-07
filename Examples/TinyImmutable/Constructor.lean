@@ -1100,7 +1100,7 @@ theorem tinyCtorInitcodeNonpayableRevert
 theorem tinyImmutableConstructorCorrect :
     typedConstructorRefinement config tinyImmutableCreationBytecode contract
       (immutableLayout.deployed tinyImmutableBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata _hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata _hperm _hacc
   rcases tinyCtorDeployment_shape hdeploy with
     ⟨owner, scaleInt, useScale, hargs, h0, hlt, hdeployed⟩
   subst args

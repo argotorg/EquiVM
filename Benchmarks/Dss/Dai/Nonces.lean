@@ -82,7 +82,7 @@ theorem daiNoncesBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256 evm (noncesStorageSlot I))])
+            storageLocLoad_uint256_own evm (noncesStorageSlot I))])
 
 /-! ## EVM trace -/
 

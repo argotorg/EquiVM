@@ -219,9 +219,9 @@ theorem assign_cureCtorLiveStorage (evm : EVM.State) {locals : Store}
       .storage liveRef (.int 1) =
         .ok ({ contract := contract, locals := locals }, cureCtorAfterLiveState evm) := by
   have hstore :
-      storageLocStore evm (wordLoc ⟨1⟩) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨1⟩) (.int 1)).map (Stele.EVM.setStorage evm) =
         some (cureCtorAfterLiveState evm) := by
-    simpa [cureCtorAfterLiveState] using storageLocStore_uint256 evm ⟨1⟩ ⟨1⟩
+    simpa [cureCtorAfterLiveState] using storageLocStore_uint256_own evm ⟨1⟩ ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := { base := "live", steps := [] })
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨1⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -247,10 +247,10 @@ theorem assign_cureCtorWardsStorage (evm : EVM.State) (I : ExecutionEnv) {locals
       evalStorageRefStep, evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind,
       pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc (cureCtorWardsSlot I)) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (cureCtorWardsSlot I)) (.int 1)).map (Stele.EVM.setStorage evm) =
         some (cureCtorAfterWardsState evm I) := by
     simpa [cureCtorAfterWardsState] using
-      storageLocStore_uint256 evm (cureCtorWardsSlot I) ⟨1⟩
+      storageLocStore_uint256_own evm (cureCtorWardsSlot I) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := cureCtorWardsEvaledRef I)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (cureCtorWardsSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -356,7 +356,7 @@ theorem cureCtorRDretXiResult
 theorem cureConstructorBodyCore :
     typedConstructorRefinement config cureCreationBytecode contract (fun _ => cureBytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode _hcalldata hperm
+      args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   obtain ⟨hargs, hdeployed⟩ := cureCtorDeployment_eq_initcode hdeploy
   subst args
   rw [hdeployed] at hcode

@@ -35,7 +35,7 @@ theorem readPositionFieldOfGetter (evm : EVM.State) (key : UInt256) (name : Iden
     (htype : storageTypeStep? positionStorageType (.field name) = some (.elem ty))
     (heval : evalExpr? config {contract := contract, locals := positionGetterLocals key} evm
       (.storage ⟨"positions", [.mindex (.var "arg0"), .field name]⟩) = .ok value) :
-    solidityReadStorage? storageBackend.locate? evm
+    solidityReadStorage? storageBackend.locate? (Stele.EVM.storage evm)
       ⟨"positions", [.mindex (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE key)), .field name]⟩
       (.elem ty) = .ok value := by
   let frame : Frame := {contract := contract, locals := positionGetterLocals key}
@@ -58,7 +58,7 @@ theorem readPositionFieldOfGetter (evm : EVM.State) (key : UInt256) (name : Iden
   simpa only [evalExpr?, hr, bind, EvalResult.bind] using heval
 
 theorem readPositionStruct (evm : EVM.State) (key : UInt256) :
-    solidityReadStorage? storageBackend.locate? evm (positionReference key) positionStorageType =
+    solidityReadStorage? storageBackend.locate? (Stele.EVM.storage evm) (positionReference key) positionStorageType =
       .ok (positionStructValue key evm.accountMap evm.executionEnv) := by
   let locals := (∅ : Store).insert "arg0" (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE key))
   have hbase : locals.get? "positions" = none := by simp [locals]

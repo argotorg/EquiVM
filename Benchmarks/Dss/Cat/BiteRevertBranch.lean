@@ -1229,9 +1229,9 @@ theorem catBiteRevertKickFail {σ σ₀ A I} {g : UInt256}
   have hlive' : solcSlotWordAt ⟨2⟩ eUrnS.accountMap eUrnS.executionEnv = ⟨1⟩ := by
     rw [← solcSlotWordAt_eq_of_equiv hEqU ⟨2⟩]; exact hlive
   have hLitStoreS :
-      storageLocStore eFessS (wordLoc ⟨6⟩)
-        (.int (Int.ofNat hLitVal.toNat)) = some eLitS := by
-    have h := storageLocStore_uint256 eFessS ⟨6⟩ hLitVal
+      (storageLocStore (Stele.EVM.storage eFessS) (wordLoc ⟨6⟩)
+        (.int (Int.ofNat hLitVal.toNat))).map (Stele.EVM.setStorage eFessS) = some eLitS := by
+    have h := storageLocStore_uint256_own eFessS ⟨6⟩ hLitVal
     rw [storeFlat] at h
     exact h
   refine catBiteKickFailLeaf hcode hdispatch hdecode rd2532 hoszk hov3 ?_
@@ -1700,9 +1700,9 @@ theorem catBiteRevertKickDecode {σ σ₀ A I} {g : UInt256}
   have hlive' : solcSlotWordAt ⟨2⟩ eUrnS.accountMap eUrnS.executionEnv = ⟨1⟩ := by
     rw [← solcSlotWordAt_eq_of_equiv hEqU ⟨2⟩]; exact hlive
   have hLitStoreS :
-      storageLocStore eFessS (wordLoc ⟨6⟩)
-        (.int (Int.ofNat hLitVal.toNat)) = some eLitS := by
-    have h := storageLocStore_uint256 eFessS ⟨6⟩ hLitVal
+      (storageLocStore (Stele.EVM.storage eFessS) (wordLoc ⟨6⟩)
+        (.int (Int.ofNat hLitVal.toNat))).map (Stele.EVM.setStorage eFessS) = some eLitS := by
+    have h := storageLocStore_uint256_own eFessS ⟨6⟩ hLitVal
     rw [storeFlat] at h
     exact h
   have hKickDec : config.externalABI.decode? "kick" ok = none := catBiteKickDecode_none hshort
@@ -5815,9 +5815,9 @@ theorem catBiteRevertKickNoCodeSplit {σ σ₀ A I} {g : UInt256}
   have hlive' : solcSlotWordAt ⟨2⟩ eUrnS.accountMap eUrnS.executionEnv = ⟨1⟩ := by
     rw [← solcSlotWordAt_eq_of_equiv hEqU ⟨2⟩]; exact hlive
   have hLitStoreS :
-      storageLocStore eFessS (wordLoc ⟨6⟩)
-        (.int (Int.ofNat hLitVal.toNat)) = some eLitS := by
-    have h := storageLocStore_uint256 eFessS ⟨6⟩ hLitVal
+      (storageLocStore (Stele.EVM.storage eFessS) (wordLoc ⟨6⟩)
+        (.int (Int.ofNat hLitVal.toNat))).map (Stele.EVM.setStorage eFessS) = some eLitS := by
+    have h := storageLocStore_uint256_own eFessS ⟨6⟩ hLitVal
     rw [storeFlat] at h
     exact h
   have hbodySplit :

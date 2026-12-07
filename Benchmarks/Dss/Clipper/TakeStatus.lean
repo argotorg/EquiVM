@@ -305,7 +305,7 @@ theorem clipperEvalTakeSalesLotAtPrice (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperTakeSalesLotEVMWord, clipperTakeSalesLotSlot,
       clipperTakeSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evmRead (clipperTakeSalesLotSlot I))
+      storageLocLoad_uint256_own evmRead (clipperTakeSalesLotSlot I))
 
 theorem clipperEvalTakeVarIdAtLot (v : ClipperImmutables)
     (evmLoc evmRead evmEval : EVM.State) (I : ExecutionEnv)
@@ -350,7 +350,7 @@ theorem clipperEvalTakeSalesTabAfterLot (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperTakeSalesTabEVMWord, clipperTakeSalesTabSlot,
       clipperTakeSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evmRead (clipperTakeSalesTabSlot I))
+      storageLocLoad_uint256_own evmRead (clipperTakeSalesTabSlot I))
 
 theorem clipperEvalTakeVarLotAtTab (v : ClipperImmutables)
     (evmLoc evmRead evmEval : EVM.State) (I : ExecutionEnv)
@@ -1229,7 +1229,7 @@ theorem clipperEvalTakeSalesUsr (v : ClipperImmutables) (evm : EVM.State)
     (by rfl)
     (by simpa [clipperTakeSalesUsrEVMWord, clipperTakeSalesPackedSlot,
       clipperTakeSalesBaseSlot] using
-      storageLocLoad_address_offset0 evm (clipperTakeSalesPackedSlot I))
+      storageLocLoad_address_offset0_own evm (clipperTakeSalesPackedSlot I))
 
 theorem clipperEvalTakeVarIdAfterUsr (v : ClipperImmutables)
     (evmLoc evmRead : EVM.State) (I : ExecutionEnv) :
@@ -1361,7 +1361,7 @@ theorem clipperEvalTakeSalesTopAfterTic (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperTakeSalesTopEVMWord, clipperTakeSalesTopSlot,
       clipperTakeSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evm (clipperTakeSalesTopSlot I))
+      storageLocLoad_uint256_own evm (clipperTakeSalesTopSlot I))
 
 theorem clipperEvalTakeStatusArgs (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv) :

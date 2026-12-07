@@ -49,9 +49,9 @@ theorem positionLiquidity_read {f : Frame} {evm : EVM.State} {name : Ident} {id 
       .ok (.int (Int.ofNat (positionLiquidityWord evm id key).toNat)) := by
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasField (field := "liquidity") hs rfl) rfl (positionLiquidity_loc id key)
-  have hv := storageLocLoad_uint_offset0 evm (positionSlot id key) ⟨16, by decide⟩ ⟨128, by decide⟩
+  have hv := storageLocLoad_uint_offset0_own evm (positionSlot id key) ⟨16, by decide⟩ ⟨128, by decide⟩
     (hbound := by decide) rfl (by decide)
-  rw [show storageLocLoad evm (positionLiquidityLoc id key) =
+  rw [show storageLocLoad (Stele.EVM.storage evm) (positionLiquidityLoc id key) =
     .int (Int.ofNat (positionLiquidityWord evm id key).toNat) from hv] at hr
   exact hr
 

@@ -8787,7 +8787,7 @@ theorem evalExpr_frob_urn_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_urn_ink_locals evm I locals hsz196 hi hu)
     (hty := frobStorageType_urn_ink I)
     (hloc := frobStorageLayout_urn_ink_source I)
-    (hload := storageLocLoad_uint256 evm (frobUrnInkSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobUrnInkSourceSlot I))
 
 theorem evalExpr_frob_urn_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8804,7 +8804,7 @@ theorem evalExpr_frob_urn_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_urn_art_locals evm I locals hsz196 hi hu)
     (hty := frobStorageType_urn_art I)
     (hloc := frobStorageLayout_urn_art_source I)
-    (hload := storageLocLoad_uint256 evm (frobUrnArtSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobUrnArtSourceSlot I))
 
 theorem evalExpr_frob_ilk_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8820,7 +8820,7 @@ theorem evalExpr_frob_ilk_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_ilk_art_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_art I)
     (hloc := frobStorageLayout_ilk_art_source I)
-    (hload := storageLocLoad_uint256 evm (frobIlkArtSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobIlkArtSourceSlot I))
 
 theorem evalExpr_frob_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8836,7 +8836,7 @@ theorem evalExpr_frob_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_ilk_rate_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_rate I)
     (hloc := frobStorageLayout_ilk_rate_source I)
-    (hload := storageLocLoad_uint256 evm (frobIlkRateSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobIlkRateSourceSlot I))
 
 theorem evalExpr_frob_ilk_spot_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8852,7 +8852,7 @@ theorem evalExpr_frob_ilk_spot_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_ilk_spot_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_spot I)
     (hloc := frobStorageLayout_ilk_spot_source I)
-    (hload := storageLocLoad_uint256 evm (frobIlkSpotSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobIlkSpotSourceSlot I))
 
 theorem evalExpr_frob_ilk_line_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8868,7 +8868,7 @@ theorem evalExpr_frob_ilk_line_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_ilk_line_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_line I)
     (hloc := frobStorageLayout_ilk_line_source I)
-    (hload := storageLocLoad_uint256 evm (frobIlkLineSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobIlkLineSourceSlot I))
 
 theorem evalExpr_frob_ilk_dust_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8884,7 +8884,7 @@ theorem evalExpr_frob_ilk_dust_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_ilk_dust_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_dust I)
     (hloc := frobStorageLayout_ilk_dust_source I)
-    (hload := storageLocLoad_uint256 evm (frobIlkDustSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobIlkDustSourceSlot I))
 
 theorem evalExpr_frob_can_u_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store)
@@ -8901,7 +8901,7 @@ theorem evalExpr_frob_can_u_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_can_u_locals evm I locals hsrc hu)
     (hty := frobStorageType_can (frobUKey I) I)
     (hloc := frobStorageLayout_can (frobUKey I) I)
-    (hload := storageLocLoad_uint256 evm (canSlot (frobUKey I) (frobSourceKey I)))
+    (hload := storageLocLoad_uint256_own evm (canSlot (frobUKey I) (frobSourceKey I)))
   simpa [frobUWishSourceSlot_eq I] using h
 
 theorem evalExpr_frob_can_v_locals {evm : EVM.State} {I : ExecutionEnv}
@@ -8919,7 +8919,7 @@ theorem evalExpr_frob_can_v_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_can_v_locals evm I locals hsrc hv)
     (hty := frobStorageType_can (frobVKey I) I)
     (hloc := frobStorageLayout_can (frobVKey I) I)
-    (hload := storageLocLoad_uint256 evm (canSlot (frobVKey I) (frobSourceKey I)))
+    (hload := storageLocLoad_uint256_own evm (canSlot (frobVKey I) (frobSourceKey I)))
   simpa [frobVWishSourceSlot_eq I] using h
 
 theorem evalExpr_frob_can_w_locals {evm : EVM.State} {I : ExecutionEnv}
@@ -8937,7 +8937,7 @@ theorem evalExpr_frob_can_w_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_can_w_locals evm I locals hsrc hw)
     (hty := frobStorageType_can (frobWKey I) I)
     (hloc := frobStorageLayout_can (frobWKey I) I)
-    (hload := storageLocLoad_uint256 evm (canSlot (frobWKey I) (frobSourceKey I)))
+    (hload := storageLocLoad_uint256_own evm (canSlot (frobWKey I) (frobSourceKey I)))
   simpa [frobWWishSourceSlot_eq I] using h
 
 theorem evalExpr_frob_can_u_eq_true {evm : EVM.State} {I : ExecutionEnv}
@@ -9051,7 +9051,7 @@ theorem evalExpr_frob_gem_v_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_gem_v_locals evm I locals hsz196 hi hv)
     (hty := frobStorageType_gem_v I)
     (hloc := frobStorageLayout_gem_v_source I)
-    (hload := storageLocLoad_uint256 evm (frobGemVSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobGemVSourceSlot I))
 
 theorem evalExpr_frob_dai_w_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store)
@@ -9067,7 +9067,7 @@ theorem evalExpr_frob_dai_w_locals {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_frob_dai_w_locals evm I locals hw)
     (hty := frobStorageType_dai_w I)
     (hloc := frobStorageLayout_dai_w_source I)
-    (hload := storageLocLoad_uint256 evm (frobDaiWSourceSlot I))
+    (hload := storageLocLoad_uint256_own evm (frobDaiWSourceSlot I))
 
 theorem evalExpr_frob_u_sender_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store)
@@ -9415,7 +9415,7 @@ theorem evalExpr_frob_LineRef {evm : EVM.State} {locals : Store}
       change storageLayoutRaw ({ base := "Line", steps := [] } : EvaledStorageRef) =
         some (.leaf (wordLoc ⟨9⟩))
       simp [storageLayoutRaw])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm ⟨9⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm ⟨9⟩)
 
 
 theorem frobCeilingSourceCond_of_evm {I : ExecutionEnv}
@@ -12363,7 +12363,7 @@ theorem assignStorageRef_frob_urn_ink (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_urn_ink I)
     (hloc := frobStorageLayout_urn_ink_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobUrnInkSourceSlot I) urnInkNew)
+      storageLocStore_uint256_own evm (frobUrnInkSourceSlot I) urnInkNew)
 
 theorem assignStorageRef_frob_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (urnArtNew : UInt256)
@@ -12384,7 +12384,7 @@ theorem assignStorageRef_frob_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_urn_art I)
     (hloc := frobStorageLayout_urn_art_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobUrnArtSourceSlot I) urnArtNew)
+      storageLocStore_uint256_own evm (frobUrnArtSourceSlot I) urnArtNew)
 
 theorem assignStorageRef_frob_ilk_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkArtNew : UInt256)
@@ -12404,7 +12404,7 @@ theorem assignStorageRef_frob_ilk_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_art I)
     (hloc := frobStorageLayout_ilk_art_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobIlkArtSourceSlot I) ilkArtNew)
+      storageLocStore_uint256_own evm (frobIlkArtSourceSlot I) ilkArtNew)
 
 theorem assignStorageRef_frob_ilk_rate (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkRate : UInt256)
@@ -12424,7 +12424,7 @@ theorem assignStorageRef_frob_ilk_rate (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_rate I)
     (hloc := frobStorageLayout_ilk_rate_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobIlkRateSourceSlot I) ilkRate)
+      storageLocStore_uint256_own evm (frobIlkRateSourceSlot I) ilkRate)
 
 theorem assignStorageRef_frob_ilk_spot (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkSpot : UInt256)
@@ -12444,7 +12444,7 @@ theorem assignStorageRef_frob_ilk_spot (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_spot I)
     (hloc := frobStorageLayout_ilk_spot_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobIlkSpotSourceSlot I) ilkSpot)
+      storageLocStore_uint256_own evm (frobIlkSpotSourceSlot I) ilkSpot)
 
 theorem assignStorageRef_frob_ilk_line (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkLine : UInt256)
@@ -12464,7 +12464,7 @@ theorem assignStorageRef_frob_ilk_line (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_line I)
     (hloc := frobStorageLayout_ilk_line_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobIlkLineSourceSlot I) ilkLine)
+      storageLocStore_uint256_own evm (frobIlkLineSourceSlot I) ilkLine)
 
 theorem assignStorageRef_frob_ilk_dust (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkDust : UInt256)
@@ -12484,7 +12484,7 @@ theorem assignStorageRef_frob_ilk_dust (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_dust I)
     (hloc := frobStorageLayout_ilk_dust_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobIlkDustSourceSlot I) ilkDust)
+      storageLocStore_uint256_own evm (frobIlkDustSourceSlot I) ilkDust)
 
 theorem assignStorageRef_frob_gem_v (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (gemNew : UInt256)
@@ -12505,7 +12505,7 @@ theorem assignStorageRef_frob_gem_v (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_gem_v I)
     (hloc := frobStorageLayout_gem_v_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobGemVSourceSlot I) gemNew)
+      storageLocStore_uint256_own evm (frobGemVSourceSlot I) gemNew)
 
 theorem assignStorageRef_frob_dai_w (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (daiNew : UInt256)
@@ -12524,7 +12524,7 @@ theorem assignStorageRef_frob_dai_w (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_dai_w I)
     (hloc := frobStorageLayout_dai_w_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256 evm (frobDaiWSourceSlot I) daiNew)
+      storageLocStore_uint256_own evm (frobDaiWSourceSlot I) daiNew)
 
 theorem execCheckedSubSignedOk {evm : EVM.State} {locals : Store}
     {x y : Expr} {name : Ident} {old new : UInt256} {subtrahendInt : Int}

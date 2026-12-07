@@ -11,9 +11,9 @@ theorem storageLocStore_extendPrefix (evm : EVM.State) (loc : StorageLoc)
     (hnext : next.toNat = low.toNat + 2 ^ (8 * loc.offset.val) *
       (word.toNat % 2 ^ (8 * loc.size.val))) :
     let old := EVM.storageLoad evm evm.executionEnv.codeOwner loc.slot
-    storageLocStore
-      (EVM.storageStore evm evm.executionEnv.codeOwner loc.slot
-        (packedPrefixWord old low (8 * loc.offset.val))) loc value =
+    let mid := EVM.storageStore evm evm.executionEnv.codeOwner loc.slot
+      (packedPrefixWord old low (8 * loc.offset.val))
+    (storageLocStore (Stele.EVM.storage mid) loc value).map (Stele.EVM.setStorage mid) =
       some (EVM.storageStore evm evm.executionEnv.codeOwner loc.slot
         (packedPrefixWord old next (8 * (loc.offset.val + loc.size.val)))) := by
   dsimp only
@@ -40,7 +40,8 @@ theorem storageLocStore_extendPrefix (evm : EVM.State) (loc : StorageLoc)
         _ = 2 ^ (8 * loc.offset.val) * (word.toNat % 2 ^ (8 * loc.size.val) + 1) := by ring
         _ ≤ 2 ^ (8 * loc.offset.val) * 2 ^ (8 * loc.size.val) :=
           Nat.mul_le_mul_left _ (Nat.succ_le_of_lt hm)
-    have hs : storageLocStore mid loc value =
+    have hs : (storageLocStore (Stele.EVM.storage mid) loc value).map
+        (Stele.EVM.setStorage mid) =
         some (EVM.storageStore mid mid.executionEnv.codeOwner loc.slot
           (packedPrefixWord old next (8 * (loc.offset.val + loc.size.val)))) := by
       apply storageLocStore_packed_of_toNat mid loc value word _ hword hbit

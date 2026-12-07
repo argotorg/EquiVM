@@ -61,9 +61,10 @@ theorem evalExpr_storage_vyper_scalar {cfg : Config} {layout : StorageLayout}
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some (.elem t))
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds evm er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
     (hloc : layout er = some (.leaf loc)) :
-    evalExpr? cfg stele evm (.storage slot) = .ok (storageLocLoad evm loc) := by
+    evalExpr? cfg stele evm (.storage slot) =
+      .ok (storageLocLoad (Stele.EVM.storage evm) loc) := by
   apply evalExpr_storage_scalar_of_read hbase her hty
   rw [hbackend]
   simp [vyperStorageBackend, hcheck, vyperReadRaw?, vyperLeafLoc?, hloc,
@@ -78,18 +79,24 @@ theorem assignStorageRef_storage_vyper_scalar {cfg : Config} {layout : StorageLa
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some ty)
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds evm er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
     (hloc : layout er = some (.leaf loc))
     (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (hstore : storageLocStore evm loc (.int n) = some evm') :
+    (hstore : (storageLocStore (Stele.EVM.storage evm) loc (.int n)).map
+      (Stele.EVM.setStorage evm) = some evm') :
     assignStorageRef? cfg stele evm .storage slot (.int n) = .ok (stele, evm') := by
-  apply assignStorageRef_storage_of_write hbase her hty
-  rw [hbackend]
-  rcases hleaf with ⟨t, rfl⟩ | ⟨name, rfl⟩
-  · simp [vyperStorageBackend, hcheck, vyperWriteRaw?, vyperLeafLoc?, hloc,
-      hstore, EvalResult.bind, EvalResult.ofOption, bind]
-  · simp [vyperStorageBackend, hcheck, vyperWriteRaw?, vyperLeafLoc?, hloc,
-      hstore, EvalResult.bind, EvalResult.ofOption, bind]
+  cases hs : storageLocStore (Stele.EVM.storage evm) loc (.int n) with
+  | none => rw [hs] at hstore; cases hstore
+  | some s' =>
+      rw [hs] at hstore
+      cases hstore
+      apply assignStorageRef_storage_of_write hbase her hty
+      rw [hbackend]
+      rcases hleaf with ⟨t, rfl⟩ | ⟨name, rfl⟩
+      · simp [vyperStorageBackend, hcheck, vyperWriteRaw?, vyperLeafLoc?, hloc,
+          hs, EvalResult.bind, EvalResult.ofOption, bind]
+      · simp [vyperStorageBackend, hcheck, vyperWriteRaw?, vyperLeafLoc?, hloc,
+          hs, EvalResult.bind, EvalResult.ofOption, bind]
 
 /-- Full-word uint256 read through the Vyper backend. -/
 theorem evalExpr_storage_vyper_uint256_backend {cfg : Config} {layout : StorageLayout}
@@ -100,14 +107,14 @@ theorem evalExpr_storage_vyper_uint256_backend {cfg : Config} {layout : StorageL
     (hty : storageTypeAt? stele.contract.storage er =
       some (.elem (.int (.uint ⟨256, by decide⟩))))
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds evm er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
     (hloc : layout er = some (.leaf (vyperUint256Loc physicalSlot))) :
     evalExpr? cfg stele evm (.storage slot) =
       .ok (.int (Int.ofNat
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner physicalSlot).toNat)) := by
   have hread := evalExpr_storage_vyper_scalar hbase her hty hbackend hcheck hloc
   have hlocEq : vyperUint256Loc physicalSlot = uint256Loc physicalSlot := rfl
-  rw [hlocEq, storageLocLoad_uint256] at hread
+  rw [hlocEq, storageLocLoad_uint256, Stele.EVM.storage_load] at hread
   exact hread
 
 end Reasoning.Theory

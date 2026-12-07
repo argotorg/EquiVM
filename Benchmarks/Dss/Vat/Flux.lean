@@ -348,7 +348,7 @@ theorem evalExpr_flux_src_gem_old {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_flux_src_gem evm I (by omega))
     (hty := fluxStorageType_src_gem I)
     (hloc := fluxStorageLayout_src_gem I)
-    (hload := storageLocLoad_uint256 evm (fluxSrcGemSlot I))
+    (hload := storageLocLoad_uint256_own evm (fluxSrcGemSlot I))
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_flux_dst_gem_after_src {evm : EVM.State} {I : ExecutionEnv}
@@ -362,7 +362,7 @@ theorem evalExpr_flux_dst_gem_after_src {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_flux_dst_gem_after_src evm I srcGemNew (by omega))
     (hty := fluxStorageType_dst_gem I)
     (hloc := fluxStorageLayout_dst_gem I)
-    (hload := storageLocLoad_uint256 evm (fluxDstGemSlot I))
+    (hload := storageLocLoad_uint256_own evm (fluxDstGemSlot I))
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_flux_dst_gem_after_dst {evm : EVM.State} {I : ExecutionEnv}
@@ -377,7 +377,7 @@ theorem evalExpr_flux_dst_gem_after_dst {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_flux_dst_gem_after_dst evm I srcGemNew dstGemNew (by omega))
     (hty := fluxStorageType_dst_gem I)
     (hloc := fluxStorageLayout_dst_gem I)
-    (hload := storageLocLoad_uint256 evm (fluxDstGemSlot I))
+    (hload := storageLocLoad_uint256_own evm (fluxDstGemSlot I))
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_flux_src_gem_after_src {evm : EVM.State} {I : ExecutionEnv}
@@ -391,7 +391,7 @@ theorem evalExpr_flux_src_gem_after_src {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_flux_src_gem_after_src evm I srcGemNew (by omega))
     (hty := fluxStorageType_src_gem I)
     (hloc := fluxStorageLayout_src_gem I)
-    (hload := storageLocLoad_uint256 evm (fluxSrcGemSlot I))
+    (hload := storageLocLoad_uint256_own evm (fluxSrcGemSlot I))
 
 theorem evalExpr_flux_can {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source) :
@@ -404,7 +404,7 @@ theorem evalExpr_flux_can {evm : EVM.State} {I : ExecutionEnv}
     (her := evalStorageRef_flux_can evm I hsrc)
     (hty := fluxStorageType_can I)
     (hloc := fluxStorageLayout_can I)
-    (hload := storageLocLoad_uint256 evm (fluxWishSlot I))
+    (hload := storageLocLoad_uint256_own evm (fluxWishSlot I))
 
 theorem fluxEvalExpr_or_true_left {evm : EVM.State} {locals : Store}
     {lhs rhs : Expr}
@@ -1355,10 +1355,10 @@ theorem assignStorageRef_flux_src_gem {evm evm' : EVM.State} {I : ExecutionEnv}
       (gemRef (.var "ilk") (.var "src")) (.int (Int.ofNat srcGemNew.toNat)) =
       .ok ({ contract := contract, locals := fluxStoreSrcGemNew I srcGemNew }, evm') := by
   have hstore :
-      storageLocStore evm (wordLoc (fluxSrcGemSlot I)) (.int (Int.ofNat srcGemNew.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (fluxSrcGemSlot I)) (.int (Int.ofNat srcGemNew.toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256 evm (fluxSrcGemSlot I) srcGemNew
+    exact storageLocStore_uint256_own evm (fluxSrcGemSlot I) srcGemNew
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := fluxStoreSrcGemNew_gem I srcGemNew)
     (her := evalStorageRef_flux_src_gem_after_src evm I srcGemNew (by omega))
@@ -1377,10 +1377,10 @@ theorem assignStorageRef_flux_dst_gem {evm evm' : EVM.State} {I : ExecutionEnv}
       (gemRef (.var "ilk") (.var "dst")) (.int (Int.ofNat dstGemNew.toNat)) =
       .ok ({ contract := contract, locals := fluxStoreDstGemNew I srcGemNew dstGemNew }, evm') := by
   have hstore :
-      storageLocStore evm (wordLoc (fluxDstGemSlot I)) (.int (Int.ofNat dstGemNew.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (fluxDstGemSlot I)) (.int (Int.ofNat dstGemNew.toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256 evm (fluxDstGemSlot I) dstGemNew
+    exact storageLocStore_uint256_own evm (fluxDstGemSlot I) dstGemNew
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := fluxStoreDstGemNew_gem I srcGemNew dstGemNew)
     (her := evalStorageRef_flux_dst_gem_after_dst evm I srcGemNew dstGemNew (by omega))

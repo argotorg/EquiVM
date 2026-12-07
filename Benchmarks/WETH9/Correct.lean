@@ -28,7 +28,7 @@ namespace Benchmarks.WETH9
 
 theorem weth9Correct :
     runtimeRefinementWithWF weth9StorageWF noGasBound config weth9Bytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ _hacc ↦ ?_⟩
   by_cases hsz : 4 ≤ I.calldata.size
   · by_cases h0 : selIs I (weth9SelBytes 0)
     · exact weth9NameBodyCore hcode hsize h0 hwf

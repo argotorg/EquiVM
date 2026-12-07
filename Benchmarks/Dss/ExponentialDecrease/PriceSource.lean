@@ -281,8 +281,8 @@ theorem evalExpr_priceCut_word {evm : EVM.State} {locals : Store} {cut : UInt256
     (hcut : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = cut) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage cutRef) =
       .ok (.int (Int.ofNat cut.toNat)) := by
-  have hload : storageLocLoad evm (wordLoc ⟨1⟩) = .int (Int.ofNat cut.toNat) := by
-    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, hcut]
+  have hload : storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨1⟩) = .int (Int.ofNat cut.toNat) := by
+    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own, hcut]
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := locals }) (evm := evm)
     (slot := cutRef) (er := ({ base := "cut", steps := [] } : EvaledStorageRef))

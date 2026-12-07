@@ -162,7 +162,7 @@ theorem withdrawAssign (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.executio
   · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
   · unfold withdrawStoreState
     rw [show wordLoc (callerBalSlot I) = uint256Loc (callerBalSlot I) from rfl,
-      storageLocStore_uint256_int, wordOfInt_sub_words_of_le _ _ hle]
+      storageLocStore_uint256_int_own, wordOfInt_sub_words_of_le _ _ hle]
 
 /-- Body execution, `bal < wad` branch: `require(balanceOf[caller] ≥ wad)` reverts. -/
 theorem weth9WithdrawBodyReverts_geFalse (evm : EVM.State) (I : ExecutionEnv)

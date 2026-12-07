@@ -23,6 +23,6 @@ theorem uint256GetterBodyReturns {cfg : Config} {c : ContractDecl} {layout : Sto
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat)])) imms := by
   apply nonpayableReturnExprBodyReturns h
   exact evalExpr_storage_scalar_value hbase her hty hbackend hloc
-    (storageLocLoad_uint256 evm slot)
+    (storageLocLoad_uint256_own evm slot)
 
 end Benchmarks.Safe.ViaIR

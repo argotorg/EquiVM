@@ -15,7 +15,8 @@ set_option maxRecDepth 2000000
 set_option maxHeartbeats 1000000 in
 theorem jugConstructorCorrect :
     typedConstructorRefinement config jugCreationBytecode contract (fun _ => jugBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
   rcases jugCtorDeployment_shape hdeploy with ⟨vat, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = jugCtorCode vat := by
@@ -36,33 +37,22 @@ theorem jugConstructorCorrect :
       have hσ' : s.accountMap = σVat := by
         simpa [σWards, σVat] using hacc
       rw [hσ'] at hsuccess
-      let evm0s := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1s := jugCtorAfterWardsState evm0s
-      let evm2s := jugCtorAfterVatState evm1s vat
       have hslot : wardsSlot (.address I.source) = jugCtorCallerWardsSlot I :=
         jugCtorCallerWardsSlot_eq I
-      have hMapWards : evm1s.accountMap = σWards := by
-        simp [evm1s, evm0s, σWards, jugCtorAfterWardsState, initState,
-          storageStore_accountMap, hslot]
-      have hOldVat :
-          solcSlotWord σWards I ⟨2⟩ =
-            Stele.EVM.storageLoad evm1s evm1s.executionEnv.codeOwner ⟨2⟩ := by
-        rw [← hMapWards]
-        simp [evm1s, evm0s, jugCtorAfterWardsState, initState,
-          Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-          solcSlotWord, storageStore_executionEnv]
-      have howner : evm1s.executionEnv.codeOwner = I.codeOwner := by
-        simp [evm1s, evm0s, jugCtorAfterWardsState, storageStore_executionEnv, initState]
-      have hMapVat : evm2s.accountMap = σVat := by
-        unfold evm2s jugCtorAfterVatState
-        rw [storageStore_accountMap, howner]
-        dsimp [σVat, jugCtorVatStored]
-        rw [hMapWards, ← howner, hOldVat.symm]
+      have hMapWards :
+          σWards = σ.insert I.codeOwner { acc with storage := jugCtorWardsSlots acc.storage I } := by
+        dsimp only [σWards]
+        rw [sstoreAccountMap_of_get? hown, jugCtorWardsSlots, hslot]
+      have hMapVat :
+          (Stele.EVM.setStorage (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (jugCtorSlots acc.storage I vat)).accountMap = σVat := by
+        rw [setStorage_initState_accountMap hown]
+        dsimp only [σVat, jugCtorVatStored]
+        rw [hMapWards, solcSlotWord_insert_storage, sstoreAccountMap_insert_storage]
+        rfl
       refine typedConstructorRefinementFor.execution hsuccess
-        (by
-          simpa [evm0s, evm1s, evm2s] using
-            jugSteleCtorExecSuccess (hperm := hperm) (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-              (g := g) vat hwv)
+        (jugSteleCtorExecSuccess (hperm := hperm) (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+          (g := g) hown vat hwv)
         ?_
       exact ctorResultEquiv.success rfl rfl hMapVat.symm rfl
   · have hrd := jugInitcodeNonpayableRevert (σ := σ) (σ₀ := σ₀) (A := A) (I := I)

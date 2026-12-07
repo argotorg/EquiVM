@@ -26,7 +26,7 @@ theorem protocolFeesRead {f : Frame} {evm : EVM.State} {e : Expr} {currency : Ac
   apply evalExpr_storage_scalar_value hb (evalMappingRef (base := "protocolFeesAccrued") he rfl)
     (hbackend := rfl) (hloc := protocolFeesLoc currency)
   · rw [hf]; exact protocolFeesAccrued_type currency
-  · exact storageLocLoad_uint256 _ _
+  · exact storageLocLoad_uint256_own _ _
 
 theorem protocolFeesWrite {f : Frame} {evm : EVM.State} {e : Expr} {currency : AccountAddress}
     (value : UInt256) (hf : f.contract = contract) (hb : f.locals.get? "protocolFeesAccrued" = none)
@@ -37,6 +37,6 @@ theorem protocolFeesWrite {f : Frame} {evm : EVM.State} {e : Expr} {currency : A
     hb (evalMappingRef (base := "protocolFeesAccrued") he rfl)
     (hbackend := rfl) (hloc := protocolFeesLoc currency) (hleaf := Or.inl ⟨_, rfl⟩)
   · rw [hf]; exact protocolFeesAccrued_type currency
-  · exact storageLocStore_uint256 _ _ _
+  · exact storageLocStore_uint256_own _ _ _
 
 end Benchmarks.UniswapV4PoolManager

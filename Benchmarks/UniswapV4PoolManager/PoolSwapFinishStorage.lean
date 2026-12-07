@@ -12,7 +12,7 @@ theorem poolFeeGrowth_write {f : Frame} {evm : State} {name : Ident} {id value :
       (.int (Int.ofNat value.toNat)) = .ok (f, Stele.EVM.storageStore evm evm.executionEnv.codeOwner
         (poolFeeGrowthSlot id second) value) :=
   assignResolvedStorageScalar (resolveStorageAliasField hs (poolFeeGrowth_type second)) rfl
-    (poolFeeGrowth_loc id second) (storageLocStore_uint256 evm _ value)
+    (poolFeeGrowth_loc id second) (storageLocStore_uint256_own evm _ value)
 
 def poolSwapSlot0Word (packed : UInt256) (r : PoolSwapResultWords) : UInt256 :=
   slot0SetSqrtWord (slot0SetTickWord packed r.tick) r.price

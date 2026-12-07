@@ -36,7 +36,7 @@ theorem denyAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [denyPostState] using
-    storageLocStore_uint256 evm (relyGuyStorageSlot I) ⟨0⟩
+    storageLocStore_uint256_own evm (relyGuyStorageSlot I) ⟨0⟩
 
 theorem potDenyBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)

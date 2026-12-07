@@ -608,7 +608,7 @@ theorem evalExpr_yankIlk_ofLocals {evm : EVM.State} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, ilkRef])]
-  exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm ⟨3⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm ⟨3⟩)
 
 abbrev yankFluxArgValsOf (evm : EVM.State) (id : UInt256) : List Value :=
   [.fixedBytes bytes32Width

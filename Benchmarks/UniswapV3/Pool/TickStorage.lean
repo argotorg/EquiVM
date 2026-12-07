@@ -26,7 +26,7 @@ theorem evalTickField (name : Ident) (ty : ABI.ElemType) (loc : StorageLoc)
       some (.elem ty))
     (hloc : storageBackend.locate? ⟨"ticks", [.mindex (.int key), .field name]⟩ = some (.leaf loc)) :
     evalExpr? config {contract := contract, locals := locals, immutables := imms} evm
-      (.storage ⟨"ticks", [.mindex (.var "arg0"), .field name]⟩) = .ok (storageLocLoad evm loc) := by
+      (.storage ⟨"ticks", [.mindex (.var "arg0"), .field name]⟩) = .ok (storageLocLoad (Stele.EVM.storage evm) loc) := by
   rw [Std.HashMap.get?_eq_getElem?] at hkey
   exact evalExpr_storage_scalar hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, evalExpr?, hkey,
@@ -43,7 +43,7 @@ theorem evalTickLiquidityGross (locals imms : Store) (evm : EVM.State) (key : In
     locals imms evm key hbase hkey rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key), offset := 0, size := 16, hbound := by decide, type := .int (.uint ⟨128, by decide⟩) }) = _
       simp only [tickFieldSlot, show UInt256.ofNat 0 = (⟨0⟩ : UInt256) from rfl, u256_add_zero])]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 
@@ -73,7 +73,7 @@ theorem evalTickFeeGrowthOutside0X128 (locals imms : Store) (evm : EVM.State) (k
     locals imms evm key hbase hkey rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 1, offset := 0, size := 32, hbound := by decide, type := .int (.uint ⟨256, by decide⟩) }) = _
       rfl)]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 
@@ -87,7 +87,7 @@ theorem evalTickFeeGrowthOutside1X128 (locals imms : Store) (evm : EVM.State) (k
     locals imms evm key hbase hkey rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 2, offset := 0, size := 32, hbound := by decide, type := .int (.uint ⟨256, by decide⟩) }) = _
       rfl)]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 
@@ -117,7 +117,7 @@ theorem evalTickSecondsPerLiquidityOutsideX128 (locals imms : Store) (evm : EVM.
     locals imms evm key hbase hkey rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 3, offset := 7, size := 20, hbound := by decide, type := .int (.uint ⟨160, by decide⟩) }) = _
       rfl)]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 
@@ -131,7 +131,7 @@ theorem evalTickSecondsOutside (locals imms : Store) (evm : EVM.State) (key : In
     locals imms evm key hbase hkey rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 3, offset := 27, size := 4, hbound := by decide, type := .int (.uint ⟨32, by decide⟩) }) = _
       rfl)]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 

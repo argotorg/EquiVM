@@ -19,7 +19,7 @@ set_option maxHeartbeats 1000000 in
 theorem spotConstructorCorrect :
     typedConstructorRefinement config spotCreationBytecode contract (fun _ => spotBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases spotCtorDeployment_shape hdeploy with ⟨vat, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = spotCtorCode vat := by

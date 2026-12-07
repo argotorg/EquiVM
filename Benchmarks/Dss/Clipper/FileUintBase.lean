@@ -495,7 +495,7 @@ theorem evalExpr_clipperFileUint_auth_true (v : ClipperImmutables) (evm : EVM.St
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [hload] using storageLocLoad_uint256 evm
+        simpa [hload] using storageLocLoad_uint256_own evm
           (clipperRelyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
@@ -526,7 +526,7 @@ theorem evalExpr_clipperFileUint_auth_false (v : ClipperImmutables) (evm : EVM.S
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        exact storageLocLoad_uint256 evm (clipperRelyAuthStorageSlot I))
+        exact storageLocLoad_uint256_own evm (clipperRelyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -576,7 +576,7 @@ theorem evalExpr_clipperFileUint_locked_zero_true (v : ClipperImmutables) (evm :
       (her := evalStorageRef_clipperFileUint_locked v evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm ⟨13⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨13⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -602,7 +602,7 @@ theorem evalExpr_clipperFileUint_locked_zero_false (v : ClipperImmutables) (evm 
       (her := evalStorageRef_clipperFileUint_locked v evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨13⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨13⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩).toNat) ≠
@@ -638,7 +638,7 @@ theorem assign_clipperFileUint_locked (v : ClipperImmutables) (evm : EVM.State)
       (her := evalStorageRef_clipperFileUint_locked v evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨13⟩ value
+  simpa using storageLocStore_uint256_own evm ⟨13⟩ value
 
 theorem evalStorageRef_clipperFileUint_buf (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
@@ -660,7 +660,7 @@ theorem assign_clipperFileUint_buf (v : ClipperImmutables) (evm : EVM.State)
       (her := evalStorageRef_clipperFileUint_buf v evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨5⟩ data
+  simpa using storageLocStore_uint256_own evm ⟨5⟩ data
 
 theorem evalStorageRef_clipperFileUint_tail (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
@@ -682,7 +682,7 @@ theorem assign_clipperFileUint_tail (v : ClipperImmutables) (evm : EVM.State)
       (her := evalStorageRef_clipperFileUint_tail v evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨6⟩ data
+  simpa using storageLocStore_uint256_own evm ⟨6⟩ data
 
 theorem evalStorageRef_clipperFileUint_cusp (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
@@ -704,7 +704,7 @@ theorem assign_clipperFileUint_cusp (v : ClipperImmutables) (evm : EVM.State)
       (her := evalStorageRef_clipperFileUint_cusp v evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨7⟩ data
+  simpa using storageLocStore_uint256_own evm ⟨7⟩ data
 
 theorem evalStorageRef_clipperFileUint_stopped (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
@@ -726,7 +726,7 @@ theorem assign_clipperFileUint_stopped (v : ClipperImmutables) (evm : EVM.State)
       (her := evalStorageRef_clipperFileUint_stopped v evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨14⟩ data
+  simpa using storageLocStore_uint256_own evm ⟨14⟩ data
 
 theorem clipperFileUintUint64Mask_toNat :
     clipperFileUintUint64Mask.toNat = 2 ^ 64 - 1 := by
@@ -810,13 +810,14 @@ theorem clipperFileUintTipWord_toNat (old data : UInt256) :
   exact Nat.mod_eq_of_lt hsum
 
 theorem storageLocStore_clipperFileUint_chip (evm : EVM.State) (data : UInt256) :
-    storageLocStore evm (uint64Loc ⟨8⟩ ⟨0, by decide⟩ (by decide))
-        (.int (Int.ofNat (UInt256.land data clipperFileUintUint64Mask).toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint64Loc ⟨8⟩ ⟨0, by decide⟩ (by decide))
+        (.int (Int.ofNat (UInt256.land data clipperFileUintUint64Mask).toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩
         (clipperFileUintChipWord
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩) data)) := by
   unfold storageLocStore storageLocWriteWord uint64Loc
-  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
+  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure, Option.map_some,
+    Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
     (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof
@@ -848,13 +849,14 @@ theorem storageLocStore_clipperFileUint_chip (evm : EVM.State) (data : UInt256) 
   ring
 
 theorem storageLocStore_clipperFileUint_tip (evm : EVM.State) (data : UInt256) :
-    storageLocStore evm (uint192Loc ⟨8⟩ ⟨8, by decide⟩ (by decide))
-        (.int (Int.ofNat (UInt256.land data clipperFileUintUint192Mask).toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint192Loc ⟨8⟩ ⟨8, by decide⟩ (by decide))
+        (.int (Int.ofNat (UInt256.land data clipperFileUintUint192Mask).toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩
         (clipperFileUintTipWord
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩) data)) := by
   unfold storageLocStore storageLocWriteWord uint192Loc
-  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
+  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure, Option.map_some,
+    Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
     (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof

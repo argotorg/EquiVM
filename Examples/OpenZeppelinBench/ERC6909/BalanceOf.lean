@@ -152,7 +152,7 @@ theorem erc6909BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
           simp [storageTypeAt?, balanceOfEvaledRef, contract, storageDecls, uint256St,
             storageTypeStep?])
         (hloc := by rfl)]
-      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256])
+      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own])
 
 /-! ## EVM scratch memory for the nested `_balances[owner][id]` access -/
 

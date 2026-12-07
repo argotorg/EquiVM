@@ -43,7 +43,7 @@ theorem evalExpr_flopFlopperStorage (evm : EVM.State) {locals : Store}
       .ok (.address (flopFlopperAddressOf evm)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := ({ base := "flopper", steps := [] } : EvaledStorageRef))
     (t := .address) (loc := addrLoc ⟨3⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm ⟨3⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm ⟨3⟩)
   · exact hbase
   · simp [flopperRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, addrSt]
@@ -60,7 +60,7 @@ theorem evalExpr_flopDumpStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flopDumpEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨8⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨8⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨8⟩)
   · exact hbase
   · simp [flopDumpEvaledRef, dumpRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]

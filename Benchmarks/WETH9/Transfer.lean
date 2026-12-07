@@ -141,7 +141,7 @@ theorem xferCall_balSrc (evm : EVM.State) (I : ExecutionEnv) :
     (xferCall_srcRef evm I)
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]) (by rfl)
     (by simpa [wordLoc, uint256Loc, uint256Int, callerBalSlot] using
-      storageLocLoad_uint256 evm (callerBalSlot I))
+      storageLocLoad_uint256_own evm (callerBalSlot I))
 theorem xferCall_balDst (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferCallStore I } evm
       (.storage (balanceOfRef (.var "dst"))) =
@@ -152,7 +152,7 @@ theorem xferCall_balDst (evm : EVM.State) (I : ExecutionEnv) :
     (xferCall_dstRef evm I)
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]) (by rfl)
     (by simpa [wordLoc, uint256Loc, uint256Int, xferDstSlot] using
-      storageLocLoad_uint256 evm (xferDstSlot I))
+      storageLocLoad_uint256_own evm (xferDstSlot I))
 
 /-! ## Stele-side require / condition / arithmetic evaluations -/
 
@@ -236,7 +236,7 @@ theorem xferCall_assignSrc (evm : EVM.State) (I : ExecutionEnv) :
     (by trivial) ?_
   unfold xferSrcSt
   rw [show wordLoc (callerBalSlot I) = uint256Loc (callerBalSlot I) from rfl,
-    storageLocStore_uint256_int, wordOfInt_sub_natCasts]
+    storageLocStore_uint256_int_own, wordOfInt_sub_natCasts]
 theorem xferCall_assignDst (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := transferCallStore I }
       (xferSrcSt evm I) .storage (balanceOfRef (.var "dst"))
@@ -251,7 +251,7 @@ theorem xferCall_assignDst (evm : EVM.State) (I : ExecutionEnv) :
     (by trivial) ?_
   unfold xferDstSt
   rw [show wordLoc (xferDstSlot I) = uint256Loc (xferDstSlot I) from rfl,
-    storageLocStore_uint256_int, wordOfInt_add_words]
+    storageLocStore_uint256_int_own, wordOfInt_add_words]
 
 theorem xferSrcSt_co (evm : EVM.State) (I : ExecutionEnv) :
     (xferSrcSt evm I).executionEnv.codeOwner = evm.executionEnv.codeOwner := by

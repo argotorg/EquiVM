@@ -640,7 +640,7 @@ theorem evalExpr_clipperRedoStopped_lt_two_false (v : ClipperImmutables)
       (her := evalStorageRef_clipperRedoStopped v evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa using storageLocLoad_uint256 evm ⟨14⟩)
+      (hload := by simpa using storageLocLoad_uint256_own evm ⟨14⟩)
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.lt
       (Value.int (Int.ofNat
@@ -670,7 +670,7 @@ theorem evalExpr_clipperRedoStopped_lt_two_true (v : ClipperImmutables)
       (her := evalStorageRef_clipperRedoStopped v evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa using storageLocLoad_uint256 evm ⟨14⟩)
+      (hload := by simpa using storageLocLoad_uint256_own evm ⟨14⟩)
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.lt
       (Value.int (Int.ofNat
@@ -710,7 +710,7 @@ theorem clipperEvalRedoSalesUsr (v : ClipperImmutables) (evm : EVM.State)
     (by rfl)
     (by simpa [clipperRedoSalesUsrEVMWord, clipperRedoSalesPackedSlot,
       clipperRedoSalesBaseSlot] using
-      storageLocLoad_address_offset0 evm (clipperRedoSalesPackedSlot I))
+      storageLocLoad_address_offset0_own evm (clipperRedoSalesPackedSlot I))
 
 theorem clipperEvalRedoVarIdAfterUsr (v : ClipperImmutables)
     (evmLoc evmRead : EVM.State) (I : ExecutionEnv) :
@@ -783,7 +783,7 @@ theorem clipperEvalRedoSalesTopAfterTic (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperRedoSalesTopEVMWord, clipperRedoSalesTopSlot,
       clipperRedoSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256 evm (clipperRedoSalesTopSlot I))
+      storageLocLoad_uint256_own evm (clipperRedoSalesTopSlot I))
 
 theorem clipperEvalRedoZeroAddr (v : ClipperImmutables)
     (evm : EVM.State) (locals : Store) :

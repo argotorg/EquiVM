@@ -33,7 +33,7 @@ theorem safeThresholdBound (evm : EVM.State) (value : UInt256) :
     · rfl
     · rfl
     · rfl
-    · exact storageLocLoad_uint256 evm ⟨3⟩
+    · exact storageLocLoad_uint256_own evm ⟨3⟩
   rw [leE, evalExpr_binary_nonshort (by decide) (by decide), safeEvalThreshold, hload]
   simp [evalBinaryOp?, EvalResult.bind, bind]
 
@@ -57,7 +57,7 @@ theorem safeAssignThreshold (evm : EVM.State) (value : UInt256) :
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 evm ⟨4⟩ value
+  · exact storageLocStore_uint256_own evm ⟨4⟩ value
 
 theorem safeThresholdSource (evm : EVM.State) (value : UInt256)
     (hle : value.toNat ≤ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat)

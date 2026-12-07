@@ -99,7 +99,7 @@ theorem clipperEvalSpotter (v : ClipperImmutables) (evm : EVM.State) (locals : S
   have hloc : config.storageBackend.locate? er = some (.leaf (addrLoc ⟨3⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_address_offset0 evm ⟨3⟩)
+    (storageLocLoad_address_offset0_own evm ⟨3⟩)
 
 theorem clipperSpotterBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "spotter" = none) :

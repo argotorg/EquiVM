@@ -28,8 +28,8 @@ dependencies.
 | `JumpDest.lean` | The `@[valid_jumps]` attribute and `jump_dest` tactic discharging jump-target validity (via `native_decide`, deliberately). |
 | `Initcode.lean` | Constructor-time facts: decode of the initcode prefix, jump-table survival, constructor-argument arithmetic. |
 | `Solc.lean` | Compiler-emitted code shapes, proved once: selector dispatch, ABI length checks, free-memory-pointer and revert memory, the 160-bit address mask, getter/store routines, reentrancy locks, checked arithmetic, event logs, high-level call combinators. |
-| `Storage.lean` | Storage maps: `ExtTreeMap` lookup/update facts, `StorageLoc` load/store for the Solidity value encodings, the bytes/string storage layout, account-map equality/`EVMStateEquiv` with `SLOAD`/`SSTORE` preservation. |
-| `TransientStorage.lean` | Direct `tstorage` scalar load/store facts, account-map update and `EVMStateEquiv` lemmas, and Stele transient read, assignment, and delete helpers. |
+| `Storage.lean` | Storage maps: `ExtTreeMap` lookup/update facts, `StorageLoc` load/store for the Solidity value encodings, the bytes/string storage layout, account-map equality/`EVMStateEquiv` with `SLOAD`/`SSTORE` preservation, and threading the executing account's slot map through Stele states. |
+| `TransientStorage.lean` | The executing account's transient map (`transient`/`setTransient`) and its account-map lemmas, `transientStore`/`tstoreAccountMap` and `EVMStateEquiv` lemmas, and Stele transient read, assignment, and delete helpers. Slot-level load/store facts are the shared slot-map lemmas of `Storage` and `PackedStorage`. |
 | `Dispatch.lean` | Stele dispatcher facts: `dispatchMsg` as a list walk (`dispatchList`), single-transition instances, `SingleSelectorDispatch`, and the `RDret`/`RDrev.reEquiv*` bridges that connect a finished trace to the equivalence statement. |
 | `ExternalCall.lean` | The `CALL` ↔ Stele `externalCall` boundary: both sides invoke the same `Θ`, so results coincide (`callCoincides`); transport of call results across equivalent account maps and substate changes. |
 | `Constructor.lean` | Skeletons for constructor (creation-code) equivalence proofs. |
@@ -38,7 +38,6 @@ dependencies.
 | `ABIComposite.lean` | Shared ABI type aliases, strict and legacy scalar-tuple decoders, dynamic-value decoders, and calldata word reads. |
 | `ABIViews.lean` | ABI word views, tuple encoders, packed tuple memory and hashes, calldata bounds, selector extraction, and return-value decoding. |
 | `PackedStorage.lean` | Packed address, bool, uint8, and uint48 locations, masks, loads, and stores. |
-| `TransientPackedStorage.lean` | Direct `tstorage` counterparts for packed bool, address, and uint48 loads, stores, and clears. |
 | `StorageLoops.lean` | Index and account-map facts for sequential storage clearing and copying, including prefix composition and repeated stores. |
 | `BytecodePatching.lean` | Immutable-word encoding, bytecode splicing, preserved decode windows, and jump destinations. |
 | `Immutables.lean` | Named immutable layouts, runtime construction, preserved decode windows, and decoding of patched PUSH20/PUSH32 operands for generated block summaries. |
@@ -78,8 +77,7 @@ The remaining extension modules have distinct responsibilities:
   `HeapMemory` adds heap invariants and dynamic layouts above `Solc`.
 - `PackedStorage` extends `Storage`. `WordArithmetic` supplies the higher-level word bounds
   used by compiler and storage proofs, with `SteleBody` and `Initcode` also available.
-- `TransientStorage` extends `Storage` and `SteleBody`; `TransientPackedStorage` extends it with
-  the pure masks and field layouts from `PackedStorage`.
+- `TransientStorage` extends `Storage` and `SteleBody`.
 - `BytecodePatching` uses `Initcode`, `MemCascade`, and `Stele.Immutables` to connect bytecode
   splices to word writes and preserve decoding.
 - `Immutables` uses `MemCascade` and `Reach` to prove decoding rules for named immutable layouts
@@ -139,7 +137,7 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
 - Decode calldata / encode a return value → `ABI`, `ABIComposite`, `ABIViews`.
 - A code shape the compiler emits → `Solc`, `SolcRoutines`.
 - Storage, state projections, and account-map equality → `Storage`; packed values →
-  `PackedStorage`; transient scalar facts → `TransientStorage`, `TransientPackedStorage`;
+  `PackedStorage`; transient lifts and scalar helpers → `TransientStorage`;
   clearing and copying loops → `StorageLoops`; Vyper mapping hashes and full-word leaves → `Vyper`.
 - Code-size guards and precompile results → `ExternalCall`.
 - Elementary source evaluation → `SteleBody`; arithmetic and exponentiation frames →

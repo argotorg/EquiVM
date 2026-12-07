@@ -38,7 +38,7 @@ theorem balanceOfBodyReturns (evm : EVM.State) (locals imms : Store) (w id : UIn
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg0") = false)).trans harg0
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg1") = false)).trans harg1
   · exact balanceOf_type _ _
-  · exact storageLocLoad_uint256 _ _
+  · exact storageLocLoad_uint256_own _ _
 
 theorem balanceOfTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {rdata : ByteArray} {aw : UInt256} {σ : AccountMap} {k C : Nat}

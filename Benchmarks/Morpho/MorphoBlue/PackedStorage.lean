@@ -26,13 +26,13 @@ def uint128HalfLoc (slot : UInt256) (high : Bool) : StorageLoc :=
 
 -- LIBRARY CANDIDATE: packed uint128 storage reads in the bytecode's SHR/AND form.
 theorem storageLocLoad_uint128Half (evm : EVM.State) (slot : UInt256) (high : Bool) :
-    storageLocLoad evm (uint128HalfLoc slot high) =
+    storageLocLoad (Stele.EVM.storage evm) (uint128HalfLoc slot high) =
       .int (Int.ofNat (halfWord high
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).toNat) := by
   cases high
-  · exact storageLocLoad_uint_offset0 evm slot ⟨16, by decide⟩ ⟨128, by decide⟩
+  · exact storageLocLoad_uint_offset0_own evm slot ⟨16, by decide⟩ ⟨128, by decide⟩
       (by decide) (by decide)
-  · have h := storageLocLoad_uint_offset (hbound := by decide) evm slot ⟨16, by decide⟩ ⟨16, by decide⟩
+  · have h := storageLocLoad_uint_offset_own (hbound := by decide) evm slot ⟨16, by decide⟩ ⟨16, by decide⟩
       ⟨128, by decide⟩ (by decide) (by decide) (by decide)
     have hdiv (w : UInt256) : UInt256.div w (UInt256.ofNat (256 ^ 16)) = halfWord true w := by
       apply u256_inj
@@ -49,7 +49,7 @@ def setUint128LowWord (old value : UInt256) : UInt256 :=
 -- LIBRARY CANDIDATE: a packed unsigned 128-bit store preserves the upper half.
 theorem storageLocStore_uint128Low (evm : EVM.State) (slot value : UInt256)
     (hc : value.toNat < 2 ^ 128) :
-    storageLocStore evm (uint128HalfLoc slot false) (.int (Int.ofNat value.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint128HalfLoc slot false) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (setUint128LowWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value)) := by
   have hhigh (old : UInt256) : (UInt256.land old (UInt256.lnot uint128Mask)).toNat =
@@ -59,6 +59,7 @@ theorem storageLocStore_uint128Low (evm : EVM.State) (slot value : UInt256)
     exact u256_land_high_mask_toNat old 128 (by decide)
   unfold storageLocStore storageLocWriteWord uint128HalfLoc
   simp only [Bool.false_eq_true, ↓reduceIte, valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind]
+  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof value).1.take 16 ++

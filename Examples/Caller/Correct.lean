@@ -969,12 +969,13 @@ theorem callerArg0_canonical {I : ExecutionEnv}
 /-- **Whole-slot store.**  Storing `.int k` into the `stored` location (slot 0, offset 0, size 32)
     writes exactly the word `ofNat k` — i.e. the value the EVM `SSTORE`s. -/
 theorem callerLocStore (evm' : EVM.State) (k : ℕ) :
-    storageLocStore evm'
+    (storageLocStore (Stele.EVM.storage evm')
         { slot := ⟨0⟩, offset := 0, size := 32, hbound := by decide,
           bitOffset := .none,
-          type := .int (.uint ⟨256, by decide⟩) } (.int (Int.ofNat k))
+          type := .int (.uint ⟨256, by decide⟩) } (.int (Int.ofNat k))).map
+        (Stele.EVM.setStorage evm')
       = some (EVM.storageStore evm' evm'.executionEnv.codeOwner ⟨0⟩ (UInt256.ofNat k)) := by
-  exact storageLocStore_uint256_ofNat evm' ⟨0⟩ k
+  exact storageLocStore_uint256_ofNat_own evm' ⟨0⟩ k
 
 /-- **The Stele `.assign stored := .int k` step.**  Dispatches to the storage write (the local
     `stored` is absent, `hbase`), producing the post-`SSTORE` EVM state. -/
@@ -1268,7 +1269,7 @@ theorem callerReEquiv_callvalueZero
 theorem callerCorrect :
     runtimeRefinement callerConfig callerBytecode callerContract := by
   refine ⟨fun σ σ₀ g A I
-      hcode hsize => ?_⟩
+      hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · exact callerReEquiv_callvalueZero (g := Sat256.ofUInt256 g) hcode hsize hwv
   · exact (callerX_callvalue_ne (g := Sat256.ofUInt256 g) hcode hwv).reEquivNonPayable hcode rfl rfl

@@ -18,7 +18,7 @@ theorem readUserCollateralField (evm : EVM.State) (addr₀ addr₁ : AccountAddr
     config.storageBackend.read
       ⟨"userCollateral", [.mindex (.address addr₀), .mindex (.address addr₁),
         .field (if upper then "_reserved" else "balance")]⟩
-      (.elem (.int (.uint ⟨128, by decide⟩))) evm =
+      (.elem (.int (.uint ⟨128, by decide⟩))) (Stele.EVM.storage evm) =
       .ok (.int ((if upper then high128 else low128)
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
           (userCollateralSlot addr₀ addr₁))).toNat) := by

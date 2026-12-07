@@ -277,7 +277,7 @@ theorem evalExpr_daiJoinVatStorage {evm : EVM.State} {locals : Store}
     (by
       simpa [daiJoinVatAddress, daiJoinVatTargetWord, solcAddressSlotWord,
         solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨1⟩)
+        storageLocLoad_address_offset0_own evm ⟨1⟩)
 
 theorem evalExpr_daiJoinVatCodeGuard_false {evm : EVM.State} {locals : Store}
     (hvat :
@@ -355,7 +355,7 @@ theorem evalExpr_daiJoinDaiStorage {evm : EVM.State} {locals : Store}
     (by
       simpa [daiJoinDaiAddress, daiJoinDaiTargetWord, solcAddressSlotWord,
         solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨2⟩)
+        storageLocLoad_address_offset0_own evm ⟨2⟩)
 
 theorem evalExpr_daiJoinDaiCodeGuard_false {evm : EVM.State} {locals : Store}
     (hdai :

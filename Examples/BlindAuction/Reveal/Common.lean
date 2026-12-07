@@ -1524,7 +1524,7 @@ theorem evalExpr_reveal_biddingEnd (evm : EVM.State) (locals : Store)
     decide
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase) (her := her)
     (hty := hty) (hloc := blindAuctionConfig_storage_biddingEnd)]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
 
 theorem evalExpr_reveal_revealEnd (evm : EVM.State) (locals : Store)
     (hbase : locals.get? revealEndRef.base = none) :
@@ -1541,7 +1541,7 @@ theorem evalExpr_reveal_revealEnd (evm : EVM.State) (locals : Store)
     decide
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase) (her := her)
     (hty := hty) (hloc := blindAuctionConfig_storage_revealEnd)]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
 
 theorem evalExpr_reveal_afterBiddingEnd_true (evm : EVM.State) (locals : Store)
     (hbase : locals.get? biddingEndRef.base = none)

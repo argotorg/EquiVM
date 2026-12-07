@@ -37,19 +37,24 @@ theorem oracleInitializeWord_toNat (time : UInt256) (ht : time.toNat < 2 ^ 32) :
 theorem storageLocStore_absent (evm : EVM.State) (loc : StorageLoc) (value : Value)
     (word : UInt256) (hvalue : valueToWord value = some word)
     (hmissing : evm.accountMap.get? evm.executionEnv.codeOwner = none) :
-    storageLocStore evm loc value = some evm := by
-  unfold storageLocStore
-  simp only [hvalue, bind, Option.bind, pure]
-  exact congrArg some (storageStore_absent evm evm.executionEnv.codeOwner hmissing loc.slot _)
+    (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some evm := by
+  cases h : storageLocStore (Stele.EVM.storage evm) loc value with
+  | none => rw [storageLocStore_eq_none_iff, hvalue] at h; cases h
+  | some s => rw [Option.map_some, setStorage_of_get?_none hmissing]
 
 theorem oracleInitializeFields (evm e0 e1 e2 e3 : EVM.State) (time : UInt256)
-    (h0 : storageLocStore evm oracleInitializeTimeLoc (.int (Int.ofNat time.toNat)) = some e0)
-    (h1 : storageLocStore e0 oracleInitializeTickLoc (.int 0) = some e1)
-    (h2 : storageLocStore e1 oracleInitializeSecondsLoc (.int 0) = some e2)
-    (h3 : storageLocStore e2 oracleInitializeFlagLoc (.bool true) = some e3) :
-    solidityWriteStorage? storageBackend.locate? evm
+    (h0 : (storageLocStore (Stele.EVM.storage evm) oracleInitializeTimeLoc (.int (Int.ofNat time.toNat))).map (Stele.EVM.setStorage evm) = some e0)
+    (h1 : (storageLocStore (Stele.EVM.storage e0) oracleInitializeTickLoc (.int 0)).map (Stele.EVM.setStorage e0) = some e1)
+    (h2 : (storageLocStore (Stele.EVM.storage e1) oracleInitializeSecondsLoc (.int 0)).map (Stele.EVM.setStorage e1) = some e2)
+    (h3 : (storageLocStore (Stele.EVM.storage e2) oracleInitializeFlagLoc (.bool true)).map (Stele.EVM.setStorage e2) = some e3) :
+    ∃ s, solidityWriteStorage? storageBackend.locate? (Stele.EVM.storage evm)
       ⟨"observations", [.aindex (.int 0)]⟩ observationStorageType (oracleInitializeValue time) =
-      .ok e3 := by
+      .ok s ∧ Stele.EVM.setStorage evm s = e3 := by
+  obtain ⟨s0, hs0, r0⟩ := (StorageRel.base evm).step h0
+  obtain ⟨s1, hs1, r1⟩ := r0.step h1
+  obtain ⟨s2, hs2, r2⟩ := r1.step h2
+  obtain ⟨s3, hs3, r3⟩ := r2.step h3
+  refine ⟨s3, ?_, r3.1.symm⟩
   have hl0 : storageBackend.locate?
       ⟨"observations", [.aindex (.int 0), .field "blockTimestamp"]⟩ =
       some (.leaf oracleInitializeTimeLoc) := rfl
@@ -66,12 +71,12 @@ theorem oracleInitializeFields (evm e0 e1 e2 e3 : EVM.State) (time : UInt256)
     solidityWriteFields?, ↓reduceIte, List.cons_append, List.nil_append,
     solidityLeafLoc?_of_leaf hl0, solidityLeafLoc?_of_leaf hl1,
     solidityLeafLoc?_of_leaf hl2, solidityLeafLoc?_of_leaf hl3,
-    h0, h1, h2, h3, EvalResult.ofOption, bind, EvalResult.bind]
+    hs0, hs1, hs2, hs3, EvalResult.ofOption, bind, EvalResult.bind]
 
 theorem oracleInitializeWrite (evm : EVM.State) (time : UInt256) (ht : time.toNat < 2 ^ 32) :
-    solidityWriteStorage? storageBackend.locate? evm
+    ∃ s, solidityWriteStorage? storageBackend.locate? (Stele.EVM.storage evm)
       ⟨"observations", [.aindex (.int 0)]⟩ observationStorageType (oracleInitializeValue time) =
-      .ok (oracleInitializeState evm time) := by
+      .ok s ∧ Stele.EVM.setStorage evm s = oracleInitializeState evm time := by
   cases ha : evm.accountMap.get? evm.executionEnv.codeOwner with
   | none =>
     have hs0 := storageLocStore_absent evm oracleInitializeTimeLoc (.int (Int.ofNat time.toNat)) time
@@ -88,15 +93,15 @@ theorem oracleInitializeWrite (evm : EVM.State) (time : UInt256) (ht : time.toNa
     let e2 := EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ (packedPrefixWord old time 248)
     have ht88 : time.toNat < 2 ^ 88 := lt_of_lt_of_le ht (by decide)
     have ht248 : time.toNat < 2 ^ 248 := lt_of_lt_of_le ht (by decide)
-    have h0 : storageLocStore evm oracleInitializeTimeLoc (.int (Int.ofNat time.toNat)) = some e0 := by
+    have h0 : (storageLocStore (Stele.EVM.storage evm) oracleInitializeTimeLoc (.int (Int.ofNat time.toNat))).map (Stele.EVM.setStorage evm) = some e0 := by
       apply storageLocStore_packed_of_toNat evm _ _ time _
         (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
       rw [packedPrefixWord_toNat old time 32 (by decide) ht]
       change _ = old.toNat % 1 + 1 * (time.toNat % 2 ^ 32) + 2 ^ 32 * (old.toNat / 2 ^ 32)
       rw [Nat.mod_one, Nat.mod_eq_of_lt ht]
       omega
-    have h1 : storageLocStore e0 oracleInitializeTickLoc (.int 0) = some e1 := by
-      have hs : storageLocStore e0 oracleInitializeTickLoc (.int 0) =
+    have h1 : (storageLocStore (Stele.EVM.storage e0) oracleInitializeTickLoc (.int 0)).map (Stele.EVM.setStorage e0) = some e1 := by
+      have hs : (storageLocStore (Stele.EVM.storage e0) oracleInitializeTickLoc (.int 0)).map (Stele.EVM.setStorage e0) =
           some (EVM.storageStore e0 e0.executionEnv.codeOwner ⟨8⟩ (packedPrefixWord old time 88)) := by
         apply storageLocStore_packed_of_toNat e0 _ _ ⟨0⟩ _ rfl rfl
         rw [packedPrefixWord_toNat old time 88 (by decide) ht88]
@@ -108,8 +113,8 @@ theorem oracleInitializeWrite (evm : EVM.State) (time : UInt256) (ht : time.toNa
           packedPrefixWord_div old time 32 88 (by decide) (by decide) ht]
         omega
       simpa only [e0, storageStore_executionEnv, storageStore_overwrite] using hs
-    have h2 : storageLocStore e1 oracleInitializeSecondsLoc (.int 0) = some e2 := by
-      have hs : storageLocStore e1 oracleInitializeSecondsLoc (.int 0) =
+    have h2 : (storageLocStore (Stele.EVM.storage e1) oracleInitializeSecondsLoc (.int 0)).map (Stele.EVM.setStorage e1) = some e2 := by
+      have hs : (storageLocStore (Stele.EVM.storage e1) oracleInitializeSecondsLoc (.int 0)).map (Stele.EVM.setStorage e1) =
           some (EVM.storageStore e1 e1.executionEnv.codeOwner ⟨8⟩ (packedPrefixWord old time 248)) := by
         apply storageLocStore_packed_of_toNat e1 _ _ ⟨0⟩ _ rfl rfl
         rw [packedPrefixWord_toNat old time 248 (by decide) ht248]
@@ -121,9 +126,9 @@ theorem oracleInitializeWrite (evm : EVM.State) (time : UInt256) (ht : time.toNa
           packedPrefixWord_div old time 88 248 (by decide) (by decide) ht88]
         omega
       simpa only [e1, storageStore_executionEnv, storageStore_overwrite] using hs
-    have h3 : storageLocStore e2 oracleInitializeFlagLoc (.bool true) =
+    have h3 : (storageLocStore (Stele.EVM.storage e2) oracleInitializeFlagLoc (.bool true)).map (Stele.EVM.setStorage e2) =
         some (oracleInitializeState evm time) := by
-      have hs : storageLocStore e2 oracleInitializeFlagLoc (.bool true) =
+      have hs : (storageLocStore (Stele.EVM.storage e2) oracleInitializeFlagLoc (.bool true)).map (Stele.EVM.setStorage e2) =
           some (EVM.storageStore e2 e2.executionEnv.codeOwner ⟨8⟩ (oracleInitializeWord time)) := by
         apply storageLocStore_packed_of_toNat e2 _ _ ⟨1⟩ _ rfl rfl
         rw [oracleInitializeWord_toNat time ht]

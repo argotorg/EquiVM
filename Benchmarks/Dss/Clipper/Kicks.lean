@@ -87,7 +87,7 @@ theorem clipperEvalKicks (v : ClipperImmutables) (evm : EVM.State) (locals : Sto
   have hloc : config.storageBackend.locate? er = some (.leaf (wordLoc ⟨10⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_uint256 evm ⟨10⟩)
+    (storageLocLoad_uint256_own evm ⟨10⟩)
 
 theorem clipperKicksBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "kicks" = none) :

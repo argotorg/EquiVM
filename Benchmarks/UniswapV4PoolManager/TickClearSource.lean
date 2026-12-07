@@ -19,28 +19,35 @@ theorem tickClearStorage {f : Frame} {evm : EVM.State} {id : UInt256} {tick : In
   have hr := tickMappingResolve (f := f) (evm := evm) hs (evalLocalValue ht)
   simp only [deleteStorage?, usesTransientStorage_of_resolveStorageRef hr,
     Bool.false_eq_true, if_false, hr, bind, EvalResult.bind]
-  change solidityClearStorage? config.storageBackend.locate? evm (tickRef id tick) tickInfoType = _
-  have hclear (e : EVM.State) (field : TickField) :
-      solidityClearStorage? config.storageBackend.locate? e
+  change (do
+    let s' ← solidityClearStorage? config.storageBackend.locate? (Stele.EVM.storage evm)
+      (tickRef id tick) tickInfoType
+    pure (Stele.EVM.setStorage evm s')) = _
+  have hclear (s : SlotMap) (field : TickField) :
+      solidityClearStorage? config.storageBackend.locate? s
         {tickRef id tick with steps := (tickRef id tick).steps ++ [.field field.name]}
         (.elem (.int (.uint ⟨256, by decide⟩))) =
-          .ok (Stele.EVM.storageStore e e.executionEnv.codeOwner (field.slot (tickSlot id tick)) ⟨0⟩) :=
+          .ok (SlotMap.store s (field.slot (tickSlot id tick)) ⟨0⟩) :=
     clearStorage_uint256_zero (tickField_loc id tick field)
-  change solidityClearStorage? config.storageBackend.locate? evm (tickRef id tick)
-    (.struct "TickInfo" [("liquidityPacked", .elem (.int (.uint ⟨256, by decide⟩))),
-      ("feeGrowthOutside0X128", .elem (.int (.uint ⟨256, by decide⟩))),
-      ("feeGrowthOutside1X128", .elem (.int (.uint ⟨256, by decide⟩)))]) = _
-  have h0 := hclear evm .liquidityPacked
-  have h1 (e : EVM.State) := hclear e .feeGrowthOutside0
-  have h2 (e : EVM.State) := hclear e .feeGrowthOutside1
+  change (do
+    let s' ← solidityClearStorage? config.storageBackend.locate? (Stele.EVM.storage evm)
+      (tickRef id tick)
+      (.struct "TickInfo" [("liquidityPacked", .elem (.int (.uint ⟨256, by decide⟩))),
+        ("feeGrowthOutside0X128", .elem (.int (.uint ⟨256, by decide⟩))),
+        ("feeGrowthOutside1X128", .elem (.int (.uint ⟨256, by decide⟩)))])
+    pure (Stele.EVM.setStorage evm s')) = _
+  have h0 := hclear (Stele.EVM.storage evm) .liquidityPacked
+  have h1 (s : SlotMap) := hclear s .feeGrowthOutside0
+  have h2 (s : SlotMap) := hclear s .feeGrowthOutside1
   dsimp only [TickField.name, TickField.slot] at h0 h1 h2
   rw [solidityClearStorage?, solidityClearFields?, h0]
   simp only [bind, EvalResult.bind]
   rw [solidityClearFields?, h1]
   simp only [bind, EvalResult.bind]
   rw [solidityClearFields?, h2]
-  simp only [bind, EvalResult.bind, solidityClearFields?]
-  rfl
+  simp only [bind, EvalResult.bind, solidityClearFields?, pure]
+  simp only [tickClearPost, setStorage_slotStore, Stele.EVM.setStorage_store,
+    setStorage_storage, storageStore_executionEnv]
 
 abbrev tickClearFunction : FunctionDecl := contract.functions[68]!
 theorem tickClear_lookup : lookupCallable? contract "Pool_clearTick" = some tickClearFunction.toCallable := rfl

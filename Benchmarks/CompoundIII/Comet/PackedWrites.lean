@@ -23,17 +23,14 @@ theorem packedWriteBytes (old data : UInt256) (offset size : Nat)
     (EVM.Word.toBytesLEWithSizeProof old).2, (EVM.Word.toBytesLEWithSizeProof data).2,
     Nat.min_eq_left hoff, Nat.min_eq_left hsize, Nat.pow_mul]
 
--- LIBRARY CANDIDATE: writes to an arbitrary byte-aligned scalar storage location.
-theorem storageLocStore_packed_value (evm : EVM.State) (slot data : UInt256)
+-- LIBRARY CANDIDATE: writes to an arbitrary byte-aligned scalar storage location (slot map).
+theorem storageLocStore_packed_value_slot (s : SlotMap) (slot data : UInt256)
     (offset : Fin 32) (size : Fin 33) (ty : ElemType)
     (value : Value) (hvalue : valueToWord value = some data)
     {hbound : offset.val + size.val - 1 < 32} :
-    storageLocStore evm
-      { slot := slot, offset := offset, size := size, hbound := hbound, type := ty }
-      value =
-    some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        data offset.val size.val)) := by
+    storageLocStore s
+      { slot := slot, offset := offset, size := size, hbound := hbound, type := ty } value =
+    some (s.store slot (packedWriteWord (s.load slot) data offset.val size.val)) := by
   unfold storageLocStore storageLocWriteWord
   simp only [hvalue, bind, Option.bind]
   congr 2
@@ -41,12 +38,36 @@ theorem storageLocStore_packed_value (evm : EVM.State) (slot data : UInt256)
   rw [← packedWriteBytes _ _ _ _ (by omega) (by omega)]
   exact (u256_ofNat_toNat _).symm
 
+theorem storageLocStore_packed_int_slot (s : SlotMap) (slot data : UInt256)
+    (offset : Fin 32) (size : Fin 33) (ty : ElemType)
+    {hbound : offset.val + size.val - 1 < 32} :
+    storageLocStore s
+      { slot := slot, offset := offset, size := size, hbound := hbound, type := ty }
+      (.int (Int.ofNat data.toNat)) =
+    some (s.store slot (packedWriteWord (s.load slot) data offset.val size.val)) :=
+  storageLocStore_packed_value_slot s slot data offset size ty _
+    (by simp only [valueToWord, wordOfInt_ofNat_toNat]; rfl)
+
+-- LIBRARY CANDIDATE: writes to an arbitrary byte-aligned scalar storage location.
+theorem storageLocStore_packed_value (evm : EVM.State) (slot data : UInt256)
+    (offset : Fin 32) (size : Fin 33) (ty : ElemType)
+    (value : Value) (hvalue : valueToWord value = some data)
+    {hbound : offset.val + size.val - 1 < 32} :
+    (storageLocStore (Stele.EVM.storage evm)
+      { slot := slot, offset := offset, size := size, hbound := hbound, type := ty }
+      value).map (Stele.EVM.setStorage evm) =
+    some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
+      (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+        data offset.val size.val)) := by
+  rw [storageLocStore_packed_value_slot _ slot data offset size ty value hvalue]
+  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
+
 theorem storageLocStore_packed_int (evm : EVM.State) (slot data : UInt256)
     (offset : Fin 32) (size : Fin 33) (ty : ElemType)
     {hbound : offset.val + size.val - 1 < 32} :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       { slot := slot, offset := offset, size := size, hbound := hbound, type := ty }
-      (.int (Int.ofNat data.toNat)) =
+      (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) =
     some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
       (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
         data offset.val size.val)) := by

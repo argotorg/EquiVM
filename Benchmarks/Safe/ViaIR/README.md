@@ -43,11 +43,7 @@ Main source sha256: `9f91d9250e18bb0710b7b1f10dcbe2417e9ef8d22eeee98dba2ef48661a
 ## Refinement scope and specification corrections
 
 The constructor, all 33 runtime entrypoints, and the whole-contract refinement are proved.
-The runtime and whole-contract claims require the executing account to exist:
-`σ.get? I.codeOwner ≠ none`. This approved premise is needed by owner insertion because the
-model permits code execution independently of account existence, while storage writes to an
-absent account are no-ops. The constructor and the other 32 entrypoint statements retain their
-original premises. No additional gas bound is imposed.
+No additional gas bound is imposed.
 
 The port exposed differences between the generated IR checks and the copied specification on
 symbolic inputs. The user approved these benchmark-local corrections:

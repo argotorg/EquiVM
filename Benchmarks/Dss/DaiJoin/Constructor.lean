@@ -19,7 +19,7 @@ set_option maxHeartbeats 1000000 in
 theorem daiJoinConstructorCorrect :
     typedConstructorRefinement config daiJoinCreationBytecode contract (fun _ => daiJoinBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases daiJoinCtorDeployment_shape hdeploy with ⟨vat, dai, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = daiJoinCtorCode vat dai := by

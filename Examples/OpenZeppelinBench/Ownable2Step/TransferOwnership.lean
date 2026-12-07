@@ -80,7 +80,7 @@ theorem evalExpr_transferOwnership_owner (evm : EVM.State) (I : ExecutionEnv) :
       ({ base := "_owner", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
     decide
   erw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := transferOwnershipStore_owner I)
-    (her := her) (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0]
+    (her := her) (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0_own]
 
 theorem evalExpr_transferOwnership_sender (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferOwnershipStore I } evm sender =
@@ -137,10 +137,11 @@ theorem transferOwnershipAssignPending (evm : EVM.State) (I : ExecutionEnv)
       some (.elem .address) := by
     decide
   have hstore :
-      storageLocStore evm (addrLoc ⟨1⟩) (transferOwnershipNewOwnerValue I) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨1⟩) (transferOwnershipNewOwnerValue I)).map
+          (Stele.EVM.setStorage evm) =
         some (transferOwnershipAfterPendingState evm I) := by
     simpa [transferOwnershipAfterPendingState, transferOwnershipNewOwnerValue] using
-      storageLocStore_address_offset0 evm ⟨1⟩
+      storageLocStore_address_offset0_own evm ⟨1⟩
         (transferOwnershipNewOwnerWord I) hcanon
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
     (stele := { contract := contract, locals := transferOwnershipStore I })

@@ -232,7 +232,7 @@ theorem clipperRedoAssignSalesTop (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperRedoTopState, clipperRedoSalesTopSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm (clipperRedoSalesTopSlot I) topNew
+      storageLocStore_uint256_own evm (clipperRedoSalesTopSlot I) topNew
 
 theorem clipperRedoAfterTicSuccessPrefix
     (v : ClipperImmutables) (evmLoc evmRead evmStart evmFeed : EVM.State)

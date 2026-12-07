@@ -142,29 +142,42 @@ theorem evalExpr_fileBaseWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {loca
   simp [evalExpr?, evalBinaryOp?, hwhat]
   all_goals decide
 
-theorem assign_fileBaseStorage (evm : EVM.State) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ (fileBaseData I)
-    assignStorageRef? config { contract := contract, locals := fileBaseLocals I } evm
+/-! ### Stele-side source execution
+
+The body runs on the threaded state `setStorage evm₀ s`; `henv` pins its environment to `I`. -/
+
+/-- The storage map after `base = data`. -/
+def fileBaseSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  SlotMap.store s ⟨4⟩ (fileBaseData I)
+
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_fileBaseStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileBaseLocals I }
+      (Stele.EVM.setStorage evm₀ s)
       .storage baseRef (.int (Int.ofNat (fileBaseData I).toNat)) =
-        .ok ({ contract := contract, locals := fileBaseLocals I }, evm') := by
-  intro evm'
+        .ok ({ contract := contract, locals := fileBaseLocals I },
+          Stele.EVM.setStorage evm₀ (fileBaseSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "base", steps := [] } : EvaledStorageRef))
-      (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+      (loc := wordLoc ⟨4⟩) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := fileBaseLocals_get_base I)
       (her := by simp [baseRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm ⟨4⟩ (fileBaseData I)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨4⟩ (fileBaseData I))
 
-theorem jugFileBaseSourceBodySplit {σ σ₀ A I} {g : UInt256}
+theorem jugFileBaseSourceBodySplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
+    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileBaseWhat I = fileBaseBytes) :
     let locals := fileBaseLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩ (fileBaseData I)
+    let evm0 := Stele.EVM.setStorage evm₀ s
+    let evm1 := Stele.EVM.setStorage evm₀ (fileBaseSlots s I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileBaseTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -172,13 +185,9 @@ theorem jugFileBaseSourceBodySplit {σ σ₀ A I} {g : UInt256}
   intro locals evm0 evm1
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
-      (by simpa [locals] using fileBaseLocals_get_wards I)
-      (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
+    evalExpr_auth_true_of_wards_none hex s I locals
+      (by simpa [locals] using fileBaseLocals_get_wards I) (by rw [henv]) hauth
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") baseParamLit) = .ok (.bool true) := by
@@ -193,92 +202,63 @@ theorem jugFileBaseSourceBodySplit {σ σ₀ A I} {g : UInt256}
   have hassign :
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage baseRef (.int (Int.ofNat (fileBaseData I).toNat)) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1] using assign_fileBaseStorage evm0 I
+          .ok ({ contract := contract, locals := locals }, evm1) :=
+    assign_fileBaseStorage hex s I
   have hbody : ∀ r, ExecStmt config { contract := contract, locals := locals } evm0
       (.assign .storage baseRef (.var "data")) r →
       ExecBlock config { contract := contract, locals := locals } evm0
         fileBaseTransition.body r := by
     intro r h
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguard) ?_
     exact execBlock_singleton (ExecStmt.iteTrue hcond
       (execBlock_singleton h))
   refine ⟨fun hperm => ?_, fun hpf => ?_⟩
   · simpa [ExecTransitionBody, locals, evm0, evm1] using
-      ExecFuncBody.execBlockOK (hbody _ (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign))
+      ExecFuncBody.execBlockOK (hbody _ (ExecStmt.assign
+        (hperm := Or.inr (by simpa [evm0, henv] using hperm)) hdata hassign))
   · simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockStatic
-      (hbody _ (ExecStmt.assignStatic hdata hassign (by simp [evm0, initState]; exact hpf)))
+      (hbody _ (ExecStmt.assignStatic hdata hassign (by simpa [evm0, henv] using hpf)))
 
-theorem jugFileBaseSourceBody {σ σ₀ A I} {g : UInt256}
+theorem jugFileBaseSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
-    (hwhat : fileBaseWhat I = fileBaseBytes)
-    (hperm : I.perm = true) :
-    let locals := fileBaseLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩ (fileBaseData I)
-    ExecTransitionBody config contract evm0 locals fileBaseTransition.body
-      (.returned { contract := contract, locals := locals } evm1 none) :=
-  (jugFileBaseSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hwhat).1 hperm
-
-theorem jugFileBaseSourceBodyStatic {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
-    (hwhat : fileBaseWhat I = fileBaseBytes)
-    (hperm : I.perm = false) :
-    let locals := fileBaseLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 locals fileBaseTransition.body
-      .staticViolation :=
-  (jugFileBaseSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hwhat).2 hperm
-
-theorem jugFileBaseSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I ≠ ⟨1⟩) :
-    let locals := fileBaseLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 locals fileBaseTransition.body .reverted := by
-  intro locals evm0
+    (hauth : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileBaseLocals I)
+      fileBaseTransition.body .reverted := by
   have hguard :
-      evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    exact evalExpr_auth_false_of_wards_none evm0 I locals
-      (by simpa [locals] using fileBaseLocals_get_wards I)
-      (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+      evalExpr? config { contract := contract, locals := fileBaseLocals I }
+        (Stele.EVM.setStorage evm₀ s)
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
+    evalExpr_auth_false_of_wards_none hex s I (fileBaseLocals I)
+      (fileBaseLocals_get_wards I) (by rw [henv]) hauth
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileBaseTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
       (cfg := config)
-      (stele := { contract := contract, locals := locals })
-      (evm := evm0)
+      (stele := { contract := contract, locals := fileBaseLocals I })
+      (evm := Stele.EVM.setStorage evm₀ s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.ite (.binary .eq (.var "what") baseParamLit)
         [.assign .storage baseRef (.var "data")] [.require (.boolLit false)]])
-      (by simp [evm0, initState]; exact hwv)
+      (by simpa [henv] using hwv)
       hguard
 
-theorem jugFileBaseSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
+theorem jugFileBaseSourceBodyUnrecognized (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
+    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileBaseWhat I ≠ fileBaseBytes) :
-    let locals := fileBaseLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 locals fileBaseTransition.body .reverted := by
-  intro locals evm0
+    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileBaseLocals I)
+      fileBaseTransition.body .reverted := by
+  let locals := fileBaseLocals I
+  let evm0 := Stele.EVM.setStorage evm₀ s
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
-      (by simpa [locals] using fileBaseLocals_get_wards I)
-      (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
+    evalExpr_auth_true_of_wards_none hex s I locals
+      (by simpa [locals] using fileBaseLocals_get_wards I) (by rw [henv]) hauth
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") baseParamLit) = .ok (.bool false) := by
@@ -297,10 +277,12 @@ theorem jugFileBaseSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0 fileBaseTransition.body
         .reverted := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguard) ?_
     exact ExecBlock.consRevert (ExecStmt.iteFalse hcond helse)
   simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockRevert hblock
+
+end Stele
 
 theorem jugReachFileBaseBody {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = jugBytecode) (hwv : I.weiValue = ⟨0⟩)
@@ -679,19 +661,15 @@ theorem jugFileBaseBodyCoreOk
         (transitionSignature fileBaseTransition).paramTypes I.calldata = some (fileBaseLocals I))
     (hreach : ∃ k C, RD jugBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨228⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let data := fileBaseData I
-  let locals := fileBaseLocals I
-  let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩ data
-  have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evm0 locals fileBaseTransition.body
-        (.returned { contract := contract, locals := locals } evm1 none) := by
-    simpa [evm0, evm1, locals, data] using
-      (jugFileBaseSourceBody (hperm := hperm) (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hwhat)
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
+  have hbody := (jugFileBaseSourceBodySplit hex acc.storage (I := I) rfl hwv hauthS hwhat).1 hperm
+  rw [hself] at hbody
   obtain ⟨_, _, hdecoded⟩ := jugFileBaseX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := jugFileBaseX_authorized (I := I) hauth hdecoded
@@ -699,7 +677,7 @@ theorem jugFileBaseBodyCoreOk
     fileBaseWhatWord_eq_of_bytes_eq (by omega) hwhat
   have hret := jugFileBaseX_storeAuthorized hperm hmatch hswitch
   exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody
-    (by simp [evm1, evm0, initState, storageStore_accountMap, data])
+    (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc]; rfl)
     (by
       simpa [fileBaseTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -718,17 +696,22 @@ theorem jugFileBaseBodyCoreStatic
         (transitionSignature fileBaseTransition).paramTypes I.calldata = some (fileBaseLocals I))
     (hreach : ∃ k C, RD jugBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨228⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
+  have hbody := (jugFileBaseSourceBodySplit hex acc.storage (I := I) rfl hwv hauthS hwhat).2 hperm
+  rw [hself] at hbody
   obtain ⟨_, _, hdecoded⟩ := jugFileBaseX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := jugFileBaseX_authorized (I := I) hauth hdecoded
   have hmatch : calldataWord I.calldata 4 = ABI.bytesToWord fileBaseBytes :=
     fileBaseWhatWord_eq_of_bytes_eq (by omega) hwhat
   exact (permSplit_false hperm (jugFileBaseX_storeAuthorizedSplit hmatch hswitch))
-    |>.reEquivStaticHalt hcode hdispatch hdecode
-      (jugFileBaseSourceBodyStatic (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-        hwv hauth hwhat hperm)
+    |>.reEquivStaticHalt hcode hdispatch hdecode hbody
 
 theorem jugFileBaseBodyCoreUnauthorized
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}
@@ -742,16 +725,16 @@ theorem jugFileBaseBodyCoreUnauthorized
         (transitionSignature fileBaseTransition).paramTypes I.calldata = some (fileBaseLocals I))
     (hreach : ∃ k C, RD jugBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨228⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let locals := fileBaseLocals I
-  let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthStele : relyAuthWord σ I ≠ ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evm0 locals fileBaseTransition.body .reverted := by
-    simpa [evm0, locals] using
-      (jugFileBaseSourceBodyAuthReverts (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele)
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) ≠ ⟨1⟩ := by
+    rw [← solcSlotWord_of_get? hacc]; exact hauth
+  have hbody := jugFileBaseSourceBodyAuthReverts hex acc.storage (I := I) rfl hwv hauthS
+  rw [hself] at hbody
   obtain ⟨_, _, hdecoded⟩ := jugFileBaseX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   exact (jugFileBaseX_unauthorized (I := I) hauth hdecoded)
@@ -770,16 +753,15 @@ theorem jugFileBaseBodyCoreUnrecognized
         (transitionSignature fileBaseTransition).paramTypes I.calldata = some (fileBaseLocals I))
     (hreach : ∃ k C, RD jugBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨228⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let locals := fileBaseLocals I
-  let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evm0 locals fileBaseTransition.body .reverted := by
-    simpa [evm0, locals] using
-      (jugFileBaseSourceBodyUnrecognized (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hwhat)
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
+  have hbody := jugFileBaseSourceBodyUnrecognized hex acc.storage (I := I) rfl hwv hauthS hwhat
+  rw [hself] at hbody
   obtain ⟨_, _, hdecoded⟩ := jugFileBaseX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := jugFileBaseX_authorized (I := I) hauth hdecoded
@@ -805,7 +787,8 @@ theorem jugFileBaseBody {σ σ₀ A I} {g : UInt256}
     (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (jugSelBytes 3)) :
+    (hsel : selIs I (jugSelBytes 3))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (jugSelBytes 3) rfl hsel
@@ -817,11 +800,11 @@ theorem jugFileBaseBody {σ σ₀ A I} {g : UInt256}
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hauth : relyAuthWord σ I = ⟨1⟩
     · by_cases hwhat : fileBaseWhat I = fileBaseBytes
-      · exact jugFileBaseBodyCoreOk hcode hsize hperm hwv hsz68 hauth hwhat hdispatch
+      · exact jugFileBaseBodyCoreOk (hexists := hexists) hcode hsize hperm hwv hsz68 hauth hwhat hdispatch
           (jugDecode_fileBase_ok hsz68) hreach
-      · exact jugFileBaseBodyCoreUnrecognized hcode hsize hwv hsz68 hauth hwhat hdispatch
+      · exact jugFileBaseBodyCoreUnrecognized (hexists := hexists) hcode hsize hwv hsz68 hauth hwhat hdispatch
           (jugDecode_fileBase_ok hsz68) hreach
-    · exact jugFileBaseBodyCoreUnauthorized hcode hsize hwv hsz68 hauth hdispatch
+    · exact jugFileBaseBodyCoreUnauthorized (hexists := hexists) hcode hsize hwv hsz68 hauth hdispatch
         (jugDecode_fileBase_ok hsz68) hreach
   · exact jugFileBaseBodyCoreDecodeFailed_short hcode hsize hsz4 (by omega)
       hdispatch hreach
@@ -832,10 +815,11 @@ theorem jugFileBaseBodyAnyPerm {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = jugBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (jugSelBytes 3)) :
+    (hsel : selIs I (jugSelBytes 3))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   by_cases hperm : I.perm = true
-  · exact jugFileBaseBody hcode hsize hperm hwv hsel
+  · exact jugFileBaseBody (hexists := hexists) hcode hsize hperm hwv hsel
   replace hperm : I.perm = false := by simpa using hperm
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (jugSelBytes 3) rfl hsel
@@ -847,11 +831,11 @@ theorem jugFileBaseBodyAnyPerm {σ σ₀ A I} {g : UInt256}
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hauth : relyAuthWord σ I = ⟨1⟩
     · by_cases hwhat : fileBaseWhat I = fileBaseBytes
-      · exact jugFileBaseBodyCoreStatic hcode hsize hperm hwv hsz68 hauth hwhat hdispatch
+      · exact jugFileBaseBodyCoreStatic (hexists := hexists) hcode hsize hperm hwv hsz68 hauth hwhat hdispatch
           (jugDecode_fileBase_ok hsz68) hreach
-      · exact jugFileBaseBodyCoreUnrecognized hcode hsize hwv hsz68 hauth hwhat hdispatch
+      · exact jugFileBaseBodyCoreUnrecognized (hexists := hexists) hcode hsize hwv hsz68 hauth hwhat hdispatch
           (jugDecode_fileBase_ok hsz68) hreach
-    · exact jugFileBaseBodyCoreUnauthorized hcode hsize hwv hsz68 hauth hdispatch
+    · exact jugFileBaseBodyCoreUnauthorized (hexists := hexists) hcode hsize hwv hsz68 hauth hdispatch
         (jugDecode_fileBase_ok hsz68) hreach
   · exact jugFileBaseBodyCoreDecodeFailed_short hcode hsize hsz4 (by omega)
       hdispatch hreach

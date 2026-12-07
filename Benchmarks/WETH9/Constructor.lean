@@ -355,7 +355,7 @@ theorem weth9SteleNameState_map (evm : EVM.State) :
 
 theorem weth9SteleNameState_executionEnv (evm : EVM.State) :
     (weth9SteleNameState evm).executionEnv = evm.executionEnv := by
-  rw [weth9SteleNameState, storageStore_executionEnv, clearSolidityBytesDataWordsFrom_executionEnv]
+  rw [weth9SteleNameState, storageStore_executionEnv, setStorage_executionEnv]
 
 theorem weth9SteleSymbolState_map (evm : EVM.State) :
     (weth9SteleSymbolState evm).accountMap =
@@ -370,7 +370,7 @@ theorem weth9SteleSymbolState_map (evm : EVM.State) :
 
 theorem weth9SteleSymbolState_executionEnv (evm : EVM.State) :
     (weth9SteleSymbolState evm).executionEnv = evm.executionEnv := by
-  rw [weth9SteleSymbolState, storageStore_executionEnv, clearSolidityBytesDataWordsFrom_executionEnv,
+  rw [weth9SteleSymbolState, storageStore_executionEnv, setStorage_executionEnv,
     weth9SteleNameState_executionEnv]
 
 
@@ -408,7 +408,7 @@ theorem weth9FinalReconcile (cO : AccountAddress) (evm0 : EVM.State) (σ : Accou
 set_option maxHeartbeats 1000000 in
 theorem weth9ConstructorCorrect :
     typedConstructorRefinement config weth9CreationBytecode contract (fun _ => weth9Bytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   have hdeployed := emptyCtorDeployment_eq_initcode weth9_selfDeployment_eq weth9_ctor_params_nil
     hdeploy
   rw [hdeployed] at hcode

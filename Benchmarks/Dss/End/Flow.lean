@@ -2609,7 +2609,7 @@ theorem evalExpr_endFlow_debt (evm : EVM.State) (I : ExecutionEnv) :
     (her := evalStorageRef_endFlow_debt evm I)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm ⟨11⟩)
+    (hload := storageLocLoad_uint256_own evm ⟨11⟩)
 
 theorem evalExpr_endFlow_debt_of_base {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
     (hbase : locals.get? "debt" = none) :
@@ -2630,7 +2630,7 @@ theorem evalExpr_endFlow_debt_of_base {locals : Store} (evm : EVM.State) (I : Ex
         hbase])
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm ⟨11⟩)
+    (hload := storageLocLoad_uint256_own evm ⟨11⟩)
 
 theorem evalExpr_endFlow_debt_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hdebt : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩) :
@@ -2729,7 +2729,7 @@ theorem evalExpr_endFlow_fix (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endFlow_fix evm I hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endFlowFixSlot I))
+    (hload := storageLocLoad_uint256_own evm (endFlowFixSlot I))
 
 theorem evalExpr_endFlow_fix_eq_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size)
@@ -2834,7 +2834,7 @@ theorem evalExpr_endFlow_Art_of_get {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endFlow_Art_of_get evm I hget hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endFlowArtSlot I))
+    (hload := storageLocLoad_uint256_own evm (endFlowArtSlot I))
 
 theorem endFlowAssignArtOfGet {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
     (artNew : UInt256)
@@ -2852,7 +2852,7 @@ theorem endFlowAssignArtOfGet {locals : Store} (evm : EVM.State) (I : ExecutionE
       (her := evalStorageRef_endFlow_Art_of_get evm I hget hsz36)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  exact storageLocStore_uint256 evm (endFlowArtSlot I) artNew
+  exact storageLocStore_uint256_own evm (endFlowArtSlot I) artNew
 
 theorem evalStorageRef_endFlow_tag_of_get {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv)
@@ -2893,7 +2893,7 @@ theorem evalExpr_endFlow_tag_of_get {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endFlow_tag_of_get evm I hget hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endFlowTagSlot I))
+    (hload := storageLocLoad_uint256_own evm (endFlowTagSlot I))
 
 theorem evalStorageRef_endFlow_gap_of_get {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv)
@@ -2934,7 +2934,7 @@ theorem evalExpr_endFlow_gap_of_get {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endFlow_gap_of_get evm I hget hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endFlowGapSlot I))
+    (hload := storageLocLoad_uint256_own evm (endFlowGapSlot I))
 
 theorem endFlowStmtRate (evm : EVM.State) (I : ExecutionEnv) (out : ByteArray) :
     ExecStmt config { contract := contract, locals := endFlowStoreVatIlk I out } evm
@@ -3272,7 +3272,7 @@ theorem endFlowStmtAssignFixVSplit (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
     simpa [endFlowPostState] using
-      storageLocStore_uint256 evm (endFlowFixSlot I) (endFlowFixVWord σ I out)
+      storageLocStore_uint256_own evm (endFlowFixSlot I) (endFlowFixVWord σ I out)
   exact ⟨fun hperm ↦ ExecStmt.assign (hperm := Or.inr hperm) hfixV hassign,
     fun hperm ↦ ExecStmt.assignStatic hfixV hassign hperm⟩
 

@@ -161,11 +161,11 @@ theorem assign_filePipStorage (evm : EVM.State) (I : ExecutionEnv)
   intro evm'
   rw [filePipAddress_value_masked I]
   have hstore :
-      storageLocStore evm (addrLoc (filePipSlotFor I))
-          (.address (AccountAddress.ofNat (filePipMaskedWord I).toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc (filePipSlotFor I))
+          (.address (AccountAddress.ofNat (filePipMaskedWord I).toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0 evm (filePipSlotFor I) (filePipMaskedWord I)
+      storageLocStore_address_offset0_own evm (filePipSlotFor I) (filePipMaskedWord I)
         (filePipMaskedWord_canonical I)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (cfg := config)

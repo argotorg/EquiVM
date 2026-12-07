@@ -17,7 +17,7 @@ theorem recordDataAssign {L imms : Store} {evm : EVM.State} {word : UInt256} {by
   simp only [assignStorageRef?,hr,EvalResult.bind,bind,
     storedBytesWrite bytes easStorageBackend (attestation_data_layout word)]
   by_cases hv : storedBytesValid (attestationHeader evm word) <;>
-    simp only [attestationHeader] at hv ⊢ <;> simp only [hv,if_true,if_false,EvalResult.bind,pure]
+    simp only [attestationHeader] at hv ⊢ <;> simp only [hv,if_true,if_false,EvalResult.bind,pure] <;> rfl
 
 theorem recordDataSource {L imms : Store} {evm : EVM.State} {word : UInt256} {a : AttestationRecord}
     (hd : L.get? "_db" = none) (hu : L.get? "uid" = some (wordBytes32Value word))

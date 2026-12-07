@@ -196,7 +196,7 @@ theorem approveAssign (evm : EVM.State) (I : ExecutionEnv) :
             (.address evm.executionEnv.source)
             (.address (AccountAddress.ofNat (approveSpenderWord I).toNat))
             (.int (Int.ofNat (approveIdWord I).toNat)))
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   simp [approvePostState, approveSlot, approveEvaledRef]
 
 theorem evalExpr_approve_sender_ne_zero_true (evm : EVM.State) (hsource : evm.executionEnv.source ≠

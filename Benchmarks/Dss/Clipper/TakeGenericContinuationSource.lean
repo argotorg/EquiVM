@@ -561,7 +561,7 @@ theorem clipperTakeGenericAssignSalesTab
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperTakeSalesTabSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm (clipperTakeSalesTabSlot I) tab
+      storageLocStore_uint256_own evm (clipperTakeSalesTabSlot I) tab
 
 theorem clipperTakeGenericAssignSalesLot
     {v : ClipperImmutables} {locals : Store} {evm : EVM.State}
@@ -585,7 +585,7 @@ theorem clipperTakeGenericAssignSalesLot
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperTakeSalesLotSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256 evm (clipperTakeSalesLotSlot I) lot
+      storageLocStore_uint256_own evm (clipperTakeSalesLotSlot I) lot
 
 theorem clipperTakeGenericPostDogNonzeroStore
     {v : ClipperImmutables} {locals : Store} {evm : EVM.State}

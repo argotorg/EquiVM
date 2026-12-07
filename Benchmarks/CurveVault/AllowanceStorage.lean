@@ -30,6 +30,7 @@ theorem vaultAllowanceAssign (evm : State) (locals : Store) (owner spender : Exp
       {base := "allowance", steps := [.mindex owner, .mindex spender]} (.int (Int.ofNat value.toNat)) =
       .ok ({contract := contract, locals := locals},
         Stele.EVM.storageStore evm evm.executionEnv.codeOwner (vaultAllowanceSlot a b) value) := by
+  rw [← Stele.EVM.setStorage_store]
   apply assignStorageRef_storage_of_write
     (er := {base := "allowance", steps := [.mindex (.address a), .mindex (.address b)]})
     hbase
@@ -37,9 +38,9 @@ theorem vaultAllowanceAssign (evm : State) (locals : Store) (owner spender : Exp
       valueToKey?, EvalResult.bind, EvalResult.ofOption, pure, bind])
     rfl
   change (do
-    let _ ← vyperCheckRef? boundedStorage.locate? _ evm
+    let _ ← vyperCheckRef? boundedStorage.locate? _ (Stele.EVM.storage evm)
       {base := "allowance", steps := [.mindex (.address a), .mindex (.address b)]}
-    vyperWriteRaw? boundedStorage.locate? _ evm
+    vyperWriteRaw? boundedStorage.locate? _ (Stele.EVM.storage evm)
       {base := "allowance", steps := [.mindex (.address a), .mindex (.address b)]}
       (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat))) = _
   have hloc : boundedStorage.locate?

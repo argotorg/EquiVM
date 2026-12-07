@@ -283,7 +283,7 @@ theorem evalExpr_dent_beg_storage_begLotLocals (evm : EVM.State) (I : ExecutionE
       begRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [dentBegWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨4⟩)
+    (by simpa [dentBegWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨4⟩)
 
 theorem evalExpr_dent_lot_storage_begLotLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dentBegLotLocals evm I } evm
@@ -304,7 +304,7 @@ theorem evalExpr_dent_lot_storage_begLotLocals (evm : EVM.State) (I : ExecutionE
       BidStructTy, uint256St])
     (by rfl)
     (by simpa [dentLotStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionLotSlot (dentIdWord I)))
+      storageLocLoad_uint256_own evm (auctionLotSlot (dentIdWord I)))
 
 theorem evalExpr_dent_lot_storage_lotOneLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dentLotOneLocals evm I } evm
@@ -325,7 +325,7 @@ theorem evalExpr_dent_lot_storage_lotOneLocals (evm : EVM.State) (I : ExecutionE
       BidStructTy, uint256St])
     (by rfl)
     (by simpa [dentLotStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionLotSlot (dentIdWord I)))
+      storageLocLoad_uint256_own evm (auctionLotSlot (dentIdWord I)))
 
 theorem dentBegLotWord_toNat_of_fit (evm : EVM.State) (I : ExecutionEnv)
     (hfit : (dentBegWord evm).toNat * (dentLotWord I).toNat < UInt256.size) :
@@ -624,7 +624,7 @@ theorem evalExpr_dent_sender_ne_guy_false_lotOneLocals (evm : EVM.State) (I : Ex
       (by rfl)
       (by
         simpa [dentGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0 evm (auctionPackedSlot (dentIdWord I)))
+          storageLocLoad_address_offset0_own evm (auctionPackedSlot (dentIdWord I)))
   have haddr :
       AccountAddress.ofNat (dentGuyWord evm I).toNat = evm.executionEnv.source := by
     rw [← hcaller]
@@ -711,7 +711,7 @@ theorem assign_dentLotStorage (evm : EVM.State) (I : ExecutionEnv) :
       exact auctionLotLayout evm (dentIdWord I))
     (by
       simpa [wordLoc, uint256Loc, dentAfterLotStore] using
-        storageLocStore_uint256 evm (auctionLotSlot (dentIdWord I)) (dentLotWord I))
+        storageLocStore_uint256_own evm (auctionLotSlot (dentIdWord I)) (dentLotWord I))
 
 set_option maxHeartbeats 1000000 in
 theorem assign_dentLotStorage_of_locals
@@ -743,7 +743,7 @@ theorem assign_dentLotStorage_of_locals
       exact auctionLotLayout evm (dentIdWord I))
     (by
       simpa [wordLoc, uint256Loc, dentAfterLotStore] using
-        storageLocStore_uint256 evm (auctionLotSlot (dentIdWord I)) (dentLotWord I))
+        storageLocStore_uint256_own evm (auctionLotSlot (dentIdWord I)) (dentLotWord I))
 
 set_option maxHeartbeats 1000000 in
 theorem assign_dentGuyStorage_of_locals
@@ -775,7 +775,7 @@ theorem assign_dentGuyStorage_of_locals
   have hcanon : src.toNat < EVM.addressModulus := by
     simpa [src, solcSourceWord] using solcSourceWord_canonical evm.executionEnv
   simpa [dentAfterGuyStore, addrLoc, src] using
-    storageLocStore_address_offset0 evm (auctionPackedSlot (dentIdWord I)) src hcanon
+    storageLocStore_address_offset0_own evm (auctionPackedSlot (dentIdWord I)) src hcanon
 
 theorem dentAfterLotStore_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (dentAfterLotStore evm I).executionEnv = evm.executionEnv := by
@@ -825,10 +825,10 @@ theorem evalExpr_dent_ttl_storage_lotOneLocals (evm : EVM.State) (I : ExecutionE
       .ok (.int (Int.ofNat (dentTtlWord (dentAfterLotStore evm I)).toNat)) := by
   let frame : Frame := { contract := contract, locals := dentLotOneLocals evm I }
   have hload :
-      storageLocLoad (dentAfterLotStore evm I) (uint48Loc ⟨6⟩ ⟨0, by decide⟩ (by decide)) =
+      storageLocLoad (Stele.EVM.storage (dentAfterLotStore evm I)) (uint48Loc ⟨6⟩ ⟨0, by decide⟩ (by decide)) =
         .int (Int.ofNat (dentTtlWord (dentAfterLotStore evm I)).toNat) := by
     simpa [dentTtlWord, uint48Offset0Word, solcSlotWordAt] using
-      storageLocLoad_uint48_offset0 (dentAfterLotStore evm I) ⟨6⟩
+      storageLocLoad_uint48_offset0_own (dentAfterLotStore evm I) ⟨6⟩
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := dentAfterLotStore evm I)
     (slot := ttlRef) (er := dentTtlEvaledRef)
@@ -1044,7 +1044,7 @@ theorem assign_dentTicStorage (evm : EVM.State) (I : ExecutionEnv) :
       exact auctionTicLayout evm (dentIdWord I))
     (by
       simpa [dentPostState, dentAfterTicStore, uint48Loc] using
-        storageLocStore_uint48_offset20_word (dentAfterLotStore evm I)
+        storageLocStore_uint48_offset20_word_own (dentAfterLotStore evm I)
           (auctionPackedSlot (dentIdWord I)) (dentTicPostWord evm I))
 
 theorem dentTicPostWord_mod (evm : EVM.State) (I : ExecutionEnv)
@@ -1120,10 +1120,10 @@ theorem evalExpr_dent_ttl_storage_afterLot_of_locals
       .ok (.int (Int.ofNat (dentTtlWord (dentAfterLotStore evm I)).toNat)) := by
   let frame : Frame := { contract := contract, locals := locals }
   have hload :
-      storageLocLoad (dentAfterLotStore evm I) (uint48Loc ⟨6⟩ ⟨0, by decide⟩ (by decide)) =
+      storageLocLoad (Stele.EVM.storage (dentAfterLotStore evm I)) (uint48Loc ⟨6⟩ ⟨0, by decide⟩ (by decide)) =
         .int (Int.ofNat (dentTtlWord (dentAfterLotStore evm I)).toNat) := by
     simpa [dentTtlWord, uint48Offset0Word, solcSlotWordAt] using
-      storageLocLoad_uint48_offset0 (dentAfterLotStore evm I) ⟨6⟩
+      storageLocLoad_uint48_offset0_own (dentAfterLotStore evm I) ⟨6⟩
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := dentAfterLotStore evm I)
     (slot := ttlRef) (er := dentTtlEvaledRef)
@@ -1327,7 +1327,7 @@ theorem assign_dentTicStorage_of_locals
       exact auctionTicLayout evm (dentIdWord I))
     (by
       simpa [dentPostState, dentAfterTicStore, uint48Loc] using
-        storageLocStore_uint48_offset20_word (dentAfterLotStore evm I)
+        storageLocStore_uint48_offset20_word_own (dentAfterLotStore evm I)
           (auctionPackedSlot (dentIdWord I)) (dentTicPostWord evm I))
 
 theorem assign_dentTicStorage_value_of_locals

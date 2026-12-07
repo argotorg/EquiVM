@@ -283,9 +283,9 @@ theorem assign_fileIlkUintChopStorage {v : DogImmutables} (evm : EVM.State)
     rw [hilk]
     rfl
   have hstore :
-      storageLocStore evm (wordLoc (fileIlkUintChopSlotFor I))
-          (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm (fileIlkUintChopSlotFor I) data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (fileIlkUintChopSlotFor I))
+          (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm (fileIlkUintChopSlotFor I) data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := fileIlkUintChopEvaledRef I)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (fileIlkUintChopSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -321,9 +321,9 @@ theorem assign_fileIlkUintHoleStorage {v : DogImmutables} (evm : EVM.State)
     rw [hilk]
     rfl
   have hstore :
-      storageLocStore evm (wordLoc (fileIlkUintHoleSlotFor I))
-          (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm (fileIlkUintHoleSlotFor I) data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (fileIlkUintHoleSlotFor I))
+          (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm (fileIlkUintHoleSlotFor I) data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := fileIlkUintHoleEvaledRef I)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (fileIlkUintHoleSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)

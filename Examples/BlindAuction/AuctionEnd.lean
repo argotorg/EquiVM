@@ -131,7 +131,7 @@ theorem evalExpr_auctionEnd_revealEnd (evm : EVM.State) :
     decide
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp) (her := her)
     (hty := hty) (hloc := blindAuctionConfig_storage_revealEnd)]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
 
 theorem evalExpr_auctionEnd_beneficiary (evm : EVM.State) :
     evalExpr? blindAuctionConfig { contract := blindAuctionContract, locals := ∅ } evm
@@ -146,7 +146,7 @@ theorem evalExpr_auctionEnd_beneficiary (evm : EVM.State) :
     decide
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp) (her := her)
     (hty := hty) (hloc := blindAuctionConfig_storage_beneficiary)]
-  erw [storageLocLoad_address_offset0]
+  erw [storageLocLoad_address_offset0_own]
   rfl
 
 theorem evalExpr_auctionEnd_highestBid (evm : EVM.State) :
@@ -163,7 +163,7 @@ theorem evalExpr_auctionEnd_highestBid (evm : EVM.State) :
     decide
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp) (her := her)
     (hty := hty) (hloc := blindAuctionConfig_storage_highestBid)]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   rfl
 
 theorem evalExpr_auctionEnd_ended_false (evm : EVM.State)
@@ -180,7 +180,7 @@ theorem evalExpr_auctionEnd_ended_false (evm : EVM.State)
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := by simp) (her := her)
     (hty := hty) (hloc := blindAuctionConfig_storage_ended)]
   simpa [auctionEndEndedWordState, auctionEndEndedRawWordState] using
-    storageLocLoad_bool_offset0_false evm ⟨3⟩ hzero
+    storageLocLoad_bool_offset0_false_own evm ⟨3⟩ hzero
 
 theorem evalExpr_auctionEnd_ended_true (evm : EVM.State)
     (hnz : auctionEndEndedWordState evm ≠ ⟨0⟩) :
@@ -196,7 +196,7 @@ theorem evalExpr_auctionEnd_ended_true (evm : EVM.State)
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := by simp) (her := her)
     (hty := hty) (hloc := blindAuctionConfig_storage_ended)]
   simpa [auctionEndEndedWordState, auctionEndEndedRawWordState] using
-    storageLocLoad_bool_offset0_true evm ⟨3⟩ hnz
+    storageLocLoad_bool_offset0_true_own evm ⟨3⟩ hnz
 
 theorem evalExpr_auctionEnd_time_true (evm : EVM.State)
     (htime :
@@ -257,7 +257,7 @@ theorem auctionEndAssignEnded (evm : EVM.State) :
         simp [evalStorageRef, evalStorageRefSteps, endedRef, EvalResult.bind, pure, bind])
       (hty := by decide)
       (hloc := blindAuctionConfig_storage_ended)
-  erw [storageLocStore_bool_true_offset0]
+  erw [storageLocStore_bool_true_offset0_own]
   rfl
 
 theorem blindAuctionAuctionEndBodyReverts_time (evm : EVM.State)

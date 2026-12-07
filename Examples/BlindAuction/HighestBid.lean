@@ -31,7 +31,7 @@ theorem blindAuctionHighestBidBodyReturns (evm : EVM.State) (locals : Store)
         decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := blindAuctionConfig_storage_highestBid),
-        storageLocLoad_uint256])
+        storageLocLoad_uint256_own])
 
 theorem blindAuctionX_highestBid {σ σ₀ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)

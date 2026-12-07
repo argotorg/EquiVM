@@ -94,10 +94,10 @@ theorem assign_stairstepCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
         some (stairstepCtorAfterWardsState evm) := by
     simpa [stairstepCtorAfterWardsState] using
-      storageLocStore_uint256 evm
+      storageLocStore_uint256_own evm
         (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int))
@@ -286,7 +286,7 @@ set_option maxHeartbeats 1000000 in
 theorem linearDecreaseConstructorCorrect :
     typedConstructorRefinement config linearDecreaseCreationBytecode contract
       (fun _ => linearDecreaseBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   have hdeployed := emptyCtorDeployment_eq_initcode stairstep_selfDeployment_eq
     stairstep_ctor_params_nil hdeploy
   rw [hdeployed] at hcode

@@ -20,8 +20,8 @@ def storedAttestationRecord (evm : EVM.State) (word : UInt256) : AttestationReco
 theorem storedAttestationRecord_value (evm : EVM.State) (word : UInt256) :
     (storedAttestationRecord evm word).value =
       attestationValue evm word (.bytes (attestationPayload evm word)) := by
-  simp only [attestationValue, attestationStoredFields, storageLocLoad_bytes32,
-    attestationU64_read, storageLocLoad_address_offset0, attestationBool_read, wordToElemBool,
+  simp only [attestationValue, attestationStoredFields, storageLocLoad_bytes32_own,
+    attestationU64_read, storageLocLoad_address_offset0_own, attestationBool_read, wordToElemBool,
     show (8*(0 : Fin 32).val) = 0 from rfl, wordShiftRight_zero]
   rfl
 

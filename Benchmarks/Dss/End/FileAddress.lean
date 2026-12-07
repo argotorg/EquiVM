@@ -247,7 +247,7 @@ theorem evalExpr_endFileAddress_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [hload] using storageLocLoad_uint256 evm (endRelyAuthStorageSlot I))]
+        simpa [hload] using storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -275,7 +275,7 @@ theorem evalExpr_endFileAddress_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endFileAddress_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm (endRelyAuthStorageSlot I))
+      (hload := by exact storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -323,7 +323,7 @@ theorem evalExpr_endFileAddress_live_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endFileAddress_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm ⟨8⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨8⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -347,7 +347,7 @@ theorem evalExpr_endFileAddress_live_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endFileAddress_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨8⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
@@ -398,7 +398,7 @@ theorem endFileAddressAssignAddress (evm : EVM.State) (I : ExecutionEnv)
       (hloc := hloc)
 
   simpa [addrLoc, endFileAddressPostState] using
-    storageLocStore_address_offset0 evm slot (endFileAddressDataMaskedWord I)
+    storageLocStore_address_offset0_own evm slot (endFileAddressDataMaskedWord I)
       (endFileAddressDataMaskedWord_canonical I)
 
 /-! ### Dispatch reachability -/

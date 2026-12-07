@@ -337,9 +337,9 @@ theorem withdrawRehashMappingKeccak (I : ExecutionEnv) :
   exact mappingSlot_single (withdrawSourceWord I) ⟨7⟩
 
 theorem withdrawStorageLocLoad_uint256 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm (blindAuctionUint256Loc slot)
+    storageLocLoad (Stele.EVM.storage evm) (blindAuctionUint256Loc slot)
       = .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat) := by
-  exact storageLocLoad_uint256 evm slot
+  exact storageLocLoad_uint256_own evm slot
 
 theorem withdrawPendingReturns_evalStorageRef
     (evm : EVM.State) (locals : Store) :
@@ -380,11 +380,11 @@ theorem withdrawPendingReturns_clear (evm : EVM.State) (locals : Store)
     (hty := withdrawPendingReturns_storageType)
     (hloc := blindAuctionConfig_storage_pendingReturns (withdrawSenderKey evm.executionEnv))
     (hstore := by
-      change storageLocStore evm
+      change (storageLocStore (Stele.EVM.storage evm)
           (blindAuctionUint256Loc (withdrawAmountSlot evm.executionEnv))
-          (.int (Int.ofNat (⟨0⟩ : UInt256).toNat)) =
+          (.int (Int.ofNat (⟨0⟩ : UInt256).toNat))).map (Stele.EVM.setStorage evm) =
         some (withdrawClearedState evm evm.executionEnv)
-      erw [storageLocStore_uint256]
+      erw [storageLocStore_uint256_own]
       rfl)]
 
 theorem withdrawZeroState_originalMap (evm : EVM.State) :

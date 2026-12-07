@@ -17,7 +17,7 @@ def observationTickValue (index : UInt256) (σ : AccountMap) (I : ExecutionEnv) 
     (UInt256.div (solcSlotWordAt (observationSlot index) σ I) (UInt256.ofNat (2 ^ 32))).toNat)
 
 theorem observationArrayBounds (evm : EVM.State) (index : UInt256) :
-    arrayIndexInBounds? config evm contract.storage "observations" [] (.int (Int.ofNat index.toNat)) =
+    arrayIndexInBounds? config.storageBackend (Stele.EVM.storage evm) contract.storage "observations" [] (.int (Int.ofNat index.toNat)) =
       if index.toNat < 65535 then .ok () else .revert := by
   change (if 0 ≤ Int.ofNat index.toNat ∧ Int.ofNat index.toNat < (65535 : Int)
     then EvalResult.ok () else .revert) = _
@@ -36,8 +36,8 @@ theorem evalObservationField (name : Ident) (ty : ABI.ElemType) (loc : StorageLo
       ⟨"observations", [.aindex (.int (Int.ofNat index.toNat)), .field name]⟩ = some (.leaf loc)) :
     evalExpr? config {contract := contract, locals := locals, immutables := imms} evm
       (.storage ⟨"observations", [.aindex (.var "arg0"), .field name]⟩) =
-      .ok (storageLocLoad evm loc) := by
-  have hb : arrayIndexInBounds? config evm contract.storage "observations" []
+      .ok (storageLocLoad (Stele.EVM.storage evm) loc) := by
+  have hb : arrayIndexInBounds? config.storageBackend (Stele.EVM.storage evm) contract.storage "observations" []
       (.int (Int.ofNat index.toNat)) = .ok () := by rw [observationArrayBounds, if_pos hin]
   have heval : evalExpr? config {contract := contract, locals := locals, immutables := imms} evm
       (.var "arg0") = .ok (.int (Int.ofNat index.toNat)) := by
@@ -53,7 +53,7 @@ theorem evalObservationFieldOutOfBounds (name : Ident) (locals imms : Store)
     (hout : ¬ index.toNat < 65535) :
     evalExpr? config {contract := contract, locals := locals, immutables := imms} evm
       (.storage ⟨"observations", [.aindex (.var "arg0"), .field name]⟩) = .revert := by
-  have hb : arrayIndexInBounds? config evm contract.storage "observations" []
+  have hb : arrayIndexInBounds? config.storageBackend (Stele.EVM.storage evm) contract.storage "observations" []
       (.int (Int.ofNat index.toNat)) = .revert := by rw [observationArrayBounds, if_neg hout]
   have heval : evalExpr? config {contract := contract, locals := locals, immutables := imms} evm
       (.var "arg0") = .ok (.int (Int.ofNat index.toNat)) := by
@@ -73,7 +73,7 @@ theorem evalObservationBlockTimestamp (locals imms : Store) (evm : EVM.State) (i
       change some (StorageAddr.leaf { slot := (⟨8⟩ : UInt256) + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat index.toNat))).toNat / 1), offset := 0, size := 4, hbound := by decide, type := .int (.uint ⟨32, by decide⟩) }) = _
       simp only [keyValueToWord_uint256, Nat.div_one, u256_ofNat_toNat, observationSlot,
         show UInt256.ofNat 8 = (⟨8⟩ : UInt256) from rfl, u256_add_comm])]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 
@@ -107,7 +107,7 @@ theorem evalObservationSecondsPerLiquidityCumulativeX128 (locals imms : Store) (
       change some (StorageAddr.leaf { slot := (⟨8⟩ : UInt256) + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat index.toNat))).toNat / 1), offset := 11, size := 20, hbound := by decide, type := .int (.uint ⟨160, by decide⟩) }) = _
       simp only [keyValueToWord_uint256, Nat.div_one, u256_ofNat_toNat, observationSlot,
         show UInt256.ofNat 8 = (⟨8⟩ : UInt256) from rfl, u256_add_comm])]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 

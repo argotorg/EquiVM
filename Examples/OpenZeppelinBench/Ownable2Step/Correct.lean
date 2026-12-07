@@ -13,7 +13,7 @@ namespace OpenZeppelinBench.Ownable2Step
 /-- The deployed Ownable2Step benchmark runtime bytecode refines the Stele specification. -/
 theorem ownable2StepCorrect :
     runtimeRefinement config ownable2StepBenchBytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases h0 : selIs I ⟨#[0x71, 0x50, 0x18, 0xa6]⟩

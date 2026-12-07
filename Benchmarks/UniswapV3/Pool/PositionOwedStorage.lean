@@ -88,7 +88,7 @@ theorem evalPositionAliasOwed (locals imms : Store) (evm : EVM.State) (bindingNa
     (resolvePositionAliasField locals imms evm bindingName (positionOwedField second) key _ hget
       (by cases second <;> rfl)) poolStorageBackend_eq (positionOwedLocate key second)]
   simp only [positionOwedLoc]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by cases second <;> decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by cases second <;> decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   cases second <;> rfl
 

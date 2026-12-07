@@ -87,7 +87,7 @@ theorem ctorTruthReEquiv_callvalueZero
 /-- Runtime bytecode refines the Stele runtime specification. -/
 theorem ctorTruthRuntimeCorrect :
     runtimeRefinement ctorTruthConfig ctorTruthRuntimeBytecode CtorTruth.contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · exact ctorTruthReEquiv_callvalueZero (g := Sat256.ofUInt256 g) hcode hsize hwv
   · have hcode' : I.code = truthBytecode := by

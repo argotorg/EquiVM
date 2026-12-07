@@ -2002,20 +2002,6 @@ theorem RD.solcMapping0StoreZeroSplit {code : ByteArray} {g : Sat256} {s0 : Stat
   obtain ⟨_, _, rdOut⟩ := rdSlot.sstore hperm hd24 (by evm_ov)
   exact ⟨_, _, rdOut.jump hd25 hret (by evm_ov)⟩
 
-theorem RD.solcMapping0StoreZero {code : ByteArray} {g : Sat256} {s0 : State}
-    {ee : ExecutionEnv} {k C : ℕ} {pc key ret : UInt256} {R : List UInt256}
-    {mem rdata : ByteArray} {σ : AccountMap}
-    (h : RD code ee g s0 pc (key :: ret :: R) mem (UInt256.ofNat 3) rdata σ k C)
-    (hwf : solcMapping0StoreZeroWf code pc)
-    (hret : (D_J code 0).contains ret = true)
-    (hperm : ee.perm = true)
-    (hmem : mem.size = 96)
-    (hcanonKey : key.toNat < EVM.addressModulus)
-    (hov : R.length + 6 ≤ 1024) :
-    ∃ k' C', RD code ee g s0 ret R (twoWordHashMem key ⟨0⟩ mem) (UInt256.ofNat 3) rdata
-      (sstoreAccountMap ee.codeOwner σ (solcMappingSlot ⟨0⟩ key) ⟨0⟩) k' C' :=
-  permSplit_true hperm (RD.solcMapping0StoreZeroSplit h hwf hret hmem hcanonKey hov)
-
 @[reducible] def solcMapping0StoreOneWf (code : ByteArray) (pc : UInt256) : Prop :=
   let p1 := pc + ⟨1⟩
   let p3 := p1 + UInt256.ofNat 2
@@ -2122,20 +2108,6 @@ theorem RD.solcMapping0StoreOneSplit {code : ByteArray} {g : Sat256} {s0 : State
   refine Or.inl ⟨hperm, ?_⟩
   obtain ⟨_, _, rdOut⟩ := rdBeforeStore.sstore hperm hd27 (by evm_ov)
   exact ⟨_, _, rdOut.jump hd28 hret (by evm_ov)⟩
-
-theorem RD.solcMapping0StoreOne {code : ByteArray} {g : Sat256} {s0 : State}
-    {ee : ExecutionEnv} {k C : ℕ} {pc key ret : UInt256} {R : List UInt256}
-    {mem rdata : ByteArray} {σ : AccountMap}
-    (h : RD code ee g s0 pc (key :: ret :: R) mem (UInt256.ofNat 3) rdata σ k C)
-    (hwf : solcMapping0StoreOneWf code pc)
-    (hret : (D_J code 0).contains ret = true)
-    (hperm : ee.perm = true)
-    (hmem : mem.size = 96)
-    (hcanonKey : key.toNat < EVM.addressModulus)
-    (hov : R.length + 6 ≤ 1024) :
-    ∃ k' C', RD code ee g s0 ret R (twoWordHashMem key ⟨0⟩ mem) (UInt256.ofNat 3) rdata
-      (sstoreAccountMap ee.codeOwner σ (solcMappingSlot ⟨0⟩ key) ⟨1⟩) k' C' :=
-  permSplit_true hperm (RD.solcMapping0StoreOneSplit h hwf hret hmem hcanonKey hov)
 
 
 theorem RD.solcAuthCheckRevert18 {rawWord : UInt256} {code : ByteArray} {g : Sat256} {s0 : State}

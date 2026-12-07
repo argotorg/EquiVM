@@ -139,15 +139,15 @@ theorem evalExpr_delegate_current_voter_delegate (evm : EVM.State) (I : Executio
   have hresolve := resolveStorageRef_delegate_current_voterDelegate evm I w
   have hread :
       ballotConfig.storageBackend.read (delegateCurrentVoterFieldRef w "delegate")
-        (.elem .address) evm =
+        (.elem .address) (Stele.EVM.storage evm) =
         .ok (delegateCurrentNextValue evm w) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad evm
+    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
         { slot := delegateVoterPackedSlot w, offset := 1, size := 20,
           hbound := _, type := .address }) =
       EvalResult.ok (delegateCurrentNextValue evm w)
-    rw [storageLocLoad_address_offset1]
+    rw [storageLocLoad_address_offset1_own]
     simp [delegateCurrentNextValue, delegateCurrentVoterDelegateWordCurrent,
       delegateCurrentVoterPackedCurrent]
   rw [evalExpr?]

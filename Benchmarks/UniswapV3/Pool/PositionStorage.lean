@@ -32,7 +32,7 @@ theorem evalPositionUIntField (name : Ident) (slotDelta : Nat) (offset : Fin 32)
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, evalExpr?, hkey,
       valueToKey?, hkeylen, EvalResult.bind, bind, pure, EvalResult.ofOption])
     htype poolStorageBackend_eq hloc
-  rw [storageLocLoad_uint_offset _ _ _ _ _ hwidth hoff hsize,
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ hwidth hoff hsize,
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   rfl
 

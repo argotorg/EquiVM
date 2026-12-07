@@ -1772,7 +1772,7 @@ theorem evalExpr_exit_gem_afterSlip (evm : EVM.State) (I : ExecutionEnv) :
         gemRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := by exact storageLocLoad_address_offset0 evm ⟨3⟩)]
+    (hload := by exact storageLocLoad_address_offset0_own evm ⟨3⟩)]
 
 theorem evalExpr_exit_wad_afterSlip (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := exitLocalsAfterSlip I } evm (.var "wad") =

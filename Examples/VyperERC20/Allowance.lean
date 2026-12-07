@@ -138,7 +138,7 @@ theorem erc20AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (her := her)
         (hty := hty)
         (hloc := hloc)]
-      erw [storageLocLoad_uint256])
+      erw [storageLocLoad_uint256_own])
 
 def allowanceDispatchMem : ByteArray :=
   vyperERC20Bytecode.write 817 ByteArray.empty 30 2

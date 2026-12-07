@@ -91,7 +91,7 @@ private theorem assign_clipperCtorUint256Storage {imms : Store}
   intro evm'
   apply assignStorageRef_storage_scalar (hbackend := rfl) (ty := uint256St) (er := er) (loc := wordLoc slot) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)
-  simpa [evm'] using storageLocStore_uint256 evm slot value
+  simpa [evm'] using storageLocStore_uint256_own evm slot value
 
 private theorem assign_clipperCtorAddressStorage {imms : Store}
     (evm : EVM.State) (locals : Store) (ref : StorageRef) (er : EvaledStorageRef)
@@ -111,9 +111,9 @@ private theorem assign_clipperCtorAddressStorage {imms : Store}
     rw [accountAddress_of_word_val]
   rw [hvalue]
   have hstore :
-      storageLocStore evm (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat)) = some evm' := by
-    simpa [addrLoc, evm'] using storageLocStore_address_offset0 evm slot
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
+          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [addrLoc, evm'] using storageLocStore_address_offset0_own evm slot
       (EVM.word addrValue.val) (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := addrSt) (loc := addrLoc slot) (hbase := hbase) (her := her) (hty := hty)
@@ -181,10 +181,10 @@ theorem assign_clipperCtorWardsCaller {imms : Store}
         .ok { base := "wards", steps := [.mindex (.address evm.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
-  have hstore : storageLocStore evm
-      (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1) =
+  have hstore : (storageLocStore (Stele.EVM.storage evm)
+      (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
         some (clipperCtorAfterWardsState evm) := by
-    simpa [clipperCtorAfterWardsState] using storageLocStore_uint256 evm
+    simpa [clipperCtorAfterWardsState] using storageLocStore_uint256_own evm
       (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := uint256St) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)

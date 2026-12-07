@@ -47,7 +47,7 @@ theorem offchain_alias_read {evm : EVM.State} {locals imms : Store} {revoker : A
       (.storage offchainAliasRef) = .ok (.int (Int.ofNat (offchainWord evm revoker word).toNat)) := by
   exact evalExpr_storage_resolved_value (loc := offchainLoc revoker word)
     (offchain_alias_resolve halias hkey) easStorageBackend (offchain_layout revoker word)
-    (storageLocLoad_uint_offset0 evm (offchainSlot (keyValueToWord (.address revoker)) word)
+    (storageLocLoad_uint_offset0_own evm (offchainSlot (keyValueToWord (.address revoker)) word)
       8 ⟨64, by decide⟩ rfl (by decide))
 
 theorem offchain_alias_write {evm : EVM.State} {locals imms : Store} {revoker : AccountAddress} {word time : UInt256}

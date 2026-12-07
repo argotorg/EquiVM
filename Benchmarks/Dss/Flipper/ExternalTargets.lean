@@ -105,7 +105,7 @@ theorem evalExpr_flipperStorageVatOfLocals {evm : EVM.State} {locals : Store}
     (by rfl)
     (by
       simpa [flipperVatAddress, flipperVatTargetWord, solcAddressSlotWord,
-        solcSlotWordAt] using storageLocLoad_address_offset0 evm ⟨2⟩)
+        solcSlotWordAt] using storageLocLoad_address_offset0_own evm ⟨2⟩)
 
 theorem evalExpr_flipperStorageCatOfLocals {evm : EVM.State} {locals : Store}
     (hcat : locals.get? "cat" = none) :
@@ -122,7 +122,7 @@ theorem evalExpr_flipperStorageCatOfLocals {evm : EVM.State} {locals : Store}
     (by rfl)
     (by
       simpa [flipperCatAddress, flipperCatTargetWord, solcAddressSlotWord,
-        solcSlotWordAt] using storageLocLoad_address_offset0 evm ⟨7⟩)
+        solcSlotWordAt] using storageLocLoad_address_offset0_own evm ⟨7⟩)
 
 theorem evalExpr_flipperVatCodeGuard_false_ofLocals {evm : EVM.State} {locals : Store}
     (hvat :

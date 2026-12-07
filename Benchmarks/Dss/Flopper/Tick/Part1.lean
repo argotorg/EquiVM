@@ -250,10 +250,10 @@ theorem evalExpr_tick_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (tickIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26]
+    erw [storageLocLoad_uint48_offset26_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -284,10 +284,10 @@ theorem evalExpr_tick_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (tickIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20]
+    erw [storageLocLoad_uint48_offset20_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -332,7 +332,7 @@ theorem evalExpr_tick_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [tickLotWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionLotSlot (tickIdWord I)))
+      storageLocLoad_uint256_own evm (auctionLotSlot (tickIdWord I)))
 
 theorem evalExpr_tick_pad_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tickLocals I } evm (.storage padRef) =
@@ -348,7 +348,7 @@ theorem evalExpr_tick_pad_storage (evm : EVM.State) (I : ExecutionEnv) :
       padRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [tickPadWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨5⟩)
+    (by simpa [tickPadWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨5⟩)
 
 theorem evalExpr_tick_tau_storage (evm0 evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tickLotBaseLocals evm0 I } evm
@@ -356,9 +356,9 @@ theorem evalExpr_tick_tau_storage (evm0 evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickTauWord evm).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLotBaseLocals evm0 I }
   have hload :
-      storageLocLoad evm (uint48Loc ⟨6⟩ ⟨6, by decide⟩ (by decide)) =
+      storageLocLoad (Stele.EVM.storage evm) (uint48Loc ⟨6⟩ ⟨6, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickTauWord evm).toNat) := by
-    erw [storageLocLoad_uint48_offset6]
+    erw [storageLocLoad_uint48_offset6_own]
     rw [u256_land_comm
       (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩)
         (UInt256.ofNat (256 ^ 6))) uint48Mask]
@@ -449,7 +449,7 @@ theorem evalExpr_tick_lot_storage_lotBaseLocals (evm0 evm : EVM.State)
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [tickLotWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionLotSlot (tickIdWord I)))
+      storageLocLoad_uint256_own evm (auctionLotSlot (tickIdWord I)))
 
 theorem evalExpr_tick_pad_storage_lotBaseLocals (evm0 evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tickLotBaseLocals evm0 I } evm
@@ -466,7 +466,7 @@ theorem evalExpr_tick_pad_storage_lotBaseLocals (evm0 evm : EVM.State) (I : Exec
       padRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [tickPadWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨5⟩)
+    (by simpa [tickPadWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨5⟩)
 
 theorem evalExpr_tick_lotBase_var (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tickLotBaseLocals evm I } evm
@@ -646,7 +646,7 @@ theorem assign_tickLotStorage (evm0 evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by
         exact auctionLotLayout evm (tickIdWord I))
   simpa [wordLoc, uint256Loc] using
-    storageLocStore_uint256 evm (auctionLotSlot (tickIdWord I)) (tickLotPostWord evm0 I)
+    storageLocStore_uint256_own evm (auctionLotSlot (tickIdWord I)) (tickLotPostWord evm0 I)
 
 theorem tickAfterLotStore_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (tickAfterLotStore evm I).executionEnv = evm.executionEnv := by
@@ -868,7 +868,7 @@ theorem assign_tickEndStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by
         exact auctionEndLayout evm (tickIdWord I))
   simpa [tickPostState, tickEndStoredWord, uint48Loc] using
-    storageLocStore_uint48_offset26_word (tickAfterLotStore evm I)
+    storageLocStore_uint48_offset26_word_own (tickAfterLotStore evm I)
       (auctionPackedSlot (tickIdWord I)) (tickEndPostWord evm I)
 
 theorem tickEndPostWord_mod (evm : EVM.State) (I : ExecutionEnv)

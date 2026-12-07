@@ -80,7 +80,7 @@ theorem evalExpr_flogWaitStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flogWaitEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨7⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨7⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨7⟩)
   · exact hbase
   · simp [flogWaitEvaledRef, waitRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -95,7 +95,7 @@ theorem evalExpr_flogSinCapitalStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flogSinCapitalEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨5⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨5⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨5⟩)
   · exact hbase
   · simp [flogSinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -114,7 +114,7 @@ theorem evalExpr_flogSinStorageOfLoad (evm : EVM.State) {I : ExecutionEnv}
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (flogEraSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flogSinEvaledRef I) (t := .int uint256Int)
     (loc := wordLoc (flogEraSlot I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ (flogEraSlot I))
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ (flogEraSlot I))
   · exact hbase
   · simp [flogSinEvaledRef, sinRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, valueToKey?, EvalResult.ofOption,
@@ -311,8 +311,8 @@ theorem assign_flogSinCapitalStorage (evm : EVM.State) {locals : Store} (SinNew 
     simp [flogSinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨5⟩) (.int (Int.ofNat SinNew.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨5⟩ SinNew
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat SinNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ SinNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -341,9 +341,9 @@ theorem assign_flogSinStorage (evm : EVM.State) {I : ExecutionEnv} {locals : Sto
     rw [← Std.HashMap.get?_eq_getElem?, hera]
     rfl
   have hstore :
-      storageLocStore evm (wordLoc (flogEraSlot I)) (.int (Int.ofNat value.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (flogEraSlot I)) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm (flogEraSlot I) value
+    simpa [evm'] using storageLocStore_uint256_own evm (flogEraSlot I) value
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (flogEraSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)

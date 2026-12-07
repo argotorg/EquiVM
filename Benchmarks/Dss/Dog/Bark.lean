@@ -5014,7 +5014,7 @@ theorem dogLiveGuardEval_false {v : DogImmutables}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
@@ -5047,7 +5047,7 @@ theorem dogLiveGuardEval_true {v : DogImmutables}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   have hload' :
       Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner ⟨3⟩ = ⟨1⟩ := by
     simpa [w] using hload
@@ -5634,7 +5634,7 @@ theorem evalExpr_barkStorageMilkClip {v : DogImmutables} {evm : EVM.State}
       IlkStructTy, addrSt])
     (by rfl)
     (by simpa [solcAddressSlotWord, solcSlotWordAt] using
-      storageLocLoad_address_offset0 evm (barkIlksClipSlotFor I))
+      storageLocLoad_address_offset0_own evm (barkIlksClipSlotFor I))
 
 theorem evalExpr_barkStorageMilkChop {v : DogImmutables} {evm : EVM.State}
     {locals : Store} {I : ExecutionEnv}
@@ -5662,7 +5662,7 @@ theorem evalExpr_barkStorageMilkChop {v : DogImmutables} {evm : EVM.State}
     (by simp [barkIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (barkIlksChopSlotFor I))
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (barkIlksChopSlotFor I))
 
 theorem evalExpr_barkStorageMilkHole {v : DogImmutables} {evm : EVM.State}
     {locals : Store} {I : ExecutionEnv}
@@ -5690,7 +5690,7 @@ theorem evalExpr_barkStorageMilkHole {v : DogImmutables} {evm : EVM.State}
     (by simp [barkIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (barkIlksHoleSlotFor I))
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (barkIlksHoleSlotFor I))
 
 theorem evalExpr_barkStorageMilkDirt {v : DogImmutables} {evm : EVM.State}
     {locals : Store} {I : ExecutionEnv}
@@ -5718,7 +5718,7 @@ theorem evalExpr_barkStorageMilkDirt {v : DogImmutables} {evm : EVM.State}
     (by simp [barkIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (barkIlksDirtSlotFor I))
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (barkIlksDirtSlotFor I))
 
 theorem evalExpr_barkStorageHole {v : DogImmutables} {evm : EVM.State}
     {locals : Store}
@@ -5735,7 +5735,7 @@ theorem evalExpr_barkStorageHole {v : DogImmutables} {evm : EVM.State}
     (by simp [evalStorageRef, evalStorageRefSteps, HoleRef, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm ⟨4⟩)
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨4⟩)
 
 theorem evalExpr_barkStorageDirt {v : DogImmutables} {evm : EVM.State}
     {locals : Store}
@@ -5752,7 +5752,7 @@ theorem evalExpr_barkStorageDirt {v : DogImmutables} {evm : EVM.State}
     (by simp [evalStorageRef, evalStorageRefSteps, DirtRef, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm ⟨5⟩)
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨5⟩)
 
 theorem evalExpr_barkStorageVow {v : DogImmutables} {evm : EVM.State}
     {locals : Store}
@@ -5770,7 +5770,7 @@ theorem evalExpr_barkStorageVow {v : DogImmutables} {evm : EVM.State}
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
     (by simpa [barkVowWord, solcAddressSlotWord, u256_land_comm] using
-      storageLocLoad_address_offset0 evm ⟨2⟩)
+      storageLocLoad_address_offset0_own evm ⟨2⟩)
 
 theorem evalExprs_barkVatGrabArgs {v : DogImmutables} {evm : EVM.State}
     {locals : Store} {I : ExecutionEnv} {milkClip dink dart : UInt256}
@@ -6189,9 +6189,9 @@ theorem assign_barkDirtStorage {v : DogImmutables} (evm : EVM.State)
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
   intro evm'
   have hstore :
-      storageLocStore evm (wordLoc ⟨5⟩) (.int (Int.ofNat dirtNew.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat dirtNew.toNat))).map (Stele.EVM.setStorage evm) =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨5⟩ dirtNew
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ dirtNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := ({ base := "Dirt", steps := [] } : EvaledStorageRef))
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -6223,9 +6223,9 @@ theorem assign_barkIlkDirtStorage {v : DogImmutables} (evm : EVM.State)
     rw [hilk]
     rfl
   have hstore :
-      storageLocStore evm (wordLoc (barkIlksDirtSlotFor I))
-          (.int (Int.ofNat ilkDirtNew.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm (barkIlksDirtSlotFor I) ilkDirtNew
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (barkIlksDirtSlotFor I))
+          (.int (Int.ofNat ilkDirtNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm (barkIlksDirtSlotFor I) ilkDirtNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := barkIlksDirtEvaledRef I)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (barkIlksDirtSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)

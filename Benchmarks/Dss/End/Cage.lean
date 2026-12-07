@@ -488,7 +488,7 @@ theorem evalExpr_endCage_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [hload] using storageLocLoad_uint256 evm (endRelyAuthStorageSlot I))]
+        simpa [hload] using storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -516,7 +516,7 @@ theorem evalExpr_endCage_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endCage_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm (endRelyAuthStorageSlot I))
+      (hload := by exact storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -564,7 +564,7 @@ theorem evalExpr_endCage_live_true (evm : EVM.State)
       (her := evalStorageRef_endCage_live evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256 evm ⟨8⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨8⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -588,7 +588,7 @@ theorem evalExpr_endCage_live_false (evm : EVM.State)
       (her := evalStorageRef_endCage_live evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256 evm ⟨8⟩)
+      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
@@ -641,7 +641,7 @@ theorem endCageAssignLive (evm : EVM.State) :
       (her := evalStorageRef_endCage_live evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨8⟩ ⟨0⟩
+  simpa using storageLocStore_uint256_own evm ⟨8⟩ ⟨0⟩
 
 theorem endCageAssignWhen (evm : EVM.State) :
     assignStorageRef? config { contract := contract, locals := ∅ }
@@ -658,7 +658,7 @@ theorem endCageAssignWhen (evm : EVM.State) :
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [endCagePostStoresState, endCageTimestampWord, storageStore_executionEnv] using
-    storageLocStore_uint256
+    storageLocStore_uint256_own
       (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩) ⟨9⟩
       (endCageTimestampWord evm)
 
@@ -2879,7 +2879,7 @@ theorem evalExpr_endCage_storageAddr {evm : EVM.State} {locals : Store}
     (her := her)
     (hty := hty)
     (hloc := hloc)
-    (hload := by exact storageLocLoad_address_offset0 evm slot)]
+    (hload := by exact storageLocLoad_address_offset0_own evm slot)]
   simp [endCageCallTargetAddr, endCageCallTargetWord, solcAddressSlotWord, solcSlotWordAt,
     solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
 

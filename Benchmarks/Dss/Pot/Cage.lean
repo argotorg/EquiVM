@@ -57,7 +57,7 @@ theorem evalExpr_cage_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [hload] using storageLocLoad_uint256 evm (relyAuthStorageSlot I))]
+        simpa [hload] using storageLocLoad_uint256_own evm (relyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -85,7 +85,7 @@ theorem evalExpr_cage_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        exact storageLocLoad_uint256 evm (relyAuthStorageSlot I))
+        exact storageLocLoad_uint256_own evm (relyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -131,7 +131,7 @@ theorem cageLiveAssign (evm : EVM.State) (I : ExecutionEnv) :
       (her := evalStorageRef_cage_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256 evm ⟨8⟩ ⟨0⟩
+  simpa using storageLocStore_uint256_own evm ⟨8⟩ ⟨0⟩
 
 theorem cageDsrAssign (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := (∅ : Store) } evm
@@ -146,7 +146,7 @@ theorem cageDsrAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   rw [one_eq_potRay_toNat]
-  exact storageLocStore_uint256 evm ⟨3⟩ potRay
+  exact storageLocStore_uint256_own evm ⟨3⟩ potRay
 
 theorem potCageBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)

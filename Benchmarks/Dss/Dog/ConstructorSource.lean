@@ -43,8 +43,8 @@ theorem assign_dogCtorLiveStorage {imms : Store} (evm : EVM.State)
         .ok { base := "live", steps := [] } := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨3⟩) (.int 1) = some evm' := by
-    simpa [evm', dogCtorAfterLiveState] using storageLocStore_uint256 evm ⟨3⟩ ⟨1⟩
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨3⟩) (.int 1)).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm', dogCtorAfterLiveState] using storageLocStore_uint256_own evm ⟨3⟩ ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨3⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [liveRef] using hbase)
@@ -68,10 +68,10 @@ theorem assign_dogCtorWardsCaller {imms : Store} (evm : EVM.State)
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
         some evm' := by
     simpa [evm', dogCtorAfterWardsState] using
-      storageLocStore_uint256 evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)

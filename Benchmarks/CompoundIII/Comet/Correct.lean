@@ -169,7 +169,7 @@ theorem cometWithExtendedAssetListNoSelectorMatches {I : ExecutionEnv}
 theorem cometWithExtendedAssetListCorrect (v : CometWithExtendedAssetListImmutables) :
     runtimeRefinementWithWF trivialStorageWF cometGasBound config
       (deployedRuntime v) contract (immStore v) := by
-  refine ⟨fun σ σ₀ g A I hcode hsize _hwf hgas ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hwf hgas _hacc ↦ ?_⟩
   by_cases h0 : selIs I (cometWithExtendedAssetListSelBytes 0)
   · exact cometWithExtendedAssetListIsLiquidatableBody v hcode hsize h0
   · by_cases h1 : selIs I (cometWithExtendedAssetListSelBytes 1)

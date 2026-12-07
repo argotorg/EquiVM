@@ -79,7 +79,10 @@ theorem assignInitializing (evm : EVM.State) (locals : Store) (value : Bool)
       .ok ({ contract := auctionContract, locals := locals }, setInitializingState evm value) :=
   scalarWrite evm _ locals "_initializing" (.elem .bool) (auctionBoolLocAt ⟨0⟩ 1) _
     hbase (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-      (storageLocStore_bool_offset1 evm ⟨0⟩ value)
+      ((congrArg (Option.map (Stele.EVM.setStorage evm))
+        (storageLocStore_bool_offset1 (Stele.EVM.storage evm) ⟨0⟩ value)).trans (by
+          simp only [Option.map_some, Stele.EVM.storage_load, Stele.EVM.setStorage_store]
+          rfl))
 
 theorem assignInitialized (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "_initialized" = none) :
@@ -87,7 +90,7 @@ theorem assignInitialized (evm : EVM.State) (locals : Store)
       .storage initializedRef (.bool true) =
       .ok ({ contract := auctionContract, locals := locals }, setInitializedState evm) :=
   scalarWrite evm _ locals "_initialized" (.elem .bool) (auctionBoolLoc ⟨0⟩) _
-    hbase (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_bool_true_offset0 evm ⟨0⟩)
+    hbase (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_bool_true_offset0_own evm ⟨0⟩)
 
 theorem initializerBeginSourceSplit (evm : EVM.State) (locals : Store)
     (hi : locals.get? "_initializing" = none) (hz : locals.get? "_initialized" = none)

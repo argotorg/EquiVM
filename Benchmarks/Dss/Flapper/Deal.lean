@@ -157,8 +157,9 @@ theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt2
   rw [resolveStorageRef_auction_bid evm locals id hget hbase]
   simp only [EvalResult.bind, bind]
   have hfields : config.storageBackend.clear
-      { base := "bids", steps := [.mindex (auctionIdKey id)] } BidStructTy evm =
-      solidityClearFields? config.storageBackend.locate? evm
+      { base := "bids", steps := [.mindex (auctionIdKey id)] } BidStructTy
+        (Stele.EVM.storage evm) =
+      solidityClearFields? config.storageBackend.locate? (Stele.EVM.storage evm)
         { base := "bids", steps := [.mindex (auctionIdKey id)] }
         [("bid", uint256St), ("lot", uint256St), ("guy", addrSt),
           ("tic", uint48St), ("end", uint48St)] := by
@@ -170,43 +171,37 @@ theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt2
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint256_zero (slot := auctionBidSlot id) (hloc := auctionBidLayout evm id)]
-  change solidityClearFields? config.storageBackend.locate? (auctionDeleteAfterBid id evm)
-      { base := "bids", steps := [.mindex (auctionIdKey id)] }
-      [("lot", uint256St), ("guy", addrSt), ("tic", uint48St), ("end", uint48St)] =
-    .ok (auctionDeletePostState id evm)
+  try simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
-  simp only [show uint256St = Benchmarks.Dss.Flopper.uint256St by rfl]
+  try simp only [show uint256St = Benchmarks.Dss.Flopper.uint256St by rfl]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint256_zero (slot := auctionLotSlot id)
-    (hloc := auctionLotLayout (auctionDeleteAfterBid id evm) id)]
-  change solidityClearFields? config.storageBackend.locate? (auctionDeleteAfterLot id evm)
-      { base := "bids", steps := [.mindex (auctionIdKey id)] }
-      [("guy", addrSt), ("tic", uint48St), ("end", uint48St)] =
-    .ok (auctionDeletePostState id evm)
+    (hloc := auctionLotLayout evm id)]
+  try simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
-  simp only [show addrSt = Benchmarks.Dss.Flopper.addrSt by rfl]
+  try simp only [show addrSt = Benchmarks.Dss.Flopper.addrSt by rfl]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_addr_zero (slot := auctionPackedSlot id)
-    (hloc := auctionGuyLayout (auctionDeleteAfterLot id evm) id)]
-  change solidityClearFields? config.storageBackend.locate? (auctionDeleteAfterGuy id evm)
-      { base := "bids", steps := [.mindex (auctionIdKey id)] }
-      [("tic", uint48St), ("end", uint48St)] =
-    .ok (auctionDeletePostState id evm)
+    (hloc := auctionGuyLayout evm id)]
+  try simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
-  simp only [show uint48St = Benchmarks.Dss.Flopper.uint48St by rfl]
+  try simp only [show uint48St = Benchmarks.Dss.Flopper.uint48St by rfl]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint48_offset20_zero (slot := auctionPackedSlot id)
-    (hloc := auctionTicLayout (auctionDeleteAfterGuy id evm) id)]
-  change solidityClearFields? config.storageBackend.locate? (auctionDeleteAfterTic id evm)
-      { base := "bids", steps := [.mindex (auctionIdKey id)] }
-      [("end", uint48St)] =
-    .ok (auctionDeletePostState id evm)
+    (hloc := auctionTicLayout evm id)]
+  try simp only [EvalResult.bind, bind]
   rw [solidityClearFields?]
   simp only [List.cons_append, List.nil_append]
-  simp only [show uint48St = Benchmarks.Dss.Flopper.uint48St by rfl]
+  try simp only [show uint48St = Benchmarks.Dss.Flopper.uint48St by rfl]
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint48_offset26_zero (slot := auctionPackedSlot id)
-    (hloc := auctionEndLayout (auctionDeleteAfterTic id evm) id)]
-  simp [solidityClearFields?, auctionDeletePostState, bind, EvalResult.bind]
+    (hloc := auctionEndLayout evm id)]
+  simp only [solidityClearFields?, EvalResult.bind, bind]
+  exact congrArg EvalResult.ok
+    ((((((StorageRel.refl evm).store (auctionBidSlot id) (fun _ => ⟨0⟩)).store
+      (auctionLotSlot id) (fun _ => ⟨0⟩)).store
+      (auctionPackedSlot id) (fun w => setAddressOffset0Word w ⟨0⟩)).store
+      (auctionPackedSlot id) clearUint48Offset20Word).store
+      (auctionPackedSlot id) clearUint48Offset26Word).1
 
 theorem auctionDeletePackedFinalWord_zero (id : UInt256) (evm : EVM.State) :
     clearUint48Offset26Word
@@ -868,7 +863,7 @@ theorem evalExpr_deal_live_storage (evm : EVM.State) (I : ExecutionEnv) :
       liveRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by exact storageLocLoad_uint256 evm ⟨7⟩)
+    (by exact storageLocLoad_uint256_own evm ⟨7⟩)
 
 theorem evalExpr_deal_live_one_true (evm : EVM.State) (I : ExecutionEnv)
     (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩) :
@@ -910,10 +905,10 @@ theorem evalExpr_deal_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dealTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (dealIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (dealTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20]
+    erw [storageLocLoad_uint48_offset20_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -944,10 +939,10 @@ theorem evalExpr_deal_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dealEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (dealIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (dealEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26]
+    erw [storageLocLoad_uint48_offset26_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -993,7 +988,7 @@ theorem evalExpr_deal_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [dealLotWord, solcSlotWordAt] using
-        storageLocLoad_uint256 evm (auctionLotSlot (dealIdWord I)))
+        storageLocLoad_uint256_own evm (auctionLotSlot (dealIdWord I)))
 
 theorem evalExpr_deal_vat_storage_of_locals
     (evm : EVM.State) (locals : Store) (hvat : "vat" ∉ locals) :
@@ -1018,7 +1013,7 @@ theorem evalExpr_deal_gem_storage_of_locals
     (by rfl)
     (by
       simpa [dealGemWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨3⟩)
+        storageLocLoad_address_offset0_own evm ⟨3⟩)
 
 theorem evalExpr_deal_guy_storage_of_lotLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLotLocals evm I } evm
@@ -1043,7 +1038,7 @@ theorem evalExpr_deal_guy_storage_of_lotLocals (evm : EVM.State) (I : ExecutionE
     (by rfl)
     (by
       simpa [dealGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm (auctionPackedSlot (dealIdWord I)))
+        storageLocLoad_address_offset0_own evm (auctionPackedSlot (dealIdWord I)))
 
 theorem evalExpr_deal_lot_var (evm evm' : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLotLocals evm I } evm'
@@ -1112,7 +1107,7 @@ theorem evalExpr_deal_bid_storage_of_moveLocals (evm0 evm : EVM.State) (I : Exec
     (by rfl)
     (by
       simpa [dealBidWord, solcSlotWordAt] using
-        storageLocLoad_uint256 evm (auctionBidSlot (dealIdWord I)))
+        storageLocLoad_uint256_own evm (auctionBidSlot (dealIdWord I)))
 
 theorem evalExpr_deal_fill_storage_of_locals
     (evm : EVM.State) (locals : Store) (hfill : "fill" ∉ locals) :
@@ -1131,7 +1126,7 @@ theorem evalExpr_deal_fill_storage_of_locals
     (by rfl)
     (by
       simpa [dealFillWord, solcSlotWordAt] using
-        storageLocLoad_uint256 evm ⟨9⟩)
+        storageLocLoad_uint256_own evm ⟨9⟩)
 
 theorem evalExprs_deal_burn_args (evm0 evm : EVM.State) (I : ExecutionEnv) :
     evalExprs? config { contract := contract, locals := dealMoveLocals evm0 I } evm
@@ -1167,7 +1162,7 @@ theorem assign_deal_fillNew (evm0 evmFill : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [dealFillWord] using
-    storageLocStore_uint256 evmFill ⟨9⟩
+    storageLocStore_uint256_own evmFill ⟨9⟩
       (UInt256.sub (dealFillWord evmFill) (dealLotWord evm0 I))
 
 theorem dealMoveDecode_ok (out : ByteArray) :

@@ -22,7 +22,7 @@ namespace Benchmarks.Dss.ExponentialDecrease
 theorem exponentialDecreaseCorrect :
     runtimeRefinement config exponentialDecreaseBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize
+  intro σ σ₀ g A I hcode hsize _hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hcut : selIs I (stairstepSelBytes 0)
     · exact stairstepCutBody hcode hsize hwv hcut

@@ -46,7 +46,7 @@ theorem safeEvalOwnerLink (evm : EVM.State) (locals : Store) (expr : Expr) (key 
       (keyValueToWord (.address (AccountAddress.ofNat key.toNat))) ⟨2⟩))) = _
     rw [keyValueToWord_address_of_canonical key hcanon]
     rfl
-  · exact storageLocLoad_address_offset0 evm (mapSlot key ⟨2⟩)
+  · exact storageLocLoad_address_offset0_own evm (mapSlot key ⟨2⟩)
 
 theorem safeAssignOwnerLink (evm : EVM.State) (locals : Store)
     (expr : Expr) (key value : UInt256)
@@ -70,7 +70,7 @@ theorem safeAssignOwnerLink (evm : EVM.State) (locals : Store)
     rw [keyValueToWord_address_of_canonical key hkey]
     rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_address_offset0 evm (mapSlot key ⟨2⟩) value hvalue
+  · exact storageLocStore_address_offset0_own evm (mapSlot key ⟨2⟩) value hvalue
 
 
 end Benchmarks.Safe.V0_cdb2eb5

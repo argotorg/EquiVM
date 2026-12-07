@@ -190,7 +190,7 @@ theorem evalExpr_dripStorageRho (evm : EVM.State) :
     (her := by simp [evalStorageRef, evalStorageRefSteps, rhoRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm ⟨7⟩)]
+    (hload := storageLocLoad_uint256_own evm ⟨7⟩)]
 
 theorem evalExpr_dripNowGeRho_true (evm : EVM.State)
     (hle : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat ≤

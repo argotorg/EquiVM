@@ -118,7 +118,7 @@ theorem evalExpr_potDsrOfLocals {evm : EVM.State} {locals : Store}
     (by simp [dsrRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (storageLocLoad_uint256 evm ⟨3⟩)
+    (storageLocLoad_uint256_own evm ⟨3⟩)
 
 theorem evalExpr_potChiOfLocals {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "chi" = none) :
@@ -131,7 +131,7 @@ theorem evalExpr_potChiOfLocals {evm : EVM.State} {locals : Store}
     (by simp [chiRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (storageLocLoad_uint256 evm ⟨4⟩)
+    (storageLocLoad_uint256_own evm ⟨4⟩)
 
 theorem evalExpr_potPieOfLocals {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "Pie" = none) :
@@ -144,7 +144,7 @@ theorem evalExpr_potPieOfLocals {evm : EVM.State} {locals : Store}
     (by simp [PieRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (storageLocLoad_uint256 evm ⟨2⟩)
+    (storageLocLoad_uint256_own evm ⟨2⟩)
 
 /-! ## Stele-side address storage reads -/
 
@@ -161,7 +161,7 @@ theorem evalExpr_potVatOfLocals {evm : EVM.State} {locals : Store}
     (by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
-    (storageLocLoad_address_offset0 evm ⟨5⟩)
+    (storageLocLoad_address_offset0_own evm ⟨5⟩)
 
 theorem evalExpr_potVowOfLocals {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "vow" = none) :
@@ -176,7 +176,7 @@ theorem evalExpr_potVowOfLocals {evm : EVM.State} {locals : Store}
     (by simp [vowRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
-    (storageLocLoad_address_offset0 evm ⟨6⟩)
+    (storageLocLoad_address_offset0_own evm ⟨6⟩)
 
 /-! ## Stele-side scalar storage writes (`chi := tmp`, `rho := now`) -/
 
@@ -199,7 +199,7 @@ theorem dripAssignChi (evm : EVM.State) {locals : Store} (tmp : UInt256)
   apply assignStorageRef_storage_scalar (hbackend := rfl) (ty := uint256St) (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     hbase (evalStorageRef_drip_chi evm)
     (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl)
-  exact storageLocStore_uint256 evm ⟨4⟩ tmp
+  exact storageLocStore_uint256_own evm ⟨4⟩ tmp
 
 theorem dripAssignRho (evm : EVM.State) {locals : Store} (now : UInt256)
     (hbase : locals.get? "rho" = none) :
@@ -210,6 +210,6 @@ theorem dripAssignRho (evm : EVM.State) {locals : Store} (now : UInt256)
   apply assignStorageRef_storage_scalar (hbackend := rfl) (ty := uint256St) (loc := wordLoc ⟨7⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     hbase (evalStorageRef_drip_rho evm)
     (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl)
-  exact storageLocStore_uint256 evm ⟨7⟩ now
+  exact storageLocStore_uint256_own evm ⟨7⟩ now
 
 end Benchmarks.Dss.Pot

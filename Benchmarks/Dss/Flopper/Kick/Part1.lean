@@ -284,7 +284,7 @@ theorem evalExpr_kick_live_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [kickLiveWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨8⟩)
+    (by simpa [kickLiveWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨8⟩)
 
 theorem evalExpr_kick_live_one_true (evm : EVM.State) (I : ExecutionEnv)
     (hlive : kickLiveWord evm = ⟨1⟩) :
@@ -327,7 +327,7 @@ theorem evalExpr_kick_kicks_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, evalStorageRef, evalStorageRefSteps, kicksRef, EvalResult.bind, pure, bind])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [kickKicksWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨7⟩)
+    (by simpa [kickKicksWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨7⟩)
 
 theorem evalExpr_kick_kicks_lt_max_true (evm : EVM.State) (I : ExecutionEnv)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1) :
@@ -464,7 +464,7 @@ theorem assign_kickKicksStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, kicksRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [kickAfterKicksState] using storageLocStore_uint256 evm ⟨7⟩ (kickIdWord evm)
+  simpa [kickAfterKicksState] using storageLocStore_uint256_own evm ⟨7⟩ (kickIdWord evm)
 
 theorem assign_kickBidStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := kickIdLocals evm I }
@@ -487,7 +487,7 @@ theorem assign_kickBidStorage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
       (hloc := by rfl)
   simpa [kickAfterBidState] using
-    storageLocStore_uint256 (kickAfterKicksState evm) (auctionBidSlot (kickIdWord evm))
+    storageLocStore_uint256_own (kickAfterKicksState evm) (auctionBidSlot (kickIdWord evm))
       (kickBidWord I)
 
 theorem assign_kickLotStorage (evm : EVM.State) (I : ExecutionEnv) :
@@ -511,7 +511,7 @@ theorem assign_kickLotStorage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
       (hloc := by rfl)
   simpa [kickAfterLotState] using
-    storageLocStore_uint256 (kickAfterBidState evm I) (auctionLotSlot (kickIdWord evm))
+    storageLocStore_uint256_own (kickAfterBidState evm I) (auctionLotSlot (kickIdWord evm))
       (kickLotWord I)
 
 theorem assign_kickGuyStorage (evm : EVM.State) (I : ExecutionEnv) :
@@ -542,7 +542,7 @@ theorem assign_kickGuyStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
 
   simpa [kickAfterGuyState, kickGuyStoredWord, addrLoc, kickGalMaskedWord] using
-    storageLocStore_address_offset0 (kickAfterLotState evm I)
+    storageLocStore_address_offset0_own (kickAfterLotState evm I)
       (auctionPackedSlot (kickIdWord evm)) (kickGalMaskedWord I)
       (by
         rw [kickGalMaskedWord, u256_land_comm]
@@ -554,9 +554,9 @@ theorem evalExpr_kick_tau_storage (evm0 evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (kickTauWord evm).toNat)) := by
   let frame : Frame := { contract := contract, locals := kickIdLocals evm0 I }
   have hload :
-      storageLocLoad evm (uint48Loc ⟨6⟩ ⟨6, by decide⟩ (by decide)) =
+      storageLocLoad (Stele.EVM.storage evm) (uint48Loc ⟨6⟩ ⟨6, by decide⟩ (by decide)) =
         .int (Int.ofNat (kickTauWord evm).toNat) := by
-    erw [storageLocLoad_uint48_offset6]
+    erw [storageLocLoad_uint48_offset6_own]
     rw [u256_land_comm
       (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩)
         (UInt256.ofNat (256 ^ 6))) uint48Mask]
@@ -780,7 +780,7 @@ theorem assign_kickEndStorage_value (evm : EVM.State) (I : ExecutionEnv)
       (hloc := by rfl)
   rw [← hmod]
   simpa [kickPostState, kickEndStoredWord] using
-    storageLocStore_uint48_offset26_word (kickAfterGuyState evm I)
+    storageLocStore_uint48_offset26_word_own (kickAfterGuyState evm I)
       (auctionPackedSlot (kickIdWord evm)) (kickEndPostWord evm I)
 
 theorem evalExpr_kick_end_var (evm : EVM.State) (I : ExecutionEnv) :

@@ -20,7 +20,7 @@ theorem nonceExpr_read {evm : EVM.State} {L imms : Store} {a : AccountAddress} {
     evalExpr? config {contract := contract,locals := L,immutables := imms} evm (.storage (nonceExprRef key)) =
       .ok (.int (Int.ofNat (nonceWord evm a).toNat)) := by
   exact evalExpr_storage_scalar_value (t := .int (.uint ⟨256,by decide⟩)) (loc := uint256Loc (nonceSlot a))
-    hn (nonceExpr_evalRef he) rfl rfl rfl (storageLocLoad_uint256 evm (nonceSlot a))
+    hn (nonceExpr_evalRef he) rfl rfl rfl (storageLocLoad_uint256_own evm (nonceSlot a))
 
 theorem nonceExpr_write {evm : EVM.State} {L imms : Store} {a : AccountAddress} {key : Expr}
     (hn : L.get? "_nonces" = none)
@@ -30,7 +30,7 @@ theorem nonceExpr_write {evm : EVM.State} {L imms : Store} {a : AccountAddress} 
       .ok ({contract := contract,locals := L,immutables := imms},nonceStore evm a) := by
   exact assignStorageRef_storage_scalar_value (loc := uint256Loc (nonceSlot a))
     (ty := .elem (.int (.uint ⟨256,by decide⟩))) hn (nonceExpr_evalRef he) rfl easStorageBackend rfl
-    (Or.inl ⟨_,rfl⟩) (storageLocStore_uint256 evm (nonceSlot a) (nonceWord evm a + UInt256.ofNat 1))
+    (Or.inl ⟨_,rfl⟩) (storageLocStore_uint256_own evm (nonceSlot a) (nonceWord evm a + UInt256.ofNat 1))
 
 def nonceReadBlock (key : Expr) : Body := [
   .letDecl "nonce" (some (.elem (.int (.uint ⟨256,by decide⟩)))) (.intLit 0),

@@ -362,7 +362,7 @@ theorem daiNoDispatch {σ σ₀ A I} {g : UInt256}
 theorem daiCorrect :
     runtimeRefinement config daiBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize
+  intro σ σ₀ g A I hcode hsize _hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases h0 : selIs I (daiSelBytes 0)

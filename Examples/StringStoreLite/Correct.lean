@@ -62,7 +62,7 @@ theorem stringStoreLiteClearCurrentLongValid
     hreach hflag (by simpa [len] using hvalid) hlen hnonzero hgt31
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   let evmSteleLen := Stele.EVM.storageStore evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ ⟨0⟩
-  let evmStele1 := clearSolidityBytesDataWordsFrom evmSteleLen ⟨0⟩ 0 ((len.toNat + 31) / 32)
+  let evmStele1 := evmClearDataWords evmSteleLen ⟨0⟩ 0 ((len.toNat + 31) / 32)
   have hload :
       Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
         currentLengthHeaderWord σ I := by
@@ -100,7 +100,7 @@ theorem stringStoreLiteClearCurrentLongValid
     simpa [hcopySize] using hbodyBytes
   exact (permSplit_true hperm hsplit).reEquivExecutionGen hcode hd hdec hbody
     (by
-      simp [evmStele1, evmSteleLen, evmStele0, clearSolidityBytesDataWordsFrom_accountMap,
+      simp [evmStele1, evmSteleLen, evmStele0, evmClearDataWords_accountMap,
         storageStore_accountMap, storageStore_executionEnv, initState, hcountNat,
         clearCurrentBaseWord_eq_solidityBytesDataBaseSlot]
       rfl)
@@ -270,7 +270,7 @@ theorem stringStoreLiteCorrect :
     runtimeRefinement stringStoreLiteConfig stringStoreLiteBytecode
       stringStoreLiteContract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize
+  intro σ σ₀ g A I hcode hsize _hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases hselSet : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩

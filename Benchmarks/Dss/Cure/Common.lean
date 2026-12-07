@@ -1,3 +1,4 @@
+import Benchmarks.Dss.StorageHelpers
 import Reasoning.SolcRoutines
 import Benchmarks.Dss.Cure.Selectors
 import Reasoning.ABI
@@ -136,17 +137,17 @@ theorem cureStorageWF_returnBound {σ : AccountMap} {I : ExecutionEnv}
 
 
 theorem cureSrcsLength (evm : EVM.State) :
-    solidityStorageLength? storageLayoutRaw { base := "srcs" } (.dynamicArray addrSt) evm =
+    solidityStorageLength? storageLayoutRaw { base := "srcs" } (.dynamicArray addrSt) (Stele.EVM.storage evm) =
       .ok (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat := by
   have hloc : solidityAnchorWordLoc ⟨2⟩ = wordLoc ⟨2⟩ := rfl
   simp only [solidityStorageLength?, solidityDynamicLength?, solidityLengthLoc?,
     solidityAnchor?, storageLayoutRaw, hloc, Option.map_some,
     EvalResult.ofOption, EvalResult.bind, bind]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp
 
 theorem cureSrcsDynamicLength (evm : EVM.State) :
-    solidityDynamicLength? storageLayoutRaw evm { base := "srcs" } =
+    solidityDynamicLength? storageLayoutRaw (Stele.EVM.storage evm) { base := "srcs" } =
       .ok (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat := by
   simpa only [solidityStorageLength?] using cureSrcsLength evm
 
@@ -164,7 +165,7 @@ theorem cureUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
 
 theorem cureUint256GetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

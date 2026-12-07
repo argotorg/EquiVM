@@ -725,7 +725,7 @@ private theorem evalIlksField
     her
     hty
     hloc
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm slot)
+    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm slot)
 
 theorem vatIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
     (evm : EVM.State) (locals : Store)

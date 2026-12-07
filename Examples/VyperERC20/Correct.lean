@@ -226,7 +226,7 @@ theorem erc20CtorAssignBalance (evm : EVM.State) (initialSupply : Int)
       _ = initialSupply := by
         exact Int.toNat_of_nonneg h0
   conv_lhs => rw [← hint]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
   rfl
 
 theorem erc20CtorAssignTotalSupply (evm : EVM.State) (initialSupply : Int)
@@ -257,7 +257,7 @@ theorem erc20CtorAssignTotalSupply (evm : EVM.State) (initialSupply : Int)
       _ = initialSupply := by
         exact Int.toNat_of_nonneg h0
   conv_lhs => rw [← hint]
-  erw [storageLocStore_uint256]
+  erw [storageLocStore_uint256_own]
 
 theorem erc20SteleCtorExecReverts_nonpayable
     {σ : AccountMap}
@@ -1506,7 +1506,7 @@ The dispatcher routing is explicit here.  The proven Vyper function-body obligat
 success remains isolated above as a bytecode obligation. -/
 theorem runtimeCorrect :
     runtimeRefinement config vyperERC20Bytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases h0 : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true
     · exact erc20ApproveRuntimeSuccess hcode hwv hsize h0
@@ -1535,7 +1535,7 @@ theorem runtimeCorrect :
 theorem constructorCorrect :
     typedConstructorRefinement config vyperERC20Initcode contract (fun _ => vyperERC20Bytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode hcalldata hperm
+      args deployedInitcode hdeploy hcode hcalldata hperm _hacc
   rcases erc20Deployment_shape hdeploy with ⟨initialSupply, hargs, h0, hlt, hdeployed⟩
   subst args
   by_cases hwv : I.weiValue = ⟨0⟩

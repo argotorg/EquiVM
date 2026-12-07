@@ -16,7 +16,7 @@ namespace Benchmarks.Safe.V0_cdb2eb5
 
 theorem safeConstructorBodyCore :
     typedConstructorRefinement config safeCreationBytecode contract (fun _ ↦ safeBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   have hlen := emptyCtorDeployment_args_length (cfg := config) (contract := contract)
     rfl rfl hdeploy
   have hdeployed := emptyCtorDeployment_eq_initcode (cfg := config) (contract := contract)

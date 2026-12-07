@@ -841,6 +841,27 @@ theorem dripVatCode_pos_of_codeSize_ne_zero {σ σ₀ A I} {g : UInt256}
       native_decide
   exact hne (by rw [← hword, hwordZero])
 
+/-! ### The executing account's storage on post-call states
+
+`drip` reads and writes the Jug's storage on states returned by external calls (`vat.ilks`,
+`vat.fold`); such a state is described by its account map, not by a threaded slot map. -/
+
+theorem storageLocLoad_wordLoc_solcSlotWordAt (evm : EVM.State) (slot : UInt256) :
+    storageLocLoad (Stele.EVM.storage evm) (wordLoc slot) =
+      .int (Int.ofNat (solcSlotWordAt slot evm.accountMap evm.executionEnv).toNat) := by
+  rw [show wordLoc slot = uint256Loc slot from rfl, storageLocLoad_uint256,
+    storage_load_eq_solcSlotWord]
+  rfl
+
+theorem storageLocLoad_addrLoc_solcSlotWordAt (evm : EVM.State) (slot : UInt256) :
+    storageLocLoad (Stele.EVM.storage evm) (addrLoc slot) =
+      .address (AccountAddress.ofNat
+        (UInt256.land (solcSlotWordAt slot evm.accountMap evm.executionEnv)
+          solcAddrMask).toNat) := by
+  rw [show addrLoc slot = addressOffset0Loc slot from rfl, storageLocLoad_address_offset0,
+    storage_load_eq_solcSlotWord]
+  rfl
+
 theorem evalExpr_dripStorageVat (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dripLocals I } evm
       (.storage vatRef) =
@@ -855,8 +876,8 @@ theorem evalExpr_dripStorageVat (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [vatRef, storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
     (by
-      simpa [dripVatAddress, dripVatTargetWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨2⟩)
+      simpa [dripVatAddress, dripVatTargetWord, solcAddressSlotWord] using
+        storageLocLoad_addrLoc_solcSlotWordAt evm ⟨2⟩)
 
 theorem evalExpr_dripStorageVatOfLocals {evm : EVM.State} {locals : Store}
     (hvat : locals.get? "vat" = none) :
@@ -872,8 +893,8 @@ theorem evalExpr_dripStorageVatOfLocals {evm : EVM.State} {locals : Store}
     (by simp [vatRef, storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
     (by
-      simpa [dripVatAddress, dripVatTargetWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨2⟩)
+      simpa [dripVatAddress, dripVatTargetWord, solcAddressSlotWord] using
+        storageLocLoad_addrLoc_solcSlotWordAt evm ⟨2⟩)
 
 theorem evalExpr_dripStorageVowOfLocals {evm : EVM.State} {locals : Store}
     (hvow : locals.get? "vow" = none) :
@@ -892,8 +913,8 @@ theorem evalExpr_dripStorageVowOfLocals {evm : EVM.State} {locals : Store}
     (by rfl)
     (by
       rw [accountAddress_ofUInt256_eq_ofNat_toNat]
-      simpa [dripVowTargetWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨3⟩)
+      simpa [dripVowTargetWord, solcAddressSlotWord] using
+        storageLocLoad_addrLoc_solcSlotWordAt evm ⟨3⟩)
 
 theorem evalExpr_dripVatCodeGuard_false {evm : EVM.State} {I : ExecutionEnv}
     (hvat :
@@ -1164,7 +1185,7 @@ theorem evalExpr_dripStorageBase {evm : EVM.State} {locals : Store}
     (by simp [baseRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm ⟨4⟩)
+    (storageLocLoad_wordLoc_solcSlotWordAt evm ⟨4⟩)
 
 theorem evalExpr_dripStorageDuty {evm : EVM.State} {locals : Store} {I : ExecutionEnv}
     (hsz36 : 36 ≤ I.calldata.size)
@@ -1192,7 +1213,7 @@ theorem evalExpr_dripStorageDuty {evm : EVM.State} {locals : Store} {I : Executi
       simp [fileDutyIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (fileDutyDutySlotFor I))
+    (storageLocLoad_wordLoc_solcSlotWordAt evm (fileDutyDutySlotFor I))
 
 theorem evalExprs_dripAddArgs (evm : EVM.State) (I : ExecutionEnv) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size) :
@@ -1233,7 +1254,7 @@ theorem evalExpr_dripStorageRho (evm : EVM.State) (I : ExecutionEnv)
       simp [fileDutyIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (fileDutyRhoSlotFor I))
+    (storageLocLoad_wordLoc_solcSlotWordAt evm (fileDutyRhoSlotFor I))
 
 theorem evalExpr_dripStorageRhoOfLocals {evm : EVM.State} {locals : Store} {I : ExecutionEnv}
     (hsz36 : 36 ≤ I.calldata.size)
@@ -1260,15 +1281,15 @@ theorem evalExpr_dripStorageRhoOfLocals {evm : EVM.State} {locals : Store} {I : 
       simp [fileDutyIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (fileDutyRhoSlotFor I))
+    (storageLocLoad_wordLoc_solcSlotWordAt evm (fileDutyRhoSlotFor I))
 
 theorem assign_dripRhoStorageOfLocals {evm : EVM.State} {I : ExecutionEnv}
     {locals : Store} (hsz36 : 36 ≤ I.calldata.size)
     (hilks : locals.get? "ilks" = none)
     (hilk : locals.get? "ilk" = some (.fixedBytes bytes32Width (fileDutyIlkBytes I))) :
     let timestamp := UInt256.ofNat evm.executionEnv.header.timestamp
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (fileDutyRhoSlotFor I)
-      timestamp
+    let evm' := Stele.EVM.setStorage evm
+      (SlotMap.store (Stele.EVM.storage evm) (fileDutyRhoSlotFor I) timestamp)
     assignStorageRef? config { contract := contract, locals := locals } evm
         .storage (ilksF (.var "ilk") "rho") (.int (Int.ofNat timestamp.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -1289,8 +1310,9 @@ theorem assign_dripRhoStorageOfLocals {evm : EVM.State} {I : ExecutionEnv}
         simp [fileDutyIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm', timestamp] using
-    storageLocStore_uint256 evm (fileDutyRhoSlotFor I) timestamp
+  rw [show wordLoc (fileDutyRhoSlotFor I) = uint256Loc (fileDutyRhoSlotFor I) from rfl,
+    storageLocStore_uint256 (Stele.EVM.storage evm) (fileDutyRhoSlotFor I) timestamp]
+  rfl
 
 theorem evalExprs_dripRpowNZeroArgs (evm : EVM.State) (I : ExecutionEnv)
     (out : ByteArray) (fee : UInt256)

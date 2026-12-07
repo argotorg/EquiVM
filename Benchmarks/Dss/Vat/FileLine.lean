@@ -157,7 +157,7 @@ theorem assign_fileLineStorage (evm : EVM.State) (I : ExecutionEnv) :
         pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm ⟨9⟩ (fileLineData I)
+  simpa [evm'] using storageLocStore_uint256_own evm ⟨9⟩ (fileLineData I)
 
 theorem vatFileLineSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)

@@ -10,7 +10,7 @@ theorem evalStorageRef_aindex_ok {cfg : Config} {frame : Frame} {evm : EVM.State
     {base : Ident} {index : Expr} {value : Value} {key : KeyValue}
     (heval : evalExpr? cfg frame evm index = .ok value)
     (hkey : valueToKey? value = some key)
-    (hbound : arrayIndexInBounds? cfg evm frame.contract.storage base [] key = .ok ()) :
+    (hbound : arrayIndexInBounds? cfg.storageBackend (Stele.EVM.storage evm) frame.contract.storage base [] key = .ok ()) :
     evalStorageRef cfg frame evm ⟨base, [.aindex index]⟩ =
       .ok ⟨base, [.aindex key]⟩ := by
   simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, heval,
@@ -20,7 +20,7 @@ theorem evalStorageRef_aindex_revert {cfg : Config} {frame : Frame} {evm : EVM.S
     {base : Ident} {index : Expr} {value : Value} {key : KeyValue}
     (heval : evalExpr? cfg frame evm index = .ok value)
     (hkey : valueToKey? value = some key)
-    (hbound : arrayIndexInBounds? cfg evm frame.contract.storage base [] key = .revert) :
+    (hbound : arrayIndexInBounds? cfg.storageBackend (Stele.EVM.storage evm) frame.contract.storage base [] key = .revert) :
     evalStorageRef cfg frame evm ⟨base, [.aindex index]⟩ = .revert := by
   simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, heval,
     hkey, hbound, EvalResult.bind, bind, pure, EvalResult.ofOption]
@@ -45,7 +45,7 @@ theorem readObservationFieldOfGetter (evm : EVM.State) (index : UInt256)
     (heval : evalExpr? config
       {contract := contract, locals := (∅ : Store).insert "arg0" (.int (Int.ofNat index.toNat))}
       evm (.storage ⟨"observations", [.aindex (.var "arg0"), .field name]⟩) = .ok value) :
-    solidityReadStorage? storageBackend.locate? evm
+    solidityReadStorage? storageBackend.locate? (Stele.EVM.storage evm)
       ⟨"observations", [.aindex (.int (Int.ofNat index.toNat)), .field name]⟩ (.elem ty) = .ok value := by
   have hresolve : resolveStorageRef? config
       {contract := contract, locals := (∅ : Store).insert "arg0" (.int (Int.ofNat index.toNat))}
@@ -57,7 +57,7 @@ theorem readObservationFieldOfGetter (evm : EVM.State) (index : UInt256)
   simpa only [evalExpr?, hresolve, bind, EvalResult.bind] using heval
 
 theorem readOracleObservation (evm : EVM.State) (index : UInt256) (hin : index.toNat < 65535) :
-    solidityReadStorage? storageBackend.locate? evm
+    solidityReadStorage? storageBackend.locate? (Stele.EVM.storage evm)
       ⟨"observations", [.aindex (.int (Int.ofNat index.toNat))]⟩ observationStorageType =
       .ok (oracleStoredObservation index evm.accountMap evm.executionEnv).value := by
   let locals : Store := (∅ : Store).insert "arg0" (.int (Int.ofNat index.toNat))
@@ -83,7 +83,7 @@ theorem evalOracleObservationExpr (locals imms : Store) (evm : EVM.State)
     evalExpr? config {contract := contract, locals := locals, immutables := imms} evm
       (.storage ⟨"observations", [.aindex expr]⟩) =
       .ok (oracleStoredObservation index evm.accountMap evm.executionEnv).value := by
-  have hb : arrayIndexInBounds? config evm contract.storage "observations" []
+  have hb : arrayIndexInBounds? config.storageBackend (Stele.EVM.storage evm) contract.storage "observations" []
       (.int (Int.ofNat index.toNat)) = .ok () := by rw [observationArrayBounds, if_pos hin]
   have hr := evalStorageRef_aindex_ok he rfl hb
   have hty : storageTypeAt? contract.storage
@@ -109,7 +109,7 @@ theorem evalOracleObservationRevert (locals imms : Store) (evm : EVM.State)
       (.storage ⟨"observations", [.aindex (.var name)]⟩) = .revert := by
   have he := evalExpr_var_get (cfg := config) (evm := evm)
     (frame := {contract := contract, locals := locals, immutables := imms}) hindex
-  have hb : arrayIndexInBounds? config evm contract.storage "observations" [] (.int (Int.ofNat index.toNat)) =
+  have hb : arrayIndexInBounds? config.storageBackend (Stele.EVM.storage evm) contract.storage "observations" [] (.int (Int.ofNat index.toNat)) =
       .revert := by rw [observationArrayBounds, if_neg hin]
   exact evalExpr_storage_ref_revert hbase (evalStorageRef_aindex_revert he rfl hb)
 

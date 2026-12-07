@@ -244,7 +244,7 @@ theorem assign_fileMatStorage (evm : EVM.State) (I : ExecutionEnv)
         simp [fileMatIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm (fileMatSlotFor I) (fileMatData I)
+  simpa [evm'] using storageLocStore_uint256_own evm (fileMatSlotFor I) (fileMatData I)
 
 set_option maxHeartbeats 1000000 in
 theorem spotFileMatSourceBodySplit {σ σ₀ A I} {g : UInt256}

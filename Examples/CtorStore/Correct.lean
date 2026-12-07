@@ -47,7 +47,7 @@ theorem ctorStoreRuntimeRevert {σ σ₀ A I} {g : Sat256}
 
 theorem ctorStoreRuntimeCorrect :
     runtimeRefinement ctorStoreConfig ctorStoreRuntimeBytecode CtorStore.contract := by
-  refine ⟨fun σ σ₀ g A I hcode _hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode _hsize _hacc => ?_⟩
   exact (ctorStoreRuntimeRevert (σ := σ)
     (σ₀ := σ₀)
     (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode).reEquivNoDispatch hcode
@@ -296,12 +296,11 @@ theorem ctorStoreInitcodeRun {σ σ₀ A I} {g : Sat256}
 /-! ## Constructor equivalence -/
 
 theorem ctorStoreLocStore (evm : EVM.State) (i : Int) (h0 : 0 ≤ i) :
-    storageLocStore evm
+    (storageLocStore (EVM.storage evm)
         { slot := ⟨0⟩, offset := 0, size := 32, hbound := by decide,
-          type := .int (.uint ⟨256, by decide⟩) } (.int i)
+          type := .int (.uint ⟨256, by decide⟩) } (.int i)).map (EVM.setStorage evm)
       = some (EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ (EVM.word i.toNat)) := by
-  simpa only [wordOfInt_nonneg i h0] using
-    (storageLocStore_uint256_int evm (⟨0⟩ : UInt256) i)
+  simpa only [wordOfInt_nonneg i h0] using storageLocStore_uint256_int_own evm (⟨0⟩ : UInt256) i
 
 theorem ctorStoreAssign (evm : EVM.State) (L : Store) (i : Int)
     (h0 : 0 ≤ i) (hbase : L.get? "stored" = none) :
@@ -366,7 +365,7 @@ theorem ctorStoreSteleCtorExec
 theorem ctorStoreConstructorCorrect :
     typedConstructorRefinement ctorStoreConfig ctorStoreInitcode CtorStore.contract
       (fun _ => ctorStoreRuntimeBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
   rcases ctorStoreDeployment_shape hdeploy with ⟨i, hargs, h0, _hlt, hdeployed⟩
   subst args
   rw [hdeployed] at hcode

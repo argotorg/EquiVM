@@ -1167,7 +1167,7 @@ theorem catBiteBodyImpl {σ σ₀ A I} {g : UInt256}
                                             (hsz36 := hsz36) (hwv := hwv)
                                             (hret := hret)
                                             (hAccountsFinal := rfl)
-                                            (hLitStore := storageLocStore_uint256 _ ⟨6⟩ _)
+                                            (hLitStore := storageLocStore_uint256_own _ ⟨6⟩ _)
                                             (hIlksDec := by
                                               have h := catBiteIlksDecode_ok hilkslen
                                               rw [hbr o' 0 (by omega), hbr o' 32 (by omega),

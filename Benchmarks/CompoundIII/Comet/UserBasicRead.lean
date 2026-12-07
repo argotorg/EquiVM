@@ -8,7 +8,7 @@ namespace Benchmarks.CompoundIII.Comet
 theorem readUserBasicPrincipal (evm : EVM.State) (addr : AccountAddress) :
     config.storageBackend.read
       ⟨"userBasic", [.mindex (.address addr), .field "principal"]⟩
-      (.elem (.int (.sint ⟨104, by decide⟩))) evm =
+      (.elem (.int (.sint ⟨104, by decide⟩))) (Stele.EVM.storage evm) =
     .ok (.int (signed104
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)))) := by
   rw [readStorage?_elem (hbackend := rfl)
@@ -21,7 +21,7 @@ theorem readUserBasicPrincipal (evm : EVM.State) (addr : AccountAddress) :
 theorem readUserBasicField (evm : EVM.State) (addr : AccountAddress) (i : Fin 4) :
     config.storageBackend.read
       ⟨"userBasic", [.mindex (.address addr), .field (userBasicFieldName i)]⟩
-      (.elem (.int (.uint (userBasicFieldWidth i)))) evm =
+      (.elem (.int (.uint (userBasicFieldWidth i)))) (Stele.EVM.storage evm) =
     .ok (.int (userBasicFieldWord
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)) i).toNat) := by
   have hbound : (userBasicFieldOffset i).val + (userBasicFieldSize i).val - 1 < 32 := by
@@ -37,11 +37,11 @@ theorem readUserBasicField (evm : EVM.State) (addr : AccountAddress) (i : Fin 4)
   rfl
 
 theorem readUserBasic (evm : EVM.State) (addr : AccountAddress) :
-    config.storageBackend.read ⟨"userBasic", [.mindex (.address addr)]⟩ userBasicType evm =
+    config.storageBackend.read ⟨"userBasic", [.mindex (.address addr)]⟩ userBasicType (Stele.EVM.storage evm) =
       .ok (userBasicValue (userBasicData
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)))) := by
-  change solidityReadStorage? config.storageBackend.locate? evm _ _ = _
-  have hf := solidityReadFields_from_fields config.storageBackend.locate? evm
+  change solidityReadStorage? config.storageBackend.locate? (Stele.EVM.storage evm) _ _ = _
+  have hf := solidityReadFields_from_fields config.storageBackend.locate? (Stele.EVM.storage evm)
     ⟨"userBasic", [.mindex (.address addr)]⟩ userBasicTypes
     (userBasicValues (userBasicData
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))))

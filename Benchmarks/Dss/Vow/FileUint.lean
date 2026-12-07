@@ -184,8 +184,8 @@ theorem assign_fileUintWaitStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "wait", steps := [] } := by
     simp [waitRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨7⟩) (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨7⟩ data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨7⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨7⟩ data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨7⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -207,8 +207,8 @@ theorem assign_fileUintBumpStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "bump", steps := [] } := by
     simp [bumpRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨10⟩) (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨10⟩ data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨10⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨10⟩ data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨10⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -230,8 +230,8 @@ theorem assign_fileUintSumpStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "sump", steps := [] } := by
     simp [sumpRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨9⟩) (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨9⟩ data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨9⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨9⟩ data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨9⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -253,8 +253,8 @@ theorem assign_fileUintDumpStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "dump", steps := [] } := by
     simp [dumpRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨8⟩) (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨8⟩ data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨8⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨8⟩ data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨8⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -276,8 +276,8 @@ theorem assign_fileUintHumpStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "hump", steps := [] } := by
     simp [humpRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨11⟩) (.int (Int.ofNat data.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨11⟩ data
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨11⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨11⟩ data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨11⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)

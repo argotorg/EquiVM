@@ -1472,7 +1472,7 @@ theorem evalExpr_endPack_debt (evm : EVM.State) (I : ExecutionEnv) :
     (her := evalStorageRef_endPack_debt evm I)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm ⟨11⟩)
+    (hload := storageLocLoad_uint256_own evm ⟨11⟩)
 
 theorem evalExpr_endPack_debt_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hdebt : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩) :
@@ -1530,7 +1530,7 @@ theorem evalExpr_endPack_vat {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endPack_vat hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0 evm ⟨1⟩)
+    (hload := storageLocLoad_address_offset0_own evm ⟨1⟩)
 
 theorem evalExpr_endPack_vat_addr {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv) (hbase : locals.get? "vat" = none)
@@ -1564,7 +1564,7 @@ theorem evalExpr_endPack_vow {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endPack_vow hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0 evm ⟨4⟩)
+    (hload := storageLocLoad_address_offset0_own evm ⟨4⟩)
 
 theorem evalExpr_endPack_vow_addr {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv) (hbase : locals.get? "vow" = none)
@@ -1601,7 +1601,7 @@ theorem evalExpr_endPack_bag {locals : Store} (evm : EVM.State) (I : ExecutionEn
     (her := evalStorageRef_endPack_bag evm I hbase hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endPackBagSlot I))
+    (hload := storageLocLoad_uint256_own evm (endPackBagSlot I))
 
 theorem endPackAssignBag {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
     (bagNew : UInt256)
@@ -1618,7 +1618,7 @@ theorem endPackAssignBag {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa [endPackPostState] using
-    storageLocStore_uint256 evm (endPackBagSlot I) bagNew
+    storageLocStore_uint256_own evm (endPackBagSlot I) bagNew
 
 theorem endPackTailReverts_bagAddOverflow (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source)

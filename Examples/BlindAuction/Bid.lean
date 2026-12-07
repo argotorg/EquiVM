@@ -481,21 +481,10 @@ theorem bidBlindedValue_toWord (I : ExecutionEnv) (hsz36 : 36 ≤ I.calldata.siz
 
 
 theorem bidStorageLocStore_uint256_succ (evm : EVM.State) (slot val : UInt256) :
-    storageLocStore evm (blindAuctionUint256Loc slot) (.int (Int.ofNat val.toNat + 1)) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot (val + ⟨1⟩)) := by
-  unfold storageLocStore storageLocWriteWord blindAuctionUint256Loc
-  simp only [valueToWord, wordOfInt_natCast_succ, bind, Option.bind, pure]
-  have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2
-  have hvlen := (EVM.Word.toBytesLEWithSizeProof (val + ⟨1⟩)).2
-  congr 2
-  apply u256_inj
-  show fromBytes'
-      (List.take (0 : Fin 32).val _ ++ List.take (32 : Fin 33).val _
-        ++ List.drop ((0 : Fin 32).val + (32 : Fin 33).val) _) = (val + ⟨1⟩).toNat
-  rw [show (0 : Fin 32).val = 0 from rfl, show (32 : Fin 33).val = 32 from rfl,
-    List.take_zero, List.nil_append, List.drop_eq_nil_of_le (by rw [hslen]),
-    List.append_nil, List.take_of_length_le (by rw [hvlen]), fromBytes'_toBytesLEWithSizeProof]
+    (storageLocStore (Stele.EVM.storage evm) (blindAuctionUint256Loc slot)
+        (.int (Int.ofNat val.toNat + 1))).map (Stele.EVM.setStorage evm) =
+      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot (val + ⟨1⟩)) :=
+  storageLocStore_uint256_succ_own evm slot val
 
 theorem bidPushArray_ok (evm : EVM.State) (hsz36 : 36 ≤ evm.executionEnv.calldata.size) :
     pushArray? blindAuctionConfig { contract := blindAuctionContract, locals := bidStore evm.executionEnv }
@@ -508,79 +497,95 @@ theorem bidPushArray_ok (evm : EVM.State) (hsz36 : 36 ≤ evm.executionEnv.calld
     bidDepositSlot bidElementSlot bidLengthSlot bidSenderKey bidStructValue bidCallValue
   simp [bidStore, evalExpr?, envValue, List.nil_append, EvalResult.bind, bind, pure,
     EvalResult.ofOption]
-  change solidityPushStorage? blindAuctionStorageLayout
-    { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] }
-    (.dynamicArray bidStructTy)
-    (some (bidStructValue evm.executionEnv)) evm = _
-  rw [solidityPushStorage?]
-  have hlength : solidityDynamicLength? blindAuctionStorageLayout evm
-      { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } =
-      .ok (bidLengthWord evm.accountMap evm.executionEnv).toNat := by
-    have h := bidsArrayLength evm (.address evm.executionEnv.source)
-    change solidityDynamicLength? blindAuctionStorageLayout evm
-      { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } = _ at h
-    simpa [bidLengthWord, bidLengthSlot, bidSenderKey, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage] using h
-  have hlenLoc : solidityLengthLoc? blindAuctionStorageLayout
-      { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } =
-      some (blindAuctionUint256Loc (bidLengthSlot evm.executionEnv)) := by
-    have hanchor : blindAuctionStorageLayout
+  have hpush : blindAuctionConfig.storageBackend.push
+      { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] }
+      (StorageType.struct "Bid" [("blindedBid", bytes32St), ("deposit", uint256St)]).dynamicArray
+      (some (Value.struct "Bid" [("blindedBid", bidBlindedValue evm.executionEnv),
+        ("deposit", Value.int ↑evm.executionEnv.weiValue.toNat)]))
+      (Stele.EVM.storage evm) =
+      .ok ((((Stele.EVM.storage evm).store (bidsBase (.address evm.executionEnv.source))
+          (bidLengthWord evm.accountMap evm.executionEnv + ⟨1⟩)).store
+          (bidsElemSlot (.address evm.executionEnv.source)
+            (.int ↑(bidLengthWord evm.accountMap evm.executionEnv).toNat))
+          (bidBlindedWord evm.executionEnv)).store
+          (bidsElemSlot (.address evm.executionEnv.source)
+            (.int ↑(bidLengthWord evm.accountMap evm.executionEnv).toNat) + ⟨1⟩)
+          evm.executionEnv.weiValue) := by
+    change solidityPushStorage? blindAuctionStorageLayout
+      { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] }
+      (.dynamicArray bidStructTy)
+      (some (bidStructValue evm.executionEnv)) (Stele.EVM.storage evm) = _
+    rw [solidityPushStorage?]
+    have hlength : solidityDynamicLength? blindAuctionStorageLayout (Stele.EVM.storage evm)
         { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } =
-        some (.anchor (bidsBase (.address evm.executionEnv.source))) :=
-      blindAuctionConfig_storage_bids_length (.address evm.executionEnv.source)
-    simp only [solidityLengthLoc?, solidityAnchor?, hanchor, Option.map_some]
-    rfl
-  rw [hlength]
-  simp only [EvalResult.bind, bind]
-  rw [hlenLoc]
-  simp only [EvalResult.ofOption, EvalResult.bind, bind]
-  have hstoreLen := bidStorageLocStore_uint256_succ evm
-    (bidLengthSlot evm.executionEnv) (bidLengthWord evm.accountMap evm.executionEnv)
-  erw [hstoreLen]
-  simp only [Option.bind, EvalResult.bind, bind, pure]
-  rw [solidityWriteStorage?.eq_def]
-  simp only [bidStructTy, EvalResult.bind, bind]
-  rw [solidityWriteFields?.eq_def]
-  simp only [beq_self_eq_true, reduceIte]
-  rw [solidityWriteStorage?.eq_def]
-  simp only [bytes32St]
-  simp only [List.cons_append, List.nil_append]
-  have hblindedLoc : ∀ s : EVM.State,
+        .ok (bidLengthWord evm.accountMap evm.executionEnv).toNat := by
+      have h := bidsArrayLength evm (.address evm.executionEnv.source)
+      change solidityDynamicLength? blindAuctionStorageLayout (Stele.EVM.storage evm)
+        { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } = _ at h
+      simpa [bidLengthWord, bidLengthSlot, bidSenderKey, Stele.EVM.storageLoad,
+        State.lookupAccount, Account.lookupStorage] using h
+    have hlenLoc : solidityLengthLoc? blindAuctionStorageLayout
+        { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } =
+        some (blindAuctionUint256Loc (bidLengthSlot evm.executionEnv)) := by
+      have hanchor : blindAuctionStorageLayout
+          { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } =
+          some (.anchor (bidsBase (.address evm.executionEnv.source))) :=
+        blindAuctionConfig_storage_bids_length (.address evm.executionEnv.source)
+      simp only [solidityLengthLoc?, solidityAnchor?, hanchor, Option.map_some]
+      rfl
+    rw [hlength]
+    simp only [EvalResult.bind, bind]
+    rw [hlenLoc]
+    simp only [EvalResult.ofOption, EvalResult.bind, bind]
+    have hstoreLen := storageLocStore_uint256_succ (Stele.EVM.storage evm)
+      (bidLengthSlot evm.executionEnv) (bidLengthWord evm.accountMap evm.executionEnv)
+    erw [hstoreLen]
+    simp only [Option.bind, EvalResult.bind, bind, pure]
+    rw [solidityWriteStorage?.eq_def]
+    simp only [bidStructTy, EvalResult.bind, bind]
+    rw [solidityWriteFields?.eq_def]
+    simp only [beq_self_eq_true, reduceIte]
+    rw [solidityWriteStorage?.eq_def]
+    simp only [bytes32St]
+    simp only [List.cons_append, List.nil_append]
+    have hblindedLoc : ∀ s : SlotMap,
+        solidityLeafLoc? blindAuctionStorageLayout
+          { base := "bids", steps := [.mindex (.address evm.executionEnv.source),
+            .aindex (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)),
+            .field "blindedBid"] } s =
+        some (blindAuctionBytes32Loc
+          (bidsElemSlot (.address evm.executionEnv.source)
+            (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)))) := by
+      intro s
+      rfl
+    simp only [hblindedLoc, EvalResult.ofOption, EvalResult.bind, bind]
+    erw [storageLocStore_bytes32
+      (word := bidBlindedWord evm.executionEnv)
+      (hval := bidBlindedValue_toWord evm.executionEnv hsz36)]
+    simp only [EvalResult.ofOption, Option.bind, EvalResult.bind, bind, pure]
+    rw [solidityWriteFields?.eq_def]
+    simp only [beq_self_eq_true, reduceIte]
+    rw [solidityWriteStorage?.eq_def]
+    simp only [uint256St]
+    simp only [List.cons_append, List.nil_append]
+    simp only [show ∀ s : SlotMap,
       solidityLeafLoc? blindAuctionStorageLayout
         { base := "bids", steps := [.mindex (.address evm.executionEnv.source),
           .aindex (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)),
-          .field "blindedBid"] } s =
-      some (blindAuctionBytes32Loc
-        (bidsElemSlot (.address evm.executionEnv.source)
-          (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)))) := by
-    intro s
-    rfl
-  simp only [hblindedLoc, EvalResult.ofOption, EvalResult.bind, bind]
-  erw [storageLocStore_bytes32
-    (word := bidBlindedWord evm.executionEnv)
-    (hval := bidBlindedValue_toWord evm.executionEnv hsz36)]
-  simp only [EvalResult.ofOption, Option.bind, EvalResult.bind, bind, pure]
-  rw [solidityWriteFields?.eq_def]
-  simp only [beq_self_eq_true, reduceIte]
-  rw [solidityWriteStorage?.eq_def]
-  simp only [uint256St]
-  simp only [List.cons_append, List.nil_append]
-  simp only [show ∀ s : EVM.State,
-    solidityLeafLoc? blindAuctionStorageLayout
-      { base := "bids", steps := [.mindex (.address evm.executionEnv.source),
-        .aindex (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)),
-        .field "deposit"] } s =
-      some (blindAuctionUint256Loc
-        (bidsElemSlot (.address evm.executionEnv.source)
-          (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)) + ⟨1⟩)) from by
-      intro s
-      rfl]
-  simp only [EvalResult.ofOption, EvalResult.bind, bind]
-  simp only [bidCallValue, Int.ofNat_eq_natCast]
-  rw [blindAuctionStorageLocStore_uint256_natCast]
-  simp only [EvalResult.ofOption, Option.bind, EvalResult.bind, bind, pure]
-  rw [solidityWriteFields?.eq_def]
-  simp [bidLengthSlot, bidSenderKey, storageStore_executionEnv]
+          .field "deposit"] } s =
+        some (blindAuctionUint256Loc
+          (bidsElemSlot (.address evm.executionEnv.source)
+            (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)) + ⟨1⟩)) from by
+        intro s
+        rfl]
+    simp only [EvalResult.ofOption, EvalResult.bind, bind]
+    simp only [bidCallValue, Int.ofNat_eq_natCast]
+    erw [storageLocStore_uint256]
+    simp only [EvalResult.ofOption, Option.bind, EvalResult.bind, bind, pure]
+    rw [solidityWriteFields?.eq_def]
+    simp [bidLengthSlot, bidSenderKey]
+  rw [hpush]
+  simp only [setStorage_slotStore, setStorage_storage]
 
 theorem evalExpr_bid_biddingEnd (evm : EVM.State) :
     evalExpr? blindAuctionConfig
@@ -599,7 +604,7 @@ theorem evalExpr_bid_biddingEnd (evm : EVM.State) :
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int)
     (hbase := by simp [bidStore, biddingEndRef])
     (her := her) (hty := hty) (hloc := blindAuctionConfig_storage_biddingEnd)]
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
 
 theorem evalExpr_bid_time_true (evm : EVM.State)
     (htime :

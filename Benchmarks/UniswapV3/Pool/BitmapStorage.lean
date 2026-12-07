@@ -20,7 +20,7 @@ theorem evalBitmapStorage (locals imms : Store) (evm : EVM.State) (key : Int) (e
     (er := ⟨"tickBitmap", [.mindex (.int key)]⟩) (loc := uint256Loc (bitmapSlot key)) hbase
     (by simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, he,
       valueToKey?, EvalResult.ofOption, bind, EvalResult.bind, pure]) rfl poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint256,
+  rw [storageLocLoad_uint256_own,
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
 
 def storeBitmap (evm : EVM.State) (key : Int) (value : UInt256) : EVM.State :=
@@ -38,7 +38,7 @@ theorem assignBitmapStorage (locals imms : Store) (evm : EVM.State) (key : Int) 
     (by simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, he,
       valueToKey?, EvalResult.ofOption, bind, EvalResult.bind, pure])
     rfl poolStorageBackend_eq rfl (Or.inl ⟨_, rfl⟩)
-  exact storageLocStore_uint256 evm (bitmapSlot key) value
+  exact storageLocStore_uint256_own evm (bitmapSlot key) value
 
 def bitmapFlippedWord (σ : AccountMap) (ee : ExecutionEnv) (key : Int) (mask : UInt256) : UInt256 :=
   UInt256.xor (solcSlotWordAt (bitmapSlot key) σ ee) mask

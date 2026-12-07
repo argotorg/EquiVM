@@ -484,7 +484,7 @@ theorem evalExpr_dentIlk_ofLocals {evm : EVM.State} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, ilkRef])]
-  exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm ⟨3⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm ⟨3⟩)
 
 theorem evalExpr_bidUsr_of_get_id_evm {evm : EVM.State} {locals : Store}
     {id : UInt256}
@@ -511,7 +511,7 @@ theorem evalExpr_bidUsr_of_get_id_evm {evm : EVM.State} {locals : Store}
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
   exact congrArg EvalResult.ok
-    (storageLocLoad_address_offset0 evm (bidSlotOfWord id ⟨3⟩))
+    (storageLocLoad_address_offset0_own evm (bidSlotOfWord id ⟨3⟩))
 
 theorem evalExpr_dentLotDelta {evm : EVM.State} {locals : Store}
     {id : UInt256}

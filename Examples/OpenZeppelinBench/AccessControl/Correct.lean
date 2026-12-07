@@ -68,7 +68,7 @@ theorem accessControlNoDispatch {σ σ₀ A I} {g : UInt256}
 /-- The deployed AccessControl benchmark runtime bytecode refines the Stele specification. -/
 theorem accessControlCorrect :
     runtimeRefinement config accessControlBenchBytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases h0 : selIs I ⟨#[0x01, 0xff, 0xc9, 0xa7]⟩

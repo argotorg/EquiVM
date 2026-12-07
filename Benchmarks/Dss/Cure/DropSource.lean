@@ -224,7 +224,7 @@ theorem evalExpr_dropPosStorage (evm : EVM.State) (I : ExecutionEnv) :
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (dropPosSlotFor I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := dropPosEvaledRef I) (t := .int uint256Int) (loc := wordLoc (dropPosSlotFor I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (dropPosSlotFor I))
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (dropPosSlotFor I))
   · simp [dropLocals, posRef]
   · simp [dropPosEvaledRef, dropSrc, posRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, valueToKey?, EvalResult.ofOption, EvalResult.bind,
@@ -320,11 +320,11 @@ theorem evalExpr_dropSrcsLength (evm : EVM.State) (I : ExecutionEnv) :
     storageTypeAt?, evalStorageRef, evalStorageRefSteps, wordLoc, EvalResult.ofOption,
     EvalResult.bind, pure, bind]
   change
-    (match storageLocLoad evm (wordLoc ⟨2⟩) with
+    (match storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨2⟩) with
     | Value.int n => EvalResult.ok (Value.int n)
     | _ => EvalResult.error EvalError.storageError) =
       EvalResult.ok (Value.int ↑(Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
-  erw [storageLocLoad_uint256]
+  erw [storageLocLoad_uint256_own]
   rfl
 
 theorem evalExpr_dropSrcElemStorage_lastIndex (evm : EVM.State) {locals : Store}
@@ -369,7 +369,7 @@ theorem evalExpr_dropSrcElemStorage_lastIndex (evm : EVM.State) {locals : Store}
   ·
     simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
       dropSrcsSlotForIndex]
-  · exact storageLocLoad_address_offset0 evm (dropSrcsSlotForIndex idx)
+  · exact storageLocLoad_address_offset0_own evm (dropSrcsSlotForIndex idx)
 
 theorem evalExpr_dropPosLtLast_true {evm : EVM.State} {locals : Store}
     {pos last : UInt256}
@@ -427,7 +427,7 @@ theorem dropPopArray_ok (evm : EVM.State) (locals : Store) (len : UInt256)
     omega
   simp only [Int.ofNat_eq_natCast] at hidx
   rw [hidx]
-  simp [evm_word_eq_ofNat, storageStore_executionEnv]
+  simp [evm_word_eq_ofNat, storageStore_executionEnv, setStorage_slotStore]
 
 theorem dropPopArray_revert_zero (evm : EVM.State) (locals : Store)
     (hbase : locals["srcs"]? = none)
@@ -482,11 +482,11 @@ theorem dropAssignMoveElem_ok (evm : EVM.State) {locals : Store} (pos len : UInt
         simp only [evalStorageRefSteps, hstep, EvalResult.bind, bind, pure]]
     rfl
   have hstore :
-      storageLocStore evm (addrLoc (dropSrcsSlotForIndex (dropDstIndex pos)))
-          (.address (dropMoveAddr evm len)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc (dropSrcsSlotForIndex (dropDstIndex pos)))
+          (.address (dropMoveAddr evm len))).map (Stele.EVM.setStorage evm) =
         some (dropAfterMoveElemState evm pos len) := by
     simpa [addrLoc, dropAfterMoveElemState, dropMoveAddr] using
-      storageLocStore_address_offset0 evm
+      storageLocStore_address_offset0_own evm
         (dropSrcsSlotForIndex (dropDstIndex pos)) (dropMoveWord evm len) hcanonMove
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc (dropSrcsSlotForIndex (dropDstIndex pos))) (hleaf := by exact Or.inl ⟨_, rfl⟩)
@@ -545,11 +545,11 @@ theorem dropAssignMovePos_ok (evm0 evm : EVM.State) {locals : Store} (pos len : 
         simp only [evalStorageRefSteps, hstep, EvalResult.bind, bind, pure]]
     rfl
   have hstore :
-      storageLocStore evm (wordLoc (solcMappingSlot ⟨5⟩ (dropMoveWord evm0 len)))
-          (.int (Int.ofNat pos.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc (solcMappingSlot ⟨5⟩ (dropMoveWord evm0 len)))
+          (.int (Int.ofNat pos.toNat))).map (Stele.EVM.setStorage evm) =
         some (dropAfterMovePosState evm0 evm pos len) := by
     simpa [dropAfterMovePosState] using
-      storageLocStore_uint256 evm (solcMappingSlot ⟨5⟩ (dropMoveWord evm0 len)) pos
+      storageLocStore_uint256_own evm (solcMappingSlot ⟨5⟩ (dropMoveWord evm0 len)) pos
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int))
     (loc := wordLoc (solcMappingSlot ⟨5⟩ (dropMoveWord evm0 len))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -570,17 +570,14 @@ theorem dropDeletePos_ok (evm : EVM.State) (locals : Store) (I : ExecutionEnv)
     solidityStorageBackend storageLayoutRaw solidityClearStorage? solidityLeafLoc? dropAfterDeletePosState dropPosSlotFor
   simp [hbase, hsrc, evalExpr?, EvalResult.bind, bind, pure, EvalResult.ofOption, valueToKey?,
     wordLoc]
-  change
-    (match storageLocStore evm (wordLoc (posSlot (.address (dropSrc I)))) (.int 0) with
-      | some a => EvalResult.ok a
-      | none => EvalResult.error EvalError.storageError) =
-      EvalResult.ok (dropAfterDeletePosState evm I)
-  have hstore :
-      storageLocStore evm (wordLoc (posSlot (.address (dropSrc I)))) (.int 0) =
-        some (dropAfterDeletePosState evm I) := by
-    simpa [wordLoc, uint256Loc, dropAfterDeletePosState, dropPosSlotFor] using
-      storageLocStore_uint256 evm (posSlot (.address (dropSrc I))) ⟨0⟩
-  rw [hstore]
+  have hs :
+      storageLocStore (Stele.EVM.storage evm) (wordLoc (posSlot (.address (dropSrc I)))) (.int 0) =
+        some ((Stele.EVM.storage evm).store (posSlot (.address (dropSrc I))) ⟨0⟩) := by
+    simpa [wordLoc, uint256Loc] using
+      storageLocStore_uint256 (Stele.EVM.storage evm) (posSlot (.address (dropSrc I))) ⟨0⟩
+  simp only [wordLoc] at hs
+  rw [hs]
+  exact congrArg EvalResult.ok (Stele.EVM.setStorage_store evm _ _)
 
 theorem dropDeleteAmt_ok (evm : EVM.State) (locals : Store) (I : ExecutionEnv)
     (hbase : locals["amt"]? = none)
@@ -592,17 +589,14 @@ theorem dropDeleteAmt_ok (evm : EVM.State) (locals : Store) (I : ExecutionEnv)
     solidityStorageBackend storageLayoutRaw solidityClearStorage? solidityLeafLoc? dropAfterDeleteAmtState dropAmtSlotFor
   simp [hbase, hsrc, evalExpr?, EvalResult.bind, bind, pure, EvalResult.ofOption, valueToKey?,
     wordLoc]
-  change
-    (match storageLocStore evm (wordLoc (amtSlot (.address (dropSrc I)))) (.int 0) with
-      | some a => EvalResult.ok a
-      | none => EvalResult.error EvalError.storageError) =
-      EvalResult.ok (dropAfterDeleteAmtState evm I)
-  have hstore :
-      storageLocStore evm (wordLoc (amtSlot (.address (dropSrc I)))) (.int 0) =
-        some (dropAfterDeleteAmtState evm I) := by
-    simpa [wordLoc, uint256Loc, dropAfterDeleteAmtState, dropAmtSlotFor] using
-      storageLocStore_uint256 evm (amtSlot (.address (dropSrc I))) ⟨0⟩
-  rw [hstore]
+  have hs :
+      storageLocStore (Stele.EVM.storage evm) (wordLoc (amtSlot (.address (dropSrc I)))) (.int 0) =
+        some ((Stele.EVM.storage evm).store (amtSlot (.address (dropSrc I))) ⟨0⟩) := by
+    simpa [wordLoc, uint256Loc] using
+      storageLocStore_uint256 (Stele.EVM.storage evm) (amtSlot (.address (dropSrc I))) ⟨0⟩
+  simp only [wordLoc] at hs
+  rw [hs]
+  exact congrArg EvalResult.ok (Stele.EVM.setStorage_store evm _ _)
 
 theorem cureDropSourceBodyPosZeroRevert {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)

@@ -82,7 +82,7 @@ theorem daiWardsBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256 evm (wardsStorageSlot I))])
+            storageLocLoad_uint256_own evm (wardsStorageSlot I))])
 
 /-! ## EVM trace -/
 

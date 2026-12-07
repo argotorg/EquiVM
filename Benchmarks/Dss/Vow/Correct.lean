@@ -169,7 +169,7 @@ theorem vowCorrectWith
         runtimeRefinementFor config contract σ σ₀ g A I) :
     runtimeRefinement config vowBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize
+  intro σ σ₀ g A I hcode hsize _hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hAsh : selIs I ⟨#[0x2a, 0x1d, 0x2b, 0x3c]⟩
     · exact vowAshBody hcode hsize hwv hAsh

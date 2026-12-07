@@ -78,7 +78,7 @@ theorem proposalNameSlot_spec (I : ExecutionEnv) :
 
 theorem proposalsArrayIndexInBounds_ok (evm : EVM.State) (I : ExecutionEnv)
     (hbound : (proposalsIndexWord I).toNat < (proposalsLengthCurrent evm).toNat) :
-    arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
       (.int (Int.ofNat (proposalsIndexWord I).toNat)) = .ok () := by
   have hboundStorage :
       (proposalsIndexWord I).toNat <
@@ -90,7 +90,7 @@ theorem proposalsArrayIndexInBounds_ok (evm : EVM.State) (I : ExecutionEnv)
 
 theorem proposalsArrayIndexInBounds_revert (evm : EVM.State) (I : ExecutionEnv)
     (hbound : ¬ (proposalsIndexWord I).toNat < (proposalsLengthCurrent evm).toNat) :
-    arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
       (.int (Int.ofNat (proposalsIndexWord I).toNat)) = .revert := by
   have hboundStorage :
       ¬ (proposalsIndexWord I).toNat <
@@ -135,7 +135,7 @@ theorem ballotProposalsBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             UInt256.toNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) := by
         simpa [proposalsLengthCurrent] using hbound
       have hboundsOk :
-          arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+          arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
             (.int (Int.ofNat (proposalsIndexWord I).toNat)) = .ok () :=
         proposalsArrayIndexInBounds_ok evm I hbound
       have herName :
@@ -175,15 +175,15 @@ theorem ballotProposalsBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         simp [proposalCountEvaledRef, proposalCountSlot, ballotConfig,
           proposalNameSlot_spec, u256_add_comm]
       have hnameLoad :
-          storageLocLoad evm (proposalNameLoc I) =
+          storageLocLoad (Stele.EVM.storage evm) (proposalNameLoc I) =
             .fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE (proposalNameCurrent evm I)) := by
         simpa [proposalNameLoc, proposalNameCurrent] using
-          (storageLocLoad_bytes32 evm (proposalNameSlot I))
+          (storageLocLoad_bytes32_own evm (proposalNameSlot I))
       have hcountLoad :
-          storageLocLoad evm (wordLoc (proposalCountSlot I)) =
+          storageLocLoad (Stele.EVM.storage evm) (wordLoc (proposalCountSlot I)) =
             .int (Int.ofNat (proposalCountCurrent evm I).toNat) := by
         simpa [proposalCountCurrent] using
-          (storageLocLoad_uint256 evm (proposalCountSlot I))
+          (storageLocLoad_uint256_own evm (proposalCountSlot I))
       simp only [Stele.evalExprs?.eq_def,
         evalExpr_storage_scalar (hbackend := rfl) (t := .bytes ⟨31, by decide⟩) (hbase := hbaseName)
           (her := herName) (hty := htyName) (hloc := hlocName),
@@ -211,7 +211,7 @@ theorem ballotProposalsBodyReverts_oob (evm : EVM.State) (I : ExecutionEnv)
           simp only [evalExpr?, proposalsStore, proposalsIndexValue, store_get_self,
             EvalResult.ofOption]
         have hboundsRevert :
-            arrayIndexInBounds? ballotConfig evm ballotContract.storage "proposals" []
+            arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
               (.int (Int.ofNat (proposalsIndexWord I).toNat)) = .revert :=
           proposalsArrayIndexInBounds_revert evm I hbound
         have herNameRevert :

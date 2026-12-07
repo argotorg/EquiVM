@@ -256,7 +256,7 @@ theorem evalExpr_kissAshStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := kissAshEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨6⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨6⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨6⟩)
   · exact hbase
   · simp [kissAshEvaledRef, AshRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -273,7 +273,7 @@ theorem evalExpr_kissVatStorage (evm : EVM.State) {locals : Store}
           solcAddrMask).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := kissVatEvaledRef) (t := .address)
     (loc := addrLoc ⟨1⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0 _ ⟨1⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own _ ⟨1⟩)
   · exact hbase
   · simp [kissVatEvaledRef, vatRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -332,8 +332,8 @@ theorem assign_kissAshStorage (evm : EVM.State) {locals : Store} (AshNew : UInt2
     simp [kissAshEvaledRef, AshRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨6⟩) (.int (Int.ofNat AshNew.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨6⟩ AshNew
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨6⟩) (.int (Int.ofNat AshNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨6⟩ AshNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨6⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)

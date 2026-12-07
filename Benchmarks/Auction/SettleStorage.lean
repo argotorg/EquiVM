@@ -31,7 +31,10 @@ theorem settleStoreSource {evm locals} (ha : locals.get? "auction" = none)
       { base := "auction", steps := [.field "settled"] } = some (.elem .bool)
     native_decide
   · rfl
-  · exact storageLocStore_bool_true_offset20 evm ⟨211⟩
+  · exact (congrArg (Option.map (Stele.EVM.setStorage evm))
+      (storageLocStore_bool_true_offset20 (Stele.EVM.storage evm) ⟨211⟩)).trans (by
+        simp only [Option.map_some, Stele.EVM.storage_load, Stele.EVM.setStorage_store]
+        rfl)
 
 
 theorem SourceState.settled {s0 I σ evm} (hs : SourceState s0 I σ evm) :

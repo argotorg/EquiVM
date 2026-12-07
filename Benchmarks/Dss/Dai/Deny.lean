@@ -132,7 +132,7 @@ theorem evalExpr_deny_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (hloc := by rfl)
       (hload := by
         simpa [wordLoc, uint256Loc, uint256Int, hload] using
-          storageLocLoad_uint256 evm (denyAuthStorageSlot I))]
+          storageLocLoad_uint256_own evm (denyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
@@ -163,7 +163,7 @@ theorem evalExpr_deny_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (hloc := by rfl)
       (hload := by
         simpa [wordLoc, uint256Loc, uint256Int] using
-          storageLocLoad_uint256 evm (denyAuthStorageSlot I))
+          storageLocLoad_uint256_own evm (denyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -203,7 +203,7 @@ theorem denyAssign (evm : EVM.State) (I : ExecutionEnv) :
         simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, denyGuyKey, uint256St])
       (hloc := by rfl)
   simpa [denyPostState, wordLoc, uint256Loc, uint256Int] using
-    storageLocStore_uint256 evm (denyGuyStorageSlot I) ⟨0⟩
+    storageLocStore_uint256_own evm (denyGuyStorageSlot I) ⟨0⟩
 
 /-- The Stele `deny(address)` body stores `wards[guy] = 0` when `msg.sender` is authorized. -/
 theorem daiDenyBodyReturns (evm : EVM.State) (I : ExecutionEnv)

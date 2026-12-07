@@ -57,16 +57,16 @@ theorem RDrev.reEquivOfDispatch {cfg : Config} {contract : ContractDecl} {t : Tr
 /-! ## Full-word storage leaves -/
 
 /-- A full-word Vyper leaf reads as the typed view of its storage word. -/
-theorem storageLocLoad_vyperWord (evm : EVM.State) (slot : UInt256) (ty : ElemType) :
-    storageLocLoad evm (vyperWordLoc slot ty) =
-      wordToElem ty (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) := by
+theorem storageLocLoad_vyperWord (s : SlotMap) (slot : UInt256) (ty : ElemType) :
+    storageLocLoad s (vyperWordLoc slot ty) =
+      wordToElem ty (SlotMap.load s slot) := by
   have htake :
-      (EVM.Word.toBytesLEWithSizeProof (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract 0
+      (EVM.Word.toBytesLEWithSizeProof (SlotMap.load s slot)).1.extract 0
           (32 : Fin 33).val =
-        (EVM.Word.toBytesLEWithSizeProof (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1 := by
+        (EVM.Word.toBytesLEWithSizeProof (SlotMap.load s slot)).1 := by
     rw [List.extract_eq_take_drop, List.drop_zero]
     apply List.take_of_length_le
-    rw [(EVM.Word.toBytesLEWithSizeProof (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2]
+    rw [(EVM.Word.toBytesLEWithSizeProof (SlotMap.load s slot)).2]
     decide
   unfold storageLocLoad vyperWordLoc
   simp only [Fin.val_zero, Nat.zero_add]
@@ -272,13 +272,12 @@ theorem value_address_beq (a b : AccountAddress) :
 /-! ## Full-word stores through the Vyper backend -/
 
 /-- A full-word `bool` leaf stores the `Bool`'s word. -/
-theorem storageLocStore_vyperWord_bool (evm : EVM.State) (slot : UInt256) (b : Bool) :
-    storageLocStore evm (vyperWordLoc slot .bool) (.bool b) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot b.toUInt256) := by
+theorem storageLocStore_vyperWord_bool (s : SlotMap) (slot : UInt256) (b : Bool) :
+    storageLocStore s (vyperWordLoc slot .bool) (.bool b) =
+      some (SlotMap.store s slot b.toUInt256) := by
   unfold storageLocStore storageLocWriteWord vyperWordLoc
   simp only [valueToWord, bind, Option.bind]
-  have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2
+  have hslen := (EVM.Word.toBytesLEWithSizeProof (SlotMap.load s slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof b.toUInt256).2
   congr 2
   apply u256_inj
@@ -298,18 +297,24 @@ theorem assignStorageRef_storage_vyper_scalar_value {cfg : Config} {layout : Sto
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some ty)
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds evm er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
     (hloc : layout er = some (.leaf loc))
     (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (hstore : storageLocStore evm loc value = some evm') :
+    (hstore : (storageLocStore (Stele.EVM.storage evm) loc value).map
+      (Stele.EVM.setStorage evm) = some evm') :
     assignStorageRef? cfg stele evm .storage slot value = .ok (stele, evm') := by
-  apply assignStorageRef_storage_of_write hbase her hty
-  rw [hbackend]
-  rcases hleaf with ⟨t, rfl⟩ | ⟨name, rfl⟩
-  · simp [vyperStorageBackend, hcheck, vyperWriteRaw?, vyperLeafLoc?, hloc,
-      hstore, EvalResult.bind, EvalResult.ofOption, bind]
-  · simp [vyperStorageBackend, hcheck, vyperWriteRaw?, vyperLeafLoc?, hloc,
-      hstore, EvalResult.bind, EvalResult.ofOption, bind]
+  cases hs : storageLocStore (Stele.EVM.storage evm) loc value with
+  | none => rw [hs] at hstore; cases hstore
+  | some s' =>
+      rw [hs] at hstore
+      cases hstore
+      apply assignStorageRef_storage_of_write hbase her hty
+      rw [hbackend]
+      rcases hleaf with ⟨t, rfl⟩ | ⟨name, rfl⟩
+      · simp [vyperStorageBackend, hcheck, vyperWriteRaw?, vyperLeafLoc?, hloc,
+          hs, EvalResult.bind, EvalResult.ofOption, bind]
+      · simp [vyperStorageBackend, hcheck, vyperWriteRaw?, vyperLeafLoc?, hloc,
+          hs, EvalResult.bind, EvalResult.ofOption, bind]
 
 /-! ## Frame-generic expression evaluation (checked `uint256` arithmetic, environment reads) -/
 

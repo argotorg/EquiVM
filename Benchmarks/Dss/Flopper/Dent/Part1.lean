@@ -936,7 +936,7 @@ theorem evalExpr_dent_live_storage (evm : EVM.State) (I : ExecutionEnv) :
       liveRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [dentLiveWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨8⟩)
+    (by simpa [dentLiveWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨8⟩)
 
 theorem evalExpr_dent_vat_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dentLocals I } evm (.storage vatRef) =
@@ -954,7 +954,7 @@ theorem evalExpr_dent_vat_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [dentVatWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨2⟩)
+        storageLocLoad_address_offset0_own evm ⟨2⟩)
 
 theorem evalExpr_dent_beg_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dentLocals I } evm (.storage begRef) =
@@ -970,17 +970,17 @@ theorem evalExpr_dent_beg_storage (evm : EVM.State) (I : ExecutionEnv) :
       begRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [dentBegWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨4⟩)
+    (by simpa [dentBegWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨4⟩)
 
 theorem evalExpr_dent_ttl_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dentLocals I } evm (.storage ttlRef) =
       .ok (.int (Int.ofNat (dentTtlWord evm).toNat)) := by
   let frame : Frame := { contract := contract, locals := dentLocals I }
   have hload :
-      storageLocLoad evm (uint48Loc ⟨6⟩ ⟨0, by decide⟩ (by decide)) =
+      storageLocLoad (Stele.EVM.storage evm) (uint48Loc ⟨6⟩ ⟨0, by decide⟩ (by decide)) =
         .int (Int.ofNat (dentTtlWord evm).toNat) := by
     simpa [dentTtlWord, uint48Offset0Word, solcSlotWordAt] using
-      storageLocLoad_uint48_offset0 evm ⟨6⟩
+      storageLocLoad_uint48_offset0_own evm ⟨6⟩
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := ttlRef) (er := dentTtlEvaledRef)
@@ -1012,7 +1012,7 @@ theorem evalExpr_dent_bid_storage (evm : EVM.State) (I : ExecutionEnv) :
       BidStructTy, uint256St])
     (by rfl)
     (by simpa [dentBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionBidSlot (dentIdWord I)))
+      storageLocLoad_uint256_own evm (auctionBidSlot (dentIdWord I)))
 
 theorem evalExpr_dent_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dentLocals I } evm
@@ -1033,7 +1033,7 @@ theorem evalExpr_dent_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
       BidStructTy, uint256St])
     (by rfl)
     (by simpa [dentLotStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256 evm (auctionLotSlot (dentIdWord I)))
+      storageLocLoad_uint256_own evm (auctionLotSlot (dentIdWord I)))
 
 theorem evalExpr_dent_guy_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dentLocals I } evm
@@ -1055,7 +1055,7 @@ theorem evalExpr_dent_guy_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [dentGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm (auctionPackedSlot (dentIdWord I)))
+        storageLocLoad_address_offset0_own evm (auctionPackedSlot (dentIdWord I)))
 
 theorem evalExpr_dent_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dentLocals I } evm
@@ -1063,10 +1063,10 @@ theorem evalExpr_dent_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dentTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dentLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (dentIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (dentTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20]
+    erw [storageLocLoad_uint48_offset20_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -1096,10 +1096,10 @@ theorem evalExpr_dent_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dentEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dentLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (dentIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (dentEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26]
+    erw [storageLocLoad_uint48_offset26_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -1141,7 +1141,7 @@ theorem evalExpr_dent_vat_storage_of_locals
     (by rfl)
     (by
       simpa [dentVatWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm ⟨2⟩)
+        storageLocLoad_address_offset0_own evm ⟨2⟩)
 
 theorem evalExpr_dent_guy_storage_of_locals
     (evm : EVM.State) (I : ExecutionEnv) {locals : Store}
@@ -1165,7 +1165,7 @@ theorem evalExpr_dent_guy_storage_of_locals
     (by rfl)
     (by
       simpa [dentGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0 evm (auctionPackedSlot (dentIdWord I)))
+        storageLocLoad_address_offset0_own evm (auctionPackedSlot (dentIdWord I)))
 
 theorem evalExpr_dent_tic_storage_of_locals
     (evm : EVM.State) (I : ExecutionEnv) {locals : Store}
@@ -1176,10 +1176,10 @@ theorem evalExpr_dent_tic_storage_of_locals
       .ok (.int (Int.ofNat (dentTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := locals }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (dentIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (dentTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20]
+    erw [storageLocLoad_uint48_offset20_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner

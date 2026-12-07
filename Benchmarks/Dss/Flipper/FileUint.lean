@@ -219,7 +219,7 @@ theorem assign_fileUintBegStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [begRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256 evm ⟨4⟩ (fileUintData I)
+  simpa [evm'] using storageLocStore_uint256_own evm ⟨4⟩ (fileUintData I)
 
 theorem assign_fileUintTtlStorage (evm : EVM.State) (I : ExecutionEnv) :
     let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩

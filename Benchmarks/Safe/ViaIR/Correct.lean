@@ -17,9 +17,8 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory
 namespace Benchmarks.Safe.ViaIR
 
 theorem safeCorrect :
-    runtimeRefinementWithWF (fun σ I ↦ σ.get? I.codeOwner ≠ none) noGasBound
-      config safeBytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize haccount _ ↦ ?_⟩
+    runtimeRefinement config safeBytecode contract := by
+  refine ⟨fun σ σ₀ g A I hcode hsize haccount ↦ ?_⟩
   by_cases hempty : I.calldata.size = 0
   · exact safeReceiveRefines hcode hempty
   cases hdispatch : selectorDispatchMsg contract I.calldata with
@@ -64,8 +63,7 @@ theorem safeCorrect :
       · exact safeSwapownerRefines hcode hsize hdispatch
 
 theorem safeContractCorrect :
-    contractRefinementWF (fun σ I ↦ σ.get? I.codeOwner ≠ none) noGasBound
-      config safeCreationBytecode contract :=
-  contractRefinementWF.of_constant safeConstructorCorrect safeCorrect
+    contractRefinement config safeCreationBytecode contract :=
+  contractRefinement.of_constant safeConstructorCorrect safeCorrect
 
 end Benchmarks.Safe.ViaIR

@@ -7230,7 +7230,7 @@ theorem evalExpr_endSkip_tag (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endSkip_tag evm I hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256 evm (endSkipTagSlot I))
+    (hload := storageLocLoad_uint256_own evm (endSkipTagSlot I))
 
 theorem evalExpr_endSkip_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -7317,7 +7317,7 @@ theorem evalExpr_endSkip_cat {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endSkip_cat hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0 evm ⟨2⟩)
+    (hload := storageLocLoad_address_offset0_own evm ⟨2⟩)
 
 theorem endSkipCheckedCatIlksNoCode {σ σ₀ A I} {g : UInt256}
     (hcodeSize :
@@ -9337,7 +9337,7 @@ theorem endSkipAssignArt {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   simpa only [endSkipPostArtState] using
-    storageLocStore_uint256 evm (endSkipArtSlot I) artNew
+    storageLocStore_uint256_own evm (endSkipArtSlot I) artNew
 
 theorem endSkipStmtArtAssignSplit (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (catOut vatOut bidOut : ByteArray)

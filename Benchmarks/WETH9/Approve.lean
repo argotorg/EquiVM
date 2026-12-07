@@ -148,7 +148,7 @@ theorem approveAssign (evm : EVM.State) (I : ExecutionEnv)
           approveOwnerKey, approveGuyKey, uint256St])
       (hloc := by rfl)
   simpa [approvePostState, wordLoc, uint256Loc, uint256Int] using
-    storageLocStore_uint256 evm (approveStorageSlot I) (approveWadWord I)
+    storageLocStore_uint256_own evm (approveStorageSlot I) (approveWadWord I)
 
 /-- The Stele `approve(address,uint256)` body stores `allowance[msg.sender][guy] = wad` and returns
     `true`. -/

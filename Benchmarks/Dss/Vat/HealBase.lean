@@ -280,7 +280,7 @@ theorem vatEvalExpr_heal_sin_sender (evm : EVM.State) (I : ExecutionEnv) (locals
     (her := evalStorageRef_heal_sin_sender evm I locals hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (healSinSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (healSinSlot I))
 
 theorem vatEvalExpr_heal_dai_sender (evm : EVM.State) (I : ExecutionEnv) (locals : Store)
     (hsrc : evm.executionEnv.source = I.source)
@@ -292,7 +292,7 @@ theorem vatEvalExpr_heal_dai_sender (evm : EVM.State) (I : ExecutionEnv) (locals
     (her := evalStorageRef_heal_dai_sender evm I locals hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (healDaiSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (healDaiSlot I))
 
 theorem vatEvalExpr_heal_vice (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "vice" = none) :
@@ -303,7 +303,7 @@ theorem vatEvalExpr_heal_vice (evm : EVM.State) (locals : Store)
     (her := evalStorageRef_heal_vice evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm healViceSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm healViceSlot)
 
 theorem vatEvalExpr_heal_debt (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "debt" = none) :
@@ -314,7 +314,7 @@ theorem vatEvalExpr_heal_debt (evm : EVM.State) (locals : Store)
     (her := evalStorageRef_heal_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm healDebtSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm healDebtSlot)
 
 theorem assign_heal_sin_sender (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (sinNew : UInt256)
@@ -331,7 +331,7 @@ theorem assign_heal_sin_sender (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_heal_sin_sender evm I locals hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm (healSinSlot I) sinNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (healSinSlot I) sinNew)
 
 theorem assign_heal_dai_sender (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (daiNew : UInt256)
@@ -348,7 +348,7 @@ theorem assign_heal_dai_sender (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_heal_dai_sender evm I locals hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm (healDaiSlot I) daiNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (healDaiSlot I) daiNew)
 
 theorem assign_heal_vice (evm : EVM.State) (locals : Store) (viceNew : UInt256)
     (hbase : locals.get? "vice" = none) :
@@ -363,7 +363,7 @@ theorem assign_heal_vice (evm : EVM.State) (locals : Store) (viceNew : UInt256)
     (her := evalStorageRef_heal_vice evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm healViceSlot viceNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm healViceSlot viceNew)
 
 theorem assign_heal_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (hbase : locals.get? "debt" = none) :
@@ -378,7 +378,7 @@ theorem assign_heal_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (her := evalStorageRef_heal_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm healDebtSlot debtNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm healDebtSlot debtNew)
 
 theorem vatHealSinSubBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinVal sinNew : UInt256}

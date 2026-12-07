@@ -39,7 +39,7 @@ theorem blindAuctionEndedBodyReturns (evm : EVM.State) (locals : Store)
         decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := blindAuctionConfig_storage_ended),
-        storageLocLoad_bool_offset0]
+        storageLocLoad_bool_offset0_own]
       rw [u256_land_comm])
 
 theorem blindAuctionX_ended {σ σ₀ A I} {g : Sat256}

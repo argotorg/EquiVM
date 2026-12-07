@@ -34,7 +34,7 @@ theorem assignOracleInitialize (locals imms : Store) (evm : EVM.State) (time : U
     assignStorageRef? config {contract := contract, locals := locals, immutables := imms} evm .storage
       ⟨"observations", [.aindex (.intLit 0)]⟩ (oracleInitializeValue time) =
       .ok ({contract := contract, locals := locals, immutables := imms}, oracleInitializeState evm time) := by
-  have hbound : arrayIndexInBounds? config evm contract.storage "observations" [] (.int 0) = .ok () := by
+  have hbound : arrayIndexInBounds? config.storageBackend (Stele.EVM.storage evm) contract.storage "observations" [] (.int 0) = .ok () := by
     have h := observationArrayBounds evm ⟨0⟩
     simpa only [show (⟨0⟩ : UInt256).toNat = 0 from rfl, show (0 : Int) = Int.ofNat 0 from rfl,
       if_pos (by decide : 0 < 65535)] using h
@@ -44,8 +44,9 @@ theorem assignOracleInitialize (locals imms : Store) (evm : EVM.State) (time : U
       .ok (⟨"observations", [.aindex (.int 0)]⟩, observationStorageType) :=
     resolveStorageRef?_ok hbase (evalStorageRef_aindex_ok (value := .int 0)
       (by simp only [evalExpr?, pure]) rfl hbound) rfl
+  obtain ⟨s, hw, hs⟩ := oracleInitializeWrite evm time ht
   simp only [assignStorageRef?, hresolve, poolStorageBackend_eq, solidityStorageBackend,
-    oracleInitializeWrite evm time ht, bind, EvalResult.bind, pure]
+    hw, hs, bind, EvalResult.bind, pure]
 
 theorem evalOracleInitializeValue (imms : Store) (evm : EVM.State) (time : UInt256) :
     evalExpr? config (oracleInitializeReadyFrame imms time) evm

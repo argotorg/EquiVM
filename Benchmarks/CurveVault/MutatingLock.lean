@@ -69,7 +69,7 @@ theorem vaultLockAssign (evm : State) (locals : Store) (value : UInt256) :
     (er := {base := "nonreentrant_lock", steps := []}) (loc := uint256Loc ⟨0⟩)
     (by simp [evalTransientStorageRef, evalTransientStorageRefSteps, EvalResult.bind, pure, bind])
     rfl rfl rfl (Or.inl ⟨_, rfl⟩)
-  exact transientLocStore_uint256 _ _ _
+  rw [storageLocStore_uint256]; simp [vaultSetLock]
 
 theorem vaultLockSet (evm : State) (locals : Store) (value : UInt256)
     (hperm : evm.executionEnv.perm = true) :

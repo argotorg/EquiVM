@@ -378,21 +378,21 @@ theorem jugIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
     ExecTransitionBody config contract evm locals ilksTransition.body
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (solcSlotWordAt (ilksDutySlotFor I) evm.accountMap evm.executionEnv).toNat)),
+          (SlotMap.load (Stele.EVM.storage evm) (ilksDutySlotFor I)).toNat)),
           (.int (Int.ofNat
-          (solcSlotWordAt (ilksRhoSlotFor I) evm.accountMap evm.executionEnv).toNat))])) := by
+          (SlotMap.load (Stele.EVM.storage evm) (ilksRhoSlotFor I)).toNat))])) := by
   subst locals
   let frame : Frame := { contract := contract, locals := (∅ : Store).insert "arg0" (ilksArgValue I) }
   have hduty :
       evalExpr? config frame evm (.storage (ilksF (.var "arg0") "duty")) =
         .ok (.int (Int.ofNat
-          (solcSlotWordAt (ilksDutySlotFor I) evm.accountMap evm.executionEnv).toNat)) := by
+          (SlotMap.load (Stele.EVM.storage evm) (ilksDutySlotFor I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
       (slot := ilksF (.var "arg0") "duty") (er := ilksDutyEvaledRef I)
       (t := .int uint256Int) (loc := wordLoc (ilksDutySlotFor I))
       (value := .int (Int.ofNat
-        (solcSlotWordAt (ilksDutySlotFor I) evm.accountMap evm.executionEnv).toNat))
+        (SlotMap.load (Stele.EVM.storage evm) (ilksDutySlotFor I)).toNat))
       (by simp [frame, ilksF])
       (by
         have hkeyLen := calldata_first_word_min_length (I := I) hsz36
@@ -404,17 +404,17 @@ theorem jugIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
         simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
           storageDecls, IlkStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (ilksDutySlotFor I))
+      (storageLocLoad_uint256 (Stele.EVM.storage evm) (ilksDutySlotFor I))
   have hrho :
       evalExpr? config frame evm (.storage (ilksF (.var "arg0") "rho")) =
         .ok (.int (Int.ofNat
-          (solcSlotWordAt (ilksRhoSlotFor I) evm.accountMap evm.executionEnv).toNat)) := by
+          (SlotMap.load (Stele.EVM.storage evm) (ilksRhoSlotFor I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
       (slot := ilksF (.var "arg0") "rho") (er := ilksRhoEvaledRef I)
       (t := .int uint256Int) (loc := wordLoc (ilksRhoSlotFor I))
       (value := .int (Int.ofNat
-        (solcSlotWordAt (ilksRhoSlotFor I) evm.accountMap evm.executionEnv).toNat))
+        (SlotMap.load (Stele.EVM.storage evm) (ilksRhoSlotFor I)).toNat))
       (by simp [frame, ilksF])
       (by
         have hkeyLen := calldata_first_word_min_length (I := I) hsz36
@@ -426,15 +426,15 @@ theorem jugIlksBodyReturns {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
         simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
           storageDecls, IlkStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256 evm (ilksRhoSlotFor I))
+      (storageLocLoad_uint256 (Stele.EVM.storage evm) (ilksRhoSlotFor I))
   have hreturns :
       evalExprs? config frame evm
         [.storage (ilksF (.var "arg0") "duty"), .storage (ilksF (.var "arg0") "rho")] =
           .ok
             [ .int (Int.ofNat
-                (solcSlotWordAt (ilksDutySlotFor I) evm.accountMap evm.executionEnv).toNat),
+                (SlotMap.load (Stele.EVM.storage evm) (ilksDutySlotFor I)).toNat),
               .int (Int.ofNat
-                (solcSlotWordAt (ilksRhoSlotFor I) evm.accountMap evm.executionEnv).toNat) ] := by
+                (SlotMap.load (Stele.EVM.storage evm) (ilksRhoSlotFor I)).toNat) ] := by
     simp [evalExprs?, hduty, hrho, EvalResult.bind, bind, pure]
   simpa [ilksTransition, nonpayable, frame] using
     (ExecFuncBody.execBlockRet <|
@@ -497,10 +497,11 @@ theorem jugIlksBodyCoreOk
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (ilksDutySlotFor I) σ I).toNat)),
             (.int (Int.ofNat (solcSlotWordAt (ilksRhoSlotFor I) σ I).toNat))])) := by
-    simpa [locals, initState] using
-      jugIlksBodyReturns hsz36
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
-        (by simp only [initState]; exact hwv) rfl
+    have h := jugIlksBodyReturns hsz36
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
+      (by simp only [initState]; exact hwv) rfl
+    rw [storage_initState_load, storage_initState_load] at h
+    exact h
   obtain ⟨_, _, hdecoded⟩ := RD.solcExternalStaticArgsLenOk
     (code := jugBytecode) (sel := sel) (entry := ⟨549⟩) (ret := ⟨578⟩)
     (decoded := ⟨571⟩) (need := ⟨32⟩) hreach

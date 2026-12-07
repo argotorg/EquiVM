@@ -50,7 +50,8 @@ theorem runtimeRefinementFor_captured {cfg : Config} {contract : ContractDecl}
       left; exact hΞ
 
 /-- **Behavioral inclusion.**  If the bytecode refines the specification, then on every admissible
-    input (the deployed code and calldata shorter than `2^256` bytes), in either permission mode,
+    input (the deployed code, calldata shorter than `2^256` bytes, and an existing executing
+    account), in either permission mode,
     the bytecode's unique result is either out of gas or captured by a behavior of the
     specification.  No other behavior of the bytecode exists. -/
 theorem runtimeRefinement_behaviors_included {cfg : Config} {bytecode : ByteArray}
@@ -58,13 +59,14 @@ theorem runtimeRefinement_behaviors_included {cfg : Config} {bytecode : ByteArra
     (h : runtimeRefinement cfg bytecode contract immutables)
     (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256) (A : Ethereum.Substate)
     (I : Ethereum.ExecutionEnv)
-    (hcode : I.code = bytecode) (hsize : I.calldata.size < Ethereum.UInt256.size) :
+    (hcode : I.code = bytecode) (hsize : I.calldata.size < Ethereum.UInt256.size)
+    (hacc : σ.get? I.codeOwner ≠ none) :
     Ethereum.EVM.Ξ σ σ₀ g A I = .error .OutOfGass ∨
     capturedBySpec cfg contract σ σ₀ g A I
       (Ethereum.EVM.Ξ σ σ₀ g A I) immutables := by
   obtain ⟨hrun⟩ := h
   exact runtimeRefinementFor_captured
-    (hrun σ σ₀ g A I hcode hsize)
+    (hrun σ σ₀ g A I hcode hsize hacc)
 
 /-- The same inclusion for relations carrying a storage well-formedness precondition and a gas
     bound. -/
@@ -74,13 +76,13 @@ theorem runtimeRefinementWithWF_behaviors_included {wf : StorageWF} {gasBound : 
     (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256) (A : Ethereum.Substate)
     (I : Ethereum.ExecutionEnv)
     (hcode : I.code = bytecode) (hsize : I.calldata.size < Ethereum.UInt256.size)
-    (hwf : wf σ I) (hgas : gasBound g) :
+    (hwf : wf σ I) (hgas : gasBound g) (hacc : σ.get? I.codeOwner ≠ none) :
     Ethereum.EVM.Ξ σ σ₀ g A I = .error .OutOfGass ∨
     capturedBySpec cfg contract σ σ₀ g A I
       (Ethereum.EVM.Ξ σ σ₀ g A I) immutables := by
   obtain ⟨hrun⟩ := h
   exact runtimeRefinementFor_captured
-    (hrun σ σ₀ g A I hcode hsize hwf hgas)
+    (hrun σ σ₀ g A I hcode hsize hwf hgas hacc)
 
 /-- A captured exceptional halt is `INVALID`, or a static-mode violation matched by a Stele
     `.staticViolation`. -/
@@ -126,11 +128,12 @@ theorem runtimeRefinement_no_crash {cfg : Config} {bytecode : ByteArray}
     (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256) (A : Ethereum.Substate)
     (I : Ethereum.ExecutionEnv)
     (hcode : I.code = bytecode) (hsize : I.calldata.size < Ethereum.UInt256.size)
+    (hacc : σ.get? I.codeOwner ≠ none)
     {e : Ethereum.EVM.ExecutionException}
     (herr : Ethereum.EVM.Ξ σ σ₀ g A I = .error e) :
     e = .OutOfGass ∨ e = .InvalidInstruction ∨ e = .StaticModeViolation := by
   rcases runtimeRefinement_behaviors_included h
-      σ σ₀ g A I hcode hsize with hoog | hcap
+      σ σ₀ g A I hcode hsize hacc with hoog | hcap
   · left; rw [herr] at hoog; exact Except.error.inj hoog
   · right; rw [herr] at hcap; exact capturedBySpec_error hcap
 

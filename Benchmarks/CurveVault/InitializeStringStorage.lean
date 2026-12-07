@@ -6,8 +6,9 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.
 namespace Benchmarks.CurveVault
 
 def vaultStringState (evm : State) (slot : UInt256) (length : Nat) (data : ByteArray) : State :=
-  vyperWriteDataWords (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot (UInt256.ofNat length))
-    slot data 0 ((length + 31) / 32)
+  Stele.EVM.setStorage evm
+    (vyperWriteDataWords ((Stele.EVM.storage evm).store slot (UInt256.ofNat length))
+      slot data 0 ((length + 31) / 32))
 
 def vaultStringAccounts (I : ExecutionEnv) (σ : AccountMap) (slot : UInt256)
     (length : Nat) (data : ByteArray) : AccountMap :=
@@ -44,10 +45,12 @@ theorem vaultStringState_source {s0 evm : State} {I : ExecutionEnv} {σ : Accoun
   by_cases hshort : length ≤ 32
   · have hc : (length + 31) / 32 = 1 := by omega
     simpa only [vaultStringAccounts, if_pos hshort, vaultStringState, hc, vyperWriteDataWords,
+      setStorage_slotStore, Stele.EVM.setStorage_store, setStorage_storage,
       storageStore_executionEnv, hs.env] using hs1
   · have hc : (length + 31) / 32 = 2 := by omega
     have hs2 := hs1.storageWrite (slot + ⟨2⟩) (uInt256OfByteArray (data.readWithPadding 32 32))
     simpa only [vaultStringAccounts, if_neg hshort, vaultStringState, hc, vyperWriteDataWords,
+      setStorage_slotStore, Stele.EVM.setStorage_store, setStorage_storage,
       storageStore_executionEnv, hs.env] using hs2
 
 theorem vaultStringPayload_word (mem data : ByteArray) (off : Nat)

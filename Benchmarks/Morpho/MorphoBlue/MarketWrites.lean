@@ -11,7 +11,7 @@ def setUint128HalfWord (high : Bool) (old value : UInt256) : UInt256 :=
 
 theorem storageLocStore_uint128Half (evm : EVM.State) (slot value : UInt256) (high : Bool)
     (hc : value.toNat < 2 ^ 128) :
-    storageLocStore evm (uint128HalfLoc slot high) (.int (Int.ofNat value.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint128HalfLoc slot high) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (setUint128HalfWord high (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value)) := by
   cases high
@@ -88,7 +88,7 @@ theorem assignPositionSupplyShares (evm : EVM.State) (locals imms : Store) (key0
   · rfl
   · exact morphoLayout_position id account ⟨0, by decide⟩ hc
   · exact Or.inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 evm _ value
+  · exact storageLocStore_uint256_own evm _ value
 
 theorem storePositionSupplyShares_executionEnv (evm : EVM.State) (id account value : UInt256) :
     (storePositionSupplyShares evm id account value).executionEnv = evm.executionEnv :=

@@ -585,7 +585,7 @@ theorem assign_fileWaitStorage (evm : EVM.State) (I : ExecutionEnv) :
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm ⟨3⟩ (fileData I))
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm ⟨3⟩ (fileData I))
 
 theorem cureFileSourceBodyOkSplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)

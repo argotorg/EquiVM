@@ -1,3 +1,4 @@
+import Benchmarks.Dss.StorageHelpers
 import Reasoning.WordArithmetic
 import Reasoning.ABIComposite
 import Benchmarks.Dss.Flipper.Bytecode
@@ -111,10 +112,10 @@ theorem uint48ReturnEncodingMasked (w : UInt256) :
 
 
 theorem flipperStorageLocLoad_uint48_offset0 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm (uint48Loc slot ⟨0, by decide⟩ (by decide)) =
+    storageLocLoad (Stele.EVM.storage evm) (uint48Loc slot ⟨0, by decide⟩ (by decide)) =
       .int (Int.ofNat (UInt256.land
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) uint48Mask).toNat) := by
-  have h := storageLocLoad_uint_offset0 (evm := evm) (slot := slot)
+  have h := storageLocLoad_uint_offset0_own (evm := evm) (slot := slot)
     (size := (⟨6, by decide⟩ : Fin 33)) (width := (⟨48, by decide⟩ : ABI.BitWidth))
     (hbound := by decide)
     (hwidth := by decide) (hbits := by decide)
@@ -124,11 +125,11 @@ theorem flipperStorageLocLoad_uint48_offset0 (evm : EVM.State) (slot : UInt256) 
   simpa [uint48Loc, uint48Int, hmask] using h
 
 theorem flipperStorageLocLoad_uint48_offset6 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm (uint48Loc slot ⟨6, by decide⟩ (by decide)) =
+    storageLocLoad (Stele.EVM.storage evm) (uint48Loc slot ⟨6, by decide⟩ (by decide)) =
       .int (Int.ofNat (UInt256.land
         (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           uint48Divisor) uint48Mask).toNat) := by
-  have h := storageLocLoad_uint_offset (evm := evm) (slot := slot)
+  have h := storageLocLoad_uint_offset_own (evm := evm) (slot := slot)
     (offset := ⟨6, by decide⟩) (size := (⟨6, by decide⟩ : Fin 33))
     (width := (⟨48, by decide⟩ : ABI.BitWidth)) (hbound := by decide)
     (hwidth := by decide) (hoff := by decide) (hsize := by decide)
@@ -185,12 +186,13 @@ theorem setUint48Offset0Word_toNat (old val : UInt256) (hval : val.toNat < 2 ^ 4
 
 theorem flipperStorageLocStore_uint48_offset0 (evm : EVM.State) (slot val : UInt256)
     (hval : val.toNat < 2 ^ 48) :
-    storageLocStore evm (uint48Loc slot ⟨0, by decide⟩ (by decide))
-      (.int (Int.ofNat val.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint48Loc slot ⟨0, by decide⟩ (by decide))
+      (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (setUint48Offset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) val)) := by
   unfold storageLocStore storageLocWriteWord uint48Loc
-  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
+  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure, Option.map_some,
+    Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
   show fromBytes'
@@ -325,13 +327,14 @@ theorem setUint48Offset6Word_toNat (old val : UInt256) (hval : val.toNat < 2 ^ 4
 
 theorem flipperStorageLocStore_uint48_offset6 (evm : EVM.State) (slot val : UInt256)
     (hval : val.toNat < 2 ^ 48) :
-    storageLocStore evm (uint48Loc slot ⟨6, by decide⟩ (by decide))
-      (.int (Int.ofNat val.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint48Loc slot ⟨6, by decide⟩ (by decide))
+      (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (setUint48Offset6Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           val)) := by
   unfold storageLocStore storageLocWriteWord uint48Loc
-  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
+  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure, Option.map_some,
+    Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
   show fromBytes'
@@ -416,7 +419,7 @@ theorem flipperAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         flipperCallerWardsEvaledRef, flipperCallerWardsSlot, wardsSlot, mapSlot,
         solcMappingSlot, keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
@@ -446,7 +449,7 @@ theorem flipperAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         flipperCallerWardsEvaledRef, flipperCallerWardsSlot, wardsSlot, mapSlot,
         solcMappingSlot, keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp only [initState] at hload ⊢
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
@@ -470,7 +473,7 @@ theorem flipperAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm slot))
 
 theorem flipperUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -486,7 +489,7 @@ theorem flipperUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
 
 theorem flipperBytes32GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -502,7 +505,7 @@ theorem flipperBytes32GetterBodyReturns (evm : EVM.State) (locals : Store)
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm slot))
 
 theorem flipperUint48Offset0GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}

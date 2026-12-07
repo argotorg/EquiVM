@@ -21,7 +21,7 @@ theorem clearPackedPrefix_full (evm : EVM.State) (slot : UInt256) :
 -- LIBRARY CANDIDATE: clearing the first packed field starts a zero prefix.
 theorem storageLocStore_clearLow (evm : EVM.State) (loc : StorageLoc)
     (hoff : loc.offset.val = 0) (hbit : loc.bitOffset = none) :
-    storageLocStore evm loc (.int 0) = some (clearPackedPrefix evm loc.slot (8 * loc.size.val)) := by
+    (storageLocStore (Stele.EVM.storage evm) loc (.int 0)).map (Stele.EVM.setStorage evm) = some (clearPackedPrefix evm loc.slot (8 * loc.size.val)) := by
   apply storageLocStore_packed_of_toNat evm loc (.int 0) ⟨0⟩ _ rfl hbit
   rw [packedPrefixWord_toNat _ ⟨0⟩ _ (by have h := loc.size.isLt; omega)
     (by change 0 < 2 ^ (8 * loc.size.val); positivity)]
@@ -32,7 +32,8 @@ theorem storageLocStore_clearLow (evm : EVM.State) (loc : StorageLoc)
 -- LIBRARY CANDIDATE: clearing an adjacent field extends a zero prefix.
 theorem storageLocStore_clearMore (evm : EVM.State) (loc : StorageLoc)
     (hbit : loc.bitOffset = none) :
-    storageLocStore (clearPackedPrefix evm loc.slot (8 * loc.offset.val)) loc (.int 0) =
+    (storageLocStore (Stele.EVM.storage (clearPackedPrefix evm loc.slot (8 * loc.offset.val)))
+        loc (.int 0)).map (Stele.EVM.setStorage (clearPackedPrefix evm loc.slot (8 * loc.offset.val))) =
       some (clearPackedPrefix evm loc.slot (8 * (loc.offset.val + loc.size.val))) := by
   apply storageLocStore_extendPrefix evm loc (.int 0) ⟨0⟩ ⟨0⟩ ⟨0⟩ rfl hbit
   · change 0 < 2 ^ (8 * loc.offset.val)
@@ -41,11 +42,11 @@ theorem storageLocStore_clearMore (evm : EVM.State) (loc : StorageLoc)
       Nat.zero_add]
 
 -- GENERALIZES the fixed-type clear lemmas in Reasoning.PackedStorage.
-theorem solidityClearStorage_elem {layout : StorageLayout} {evm evm' : EVM.State}
+theorem solidityClearStorage_elem {layout : StorageLayout} {s s' : SlotMap}
     {er : EvaledStorageRef} {ty : ABI.ElemType} {loc : StorageLoc}
     (hloc : layout er = some (.leaf loc))
-    (hstore : storageLocStore evm loc (.int 0) = some evm') :
-    solidityClearStorage? layout evm er (.elem ty) = .ok evm' := by
+    (hstore : storageLocStore s loc (.int 0) = some s') :
+    solidityClearStorage? layout s er (.elem ty) = .ok s' := by
   simp only [solidityClearStorage?, solidityLeafLoc?_of_leaf hloc, hstore,
     EvalResult.ofOption, bind, EvalResult.bind]
 

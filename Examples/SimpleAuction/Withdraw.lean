@@ -1,4 +1,5 @@
-import Examples.SimpleAuction.Storage
+import Examples.SimpleAuction.Common
+import Reasoning.Storage
 import Reasoning.SteleBody
 import Reasoning.ExternalCall
 
@@ -105,21 +106,21 @@ def withdrawRestoreMap (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
   sstoreAccountMap I.codeOwner (withdrawZeroMap σ I) (withdrawPendingSlot I)
     (withdrawAmountWord σ I)
 
-def withdrawZeroState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (withdrawPendingSlot evm.executionEnv) ⟨0⟩
+/-- The storage map after `pendingReturns[msg.sender] = 0`. -/
+def withdrawZeroSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  SlotMap.store s (withdrawPendingSlot I) ⟨0⟩
 
+/-- `pendingReturns[msg.sender] = amount` after the external call: a one-step write on the state
+    the call returned. -/
 def withdrawRestoreState (evm : EVM.State) (amount : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (withdrawPendingSlot evm.executionEnv) amount
+  Stele.EVM.setStorage evm
+    (SlotMap.store (Stele.EVM.storage evm) (withdrawPendingSlot evm.executionEnv) amount)
 
-theorem withdrawZeroState_originalMap (evm : EVM.State) :
-    (withdrawZeroState evm).σ₀ = evm.σ₀ := by
-  unfold withdrawZeroState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
-
-theorem withdrawZeroState_substate (evm : EVM.State) :
-    (withdrawZeroState evm).substate = evm.substate := by
-  unfold withdrawZeroState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
+theorem withdrawRestoreState_accountMap (evm : EVM.State) (amount : UInt256) :
+    (withdrawRestoreState evm amount).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap
+        (withdrawPendingSlot evm.executionEnv) amount :=
+  setStorage_storage_store_accountMap evm _ _
 
 def withdrawAmountStore (amount : UInt256) : Store :=
   (∅ : Store).insert "amount" (.int (Int.ofNat amount.toNat))
@@ -1334,25 +1335,25 @@ theorem evalExpr_withdraw_sender (evm : EVM.State) (locals : Store) :
       sender = .ok (.address evm.executionEnv.source) := by
   simp [sender, evalExpr?, envValue, pure]
 
-theorem evalExpr_withdraw_pendingReturns (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage (pendingReturnsRef sender)) =
-        .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (withdrawPendingSlot evm.executionEnv)).toNat)) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm (pendingReturnsRef sender) =
-      .ok { base := "pendingReturns", steps := [.mindex (.address evm.executionEnv.source)] } := by
-    simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, pendingReturnsRef, sender,
-      evalExpr?, envValue, EvalResult.bind, EvalResult.ofOption, pure, bind, valueToKey?]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "pendingReturns", steps := [.mindex (.address evm.executionEnv.source)] } :
-        EvaledStorageRef) = some (.elem (.int uint256Int)) := by
-    simp [storageTypeAt?, storageTypeStep?, simpleAuctionContract, storageDecls, uint256St]
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_pendingReturns
-      (.address evm.executionEnv.source))]
-  erw [storageLocLoad_uint256]
-  rfl
+theorem evalExpr_withdraw_sender_threaded {evm₀ : EVM.State} (s : SlotMap) (locals : Store) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := locals }
+      (Stele.EVM.setStorage evm₀ s) sender = .ok (.address evm₀.executionEnv.source) := by
+  simp [sender, evalExpr?, envValue, pure]
+
+theorem evalExpr_withdraw_pendingReturns {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage (pendingReturnsRef sender)) =
+        .ok (.int (Int.ofNat (SlotMap.load s (withdrawPendingSlot evm₀.executionEnv)).toNat)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp)
+    (her := by
+      simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, pendingReturnsRef, sender,
+        evalExpr?, envValue, EvalResult.bind, EvalResult.ofOption, pure, bind, valueToKey?])
+    (hty := by
+      simp [storageTypeAt?, storageTypeStep?, simpleAuctionContract, storageDecls, uint256St])
+    (hloc := simpleAuctionConfig_storage_pendingReturns (.address evm₀.executionEnv.source)),
+    storage_setStorage hex]
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 s _)
 
 theorem evalExpr_withdraw_amount_gt_false (evm : EVM.State) (amount : UInt256)
     (hzero : amount = ⟨0⟩) :
@@ -1426,13 +1427,15 @@ theorem evalExpr_withdraw_not_success_true (evm : EVM.State) (amount : UInt256)
   rw [evalExpr_withdraw_success]
   rfl
 
-theorem withdrawAssignPending (evm : EVM.State) (locals : Store) (amount : UInt256)
-    (hbase : locals.get? "pendingReturns" = none) :
+/-- `pendingReturns[msg.sender] = amount`, given the slot-map store step. -/
+theorem withdrawAssignPending {evm evm' : EVM.State} {locals : Store} {amount : UInt256}
+    (hbase : locals.get? "pendingReturns" = none)
+    (hstore : (storageLocStore (Stele.EVM.storage evm)
+        (uint256Loc (withdrawPendingSlot evm.executionEnv)) (.int (Int.ofNat amount.toNat))).map
+          (Stele.EVM.setStorage evm) = some evm') :
     assignStorageRef? simpleAuctionConfig { contract := simpleAuctionContract, locals := locals } evm
       .storage (pendingReturnsRef sender) (.int (Int.ofNat amount.toNat)) =
-        .ok ({ contract := simpleAuctionContract, locals := locals },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-            (withdrawPendingSlot evm.executionEnv) amount) := by
+        .ok ({ contract := simpleAuctionContract, locals := locals }, evm') := by
   apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256St)
       (hbase := hbase)
       (her := by
@@ -1441,22 +1444,26 @@ theorem withdrawAssignPending (evm : EVM.State) (locals : Store) (amount : UInt2
       (hty := by
         simp [storageTypeAt?, storageTypeStep?, simpleAuctionContract, storageDecls, uint256St])
       (hloc := simpleAuctionConfig_storage_pendingReturns (.address evm.executionEnv.source))
-  erw [storageLocStore_uint256]
-  rfl
+  exact hstore
 
-theorem withdrawAssignZero (evm : EVM.State) (amount : UInt256) :
+theorem withdrawAssignZero {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (amount : UInt256) :
     assignStorageRef? simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := withdrawAmountStore amount } evm
-      .storage (pendingReturnsRef sender) (.int 0) =
+      { contract := simpleAuctionContract, locals := withdrawAmountStore amount }
+      (Stele.EVM.setStorage evm₀ s) .storage (pendingReturnsRef sender) (.int 0) =
         .ok ({ contract := simpleAuctionContract, locals := withdrawAmountStore amount },
-          withdrawZeroState evm) := by
+          Stele.EVM.setStorage evm₀ (withdrawZeroSlots s evm₀.executionEnv)) := by
   have hbase : (withdrawAmountStore amount).get? "pendingReturns" = none := by
     unfold withdrawAmountStore
     rw [store_get_ne]
     · simp
     · decide
-  simpa [withdrawZeroState] using withdrawAssignPending evm (withdrawAmountStore amount) ⟨0⟩ hbase
+  have h := withdrawAssignPending (amount := ⟨0⟩) hbase (by
+    rw [setStorage_executionEnv]
+    exact storageLocStore_threaded hex (storageLocStore_uint256 s _ ⟨0⟩))
+  exact h
 
+/-- The restore after a failed call writes on the state the call returned. -/
 theorem withdrawAssignRestore (evm : EVM.State) (amount : UInt256) (out : ByteArray) :
     assignStorageRef? simpleAuctionConfig
       { contract := simpleAuctionContract, locals := withdrawCallStore amount false out } evm
@@ -1471,8 +1478,7 @@ theorem withdrawAssignRestore (evm : EVM.State) (amount : UInt256) (out : ByteAr
         · decide
       · decide
     · decide
-  simpa [withdrawRestoreState, withdrawCallFrame] using
-    withdrawAssignPending evm (withdrawCallStore amount false out) amount hbase
+  exact withdrawAssignPending hbase (by rw [storageLocStore_uint256]; rfl)
 
 theorem simpleAuctionWithdrawSelector_size {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x3c, 0xcf, 0xd6, 0x0b]⟩) :
@@ -2218,36 +2224,62 @@ theorem simpleAuctionWithdrawBodyReverts_nonpayable {evm : EVM.State} {locals : 
   dsimp [withdrawTransition]
   exact bodyReverts_nonPayable h
 
-theorem simpleAuctionWithdrawBodyReturns_callSuccess
-    (evm evm' : EVM.State) (amount : UInt256) (out : ByteArray)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hamount :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (withdrawPendingSlot evm.executionEnv) =
-        amount)
+/-! ### The `withdraw()` body
+
+The body runs on the threaded state `setStorage evm₀ s`. The reset maps it to
+`setStorage evm₀ (withdrawZeroSlots s _)`; the external call runs on that state, and the restore
+after a failed call is a write on the state the call returned (`withdrawRestoreState`). -/
+
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem simpleAuctionWithdrawBodyReturns_zero (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hzero : SlotMap.load s (withdrawPendingSlot evm₀.executionEnv) = ⟨0⟩) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ withdrawTransition.body
+      (.returned
+        { contract := simpleAuctionContract
+          locals := withdrawAmountStore (SlotMap.load s (withdrawPendingSlot evm₀.executionEnv)) }
+        (Stele.EVM.setStorage evm₀ s) (some [(.bool true)])) := by
+  refine ExecFuncBody.execBlockRet ?_
+  unfold withdrawTransition
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_withdraw_pendingReturns hex s)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.iteFalse (evalExpr_withdraw_amount_gt_false _ _ hzero) ExecBlock.nil) ?_
+  exact ExecBlock.consReturn
+    (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
+
+theorem simpleAuctionWithdrawBodyReturns_callSuccess (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (evm' : EVM.State) (amount : UInt256) (out : ByteArray)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hamount : SlotMap.load s (withdrawPendingSlot evm₀.executionEnv) = amount)
     (hpos : amount ≠ ⟨0⟩)
     (hcall :
-      callViaEVM (withdrawZeroState evm) (EVM.address (withdrawZeroState evm).executionEnv.source)
+      callViaEVM (Stele.EVM.setStorage evm₀ (withdrawZeroSlots s evm₀.executionEnv))
+        (EVM.address evm₀.executionEnv.source)
         (Int.ofNat amount.toNat) ByteArray.empty (true, evm', out))
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ withdrawTransition.body
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ withdrawTransition.body
       (.returned { contract := simpleAuctionContract, locals := withdrawCallStore amount true out }
         evm' (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   unfold withdrawTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  have hamountEval :
-      evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-        (.storage (pendingReturnsRef sender)) =
-          .ok (.int (Int.ofNat amount.toNat)) := by
-    simpa [hamount] using evalExpr_withdraw_pendingReturns evm
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  have hamountEval := evalExpr_withdraw_pendingReturns hex s
+  rw [hamount] at hamountEval
   refine ExecBlock.consNormal (ExecStmt.letDecl hamountEval) ?_
   refine ExecBlock.consNormal
     (ExecStmt.iteTrue
       (result := .ok
         { contract := simpleAuctionContract, locals := withdrawCallStore amount true out } evm')
-      (evalExpr_withdraw_amount_gt_true evm amount hpos) ?_) ?_
+      (evalExpr_withdraw_amount_gt_true _ amount hpos) ?_) ?_
   · show ExecBlock simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := withdrawAmountStore amount } evm
+      { contract := simpleAuctionContract, locals := withdrawAmountStore amount }
+      (Stele.EVM.setStorage evm₀ s)
       [ .assign .storage (pendingReturnsRef sender) (.intLit 0),
         .lowLevelCall sender (.var "amount") (.newBytes (.intLit 0)) "success" "_data",
         .ite (.unary .not (.var "success"))
@@ -2256,52 +2288,49 @@ theorem simpleAuctionWithdrawBodyReturns_callSuccess
           [] ]
       (.ok { contract := simpleAuctionContract, locals := withdrawCallStore amount true out } evm')
     refine ExecBlock.consNormal
-      (ExecStmt.assign
-        (hperm := Or.inr hperm)
-        (by simp [evalExpr?, pure]) (withdrawAssignZero evm amount)) ?_
+      (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+        (by simp [evalExpr?, pure]) (withdrawAssignZero hex s amount)) ?_
     refine ExecBlock.consNormal
-      (ExecStmt.lowLevelCallSuccess
-        (hperm := Or.inr (by simpa [withdrawZeroState] using hperm))
-        (evalExpr_withdraw_sender (withdrawZeroState evm) (withdrawAmountStore amount))
-        (evalExpr_withdraw_amount (withdrawZeroState evm) amount)
-        (evalExpr_withdraw_emptyBytes (withdrawZeroState evm) (withdrawAmountStore amount))
+      (ExecStmt.lowLevelCallSuccess (hperm := Or.inr (by simpa using hperm))
+        (evalExpr_withdraw_sender_threaded _ (withdrawAmountStore amount))
+        (evalExpr_withdraw_amount _ amount)
+        (evalExpr_withdraw_emptyBytes _ (withdrawAmountStore amount))
         hcall) ?_
     exact ExecBlock.consNormal
       (ExecStmt.iteFalse (evalExpr_withdraw_not_success_false evm' amount out) ExecBlock.nil)
       ExecBlock.nil
-  · exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
+  · exact ExecBlock.consReturn
+      (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
-theorem simpleAuctionWithdrawBodyReturns_callFailure
-    (evm evm' : EVM.State) (amount : UInt256) (out : ByteArray)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hamount :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (withdrawPendingSlot evm.executionEnv) =
-        amount)
+theorem simpleAuctionWithdrawBodyReturns_callFailure (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (evm' : EVM.State) (amount : UInt256) (out : ByteArray)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hamount : SlotMap.load s (withdrawPendingSlot evm₀.executionEnv) = amount)
     (hpos : amount ≠ ⟨0⟩)
     (hcall :
-      callViaEVM (withdrawZeroState evm) (EVM.address (withdrawZeroState evm).executionEnv.source)
+      callViaEVM (Stele.EVM.setStorage evm₀ (withdrawZeroSlots s evm₀.executionEnv))
+        (EVM.address evm₀.executionEnv.source)
         (Int.ofNat amount.toNat) ByteArray.empty (false, evm', out))
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ withdrawTransition.body
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ withdrawTransition.body
       (.returned { contract := simpleAuctionContract, locals := withdrawCallStore amount false out }
         (withdrawRestoreState evm' amount) (some [(.bool false)])) := by
   refine ExecFuncBody.execBlockRet ?_
   unfold withdrawTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  have hamountEval :
-      evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-        (.storage (pendingReturnsRef sender)) =
-          .ok (.int (Int.ofNat amount.toNat)) := by
-    simpa [hamount] using evalExpr_withdraw_pendingReturns evm
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  have hamountEval := evalExpr_withdraw_pendingReturns hex s
+  rw [hamount] at hamountEval
   refine ExecBlock.consNormal (ExecStmt.letDecl hamountEval) ?_
   refine ExecBlock.consReturn
     (ExecStmt.iteTrue
       (result := .returned
         { contract := simpleAuctionContract, locals := withdrawCallStore amount false out }
         (withdrawRestoreState evm' amount) (some [(.bool false)]))
-      (evalExpr_withdraw_amount_gt_true evm amount hpos) ?_)
+      (evalExpr_withdraw_amount_gt_true _ amount hpos) ?_)
   show ExecBlock simpleAuctionConfig
-    { contract := simpleAuctionContract, locals := withdrawAmountStore amount } evm
+    { contract := simpleAuctionContract, locals := withdrawAmountStore amount }
+    (Stele.EVM.setStorage evm₀ s)
     [ .assign .storage (pendingReturnsRef sender) (.intLit 0),
       .lowLevelCall sender (.var "amount") (.newBytes (.intLit 0)) "success" "_data",
       .ite (.unary .not (.var "success"))
@@ -2311,15 +2340,13 @@ theorem simpleAuctionWithdrawBodyReturns_callFailure
     (.returned { contract := simpleAuctionContract, locals := withdrawCallStore amount false out }
       (withdrawRestoreState evm' amount) (some [(.bool false)]))
   refine ExecBlock.consNormal
-      (ExecStmt.assign
-        (hperm := Or.inr hperm)
-        (by simp [evalExpr?, pure]) (withdrawAssignZero evm amount)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (by simp [evalExpr?, pure]) (withdrawAssignZero hex s amount)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.lowLevelCallFailure
-      (hperm := Or.inr (by simpa [withdrawZeroState] using hperm))
-      (evalExpr_withdraw_sender (withdrawZeroState evm) (withdrawAmountStore amount))
-      (evalExpr_withdraw_amount (withdrawZeroState evm) amount)
-      (evalExpr_withdraw_emptyBytes (withdrawZeroState evm) (withdrawAmountStore amount))
+    (ExecStmt.lowLevelCallFailure (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_withdraw_sender_threaded _ (withdrawAmountStore amount))
+      (evalExpr_withdraw_amount _ amount)
+      (evalExpr_withdraw_emptyBytes _ (withdrawAmountStore amount))
       hcall) ?_
   refine ExecBlock.consReturn ?_
   refine ExecStmt.iteTrue
@@ -2329,7 +2356,7 @@ theorem simpleAuctionWithdrawBodyReturns_callFailure
     (evalExpr_withdraw_not_success_true evm' amount out) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [callViaEVM_executionEnv_eq hcall, withdrawZeroState] using hperm))
+      (hperm := Or.inr (by simpa [callViaEVM_executionEnv_eq hcall] using hperm))
       (evalExpr_withdraw_amount_callStore evm' amount false out)
       (withdrawAssignRestore evm' amount out)) ?_
   show ExecBlock simpleAuctionConfig
@@ -2337,32 +2364,29 @@ theorem simpleAuctionWithdrawBodyReturns_callFailure
     (withdrawRestoreState evm' amount) [.return [(.boolLit false)]]
     (.returned { contract := simpleAuctionContract, locals := withdrawCallStore amount false out }
       (withdrawRestoreState evm' amount) (some [(.bool false)]))
-  exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
+  exact ExecBlock.consReturn
+    (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at the `pendingReturns` reset. -/
-theorem simpleAuctionWithdrawBodyStatic
-    (evm : EVM.State) (amount : UInt256)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hamount :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (withdrawPendingSlot evm.executionEnv) =
-        amount)
+theorem simpleAuctionWithdrawBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (amount : UInt256)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hamount : SlotMap.load s (withdrawPendingSlot evm₀.executionEnv) = amount)
     (hpos : amount ≠ ⟨0⟩)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ withdrawTransition.body
-      .staticViolation := by
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ withdrawTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
   unfold withdrawTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  have hamountEval :
-      evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-        (.storage (pendingReturnsRef sender)) =
-          .ok (.int (Int.ofNat amount.toNat)) := by
-    simpa [hamount] using evalExpr_withdraw_pendingReturns evm
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  have hamountEval := evalExpr_withdraw_pendingReturns hex s
+  rw [hamount] at hamountEval
   refine ExecBlock.consNormal (ExecStmt.letDecl hamountEval) ?_
   refine ExecBlock.consStatic
-    (ExecStmt.iteTrue (evalExpr_withdraw_amount_gt_true evm amount hpos) ?_)
+    (ExecStmt.iteTrue (evalExpr_withdraw_amount_gt_true _ amount hpos) ?_)
   show ExecBlock simpleAuctionConfig
-    { contract := simpleAuctionContract, locals := withdrawAmountStore amount } evm
+    { contract := simpleAuctionContract, locals := withdrawAmountStore amount }
+    (Stele.EVM.setStorage evm₀ s)
     [ .assign .storage (pendingReturnsRef sender) (.intLit 0),
       .lowLevelCall sender (.var "amount") (.newBytes (.intLit 0)) "success" "_data",
       .ite (.unary .not (.var "success"))
@@ -2371,7 +2395,18 @@ theorem simpleAuctionWithdrawBodyStatic
         [] ]
     .staticViolation
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (by simp [evalExpr?, pure]) (withdrawAssignZero evm amount) hperm)
+    (ExecStmt.assignStatic (by simp [evalExpr?, pure]) (withdrawAssignZero hex s amount)
+      (by simpa using hperm))
+
+end Stele
+
+/-! ## `withdraw()`: the EVM account map at the boundary -/
+
+theorem withdrawZeroMap_eq {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    withdrawZeroMap σ I =
+      σ.insert I.codeOwner { acc with storage := withdrawZeroSlots acc.storage I } :=
+  sstoreAccountMap_of_get? hacc _ _
 
 theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = simpleAuctionBytecode) (hsize : I.calldata.size < UInt256.size)
@@ -2380,330 +2415,18 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨203⟩
       [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
- :
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor simpleAuctionConfig simpleAuctionContract
       σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have _hsize : I.calldata.size < UInt256.size := hsize
-
   have hsz := simpleAuctionWithdrawSelector_size hsel
   have hd := simpleAuctionDispatch_withdraw (cd := I.calldata) hsel
   have hdec := simpleAuctionDecode_withdraw (I := I) hsz
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   by_cases hwv : I.weiValue = ⟨0⟩
-  · by_cases hzero : withdrawAmountWord σ I = ⟨0⟩
-    · have hword : withdrawAmountWord σ I = withdrawAmountWord σ I := rfl
-      have hzeroS : withdrawAmountWord σ I = ⟨0⟩ := by
-        rw [← hword, hzero]
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      have hbody : ExecTransitionBody simpleAuctionConfig simpleAuctionContract
-          evmS ∅
-          withdrawTransition.body
-          (.returned
-            { contract := simpleAuctionContract
-              locals := withdrawAmountStore (withdrawAmountWord σ I) }
-            evmS (some [(.bool true)])) := by
-        refine ExecFuncBody.execBlockRet ?_
-        unfold withdrawTransition
-        refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-        · exact evalCallvalueEq_true (by simp [evmS, initState, hwv])
-        have hamount :
-            evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evmS
-              (.storage (pendingReturnsRef sender)) =
-                .ok (.int (Int.ofNat (withdrawAmountWord σ I).toNat)) := by
-          simpa [evmS, initState, withdrawAmountWord, Stele.EVM.storageLoad, State.lookupAccount]
-            using evalExpr_withdraw_pendingReturns evmS
-        refine ExecBlock.consNormal (ExecStmt.letDecl hamount) ?_
-        refine ExecBlock.consNormal
-          (ExecStmt.iteFalse
-            (evalExpr_withdraw_amount_gt_false evmS (withdrawAmountWord σ I) hzeroS)
-            ExecBlock.nil) ?_
-        exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
-      exact (simpleAuctionX_withdraw_zero (g := Sat256.ofUInt256 g) hwv hreach hzero)
-        |>.reEquivExecution hcode hd hdec hbody
-          (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
-    · have hword : withdrawAmountWord σ I = withdrawAmountWord σ I := rfl
-      have hnonzero : withdrawAmountWord σ I ≠ ⟨0⟩ := hzero
-      have hposS : withdrawAmountWord σ I ≠ ⟨0⟩ := by
-        intro hz
-        exact hnonzero (by rw [hword]; exact hz)
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmSZero := withdrawZeroState evmS
-      have hamountS :
-          Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
-              (withdrawPendingSlot evmS.executionEnv) =
-            withdrawAmountWord σ I := by
-        simp [evmS, initState, withdrawAmountWord, Stele.EVM.storageLoad,
-          State.lookupAccount, Account.lookupStorage]
-      have hZeroMap : withdrawZeroMap σ I = withdrawZeroMap σ I := rfl
-      by_cases hperm : I.perm = true
-      swap
-      · -- static mode: both sides halt at the `pendingReturns` reset
-        have hpf : I.perm = false := by simpa using hperm
-        have hbody := simpleAuctionWithdrawBodyStatic evmS (withdrawAmountWord σ I)
-          (by simpa [evmS, initState] using hwv) hamountS hposS
-          (by simp only [evmS, initState]; exact hpf)
-        exact (permSplit_false hpf (simpleAuctionX_withdraw_toCall (g := Sat256.ofUInt256 g)
-            hwv hreach hnonzero))
-          |>.reEquivStaticHalt hcode hd hdec hbody
-      by_cases hdepthEq : I.depth = 1024
-      · let evmSFail : EVM.State :=
-          { evmSZero with
-            substate := (evmSZero.addAccessedAccount
-              (EVM.address evmSZero.executionEnv.source)).substate }
-        have hcall :
-            callViaEVM evmSZero (EVM.address evmSZero.executionEnv.source)
-              (Int.ofNat (withdrawAmountWord σ I).toNat) ByteArray.empty
-              (false, evmSFail, ByteArray.empty) := by
-          apply callViaEVM.callNotMade
-          · rfl
-          · rfl
-          · rintro ⟨_, hdepthNe⟩
-            exact hdepthNe (by
-              simpa [evmSZero, withdrawZeroState, evmS, initState,
-                storageStore_executionEnv] using hdepthEq)
-        have hbody :
-            ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-              withdrawTransition.body
-              (.returned
-                { contract := simpleAuctionContract
-                  locals := withdrawCallStore (withdrawAmountWord σ I) false ByteArray.empty }
-                (withdrawRestoreState evmSFail (withdrawAmountWord σ I))
-                (some [(.bool false)])) :=
-          simpleAuctionWithdrawBodyReturns_callFailure (hperm := hperm) evmS evmSFail
-            (withdrawAmountWord σ I) ByteArray.empty
-            (by simpa [evmS, initState] using hwv) hamountS hposS
-            (by simpa [evmSZero] using hcall)
-        exact (simpleAuctionX_withdraw_callDepth_returnFalse (g := Sat256.ofUInt256 g)
-            hperm hwv hreach hnonzero hdepthEq)
-          |>.reEquivExecutionGen hcode hd hdec hbody
-            (by simpa [evmSFail, evmSZero, withdrawRestoreState, withdrawRestoreMap,
-              withdrawZeroState, withdrawZeroMap, evmS, initState, storageStore_accountMap,
-              storageStore_executionEnv])
-            (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
-      · have hdepthLt : I.depth.val < 1024 := by
-          have hle : I.depth.val ≤ 1024 := Nat.le_of_lt_succ I.depth.isLt
-          have hneVal : I.depth.val ≠ 1024 := by
-            intro hv
-            apply hdepthEq
-            exact Fin.ext hv
-          omega
-        by_cases hbalance : withdrawAmountWord σ I ≤
-            (withdrawZeroMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance))
-        · obtain ⟨σ', z, out, A_in, callGas, kCall, CCall, hTheta, houtsz, rd863⟩ :=
-            simpleAuctionX_withdraw_callMade (g := Sat256.ofUInt256 g) hperm hwv hreach
-              hzero hbalance hdepthLt
-          obtain ⟨g'', A', hThetaEq⟩ := hTheta
-          let evmEZero : EVM.State :=
-            { initState σ σ₀ (Sat256.ofUInt256 g) A I with
-              accountMap := withdrawZeroMap σ I }
-          let evmECall : EVM.State :=
-            { evmEZero with accountMap := σ', substate := A' }
-          let targetE : EVM.Address := AccountAddress.ofUInt256 (withdrawSenderWord I)
-          let valueE : ℤ := Int.ofNat (withdrawAmountWord σ I).toNat
-          have hcallE :
-              callViaEVM evmEZero targetE valueE ByteArray.empty (z, evmECall, out) := by
-            refine callViaEVM.callMade
-              (valueWord := withdrawAmountWord σ I)
-              (σ' := σ') (g' := g'') (A' := A')
-              ?_ ?_ ?_ ?_ ?_
-            · exact (wordOfInt_ofNat_toNat (withdrawAmountWord σ I)).symm
-            · refine ⟨callGas, A_in, ?_⟩
-              simpa [evmEZero, targetE, valueE, initState, hperm, accountAddress_roundtrip,
-                withdrawSenderWord] using hThetaEq
-            · simp [evmECall]
-            · simpa [evmEZero, initState] using hbalance
-            · intro hd'
-              exact hdepthEq (by simpa [evmEZero, initState] using hd')
-          have hAddressId (a : AccountAddress) : EVM.address a = a := by
-            apply Fin.ext
-            simp [EVM.address, EVM.uintN]
-            exact Nat.mod_eq_of_lt a.isLt
-          have hTargetEq : targetE = EVM.address evmSZero.executionEnv.source := by
-            calc
-              targetE = I.source := by
-                simpa [targetE, withdrawSenderWord] using accountAddress_roundtrip I.source
-              _ = EVM.address evmSZero.executionEnv.source := by
-                simp [evmSZero, withdrawZeroState, evmS, initState, storageStore_executionEnv,
-                  hAddressId]
-          have hValueEq : valueE = Int.ofNat (withdrawAmountWord σ I).toNat := by
-            simp [valueE, hword]
-          have hZeroState : evmEZero = evmSZero := by
-            have hMap : evmEZero.accountMap = evmSZero.accountMap := by
-              simpa [evmEZero, evmSZero, evmS, initState, withdrawZeroMap,
-                withdrawZeroState] using
-                (storageStore_accountMap evmS I.codeOwner
-                  (withdrawPendingSlot I) ⟨0⟩).symm
-            calc
-              evmEZero = {evmS with accountMap := evmEZero.accountMap} := by rfl
-              _ = {evmS with accountMap := evmSZero.accountMap} := by
-                exact congrArg (fun accounts => {evmS with accountMap := accounts}) hMap
-              _ = evmSZero := by
-                unfold evmSZero withdrawZeroState Stele.EVM.storageStore
-                cases evmS.lookupAccount evmS.executionEnv.codeOwner <;>
-                  simp [Option.option, State.setAccount]
-          let evmSCall : EVM.State :=
-            { evmSZero with accountMap := σ', substate := A' }
-          have hcallS :
-              callViaEVM evmSZero (EVM.address evmSZero.executionEnv.source)
-                (Int.ofNat (withdrawAmountWord σ I).toNat) ByteArray.empty
-                (z, evmSCall, out) := by
-            simpa [evmSCall, hTargetEq, hValueEq, ← hZeroState, evmECall] using hcallE
-          by_cases hout0 : out.size = 0
-          · have houtEmpty : out = ByteArray.empty :=
-              byteArray_eq_empty_of_size_eq_zero out hout0
-            subst out
-            obtain ⟨_, _, rd918⟩ := simpleAuctionX_withdraw_postCallEmpty_toBranch rd863
-            cases z
-            · have hbody :
-                  ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-                    withdrawTransition.body
-                    (.returned
-                      { contract := simpleAuctionContract
-                        locals := withdrawCallStore (withdrawAmountWord σ I) false
-                          ByteArray.empty }
-                      (withdrawRestoreState evmSCall (withdrawAmountWord σ I))
-                      (some [(.bool false)])) :=
-                simpleAuctionWithdrawBodyReturns_callFailure (hperm := hperm) evmS evmSCall
-                  (withdrawAmountWord σ I) ByteArray.empty
-                  (by simpa [evmS, initState] using hwv) hamountS hposS
-                  (by simpa [evmSZero] using hcallS)
-              have hret : RDret simpleAuctionBytecode (Sat256.ofUInt256 g)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  (sstoreAccountMap I.codeOwner σ' (withdrawPendingSlot I)
-                      (withdrawAmountWord σ I))
-                  (UInt256.toByteArray (⟨0⟩ : UInt256)) :=
-                simpleAuctionX_withdraw_failureEmpty_return (g := Sat256.ofUInt256 g) hperm
-                  (by simpa using rd918)
-              exact hret.reEquivExecutionGen hcode hd hdec hbody
-                (by simp [evmSCall, withdrawRestoreState, evmSZero, withdrawZeroState, evmS,
-                  initState, storageStore_accountMap, storageStore_executionEnv])
-                (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
-            · have hbody :
-                  ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-                    withdrawTransition.body
-                    (.returned
-                      { contract := simpleAuctionContract
-                        locals := withdrawCallStore (withdrawAmountWord σ I) true
-                          ByteArray.empty }
-                      evmSCall (some [(.bool true)])) :=
-                simpleAuctionWithdrawBodyReturns_callSuccess (hperm := hperm) evmS evmSCall
-                  (withdrawAmountWord σ I) ByteArray.empty
-                  (by simpa [evmS, initState] using hwv) hamountS hposS
-                  (by simpa [evmSZero] using hcallS)
-              have hret : RDret simpleAuctionBytecode (Sat256.ofUInt256 g)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  σ' (UInt256.toByteArray (⟨1⟩ : UInt256)) :=
-                simpleAuctionX_withdraw_successEmpty_return (g := Sat256.ofUInt256 g)
-                  (by simpa using rd918)
-              exact hret.reEquivExecutionGen hcode hd hdec hbody
-                (by simp [evmSCall])
-                (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
-          · by_cases hout255 : out.size < 2 ^ 255
-            · obtain ⟨_, _, rd918⟩ :=
-                simpleAuctionX_withdraw_postCallNonempty_toBranch (g := Sat256.ofUInt256 g)
-                  rd863 hout0 hout255
-              cases z
-              · have hbody :
-                    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-                      withdrawTransition.body
-                      (.returned
-                        { contract := simpleAuctionContract
-                          locals := withdrawCallStore (withdrawAmountWord σ I) false out }
-                        (withdrawRestoreState evmSCall (withdrawAmountWord σ I))
-                        (some [(.bool false)])) :=
-                  simpleAuctionWithdrawBodyReturns_callFailure (hperm := hperm) evmS evmSCall
-                    (withdrawAmountWord σ I) out
-                    (by simpa [evmS, initState] using hwv) hamountS hposS
-                    (by simpa [evmSZero] using hcallS)
-                have hret : RDret simpleAuctionBytecode (Sat256.ofUInt256 g)
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    (sstoreAccountMap I.codeOwner σ' (withdrawPendingSlot I)
-                        (withdrawAmountWord σ I))
-                    (UInt256.toByteArray (⟨0⟩ : UInt256)) :=
-                  simpleAuctionX_withdraw_failureNonempty_return (g := Sat256.ofUInt256 g)
-                    hperm hout0 hout255 (by simpa using rd918)
-                exact hret.reEquivExecutionGen hcode hd hdec hbody
-                  (by simp [evmSCall, withdrawRestoreState, evmSZero, withdrawZeroState,
-                    evmS, initState, storageStore_accountMap,
-                    storageStore_executionEnv])
-                  (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
-              · have hbody :
-                    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-                      withdrawTransition.body
-                      (.returned
-                        { contract := simpleAuctionContract
-                          locals := withdrawCallStore (withdrawAmountWord σ I) true out }
-                        evmSCall (some [(.bool true)])) :=
-                  simpleAuctionWithdrawBodyReturns_callSuccess (hperm := hperm) evmS evmSCall
-                    (withdrawAmountWord σ I) out
-                    (by simpa [evmS, initState] using hwv) hamountS hposS
-                    (by simpa [evmSZero] using hcallS)
-                have hret : RDret simpleAuctionBytecode (Sat256.ofUInt256 g)
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    σ' (UInt256.toByteArray (⟨1⟩ : UInt256)) :=
-                  simpleAuctionX_withdraw_successNonempty_return (g := Sat256.ofUInt256 g)
-                    hout0 hout255 (by simpa using rd918)
-                exact hret.reEquivExecutionGen hcode hd hdec hbody
-                  (by simp [evmSCall])
-                  (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
-            · have hhuge : 2 ^ 255 ≤ out.size := by omega
-              have hoog : X ((Sat256.ofUInt256 g).toNat + 1) (D_J simpleAuctionBytecode 0)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    = .error .OutOfGass :=
-                simpleAuctionX_withdraw_postCallNonempty_huge_oog
-                  (g := Sat256.ofUInt256 g) rd863 hhuge houtsz
-              exact reEquiv_outOfGas (cfg := simpleAuctionConfig)
-                (contract := simpleAuctionContract) (σ := σ)
-                (Xi_error_of_X (g := g) (by
-                  rw [hcode]
-                  simpa [Sat256.ofUInt256] using hoog))
-        · let evmSFail : EVM.State :=
-            { evmSZero with
-              substate := (evmSZero.addAccessedAccount
-                (EVM.address evmSZero.executionEnv.source)).substate }
-          have hBalEq :
-              (withdrawZeroMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)) =
-                (withdrawZeroMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)) :=
-            accountMap_balance_eq_of_eq hZeroMap I.codeOwner
-          have hcall :
-              callViaEVM evmSZero (EVM.address evmSZero.executionEnv.source)
-                (Int.ofNat (withdrawAmountWord σ I).toNat) ByteArray.empty
-                (false, evmSFail, ByteArray.empty) := by
-            apply callViaEVM.callNotMade
-            · rfl
-            · rfl
-            · rintro ⟨hvalueBal, _⟩
-              rw [wordOfInt_ofNat_toNat] at hvalueBal
-              have hvalueBalS :
-                    withdrawAmountWord σ I ≤
-                      (withdrawZeroMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩
-                        (·.balance)) := by
-                  simpa [evmSZero, withdrawZeroState, evmS, initState, withdrawZeroMap,
-                    storageStore_accountMap, storageStore_executionEnv] using hvalueBal
-              have hvalueBalE :
-                  withdrawAmountWord σ I ≤
-                    (withdrawZeroMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩
-                      (·.balance)) := by
-                simpa [hword, hBalEq] using hvalueBalS
-              exact hbalance hvalueBalE
-          have hbody :
-              ExecTransitionBody simpleAuctionConfig simpleAuctionContract evmS ∅
-                withdrawTransition.body
-                (.returned
-                  { contract := simpleAuctionContract
-                    locals := withdrawCallStore (withdrawAmountWord σ I) false ByteArray.empty }
-                  (withdrawRestoreState evmSFail (withdrawAmountWord σ I))
-                  (some [(.bool false)])) :=
-            simpleAuctionWithdrawBodyReturns_callFailure (hperm := hperm) evmS evmSFail
-              (withdrawAmountWord σ I) ByteArray.empty
-              (by simpa [evmS, initState] using hwv) hamountS hposS
-              (by simpa [evmSZero] using hcall)
-          exact (simpleAuctionX_withdraw_callInsufficient_returnFalse (g := Sat256.ofUInt256 g)
-              hperm hwv hreach hzero hbalance hdepthLt)
-            |>.reEquivExecutionGen hcode hd hdec hbody
-              (by simpa [evmSFail, evmSZero, withdrawRestoreState, withdrawRestoreMap,
-                withdrawZeroState, withdrawZeroMap, evmS, initState, storageStore_accountMap,
-                storageStore_executionEnv])
-              (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+  swap
   · have hrev := simpleAuctionX_withdraw_nonpayable (g := Sat256.ofUInt256 g) hwv hreach
     have hbody : ExecTransitionBody simpleAuctionConfig simpleAuctionContract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
@@ -2711,5 +2434,174 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
       exact simpleAuctionWithdrawBodyReverts_nonpayable
         (by simp only [initState]; exact hwv)
     exact hrev.reEquivExecutionRevert hcode hd hdec hbody
+  have hwvS : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.weiValue = ⟨0⟩ := by simpa [initState] using hwv
+  have hamountS : SlotMap.load acc.storage (withdrawPendingSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv) =
+      withdrawAmountWord σ I :=
+    (solcSlotWord_of_get? hacc (withdrawPendingSlot I)).symm
+  by_cases hzero : withdrawAmountWord σ I = ⟨0⟩
+  · have hbody := simpleAuctionWithdrawBodyReturns_zero hex acc.storage hwvS
+      (hamountS.trans hzero)
+    rw [hamountS, hself] at hbody
+    exact (simpleAuctionX_withdraw_zero (g := Sat256.ofUInt256 g) hwv hreach hzero)
+      |>.reEquivExecution hcode hd hdec hbody
+        (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
+  have hposS : withdrawAmountWord σ I ≠ ⟨0⟩ := hzero
+  by_cases hperm : I.perm = true
+  swap
+  · -- static mode: both sides halt at the `pendingReturns` reset
+    have hpf : I.perm = false := by simpa using hperm
+    have hbody := simpleAuctionWithdrawBodyStatic hex acc.storage (withdrawAmountWord σ I)
+      hwvS hamountS hposS (by simpa [initState] using hpf)
+    rw [hself] at hbody
+    exact (permSplit_false hpf (simpleAuctionX_withdraw_toCall (g := Sat256.ofUInt256 g)
+        hwv hreach hzero))
+      |>.reEquivStaticHalt hcode hd hdec hbody
+  -- after the `pendingReturns` reset
+  let evmSZero := Stele.EVM.setStorage (initState σ σ₀ (Sat256.ofUInt256 g) A I) (withdrawZeroSlots acc.storage I)
+  have hZeroMapE : evmSZero.accountMap = withdrawZeroMap σ I := by
+    rw [withdrawZeroMap_eq hacc]
+    exact setStorage_initState_accountMap hacc _
+  have hZeroEnvE : evmSZero.executionEnv = I := by
+    simp [evmSZero, initState]
+  have hZeroState :
+      { (initState σ σ₀ (Sat256.ofUInt256 g) A I) with accountMap := withdrawZeroMap σ I } = evmSZero := by
+    rw [← hZeroMapE]
+    exact setStorage_eq_accountMap_update (initState σ σ₀ (Sat256.ofUInt256 g) A I) _
+  have hAddressId (a : AccountAddress) : EVM.address a = a := by
+    apply Fin.ext
+    simp [EVM.address, EVM.uintN]
+    exact Nat.mod_eq_of_lt a.isLt
+  let evmSFail : EVM.State :=
+    { evmSZero with
+      substate := (evmSZero.addAccessedAccount (EVM.address I.source)).substate }
+  have hRestoreFail :
+      withdrawRestoreMap σ I =
+        (withdrawRestoreState evmSFail (withdrawAmountWord σ I)).accountMap := by
+    rw [withdrawRestoreState_accountMap]
+    show _ = sstoreAccountMap evmSZero.executionEnv.codeOwner evmSZero.accountMap
+      (withdrawPendingSlot evmSZero.executionEnv) _
+    rw [hZeroMapE, hZeroEnvE]
+    rfl
+  by_cases hdepthEq : I.depth = 1024
+  · have hcall :
+        callViaEVM evmSZero (EVM.address I.source)
+          (Int.ofNat (withdrawAmountWord σ I).toNat) ByteArray.empty
+          (false, evmSFail, ByteArray.empty) := by
+      apply callViaEVM.callNotMade
+      · rfl
+      · rfl
+      · rintro ⟨_, hdepthNe⟩
+        exact hdepthNe (by simpa [hZeroEnvE] using hdepthEq)
+    have hbody := simpleAuctionWithdrawBodyReturns_callFailure (hperm := hperm) hex acc.storage
+      evmSFail (withdrawAmountWord σ I) ByteArray.empty hwvS hamountS hposS hcall
+    rw [hself] at hbody
+    exact (simpleAuctionX_withdraw_callDepth_returnFalse (g := Sat256.ofUInt256 g)
+        hperm hwv hreach hzero hdepthEq)
+      |>.reEquivExecutionGen hcode hd hdec hbody hRestoreFail
+        (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+  have hdepthLt : I.depth.val < 1024 := by
+    have hle : I.depth.val ≤ 1024 := Nat.le_of_lt_succ I.depth.isLt
+    have hneVal : I.depth.val ≠ 1024 := by
+      intro hv
+      apply hdepthEq
+      exact Fin.ext hv
+    omega
+  by_cases hbalance : withdrawAmountWord σ I ≤
+      (withdrawZeroMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance))
+  swap
+  · have hcall :
+        callViaEVM evmSZero (EVM.address I.source)
+          (Int.ofNat (withdrawAmountWord σ I).toNat) ByteArray.empty
+          (false, evmSFail, ByteArray.empty) := by
+      apply callViaEVM.callNotMade
+      · rfl
+      · rfl
+      · rintro ⟨hvalueBal, _⟩
+        rw [wordOfInt_ofNat_toNat, hZeroMapE, hZeroEnvE] at hvalueBal
+        exact hbalance hvalueBal
+    have hbody := simpleAuctionWithdrawBodyReturns_callFailure (hperm := hperm) hex acc.storage
+      evmSFail (withdrawAmountWord σ I) ByteArray.empty hwvS hamountS hposS hcall
+    rw [hself] at hbody
+    exact (simpleAuctionX_withdraw_callInsufficient_returnFalse (g := Sat256.ofUInt256 g)
+        hperm hwv hreach hzero hbalance hdepthLt)
+      |>.reEquivExecutionGen hcode hd hdec hbody hRestoreFail
+        (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+  obtain ⟨σ', z, out, A_in, callGas, kCall, CCall, hTheta, houtsz, rd863⟩ :=
+    simpleAuctionX_withdraw_callMade (g := Sat256.ofUInt256 g) hperm hwv hreach
+      hzero hbalance hdepthLt
+  obtain ⟨g'', A', hThetaEq⟩ := hTheta
+  let evmSCall : EVM.State := { evmSZero with accountMap := σ', substate := A' }
+  have hcall :
+      callViaEVM evmSZero (EVM.address I.source)
+        (Int.ofNat (withdrawAmountWord σ I).toNat) ByteArray.empty (z, evmSCall, out) := by
+    rw [← hZeroState]
+    refine callViaEVM.callMade
+      (valueWord := withdrawAmountWord σ I)
+      (σ' := σ') (g' := g'') (A' := A')
+      ?_ ?_ ?_ ?_ ?_
+    · exact (wordOfInt_ofNat_toNat (withdrawAmountWord σ I)).symm
+    · refine ⟨callGas, A_in, ?_⟩
+      simpa [initState, hperm, accountAddress_roundtrip, withdrawSenderWord, hAddressId]
+        using hThetaEq
+    · simp only [evmSCall, ← hZeroState]
+    · simpa [initState] using hbalance
+    · intro hd'
+      exact hdepthEq (by simpa [initState] using hd')
+  have hRestoreCall :
+      sstoreAccountMap I.codeOwner σ' (withdrawPendingSlot I) (withdrawAmountWord σ I) =
+        (withdrawRestoreState evmSCall (withdrawAmountWord σ I)).accountMap := by
+    rw [withdrawRestoreState_accountMap]
+    show _ = sstoreAccountMap evmSZero.executionEnv.codeOwner σ'
+      (withdrawPendingSlot evmSZero.executionEnv) _
+    rw [hZeroEnvE]
+  by_cases hout0 : out.size = 0
+  · have houtEmpty : out = ByteArray.empty :=
+      byteArray_eq_empty_of_size_eq_zero out hout0
+    subst out
+    obtain ⟨_, _, rd918⟩ := simpleAuctionX_withdraw_postCallEmpty_toBranch rd863
+    cases z
+    · have hbody := simpleAuctionWithdrawBodyReturns_callFailure (hperm := hperm) hex acc.storage
+        evmSCall (withdrawAmountWord σ I) ByteArray.empty hwvS hamountS hposS hcall
+      rw [hself] at hbody
+      exact (simpleAuctionX_withdraw_failureEmpty_return (g := Sat256.ofUInt256 g) hperm
+          (by simpa using rd918))
+        |>.reEquivExecutionGen hcode hd hdec hbody hRestoreCall
+          (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+    · have hbody := simpleAuctionWithdrawBodyReturns_callSuccess (hperm := hperm) hex acc.storage
+        evmSCall (withdrawAmountWord σ I) ByteArray.empty hwvS hamountS hposS hcall
+      rw [hself] at hbody
+      exact (simpleAuctionX_withdraw_successEmpty_return (g := Sat256.ofUInt256 g)
+          (by simpa using rd918))
+        |>.reEquivExecutionGen hcode hd hdec hbody rfl
+          (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
+  by_cases hout255 : out.size < 2 ^ 255
+  · obtain ⟨_, _, rd918⟩ :=
+      simpleAuctionX_withdraw_postCallNonempty_toBranch (g := Sat256.ofUInt256 g)
+        rd863 hout0 hout255
+    cases z
+    · have hbody := simpleAuctionWithdrawBodyReturns_callFailure (hperm := hperm) hex acc.storage
+        evmSCall (withdrawAmountWord σ I) out hwvS hamountS hposS hcall
+      rw [hself] at hbody
+      exact (simpleAuctionX_withdraw_failureNonempty_return (g := Sat256.ofUInt256 g)
+          hperm hout0 hout255 (by simpa using rd918))
+        |>.reEquivExecutionGen hcode hd hdec hbody hRestoreCall
+          (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+    · have hbody := simpleAuctionWithdrawBodyReturns_callSuccess (hperm := hperm) hex acc.storage
+        evmSCall (withdrawAmountWord σ I) out hwvS hamountS hposS hcall
+      rw [hself] at hbody
+      exact (simpleAuctionX_withdraw_successNonempty_return (g := Sat256.ofUInt256 g)
+          hout0 hout255 (by simpa using rd918))
+        |>.reEquivExecutionGen hcode hd hdec hbody rfl
+          (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
+  have hhuge : 2 ^ 255 ≤ out.size := by omega
+  have hoog : X ((Sat256.ofUInt256 g).toNat + 1) (D_J simpleAuctionBytecode 0)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I) = .error .OutOfGass :=
+    simpleAuctionX_withdraw_postCallNonempty_huge_oog
+      (g := Sat256.ofUInt256 g) rd863 hhuge houtsz
+  exact reEquiv_outOfGas (cfg := simpleAuctionConfig)
+    (contract := simpleAuctionContract) (σ := σ)
+    (Xi_error_of_X (g := g) (by
+      rw [hcode]
+      simpa [Sat256.ofUInt256] using hoog))
 
 end SimpleAuction

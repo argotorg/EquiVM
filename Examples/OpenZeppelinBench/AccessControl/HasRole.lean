@@ -180,7 +180,7 @@ theorem evalExpr_hasRole_storage (evm : EVM.State) (I : ExecutionEnv)
       simpa [config, hasRoleEvaledRef, hasRoleSlot] using
         storageLayout_hasRole (hasRoleRoleKey I) (hasRoleAccountKey I))]
   rw [show boolLoc (hasRoleSlot I) = boolOffset0Loc (hasRoleSlot I) from rfl,
-    storageLocLoad_bool_offset0 evm (hasRoleSlot I)]
+    storageLocLoad_bool_offset0_own evm (hasRoleSlot I)]
 
 theorem accessControlHasRoleBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hsz68 : 68 ≤ I.calldata.size) :

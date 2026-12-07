@@ -21,7 +21,7 @@ set_option maxHeartbeats 1000000 in
 theorem catConstructorCorrect :
     typedConstructorRefinement config catCreationBytecode contract (fun _ => catBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases catCtorDeployment_shape hdeploy with ⟨vat, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = catCtorCode vat := by

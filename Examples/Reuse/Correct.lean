@@ -860,9 +860,10 @@ theorem cBindFArg (I : ExecutionEnv) :
   rfl
 
 theorem cStorageLocStore_uint256 (evm : EVM.State) (val : UInt256) :
-    storageLocStore evm Reuse.sLoc (.int (Int.ofNat val.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) Reuse.sLoc
+        (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ val) := by
-  exact storageLocStore_uint256 evm ⟨0⟩ val
+  exact storageLocStore_uint256_own evm ⟨0⟩ val
 
 theorem cAssignS (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? cConfig { contract := Reuse.cContract, locals := cGStoreAfterF I } evm
@@ -1077,7 +1078,7 @@ theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
 
 /-- **Correctness of `C`.** -/
 theorem cCorrect : runtimeRefinement cConfig cBytecode Reuse.cContract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · exact cReEquiv_callvalueZero hcode hsize hwv
   · exact cNonPayable hcode hwv

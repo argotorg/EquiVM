@@ -83,8 +83,8 @@ def generatedConfig : Config :=
 
 example : generatedConfig.storageBackend = generatedBackend := rfl
 
-example (er : EvaledStorageRef) (ty : StorageType) (evm : EVM.State) :
-    generatedConfig.storageBackend.read er ty evm = generatedBackend.read er ty evm := by
+example (er : EvaledStorageRef) (ty : StorageType) (s : SlotMap) :
+    generatedConfig.storageBackend.read er ty s = generatedBackend.read er ty s := by
   rfl
 
 example (ref : EvaledStorageRef) :
@@ -94,31 +94,28 @@ example (ref : EvaledStorageRef) :
 /-! ## Executable backend-law regressions
 
 These checks exercise the operation-owned interface itself, not just its optional `locate?`
-oracle.  The state contains the contract account required by `EVM.storageStore`, so successful
-mutations are observable by subsequent backend operations.
+oracle. Backends act on a storage map, starting here from the empty one.
 -/
 
-def backendTestState : EVM.State :=
-  let evm : EVM.State := default
-  evm.setAccount evm.executionEnv.codeOwner default
+def backendTestState : SlotMap := ∅
 
 def scalarRoundTrip : EvalResult Value := do
-  let evm' <- generatedBackend.write { base := "left" } uint128St (.int 42) backendTestState
-  generatedBackend.read { base := "left" } uint128St evm'
+  let s' <- generatedBackend.write { base := "left" } uint128St (.int 42) backendTestState
+  generatedBackend.read { base := "left" } uint128St s'
 
 #guard scalarRoundTrip = .ok (.int 42)
 
 -- Writing the low half of a packed word leaves its high-half neighbour unchanged.
 def packedWriteFrame : EvalResult Value := do
-  let evm' <- generatedBackend.write { base := "left" } uint128St (.int 42) backendTestState
-  generatedBackend.read { base := "right" } uint128St evm'
+  let s' <- generatedBackend.write { base := "left" } uint128St (.int 42) backendTestState
+  generatedBackend.read { base := "right" } uint128St s'
 
 #guard packedWriteFrame = .ok (.int 0)
 
 def scalarClearRead : EvalResult Value := do
-  let evm' <- generatedBackend.write { base := "left" } uint128St (.int 42) backendTestState
-  let evm'' <- generatedBackend.clear { base := "left" } uint128St evm'
-  generatedBackend.read { base := "left" } uint128St evm''
+  let s' <- generatedBackend.write { base := "left" } uint128St (.int 42) backendTestState
+  let s'' <- generatedBackend.clear { base := "left" } uint128St s'
+  generatedBackend.read { base := "left" } uint128St s''
 
 #guard scalarClearRead = .ok (.int 0)
 
@@ -130,8 +127,8 @@ def packedValue (flag : Bool) (owner count : Nat) : Value :=
 
 def structRoundTrip : EvalResult Value := do
   let value := packedValue true 5 9
-  let evm' <- generatedBackend.write { base := "direct" } packedStruct value backendTestState
-  generatedBackend.read { base := "direct" } packedStruct evm'
+  let s' <- generatedBackend.write { base := "direct" } packedStruct value backendTestState
+  generatedBackend.read { base := "direct" } packedStruct s'
 
 #guard structRoundTrip = .ok (packedValue true 5 9)
 
@@ -144,8 +141,8 @@ def pairsTy : StorageType := .array packedStruct 2
 
 def structArrayRoundTrip : EvalResult Value := do
   let value := Value.array [packedValue true 5 9, packedValue false 7 11]
-  let evm' <- generatedBackend.write { base := "pairs" } pairsTy value backendTestState
-  generatedBackend.read { base := "pairs" } pairsTy evm'
+  let s' <- generatedBackend.write { base := "pairs" } pairsTy value backendTestState
+  generatedBackend.read { base := "pairs" } pairsTy s'
 
 #guard structArrayRoundTrip =
   .ok (.array [packedValue true 5 9, packedValue false 7 11])
@@ -153,33 +150,33 @@ def structArrayRoundTrip : EvalResult Value := do
 -- The multi-slot array ends before `afterPairs`; its write cannot affect that declaration.
 def structArrayWriteFrame : EvalResult Value := do
   let value := Value.array [packedValue true 5 9, packedValue false 7 11]
-  let evm' <- generatedBackend.write { base := "pairs" } pairsTy value backendTestState
-  generatedBackend.read { base := "afterPairs" } boolSt evm'
+  let s' <- generatedBackend.write { base := "pairs" } pairsTy value backendTestState
+  generatedBackend.read { base := "afterPairs" } boolSt s'
 
 #guard structArrayWriteFrame = .ok (.bool false)
 
 def bytesRoundTrip : EvalResult Value := do
-  let evm' <- generatedBackend.write { base := "blob" } .bytes
+  let s' <- generatedBackend.write { base := "blob" } .bytes
     (.bytes "abc".toByteArray) backendTestState
-  generatedBackend.read { base := "blob" } .bytes evm'
+  generatedBackend.read { base := "blob" } .bytes s'
 
 #guard bytesRoundTrip = .ok (.bytes "abc".toByteArray)
 
 def bytesClearLength : EvalResult Nat := do
-  let evm' <- generatedBackend.write { base := "blob" } .bytes
+  let s' <- generatedBackend.write { base := "blob" } .bytes
     (.bytes "abc".toByteArray) backendTestState
-  let evm'' <- generatedBackend.clear { base := "blob" } .bytes evm'
-  generatedBackend.length { base := "blob" } .bytes evm''
+  let s'' <- generatedBackend.clear { base := "blob" } .bytes s'
+  generatedBackend.length { base := "blob" } .bytes s''
 
 #guard bytesClearLength = .ok 0
 
 def bytesPushPop : EvalResult Value := do
-  let evm' <- generatedBackend.write { base := "blob" } .bytes
+  let s' <- generatedBackend.write { base := "blob" } .bytes
     (.bytes "abc".toByteArray) backendTestState
-  let evm'' <- generatedBackend.push { base := "blob" } .bytes
-    (some (.fixedBytes ⟨0, by decide⟩ [100])) evm'
-  let evm''' <- generatedBackend.pop { base := "blob" } .bytes evm''
-  generatedBackend.read { base := "blob" } .bytes evm'''
+  let s'' <- generatedBackend.push { base := "blob" } .bytes
+    (some (.fixedBytes ⟨0, by decide⟩ [100])) s'
+  let s''' <- generatedBackend.pop { base := "blob" } .bytes s''
+  generatedBackend.read { base := "blob" } .bytes s'''
 
 #guard bytesPushPop = .ok (.bytes "abc".toByteArray)
 
@@ -188,8 +185,8 @@ def itemsTy : StorageType := .dynamicArray uint256St
 def dynamicPushLength : EvalResult Nat := do
   -- A valueless push only mutates the length and therefore does not require evaluating Keccak in
   -- the command interpreter (the native Keccak symbol is linked only into executable targets).
-  let evm' <- generatedBackend.push { base := "items" } itemsTy none backendTestState
-  generatedBackend.length { base := "items" } itemsTy evm'
+  let s' <- generatedBackend.push { base := "items" } itemsTy none backendTestState
+  generatedBackend.length { base := "items" } itemsTy s'
 
 #guard dynamicPushLength = .ok 1
 

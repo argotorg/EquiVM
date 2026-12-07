@@ -158,7 +158,7 @@ theorem evalExpr_allowance_storage (evm : EVM.State) (I : ExecutionEnv) :
       simp)
     (her := her) (hty := hty) (hloc := hloc)]
   congr 1
-  exact storageLocLoad_uint256 evm (allowanceSlotOf I)
+  exact storageLocLoad_uint256_own evm (allowanceSlotOf I)
 
 theorem erc6909AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩) :

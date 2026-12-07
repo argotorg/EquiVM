@@ -36,7 +36,7 @@ open Auction
 
 theorem auctionCorrect :
     runtimeRefinement auctionConfig auctionBytecode Auction.auctionContract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc ↦ ?_⟩
   by_cases hsz : 4 ≤ I.calldata.size
   swap
   · exact auctionShortRevert hcode (by omega)

@@ -50,7 +50,7 @@ theorem safeEvalExecNonce (evm : EVM.State) (locals : Store) (hn : locals["nonce
   · rfl
   · rfl
   · rfl
-  · exact storageLocLoad_uint256 evm ⟨5⟩
+  · exact storageLocLoad_uint256_own evm ⟨5⟩
 
 theorem safeAssignExecNonce (evm : EVM.State) (locals : Store) (value : UInt256)
     (hn : locals["nonce"]? = none) :
@@ -64,7 +64,7 @@ theorem safeAssignExecNonce (evm : EVM.State) (locals : Store) (value : UInt256)
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256 evm ⟨5⟩ value
+  · exact storageLocStore_uint256_own evm ⟨5⟩ value
 
 theorem execNonceLocal (p : ExecTransactionInput) (evm : EVM.State) :
     (execNonceFrame p evm).locals["nonceBefore"]? = some (uint256Value (execNonce evm)) := by

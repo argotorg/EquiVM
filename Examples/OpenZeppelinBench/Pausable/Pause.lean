@@ -56,8 +56,9 @@ theorem pauseAssign (evm : EVM.State) :
       ({ base := "_paused", steps := [] } : EvaledStorageRef) = some boolSt := by
     decide
   have hstore :
-      storageLocStore evm (boolLoc ⟨0⟩) (.bool true) = some (pausePostState evm) := by
-    simpa [pausePostState] using storageLocStore_bool_true_offset0 evm ⟨0⟩
+      (storageLocStore (Stele.EVM.storage evm) (boolLoc ⟨0⟩) (.bool true)).map
+        (Stele.EVM.setStorage evm) = some (pausePostState evm) := by
+    simpa [pausePostState] using storageLocStore_bool_true_offset0_own evm ⟨0⟩
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
     (stele := { contract := contract, locals := ∅ }) (evm := evm) (evm' := pausePostState evm)
     (slot := pausedRef) (er := { base := "_paused", steps := [] }) (ty := boolSt)

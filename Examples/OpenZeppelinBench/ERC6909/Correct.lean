@@ -223,7 +223,7 @@ theorem erc6909NoDispatch {σ σ₀ A I} {g : UInt256}
 /-- The deployed ERC6909 benchmark runtime bytecode refines the Stele specification. -/
 theorem erc6909Correct :
     runtimeRefinement config erc6909BenchBytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize
+  refine ⟨fun σ σ₀ g A I hcode hsize _hacc
       => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size

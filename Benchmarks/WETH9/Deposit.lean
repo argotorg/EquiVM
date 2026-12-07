@@ -60,7 +60,7 @@ theorem weth9DepositBodyReturnsSplit {σ σ₀ A I} {g : Sat256} :
         evalExpr?, envValue, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure]
     · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
     · rw [show wordLoc (callerBalSlot I) = uint256Loc (callerBalSlot I) from rfl,
-        storageLocStore_uint256_int, hco, wordOfInt_add_words]
+        storageLocStore_uint256_int_own, hco, wordOfInt_add_words]
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK (assignStorageBlock heval hassign hperm)

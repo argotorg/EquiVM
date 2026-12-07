@@ -22,9 +22,9 @@ def storeSlot0CardinalityNext (evm : EVM.State) (value : UInt256) : EVM.State :=
 
 theorem storageLocStore_slot0CardinalityNext (evm : EVM.State) (value : UInt256)
     (hfit : value.toNat < 2 ^ 16) :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       { slot := ⟨0⟩, offset := 27, size := 2, type := .int (.uint ⟨16, by decide⟩), hbound := by decide }
-      (.int (Int.ofNat value.toNat)) = some (storeSlot0CardinalityNext evm value) := by
+      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some (storeSlot0CardinalityNext evm value) := by
   apply storageLocStore_packed_of_toNat evm _ _ value _
     (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
   rw [slot0CardinalityNextWord_toNat _ _ hfit]

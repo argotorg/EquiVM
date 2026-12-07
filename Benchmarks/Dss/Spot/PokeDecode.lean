@@ -475,7 +475,7 @@ theorem evalExpr_pokeStorageParOfLocals {evm : EVM.State} {locals : Store}
     (by simp [evalStorageRef, evalStorageRefSteps, parRef, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, parRef, uint256St])
     (by rfl)
-    (by simpa [pokeParWord, solcSlotWordAt] using storageLocLoad_uint256 evm ⟨3⟩)
+    (by simpa [pokeParWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨3⟩)
 
 theorem evalExpr_pokeStorageMatOfLocals {evm : EVM.State} {I : ExecutionEnv}
     {locals : Store}
@@ -509,7 +509,7 @@ theorem evalExpr_pokeStorageMatOfLocals {evm : EVM.State} {I : ExecutionEnv}
     (by
       cases henv
       simpa [pokeMatWord, solcSlotWordAt] using
-        storageLocLoad_uint256 evm (pokeMatSlotFor evm.executionEnv))
+        storageLocLoad_uint256_own evm (pokeMatSlotFor evm.executionEnv))
 
 theorem evalExprs_pokeVatFileArgs_ofLocals
     (evm : EVM.State) (I : ExecutionEnv) {locals : Store} (spot : UInt256)

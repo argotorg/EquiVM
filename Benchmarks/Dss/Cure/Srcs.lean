@@ -121,14 +121,14 @@ theorem evalExpr_srcsStorage_inBounds {σ σ₀ A I} {g : Sat256}
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := srcsEvaledRef I) (t := .address) (loc := addrLoc (srcsSlotFor I))]
   · rw [show addrLoc (srcsSlotFor I) = addressOffset0Loc (srcsSlotFor I) by rfl]
-    rw [storageLocLoad_address_offset0]
+    rw [storageLocLoad_address_offset0_own]
     simp [srcsAddressValue, srcsRawWord, solcSlotWordAt, solcSlotWord, initState,
       Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
   · simp [locals, srcElemRef]
   · have hlenLoad :
-        storageLocLoad (initState σ σ₀ g A I) (wordLoc ⟨2⟩) =
+        storageLocLoad (Stele.EVM.storage (initState σ σ₀ g A I)) (wordLoc ⟨2⟩) =
           .int (Int.ofNat (srcsLenWord σ I).toNat) := by
-      erw [storageLocLoad_uint256]
+      erw [storageLocLoad_uint256_own]
       simp [srcsLenWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
         State.lookupAccount, Account.lookupStorage]
     have hlength : Stele.EVM.storageLoad (initState σ σ₀ g A I)
@@ -181,9 +181,9 @@ theorem evalExpr_srcsStorage_oob {σ σ₀ A I} {g : Sat256}
         .revert := by
   intro locals
   have hlenLoad :
-      storageLocLoad (initState σ σ₀ g A I) (wordLoc ⟨2⟩) =
+      storageLocLoad (Stele.EVM.storage (initState σ σ₀ g A I)) (wordLoc ⟨2⟩) =
         .int (Int.ofNat (srcsLenWord σ I).toNat) := by
-    erw [storageLocLoad_uint256]
+    erw [storageLocLoad_uint256_own]
     simp [srcsLenWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
       State.lookupAccount, Account.lookupStorage]
   simp only [wordLoc] at hlenLoad
@@ -204,7 +204,7 @@ theorem evalExpr_srcsStorage_oob {σ σ₀ A I} {g : Sat256}
   change (do
       let __discr ← resolveStorageRef? config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) (srcElemRef (.var "arg0"))
-      solidityReadStorage? storageLayoutRaw (initState σ σ₀ g A I) __discr.1 __discr.2) =
+      solidityReadStorage? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I)) __discr.1 __discr.2) =
     EvalResult.revert
   have hresolve :
       resolveStorageRef? config { contract := contract, locals := locals }

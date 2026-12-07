@@ -162,8 +162,8 @@ theorem catRelyBodyCore
             evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
         have hstore :
-            storageLocStore evm0 (wordLoc (relySlotFor I)) (.int 1) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256 evm0 (relySlotFor I) ⟨1⟩
+            (storageLocStore (Stele.EVM.storage evm0) (wordLoc (relySlotFor I)) (.int 1)).map (Stele.EVM.setStorage evm0) = some evm1 := by
+          simpa [evm1] using storageLocStore_uint256_own evm0 (relySlotFor I) ⟨1⟩
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (ty := .elem (.int uint256Int)) (loc := wordLoc (relySlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
           (hbase := by simp [locals, wardsRef])

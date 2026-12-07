@@ -103,13 +103,14 @@ theorem tickWordOfInt_emod_uint48 (w : UInt256) :
     Reasoning.Theory.wordOfInt_emod_uint48 w
 
 theorem storageLocStore_uint48_offset26_word (evm : EVM.State) (slot data : UInt256) :
-    storageLocStore evm (uint48Loc slot ⟨26, by decide⟩ (by decide))
-        (.int (Int.ofNat data.toNat % uint48Modulus)) =
+    (storageLocStore (Stele.EVM.storage evm) (uint48Loc slot ⟨26, by decide⟩ (by decide))
+        (.int (Int.ofNat data.toNat % uint48Modulus))).map (Stele.EVM.setStorage evm) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (setUint48Offset26Word
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) data)) := by
   unfold storageLocStore storageLocWriteWord uint48Loc
-  simp only [valueToWord, tickWordOfInt_emod_uint48, bind, Option.bind]
+  simp only [valueToWord, tickWordOfInt_emod_uint48, bind, Option.bind, Option.map_some,
+    Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
   let old := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot
@@ -276,10 +277,10 @@ theorem evalExpr_tick_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (tickIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26]
+    erw [storageLocLoad_uint48_offset26_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -311,10 +312,10 @@ theorem evalExpr_tick_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLocals I }
   have hload :
-      storageLocLoad evm
+      storageLocLoad (Stele.EVM.storage evm)
           (uint48Loc (auctionPackedSlot (tickIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20]
+    erw [storageLocLoad_uint48_offset20_own]
     rw [u256_land_comm
       (UInt256.div
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -346,9 +347,9 @@ theorem evalExpr_tick_tau_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickTauWord evm).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLocals I }
   have hload :
-      storageLocLoad evm (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide)) =
+      storageLocLoad (Stele.EVM.storage evm) (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickTauWord evm).toNat) := by
-    erw [storageLocLoad_uint48_offset6]
+    erw [storageLocLoad_uint48_offset6_own]
     rw [u256_land_comm
       (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
         (UInt256.ofNat (256 ^ 6))) uint48Mask]

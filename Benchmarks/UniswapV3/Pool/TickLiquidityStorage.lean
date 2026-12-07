@@ -31,7 +31,7 @@ theorem evalTickAliasGross (locals imms : Store) (evm : EVM.State) (bindingName 
   rw [evalTickAliasField "liquidityGross" (.int (.uint ⟨128, by decide⟩))
     (tickClearGrossLoc tick) locals imms evm bindingName tick hget rfl rfl]
   simp only [tickClearGrossLoc]
-  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
     storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
   change EvalResult.ok (Value.int (Int.ofNat
     (UInt256.land (UInt256.div (solcSlotWordAt (tickClearBase tick) evm.accountMap evm.executionEnv)
@@ -58,9 +58,9 @@ theorem evalTickAliasNet (locals imms : Store) (evm : EVM.State) (bindingName : 
 -- GENERALIZES the uint128 pair store to signed fields and arbitrary word-valued source values.
 theorem storageLocStore_pair128Value (evm : EVM.State) (slot : UInt256) (second : Bool)
     (ty : ABI.ElemType) (value : Value) (word : UInt256) (hv : valueToWord value = some word) :
-    storageLocStore evm
+    (storageLocStore (Stele.EVM.storage evm)
       {slot := slot, offset := if second then 16 else 0, size := 16, type := ty,
-        hbound := by cases second <;> decide} value =
+        hbound := by cases second <;> decide} value).map (Stele.EVM.setStorage evm) =
       some (EVM.storageStore evm evm.executionEnv.codeOwner slot
         (protocolFeeUpdateWord second (EVM.storageLoad evm evm.executionEnv.codeOwner slot) word)) := by
   have h := storageLocStore_uint128PairField evm slot second word
@@ -73,7 +73,7 @@ theorem assignTickAliasField (name : Ident) (ty : ABI.ElemType) (loc : StorageLo
     (value : Value) (hget : locals.get? bindingName = some (tickAlias tick))
     (htype : storageTypeStep? tickStorageType (.field name) = some (.elem ty))
     (hloc : storageBackend.locate? ⟨"ticks", [.mindex (.int tick), .field name]⟩ = some (.leaf loc))
-    (hstore : storageLocStore evm loc value = some evm') :
+    (hstore : (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some evm') :
     assignStorageRef? config {contract := contract, locals := locals, immutables := imms} evm
       .storage ⟨bindingName, [.field name]⟩ value =
       .ok ({contract := contract, locals := locals, immutables := imms}, evm') :=

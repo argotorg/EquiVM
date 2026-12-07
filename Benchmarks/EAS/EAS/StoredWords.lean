@@ -24,12 +24,12 @@ theorem solidityBytesDataSlot_succ (slot : UInt256) (idx : Nat) :
 
 theorem storedWords_solidityBytes (evm : EVM.State) (slot : UInt256) (idx n : Nat) :
     wordBytes (storedWords evm.accountMap evm.executionEnv (solidityBytesDataSlot slot idx) n) =
-      readSolidityBytesDataWordsFrom evm slot idx n := by
+      readSolidityBytesDataWordsFrom (Stele.EVM.storage evm) slot idx n := by
   induction n generalizing idx with
   | zero => rfl
   | succ n ih =>
     simp only [storedWords, wordBytes, readSolidityBytesDataWordsFrom,
-      solidityBytesDataSlot_succ, ih, storageLoad_eq_solcSlotWord]
+      solidityBytesDataSlot_succ, ih, Stele.EVM.storage_load, storageLoad_eq_solcSlotWord]
 
 -- LIBRARY CANDIDATE: the one-word hash used for dynamic storage data.
 theorem storedBytesDataHash (slot : UInt256) (mem : ByteArray) :

@@ -1,3 +1,4 @@
+import Benchmarks.Dss.StorageHelpers
 import Reasoning.SolcRoutines
 import Reasoning.ExternalCall
 import Reasoning.EVMWord
@@ -184,22 +185,22 @@ theorem clipperJumpDestBeforeFirstPatch (v : ClipperImmutables) {code : ByteArra
 
 
 theorem clipperStorageLocLoad_uint64 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm (uint64Loc slot ⟨0, by decide⟩ (by decide)) =
+    storageLocLoad (Stele.EVM.storage evm) (uint64Loc slot ⟨0, by decide⟩ (by decide)) =
       .int (Int.ofNat (UInt256.land
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
         (UInt256.ofNat (2 ^ 64 - 1))).toNat) := by
   simpa [uint64Loc, uint64Int] using
-    storageLocLoad_uint_offset0 (evm := evm) (slot := slot)
+    storageLocLoad_uint_offset0_own (evm := evm) (slot := slot)
       (size := ⟨8, by decide⟩) (width := ⟨64, by decide⟩)
       (hbound := by decide) (by decide) (by decide)
 
 theorem clipperStorageLocLoad_uint192 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad evm (uint192Loc slot ⟨8, by decide⟩ (by decide)) =
+    storageLocLoad (Stele.EVM.storage evm) (uint192Loc slot ⟨8, by decide⟩ (by decide)) =
       .int (Int.ofNat (UInt256.land
         (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨64⟩))
         (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨192⟩) ⟨1⟩)).toNat) := by
-  have h := storageLocLoad_uint_offset (evm := evm) (slot := slot)
+  have h := storageLocLoad_uint_offset_own (evm := evm) (slot := slot)
     (offset := ⟨8, by decide⟩) (size := ⟨24, by decide⟩)
     (width := ⟨192, by decide⟩) (hbound := by decide) (by decide) (by decide) (by decide)
   simpa [uint192Loc, uint192Int] using h
@@ -427,16 +428,16 @@ theorem clipperBytes32ConstGetterBodyCore (v : ClipperImmutables) {code : ByteAr
   exact hrd.reEquivExecution hcode hdispatch hdecode hbody henc
 
 theorem clipperActiveDynamicLength (evm : EVM.State) :
-    solidityDynamicLength? storageLayoutRaw evm { base := "active" } =
+    solidityDynamicLength? storageLayoutRaw (Stele.EVM.storage evm) { base := "active" } =
       .ok (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
   have hloc : solidityAnchorWordLoc ⟨11⟩ = wordLoc ⟨11⟩ := rfl
   simp only [solidityDynamicLength?, solidityLengthLoc?, solidityAnchor?,
     storageLayoutRaw, hloc, Option.map_some, EvalResult.ofOption, EvalResult.bind, bind]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
   simp
 
 theorem clipperActiveLength (evm : EVM.State) :
-    solidityStorageLength? storageLayoutRaw { base := "active" } (.dynamicArray uint256St) evm =
+    solidityStorageLength? storageLayoutRaw { base := "active" } (.dynamicArray uint256St) (Stele.EVM.storage evm) =
       .ok (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
   simpa only [solidityStorageLength?] using clipperActiveDynamicLength evm
 

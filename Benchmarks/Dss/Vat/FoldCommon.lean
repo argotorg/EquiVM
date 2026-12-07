@@ -682,7 +682,7 @@ theorem evalExpr_fold_ilks_rate (evm : EVM.State) (I : ExecutionEnv)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (foldRateSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (foldRateSlot I))
 
 theorem evalExpr_fold_ilks_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (hsz100 : 100 ≤ I.calldata.size)
@@ -697,7 +697,7 @@ theorem evalExpr_fold_ilks_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (foldArtSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (foldArtSlot I))
 
 theorem evalExpr_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (hu : locals.get? "u" = some (foldUsrValue I))
@@ -714,7 +714,7 @@ theorem evalExpr_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
       change storageLayoutRaw (foldDaiEvaledRef I) =
         some (.leaf (wordLoc (foldDaiSlot I)))
       simp [storageLayoutRaw, foldDaiEvaledRef, foldDaiSlot])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm (foldDaiSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (foldDaiSlot I))
 
 theorem evalExpr_fold_debt (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "debt" = none) :
@@ -725,7 +725,7 @@ theorem evalExpr_fold_debt (evm : EVM.State) (locals : Store)
     (her := evalStorageRef_fold_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm foldDebtSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm foldDebtSlot)
 
 theorem assign_fold_rate (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (rateNew : UInt256) (hsz100 : 100 ≤ I.calldata.size)
@@ -742,7 +742,7 @@ theorem assign_fold_rate (evm : EVM.State) (I : ExecutionEnv)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm (foldRateSlot I) rateNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (foldRateSlot I) rateNew)
 
 theorem assign_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (daiNew : UInt256)
@@ -760,7 +760,7 @@ theorem assign_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
     (hloc := by
       change storageLayoutRaw (foldDaiEvaledRef I) = some (.leaf (wordLoc (foldDaiSlot I)))
       simp [storageLayoutRaw, foldDaiEvaledRef, foldDaiSlot])
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm (foldDaiSlot I) daiNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (foldDaiSlot I) daiNew)
 
 theorem assign_fold_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (hbase : locals.get? "debt" = none) :
@@ -775,7 +775,7 @@ theorem assign_fold_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (her := evalStorageRef_fold_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256 evm foldDebtSlot debtNew)
+    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm foldDebtSlot debtNew)
 
 theorem foldStore_get_i (I : ExecutionEnv) :
     (foldStore I).get? "i" = some (foldIlkValue I) := by

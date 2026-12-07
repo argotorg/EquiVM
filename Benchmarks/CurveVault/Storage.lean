@@ -5,8 +5,8 @@ namespace Benchmarks.CurveVault
 
 -- LIBRARY CANDIDATE: mapping-only paths need no Vyper array-bound checks.
 theorem vyperCheckSteps_mappings (layout : StorageLayout) (bounds : VyperBounds)
-    (evm : EVM.State) (base : Ident) (path : List EvaledStorageRefStep) (keys : List KeyValue) :
-    vyperCheckSteps? layout bounds evm base path (keys.map .mindex) = .ok () := by
+    (s : SlotMap) (base : Ident) (path : List EvaledStorageRefStep) (keys : List KeyValue) :
+    vyperCheckSteps? layout bounds s base path (keys.map .mindex) = .ok () := by
   induction keys generalizing path with
   | nil => rfl
   | cons key keys ih =>
@@ -16,18 +16,20 @@ theorem vaultReadMapping (evm : EVM.State) (base : Ident) (keys : List KeyValue)
     (ty : ElemType) (slot : UInt256)
     (hloc : boundedStorage.locate? {base := base, steps := keys.map .mindex} =
       some (.leaf (vyperWordLoc slot ty))) :
-    config.storageBackend.read {base := base, steps := keys.map .mindex} (.elem ty) evm =
+    config.storageBackend.read {base := base, steps := keys.map .mindex} (.elem ty)
+      (Stele.EVM.storage evm) =
       .ok (wordToElem ty (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)) := by
   change (do
-    let _ ← vyperCheckRef? boundedStorage.locate? _ evm {base := base, steps := keys.map .mindex}
-    vyperReadRaw? boundedStorage.locate? _ evm {base := base, steps := keys.map .mindex} (.elem ty)) = _
+    let _ ← vyperCheckRef? boundedStorage.locate? _ (Stele.EVM.storage evm)
+      {base := base, steps := keys.map .mindex}
+    vyperReadRaw? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := base, steps := keys.map .mindex} (.elem ty)) = _
   simp only [vyperCheckRef?, vyperCheckSteps_mappings, vyperReadRaw?, vyperLeafLoc?, hloc,
     EvalResult.bind, EvalResult.ofOption, pure, bind]
-  exact congrArg EvalResult.ok (storageLocLoad_vyperWord evm slot ty)
+  rw [storageLocLoad_vyperWord, Stele.EVM.storage_load]
 
 theorem vaultReadScalar (evm : EVM.State) (name : Ident) (ty : ElemType) (slot : UInt256)
     (hloc : boundedStorage.locate? {base := name, steps := []} = some (.leaf (vyperWordLoc slot ty))) :
-    config.storageBackend.read {base := name, steps := []} (.elem ty) evm =
+    config.storageBackend.read {base := name, steps := []} (.elem ty) (Stele.EVM.storage evm) =
       .ok (wordToElem ty (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)) :=
   vaultReadMapping evm name [] ty slot hloc
 
@@ -51,18 +53,19 @@ theorem vaultAssignScalarUint256 (evm : State) (locals : Store) (name : Ident)
     assignStorageRef? config {contract := contract, locals := locals} evm .storage
       {base := name, steps := []} (.int (Int.ofNat value.toNat)) =
       .ok ({contract := contract, locals := locals}, Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot value) := by
+  rw [← Stele.EVM.setStorage_store]
   apply assignStorageRef_storage_of_write (er := {base := name, steps := []}) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]) hty
   have hbackend : config.storageBackend.write {base := name, steps := []}
-      (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat)) evm =
+      (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat)) (Stele.EVM.storage evm) =
       boundedStorage.write {base := name, steps := []} (.elem (.int (.uint ⟨256, by decide⟩)))
-        (.int (Int.ofNat value.toNat)) evm := by
+        (.int (Int.ofNat value.toNat)) (Stele.EVM.storage evm) := by
     simp only [config, storageBackend, show (name == "_controller") = false from beq_eq_false_iff_ne.mpr hname,
       Bool.false_and, Bool.false_eq_true, if_false]
   rw [hbackend]
   change (do
-    let _ ← vyperCheckRef? boundedStorage.locate? _ evm {base := name, steps := []}
-    vyperWriteRaw? boundedStorage.locate? _ evm {base := name, steps := []}
+    let _ ← vyperCheckRef? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := name, steps := []}
+    vyperWriteRaw? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := name, steps := []}
       (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat))) = _
   simp only [vyperCheckRef?, vyperCheckSteps?, vyperWriteRaw?, vyperLeafLoc?, hloc,
     EvalResult.bind, EvalResult.ofOption, pure, bind, storageLocStore_uint256]

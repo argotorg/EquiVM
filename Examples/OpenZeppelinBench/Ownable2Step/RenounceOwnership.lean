@@ -96,7 +96,7 @@ theorem evalExpr_renounceOwnership_owner (evm : EVM.State) :
       ({ base := "_owner", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
     decide
   erw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0]
+    (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0_own]
 
 theorem evalExpr_renounceOwnership_sender (evm : EVM.State) :
     evalExpr? config { contract := contract, locals := ∅ } evm sender =
@@ -156,10 +156,11 @@ theorem renounceOwnershipAssignPending (evm : EVM.State) :
       some (.elem .address) := by
     decide
   have hstore :
-      storageLocStore evm (addrLoc ⟨1⟩) (.address (AccountAddress.ofNat 0)) =
+      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨1⟩) (.address (AccountAddress.ofNat 0))).map
+          (Stele.EVM.setStorage evm) =
         some (renounceOwnershipAfterPendingState evm) := by
     simpa [renounceOwnershipAfterPendingState, renounceOwnershipClearAddressWord] using
-      storageLocStore_address_offset0 evm ⟨1⟩ ⟨0⟩ (by decide)
+      storageLocStore_address_offset0_own evm ⟨1⟩ ⟨0⟩ (by decide)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
     (stele := { contract := contract, locals := ∅ }) (evm := evm)
     (evm' := renounceOwnershipAfterPendingState evm) (slot := pendingOwnerRef)
@@ -181,11 +182,12 @@ theorem renounceOwnershipAssignOwner (evm : EVM.State) :
       ({ base := "_owner", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
     decide
   have hstore :
-      storageLocStore (renounceOwnershipAfterPendingState evm) (addrLoc ⟨0⟩)
-          (.address (AccountAddress.ofNat 0)) =
+      (storageLocStore (Stele.EVM.storage (renounceOwnershipAfterPendingState evm)) (addrLoc ⟨0⟩)
+          (.address (AccountAddress.ofNat 0))).map
+          (Stele.EVM.setStorage (renounceOwnershipAfterPendingState evm)) =
         some (renounceOwnershipAfterOwnerState evm) := by
     simpa [renounceOwnershipAfterOwnerState, renounceOwnershipClearAddressWord] using
-      storageLocStore_address_offset0 (renounceOwnershipAfterPendingState evm) ⟨0⟩
+      storageLocStore_address_offset0_own (renounceOwnershipAfterPendingState evm) ⟨0⟩
         ⟨0⟩ (by decide)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
     (stele := { contract := contract, locals := ∅ })

@@ -40,7 +40,7 @@ theorem isOperatorBodyReturns (evm : EVM.State) (locals imms : Store) (a b : UIn
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg0") = false)).trans harg0
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg1") = false)).trans harg1
   · exact isOperator_type _ _
-  · exact storageLocLoad_bool_offset0 _ _
+  · exact storageLocLoad_bool_offset0_own _ _
 
 theorem isOperatorTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {rdata : ByteArray} {aw : UInt256} {σ : AccountMap} {k C : Nat}

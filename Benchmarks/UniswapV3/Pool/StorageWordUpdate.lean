@@ -27,7 +27,7 @@ theorem storageLocStore_masked (evm : EVM.State) (loc : StorageLoc)
     (hmask : mask.toNat = (2 ^ (8 * loc.offset.val) - 1) |||
       (2 ^ 256 - 2 ^ (8 * (loc.offset.val + loc.size.val))))
     (hfield : field.toNat = (word.toNat % 2 ^ (8 * loc.size.val)) * 2 ^ (8 * loc.offset.val)) :
-    storageLocStore evm loc value =
+    (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) =
       some (modifyStorageWord evm loc.slot (fun old ↦ UInt256.lor (UInt256.land old mask) field)) := by
   apply storageLocStore_packed_of_toNat evm loc value word _ hv hbit
   rw [packedMaskedWord_toNat _ mask field (8 * loc.offset.val) (8 * loc.size.val)

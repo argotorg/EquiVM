@@ -189,7 +189,7 @@ set_option maxHeartbeats 2000000 in
 theorem flopperConstructorCorrect :
     typedConstructorRefinement config flopperCreationBytecode contract (fun _ => flopperBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm
+    hdeploy hcode _hcalldata hperm _hacc
   rcases flopperCtorDeployment_shape hdeploy with ⟨vat, gem, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = flopperCtorCode vat gem := by

@@ -1,5 +1,6 @@
 import Reasoning.WordArithmetic
-import Examples.SimpleAuction.Storage
+import Examples.SimpleAuction.Common
+import Reasoning.Storage
 import Reasoning.SteleBody
 import Reasoning.ExternalCall
 
@@ -639,356 +640,6 @@ theorem simpleAuctionX_auctionEnd_callInsufficientRevert {σ σ₀ A I} {g : Sat
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) rd743
   exact simpleAuctionX_auctionEnd_requireSuccess_revert rd798
 
-/-! ## `auctionEnd()` Stele-side source execution helpers -/
-
-def auctionEndAfterEndedState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
-    (auctionEndSetEndedWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩))
-
-def auctionEndBeneficiaryRawWordState (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-
-def auctionEndBeneficiaryWordState (evm : EVM.State) : UInt256 :=
-  UInt256.land (auctionEndBeneficiaryRawWordState evm) solcAddrMask
-
-def auctionEndHighestBidWordState (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩
-
-def auctionEndEndedRawWordState (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩
-
-def auctionEndEndedWordState (evm : EVM.State) : UInt256 :=
-  UInt256.land (auctionEndEndedRawWordState evm) ⟨255⟩
-
-def auctionEndCallStore (success : Bool) (out : ByteArray) : Store :=
-  ((∅ : Store).insert "success" (.bool success)).insert "_data" (.bytes out)
-
-
-theorem auctionEndCallStore_success_get (success : Bool) (out : ByteArray) :
-    (auctionEndCallStore success out)["success"]? = some (.bool success) := by
-  change (auctionEndCallStore success out).get? "success" = some (.bool success)
-  unfold auctionEndCallStore
-  rw [store_get_ne]
-  · exact store_get_self _ _ _
-  · decide
-
-theorem evalExpr_auctionEnd_auctionEndTime (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage auctionEndTimeRef) =
-        .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm auctionEndTimeRef =
-      .ok { base := "auctionEndTime", steps := [] } := by
-    simp [evalStorageRef, evalStorageRefSteps, auctionEndTimeRef, EvalResult.bind, pure, bind]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "auctionEndTime", steps := [] } : EvaledStorageRef) =
-      some (.elem (.int uint256Int)) := by
-    decide
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_auctionEndTime)]
-  erw [storageLocLoad_uint256]
-
-theorem evalExpr_auctionEnd_beneficiary (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage beneficiaryRef) =
-        .ok (.address (AccountAddress.ofNat (auctionEndBeneficiaryWordState evm).toNat)) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm beneficiaryRef =
-      .ok { base := "beneficiary", steps := [] } := by
-    simp [evalStorageRef, evalStorageRefSteps, beneficiaryRef, EvalResult.bind, pure, bind]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "beneficiary", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
-    decide
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_beneficiary)]
-  erw [storageLocLoad_address_offset0]
-  rfl
-
-theorem evalExpr_auctionEnd_highestBid (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage highestBidRef) =
-        .ok (.int (Int.ofNat (auctionEndHighestBidWordState evm).toNat)) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm highestBidRef =
-      .ok { base := "highestBid", steps := [] } := by
-    simp [evalStorageRef, evalStorageRefSteps, highestBidRef, EvalResult.bind, pure, bind]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "highestBid", steps := [] } : EvaledStorageRef) =
-      some (.elem (.int uint256Int)) := by
-    decide
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_highestBid)]
-  erw [storageLocLoad_uint256]
-  rfl
-
-theorem evalExpr_auctionEnd_ended_false (evm : EVM.State)
-    (hzero : auctionEndEndedWordState evm = ⟨0⟩) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage endedRef) = .ok (.bool false) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm endedRef =
-      .ok { base := "ended", steps := [] } := by
-    simp [evalStorageRef, evalStorageRefSteps, endedRef, EvalResult.bind, pure, bind]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "ended", steps := [] } : EvaledStorageRef) = some (.elem .bool) := by
-    decide
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_ended)]
-  simpa [auctionEndEndedWordState, auctionEndEndedRawWordState] using
-    storageLocLoad_bool_offset0_false evm ⟨5⟩ hzero
-
-theorem evalExpr_auctionEnd_ended_true (evm : EVM.State)
-    (hnz : auctionEndEndedWordState evm ≠ ⟨0⟩) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.storage endedRef) = .ok (.bool true) := by
-  have her : evalStorageRef simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := ∅ } evm endedRef =
-      .ok { base := "ended", steps := [] } := by
-    simp [evalStorageRef, evalStorageRefSteps, endedRef, EvalResult.bind, pure, bind]
-  have hty : storageTypeAt? simpleAuctionContract.storage
-      ({ base := "ended", steps := [] } : EvaledStorageRef) = some (.elem .bool) := by
-    decide
-  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := simpleAuctionConfig_storage_ended)]
-  simpa [auctionEndEndedWordState, auctionEndEndedRawWordState] using
-    storageLocLoad_bool_offset0_true evm ⟨5⟩ hnz
-
-theorem evalExpr_auctionEnd_time_true (evm : EVM.State)
-    (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat ≤
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.binary .ge now (.storage auctionEndTimeRef)) = .ok (.bool true) := by
-  simp only [evalExpr?, now, envValue, evalExpr_auctionEnd_auctionEndTime, bind,
-    EvalResult.bind, pure]
-  simpa [evalBinaryOp?, UInt256.toNat] using htime
-
-theorem evalExpr_auctionEnd_time_false (evm : EVM.State)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.binary .ge now (.storage auctionEndTimeRef)) = .ok (.bool false) := by
-  simp only [evalExpr?, now, envValue, evalExpr_auctionEnd_auctionEndTime, bind,
-    EvalResult.bind, pure]
-  simpa [evalBinaryOp?, UInt256.toNat] using htime
-
-theorem evalExpr_auctionEnd_not_ended_true (evm : EVM.State)
-    (hzero : auctionEndEndedWordState evm = ⟨0⟩) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.unary .not (.storage endedRef)) = .ok (.bool true) := by
-  rw [evalExpr?]
-  rw [evalExpr_auctionEnd_ended_false evm hzero]
-  rfl
-
-theorem evalExpr_auctionEnd_not_ended_false (evm : EVM.State)
-    (hnz : auctionEndEndedWordState evm ≠ ⟨0⟩) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.unary .not (.storage endedRef)) = .ok (.bool false) := by
-  rw [evalExpr?]
-  rw [evalExpr_auctionEnd_ended_true evm hnz]
-  rfl
-
-theorem evalExpr_auctionEnd_emptyBytes (evm : EVM.State) :
-    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      (.newBytes (.intLit 0)) = .ok (.bytes ByteArray.empty) := by
-  simp [evalExpr?, pure, bind, EvalResult.bind]
-  rfl
-
-theorem evalExpr_auctionEnd_success (evm : EVM.State) (success : Bool) (out : ByteArray) :
-    evalExpr? simpleAuctionConfig
-      { contract := simpleAuctionContract, locals := auctionEndCallStore success out } evm
-      (.var "success") = .ok (.bool success) := by
-  rw [evalExpr?]
-  simp [EvalResult.ofOption, auctionEndCallStore_success_get]
-
-theorem auctionEndAssignEnded (evm : EVM.State) :
-    assignStorageRef? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
-      .storage endedRef (.bool true) =
-        .ok ({ contract := simpleAuctionContract, locals := ∅ }, auctionEndAfterEndedState evm) := by
-  apply assignStorageRef_storage_scalar_value (hbackend := rfl)
-      (hleaf := Or.inl ⟨_, rfl⟩) (ty := boolSt)
-      (hbase := by simp)
-      (her := by
-        simp [evalStorageRef, evalStorageRefSteps, endedRef, EvalResult.bind, pure, bind])
-      (hty := by decide)
-      (hloc := simpleAuctionConfig_storage_ended)
-  erw [storageLocStore_bool_true_offset0]
-  rfl
-
-theorem simpleAuctionAuctionEndBodyReverts_time (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-      auctionEndTransition.body .reverted := by
-  refine ExecFuncBody.execBlockRevert ?_
-  unfold auctionEndTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_auctionEnd_time_false evm htime))
-
-theorem simpleAuctionAuctionEndBodyReverts_ended (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat ≤
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
-    (hnz : auctionEndEndedWordState evm ≠ ⟨0⟩) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-      auctionEndTransition.body .reverted := by
-  refine ExecFuncBody.execBlockRevert ?_
-  unfold auctionEndTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_auctionEnd_time_true evm htime)) ?_
-  exact ExecBlock.consRevert
-    (ExecStmt.requireFalse (evalExpr_auctionEnd_not_ended_false evm hnz))
-
-theorem simpleAuctionAuctionEndBodyReverts_callFailure
-    (evm evm' : EVM.State) (out : ByteArray)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat ≤
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
-    (hended : auctionEndEndedWordState evm = ⟨0⟩)
-    (hcall :
-      callViaEVM (auctionEndAfterEndedState evm)
-        (EVM.address
-          (AccountAddress.ofNat
-            (auctionEndBeneficiaryWordState (auctionEndAfterEndedState evm)).toNat))
-        (Int.ofNat (auctionEndHighestBidWordState (auctionEndAfterEndedState evm)).toNat)
-        ByteArray.empty (false, evm', out))
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-      auctionEndTransition.body .reverted := by
-  refine ExecFuncBody.execBlockRevert ?_
-  unfold auctionEndTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_auctionEnd_time_true evm htime)) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_auctionEnd_not_ended_true evm hended)) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.assign
-      (hperm := Or.inr hperm)
-      (by simp [evalExpr?, pure]) (auctionEndAssignEnded evm)) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.lowLevelCallFailure
-      (hperm := Or.inr (by simpa [auctionEndAfterEndedState] using hperm))
-      (evalExpr_auctionEnd_beneficiary (auctionEndAfterEndedState evm))
-      (evalExpr_auctionEnd_highestBid (auctionEndAfterEndedState evm))
-      (evalExpr_auctionEnd_emptyBytes (auctionEndAfterEndedState evm)) hcall) ?_
-  exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_auctionEnd_success evm' false out))
-
-/-- Static mode: the body halts at the `ended` write. -/
-theorem simpleAuctionAuctionEndBodyStatic (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat ≤
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
-    (hended : auctionEndEndedWordState evm = ⟨0⟩)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-      auctionEndTransition.body .staticViolation := by
-  refine ExecFuncBody.execBlockStatic ?_
-  unfold auctionEndTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_auctionEnd_time_true evm htime)) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_auctionEnd_not_ended_true evm hended)) ?_
-  exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (by simp [evalExpr?, pure]) (auctionEndAssignEnded evm) hperm)
-
-theorem simpleAuctionAuctionEndBodyReturns_callSuccess
-    (evm evm' : EVM.State) (out : ByteArray)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat ≤
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
-    (hended : auctionEndEndedWordState evm = ⟨0⟩)
-    (hcall :
-      callViaEVM (auctionEndAfterEndedState evm)
-        (EVM.address
-          (AccountAddress.ofNat
-            (auctionEndBeneficiaryWordState (auctionEndAfterEndedState evm)).toNat))
-        (Int.ofNat (auctionEndHighestBidWordState (auctionEndAfterEndedState evm)).toNat)
-        ByteArray.empty (true, evm', out))
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅ auctionEndTransition.body
-      (.returned { contract := simpleAuctionContract, locals := auctionEndCallStore true out }
-        evm' none) := by
-  refine ExecFuncBody.execBlockOK ?_
-  unfold auctionEndTransition
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_auctionEnd_time_true evm htime)) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_auctionEnd_not_ended_true evm hended)) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.assign
-      (hperm := Or.inr hperm)
-      (by simp [evalExpr?, pure]) (auctionEndAssignEnded evm)) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.lowLevelCallSuccess
-      (hperm := Or.inr (by simpa [auctionEndAfterEndedState] using hperm))
-      (evalExpr_auctionEnd_beneficiary (auctionEndAfterEndedState evm))
-      (evalExpr_auctionEnd_highestBid (auctionEndAfterEndedState evm))
-      (evalExpr_auctionEnd_emptyBytes (auctionEndAfterEndedState evm)) hcall) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_auctionEnd_success evm' true out)) ?_
-  exact ExecBlock.nil
-
-theorem auctionEndAfterEndedState_accountMap (evm : EVM.State) :
-    (auctionEndAfterEndedState evm).accountMap =
-      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨5⟩
-        (auctionEndSetEndedWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)) := by
-  simp [auctionEndAfterEndedState, storageStore_accountMap]
-
-theorem auctionEndAfterEndedState_executionEnv (evm : EVM.State) :
-    (auctionEndAfterEndedState evm).executionEnv = evm.executionEnv := by
-  simp [auctionEndAfterEndedState, storageStore_executionEnv]
-
-theorem auctionEndAfterEndedState_originalMap (evm : EVM.State) :
-    (auctionEndAfterEndedState evm).σ₀ = evm.σ₀ := by
-  unfold auctionEndAfterEndedState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
-
-theorem auctionEndAfterEndedState_substate (evm : EVM.State) :
-    (auctionEndAfterEndedState evm).substate = evm.substate := by
-  unfold auctionEndAfterEndedState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
-
-theorem auctionEndAfterEndedState_accountMap_init {σ σ₀ A I} {g : Sat256} :
-    (auctionEndAfterEndedState (initState σ σ₀ g A I)).accountMap =
-      auctionEndAfterEndedMap σ I := by
-  simp [auctionEndAfterEndedState_accountMap, auctionEndAfterEndedMap,
-    auctionEndEndedRawWord, initState, Stele.EVM.storageLoad, State.lookupAccount,
-    Account.lookupStorage]
-
-theorem auctionEndBeneficiaryWordState_afterEnded_init {σ σ₀ A I} {g : Sat256} :
-    auctionEndBeneficiaryWordState
-      (auctionEndAfterEndedState (initState σ σ₀ g A I)) =
-      auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I := by
-  unfold auctionEndBeneficiaryWordState auctionEndBeneficiaryRawWordState
-    auctionEndBeneficiaryWord auctionEndBeneficiaryRawWord
-  unfold Stele.EVM.storageLoad State.lookupAccount Account.lookupStorage
-  rw [auctionEndAfterEndedState_executionEnv, auctionEndAfterEndedState_accountMap_init]
-  simp [initState]
-
-theorem auctionEndHighestBidWordState_afterEnded_init {σ σ₀ A I} {g : Sat256} :
-    auctionEndHighestBidWordState
-      (auctionEndAfterEndedState (initState σ σ₀ g A I)) =
-      auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I := by
-  unfold auctionEndHighestBidWordState auctionEndHighestBidWord
-  unfold Stele.EVM.storageLoad State.lookupAccount Account.lookupStorage
-  rw [auctionEndAfterEndedState_executionEnv, auctionEndAfterEndedState_accountMap_init]
-  simp [initState]
-
-theorem auctionEndAfterEndedState_balance_init {σ σ₀ A I} {g : Sat256} :
-    (auctionEndAfterEndedMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)) =
-      ((auctionEndAfterEndedState (initState σ σ₀ g A I)).accountMap.get?
-        (auctionEndAfterEndedState (initState σ σ₀ g A I)).executionEnv.codeOwner
-          |>.elim ⟨0⟩ (·.balance)) := by
-  rw [auctionEndAfterEndedState_executionEnv, auctionEndAfterEndedState_accountMap_init]
-  rfl
-
 theorem simpleAuctionX_auctionEnd_afterCall_revert {σ σ₀ A I} {g : Sat256}
     {acc : AccountMap} {o : ByteArray} {k C : ℕ}
     (rd : RD simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨743⟩
@@ -1037,6 +688,294 @@ theorem simpleAuctionX_auctionEnd_afterCall_return {σ σ₀ A I} {g : Sat256}
         (auctionEndEventMem_mload64 (auctionEndAfterEndedMap σ I) I) ho hosz
     exact simpleAuctionX_auctionEnd_requireSuccess_return rd798
 
+
+/-! ## `auctionEnd()` Stele-side source execution
+
+The body runs on the threaded state `setStorage evm₀ s`, where `s` is the contract's storage
+map. The `ended` write maps it to `setStorage evm₀ (auctionEndEndedSlots s)`; the external call
+then runs on that state, and its result state is whatever the call returns. -/
+
+/-- The storage map after `ended = true`. -/
+def auctionEndEndedSlots (s : SlotMap) : SlotMap :=
+  SlotMap.store s ⟨5⟩ (auctionEndSetEndedWord (SlotMap.load s ⟨5⟩))
+
+/-- The `ended` flag of a slot map (the low byte of slot 5). -/
+def auctionEndEndedOf (s : SlotMap) : UInt256 :=
+  UInt256.land (SlotMap.load s ⟨5⟩) ⟨255⟩
+
+/-- The `beneficiary` word of a slot map. -/
+def auctionEndBeneficiaryOf (s : SlotMap) : UInt256 :=
+  UInt256.land (SlotMap.load s ⟨0⟩) solcAddrMask
+
+def auctionEndCallStore (success : Bool) (out : ByteArray) : Store :=
+  ((∅ : Store).insert "success" (.bool success)).insert "_data" (.bytes out)
+
+theorem auctionEndCallStore_success_get (success : Bool) (out : ByteArray) :
+    (auctionEndCallStore success out)["success"]? = some (.bool success) := by
+  change (auctionEndCallStore success out).get? "success" = some (.bool success)
+  unfold auctionEndCallStore
+  rw [store_get_ne]
+  · exact store_get_self _ _ _
+  · decide
+
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem evalExpr_auctionEnd_auctionEndTime (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage auctionEndTimeRef) =
+        .ok (.int (Int.ofNat (SlotMap.load s ⟨1⟩).toNat)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp)
+    (her := by simp [evalStorageRef, evalStorageRefSteps, auctionEndTimeRef, EvalResult.bind,
+      pure, bind])
+    (hty := by decide) (hloc := simpleAuctionConfig_storage_auctionEndTime),
+    storage_setStorage hex]
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 s ⟨1⟩)
+
+theorem evalExpr_auctionEnd_beneficiary (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage beneficiaryRef) =
+        .ok (.address (AccountAddress.ofNat (auctionEndBeneficiaryOf s).toNat)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp)
+    (her := by simp [evalStorageRef, evalStorageRefSteps, beneficiaryRef, EvalResult.bind,
+      pure, bind])
+    (hty := by decide) (hloc := simpleAuctionConfig_storage_beneficiary),
+    storage_setStorage hex]
+  exact congrArg EvalResult.ok (storageLocLoad_address_offset0 s ⟨0⟩)
+
+theorem evalExpr_auctionEnd_highestBid (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage highestBidRef) =
+        .ok (.int (Int.ofNat (SlotMap.load s ⟨3⟩).toNat)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp)
+    (her := by simp [evalStorageRef, evalStorageRefSteps, highestBidRef, EvalResult.bind,
+      pure, bind])
+    (hty := by decide) (hloc := simpleAuctionConfig_storage_highestBid),
+    storage_setStorage hex]
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 s ⟨3⟩)
+
+theorem evalExpr_auctionEnd_ended (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.storage endedRef) =
+        .ok (storageLocLoad s (boolOffset0Loc ⟨5⟩)) := by
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := by simp)
+    (her := by simp [evalStorageRef, evalStorageRefSteps, endedRef, EvalResult.bind, pure, bind])
+    (hty := by decide) (hloc := simpleAuctionConfig_storage_ended),
+    storage_setStorage hex]
+  rfl
+
+theorem evalExpr_auctionEnd_not_ended_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hzero : auctionEndEndedOf s = ⟨0⟩) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.unary .not (.storage endedRef)) = .ok (.bool true) := by
+  rw [evalExpr?, evalExpr_auctionEnd_ended hex,
+    storageLocLoad_bool_offset0_false s ⟨5⟩ hzero]
+  rfl
+
+theorem evalExpr_auctionEnd_not_ended_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hnz : auctionEndEndedOf s ≠ ⟨0⟩) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.unary .not (.storage endedRef)) = .ok (.bool false) := by
+  rw [evalExpr?, evalExpr_auctionEnd_ended hex,
+    storageLocLoad_bool_offset0_true s ⟨5⟩ hnz]
+  rfl
+
+theorem evalExpr_auctionEnd_time_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (SlotMap.load s ⟨1⟩).toNat ≤
+      (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.binary .ge now (.storage auctionEndTimeRef)) =
+        .ok (.bool true) := by
+  simp only [evalExpr?, now, envValue, evalExpr_auctionEnd_auctionEndTime hex, bind,
+    EvalResult.bind, pure, setStorage_executionEnv]
+  simpa [evalBinaryOp?, UInt256.toNat] using htime
+
+theorem evalExpr_auctionEnd_time_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat <
+      (SlotMap.load s ⟨1⟩).toNat) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) (.binary .ge now (.storage auctionEndTimeRef)) =
+        .ok (.bool false) := by
+  simp only [evalExpr?, now, envValue, evalExpr_auctionEnd_auctionEndTime hex, bind,
+    EvalResult.bind, pure, setStorage_executionEnv]
+  simpa [evalBinaryOp?, UInt256.toNat] using htime
+
+theorem evalExpr_auctionEnd_emptyBytes (evm : EVM.State) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
+      (.newBytes (.intLit 0)) = .ok (.bytes ByteArray.empty) := by
+  simp [evalExpr?, pure, bind, EvalResult.bind]
+  rfl
+
+theorem evalExpr_auctionEnd_success (evm : EVM.State) (success : Bool) (out : ByteArray) :
+    evalExpr? simpleAuctionConfig
+      { contract := simpleAuctionContract, locals := auctionEndCallStore success out } evm
+      (.var "success") = .ok (.bool success) := by
+  rw [evalExpr?]
+  simp [EvalResult.ofOption, auctionEndCallStore_success_get]
+
+theorem auctionEndAssignEnded (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    assignStorageRef? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ }
+      (Stele.EVM.setStorage evm₀ s) .storage endedRef (.bool true) =
+        .ok ({ contract := simpleAuctionContract, locals := ∅ },
+          Stele.EVM.setStorage evm₀ (auctionEndEndedSlots s)) := by
+  apply assignStorageRef_storage_scalar_value (hbackend := rfl)
+      (hleaf := Or.inl ⟨_, rfl⟩) (ty := boolSt)
+      (hbase := by simp)
+      (her := by
+        simp [evalStorageRef, evalStorageRefSteps, endedRef, EvalResult.bind, pure, bind])
+      (hty := by decide)
+      (hloc := simpleAuctionConfig_storage_ended)
+  exact storageLocStore_threaded hex (storageLocStore_bool_true_offset0 s ⟨5⟩)
+
+/-! ### The `auctionEnd()` body -/
+
+theorem simpleAuctionAuctionEndBodyReverts_time (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (htime : (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat <
+      (SlotMap.load s ⟨1⟩).toNat) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ auctionEndTransition.body .reverted := by
+  refine ExecFuncBody.execBlockRevert ?_
+  unfold auctionEndTransition
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_auctionEnd_time_false hex s htime))
+
+theorem simpleAuctionAuctionEndBodyReverts_ended (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (htime : (SlotMap.load s ⟨1⟩).toNat ≤
+      (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat)
+    (hnz : auctionEndEndedOf s ≠ ⟨0⟩) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ auctionEndTransition.body .reverted := by
+  refine ExecFuncBody.execBlockRevert ?_
+  unfold auctionEndTransition
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_auctionEnd_time_true hex s htime)) ?_
+  exact ExecBlock.consRevert
+    (ExecStmt.requireFalse (evalExpr_auctionEnd_not_ended_false hex s hnz))
+
+theorem simpleAuctionAuctionEndBodyReverts_callFailure (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (evm' : EVM.State) (out : ByteArray)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (htime : (SlotMap.load s ⟨1⟩).toNat ≤
+      (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat)
+    (hended : auctionEndEndedOf s = ⟨0⟩)
+    (hcall :
+      callViaEVM (Stele.EVM.setStorage evm₀ (auctionEndEndedSlots s))
+        (EVM.address
+          (AccountAddress.ofNat (auctionEndBeneficiaryOf (auctionEndEndedSlots s)).toNat))
+        (Int.ofNat (SlotMap.load (auctionEndEndedSlots s) ⟨3⟩).toNat)
+        ByteArray.empty (false, evm', out))
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ auctionEndTransition.body .reverted := by
+  refine ExecFuncBody.execBlockRevert ?_
+  unfold auctionEndTransition
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_auctionEnd_time_true hex s htime)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_auctionEnd_not_ended_true hex s hended)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (by simp [evalExpr?, pure]) (auctionEndAssignEnded hex s)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.lowLevelCallFailure (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_auctionEnd_beneficiary hex _)
+      (evalExpr_auctionEnd_highestBid hex _)
+      (evalExpr_auctionEnd_emptyBytes _) hcall) ?_
+  exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_auctionEnd_success evm' false out))
+
+/-- Static mode: the body halts at the `ended` write. -/
+theorem simpleAuctionAuctionEndBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (htime : (SlotMap.load s ⟨1⟩).toNat ≤
+      (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat)
+    (hended : auctionEndEndedOf s = ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ auctionEndTransition.body .staticViolation := by
+  refine ExecFuncBody.execBlockStatic ?_
+  unfold auctionEndTransition
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_auctionEnd_time_true hex s htime)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_auctionEnd_not_ended_true hex s hended)) ?_
+  exact ExecBlock.consStatic
+    (ExecStmt.assignStatic (by simp [evalExpr?, pure]) (auctionEndAssignEnded hex s)
+      (by simpa using hperm))
+
+theorem simpleAuctionAuctionEndBodyReturns_callSuccess (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (evm' : EVM.State) (out : ByteArray)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (htime : (SlotMap.load s ⟨1⟩).toNat ≤
+      (UInt256.ofNat evm₀.executionEnv.header.timestamp).toNat)
+    (hended : auctionEndEndedOf s = ⟨0⟩)
+    (hcall :
+      callViaEVM (Stele.EVM.setStorage evm₀ (auctionEndEndedSlots s))
+        (EVM.address
+          (AccountAddress.ofNat (auctionEndBeneficiaryOf (auctionEndEndedSlots s)).toNat))
+        (Int.ofNat (SlotMap.load (auctionEndEndedSlots s) ⟨3⟩).toNat)
+        ByteArray.empty (true, evm', out))
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody simpleAuctionConfig simpleAuctionContract (Stele.EVM.setStorage evm₀ s)
+      ∅ auctionEndTransition.body
+      (.returned { contract := simpleAuctionContract, locals := auctionEndCallStore true out }
+        evm' none) := by
+  refine ExecFuncBody.execBlockOK ?_
+  unfold auctionEndTransition
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_auctionEnd_time_true hex s htime)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_auctionEnd_not_ended_true hex s hended)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (by simp [evalExpr?, pure]) (auctionEndAssignEnded hex s)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.lowLevelCallSuccess (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_auctionEnd_beneficiary hex _)
+      (evalExpr_auctionEnd_highestBid hex _)
+      (evalExpr_auctionEnd_emptyBytes _) hcall) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_auctionEnd_success evm' true out)) ?_
+  exact ExecBlock.nil
+
+end Stele
+
+/-! ## `auctionEnd()`: the EVM account map at the boundary -/
+
+section Boundary
+
+variable {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+
+theorem auctionEndAfterEndedMap_eq (hacc : σ.get? I.codeOwner = some acc) :
+    auctionEndAfterEndedMap σ I =
+      σ.insert I.codeOwner { acc with storage := auctionEndEndedSlots acc.storage } := by
+  unfold auctionEndAfterEndedMap
+  rw [show auctionEndEndedRawWord σ I = solcSlotWord σ I ⟨5⟩ from rfl,
+    solcSlotWord_of_get? hacc, sstoreAccountMap_of_get? hacc]
+  rfl
+
+theorem auctionEndBeneficiaryWord_insert (s : SlotMap) :
+    auctionEndBeneficiaryWord (σ.insert I.codeOwner { acc with storage := s }) I =
+      auctionEndBeneficiaryOf s := by
+  rw [auctionEndBeneficiaryWord, show auctionEndBeneficiaryRawWord
+      (σ.insert I.codeOwner { acc with storage := s }) I =
+      solcSlotWord (σ.insert I.codeOwner { acc with storage := s }) I ⟨0⟩ from rfl,
+    solcSlotWord_insert_storage]
+  rfl
+
+theorem auctionEndHighestBidWord_insert (s : SlotMap) :
+    auctionEndHighestBidWord (σ.insert I.codeOwner { acc with storage := s }) I =
+      SlotMap.load s ⟨3⟩ :=
+  solcSlotWord_insert_storage σ I acc s ⟨3⟩
+
+end Boundary
+
 theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
     {g : UInt256}
     (hcode : I.code = simpleAuctionBytecode)
@@ -1045,327 +984,194 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨124⟩
       [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
- :
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor simpleAuctionConfig simpleAuctionContract
       σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hsel' : ((⟨#[0x2a, 0x24, 0xf4, 0x6c]⟩ : ByteArray) ==
       I.calldata.extract 0 4) = true := by
     simpa [selIs] using hsel
   have hsz := simpleAuctionAuctionEndSelector_size hsel'
   have hd := simpleAuctionDispatch_auctionEnd (cd := I.calldata) hsel'
   have hdec := simpleAuctionDecode_auctionEnd (I := I) hsz
-  let evm := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hEnd : auctionEndAuctionEndWord σ I = SlotMap.load acc.storage ⟨1⟩ :=
+    solcSlotWord_of_get? hacc ⟨1⟩
+  have hEndedRaw : auctionEndEndedRawWord σ I = SlotMap.load acc.storage ⟨5⟩ :=
+    solcSlotWord_of_get? hacc ⟨5⟩
   by_cases hwv : I.weiValue = ⟨0⟩
-  · by_cases htimeBad :
-        (auctionEndTimestampWord I).toNat < (auctionEndAuctionEndWord σ I).toNat
-    · have hbody :
-          ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-            auctionEndTransition.body .reverted :=
-        simpleAuctionAuctionEndBodyReverts_time evm
-          (by simpa [evm, initState] using hwv)
-          (by
-            simpa [evm, initState, auctionEndAuctionEndWord, auctionEndTimestampWord,
-              Stele.EVM.storageLoad, State.lookupAccount] using htimeBad)
-      exact (simpleAuctionX_auctionEnd_timeRevert (g := Sat256.ofUInt256 g) hwv hreach
-          htimeBad)
-        |>.reEquivExecutionRevert hcode hd hdec hbody
-    · have htimeLe :
-          (auctionEndAuctionEndWord σ I).toNat ≤ (auctionEndTimestampWord I).toNat := by
-        omega
-      by_cases hendedZero : auctionEndEndedWord σ I = ⟨0⟩
-      · have hendedSState : auctionEndEndedWordState evm = ⟨0⟩ := by
-          simpa [evm, initState, auctionEndEndedWordState, auctionEndEndedRawWordState,
-            auctionEndEndedWord, Stele.EVM.storageLoad, State.lookupAccount] using hendedZero
-        by_cases hperm : I.perm = true
-        swap
-        · -- static mode: both sides halt at the `ended` write
-          have hpf : I.perm = false := by simpa using hperm
-          have hbody := simpleAuctionAuctionEndBodyStatic evm
-            (by simpa [evm, initState] using hwv)
-            (by
-              simpa [evm, initState, auctionEndAuctionEndWord, auctionEndTimestampWord,
-                Stele.EVM.storageLoad, State.lookupAccount] using htimeLe)
-            hendedSState
-            (by simp only [evm, initState]; exact hpf)
-          exact (permSplit_false hpf (simpleAuctionX_auctionEnd_afterStoreAndLog
-              (g := Sat256.ofUInt256 g) hwv hreach htimeLe hendedZero))
-            |>.reEquivStaticHalt hcode hd hdec hbody
-        let evmAfter := auctionEndAfterEndedState evm
-        by_cases hdepthEq : I.depth = 1024
-        · let evmSFail : EVM.State :=
-            { evmAfter with
-              substate := (evmAfter.addAccessedAccount
-                (EVM.address
-                  (AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat))).substate }
-          have hcall :
-              callViaEVM evmAfter
-                (EVM.address
-                  (AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat))
-                (Int.ofNat (auctionEndHighestBidWordState evmAfter).toNat)
-                ByteArray.empty (false, evmSFail, ByteArray.empty) := by
-            apply callViaEVM.callNotMade
-            · rfl
-            · rfl
-            · rintro ⟨_, hdepthNe⟩
-              exact hdepthNe (by
-                simpa [evmAfter, evm, initState, auctionEndAfterEndedState_executionEnv]
-                  using hdepthEq)
-          have hbody :
-              ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-                auctionEndTransition.body .reverted :=
-            simpleAuctionAuctionEndBodyReverts_callFailure (hperm := hperm) evm evmSFail ByteArray.empty
-              (by simpa [evm, initState] using hwv)
-              (by
-                simpa [evm, initState, auctionEndAuctionEndWord, auctionEndTimestampWord,
-                  Stele.EVM.storageLoad, State.lookupAccount] using htimeLe)
-              hendedSState
-              (by simpa [evmAfter] using hcall)
-          exact (simpleAuctionX_auctionEnd_callDepthRevert (g := Sat256.ofUInt256 g) hperm
-              hwv hreach htimeLe hendedZero hdepthEq)
-            |>.reEquivExecutionRevert hcode hd hdec hbody
-        · have hdepthLt : I.depth.val < 1024 := by
-            have hle : I.depth.val ≤ 1024 := Nat.le_of_lt_succ I.depth.isLt
-            have hneVal : I.depth.val ≠ 1024 := by
-              intro hv
-              apply hdepthEq
-              exact Fin.ext hv
-            omega
-          by_cases hbalance : (
-                auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I ≤
-                  ((auctionEndAfterEndedMap σ I).get? I.codeOwner).elim ⟨0⟩
-                    (fun x => x.balance))
-          · obtain ⟨σ', z, out, A_in, callGas, kCall, CCall, hTheta, rd743⟩ :=
-              simpleAuctionX_auctionEnd_callMade (g := Sat256.ofUInt256 g) hperm hwv
-                hreach htimeLe hendedZero hbalance hdepthLt
-            obtain ⟨g'', A', hThetaEq⟩ := hTheta
-            let targetE : EVM.Address :=
-              AccountAddress.ofUInt256 (auctionEndBeneficiaryWord
-                evmAfter.accountMap evmAfter.executionEnv)
-            let valueE : ℤ :=
-              Int.ofNat (auctionEndHighestBidWord evmAfter.accountMap evmAfter.executionEnv).toNat
-            let evmECall : EVM.State :=
-              { evmAfter with accountMap := σ', substate := A' }
-            have hBenefE :
-                auctionEndBeneficiaryWordState evmAfter =
-                  auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I := by
-              simpa [evmAfter, evm] using
-                (auctionEndBeneficiaryWordState_afterEnded_init
-                  (σ := σ) (σ₀ := σ₀) (A := A)
-                  (I := I) (g := Sat256.ofUInt256 g))
-            have hHighE :
-                auctionEndHighestBidWordState evmAfter =
-                  auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I := by
-              simpa [evmAfter, evm] using
-                (auctionEndHighestBidWordState_afterEnded_init
-                  (σ := σ) (σ₀ := σ₀) (A := A)
-                  (I := I) (g := Sat256.ofUInt256 g))
-            have hAfterMapE :
-                evmAfter.accountMap = auctionEndAfterEndedMap σ I := by
-              simpa [evmAfter, evm] using
-                (auctionEndAfterEndedState_accountMap_init
-                  (σ := σ) (σ₀ := σ₀) (A := A)
-                  (I := I) (g := Sat256.ofUInt256 g))
-            have hAfterEnvE : evmAfter.executionEnv = I := by
-              simpa [evmAfter, evm] using
-                (auctionEndAfterEndedState_executionEnv
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I))
-            have hOrigE : evmAfter.σ₀ = σ₀ := by
-              simpa [evmAfter, evm, initState] using
-                (auctionEndAfterEndedState_originalMap
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I))
-            have hBalE :
-                (auctionEndAfterEndedMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩
-                    (·.balance)) =
-                  (evmAfter.accountMap.get? evmAfter.executionEnv.codeOwner |>.elim
-                    ⟨0⟩ (·.balance)) := by
-              simpa [evmAfter, evm] using
-                (auctionEndAfterEndedState_balance_init
-                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-                  (g := Sat256.ofUInt256 g))
-            have hcallE :
-                callViaEVM evmAfter targetE valueE ByteArray.empty (z, evmECall, out) := by
-              refine callViaEVM.callMade
-                (valueWord := auctionEndHighestBidWord evmAfter.accountMap evmAfter.executionEnv)
-                (σ' := σ') (g' := g'') (A' := A')
-                ?_ ?_ ?_ ?_ ?_
-              · exact (wordOfInt_ofNat_toNat
-                  (auctionEndHighestBidWord evmAfter.accountMap evmAfter.executionEnv)).symm
-              · refine ⟨callGas, A_in, ?_⟩
-                rw [hAfterEnvE, hAfterMapE, hOrigE]
-                simpa [targetE, hperm, accountAddress_roundtrip, hAfterMapE, hAfterEnvE,
-                  initState] using hThetaEq
-              · simp [evmECall]
-              · simpa [hAfterMapE, hAfterEnvE, hBalE] using hbalance
-              · intro hd
-                exact hdepthEq (by
-                  simpa [evmAfter, evm, initState, auctionEndAfterEndedState_executionEnv] using hd)
-            have houtsz : out.size < UInt256.size := by
-              have hsizeΘ := Theta_returnData_size_lt
-                (auctionEndAfterEndedMap σ I) σ₀ A_in
-                (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
-                (AccountAddress.ofUInt256 (auctionEndBeneficiaryWord
-                  (auctionEndAfterEndedMap σ I) I))
-                (toExecute (auctionEndAfterEndedMap σ I)
-                  (AccountAddress.ofUInt256 (auctionEndBeneficiaryWord
-                    (auctionEndAfterEndedMap σ I) I)))
-                callGas (UInt256.ofNat I.gasPrice)
-                (auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I)
-                (auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I)
-                ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm
-                (by simp [UInt256.size])
-              rw [← hThetaEq] at hsizeΘ
-              exact hsizeΘ
-            let evmSCall : EVM.State := evmECall
-            have hBenefTarget :
-                auctionEndBeneficiaryWord evmAfter.accountMap evmAfter.executionEnv =
-                  auctionEndBeneficiaryWordState evmAfter := by
-              simpa [hAfterMapE, hAfterEnvE] using hBenefE.symm
-            have hTargetEq :
-                targetE =
-                  EVM.address
-                    (AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat) := by
-              calc
-                targetE =
-                    AccountAddress.ofUInt256 (auctionEndBeneficiaryWordState evmAfter) := by
-                  simp [targetE, hBenefTarget]
-                _ = AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat := by
-                  simpa [auctionEndBeneficiaryWordState] using
-                    (accountAddress_masked_ofNat_toNat
-                      (auctionEndBeneficiaryRawWordState evmAfter)).symm
-                _ = EVM.address
-                    (AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat) := by
-                  exact (evm_address_of_address_toNat
-                    (AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat)).symm
-            have hValueTarget :
-                auctionEndHighestBidWord evmAfter.accountMap evmAfter.executionEnv =
-                  auctionEndHighestBidWordState evmAfter := by
-              simpa [hAfterMapE, hAfterEnvE] using hHighE.symm
-            have hValueEq :
-                valueE = Int.ofNat (auctionEndHighestBidWordState evmAfter).toNat := by
-              simpa [valueE, hValueTarget]
-            have hcallS :
-                callViaEVM evmAfter
-                  (EVM.address
-                    (AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat))
-                  (Int.ofNat (auctionEndHighestBidWordState evmAfter).toNat)
-                  ByteArray.empty (z, evmSCall, out) := by
-              simpa [evmSCall, hTargetEq, hValueEq] using hcallE
-            cases z
-            · have hbody :
-                  ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-                    auctionEndTransition.body .reverted :=
-                simpleAuctionAuctionEndBodyReverts_callFailure (hperm := hperm) evm evmSCall out
-                  (by simpa [evm, initState] using hwv)
-                  (by
-                    simpa [evm, initState, auctionEndAuctionEndWord, auctionEndTimestampWord,
-                      Stele.EVM.storageLoad, State.lookupAccount] using htimeLe)
-                  hendedSState
-                  (by simpa [evmAfter] using hcallS)
-              have hrev : RDrev simpleAuctionBytecode (Sat256.ofUInt256 g)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) :=
-                simpleAuctionX_auctionEnd_afterCall_revert
-                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-                  (g := Sat256.ofUInt256 g)
-                  (rd := by simpa using rd743) houtsz
-              exact hrev.reEquivExecutionRevert hcode hd hdec hbody
-            · have hbody :
-                  ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-                    auctionEndTransition.body
-                    (.returned { contract := simpleAuctionContract, locals := auctionEndCallStore true out }
-                      evmSCall none) :=
-                simpleAuctionAuctionEndBodyReturns_callSuccess (hperm := hperm) evm evmSCall out
-                  (by simpa [evm, initState] using hwv)
-                  (by
-                    simpa [evm, initState, auctionEndAuctionEndWord, auctionEndTimestampWord,
-                      Stele.EVM.storageLoad, State.lookupAccount] using htimeLe)
-                  hendedSState
-                  (by simpa [evmAfter] using hcallS)
-              have hret : RDret simpleAuctionBytecode (Sat256.ofUInt256 g)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  σ' ByteArray.empty :=
-                simpleAuctionX_auctionEnd_afterCall_return
-                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-                  (g := Sat256.ofUInt256 g)
-                  (rd := by simpa using rd743) houtsz
-              exact hret.reEquivExecutionGen hcode hd hdec hbody
-                (by rfl)
-                (returnEquiv.fallthrough rfl rfl (by native_decide))
-          · let evmSFail : EVM.State :=
-              { evmAfter with
-                substate := (evmAfter.addAccessedAccount
-                  (EVM.address
-                    (AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat))).substate }
-            have hHighE :
-                auctionEndHighestBidWordState evmAfter =
-                  auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I := by
-              simpa [evmAfter, evm] using
-                (auctionEndHighestBidWordState_afterEnded_init
-                  (σ := σ) (σ₀ := σ₀) (A := A)
-                  (I := I) (g := Sat256.ofUInt256 g))
-            have hBalE :
-                ((auctionEndAfterEndedMap σ I).get? I.codeOwner).elim ⟨0⟩
-                    (fun x => x.balance) =
-                  (evmAfter.accountMap.get? evmAfter.executionEnv.codeOwner |>.elim
-                    ⟨0⟩ (·.balance)) := by
-              simpa [evmAfter, evm] using
-                (auctionEndAfterEndedState_balance_init
-                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-                  (g := Sat256.ofUInt256 g))
-            have hcall :
-                callViaEVM evmAfter
-                  (EVM.address
-                    (AccountAddress.ofNat (auctionEndBeneficiaryWordState evmAfter).toNat))
-                  (Int.ofNat (auctionEndHighestBidWordState evmAfter).toNat)
-                  ByteArray.empty (false, evmSFail, ByteArray.empty) := by
-              apply callViaEVM.callNotMade
-              · rfl
-              · rfl
-              · rintro ⟨hvalueBal, _⟩
-                have hvalueBal' :
-                    auctionEndHighestBidWordState evmAfter ≤
-                      (evmAfter.accountMap.get? evmAfter.executionEnv.codeOwner |>.elim
-                        ⟨0⟩ (·.balance)) := by
-                  rw [wordOfInt_ofNat_toNat] at hvalueBal
-                  exact hvalueBal
-                have hvalueBalE :
-                    auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I ≤
-                      (evmAfter.accountMap.get? evmAfter.executionEnv.codeOwner |>.elim
-                        ⟨0⟩ (·.balance)) := by
-                  simpa only [hHighE] using hvalueBal'
-                exact hbalance (by simpa only [hBalE] using hvalueBalE)
-            have hbody :
-                ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-                  auctionEndTransition.body .reverted :=
-              simpleAuctionAuctionEndBodyReverts_callFailure (hperm := hperm) evm evmSFail ByteArray.empty
-                (by simpa [evm, initState] using hwv)
-                (by
-                  simpa [evm, initState, auctionEndAuctionEndWord, auctionEndTimestampWord,
-                    Stele.EVM.storageLoad, State.lookupAccount] using htimeLe)
-                hendedSState
-                (by simpa [evmAfter] using hcall)
-            exact (simpleAuctionX_auctionEnd_callInsufficientRevert (g := Sat256.ofUInt256 g)
-                hperm hwv hreach htimeLe hendedZero hbalance hdepthLt)
-              |>.reEquivExecutionRevert hcode hd hdec hbody
-      · have hbody :
-            ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-              auctionEndTransition.body .reverted :=
-          simpleAuctionAuctionEndBodyReverts_ended evm
-            (by simpa [evm, initState] using hwv)
-            (by
-              simpa [evm, initState, auctionEndAuctionEndWord, auctionEndTimestampWord,
-                Stele.EVM.storageLoad, State.lookupAccount] using htimeLe)
-            (by
-              simpa [evm, initState, auctionEndEndedWordState, auctionEndEndedRawWordState,
-                auctionEndEndedWord, Stele.EVM.storageLoad, State.lookupAccount] using hendedZero)
-        exact (simpleAuctionX_auctionEnd_endedRevert (g := Sat256.ofUInt256 g) hwv hreach
-            htimeLe hendedZero)
-          |>.reEquivExecutionRevert hcode hd hdec hbody
-  · have hbody :
-        ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm ∅
-          auctionEndTransition.body .reverted :=
-      simpleAuctionAuctionEndBodyReverts_nonpayable
-        (by simpa [evm, initState] using hwv)
+  swap
+  · have hbody := simpleAuctionAuctionEndBodyReverts_nonpayable (locals := ∅)
+      (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) (by simpa [initState] using hwv)
     exact (simpleAuctionX_auctionEnd_nonpayable (g := Sat256.ofUInt256 g) hwv hreach)
       |>.reEquivExecutionRevert hcode hd hdec hbody
+  have hwvS : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.weiValue = ⟨0⟩ := by
+    simpa [initState] using hwv
+  by_cases htimeBad :
+      (auctionEndTimestampWord I).toNat < (auctionEndAuctionEndWord σ I).toNat
+  · have hbody := simpleAuctionAuctionEndBodyReverts_time hex acc.storage hwvS
+      (by simpa [initState, auctionEndTimestampWord, hEnd] using htimeBad)
+    rw [hself] at hbody
+    exact (simpleAuctionX_auctionEnd_timeRevert (g := Sat256.ofUInt256 g) hwv hreach htimeBad)
+      |>.reEquivExecutionRevert hcode hd hdec hbody
+  have htimeLe :
+      (auctionEndAuctionEndWord σ I).toNat ≤ (auctionEndTimestampWord I).toNat := by
+    omega
+  have htime : (SlotMap.load acc.storage ⟨1⟩).toNat ≤
+      (UInt256.ofNat (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.header.timestamp).toNat := by
+    simpa [initState, auctionEndTimestampWord, hEnd] using htimeLe
+  by_cases hendedZero : auctionEndEndedWord σ I = ⟨0⟩
+  swap
+  · have hbody := simpleAuctionAuctionEndBodyReverts_ended hex acc.storage hwvS htime
+      (by simpa [auctionEndEndedOf, auctionEndEndedWord, hEndedRaw] using hendedZero)
+    rw [hself] at hbody
+    exact (simpleAuctionX_auctionEnd_endedRevert (g := Sat256.ofUInt256 g) hwv hreach
+        htimeLe hendedZero)
+      |>.reEquivExecutionRevert hcode hd hdec hbody
+  have hendedS : auctionEndEndedOf acc.storage = ⟨0⟩ := by
+    simpa [auctionEndEndedOf, auctionEndEndedWord, hEndedRaw] using hendedZero
+  by_cases hperm : I.perm = true
+  swap
+  · -- static mode: both sides halt at the `ended` write
+    have hpf : I.perm = false := by simpa using hperm
+    have hbody := simpleAuctionAuctionEndBodyStatic hex acc.storage hwvS htime hendedS
+      (by simpa [initState] using hpf)
+    rw [hself] at hbody
+    exact (permSplit_false hpf (simpleAuctionX_auctionEnd_afterStoreAndLog
+        (g := Sat256.ofUInt256 g) hwv hreach htimeLe hendedZero))
+      |>.reEquivStaticHalt hcode hd hdec hbody
+  -- after the `ended` write
+  let s₁ := auctionEndEndedSlots acc.storage
+  let evmAfter := Stele.EVM.setStorage (initState σ σ₀ (Sat256.ofUInt256 g) A I) s₁
+  have hAfterMapE : evmAfter.accountMap = auctionEndAfterEndedMap σ I := by
+    rw [auctionEndAfterEndedMap_eq hacc]
+    exact setStorage_initState_accountMap hacc s₁
+  have hAfterEnvE : evmAfter.executionEnv = I := by
+    simp [evmAfter, initState]
+  have hOrigE : evmAfter.σ₀ = σ₀ := by
+    simp only [evmAfter]
+    rw [setStorage_of_get? (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) hacc]
+    rfl
+  have hBenefE :
+      auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I = auctionEndBeneficiaryOf s₁ := by
+    rw [auctionEndAfterEndedMap_eq hacc, auctionEndBeneficiaryWord_insert]
+  have hHighE :
+      auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I = SlotMap.load s₁ ⟨3⟩ := by
+    rw [auctionEndAfterEndedMap_eq hacc, auctionEndHighestBidWord_insert]
+  have hBalE :
+      (auctionEndAfterEndedMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)) =
+        (evmAfter.accountMap.get? evmAfter.executionEnv.codeOwner |>.elim ⟨0⟩ (·.balance)) := by
+    rw [hAfterMapE, hAfterEnvE]
+  let target : EVM.Address :=
+    EVM.address (AccountAddress.ofNat (auctionEndBeneficiaryOf s₁).toNat)
+  have hTargetEq :
+      AccountAddress.ofUInt256 (auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I) =
+        target := by
+    rw [hBenefE]
+    calc
+      AccountAddress.ofUInt256 (auctionEndBeneficiaryOf s₁) =
+          AccountAddress.ofNat (auctionEndBeneficiaryOf s₁).toNat := by
+        simpa [auctionEndBeneficiaryOf] using
+          (accountAddress_masked_ofNat_toNat (SlotMap.load s₁ ⟨0⟩)).symm
+      _ = target :=
+        (evm_address_of_address_toNat
+          (AccountAddress.ofNat (auctionEndBeneficiaryOf s₁).toNat)).symm
+  let evmSFail : EVM.State :=
+    { evmAfter with substate := (evmAfter.addAccessedAccount target).substate }
+  by_cases hdepthEq : I.depth = 1024
+  · have hcall :
+        callViaEVM evmAfter target (Int.ofNat (SlotMap.load s₁ ⟨3⟩).toNat)
+          ByteArray.empty (false, evmSFail, ByteArray.empty) := by
+      apply callViaEVM.callNotMade
+      · rfl
+      · rfl
+      · rintro ⟨_, hdepthNe⟩
+        exact hdepthNe (by simpa [hAfterEnvE] using hdepthEq)
+    have hbody := simpleAuctionAuctionEndBodyReverts_callFailure (hperm := hperm) hex acc.storage
+      evmSFail ByteArray.empty hwvS htime hendedS hcall
+    rw [hself] at hbody
+    exact (simpleAuctionX_auctionEnd_callDepthRevert (g := Sat256.ofUInt256 g) hperm
+        hwv hreach htimeLe hendedZero hdepthEq)
+      |>.reEquivExecutionRevert hcode hd hdec hbody
+  have hdepthLt : I.depth.val < 1024 := by
+    have hle : I.depth.val ≤ 1024 := Nat.le_of_lt_succ I.depth.isLt
+    have hneVal : I.depth.val ≠ 1024 := by
+      intro hv
+      apply hdepthEq
+      exact Fin.ext hv
+    omega
+  by_cases hbalance : (
+        auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I ≤
+          ((auctionEndAfterEndedMap σ I).get? I.codeOwner).elim ⟨0⟩
+            (fun x => x.balance))
+  swap
+  · have hcall :
+        callViaEVM evmAfter target (Int.ofNat (SlotMap.load s₁ ⟨3⟩).toNat)
+          ByteArray.empty (false, evmSFail, ByteArray.empty) := by
+      apply callViaEVM.callNotMade
+      · rfl
+      · rfl
+      · rintro ⟨hvalueBal, _⟩
+        rw [wordOfInt_ofNat_toNat, ← hHighE, ← hBalE] at hvalueBal
+        exact hbalance hvalueBal
+    have hbody := simpleAuctionAuctionEndBodyReverts_callFailure (hperm := hperm) hex acc.storage
+      evmSFail ByteArray.empty hwvS htime hendedS hcall
+    rw [hself] at hbody
+    exact (simpleAuctionX_auctionEnd_callInsufficientRevert (g := Sat256.ofUInt256 g)
+        hperm hwv hreach htimeLe hendedZero hbalance hdepthLt)
+      |>.reEquivExecutionRevert hcode hd hdec hbody
+  obtain ⟨σ', z, out, A_in, callGas, kCall, CCall, hTheta, rd743⟩ :=
+    simpleAuctionX_auctionEnd_callMade (g := Sat256.ofUInt256 g) hperm hwv
+      hreach htimeLe hendedZero hbalance hdepthLt
+  obtain ⟨g'', A', hThetaEq⟩ := hTheta
+  let evmSCall : EVM.State := { evmAfter with accountMap := σ', substate := A' }
+  have hcall :
+      callViaEVM evmAfter target (Int.ofNat (SlotMap.load s₁ ⟨3⟩).toNat)
+        ByteArray.empty (z, evmSCall, out) := by
+    refine callViaEVM.callMade
+      (valueWord := SlotMap.load s₁ ⟨3⟩)
+      (σ' := σ') (g' := g'') (A' := A')
+      ?_ ?_ ?_ ?_ ?_
+    · exact (wordOfInt_ofNat_toNat (SlotMap.load s₁ ⟨3⟩)).symm
+    · refine ⟨callGas, A_in, ?_⟩
+      rw [hAfterEnvE, hAfterMapE, hOrigE, ← hTargetEq, ← hHighE]
+      simpa [hperm, accountAddress_roundtrip, initState] using hThetaEq
+    · rfl
+    · rw [← hHighE, ← hBalE]
+      exact hbalance
+    · intro hd
+      exact hdepthEq (by simpa [hAfterEnvE] using hd)
+  have houtsz : out.size < UInt256.size := by
+    have hsizeΘ := Theta_returnData_size_lt
+      (auctionEndAfterEndedMap σ I) σ₀ A_in
+      (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
+      (AccountAddress.ofUInt256 (auctionEndBeneficiaryWord
+        (auctionEndAfterEndedMap σ I) I))
+      (toExecute (auctionEndAfterEndedMap σ I)
+        (AccountAddress.ofUInt256 (auctionEndBeneficiaryWord
+          (auctionEndAfterEndedMap σ I) I)))
+      callGas (UInt256.ofNat I.gasPrice)
+      (auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I)
+      (auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I)
+      ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm
+      (by simp [UInt256.size])
+    rw [← hThetaEq] at hsizeΘ
+    exact hsizeΘ
+  cases z
+  · have hbody := simpleAuctionAuctionEndBodyReverts_callFailure (hperm := hperm) hex acc.storage
+      evmSCall out hwvS htime hendedS hcall
+    rw [hself] at hbody
+    exact (simpleAuctionX_auctionEnd_afterCall_revert (g := Sat256.ofUInt256 g)
+        (rd := by simpa using rd743) houtsz)
+      |>.reEquivExecutionRevert hcode hd hdec hbody
+  · have hbody := simpleAuctionAuctionEndBodyReturns_callSuccess (hperm := hperm) hex acc.storage
+      evmSCall out hwvS htime hendedS hcall
+    rw [hself] at hbody
+    exact (simpleAuctionX_auctionEnd_afterCall_return (g := Sat256.ofUInt256 g)
+        (rd := by simpa using rd743) houtsz)
+      |>.reEquivExecutionGen hcode hd hdec hbody
+        (by rfl)
+        (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 end SimpleAuction

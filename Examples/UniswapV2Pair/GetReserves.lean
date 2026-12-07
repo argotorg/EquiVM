@@ -132,19 +132,19 @@ theorem uniswapGetReservesBodyReturns (evm : EVM.State)
     (ABlock.start.requireStep (evalCallvalueEq_true h)).run <|
       ExecBlock.consReturn <| ExecStmt.return (by
       have hload0 :
-          storageLocLoad evm (uint112Loc0 ⟨8⟩) =
+          storageLocLoad (Stele.EVM.storage evm) (uint112Loc0 ⟨8⟩) =
             .int (Int.ofNat (UInt256.land
               (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
               reserve112Mask).toNat) := by
         simpa using uniswapStorageLocLoad_uint112_offset0 evm ⟨8⟩
       have hload1 :
-          storageLocLoad evm (uint112Loc14 ⟨8⟩) =
+          storageLocLoad (Stele.EVM.storage evm) (uint112Loc14 ⟨8⟩) =
             .int (Int.ofNat (UInt256.land
               (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
                 reserve112Shift) reserve112Mask).toNat) := by
         simpa using uniswapStorageLocLoad_uint112_offset14 evm ⟨8⟩
       have hloadTs :
-          storageLocLoad evm (uint32Loc28 ⟨8⟩) =
+          storageLocLoad (Stele.EVM.storage evm) (uint32Loc28 ⟨8⟩) =
             .int (Int.ofNat (UInt256.land
               (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
                 reserve224Shift) reserve32Mask).toNat) := by

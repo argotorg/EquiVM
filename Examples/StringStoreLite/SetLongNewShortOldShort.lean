@@ -120,14 +120,15 @@ theorem stringStoreLiteSetNewShortOldShortValidRuntime
         currentLengthHeaderWord σ I := by
     simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
       Account.lookupStorage, currentLengthHeaderWord]
-  have hpacked : checkBytesPacked ⟨0⟩ evmStele0 = true :=
-    checkBytesPacked_of_storageLoad_land_one_zero hload hflag
+  have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
+    checkBytesPacked_of_storageLoad_land_one_zero
+          (by rw [Stele.EVM.storage_load]; exact hload) hflag
   have hvalueSizeShort : (setDecodedValueBytes I).size < 32 := by
     rw [setDecodedValueBytes_size hpayload]
     simpa [hlenAbi] using hshort
   have hwrite :
-      stringStoreLiteConfig.storageBackend.write { base := "current", steps := [] }
-        .string (.bytes (setDecodedValueBytes I)) evmStele0 = .ok evmStele1 := by
+      stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
+        .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
     have hwrite₀ := writeCurrentShortPacked (evm := evmStele0)
       (header := currentLengthHeaderWord σ I) (len := oldLen)
       (value := setDecodedValueBytes I)

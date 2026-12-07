@@ -162,7 +162,7 @@ theorem accessControlGetRoleAdminBodyReturns (evm : EVM.State) (I : ExecutionEnv
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bytes bytes32Width)
         (hbase := by simp [getRoleAdminStore, roleAdminRef])
         (her := her) (hty := hty) (hloc := hloc)]
-      rw [show storageLocLoad evm (getRoleAdminLoc I) =
+      rw [show storageLocLoad (Stele.EVM.storage evm) (getRoleAdminLoc I) =
           .fixedBytes bytes32Width
             (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
               (getRoleAdminSlot I))) by

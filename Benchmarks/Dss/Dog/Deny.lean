@@ -401,8 +401,8 @@ theorem dogDenyBodyCoreOk
             evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals, denyLocals]
         have hstore :
-            storageLocStore evm0 (wordLoc (denySlotFor I)) (.int 0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256 evm0 (denySlotFor I) ⟨0⟩
+            (storageLocStore (Stele.EVM.storage evm0) (wordLoc (denySlotFor I)) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
+          simpa [evm1] using storageLocStore_uint256_own evm0 (denySlotFor I) ⟨0⟩
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (ty := .elem (.int uint256Int)) (loc := wordLoc (denySlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
           (hbase := by simp [locals, denyLocals, wardsRef])

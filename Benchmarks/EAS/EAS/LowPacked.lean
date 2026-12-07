@@ -19,12 +19,13 @@ theorem setLowWord_eq (old data : UInt256) (bits : Nat) :
 theorem storageLocStore_uint_offset0_word (evm : EVM.State) (slot data : UInt256)
     (size : Fin 33) (width : ABI.BitWidth) (hwidth : width.val = 8 * size.val)
     (hbound : 0 + size.val - 1 < 32) :
-    storageLocStore evm {slot := slot, offset := 0, size := size, hbound := hbound, type := .int (.uint width)}
-      (.int (Int.ofNat data.toNat)) =
+    (storageLocStore (Stele.EVM.storage evm) {slot := slot, offset := 0, size := size, hbound := hbound, type := .int (.uint width)}
+      (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) =
       some (EVM.storageStore evm evm.executionEnv.codeOwner slot
         (setLowWord (EVM.storageLoad evm evm.executionEnv.codeOwner slot) data width.val)) := by
   unfold storageLocStore storageLocWriteWord
   simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind]
+  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.take (0 : Fin 32).val ++

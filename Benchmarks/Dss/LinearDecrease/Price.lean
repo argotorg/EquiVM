@@ -206,7 +206,7 @@ theorem evalExpr_priceTau_word {evm : EVM.State} {locals : Store}
       simp [evalStorageRef, evalStorageRefSteps, tauRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := by exact storageLocLoad_uint256 evm ⟨1⟩)]
+    (hload := by exact storageLocLoad_uint256_own evm ⟨1⟩)]
 
 theorem evalExpr_ge_uint256_true {evm : EVM.State} {locals : Store}
     {lhs rhs : Expr} {a b : UInt256}

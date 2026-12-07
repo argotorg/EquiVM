@@ -23,6 +23,6 @@ theorem safeEvalRawStorage (evm : EVM.State) (locals : Store) (expr : Expr) (slo
       (wordLoc (keyValueToWord (.int (Int.ofNat slot.toNat))) _)) = _
     rw [keyValueToWord_uint256]
     rfl
-  · exact storageLocLoad_uint256 evm slot
+  · exact storageLocLoad_uint256_own evm slot
 
 end Benchmarks.Safe.V0_cdb2eb5

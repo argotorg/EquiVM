@@ -134,7 +134,7 @@ theorem evalExpr_fessSinStorage
         .ok (.int (Int.ofNat (solcSlotWordAt (fessSinSlotFor I) σ I).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := fessSinEvaledRef I) (t := .int uint256Int)
     (loc := wordLoc (fessSinSlotFor I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ (fessSinSlotFor I))
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ (fessSinSlotFor I))
   · exact hbase
   · simp [fessSinEvaledRef, fessEraKey, sinRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, envValue, valueToKey?, EvalResult.ofOption,
@@ -151,7 +151,7 @@ theorem evalExpr_sinCapitalStorage (evm : EVM.State) {locals : Store}
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := sinCapitalEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨5⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨5⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨5⟩)
   · exact hbase
   · simp [sinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -175,9 +175,9 @@ theorem assign_fessSinStorage
       evalStorageRefStep, evalExpr?, envValue, valueToKey?, EvalResult.ofOption,
       EvalResult.bind, pure, bind, initState]
   have hstore :
-      storageLocStore evm0 (wordLoc (fessSinSlotFor I)) (.int (Int.ofNat sinNew.toNat)) =
+      (storageLocStore (Stele.EVM.storage evm0) (wordLoc (fessSinSlotFor I)) (.int (Int.ofNat sinNew.toNat))).map (Stele.EVM.setStorage evm0) =
         some evm1 := by
-    simpa [evm1, evm0] using storageLocStore_uint256 evm0 (fessSinSlotFor I) sinNew
+    simpa [evm1, evm0] using storageLocStore_uint256_own evm0 (fessSinSlotFor I) sinNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (fessSinSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -201,8 +201,8 @@ theorem assign_sinCapitalStorage (evm : EVM.State) {locals : Store} (SinNew : UI
     simp [sinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
   have hstore :
-      storageLocStore evm (wordLoc ⟨5⟩) (.int (Int.ofNat SinNew.toNat)) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256 evm ⟨5⟩ SinNew
+      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat SinNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
+    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ SinNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)

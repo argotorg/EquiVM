@@ -42,7 +42,7 @@ theorem allowanceBodyReturns (evm : EVM.State) (locals imms : Store) (a b id : U
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg1") = false)).trans harg1
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg2") = false)).trans harg2
   · exact allowance_type _ _ _
-  · exact storageLocLoad_uint256 _ _
+  · exact storageLocLoad_uint256_own _ _
 
 theorem allowanceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {rdata : ByteArray} {aw : UInt256} {σ : AccountMap} {k C : Nat}

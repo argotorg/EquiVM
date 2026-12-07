@@ -119,7 +119,7 @@ theorem weth9AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256 evm (allowanceStorageSlot I))])
+            storageLocLoad_uint256_own evm (allowanceStorageSlot I))])
 
 /-! ## EVM trace -/
 
