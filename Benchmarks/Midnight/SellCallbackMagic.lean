@@ -39,7 +39,7 @@ theorem midnightSellCallbackMagic {budgetRoot : UInt256} {credit : Nat} {I : Exe
     exact Or.inr ⟨he, _, _, _, hf⟩
   · have rd1 := midnightBlocks.midnight_block_13643_taken hstack
       (by change UInt256.sub value (memLoad ⟨0⟩ (midnightBytecode.write 24513 mem 0 32)) ≠ ⟨0⟩
-          rw [hm]; exact fun h ↦ he (u256_sub_eq_zero_iff_eq.mp h)) (by jump_dest) rd
+          rw [hm]; exact fun h ↦ he (u256_sub_eq_zero_iff_eq.mp h)) rd
     exact Or.inl ⟨he, midnightBlocks.midnight_block_13670
       (by change R.length + 2 ≤ 1024; omega) rd1⟩
 

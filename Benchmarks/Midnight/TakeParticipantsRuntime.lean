@@ -45,13 +45,13 @@ theorem midnightTakeParticipantsRuntime {credit : Nat} {I : ExecutionEnv} {g : S
       (hm.trans (takeParticipantsInitMemory_size mem)) (Or.inl (by decide)), htaker1]
   by_cases hz : offer.buy = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_11826_taken hstack
-      (by rw [hroot, hbuy, hz]; decide) (by jump_dest) rd
+      (by rw [hroot, hbuy, hz]; decide) rd
     simp only [midnightBlocks.midnight_block_11826_taken_memory] at rd1
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
     change MemoryFunding credit (takeParticipantsInitMemory mem) _ _ at ha1
     change RD fork midnightBytecode I g s0 ⟨14545⟩ R
       (takeParticipantsInitMemory mem) _ rdata σ _ _ at rd1
-    have rd2 := midnightBlocks.midnight_block_14545 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_14545 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by
       simp only [midnightBlocks.midnight_block_14545_memory]
       memory_fund ha1)

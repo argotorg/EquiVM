@@ -32,9 +32,9 @@ theorem midnightCollateralCalldataLoopStep_accounted {I : ExecutionEnv} {g : Sat
         aw' rdata σ k' C') := by
   have hc : UInt256.lt head finish = ⟨1⟩ := ult_one (by omega)
   have rd1 := midnightBlocks.midnight_block_18726_taken (by omega)
-    (by rw [hc]; decide) (by jump_dest) rd
+    (by rw [hc]; decide) rd
   have rd2 := midnightBlocks.midnight_block_18793 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd1
+    simp only [List.length_cons]; omega) rd1
   simp only [midnightBlocks.midnight_block_18793_stack] at rd2
   have ha2 := memoryAccountingAt rd2 (by memory_account ha)
   rcases midnightCollateralCalldata_accounted (by simp only [List.length_cons]; omega)
@@ -45,7 +45,7 @@ theorem midnightCollateralCalldataLoopStep_accounted {I : ExecutionEnv} {g : Sat
   · right; right
     refine ⟨hfit, hcanon, ?_⟩
     have rd4 := midnightBlocks.midnight_block_18808 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd3
+      simp only [List.length_cons]; omega) rd3
     have ha4 := memoryAccountingAt rd4 (by
       unfold midnightBlocks.midnight_block_18808_memory
       memory_account ha3)

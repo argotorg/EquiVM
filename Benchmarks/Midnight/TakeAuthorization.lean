@@ -47,7 +47,7 @@ theorem midnightTakeAuthorization {credit : Nat} {I : ExecutionEnv} {g : Sat256}
         RD fork midnightBytecode I g s0 ⟨10957⟩ R mem' aw' rdata evm.accountMap k' C') := by
     by_cases hz : check = ⟨0⟩
     · have rr := midnightBlocks.midnight_block_10951_taken (by omega)
-        (by rw [hz]; decide) (by jump_dest) rd'
+        (by rw [hz]; decide) rd'
       exact Or.inl ⟨fun h ↦ (hc.mpr h) hz,
         midnightBlocks.midnight_block_15013 (by
           change R.length + 2 ≤ 1024; omega) rr⟩
@@ -76,7 +76,7 @@ theorem midnightTakeAuthorization {credit : Nat} {I : ExecutionEnv} {g : Sat256}
     have rd1 := midnightBlocks.midnight_block_10925_taken (by omega) (by
       rw [hload, addressMask_computed, solcAddrMask_clean hcanon]
       change UInt256.isZero (UInt256.eq user (solcSourceWord I)) ≠ _
-      rw [heq]; decide) (by jump_dest) rd
+      rw [heq]; decide) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (by
       unfold midnightBlocks.midnight_block_10925_taken_memory
       memory_fund ha)

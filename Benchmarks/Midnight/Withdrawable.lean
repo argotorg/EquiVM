@@ -96,7 +96,7 @@ theorem midnightWithdrawableBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.ofNat 32) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h36) (by decide) hsize
             rw [hc]
-            decide) (by jump_dest) rd1
+            decide) rd1
         have hr := midnightBlocks.midnight_block_712 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeScalar_none_short "id" (.bytes abiBytes32Width)
@@ -108,12 +108,12 @@ theorem midnightWithdrawableBody {σ σ₀ A I} {g : UInt256}
               (UInt256.ofNat 32) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
           rw [hc]
-          decide) (by jump_dest) rd1
+          decide) rd1
       have hr := midnightBlocks.midnight_block_712 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeScalar_none_huge "id" (.bytes abiBytes32Width)
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_9665_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_9665_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (withdrawableTransition.params.map Param.name)
         (transitionSignature withdrawableTransition).paramTypes I.calldata with

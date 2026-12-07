@@ -57,7 +57,7 @@ theorem midnightCheckedSubRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     change b.toNat < UInt256.size at hb
     omega
   have rd1 := midnightBlocks.midnight_block_19447_taken hstack
-    (by rw [hc]; decide) (by jump_dest) rd
+    (by rw [hc]; decide) rd
   exact midnightBlocks.midnight_block_7302
     (by simp only [midnightBlocks.midnight_block_19447_taken_stack, List.length_cons]; omega) rd1
 

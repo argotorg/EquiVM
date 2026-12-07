@@ -52,7 +52,7 @@ theorem midnightTakeConsumptionRead {credit : Nat} {I : ExecutionEnv} {g : Sat25
     by_cases hbuy : offer.buy = ⟨0⟩
     · simp only [takeConsumedAssetPC, if_pos hbuy] at rd2
       have rd3 := midnightBlocks.midnight_block_14594
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) rd2
       have ha3 := memoryFundingAt (credit := credit) rd3 (by memory_fund ha2)
       simp only [midnightBlocks.midnight_block_14594_stack,
         takeConsumptionReadMemory_load offer (UInt256.ofNat 416) (by decide) hm
@@ -61,7 +61,7 @@ theorem midnightTakeConsumptionRead {credit : Nat} {I : ExecutionEnv} {g : Sat25
       exact ⟨_, _, _, ha3, rd3⟩
     · simp only [takeConsumedAssetPC, if_neg hbuy] at rd2
       have rd3 := midnightBlocks.midnight_block_11785
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) rd2
       have ha3 := memoryFundingAt (credit := credit) rd3 (by memory_fund ha2)
       simp only [midnightBlocks.midnight_block_11785_stack,
         takeConsumptionReadMemory_load (mem := mem) offer (UInt256.ofNat 256) (by decide)

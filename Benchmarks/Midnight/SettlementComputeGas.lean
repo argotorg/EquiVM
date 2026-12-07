@@ -24,7 +24,7 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 31104000)) ≠ ⟨0⟩ := by
       rw [ult_zero (a := time) (b := UInt256.ofNat 31104000) hlast]; decide
     have rd1 := midnightBlocks.midnight_block_21863_taken
-      (by first | omega | (simp only [List.length_cons]; omega)) hc (by jump_dest) rd
+      (by first | omega | (simp only [List.length_cons]; omega)) hc rd
     have rd2 := midnightBlocks.midnight_block_22689_fallthrough
       (by first | omega | (simp only [List.length_cons]; omega))
       (checkedMulGuardInline (scaledSettlementFee_noOverflow word 6)) rd1
@@ -68,7 +68,7 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [ult_zero (a := time) (b := UInt256.ofNat 86400)
       (by change 86400 ≤ time.toNat; omega)]; decide
   have rd := midnightBlocks.midnight_block_21875_taken
-    (by first | omega | (simp only [List.length_cons]; omega)) hc (by jump_dest) rd
+    (by first | omega | (simp only [List.length_cons]; omega)) hc rd
   by_cases h1 : time.toNat < 604800
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 604800)) = ⟨0⟩ := by
       rw [ult_one (a := time) (b := UInt256.ofNat 604800) h1]; rfl
@@ -86,7 +86,7 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by first | omega | (simp only [List.length_cons]; omega)) rd2
     simp only [midnightBlocks.midnight_block_22120_stack] at rd3
     have rd4 := midnightBlocks.midnight_block_22161
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd3
+      (by first | omega | (simp only [List.length_cons]; omega)) rd3
     simp only [midnightBlocks.midnight_block_22161_stack] at rd4
     rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_pos h1]
     obtain ⟨kf, Cf, hCf, rdf⟩ := settlementInterpolationTrace_mono
@@ -100,7 +100,7 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [ult_zero (a := time) (b := UInt256.ofNat 604800)
       (by change 604800 ≤ time.toNat; omega)]; decide
   have rd := midnightBlocks.midnight_block_22036_taken
-    (by first | omega | (simp only [List.length_cons]; omega)) hc (by jump_dest) rd
+    (by first | omega | (simp only [List.length_cons]; omega)) hc rd
   by_cases h2 : time.toNat < 2592000
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 2592000)) = ⟨0⟩ := by
       rw [ult_one (a := time) (b := UInt256.ofNat 2592000) h2]; rfl
@@ -118,10 +118,10 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by first | omega | (simp only [List.length_cons]; omega)) rd2
     simp only [midnightBlocks.midnight_block_22253_stack] at rd3
     have rd4 := midnightBlocks.midnight_block_22293
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd3
+      (by first | omega | (simp only [List.length_cons]; omega)) rd3
     simp only [midnightBlocks.midnight_block_22293_stack] at rd4
     have rd5 := midnightBlocks.midnight_block_22161
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd4
+      (by first | omega | (simp only [List.length_cons]; omega)) rd4
     simp only [midnightBlocks.midnight_block_22161_stack] at rd5
     rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_neg h1,
       if_pos h2]
@@ -136,7 +136,7 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [ult_zero (a := time) (b := UInt256.ofNat 2592000)
       (by change 2592000 ≤ time.toNat; omega)]; decide
   have rd := midnightBlocks.midnight_block_22170_taken
-    (by first | omega | (simp only [List.length_cons]; omega)) hc (by jump_dest) rd
+    (by first | omega | (simp only [List.length_cons]; omega)) hc rd
   by_cases h3 : time.toNat < 7776000
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 7776000)) = ⟨0⟩ := by
       rw [ult_one (a := time) (b := UInt256.ofNat 7776000) h3]; rfl
@@ -154,13 +154,13 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by first | omega | (simp only [List.length_cons]; omega)) rd2
     simp only [midnightBlocks.midnight_block_22386_stack] at rd3
     have rd4 := midnightBlocks.midnight_block_22427
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd3
+      (by first | omega | (simp only [List.length_cons]; omega)) rd3
     simp only [midnightBlocks.midnight_block_22427_stack] at rd4
     have rd5 := midnightBlocks.midnight_block_22293
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd4
+      (by first | omega | (simp only [List.length_cons]; omega)) rd4
     simp only [midnightBlocks.midnight_block_22293_stack] at rd5
     have rd6 := midnightBlocks.midnight_block_22161
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd5
+      (by first | omega | (simp only [List.length_cons]; omega)) rd5
     simp only [midnightBlocks.midnight_block_22161_stack] at rd6
     rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_neg h1,
       if_neg h2, if_pos h3]
@@ -175,7 +175,7 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [ult_zero (a := time) (b := UInt256.ofNat 7776000)
       (by change 7776000 ≤ time.toNat; omega)]; decide
   have rd := midnightBlocks.midnight_block_22302_taken
-    (by first | omega | (simp only [List.length_cons]; omega)) hc (by jump_dest) rd
+    (by first | omega | (simp only [List.length_cons]; omega)) hc rd
   by_cases h4 : time.toNat < 15552000
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 15552000)) = ⟨0⟩ := by
       rw [ult_one (a := time) (b := UInt256.ofNat 15552000) h4]; rfl
@@ -193,16 +193,16 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by first | omega | (simp only [List.length_cons]; omega)) rd2
     simp only [midnightBlocks.midnight_block_22520_stack] at rd3
     have rd4 := midnightBlocks.midnight_block_22561
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd3
+      (by first | omega | (simp only [List.length_cons]; omega)) rd3
     simp only [midnightBlocks.midnight_block_22561_stack] at rd4
     have rd5 := midnightBlocks.midnight_block_22427
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd4
+      (by first | omega | (simp only [List.length_cons]; omega)) rd4
     simp only [midnightBlocks.midnight_block_22427_stack] at rd5
     have rd6 := midnightBlocks.midnight_block_22293
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd5
+      (by first | omega | (simp only [List.length_cons]; omega)) rd5
     simp only [midnightBlocks.midnight_block_22293_stack] at rd6
     have rd7 := midnightBlocks.midnight_block_22161
-      (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd6
+      (by first | omega | (simp only [List.length_cons]; omega)) rd6
     simp only [midnightBlocks.midnight_block_22161_stack] at rd7
     rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_neg h1,
       if_neg h2, if_neg h3, if_pos h4]
@@ -217,7 +217,7 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [ult_zero (a := time) (b := UInt256.ofNat 15552000)
       (by change 15552000 ≤ time.toNat; omega)]; decide
   have rd := midnightBlocks.midnight_block_22436_taken
-    (by first | omega | (simp only [List.length_cons]; omega)) hc (by jump_dest) rd
+    (by first | omega | (simp only [List.length_cons]; omega)) hc rd
   have rd0 := rd
   have rd1 := midnightBlocks.midnight_block_22570_fallthrough
     (by first | omega | (simp only [List.length_cons]; omega))
@@ -228,19 +228,19 @@ theorem settlementComputeTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (checkedMulGuardInline (scaledSettlementFee_noOverflow word 6)) rd1
   simp only [midnightBlocks.midnight_block_22607_fallthrough_stack] at rd2
   have rd3 := midnightBlocks.midnight_block_22643
-    (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd2
+    (by first | omega | (simp only [List.length_cons]; omega)) rd2
   simp only [midnightBlocks.midnight_block_22643_stack] at rd3
   have rd4 := midnightBlocks.midnight_block_22561
-    (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd3
+    (by first | omega | (simp only [List.length_cons]; omega)) rd3
   simp only [midnightBlocks.midnight_block_22561_stack] at rd4
   have rd5 := midnightBlocks.midnight_block_22427
-    (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd4
+    (by first | omega | (simp only [List.length_cons]; omega)) rd4
   simp only [midnightBlocks.midnight_block_22427_stack] at rd5
   have rd6 := midnightBlocks.midnight_block_22293
-    (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd5
+    (by first | omega | (simp only [List.length_cons]; omega)) rd5
   simp only [midnightBlocks.midnight_block_22293_stack] at rd6
   have rd7 := midnightBlocks.midnight_block_22161
-    (by first | omega | (simp only [List.length_cons]; omega)) (by jump_dest) rd6
+    (by first | omega | (simp only [List.length_cons]; omega)) rd6
   simp only [midnightBlocks.midnight_block_22161_stack] at rd7
   rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_neg h1,
     if_neg h2, if_neg h3, if_neg h4]

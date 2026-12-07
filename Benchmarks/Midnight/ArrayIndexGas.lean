@@ -55,7 +55,7 @@ theorem midnightMemoryArrayIndexRevert {I : ExecutionEnv} {g : Sat256} {s0 : Sta
     (rd : RD fork midnightBytecode I g s0 ⟨19460⟩ (ptr :: index :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_19460_taken (by omega)
-    (by rw [ult_zero hlt]; decide) (by jump_dest) rd
+    (by rw [ult_zero hlt]; decide) rd
   exact midnightBlocks.midnight_block_19161 (by simp only [List.length_cons]; omega) rd1
 
 theorem midnightUint128ArrayLocationRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -64,7 +64,7 @@ theorem midnightUint128ArrayLocationRevert {I : ExecutionEnv} {g : Sat256} {s0 :
     (rd : RD fork midnightBytecode I g s0 ⟨19480⟩ (slot :: index :: ret :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_19480_taken hstack
-    (by rw [ult_zero (a := index) (b := UInt256.ofNat 128) hi]; decide) (by jump_dest) rd
+    (by rw [ult_zero (a := index) (b := UInt256.ofNat 128) hi]; decide) rd
   exact midnightBlocks.midnight_block_19161 (by
     simp only [midnightBlocks.midnight_block_19480_taken_stack, List.length_cons]; omega) rd1
 

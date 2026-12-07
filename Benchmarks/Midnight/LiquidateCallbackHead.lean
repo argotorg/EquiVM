@@ -55,7 +55,7 @@ theorem midnightLiquidateCallbackHead {credit : Nat} {I : ExecutionEnv} {g : Sat
     rw [hid1]
     simp only [liquidateCallbackPrefixMemory, writeWordArray, pre, Nat.add_assoc, Nat.reduceAdd]
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_5824 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_5824 (by omega) rd
   have ha1 := memoryFundingAt (credit := credit + 4) rd1 (by
     unfold midnightBlocks.midnight_block_5824_memory
     memory_fund ha)
@@ -70,7 +70,7 @@ theorem midnightLiquidateCallbackHead {credit : Nat} {I : ExecutionEnv} {g : Sat
     (by rw [hm]; exact addressWord_val_canonical _) (by jump_dest) ha1 rd1
   rw [hm] at rd2
   have rd3 := midnightBlocks.midnight_block_5902 (R := R)
-    (by omega) (by jump_dest) rd2
+    (by omega) rd2
   have ha3 := memoryFundingAt (credit := credit + 4) rd3 (by
     unfold midnightBlocks.midnight_block_5902_memory
     memory_fund ha2)

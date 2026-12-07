@@ -54,7 +54,7 @@ theorem midnightInitMarketFeeCopy {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (initMarketFeeMemory mem root word) aw' rdata σ k' C' := by
   have hp (n : Nat) (hn : n ≤ 224) : (root + UInt256.ofNat n).toNat = root.toNat + n :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)
-  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_21213_packed (by omega) (by jump_dest) rd
+  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_21213_packed (by omega) rd
   simp only [midnightBlocks.midnight_block_21213_stack] at rd1
   have hmemory : midnightBlocks.midnight_block_21213_memory
       (mem := writeWord mem root.toNat (settlementFeeWord word 0))

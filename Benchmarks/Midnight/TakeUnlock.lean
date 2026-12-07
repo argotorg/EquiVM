@@ -38,14 +38,14 @@ theorem midnightTakeUnlock {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 ev
   rw [takeUnlock_shape]
   by_cases hz : wasLocked = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_13336_taken (by omega)
-      (by rw [hz]; decide) (by jump_dest) rd
+      (by rw [hz]; decide) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (ha.mono (by omega))
-    have rd2 := midnightBlocks.midnight_block_13434 (R := R) (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_13434 (R := R) (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
     simp only [midnightBlocks.midnight_block_13434_stack, hid, hseller] at rd2
     obtain ⟨aw3, k3, C3, ha3, rd3⟩ := midnightDynamicLock true hstack hcanon hroot
       (by omega) (fun _ ↦ hperm) hfree (by jump_dest) ha2 rd2
-    have rd4 := midnightBlocks.midnight_block_13450 (by omega) (by jump_dest) rd3
+    have rd4 := midnightBlocks.midnight_block_13450 (by omega) rd3
     have ha4 := memoryFundingAt (credit := credit) rd4 (ha3.mono (by omega))
     refine ⟨takeUnlockFrame frame evm id seller, lockExchangeState evm liquidationLockBase id seller
       false, _, _, root + UInt256.ofNat 128, _, _, _, ?_, rfl, ?_,
@@ -83,7 +83,7 @@ theorem midnightTakeReadLock {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 
         (Stele.EVM.transientLoad evm evm.executionEnv.codeOwner
           (lockSlot liquidationLockBase id seller) :: R)
         (dynamicLockMemory mem root id seller) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_13343 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_13343 (by omega) rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
   simp only [midnightBlocks.midnight_block_13343_stack, hid, hseller] at rd1
   obtain ⟨aw2, k2, C2, ha2, rd2⟩ := midnightDynamicLock false hstack hcanon hroot

@@ -48,7 +48,7 @@ theorem midnightLiquidateEvent {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (liquidateEventHeadMemory mem root I seized repaid mode receiver payer) _ rdata σ k1 C1 at rd1
   by_cases hp : I.perm = true
   · have rd2 := midnightBlocks.midnight_block_5636 (R := payer :: R)
-      (by simp only [List.length_cons]; omega) hp (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) hp rd1
     have hb2 := transferBudgetAt (root := budgetRoot) (credit := credit) rd2 (by
       unfold midnightBlocks.midnight_block_5636_memory
       transfer_budget hb1)

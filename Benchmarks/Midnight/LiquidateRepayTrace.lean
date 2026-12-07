@@ -25,7 +25,7 @@ theorem midnightLiquidateRepay {I : ExecutionEnv} {g : Sat256} {s0 : State}
       RD fork midnightBytecode I g s0 ⟨6731⟩ (maxDebt :: lltv :: lif :: price :: R)
         (writeWord mem 640 (liquidateSeizedAmount repaid price lif)) aw' rdata σ k' C') := by
   have rd1 := midnightBlocks.midnight_block_7339
-    (R := price :: R) (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (R := price :: R) (by simp only [List.length_cons]; omega) rd
   have hr' : uInt256OfByteArray (I.calldata.readBytes 100 32) = repaid := hr
   simp only [midnightBlocks.midnight_block_7339_stack,
     show (UInt256.ofNat 100).toNat = 100 from rfl, hr'] at rd1
@@ -37,13 +37,13 @@ theorem midnightLiquidateRepay {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (R := maxDebt :: lltv :: lif :: price :: R)
         (by simp only [List.length_cons]; omega) (checkedMulGuard hv) rd2
       simp only [midnightBlocks.midnight_block_7360_fallthrough_stack] at rd3
-      have rd4 := midnightBlocks.midnight_block_7396 (R := R) (by omega) (by jump_dest) rd3
+      have rd4 := midnightBlocks.midnight_block_7396 (R := R) (by omega) rd3
       simp only [midnightBlocks.midnight_block_7396_stack] at rd4
       by_cases hp : price ≠ ⟨0⟩
       · obtain ⟨k5, C5, hc5, rd5⟩ := midnightCheckedDiv_mono
           (by simp only [List.length_cons]; omega) hp (by jump_dest) rd4
         have rd6 := midnightBlocks.midnight_block_7405
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd5
+          (by simp only [List.length_cons]; omega) rd5
         simp only [midnightBlocks.midnight_block_7405_stack,
           midnightBlocks.midnight_block_7405_memory] at rd6
         have hb5 := hb.mono (show C ≤ C5 by omega)
@@ -58,7 +58,7 @@ theorem midnightLiquidateRepay {I : ExecutionEnv} {g : Sat256} {s0 : State}
       dsimp only [mulDivDown, lifScale, liquidatePriceScale] at hg
       have rr := midnightBlocks.midnight_block_7360_taken
         (R := maxDebt :: lltv :: lif :: price :: R)
-        (by simp only [List.length_cons]; omega) (by rw [hg]; decide) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) (by rw [hg]; decide) rd2
       exact Or.inl ⟨fun h ↦ hv h.2.1, midnightBlocks.midnight_block_7276
         (by simp only [midnightBlocks.midnight_block_7360_taken_stack, List.length_cons]; omega) rr⟩
   · exact Or.inl ⟨fun h ↦ hm h.1, midnightCheckedMulRevert

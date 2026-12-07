@@ -40,7 +40,7 @@ theorem midnightRatifierMagic {credit : Nat} {I : ExecutionEnv} {g : Sat256}
     exact Or.inr ⟨he, _, _, _, hf⟩
   · have rd1 := midnightBlocks.midnight_block_11391_taken hstack
       (by change UInt256.sub value (memLoad ⟨0⟩ (midnightBytecode.write 24513 mem 0 32)) ≠ ⟨0⟩
-          rw [hm]; exact fun h ↦ he (u256_sub_eq_zero_iff_eq.mp h)) (by jump_dest) rd
+          rw [hm]; exact fun h ↦ he (u256_sub_eq_zero_iff_eq.mp h)) rd
     exact Or.inl ⟨he, midnightBlocks.midnight_block_14781
       (by change R.length + 2 ≤ 1024; omega) rd1⟩
 

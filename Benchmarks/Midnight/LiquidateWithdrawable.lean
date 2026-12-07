@@ -36,7 +36,7 @@ theorem liquidateWithdrawable {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {
         (repaid :: ⟨6914⟩ :: ⟨6925⟩ :: uint128Mask :: ⟨2⟩ :: R) mem aw' rdata σ' k' C') := by
   have ha : evalExprs? config frame evm [.var "repaidUnits"] = .ok [.int repaid.toNat] := by
     simp only [evalExprs?, evalWordLocal hf.repaid, bind, pure, EvalResult.bind]
-  have rd1 := midnightBlocks.midnight_block_6833 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_6833 (R := R) (by omega) rd
   have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (by transfer_budget hb)
   simp only [midnightBlocks.midnight_block_6833_stack,
     show UInt256.ofNat 608 = (⟨608⟩ : UInt256) from rfl, hpaid] at rd1 hb1

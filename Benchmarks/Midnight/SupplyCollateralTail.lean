@@ -57,7 +57,7 @@ theorem supplyCollateralTail {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
       exact (supplyCollateralEmit hf1 (by rw [henv1]; exact hperm)).run ht
     simp only [List.cons_append, List.nil_append] at rd1
     have rd2 := midnightBlocks.midnight_block_17152
-      (by simp only [List.length_cons]; omega) hperm (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) hperm rd1
     have hb2 := transferBudgetAt (root := root) (credit := credit) rd2 (by
       simp only [midnightBlocks.midnight_block_17152_memory]
       have hb1 := hb.mono hc1

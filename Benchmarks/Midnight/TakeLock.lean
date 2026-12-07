@@ -58,7 +58,7 @@ theorem midnightTakeLockTrace {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
     rw [if_pos hz]
     exact ⟨_, _, _, ha1, rd1⟩
   · have rd1 := midnightBlocks.midnight_block_13223_taken hstack hp
-      (by rw [addressMask_computed, solcAddrMask_clean hcb]; exact hz) (by jump_dest) rd
+      (by rw [addressMask_computed, solcAddrMask_clean hcb]; exact hz) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_13223_taken_stack, hl, hh] at rd1 ha1
     rw [if_neg hz]

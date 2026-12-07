@@ -49,7 +49,7 @@ theorem midnightMarketInitcodeConcat_funded {credit : Nat} {I : ExecutionEnv} {g
       UInt256.ofNat (11 + m.encodingSize) := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  have rd1 := midnightBlocks.midnight_block_20604 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_20604 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_20604_memory
     memory_fund ha0)

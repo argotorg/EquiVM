@@ -48,7 +48,7 @@ theorem midnightDynamicLock {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 :
     cases clear with
     | false =>
       have rd1 := midnightBlocks.midnight_block_23150
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd
+        (by simp only [List.length_cons]; omega) rd
       have ha1 := memoryFundingAt (credit := credit) rd1 (by
         unfold midnightBlocks.midnight_block_23150_memory
         memory_fund ha)
@@ -57,7 +57,7 @@ theorem midnightDynamicLock {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 :
       exact ⟨_, _, _, ha1, rd1⟩
     | true =>
       have rd1 := midnightBlocks.midnight_block_24160
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd
+        (by simp only [List.length_cons]; omega) rd
       have ha1 := memoryFundingAt (credit := credit) rd1 (by
         unfold midnightBlocks.midnight_block_24160_memory
         memory_fund ha)

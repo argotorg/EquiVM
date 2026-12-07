@@ -47,7 +47,7 @@ theorem midnightTakeConsumptionCap {credit : Nat} {I : ExecutionEnv} {g : Sat256
     · have rd1 := midnightBlocks.midnight_block_14672_taken hstack (by
         rw [hfold, hroot1, hvalue, hcap, uint128Mask_computed, uint128Mask_clean hc.maxUnits,
           ugt_zero hle]
-        decide) (by jump_dest) rd
+        decide) rd
       simp only [midnightBlocks.midnight_block_14672_taken_stack,
         midnightBlocks.midnight_block_14672_taken_memory] at rd1
       have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
@@ -73,7 +73,7 @@ theorem midnightTakeConsumptionCap {credit : Nat} {I : ExecutionEnv} {g : Sat256
     · have rd1 := midnightBlocks.midnight_block_11794_taken hstack (by
         rw [hfold, hroot1, hvalue, hcap, uint128Mask_computed, uint128Mask_clean hc.maxAssets,
           ugt_one (by omega)]
-        decide) (by jump_dest) rd
+        decide) rd
       simp only [midnightBlocks.midnight_block_11794_taken_stack] at rd1
       exact Or.inl ⟨hle, midnightBlocks.midnight_block_14579 (by omega) rd1⟩
 

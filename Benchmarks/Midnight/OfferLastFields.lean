@@ -58,7 +58,7 @@ theorem midnightOfferLastFields {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
           (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
       rw [ugt_one (by change 2^64 - 1 < _; omega)]
       decide
-    have rr := midnightBlocks.midnight_block_10795_taken (by omega) hc (by jump_dest) rd
+    have rr := midnightBlocks.midnight_block_10795_taken (by omega) hc rd
     exact midnightBlocks.midnight_block_6350 (by
       simp only [midnightBlocks.midnight_block_10795_taken_stack, List.length_cons]; omega) rr
 

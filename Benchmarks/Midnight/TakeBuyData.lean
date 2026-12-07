@@ -66,11 +66,11 @@ theorem midnightTakeBuyerData {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
     exact ho.words.load_offset ⟨8, by change 8 < 15; decide⟩ rfl
   by_cases hz : offer.buy = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_13774_taken hstack
-      (by rw [hbuy, hz]; decide) (by jump_dest) rd
+      (by rw [hbuy, hz]; decide) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_13774_taken_stack] at rd1
     have rd2 := midnightBlocks.midnight_block_14054
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
     simp only [midnightBlocks.midnight_block_14054_stack, htaker] at rd2
     simp only [takeBuyerDataPtr, if_pos hz]

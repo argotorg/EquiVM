@@ -48,7 +48,7 @@ theorem midnightLiquidateCallbackCollateralLoop {credit : Nat} {I : ExecutionEnv
       (R := [ptr, a, b, c, d, output, root, badDebt, root] ++ R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
       (by change UInt256.lt index (calldataWord I.calldata (base + UInt256.ofNat 4).toNat) ≠ ⟨0⟩
-          rw [hc]; decide) (by jump_dest) rd
+          rw [hc]; decide) rd
     obtain ⟨aw2, k2, C2, hc2, ha2, rd2⟩ := midnightLiquidateCallbackCollateralStep hstack
       (by simp only [List.length_cons] at hptr; omega)
       (by simp only [List.length_cons] at hout; omega) hcanon (ha.mono (by omega)) rd1

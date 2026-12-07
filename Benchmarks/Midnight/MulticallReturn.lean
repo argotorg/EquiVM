@@ -31,7 +31,7 @@ theorem midnightMulticallReturn {I : ExecutionEnv} {g : Sat256} {s0 : State}
           ((if out.size = 0 then UInt256.ofNat 96 else root) :: R)
           (safeTransferOutputMem mem out root) aw' out σ k' C') := by
   have rd1 := midnightBlocks.midnight_block_3693
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   have h0 := MemoryCharge.refl aw C
   have hc1 := memoryChargeAt (work := 0) (aw₀ := aw) (C₀ := C) rd1 (by memory_charge h0)
   by_cases hb : out.size < 2^64
@@ -41,7 +41,7 @@ theorem midnightMulticallReturn {I : ExecutionEnv} {g : Sat256} {s0 : State}
       cases success with
       | false =>
         have rr := midnightBlocks.midnight_block_3700_taken (by omega)
-          (by decide) (by jump_dest) rd2
+          (by decide) rd2
         exact Or.inl ⟨Or.inl rfl, midnightBlocks.midnight_block_3715 (by omega) rr⟩
       | true =>
         have rd3 := midnightBlocks.midnight_block_3700_fallthrough (by omega) (by decide) rd2
@@ -61,7 +61,7 @@ theorem midnightMulticallReturn {I : ExecutionEnv} {g : Sat256} {s0 : State}
       cases success with
       | false =>
         have rr := midnightBlocks.midnight_block_3700_taken (by omega)
-          (by decide) (by jump_dest) rd2
+          (by decide) rd2
         exact Or.inl ⟨Or.inl rfl, midnightBlocks.midnight_block_3715 (by omega) rr⟩
       | true =>
         have rd3 := midnightBlocks.midnight_block_3700_fallthrough (by omega) (by decide) rd2

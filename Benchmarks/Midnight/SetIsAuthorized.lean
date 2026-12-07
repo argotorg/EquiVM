@@ -239,7 +239,7 @@ theorem midnightSetIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
       · have rd2 := midnightBlocks.midnight_block_3069_fallthrough (by simp)
           (entrySizeCheck_ok (bytes := 96) h100 hhi hsize) rd1
         change RD fork _ _ _ _ _ [solcSelectorWord I] midnightEntryMemory _ _ _ _ _ at rd2
-        have rd3 := midnightBlocks.midnight_block_3081 (by simp) (by jump_dest) rd2
+        have rd3 := midnightBlocks.midnight_block_3081 (by simp) rd2
         simp only [midnightBlocks.midnight_block_3081_stack] at rd3
         by_cases hc0 : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k4, C4, rd4⟩ := midnightAddress4_ok (by simp) (by jump_dest) hc0 rd3
@@ -250,7 +250,7 @@ theorem midnightSetIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
             change RD fork _ _ _ _ _ [UInt256.isZero (UInt256.isZero (calldataWord I.calldata 36)),
               calldataWord I.calldata 4, solcSelectorWord I] _ _ _ _ _ _ at rd5
             rw [hclean] at rd5
-            have rd6 := midnightBlocks.midnight_block_3103 (by simp) (by jump_dest) rd5
+            have rd6 := midnightBlocks.midnight_block_3103 (by simp) rd5
             simp only [midnightBlocks.midnight_block_3103_stack, addressMask_computed] at rd6
             by_cases hc1 : (calldataWord I.calldata 68).toNat < EVM.addressModulus
             · obtain ⟨k7, C7, rd7⟩ := midnightAddress68_ok (by simp) (by jump_dest) hc1 rd6
@@ -288,7 +288,7 @@ theorem midnightSetIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
                   by_contra hn
                   exact hauth (hcheck.mp hn)
                 have rd9 := midnightBlocks.midnight_block_3130_taken (by simp)
-                  (by rw [hz]; decide) (by jump_dest) rd8
+                  (by rw [hz]; decide) rd8
                 have hr := midnightBlocks.midnight_block_1943
                   (by simp [midnightBlocks.midnight_block_3130_taken_stack]) rd9
                 exact hr.reEquivExecutionRevert hcode hd hdec
@@ -302,8 +302,7 @@ theorem midnightSetIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
                   (decodeAddressWord (off := 4) (by omega) hc0)
                   (decodeBoolWord (off := 36) (by omega) hb) (decodeAddressWord_none h100 hc1))
           · have rd5 := midnightBlocks.midnight_block_3088_taken (by simp)
-              (fun he ↦ hb ((boolWordClean_iff _).mp (u256_sub_eq_zero_iff_eq.mp he).symm))
-              (by jump_dest) rd4
+              (fun he ↦ hb ((boolWordClean_iff _).mp (u256_sub_eq_zero_iff_eq.mp he).symm)) rd4
             have hr := midnightBlocks.midnight_block_712
               (by simp [midnightBlocks.midnight_block_3088_taken_stack]) rd5
             exact hr.reEquivDecodingFailed hcode hd
@@ -320,7 +319,7 @@ theorem midnightSetIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 96) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h100) (by decide) hsize
-            rw [hc]; decide) (by jump_dest) rd1
+            rw [hc]; decide) rd1
         have hr := midnightBlocks.midnight_block_712 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeTriple_none_short "authorized" "newIsAuthorized" "onBehalf"
@@ -331,12 +330,12 @@ theorem midnightSetIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
               (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 96) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide) (by jump_dest) rd1
+          rw [hc]; decide) rd1
       have hr := midnightBlocks.midnight_block_712 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeTriple_none_huge "authorized" "newIsAuthorized" "onBehalf"
           .address .bool .address (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_3063_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_3063_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (setIsAuthorizedTransition.params.map Param.name)
         (transitionSignature setIsAuthorizedTransition).paramTypes I.calldata with

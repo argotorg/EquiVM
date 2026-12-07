@@ -30,8 +30,7 @@ theorem midnightMemoryAddress_bad {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hcanon : ¬ (memLoad off mem).toNat < EVM.addressModulus)
     (rd : RD fork midnightBytecode I g s0 ⟨23130⟩ (off :: ret :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
-  have rd1 := midnightBlocks.midnight_block_23130_taken hstack (addressCheck_nonzero hcanon)
-    (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_23130_taken hstack (addressCheck_nonzero hcanon) rd
   simp only [midnightBlocks.midnight_block_23130_taken_stack] at rd1
   exact midnightBlocks.midnight_block_6350 (by simp only [List.length_cons]; omega) rd1
 

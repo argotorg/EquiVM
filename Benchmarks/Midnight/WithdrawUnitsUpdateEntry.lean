@@ -27,7 +27,7 @@ theorem midnightWithdrawUnitsUpdateEntry {I : ExecutionEnv} {g : Sat256} {s0 : S
     rw [memLoad_twoWordHashMem _ _ (UInt256.ofNat 800) (by decide) hmem, hzero]
   have hh : keccakWord ⟨0⟩ (UInt256.ofNat 64) (twoWordHashMem id (UInt256.ofNat 1) mem) =
       solcMappingSlot ⟨1⟩ id := twoWordHashMem_mapSlot_of_ge64 _ _ (by omega)
-  have rd1 := midnightBlocks.midnight_block_3881 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_3881 hstack rd
   have hb1 := transferBudgetAt (root := root) (credit := gasCredit) rd1 (by
     simp only [midnightBlocks.midnight_block_3881_memory]
     transfer_budget hb)

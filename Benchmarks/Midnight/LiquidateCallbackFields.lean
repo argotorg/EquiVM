@@ -45,7 +45,7 @@ theorem midnightLiquidateCallbackFields {credit : Nat} {I : ExecutionEnv} {g : S
     [m.maturity, m.rcfThreshold, UInt256.ofNat m.enterGate.val]
   simp only [List.cons_append, List.nil_append] at rd
   have rd1 := midnightBlocks.midnight_block_6050 (R := root :: R)
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_6050_memory
     memory_fund ha)
@@ -66,8 +66,7 @@ theorem midnightLiquidateCallbackFields {credit : Nat} {I : ExecutionEnv} {g : S
     (by rw [he]; exact addressWord_val_canonical _) (by jump_dest) ha1 rd1
   rw [he] at rd2
   have rd3 := midnightBlocks.midnight_block_6114 (R := [root, ⟨32⟩, root] ++ R)
-    (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    (by jump_dest) rd2
+    (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) rd2
   have ha3 := memoryFundingAt (credit := credit) rd3 (by
     unfold midnightBlocks.midnight_block_6114_memory
     memory_fund ha2)
@@ -88,8 +87,7 @@ theorem midnightLiquidateCallbackFields {credit : Nat} {I : ExecutionEnv} {g : S
     (by rw [hl]; exact addressWord_val_canonical _) (by jump_dest) ha3 rd3
   rw [hl] at rd4
   have rd5 := midnightBlocks.midnight_block_6136 (R := [root, ⟨32⟩, root] ++ R)
-    (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    (by jump_dest) rd4
+    (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) rd4
   have ha5 := memoryFundingAt (credit := credit) rd5 (by
     unfold midnightBlocks.midnight_block_6136_memory
     memory_fund ha4)

@@ -42,7 +42,7 @@ theorem midnightMulticallLoop (remaining : Nat) {I : ExecutionEnv} {g : UInt256}
     have hc : UInt256.isZero (UInt256.lt index count) ≠ ⟨0⟩ := by
       rw [ult_zero (by omega)]
       decide
-    have rd1 := midnightBlocks.midnight_block_3605_taken (by omega) hc (by jump_dest) rd
+    have rd1 := midnightBlocks.midnight_block_3605_taken (by omega) hc rd
     have hret := midnightBlocks.midnight_block_3723 (by simp only [List.length_cons]; omega) rd1
     rw [hz] at hret
     exact Or.inr (Or.inr ⟨frame, evm, σ, .falseDone hfalse, hs, by

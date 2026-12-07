@@ -42,7 +42,7 @@ theorem midnightToMarketCollateral {I : ExecutionEnv} {g : Sat256} {s0 : State}
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)
   have hp96 : (ptr + UInt256.ofNat 96).toNat = ptr.toNat + 96 :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)
-  have rd1 := midnightBlocks.midnight_block_1218 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_1218 (by omega) rd
   simp only [midnightBlocks.midnight_block_1218_stack] at rd1
   by_cases ht : (calldataWord bytes start).toNat < EVM.addressModulus
   · obtain ⟨aw2, k2, C2, rd2⟩ := midnightMemoryAddress_ok
@@ -70,7 +70,7 @@ theorem midnightToMarketCollateral {I : ExecutionEnv} {g : Sat256} {s0 : State}
       change writeWord m2 (ptr + UInt256.ofNat 64).toNat
         (memLoad (readPtr + UInt256.ofNat 64) m2) = m3
       rw [h64]
-    have rd3 := midnightBlocks.midnight_block_1227 (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_1227 (by omega) rd2
     simp only [midnightBlocks.midnight_block_1227_stack, hmem] at rd3
     by_cases ho : (calldataWord bytes (start + 96)).toNat < EVM.addressModulus
     · right
@@ -79,7 +79,7 @@ theorem midnightToMarketCollateral {I : ExecutionEnv} {g : Sat256} {s0 : State}
       obtain ⟨aw4, k4, C4, rd4⟩ := midnightMemoryAddress_ok
         (by simp only [List.length_cons]; omega) (by rw [h96]; exact ho) (by jump_dest) rd3
       rw [h96] at rd4
-      have rd5 := midnightBlocks.midnight_block_1259 (by omega) (by jump_dest) rd4
+      have rd5 := midnightBlocks.midnight_block_1259 (by omega) rd4
       have hf : midnightBlocks.midnight_block_1259_memory (mem := m3)
           (x0 := calldataWord bytes (start + 96)) (x1 := ptr) (x2 := writePtr) =
           collateralCopyMemory mem ptr writePtr (CollateralData.at bytes start) := by

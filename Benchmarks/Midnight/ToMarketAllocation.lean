@@ -21,7 +21,7 @@ theorem midnightToMarketAllocation {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (x :: finish :: ptr :: anchor :: R) (writeWord mem 64 (ptr + UInt256.ofNat 256))
       aw' rdata σ k' C') := by
   have rd1 := midnightBlocks.midnight_block_949
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_949_stack, hfree] at rd1
   have hp : (ptr + UInt256.ofNat 256).toNat = ptr.toNat + 256 :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)

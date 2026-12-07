@@ -27,7 +27,7 @@ theorem midnightLiquidateDataRef {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
           (UInt256.ofNat 1)) = ⟨0⟩ := ugt_zero (by change _ ≤ 2^64 - 1; omega)
     have rd1 := midnightBlocks.midnight_block_5095_fallthrough (by omega) hc rd
-    have rd2 := midnightBlocks.midnight_block_5113 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_5113 (by omega) rd1
     change RD fork midnightBytecode I g s0 ⟨18889⟩
       (calldataArgumentHead I.calldata 260 :: UInt256.ofNat I.calldata.size :: ⟨5126⟩ :: R)
       mem aw rdata σ _ _ at rd2
@@ -41,7 +41,7 @@ theorem midnightLiquidateDataRef {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
       rw [ugt_one (by change 2^64 - 1 < _; omega)]
       decide
-    have rr := midnightBlocks.midnight_block_5095_taken (by omega) hc (by jump_dest) rd
+    have rr := midnightBlocks.midnight_block_5095_taken (by omega) hc rd
     exact Or.inl ⟨fun h ↦ ho h.1, midnightBlocks.midnight_block_712
       (by change R.length + 1 + 2 ≤ 1024; omega) rr⟩
 

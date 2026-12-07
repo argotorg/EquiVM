@@ -101,7 +101,7 @@ theorem midnightSlashCredit_budget {I : ExecutionEnv} {g : Sat256} {s0 : State}
       show (UInt256.ofNat 32).toNat = 32 from rfl,
       wordAt0_fold, twoWordHash_fold, hh0, hh1] at rd1 hb1
     have rd2 := midnightBlocks.midnight_block_23108 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd1
+      simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_23108_stack, uint128Mask_computed] at rd2
     dsimp only [w1] at hlast
     simp only [slashCredit, positionSlashMemory, hlast, if_false]

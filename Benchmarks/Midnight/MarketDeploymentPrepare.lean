@@ -52,8 +52,7 @@ theorem midnightMarketDeploymentPrepare {I : ExecutionEnv} {g : Sat256} {s0 : St
   have hf1 : memLoad (UInt256.ofNat 64) mem1 = ep := sstore2PrefixMemory_free mem hlo
   have hp1 := sstore2PrefixMemory_prefix mem root
   have hm1 := hm.preserve (hp1.mono hlimit)
-  have rd2 := midnightBlocks.midnight_block_21556 (by omega)
-    (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_21556 (by omega) rd1
   have he32 : (ep + UInt256.ofNat 32).toNat = ep.toNat + 32 :=
     uadd_word_ofNat_toNat _ _ (by rw [he]; change _ < 2^256; omega)
   simp only [midnightBlocks.midnight_block_21556_stack,

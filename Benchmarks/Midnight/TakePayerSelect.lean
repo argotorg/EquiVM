@@ -36,14 +36,13 @@ theorem midnightTakePayerSelect {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
   · have hw : UInt256.ofNat (takeBuyerCallback offer callback).val = (⟨0⟩ : UInt256) := by
       rw [hcb]; rfl
     have rd1 := midnight_block_12757_taken (by omega)
-      (by rw [addressMask_computed, hclean, hw]; decide) (by jump_dest) rd
+      (by rw [addressMask_computed, hclean, hw]; decide) rd
     rcases hc.buy with hb | hb
     · have rd2 := midnight_block_14090_taken (by simp only [List.length_cons]; omega)
-        (by rw [hb]; decide) (by jump_dest) rd1
-      have rd3 := midnight_block_14107 (by simp only [List.length_cons]; omega)
-        (by jump_dest) rd2
+        (by rw [hb]; decide) rd1
+      have rd3 := midnight_block_14107 (by simp only [List.length_cons]; omega) rd2
       simp only [midnight_block_14107_stack] at rd3
-      have rd4 := midnight_block_14101 (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+      have rd4 := midnight_block_14101 (by simp only [List.length_cons]; omega) rd3
       simp only [midnight_block_14101_stack] at rd4
       simp only [takePayer, if_pos hcb, hb, if_true]
       rw [hb] at rd4
@@ -54,7 +53,7 @@ theorem midnightTakePayerSelect {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
       have rd3 := midnight_block_14097 (by simp only [List.length_cons]; omega) rd2
       have ha3 := memoryFundingAt (credit := credit) rd3 (by memory_fund ha)
       simp only [midnight_block_14097_stack, hbuyer] at rd3
-      have rd4 := midnight_block_14101 (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+      have rd4 := midnight_block_14101 (by simp only [List.length_cons]; omega) rd3
       simp only [midnight_block_14101_stack] at rd4
       simp only [takePayer, if_pos hcb, if_neg hb0]
       exact ⟨_, _, _, ha3.mono (by omega), rd4⟩

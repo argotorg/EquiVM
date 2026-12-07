@@ -55,9 +55,9 @@ theorem liquidateBitmap {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {frame 
   by_cases hz : value = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_6820_taken
       (by simp only [List.length_cons]; omega)
-      (by rw [uint128Mask_clean hvalue, hz]; decide) (by jump_dest) rd
+      (by rw [uint128Mask_clean hvalue, hz]; decide) rd
     have rd2 := midnightBlocks.midnight_block_7002
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     have hb2 := transferBudgetAt (root := root) (credit := credit) rd2 (by transfer_budget hb)
     simp only [midnightBlocks.midnight_block_7002_stack,
       show UInt256.ofNat 640 = (⟨640⟩ : UInt256) from rfl, hseized] at rd2 hb2
@@ -66,7 +66,7 @@ theorem liquidateBitmap {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {frame 
       simpa only [hzseized, show UInt256.isZero (UInt256.isZero ⟨0⟩) = ⟨0⟩ from rfl] using rd2
     · have rd3 := midnightBlocks.midnight_block_6828_taken
         (by simp only [List.length_cons]; omega)
-        (by rw [isZero_eq_zero_of_ne hzseized]; decide) (by jump_dest) rd2
+        (by rw [isZero_eq_zero_of_ne hzseized]; decide) rd2
       obtain ⟨k4, C4, hc4, rd4⟩ := midnightLiquidateBitmapWrite (R := R)
         (by omega) hp hi hs rd3
       let cleared := bitmapClear (positionBitmapWord evm id borrower) index

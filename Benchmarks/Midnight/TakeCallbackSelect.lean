@@ -36,14 +36,14 @@ theorem midnightTakeCallbackSelect {credit : Nat} {I : ExecutionEnv} {g : Sat256
   simp only [List.cons_append, List.nil_append] at rd
   rcases hc.buy with hb | hb
   · have rd1 := midnight_block_12719_taken (by simp only [List.length_cons]; omega)
-      (by rw [hb]; decide) (by jump_dest) rd
+      (by rw [hb]; decide) rd
     simp only [midnight_block_12719_taken_stack, hb] at rd1
-    have rd2 := midnight_block_14136 (by omega) (by jump_dest) rd1
+    have rd2 := midnight_block_14136 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha)
     simp only [midnight_block_14136_stack, hcallback] at rd2
     have rd3 := midnight_block_12746_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by jump_dest) rd2
-    have rd4 := midnight_block_14113 (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+      (by decide) rd2
+    have rd4 := midnight_block_14113 (by simp only [List.length_cons]; omega) rd3
     have ha4 := memoryFundingAt (credit := credit) rd4 (by memory_fund ha2)
     simp only [midnight_block_14113_stack, hoffer, ho_cb, addressMask_computed, hclean] at rd4 ha4
     simp only [takeBuyerCallback, takeSellerCallback, hb, if_true]

@@ -35,7 +35,7 @@ theorem midnightUpdatePositionViewBody {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_2568_fallthrough (by simp) hwv rd
-    have rd2 := midnightBlocks.midnight_block_2574 (by simp) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_2574 (by simp) rd1
     have hselector : ¬ 0xac9650d8 = (bytesToWord (I.calldata.toList.take 4)).toNat := by
       rw [calldataSelector_of_selIs hsel]
       decide +kernel
@@ -43,7 +43,7 @@ theorem midnightUpdatePositionViewBody {σ σ₀ A I} {g : UInt256}
         hsz hsize hselector midnightEntryMemory_freePtr (by jump_dest) rd2 with
       ⟨hdec, hr⟩ | ⟨m, hdec, h100, hhi, hu, mem', root, aw3, k3, C3, hroot, hstored, hfree, rd3⟩
     · exact hr.reEquivDecodingFailed hcode hd hdec
-    · have rd4 := midnightBlocks.midnight_block_2588 (by simp) (by jump_dest) rd3
+    · have rd4 := midnightBlocks.midnight_block_2588 (by simp) rd3
       have hm : memLoad ((⟨832⟩ : UInt256) + UInt256.ofNat 128) mem' = m.maturity :=
         hstored.words.load_offset ⟨4, by change 4 < 8; decide⟩ rfl
       have hmem : 1088 ≤ mem'.size := hstored.words.size
@@ -82,7 +82,7 @@ theorem midnightUpdatePositionViewBody {σ σ₀ A I} {g : UInt256}
         exact hr.reEquivExecution hcode hd hdec
           (positionViewBodyReturns evm m id user hu hwv (by change I.calldata.size < 2^255 + 4; omega) hsafe)
           (returnEquiv.returned rfl (threeUint128ReturnEncoding _ _ _ hcredit hpending hfee))
-  · have rd1 := midnightBlocks.midnight_block_2568_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_2568_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (updatePositionViewTransition.params.map Param.name)
         (transitionSignature updatePositionViewTransition).paramTypes I.calldata with

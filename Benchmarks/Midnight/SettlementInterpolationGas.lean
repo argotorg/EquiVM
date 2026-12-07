@@ -34,26 +34,26 @@ theorem settlementInterpolationTrace_mono {I : ExecutionEnv} {g : Sat256} {s0 : 
     u256LandMaskCleanOfToNat finish _ (by decide) hfinish
   obtain ⟨hleft, hright, hsum⟩ := interpolationBounds hlower hupper hfinish hstart htime
   have rd1 := midnightBlocks.midnight_block_21993
-    (by simp; omega) (by native_decide) rd
+    (by simp; omega) rd
   simp only [midnightBlocks.midnight_block_21993_stack, hs, he] at rd1
   obtain ⟨_, _, hC2, rd2⟩ := midnightCheckedSub_mono (by simp; omega) htime (by native_decide) rd1
-  have rd3 := midnightBlocks.midnight_block_7530 (by simp; omega) (by native_decide) rd2
+  have rd3 := midnightBlocks.midnight_block_7530 (by simp; omega) rd2
   simp only [midnightBlocks.midnight_block_7530_stack] at rd3
   obtain ⟨_, _, hC4, rd4⟩ := midnightCheckedMul_mono (by simp; omega) hleft (by native_decide) rd3
-  have rd5 := midnightBlocks.midnight_block_22009 (by simp; omega) (by native_decide) rd4
+  have rd5 := midnightBlocks.midnight_block_22009 (by simp; omega) rd4
   simp only [midnightBlocks.midnight_block_22009_stack] at rd5
   obtain ⟨_, _, hC6, rd6⟩ := midnightCheckedSub_mono (by simp; omega) hstart (by native_decide) rd5
-  have rd7 := midnightBlocks.midnight_block_7530 (by simp; omega) (by native_decide) rd6
+  have rd7 := midnightBlocks.midnight_block_7530 (by simp; omega) rd6
   simp only [midnightBlocks.midnight_block_7530_stack] at rd7
   obtain ⟨_, _, hC8, rd8⟩ := midnightCheckedMul_mono (by simp; omega) hright (by native_decide) rd7
-  have rd9 := midnightBlocks.midnight_block_22015 (by simp; omega) (by native_decide) rd8
+  have rd9 := midnightBlocks.midnight_block_22015 (by simp; omega) rd8
   simp only [midnightBlocks.midnight_block_22015_stack] at rd9
   obtain ⟨_, _, hC10, rd10⟩ := midnightCheckedAdd_mono (by simp; omega) hsum (by native_decide) rd9
-  have rd11 := midnightBlocks.midnight_block_22021 (by simp; omega) (by native_decide) rd10
+  have rd11 := midnightBlocks.midnight_block_22021 (by simp; omega) rd10
   simp only [midnightBlocks.midnight_block_22021_stack] at rd11
   obtain ⟨_, _, hC12, rd12⟩ := midnightCheckedSub_mono
     (by simp; omega) hwidth.le (by native_decide) rd11
-  have rd13 := midnightBlocks.midnight_block_22027 (by simp; omega) (by native_decide) rd12
+  have rd13 := midnightBlocks.midnight_block_22027 (by simp; omega) rd12
   simp only [midnightBlocks.midnight_block_22027_stack] at rd13
   have hnz : UInt256.sub finish start ≠ ⟨0⟩ := by
     intro hz

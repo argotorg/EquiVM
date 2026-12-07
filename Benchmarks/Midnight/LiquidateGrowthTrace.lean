@@ -39,7 +39,7 @@ theorem midnightLiquidateGrowth {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (R := lltv :: maxDebt :: R) (by simp only [List.length_cons]; omega) hc rd
     have rd2 := midnightBlocks.midnight_block_6565
       (R := maximum :: lltv :: maxDebt :: R)
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_6565_stack,
       show (UInt256.ofNat 4).toNat = 4 from rfl] at rd2
     have hm := decodeCalldataMarket_maturity hd
@@ -49,8 +49,7 @@ theorem midnightLiquidateGrowth {I : ExecutionEnv} {g : Sat256} {s0 : State}
     · obtain ⟨k3, C3, hc3, rd3⟩ := midnightCheckedSub_mono
         (by simp only [List.length_cons]; omega) ht (by jump_dest) rd2
       have rd4 := midnightBlocks.midnight_block_6586
-        (R := lltv :: maxDebt :: R) (by simp only [List.length_cons]; omega)
-        (by jump_dest) rd3
+        (R := lltv :: maxDebt :: R) (by simp only [List.length_cons]; omega) rd3
       simp only [midnightBlocks.midnight_block_6586_stack, wordSubLifScale] at rd4
       by_cases hp : (UInt256.sub maximum lifScale).toNat *
           (UInt256.sub timestamp m.maturity).toNat < UInt256.size
@@ -80,7 +79,7 @@ theorem midnightLiquidateGrowth {I : ExecutionEnv} {g : Sat256} {s0 : State}
       omega
     have rr := midnightBlocks.midnight_block_6547_taken
       (R := lltv :: maxDebt :: R) (by simp only [List.length_cons]; omega)
-      (by rw [hc]; decide) (by jump_dest) rd
+      (by rw [hc]; decide) rd
     exact Or.inl ⟨fun h ↦ hsub h.1, midnightBlocks.midnight_block_7276
       (by simp only [List.length_cons]; omega) rr⟩
 

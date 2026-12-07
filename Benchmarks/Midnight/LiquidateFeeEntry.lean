@@ -48,7 +48,7 @@ theorem midnightLiquidateFeeEntry {I : ExecutionEnv} {g : Sat256} {s0 : State}
         change UInt256.eq ⟨0⟩ (UInt256.lt (UInt256.shiftRight oldWord ⟨128⟩) uint128Mask) ≠ _
         rw [hlt]; decide) (by jump_dest) hb rd
     simp only [midnightBlocks.midnight_block_7603_taken_stack, uint128Mask_computed] at rd1
-    have rd2 := midnightBlocks.midnight_block_7774 (R := R) (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_7774 (R := R) (by omega) rd1
     have hb2 := transferBudgetAt (root := root) (credit := credit) rd2 (by transfer_budget hb1)
     refine Or.inr ⟨hl, _, k1 + 7, _, hb2, ?_⟩
     simpa only [midnightBlocks.midnight_block_7774_stack, hzero,

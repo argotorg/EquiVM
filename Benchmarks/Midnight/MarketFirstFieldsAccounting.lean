@@ -31,7 +31,7 @@ theorem midnightMarketCalldataFirstFields_accounted {I : ExecutionEnv} {g : Sat2
   have hh96 := uadd_word_ofNat_toNat head 96 (by omega)
   have hp32 := uadd_word_ofNat_toNat ptr 32 (by omega)
   have hp64 := uadd_word_ofNat_toNat ptr 64 (by omega)
-  have rd1 := midnightBlocks.midnight_block_18601 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_18601 (by omega) rd
   have ha1 := memoryAccountingAt rd1 (by
     unfold midnightBlocks.midnight_block_18601_memory
     memory_account ha)
@@ -41,7 +41,7 @@ theorem midnightMarketCalldataFirstFields_accounted {I : ExecutionEnv} {g : Sat2
       (by simp only [List.length_cons]; omega) (by rw [hh32]; exact hm) (by jump_dest) ha1 rd1
     rw [hh32] at rd2
     have rd3 := midnightBlocks.midnight_block_18619 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd2
+      simp only [List.length_cons]; omega) rd2
     have ha3 := memoryAccountingAt rd3 (by
       unfold midnightBlocks.midnight_block_18619_memory
       memory_account ha2)
@@ -93,7 +93,7 @@ theorem midnightMarketCalldataFirstFields_accounted {I : ExecutionEnv} {g : Sat2
             change 18446744073709551615 < _
             omega
           have rd5 := midnightBlocks.midnight_block_18636_taken (by
-            simp only [List.length_cons]; omega) (by rw [hg]; decide) (by jump_dest) rd4
+            simp only [List.length_cons]; omega) (by rw [hg]; decide) rd4
           exact midnightBlocks.midnight_block_6350 (by
             simp only [midnightBlocks.midnight_block_18636_taken_stack, List.length_cons]; omega) rd5
     · left

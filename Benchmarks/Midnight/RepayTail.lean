@@ -109,7 +109,7 @@ theorem midnightRepayTail {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
         apply emitPrefix
         rw [repayCallback_shape]
         exact .consNormal (.iteTrue hcond ht) htail
-      have rd3 := midnightBlocks.midnight_block_10259 (by omega) (by jump_dest) rd2
+      have rd3 := midnightBlocks.midnight_block_10259 (by omega) rd2
       have hb3 := transferBudgetAt (root := root + UInt256.ofNat 32)
         (credit := credit + 4 + 128 * m.collaterals.length) rd3 (by transfer_budget hb2)
       have hm2 := hm1.preserve (hp2.mono hlimit)

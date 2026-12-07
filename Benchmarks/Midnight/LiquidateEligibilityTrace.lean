@@ -50,17 +50,16 @@ theorem midnightLiquidateEligibility {I : ExecutionEnv} {g : Sat256} {s0 : State
       (R := [debtWord, reverseRep, rep, maxDebt, price, pos, dp, dl, borrower, badDebt,
         receiver, mode] ++ R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by rw [hread, hl]; decide) (by jump_dest) rd
+      (by rw [hread, hl]; decide) rd
     have hb1 := transferBudgetAt (root := budgetRoot) (credit := credit) rd1
       (by transfer_budget hb)
     simp only [midnightBlocks.midnight_block_5442_taken_stack, hread, hl] at rd1
     by_cases hmode : mode = ⟨0⟩
     · have rd2 := midnightBlocks.midnight_block_7808_taken
-        (R := R) (by omega) (by rw [hmode]; decide) (by jump_dest) rd1
+        (R := R) (by omega) (by rw [hmode]; decide) rd1
       have rd3 := midnightBlocks.midnight_block_7829 (R := [price, pos, dp, dl, borrower,
         badDebt, receiver, mode] ++ R)
-        (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-        (by jump_dest) rd2
+        (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) rd2
       have hb3 := transferBudgetAt (root := budgetRoot) (credit := credit) rd3
         (by transfer_budget hb1)
       simp only [midnightBlocks.midnight_block_7829_stack, uint128Mask_computed] at rd3
@@ -79,7 +78,7 @@ theorem midnightLiquidateEligibility {I : ExecutionEnv} {g : Sat256} {s0 : State
           (R := [debtWord, reverseRep, rep, maxDebt, price, pos, dp, dl, borrower, badDebt,
             receiver, mode] ++ R)
           (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-          (by rw [ugt_zero (by exact Nat.le_of_not_gt hhealth)]; decide) (by jump_dest) rd3
+          (by rw [ugt_zero (by exact Nat.le_of_not_gt hhealth)]; decide) rd3
         exact Or.inl ⟨fun h ↦ hhealth (by simpa only [hmode, ite_true] using h.2),
           midnightBlocks.midnight_block_7787 (R := [debtWord, reverseRep, rep, maxDebt, price,
             pos, dp, dl, borrower, badDebt, receiver, mode] ++ R) (by
@@ -89,8 +88,7 @@ theorem midnightLiquidateEligibility {I : ExecutionEnv} {g : Sat256} {s0 : State
       have rd3 := midnightBlocks.midnight_block_7816
         (R := [debtWord, reverseRep, rep, maxDebt, price, pos, dp, dl, borrower, badDebt,
           receiver, mode] ++ R) (by
-        simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-        (by jump_dest) rd2
+        simp only [List.length_append, List.length_cons, List.length_nil]; omega) rd2
       have hb3 := transferBudgetAt (root := budgetRoot) (credit := credit) rd3
         (by transfer_budget hb1)
       change RD fork midnightBytecode I g s0 ⟨5457⟩
@@ -111,7 +109,7 @@ theorem midnightLiquidateEligibility {I : ExecutionEnv} {g : Sat256} {s0 : State
           (R := [debtWord, reverseRep, rep, maxDebt, price, pos, dp, dl, borrower, badDebt,
             receiver, mode] ++ R)
           (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-          (by rw [ugt_zero (by exact Nat.le_of_not_gt htime)]; decide) (by jump_dest) rd3
+          (by rw [ugt_zero (by exact Nat.le_of_not_gt htime)]; decide) rd3
         exact Or.inl ⟨fun h ↦ htime (by simpa only [if_neg hmode] using h.2),
           midnightBlocks.midnight_block_7787 (R := [debtWord, reverseRep, rep, maxDebt, price,
             pos, dp, dl, borrower, badDebt, receiver, mode] ++ R) (by
@@ -125,7 +123,7 @@ theorem midnightLiquidateEligibility {I : ExecutionEnv} {g : Sat256} {s0 : State
       isZero_eq_zero_of_ne hl] at rd1
     have rd2 := midnightBlocks.midnight_block_5457_taken
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by decide) (by jump_dest) rd1
+      (by decide) rd1
     exact Or.inl ⟨fun h ↦ hl h.1, midnightBlocks.midnight_block_7787
       (R := [debtWord, reverseRep, rep, maxDebt, price, pos, dp, dl, borrower, badDebt,
         receiver, mode] ++ R) (by

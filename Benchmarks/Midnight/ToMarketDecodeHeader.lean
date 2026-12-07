@@ -41,7 +41,7 @@ theorem midnightToMarketDecodeHeader {I : ExecutionEnv} {g : Sat256} {s0 : State
         (base := 1088) (len := (extCodeSizeWord σ id).toNat) (words := 1)
         hshort (by decide) (by change _ < 2^256; omega) (by decide)
     have rd1 := midnightBlocks.midnight_block_900_taken
-      (by omega) (by rw [hlen, hc]; decide) (by jump_dest) rd
+      (by omega) (by rw [hlen, hc]; decide) rd
     exact midnightBlocks.midnight_block_712 (by
       simp only [midnightBlocks.midnight_block_900_taken_stack, List.length_cons]; omega) rd1
   have h32 : 32 ≤ (extCodeSizeWord σ id).toNat := by omega
@@ -91,7 +91,7 @@ theorem midnightToMarketDecodeHeader {I : ExecutionEnv} {g : Sat256} {s0 : State
         (by rw [hbytes]; omega), ?_⟩
       rw [decide_eq_true (by omega)] at hcheck
       have rd3 := midnightBlocks.midnight_block_936_taken
-        (by omega) (by rw [hcheck]; decide) (by jump_dest) rd2
+        (by omega) (by rw [hcheck]; decide) rd2
       exact midnightBlocks.midnight_block_712 (by
         simp only [midnightBlocks.midnight_block_936_taken_stack, List.length_cons]; omega) rd3
   · left
@@ -103,7 +103,7 @@ theorem midnightToMarketDecodeHeader {I : ExecutionEnv} {g : Sat256} {s0 : State
       change 18446744073709551615 < _
       omega
     have rd2 := midnightBlocks.midnight_block_920_taken
-      (by simp only [List.length_cons]; omega) (by rw [hg]; decide) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) (by rw [hg]; decide) rd1
     exact midnightBlocks.midnight_block_712 (by
       simp only [midnightBlocks.midnight_block_920_taken_stack, List.length_cons]; omega) rd2
 

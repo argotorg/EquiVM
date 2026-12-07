@@ -54,8 +54,7 @@ theorem midnightMarketDeploymentBytes_funded {credit : Nat} {I : ExecutionEnv} {
       UInt256.ofNat m.encodingSize := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  have rd2 := midnightBlocks.midnight_block_21583 (by omega)
-    (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_21583 (by omega) rd1
   have hfund2 := memoryFundingAt (credit := credit) rd2 (by
     unfold midnightBlocks.midnight_block_21583_memory
     memory_fund hfund1)

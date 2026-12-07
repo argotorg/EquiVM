@@ -59,8 +59,7 @@ theorem midnightLiquidateLoopStep {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
     (R := [debtWord, reverseRep, rep, maxDebt, savedPrice, positionSlot id borrower,
       dp, dl, borrower, badDebt, receiverWord, mode, selector] ++ R)
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [hbitmap, uint128Mask_computed, uint128Mask_clean hbits]; exact hnonzero)
-    (by jump_dest) rd
+    (by rw [hbitmap, uint128Mask_computed, uint128Mask_clean hbits]; exact hnonzero) rd
   have hb1 := transferBudgetAt (root := budgetRoot) (credit := credit) rd1
     (by transfer_budget hb)
   have hs1 : ExecStmt fork config frame evm (liquidateLoopBody[0]!) (.ok f1 evm) :=

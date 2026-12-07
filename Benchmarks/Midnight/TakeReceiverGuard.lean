@@ -44,13 +44,13 @@ theorem midnightTakeReceiverGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256}
         (by rw [hw]; rfl) rd'
       exact Or.inr ⟨hw, _, _, _, by memory_fund ha', rd2⟩
     · have rr := midnightBlocks.midnight_block_11203_taken (by omega)
-        (by rw [isZero_eq_zero_of_ne hw]; decide) (by jump_dest) rd'
+        (by rw [isZero_eq_zero_of_ne hw]; decide) rd'
       exact Or.inl ⟨hw, midnightBlocks.midnight_block_14874 (by
         change R.length + 2 ≤ 1024; omega) rr⟩
   by_cases hb : offer.buy = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_11171_taken (by omega)
-      (by rw [hroot, hbuy, hb]; decide) (by jump_dest) rd
-    have rd2 := midnightBlocks.midnight_block_14889 hstack (by jump_dest) rd1
+      (by rw [hroot, hbuy, hb]; decide) rd
+    have rd2 := midnightBlocks.midnight_block_14889 hstack rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_14889_stack, hreceiver, addressMask_computed,
       solcAddrMask_clean (addressWord_canonical receiver)] at rd2

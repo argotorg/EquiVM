@@ -35,7 +35,7 @@ theorem midnightTakeSellerPendingRuntime {gasCredit : Nat} {I : ExecutionEnv} {g
   simp only [List.cons_append, List.nil_append] at rd
   by_cases hz : low128 sellerWord = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_12150_taken
-      (by simp only [List.length_cons]; omega) (by rw [hz]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hz]; decide) rd
     simp only [midnightBlocks.midnight_block_12150_taken_memory] at rd1
     have ha1 := memoryFundingAt (credit := gasCredit) rd1 (by memory_fund ha)
     change MemoryFunding gasCredit (takeSellerPendingInitMemory mem buyerFee) _ _ at ha1
@@ -43,7 +43,7 @@ theorem midnightTakeSellerPendingRuntime {gasCredit : Nat} {I : ExecutionEnv} {g
     change RD fork midnightBytecode I g s0 ⟨14453⟩ _
       (takeSellerPendingInitMemory mem buyerFee) _ rdata σ _ _ at rd1
     have rd2 := midnightBlocks.midnight_block_14453
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_14453_memory] at rd2
     have ha2 := memoryFundingAt (credit := gasCredit) rd2 (by memory_fund ha1)
     simp only [takeSellerPendingValue, if_pos hz]
@@ -63,7 +63,7 @@ theorem midnightTakeSellerPendingRuntime {gasCredit : Nat} {I : ExecutionEnv} {g
     have hw1 : memLoad (UInt256.ofNat 352) (takeSellerPendingInitMemory mem buyerFee) =
         sellerWord := (takeSellerPendingInitMemory_load buyerFee (UInt256.ofNat 352) hm
           (Or.inr (by decide)) (Or.inr (by decide))).trans hw
-    have rd2 := midnightBlocks.midnight_block_12164 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_12164 (by omega) rd1
     have ha2 := memoryFundingAt (credit := gasCredit) rd2 (by memory_fund ha1)
     simp only [midnightBlocks.midnight_block_12164_stack, hw1] at rd2
     rcases midnightMulDivUp_mono (by simp only [List.length_cons]; omega) (by jump_dest) rd2 with
@@ -71,7 +71,7 @@ theorem midnightTakeSellerPendingRuntime {gasCredit : Nat} {I : ExecutionEnv} {g
     · exact False.elim (hbad hsafe)
     · have ha3 := ha2.mono hC3
       have rd4 := midnightBlocks.midnight_block_4204
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       have ha4 := memoryFundingAt (credit := gasCredit) rd4 (by memory_fund ha3)
       obtain ⟨k5, C5, hC5, rd5⟩ := midnightToUint128_mono
         (by simp only [List.length_cons]; omega) hsmall (by jump_dest) rd4

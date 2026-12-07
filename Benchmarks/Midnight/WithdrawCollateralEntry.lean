@@ -44,7 +44,7 @@ theorem midnightWithdrawCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : St
       (solcSLT_sub4_of_check (bit := true) hc), ?_⟩
     have rd1 := midnightBlocks.midnight_block_4367_taken (by omega)
       (by change UInt256.slt (UInt256.lnot ⟨3⟩ + _) ⟨160⟩ ≠ ⟨0⟩
-          rw [hc]; decide) (by jump_dest) rd
+          rw [hc]; decide) rd
     exact midnightBlocks.midnight_block_712 (by omega) rd1
   by_cases hshort : I.calldata.size < 164
   · exact Or.inl (reject (entrySizeCheck_short h4 hshort (by decide) hsize))
@@ -64,7 +64,7 @@ theorem midnightWithdrawCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : St
       change _ ≤ 18446744073709551615
       omega
     have rd2 := midnightBlocks.midnight_block_4379_fallthrough (by omega) hg rd1
-    have rd3 := midnightBlocks.midnight_block_4396 (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_4396 (by omega) rd2
     change RD fork midnightBytecode I g s0 ⟨18574⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 4) :: UInt256.ofNat I.calldata.size ::
         ⟨4409⟩ :: R) mem aw rdata σ _ _ at rd3
@@ -93,7 +93,7 @@ theorem midnightWithdrawCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : St
           change ¬ 1120 + 160 * m.collaterals.length < 2^64 at hc
           simp only [bind, Option.bind, hc, and_false, if_false]
       · have rd5 := midnightBlocks.midnight_block_4409
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+          (by simp only [List.length_cons]; omega) rd4
         by_cases hu : (calldataWord I.calldata 100).toNat < EVM.addressModulus
         · have rd6 := midnightBlocks.midnight_block_18298_fallthrough (by
             simp only [List.length_cons]; omega)
@@ -104,7 +104,7 @@ theorem midnightWithdrawCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : St
             midnightBlocks.midnight_block_18298_fallthrough_stack,
             midnightBlocks.midnight_block_18319_stack, addressMask_computed] at rd7
           have rd8 := midnightBlocks.midnight_block_4423
-            (by simp only [List.length_cons]; omega) (by jump_dest) rd7
+            (by simp only [List.length_cons]; omega) rd7
           by_cases hr : (calldataWord I.calldata 132).toNat < EVM.addressModulus
           · have rd9 := midnightBlocks.midnight_block_18320_fallthrough
               (by simp only [List.length_cons]; omega) (addressCheck_zero hr) rd8
@@ -121,7 +121,7 @@ theorem midnightWithdrawCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : St
             exact if_pos ⟨hu, hr, hfit⟩
           · left
             have rr := midnightBlocks.midnight_block_18320_taken
-              (by simp only [List.length_cons]; omega) (addressCheck_nonzero hr) (by jump_dest) rd8
+              (by simp only [List.length_cons]; omega) (addressCheck_nonzero hr) rd8
             refine ⟨?_, midnightBlocks.midnight_block_6350
               (by simp only [midnightBlocks.midnight_block_18320_taken_stack,
                 List.length_cons]; omega) rr⟩
@@ -129,7 +129,7 @@ theorem midnightWithdrawCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : St
             simp only [bind, Option.bind, hr, false_and, and_false, if_false]
         · left
           have rr := midnightBlocks.midnight_block_18298_taken
-            (by simp only [List.length_cons]; omega) (addressCheck_nonzero hu) (by jump_dest) rd5
+            (by simp only [List.length_cons]; omega) (addressCheck_nonzero hu) rd5
           refine ⟨?_, midnightBlocks.midnight_block_6350
             (by simp only [midnightBlocks.midnight_block_18298_taken_stack, List.length_cons]; omega) rr⟩
           rw [hdecode, hm]
@@ -153,8 +153,7 @@ theorem midnightWithdrawCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : St
         change 18446744073709551615 < _
         omega
       have rd2 := midnightBlocks.midnight_block_4379_taken (by omega)
-        (by change UInt256.gt (calldataWord I.calldata 4) _ ≠ _; rw [hg]; decide)
-        (by jump_dest) rd1
+        (by change UInt256.gt (calldataWord I.calldata 4) _ ≠ _; rw [hg]; decide) rd1
       exact midnightBlocks.midnight_block_712 (by
         simp only [midnightBlocks.midnight_block_4379_taken_stack, List.length_cons]; omega) rd2
 

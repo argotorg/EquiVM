@@ -22,7 +22,7 @@ theorem midnightLiquidateBadDebtSubtract {I : ExecutionEnv} {g : Sat256} {s0 : S
       RD fork midnightBytecode I g s0 ⟨7454⟩
         ([UInt256.sub (low128 debtWord) (low128 badDebt), uint128Mask, reverseRep, rep,
           maxDebt, price, pos, dp, dl, borrower, badDebt] ++ R) mem aw rdata σ k' C') := by
-  have rd1 := midnightBlocks.midnight_block_7431 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_7431 (R := R) (by omega) rd
   simp only [midnightBlocks.midnight_block_7431_stack, uint128Mask_computed] at rd1
   change RD fork midnightBytecode I g s0 ⟨19743⟩
     ([low128 debtWord, low128 badDebt, ⟨7454⟩, uint128Mask, reverseRep, rep,

@@ -57,7 +57,7 @@ theorem midnightTakeEntry {I : ExecutionEnv} {g : Sat256} {s0 : State}
     refine ⟨midnightDecodeTake_none_check h4 (solcSLT_sub4_of_check (bit := true) hc), ?_⟩
     have rr := midnightBlocks.midnight_block_10413_taken (by omega)
       (by change UInt256.slt (UInt256.lnot ⟨3⟩ + _) ⟨224⟩ ≠ ⟨0⟩
-          rw [hc]; decide) (by jump_dest) rd
+          rw [hc]; decide) rd
     exact midnightBlocks.midnight_block_6350 (by omega) rr
   by_cases hshort : I.calldata.size < 228
   · exact Or.inl (reject (entrySizeCheck_short h4 hshort (by decide) hsize))

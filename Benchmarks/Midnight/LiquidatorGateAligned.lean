@@ -51,15 +51,13 @@ theorem midnightLiquidatorGateAligned {I : ExecutionEnv} {g : Sat256} {s0 evm : 
         hp, hfree2, hb2, rd2⟩
     · exact Or.inl ⟨liquidatorGateFailed hmarket hnonzero hcall, hrev⟩
     · simp only [List.cons_append, List.nil_append] at rd2
-      have rd3 := midnight_block_8398 (by omega)
-        (by jump_dest) rd2
-      have rd4 := midnight_block_8358 (by simp only [List.length_cons]; omega)
-        (by jump_dest) rd3
+      have rd3 := midnight_block_8398 (by omega) rd2
+      have rd4 := midnight_block_8358 (by simp only [List.length_cons]; omega) rd3
       simp only [midnight_block_8358_stack] at rd4
       have hb4 := transferBudgetAt rd4 (hb2.mono (by omega))
       rcases hbool with hfalse | htrue
       · have rd5 := midnight_block_5305_taken (by simp only [List.length_cons]; omega)
-          (by rw [hfalse]; decide) (by jump_dest) rd4
+          (by rw [hfalse]; decide) rd4
         have hrev := midnight_block_8267 (by
           simp only [midnight_block_5305_taken_stack, List.length_cons]; omega) rd5
         have hsource := liquidatorGateDenied hmarket hnonzero (by

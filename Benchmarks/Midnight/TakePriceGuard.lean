@@ -39,7 +39,7 @@ theorem midnightTakePriceGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s
     exact Or.inr ⟨hb, _, k2, C2, ha1.mono hC2, rd2⟩
   · have rd1 := midnightBlocks.midnight_block_11413_taken (by omega) (by
       rw [hroot, ht, ugt_one (by change 6744 < offer.tick.toNat; omega)]
-      decide) (by jump_dest) rd
+      decide) rd
     exact Or.inl ⟨by omega, midnightBlocks.midnight_block_14766
       (by change R.length + 1 + 2 ≤ 1024; omega) rd1⟩
 

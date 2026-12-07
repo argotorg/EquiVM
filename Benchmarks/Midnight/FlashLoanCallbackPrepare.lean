@@ -53,7 +53,7 @@ theorem midnightFlashLoanCallbackPrepare {credit : Nat} {I : ExecutionEnv} {g : 
       change _ < 2^256
       omega)
   have rd1 := midnightBlocks.midnight_block_16266
-    (by change R.length + 1 + 1 + 1 + 1 + 1 + 18 ≤ 1024; omega) (by jump_dest) rd
+    (by change R.length + 1 + 1 + 1 + 1 + 1 + 18 ≤ 1024; omega) rd
   simp only [midnightBlocks.midnight_block_16266_stack,
     midnightBlocks.midnight_block_16266_memory, hfree] at rd1
   have ha1 := memoryFundingAt (credit := credit + 4) rd1 (by memory_fund ha)
@@ -67,7 +67,7 @@ theorem midnightFlashLoanCallbackPrepare {credit : Nat} {I : ExecutionEnv} {g : 
   have he1 : 132 + (32 + 32 * tn.toNat) = 164 + 32 * tn.toNat := by omega
   simp only [wordAddNat_add, he1, List.cons_append, List.nil_append] at rd2
   have rd3 := midnightBlocks.midnight_block_16326
-    (by change R.length + 1 + 1 + 1 + 1 + 17 ≤ 1024; omega) (by jump_dest) rd2
+    (by change R.length + 1 + 1 + 1 + 1 + 17 ≤ 1024; omega) rd2
   simp only [midnightBlocks.midnight_block_16326_stack,
     midnightBlocks.midnight_block_16326_memory, word_add_sub_left] at rd3
   have hd1 : UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat (164 + 32 * tn.toNat) =
@@ -87,7 +87,7 @@ theorem midnightFlashLoanCallbackPrepare {credit : Nat} {I : ExecutionEnv} {g : 
       196 + 32 * tn.toNat + 32 * an.toNat := by omega
   simp only [wordAddNat_add, he2] at rd4
   have rd5 := midnightBlocks.midnight_block_16345
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+    (by simp only [List.length_cons]; omega) rd4
   simp only [midnightBlocks.midnight_block_16345_stack,
     midnightBlocks.midnight_block_16345_memory, word_add_sub_left] at rd5
   have hd2 : UInt256.lnot (UInt256.ofNat 3) +

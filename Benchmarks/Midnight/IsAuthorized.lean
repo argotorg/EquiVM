@@ -84,11 +84,11 @@ theorem midnightIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
     · by_cases h68 : 68 ≤ I.calldata.size
       · have rd2 := midnightBlocks.midnight_block_15113_fallthrough (by simp)
           (entrySizeCheck_ok (bytes := 64) h68 hhi hsize) rd1
-        have rd3 := midnightBlocks.midnight_block_15125 (by simp) (by jump_dest) rd2
+        have rd3 := midnightBlocks.midnight_block_15125 (by simp) rd2
         simp only [midnightBlocks.midnight_block_15125_stack, addressMask_computed] at rd3
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k4, C4, rd4⟩ := midnightAddress4_ok (by simp) (by jump_dest) hcanon rd3
-          have rd5 := midnightBlocks.midnight_block_15132 (by simp) (by jump_dest) rd4
+          have rd5 := midnightBlocks.midnight_block_15132 (by simp) rd4
           simp only [midnightBlocks.midnight_block_15132_stack, addressMask_computed] at rd5
           by_cases hc1 : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · obtain ⟨k6, C6, rd6⟩ := midnightAddress36_ok (by simp) (by jump_dest) hc1 rd5
@@ -116,7 +116,7 @@ theorem midnightIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.ofNat 64) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h68) (by decide) hsize
             rw [hc]
-            decide) (by jump_dest) rd1
+            decide) rd1
         have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodePair_none_short "arg0" "arg1" .address .address
@@ -128,12 +128,12 @@ theorem midnightIsAuthorizedBody {σ σ₀ A I} {g : UInt256}
               (UInt256.ofNat 64) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
           rw [hc]
-          decide) (by jump_dest) rd1
+          decide) rd1
       have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodePair_none_huge "arg0" "arg1" .address .address
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_15107_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_15107_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (isAuthorizedTransition.params.map Param.name)
         (transitionSignature isAuthorizedTransition).paramTypes I.calldata with

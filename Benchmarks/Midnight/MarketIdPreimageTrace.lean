@@ -34,7 +34,7 @@ theorem midnightMarketIdPreimage {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have he : allocationEnd root (UInt256.ofNat 117) = root + UInt256.ofNat 128 := rfl
   have hc : allocationCheck root (allocationEnd root (UInt256.ofNat 117)) = ⟨0⟩ :=
     allocationCheck_bounded (by decide) (by simpa using hbound)
-  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_20659_packed (by omega) (by jump_dest) rd
+  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_20659_packed (by omega) rd
   simp only [midnightBlocks.midnight_block_20659_stack,
     midnightBlocks.midnight_block_20659_memory, hfree, hlen, hh, packedAddressMask,
     ha 32 (by decide), ha 33 (by decide), ha 53 (by decide), ha 85 (by decide)] at rd1

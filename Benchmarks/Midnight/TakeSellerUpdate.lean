@@ -87,11 +87,10 @@ theorem midnightTakeSellerUpdate {credit : Nat} {I : ExecutionEnv} {g : Sat256}
     have he' : evalExpr? config (takeSellerCreditFrame frame evm id seller) evm
         (.var "__c11") = .ok (.bool true) := by
       simpa only [decide_eq_false hz, Bool.not_false] using he
-    have rd2 := midnightBlocks.midnight_block_12021_taken (by omega) (by decide)
-      (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_12021_taken (by omega) (by decide) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
     simp only [midnightBlocks.midnight_block_12021_taken_stack] at rd2
-    have rd3 := midnightBlocks.midnight_block_14463 (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_14463 (by omega) rd2
     have ha3 := memoryFundingAt (credit := credit) rd3 (by memory_fund ha2)
     simp only [midnightBlocks.midnight_block_14463_stack, hoffer1, hm1, hid1, hseller1]
       at rd3 ha3
@@ -109,7 +108,7 @@ theorem midnightTakeSellerUpdate {credit : Nat} {I : ExecutionEnv} {g : Sat256}
       rw [takeSellerUpdate_shape]
       exact ExecBlock.consNormal hxCredit
         (ExecBlock.consStatic (ExecStmt.iteTrue he' (ExecBlock.consStatic hx)))
-    · have rd5 := midnightBlocks.midnight_block_14484 (by omega) (by jump_dest) rd4
+    · have rd5 := midnightBlocks.midnight_block_14484 (by omega) rd4
       have ha5 := memoryFundingAt (credit := credit) rd5 (by memory_fund ha4)
       simp only [midnightBlocks.midnight_block_14484_stack] at rd5
       simp only [takeSellerUpdateFrame, takeSellerUpdateState, takeSellerUpdateMemory, if_neg hz]

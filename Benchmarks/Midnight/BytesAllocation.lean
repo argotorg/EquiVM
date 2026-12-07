@@ -35,8 +35,7 @@ theorem midnightBytesLengthTooLarge {I : ExecutionEnv} {g : Sat256} {s0 : State}
     apply ugt_one
     change 18446744073709551615 < len.toNat
     omega
-  have rd1 := midnightBlocks.midnight_block_19016_taken hstack (by rw [hgt]; decide)
-    (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_19016_taken hstack (by rw [hgt]; decide) rd
   exact midnightBlocks.midnight_block_15087 (by simp only [List.length_cons]; omega) rd1
 
 -- GENERALIZES midnightBytesAllocationSize by retaining the gas charge.

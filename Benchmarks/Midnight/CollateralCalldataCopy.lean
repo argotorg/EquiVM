@@ -29,13 +29,13 @@ theorem midnightCollateralCalldataCopy {I : ExecutionEnv} {g : Sat256} {s0 : Sta
   have hp32 := uadd_word_ofNat_toNat ptr 32 (by omega)
   have hp64 := uadd_word_ofNat_toNat ptr 64 (by omega)
   have hp96 := uadd_word_ofNat_toNat ptr 96 (by omega)
-  have rd1 := midnightBlocks.midnight_block_18524 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_18524 (by omega) rd
   simp only [midnightBlocks.midnight_block_18524_stack] at rd1
   by_cases ht : (calldataWord I.calldata head.toNat).toNat < EVM.addressModulus
   · obtain ⟨k2, C2, rd2⟩ := midnightCalldataAddress_ok
       (by simp only [List.length_cons]; omega) ht (by jump_dest) rd1
     have rd3 := midnightBlocks.midnight_block_18541 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd2
+      simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_18541_stack] at rd3
     by_cases ho : (calldataWord I.calldata (head.toNat + 96)).toNat < EVM.addressModulus
     · have hc : CollateralData.canonicalAt I.calldata head.toNat := ⟨ht, ho⟩

@@ -42,7 +42,7 @@ theorem midnightCollateralEncodeLoop_accounted {I : ExecutionEnv} {g : Sat256} {
     rcases hs with ⟨ptr, _, _, _, hptr, _, hplim, hm, ht⟩
     have hlt : UInt256.lt index count = UInt256.ofNat 1 := ult_one (by omega)
     have rd1 := midnightBlocks.midnight_block_19261_taken
-      (by simp only [List.length_cons]; omega) (by rw [hlt]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hlt]; decide) rd
     have ha1 := memoryAccountingAt rd1 (by memory_account ha)
     obtain ⟨aw1, k1, C1, ha2, rd2⟩ := midnightCollateralEncodeStep_accounted c hstack hptr hm
       (by omega) (by omega) ha1 rd1

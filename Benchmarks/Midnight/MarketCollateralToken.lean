@@ -31,14 +31,14 @@ theorem midnightMarketCollateralToken {I : ExecutionEnv} {g : Sat256} {s0 : Stat
       ∃ k' C', C ≤ C' ∧ RD fork midnightBytecode I g s0 ⟨5548⟩
         (UInt256.ofNat m.collaterals[(calldataWord I.calldata 36).toNat].token.val :: R)
         mem aw rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_5508 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_5508 (R := R) (by omega) rd
   simp only [midnightBlocks.midnight_block_5508_stack] at rd1
   rcases midnightMarketCollateralIndex (R := ⟨5548⟩ :: R)
     (by simp only [List.length_cons]; omega) hd (by jump_dest) rd1 with
       ⟨hbad, hr⟩ | ⟨hi, k2, C2, hc2, rd2⟩
   · exact Or.inl ⟨hbad, hr⟩
   · have rd3 := midnightBlocks.midnight_block_5543
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     obtain ⟨k4, C4, hc4, rd4⟩ := midnightCalldataAddressDirectRead
       (by omega) (marketCollateralPointer_token hd hi) (by jump_dest) rd3
     exact Or.inr ⟨hi, k4, C4, by omega, rd4⟩

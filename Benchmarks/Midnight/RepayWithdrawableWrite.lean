@@ -62,7 +62,7 @@ theorem midnightRepayWriteWithdrawable {ee : ExecutionEnv} {g : Sat256} {s0 : St
   · have r33 := r32.jumpiT (by native_decide) (by simp [hz]; decide)
       (by jump_dest) (by evm_ov)
     have rr := midnightBlocks.midnight_block_10352
-      (by omega) (by jump_dest) r33
+      (by omega) r33
     refine ⟨_, _, ?_, by
       simpa only [midnightBlocks.midnight_block_10352_stack, repayHasCallback, repayPayer,
         hz, if_true, show UInt256.ofNat (0 : AccountAddress).val = ⟨0⟩ from rfl,

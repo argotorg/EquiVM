@@ -28,13 +28,13 @@ theorem midnightTakeScalars {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 :
       ∃ aw' k' C', MemoryFunding credit (takeScalarsMemory mem I.calldata) aw' C' ∧
         RD fork midnightBytecode I g s0 ⟨10911⟩ R
           (takeScalarsMemory mem I.calldata) aw' rdata σ k' C') := by
-  have rd1 := midnightBlocks.midnight_block_10846 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10846 (by omega) rd
   by_cases ht : (calldataWord I.calldata 100).toNat < EVM.addressModulus
   · have rd2 := midnightBlocks.midnight_block_18298_fallthrough (by omega)
       (addressCheck_zero ht) rd1
     have rd3 := midnightBlocks.midnight_block_18319
       (by simp only [List.length_cons]; omega) (by jump_dest) rd2
-    have rd4 := midnightBlocks.midnight_block_10854 (by omega) (by jump_dest) rd3
+    have rd4 := midnightBlocks.midnight_block_10854 (by omega) rd3
     have ha4 := memoryFundingAt (credit := credit) rd4 (by
       unfold midnightBlocks.midnight_block_10854_memory
       memory_fund ha)
@@ -57,19 +57,19 @@ theorem midnightTakeScalars {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 :
           exact Or.inr ⟨⟨ht, hr, hc⟩, ho, _, _, _, ha8, rd8⟩
         · have rr := midnightBlocks.midnight_block_10895_taken (by omega) (by
             rw [ugt_one (by change 2^64 - 1 < (calldataWord I.calldata 196).toNat; omega)]
-            decide) (by jump_dest) rd7
+            decide) rd7
           exact Or.inl ⟨Or.inr (by simp only [decodeCalldataBytes, ho, if_false]),
             midnightBlocks.midnight_block_6350 (by omega) rr⟩
       · have rr := midnightBlocks.midnight_block_10866_taken (by omega)
-          (addressCheck_nonzero hc) (by jump_dest) rd6
+          (addressCheck_nonzero hc) rd6
         exact Or.inl ⟨Or.inl (fun h ↦ hc h.2.2),
           midnightBlocks.midnight_block_6350 (by change R.length + 2 ≤ 1024; omega) rr⟩
     · have rr := midnightBlocks.midnight_block_18320_taken (by omega)
-        (addressCheck_nonzero hr) (by jump_dest) rd4
+        (addressCheck_nonzero hr) rd4
       exact Or.inl ⟨Or.inl (fun h ↦ hr h.2.1),
         midnightBlocks.midnight_block_6350 (by change R.length + 2 + 2 ≤ 1024; omega) rr⟩
   · have rr := midnightBlocks.midnight_block_18298_taken (by omega)
-      (addressCheck_nonzero ht) (by jump_dest) rd1
+      (addressCheck_nonzero ht) rd1
     exact Or.inl ⟨Or.inl (fun h ↦ ht h.1),
       midnightBlocks.midnight_block_6350 (by change R.length + 2 + 2 ≤ 1024; omega) rr⟩
 

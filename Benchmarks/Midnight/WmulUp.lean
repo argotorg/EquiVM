@@ -24,7 +24,7 @@ theorem midnightWmulUp {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have hp : UInt256.sub takePriceScale ⟨1⟩ = UInt256.ofNat 999999999999999999 := by
     decide +kernel
   have rd1 := midnightBlocks.midnight_block_24082
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_24082_stack] at rd1
   by_cases hmul : x.toNat * y.toNat < UInt256.size
   · obtain ⟨k2, C2, hC2, rd2⟩ := midnightCheckedMul_mono
@@ -46,7 +46,7 @@ theorem midnightWmulUp {I : ExecutionEnv} {g : Sat256} {s0 : State}
           change UInt256.size ≤ (UInt256.mul x y).toNat + 999999999999999999
           omega)
       have rr := midnightBlocks.midnight_block_24092_taken
-        (by simp only [List.length_cons]; omega) (by rw [hc]; decide) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) (by rw [hc]; decide) rd2
       exact Or.inl ⟨fun h ↦ hadd (by simpa only [hp] using h.2.2),
         midnightBlocks.midnight_block_7302 (by
           simp only [midnightBlocks.midnight_block_24092_taken_stack, List.length_cons]

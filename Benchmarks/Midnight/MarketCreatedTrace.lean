@@ -47,7 +47,7 @@ theorem midnightMarketCreated {I : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork midnightBytecode I g s0 ret (id :: R)
       (marketCreatedMemory mem root m) aw' rdata σ k' C' := by
   have rd1 := midnightBlocks.midnight_block_21682
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_21682_stack,
     midnightBlocks.midnight_block_21682_memory, hfree] at rd1
   let mem1 := writeWord mem root.toNat (UInt256.ofNat 32)

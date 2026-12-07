@@ -70,8 +70,7 @@ theorem midnightMarketBytesEncode_funded {credit : Nat} {I : ExecutionEnv} {g : 
       UInt256.ofNat m.encodingSize := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  have rd2 := midnightBlocks.midnight_block_12824 (by omega)
-    (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_12824 (by omega) rd1
   have ha2 := memoryFundingAt (credit := credit + 128 * m.collaterals.length) rd2 (by
     unfold midnightBlocks.midnight_block_12824_memory
     memory_fund ha1)

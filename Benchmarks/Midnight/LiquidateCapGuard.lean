@@ -31,7 +31,7 @@ theorem midnightLiquidateCapGuard {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := midnightBlocks.midnight_block_7134_taken
       (R := [pos, dp, dl, borrower, badDebt, receiver, mode, selector] ++ R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by rw [hg]; decide) (by jump_dest) rd
+      (by rw [hg]; decide) rd
     have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (by transfer_budget hb)
     simp only [midnightBlocks.midnight_block_7134_taken_stack, hg,
       show UInt256.isZero ⟨1⟩ = (⟨0⟩ : UInt256) from rfl] at rd1

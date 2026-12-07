@@ -73,7 +73,7 @@ theorem midnightCollateralEncodeStep {I : ExecutionEnv} {g : Sat256} {s0 : State
       ((index + UInt256.ofNat 1) :: count :: (writePtr + UInt256.ofNat 32) :: market :: outputBase ::
         (output + UInt256.ofNat 128) :: R)
       (writeWordArray mem output.toNat c.words) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_19324 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_19324 hstack rd
   simp only [midnightBlocks.midnight_block_19324_stack, collateralEncodeBlock_shape, hptr,
     collateralEncodeRaw_eq c hm hbelow hout] at rd1
   exact ⟨_, _, _, rd1⟩

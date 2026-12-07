@@ -53,10 +53,10 @@ theorem midnightTakeGateReturn {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s
       cases kind with
       | credit =>
         exact midnight_block_14327_taken
-          (by omega) (by decide) (by jump_dest) rd
+          (by omega) (by decide) rd
       | debt =>
         exact midnight_block_14206_taken
-          (by omega) (by decide) (by jump_dest) rd
+          (by omega) (by decide) rd
     exact Or.inl ⟨Or.inl rfl, midnight_block_13748
       (by simp only [List.length_cons]; omega) (by rw [hn]; change 0 + _ ≤ _; omega) rd1⟩
   | true =>
@@ -67,12 +67,12 @@ theorem midnightTakeGateReturn {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s
         have rd1 := midnight_block_14327_fallthrough
           (by omega) (by decide) rd
         exact midnight_block_14334_taken
-          (by omega) (by decide) (by jump_dest) rd1
+          (by omega) (by decide) rd1
       | debt =>
         have rd1 := midnight_block_14206_fallthrough
           (by omega) (by decide) rd
         exact midnight_block_14213_taken
-          (by omega) (by decide) (by jump_dest) rd1
+          (by omega) (by decide) rd1
     by_cases hshort : out.size < 32
     · have hcond : UInt256.gt (UInt256.ofNat 32) (UInt256.ofNat out.size) ≠ ⟨0⟩ := by
         rw [ugt_one (by rw [hn]; exact hshort)]
@@ -83,10 +83,10 @@ theorem midnightTakeGateReturn {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s
         cases kind with
         | credit =>
           exact midnight_block_14347_taken
-            (by omega) hcond (by jump_dest) rd2
+            (by omega) hcond rd2
         | debt =>
           exact midnight_block_14226_taken
-            (by omega) hcond (by jump_dest) rd2
+            (by omega) hcond rd2
       exact Or.inl ⟨Or.inr (by omega), midnightBoolReplyShort hstack hshort hroot rd3⟩
     · have h32 : 32 ≤ out.size := by omega
       have hcond := ugt_zero (a := UInt256.ofNat 32) (b := UInt256.ofNat out.size)
@@ -100,12 +100,12 @@ theorem midnightTakeGateReturn {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s
           have rd3 := midnight_block_14347_fallthrough
             (by omega) hcond rd2
           exact midnight_block_14363
-            (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+            (by simp only [List.length_cons]; omega) rd3
         | debt =>
           have rd3 := midnight_block_14226_fallthrough
             (by omega) hcond rd2
           exact midnight_block_14242
-            (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+            (by simp only [List.length_cons]; omega) rd3
       rcases midnightBoolReplyFull hstack hroot (by cases kind <;> native_decide)
           (hword h32) (ha.mono (by omega)) rd4 with
         ⟨hbad, hrev⟩ | ⟨hc, aw5, k5, C5, ha5, rd5⟩

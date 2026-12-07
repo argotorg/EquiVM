@@ -114,7 +114,7 @@ theorem midnightOfferFirstFields {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
                 (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
             rw [hadd 260 (by decide), ugt_one (by change 2^64 - 1 < _; omega)]
             decide
-          have rr := midnightBlocks.midnight_block_10639_taken (by omega) hg (by jump_dest) rd6
+          have rr := midnightBlocks.midnight_block_10639_taken (by omega) hg rd6
           exact midnightBlocks.midnight_block_6350 (by
             simp only [midnightBlocks.midnight_block_10639_taken_stack, List.length_cons]; omega) rr
       · left

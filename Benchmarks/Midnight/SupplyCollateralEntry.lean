@@ -42,7 +42,7 @@ theorem midnightSupplyCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : Stat
       (solcSLT_sub4_of_check (bit := true) hc), ?_⟩
     have rd1 := midnightBlocks.midnight_block_16940_taken (by omega)
       (by change UInt256.slt (UInt256.lnot ⟨3⟩ + _) ⟨128⟩ ≠ ⟨0⟩
-          rw [hc]; decide) (by jump_dest) rd
+          rw [hc]; decide) rd
     exact midnightBlocks.midnight_block_6350 (by omega) rd1
   by_cases hshort : I.calldata.size < 132
   · exact Or.inl (reject (entrySizeCheck_short h4 hshort (by decide) hsize))
@@ -62,7 +62,7 @@ theorem midnightSupplyCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : Stat
       change _ ≤ 18446744073709551615
       omega
     have rd2 := midnightBlocks.midnight_block_16952_fallthrough (by omega) hg rd1
-    have rd3 := midnightBlocks.midnight_block_16969 (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_16969 (by omega) rd2
     change RD fork midnightBytecode I g s0 ⟨18574⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 4) :: UInt256.ofNat I.calldata.size ::
         ⟨16982⟩ :: R) mem aw rdata σ _ _ at rd3
@@ -91,7 +91,7 @@ theorem midnightSupplyCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : Stat
           change ¬ 1120 + 160 * m.collaterals.length < 2^64 at hc
           simp only [bind, Option.bind, hc, and_false, if_false]
       · have rd5 := midnightBlocks.midnight_block_16982
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+          (by simp only [List.length_cons]; omega) rd4
         by_cases hu : (calldataWord I.calldata 100).toNat < EVM.addressModulus
         · have rd6 := midnightBlocks.midnight_block_18298_fallthrough (by
             simp only [List.length_cons]; omega)
@@ -109,7 +109,7 @@ theorem midnightSupplyCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : Stat
           exact if_pos ⟨hu, hfit⟩
         · left
           have rr := midnightBlocks.midnight_block_18298_taken
-            (by simp only [List.length_cons]; omega) (addressCheck_nonzero hu) (by jump_dest) rd5
+            (by simp only [List.length_cons]; omega) (addressCheck_nonzero hu) rd5
           refine ⟨?_, midnightBlocks.midnight_block_6350
             (by simp only [midnightBlocks.midnight_block_18298_taken_stack, List.length_cons]; omega) rr⟩
           rw [hdecode, hm]
@@ -133,8 +133,7 @@ theorem midnightSupplyCollateralEntry {I : ExecutionEnv} {g : Sat256} {s0 : Stat
         change 18446744073709551615 < _
         omega
       have rd2 := midnightBlocks.midnight_block_16952_taken (by omega)
-        (by change UInt256.gt (calldataWord I.calldata 4) _ ≠ _; rw [hg]; decide)
-        (by jump_dest) rd1
+        (by change UInt256.gt (calldataWord I.calldata 4) _ ≠ _; rw [hg]; decide) rd1
       exact midnightBlocks.midnight_block_6350 (by
         simp only [midnightBlocks.midnight_block_16952_taken_stack, List.length_cons]; omega) rd2
 

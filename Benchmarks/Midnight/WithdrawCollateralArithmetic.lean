@@ -30,11 +30,11 @@ theorem withdrawCollateralArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : S
     obtain ⟨k1, C1, hc1, rd1⟩ := midnightCheckedSub_mono
       (by simp only [List.length_cons]; omega) hle (by jump_dest) rd
     have rd2 := midnightBlocks.midnight_block_4573
-      (by omega) (by jump_dest) rd1
+      (by omega) rd1
     obtain ⟨k3, C3, hc3, rd3⟩ := midnightToUint128_mono
       (by simp only [List.length_cons]; omega) hvalue (by jump_dest) rd2
     have rd4 := midnightBlocks.midnight_block_4587
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+      (by simp only [List.length_cons]; omega) rd3
     simp only [midnightBlocks.midnight_block_4587_stack] at rd4
     obtain ⟨k5, C5, hc5, rd5⟩ := midnightUint128ArrayLocation_mono
       (by simp only [List.length_cons]; omega) hi (by jump_dest) rd4

@@ -100,7 +100,7 @@ theorem supplyAuthorizationGuard {I : ExecutionEnv} {g : Sat256} {s0 : State}
         RD fork midnightBytecode I g s0 ⟨17021⟩ (user :: R) mem' aw' rdata evm.accountMap k' C') := by
     by_cases hz : check = ⟨0⟩
     · have rr := midnight_block_17015_taken (by simp only [List.length_cons]; omega)
-        (by rw [hz]; decide) (by jump_dest) rd'
+        (by rw [hz]; decide) rd'
       exact Or.inl ⟨fun h ↦ (hc.mpr h) hz, midnight_block_17545 (by
         simp only [midnight_block_17015_taken_stack, List.length_cons]; omega) rr⟩
     · have rr := midnight_block_17015_fallthrough (by simp only [List.length_cons]; omega)
@@ -121,7 +121,7 @@ theorem supplyAuthorizationGuard {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have heq : UInt256.eq user (solcSourceWord I) = ⟨0⟩ := u256_eq_of_ne hself
     have rd1 := midnight_block_17004_taken (by omega)
       (by rw [solcAddrMask_clean hcanon]; change UInt256.isZero (UInt256.eq user (solcSourceWord I)) ≠ _
-          rw [heq]; decide) (by jump_dest) rd
+          rw [heq]; decide) rd
     simp only [midnight_block_17004_taken_stack, solcAddrMask_clean hcanon] at rd1
     obtain ⟨k2, C2, ha2, rd2⟩ := supplyAuthorizationRead_accounted
       (by omega) (by jump_dest) (by memory_account ha) rd1

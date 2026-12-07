@@ -48,12 +48,12 @@ theorem midnightHealthArithmetic {I : ExecutionEnv} {g : Sat256} {s0 : State}
   let collateral := healthCollateralWord (fun slot ↦ solcSlotWordAt slot σ I) base index
   have rd1 := midnightBlocks.midnight_block_19940
     (R := base :: market :: index :: R)
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_19940_stack, uint128Mask_computed] at rd1
   obtain ⟨k2, C2, rd2⟩ := midnightUint128ArrayLocation
     (by simp only [List.length_cons]; omega) hi (by jump_dest) rd1
   obtain ⟨k3, C3, rd3⟩ := midnightBlocks.midnight_block_7240
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   simp only [midnightBlocks.midnight_block_7240_stack, (uint128ArrayIndexFacts index hi).2.2]
     at rd3
   change RD fork midnightBytecode I g s0 ⟨20413⟩
@@ -65,20 +65,20 @@ theorem midnightHealthArithmetic {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · obtain ⟨k4, C4, rd4⟩ := midnightCheckedMul
       (by simp only [List.length_cons]; omega) hmul (by jump_dest) rd3
     have rd5 := midnightBlocks.midnight_block_20001
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+      (by simp only [List.length_cons]; omega) rd4
     simp only [midnightBlocks.midnight_block_20001_stack, hlltv] at rd5
     by_cases hmul2 : (healthPriceValue collateral price).toNat * lltv.toNat < UInt256.size
     · obtain ⟨k6, C6, rd6⟩ := midnightCheckedMul (ret := ⟨20011⟩)
         (by simp only [List.length_cons]; omega) hmul2 (by jump_dest) rd5
       have rd7 := midnightBlocks.midnight_block_20011
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd6
+        (by simp only [List.length_cons]; omega) rd6
       simp only [midnightBlocks.midnight_block_20011_stack] at rd7
       by_cases hadd : maxDebt.toNat +
           (healthCollateralCapacity collateral price lltv).toNat < UInt256.size
       · obtain ⟨k8, C8, rd8⟩ := midnightCheckedAdd
           (by simp only [List.length_cons]; omega) hadd (by jump_dest) rd7
         have rd9 := midnightBlocks.midnight_block_20018
-          (by omega) (by jump_dest) rd8
+          (by omega) rd8
         simp only [midnightBlocks.midnight_block_20018_stack] at rd9
         have hclear : UInt256.land
             (UInt256.land (UInt256.lnot (UInt256.shiftLeft ⟨1⟩ index)) bitmap)

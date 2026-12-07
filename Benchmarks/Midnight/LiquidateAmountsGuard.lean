@@ -39,9 +39,9 @@ theorem midnightLiquidateAmountsGuard {I : ExecutionEnv} {g : Sat256} {s0 : Stat
       RD fork midnightBytecode I g s0 ⟨6477⟩ R mem aw rdata σ k' C') := by
   by_cases hr : repaid = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_5468_taken hstack
-      (by rw [hr]; decide) (by jump_dest) rd
+      (by rw [hr]; decide) rd
     simp only [midnightBlocks.midnight_block_5468_taken_stack] at rd1
-    have rd2 := midnightBlocks.midnight_block_7420 (R := R) (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_7420 (R := R) (by omega) rd1
     simp only [midnightBlocks.midnight_block_7420_stack] at rd2
     change RD fork midnightBytecode I g s0 ⟨5475⟩
       (UInt256.isZero (UInt256.isZero (calldataWord I.calldata 68)) :: R)
@@ -52,13 +52,13 @@ theorem midnightLiquidateAmountsGuard {I : ExecutionEnv} {g : Sat256} {s0 : Stat
         (by rw [hz]; rfl) rd2
       exact Or.inl ⟨hz, hr, _, _, by omega, rd3⟩
     · have rd3 := midnightBlocks.midnight_block_5475_taken (R := R) (by omega)
-        (by rw [isZero_eq_zero_of_ne hz]; decide) (by jump_dest) rd2
+        (by rw [isZero_eq_zero_of_ne hz]; decide) rd2
       exact Or.inr ⟨Or.inr hz, _, _, by omega, rd3⟩
   · have rd1 := midnightBlocks.midnight_block_5468_fallthrough hstack
       (isZero_eq_zero_of_ne hr) rd
     simp only [midnightBlocks.midnight_block_5468_fallthrough_stack] at rd1
     have rd2 := midnightBlocks.midnight_block_5475_taken (R := R) (by omega)
-      (by rw [isZero_eq_zero_of_ne hr]; decide) (by jump_dest) rd1
+      (by rw [isZero_eq_zero_of_ne hr]; decide) rd1
     exact Or.inr ⟨Or.inl hr, _, _, by omega, rd2⟩
 
 end Benchmarks.Midnight

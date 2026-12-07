@@ -31,7 +31,7 @@ theorem midnightCalldataAddress_bad {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork midnightBytecode I g s0 ⟨18342⟩ (head :: ret :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_18342_taken hstack
-    (addressCheck_nonzero hcanon) (by jump_dest) rd
+    (addressCheck_nonzero hcanon) rd
   exact midnightBlocks.midnight_block_6350 (by
     simp only [midnightBlocks.midnight_block_18342_taken_stack, List.length_cons]; omega) rd1
 

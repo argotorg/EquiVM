@@ -46,9 +46,9 @@ theorem midnightTakeSpread {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 : 
             mem aw' rdata σ k' C') := by
     by_cases hb : offer.buy = ⟨0⟩
     · have rd1 := midnightBlocks.midnight_block_11556_taken hstack
-        (by rw [hroot, hbuy, hb]; decide) (by jump_dest) rd
+        (by rw [hroot, hbuy, hb]; decide) rd
       simp only [midnightBlocks.midnight_block_11556_taken_stack] at rd1
-      have rd2 := midnightBlocks.midnight_block_14759 (by omega) (by jump_dest) rd1
+      have rd2 := midnightBlocks.midnight_block_14759 (by omega) rd1
       have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha)
       simp only [midnightBlocks.midnight_block_14759_stack] at rd2
       exact Or.inr ⟨fun hn ↦ False.elim (hn hb), _, _, _, ha2, by
@@ -58,7 +58,7 @@ theorem midnightTakeSpread {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 : 
         decide) rd
       simp only [midnightBlocks.midnight_block_11556_fallthrough_stack] at rd1
       have rd2 := midnightBlocks.midnight_block_11575
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+        (by simp only [List.length_cons]; omega) rd1
       have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha)
       simp only [midnightBlocks.midnight_block_11575_stack] at rd2
       by_cases hle : fee.toNat ≤ price.toNat
@@ -74,7 +74,7 @@ theorem midnightTakeSpread {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 : 
           (by simp only [List.length_cons]; omega) (by omega) rd2⟩
   rcases hstage with ⟨hb, hlt, hr⟩ | ⟨hsub, aw1, k1, C1, ha1, rd1⟩
   · exact Or.inl ⟨fun h ↦ Nat.not_lt_of_ge (h.1 hb) hlt, hr⟩
-  · have rd2 := midnightBlocks.midnight_block_11585 (by omega) (by jump_dest) rd1
+  · have rd2 := midnightBlocks.midnight_block_11585 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
     simp only [midnightBlocks.midnight_block_11585_stack] at rd2
     by_cases hadd : (takeSellerPrice offer.buy price fee).toNat + fee.toNat < UInt256.size

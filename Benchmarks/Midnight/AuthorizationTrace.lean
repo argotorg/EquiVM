@@ -42,8 +42,8 @@ theorem onBehalfDelegateStep (consumed : Bool) {I : ExecutionEnv} {g : Sat256} {
       (UInt256.eq (UInt256.land user solcAddrMask) (solcSourceWord I) :: arg0 :: arg1 ::
         UInt256.land user solcAddrMask :: R) mem aw rdata σ (k + 10) (C + 34) := by
   cases consumed
-  · exact midnightBlocks.midnight_block_3118_taken (by simp; omega) hcond (by jump_dest) rd
-  · exact midnightBlocks.midnight_block_1754_taken (by simp; omega) hcond (by jump_dest) rd
+  · exact midnightBlocks.midnight_block_3118_taken (by simp; omega) hcond rd
+  · exact midnightBlocks.midnight_block_1754_taken (by simp; omega) hcond rd
 
 theorem onBehalfReadStep (consumed : Bool) {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat}
@@ -63,8 +63,8 @@ theorem onBehalfReadStep (consumed : Bool) {I : ExecutionEnv} {g : Sat256} {s0 :
           (UInt256.ofNat 32).toNat 32)) (UInt256.ofNat 64)) ⟨0⟩ ⟨32⟩)
         (UInt256.ofNat 32) ⟨32⟩) ⟨0⟩ (UInt256.ofNat 64)) rdata σ k' C' := by
   cases consumed
-  · exact midnightBlocks.midnight_block_3240 (by simp; omega) (by jump_dest) rd
-  · exact midnightBlocks.midnight_block_1963 (by simp; omega) (by jump_dest) rd
+  · exact midnightBlocks.midnight_block_3240 (by simp; omega) rd
+  · exact midnightBlocks.midnight_block_1963 (by simp; omega) rd
 
 theorem onBehalfTraceGuard (consumed : Bool) {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat}

@@ -61,7 +61,7 @@ theorem midnightHealthPrepare {I : ExecutionEnv} {g : Sat256} {s0 : State}
           show (⟨0⟩ : UInt256).toNat = 0 from rfl,
           show (UInt256.ofNat 32).toNat = 32 from rfl,
           wordAt0_fold, twoWordHash_fold, hh0, hh1]
-        exact hz) (by jump_dest) rd
+        exact hz) rd
     simp only [midnightBlocks.midnight_block_19775_taken_stack,
       midnightBlocks.midnight_block_19775_taken_memory,
       addressMask_computed, solcAddrMask_clean hcanon, uint128Mask_computed,

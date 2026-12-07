@@ -42,7 +42,7 @@ theorem midnightTakeEventHead {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
         (takeEventHeadMemory mem root (UInt256.ofNat I.source.val) hash buy group ratifier)
         aw' rdata σ k' C' := by
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_12921 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_12921 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_12921_memory
     memory_fund ha)

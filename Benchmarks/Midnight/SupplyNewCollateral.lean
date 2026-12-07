@@ -56,7 +56,7 @@ theorem supplyNewCollateral {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     ExecStmt.letDecl horacleExpr
   simp only [List.cons_append, List.nil_append] at rd
   have rd1 := midnightBlocks.midnight_block_17211
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   have hb1 := transferBudgetAt (root := root + UInt256.ofNat 32) (credit := credit) rd1
     (by transfer_budget hb)
   simp only [midnightBlocks.midnight_block_17211_stack, hm.arrayPtr, addressMask_computed] at rd1

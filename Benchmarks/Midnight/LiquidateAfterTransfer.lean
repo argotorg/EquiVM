@@ -83,7 +83,7 @@ theorem midnightLiquidateAfterTransfer {I : ExecutionEnv} {g : UInt256} {s0 evm 
       rw [repayCallbackCondition_eval hf.callback, decide_eq_true hcb]
     have rd1 := midnightBlocks.midnight_block_5755_taken
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by rw [hclean]; exact hword) (by jump_dest) rd
+      (by rw [hclean]; exact hword) rd
     have ha1 := memoryFundingAt (credit := transferHeapCredit root) rd1 (by memory_fund hh.funding)
     have hh1 : TransferHeap mem (M aw ⟨736⟩ ⟨32⟩) root _ :=
       { hh with
@@ -107,7 +107,7 @@ theorem midnightLiquidateAfterTransfer {I : ExecutionEnv} {g : UInt256} {s0 evm 
           (liquidateTransition.body[22]! :: liquidateTransition.body.drop 23) result
         rw [liquidateCallback_shape]
         exact .consNormal (.iteTrue hcond ht) htail
-      have rd3 := midnightBlocks.midnight_block_6265 (R := R) (by omega) (by jump_dest) rd2
+      have rd3 := midnightBlocks.midnight_block_6265 (R := R) (by omega) rd2
       have hh3 := hh2.mono (show C2 ≤ C2 + 26 by omega)
       simp only [midnightBlocks.midnight_block_6265_stack] at rd3
       have hpay2 : (liquidateCallbackFrame frame (calldataWord out 0)).locals.get? "payer" =

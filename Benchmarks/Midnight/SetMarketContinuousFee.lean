@@ -245,7 +245,7 @@ theorem midnightSetMarketContinuousFeeBody {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_16758_fallthrough (by simp) hwv rd
-    have rd2 := midnightBlocks.midnight_block_16764 (by simp) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_16764 (by simp) rd1
     simp only [midnightBlocks.midnight_block_16764_stack] at rd2
     by_cases hhi : I.calldata.size < calldataLimit
     · by_cases h68 : 68 ≤ I.calldata.size
@@ -278,7 +278,7 @@ theorem midnightSetMarketContinuousFeeBody {σ σ₀ A I} {g : UInt256}
                   rw [u256_add_comm (UInt256.ofNat 2)]
                   change UInt256.isZero (marketTickSpacing (solcSlotWordAt
                     (solcMappingSlot ⟨1⟩ (calldataWord I.calldata 4) + ⟨2⟩) σ I)) ≠ ⟨0⟩
-                  rw [hspace]; decide) (by jump_dest) rd6
+                  rw [hspace]; decide) rd6
               have hr := midnightBlocks.midnight_block_16904
                 (by simp [midnightBlocks.midnight_block_16814_taken_stack]) rd7
               exact hr.reEquivExecutionRevert hcode hd hdec
@@ -306,14 +306,13 @@ theorem midnightSetMarketContinuousFeeBody {σ σ₀ A I} {g : UInt256}
                     (calldataWord I.calldata 4) (calldataWord I.calldata 36) hwv hhi hauth hbound hspace hp)
           · have rd6 := midnightBlocks.midnight_block_16803_taken (by simp)
               (by rw [ugt_one (a := calldataWord I.calldata 36) (b := UInt256.ofNat 317097919)
-                (Nat.lt_of_not_ge hbound)]; decide) (by jump_dest) rd5
+                (Nat.lt_of_not_ge hbound)]; decide) rd5
             have hr := midnightBlocks.midnight_block_16919 (by simp) rd6
             exact hr.reEquivExecutionRevert hcode hd hdec
               (marketFeeBoundReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 (calldataWord I.calldata 4) (calldataWord I.calldata 36) hwv hhi hauth hbound)
         · obtain ⟨k5, C5, rd5⟩ := midnightBlocks.midnight_block_16772_taken (by simp)
-            (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h))
-            (by jump_dest) rd4
+            (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h)) rd4
           have hr := midnightBlocks.midnight_block_15431
             (by simp [midnightBlocks.midnight_block_16772_taken_stack]) rd5
           exact hr.reEquivExecutionRevert hcode hd hdec
@@ -325,7 +324,7 @@ theorem midnightSetMarketContinuousFeeBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 64) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h68) (by decide) hsize
-            rw [hc]; decide) (by jump_dest) rd2
+            rw [hc]; decide) rd2
         have hr := midnightBlocks.midnight_block_6350 (by simp
           [midnightBlocks.midnight_block_18819_taken_stack]) rd3
         exact hr.reEquivDecodingFailed hcode hd
@@ -337,13 +336,13 @@ theorem midnightSetMarketContinuousFeeBody {σ σ₀ A I} {g : UInt256}
               (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 64) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide) (by jump_dest) rd2
+          rw [hc]; decide) rd2
       have hr := midnightBlocks.midnight_block_6350 (by simp
         [midnightBlocks.midnight_block_18819_taken_stack]) rd3
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodePair_none_huge "id" "newContinuousFee" (.bytes abiBytes32Width)
           (.int (.uint ⟨256, by decide⟩)) (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_16758_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_16758_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (setMarketContinuousFeeTransition.params.map Param.name)
         (transitionSignature setMarketContinuousFeeTransition).paramTypes I.calldata with
