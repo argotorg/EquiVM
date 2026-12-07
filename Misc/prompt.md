@@ -205,8 +205,8 @@ The proof of each function follows, roughly, four phases:
    one exists (solc prologue and guards, dispatch, ABI decode/encode,
    mapping hashes, external calls, …), otherwise the provided block
    summaries (Section 9) and the routine lemmas you build from them.
-   Write single opcode steps (`evm_run … with [ … ]`) only where
-   neither applies. Use one named `have` per block or routine; never
+   Write single opcode steps (`RD.<op>`, decode facts from the bytecode
+   file; see Section 8) only where neither applies. Use one named `have` per block or routine; never
    one giant chain.
 
 5. Connect. `reEquivExecution` / `reEquivDecodingFailed` /
@@ -309,7 +309,7 @@ The proof of a contract `<Name>` goes in a directory `<Name>/`:
 proving EVM bytecode correct against its Stele spec. Useful reads:
 
 - `Reasoning/STRUCTURE.md` — the library map: where every kind of fact
-  lives, import layering, and the gotchas (native_decide for decode,
+  lives, import layering, and the gotchas (decode facts from the bytecode file,
   `RD.foo rd` not `rd.foo`, heartbeat budgets, etc.).
 
 - Each `Reasoning/*.lean` file's `/-! # … -/` header — per-module
@@ -531,9 +531,10 @@ template with every immutable site patched with `wordsOf imms`, each immutable's
    Compose the summaries into dispatch, body and revert paths (see
    `Examples/TinyImmutable/BlocksProof.lean`: `tinyBlocksReachSelector`, `tinyOwnerX`). Never
    reprove that the patched code decodes like the template.
-3. Jump destinations: the summaries need `(D_J (deployedRuntime v) 0).contains pc`. For a literal
-   target `<prefix>Jumpdest v rfl rfl` (`Common.lean`) proves it, and summaries that jump to a
-   literal target have no `hvalid` at all. Alternatively, the patched runtime has the
+3. Jump destinations: a summary whose jump target is pushed inside the block proves the
+   destination itself. One whose target comes from the stack (a return address, a computed target)
+   takes `hvalid : (D_J (deployedRuntime v) 0).contains pc`; for a concrete `pc`,
+   `<prefix>Jumpdest v rfl rfl` (`Common.lean`) proves it. Alternatively, the patched runtime has the
    template's jump destinations: rewrite with
    `rw [deployedRuntime, Layout.deployed, Bytecode.code_eq]; exact Bytecode.check.D_J_filled _`
    (see `tinyPatchedValidJumps`) and use `jump_dest`.
@@ -577,9 +578,8 @@ template with every immutable site patched with `wordsOf imms`, each immutable's
 - Builds are slow. Only recompile when necessary. Do not make
   pointless recompilation attempts.
 
-- Quick elaboration is important. Prefer `simp only` over `simp`, and
-  `native_decide` over `decide`. Avoid tactics that blow up build
-  time.
+- Quick elaboration is important. Prefer `simp only` over `simp`. Avoid
+  tactics that blow up build time.
 
 - Don't rebuild the world to check a leaf lemma.
 
@@ -596,15 +596,13 @@ template with every immutable site patched with `wordsOf imms`, each immutable's
   new lemma there with fast cycles. Once it compiles clean, move it
   into its proper file and delete the scratch.
 
-- Decode obligations use `native_decide`, not `decide` (~20× faster on
-  big bytecode). The generated summaries take theirs from the
-  disassembly; in hand
-  steps, `evm_run` cooked steps auto-supply it; raw steps
-  write `(by native_decide)` for decode, `(by decide)` for small side
-  conditions, `(by exact <prefix>Jumpdest rfl rfl)` or `(by jump_dest)` for jump-dest
-  membership, `(by evm_ov)`
-  for stack-overflow bounds. Keep these — the resulting `native_decide`
-  axiom dependencies (`….native_decide.ax_*`) are expected and fine.
+- Never use `native_decide` for decode or jump-destination obligations: they come from the
+  contract's bytecode file. The generated summaries already take them from there. In a hand step,
+  get the decode fact from `<M>.Bytecode.decodes_code … (t := <section start>) rfl` with `.head`
+  and `.next`, as the generated summaries do, and a jump destination from `(by jump_dest)` or
+  `(by exact <prefix>Jumpdest rfl rfl)`. Write `(by decide)` for small side conditions and
+  `(by evm_ov)` for stack-overflow bounds. Older proofs use `evm_run`, whose steps still decide
+  decodes with `native_decide`; do not use it in new proofs.
 
 - Raise `maxHeartbeats` only on the file/lemma that needs it, with
   `set_option … in` on that one theorem, not globally.
@@ -647,7 +645,7 @@ only because its bytecode is tiny, and its constructor trace predates the creati
 - **Unsupported instructions.** The generator marks each instruction it cannot summarize with
   a comment `Unsupported instruction boundary at pc N: <op>`. External calls are the main case
   (Section 6); a few rarer opcodes are too. Step over the instruction with the library's
-  `RD.*` lemma for it (or an `evm_run … with [ … ]` raw step), then continue with the summary
+  `RD.*` lemma for it, then continue with the summary
   that starts at the next pc.
 
 **Compose summaries into routine lemmas.** Every repeated bytecode segment becomes one

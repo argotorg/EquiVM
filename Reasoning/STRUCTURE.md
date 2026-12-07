@@ -36,7 +36,7 @@ dependencies.
 | `JumpDest.lean` | The `@[valid_jumps]` attribute and `jump_dest` tactic discharging jump-target validity: rewrite by the contract's `@[valid_jumps]` equation (membership as a lookup in the tree of the contract's sections; a bytecode file written with `gen_bytecode.py --valid-jumps`, proved by `EVM/Disassembly/JumpTable.lean`), then `decide +kernel`. A bytecode file also gives each destination through its `jumpdest_code`. |
 | `Disassembly/Immutables.lean` | The code the block summaries name (`fooBytecode`, or `layout.runtime fooBytecode words`) is the sections' filled code, from a closed check. |
 | `Disassembly/Appended.lean` | The disassembly's facts for code followed by arbitrary data (`creationBytecode ++ tail`, a Vyper `template ++ suffix`): sections that end inside the code decode the same, and their `JUMPDEST`s stay valid jump destinations. |
-| `Disassembly/Facts.lean` | What a contract's `Bytecode.lean` / `CreationBytecode.lean` (plain Lean written by `scripts/gen_bytecode.py`) states, as generic lemmas its one-line theorems apply: the bytecode constant is one `ByteArray` literal; `tree` is computed from it when the file is elaborated (Mathlib's `eval%` running `EVM/Disassembly/Compute.lean`, not trusted), `table := tree.flat []`, and `check : Checked bytes sections` is proved by `decide +kernel`; `decodes_tree`, `jumpdest_tree`, `decodes_appended_tree`, `jumpdest_appended_tree`, `decodes_last_tree` and `contains_eq_tree` give `decodes_code`, `jumpdest_code`, `decodes_last` and the `@[valid_jumps]` theorem. `#print <M>.Bytecode.tree` shows the sections. |
+| `Disassembly/Facts.lean` | The generic lemmas behind the theorems of a generated `Bytecode.lean` / `CreationBytecode.lean` (`decodes_code`, `jumpdest_code`, `decodes_last`, `@[valid_jumps]`). |
 | `Initcode.lean` | Constructor-time facts: decode of the initcode prefix, jump-table survival, constructor-argument arithmetic. |
 | `Solc.lean` | Compiler-emitted code shapes, proved once: selector dispatch, ABI length checks, free-memory-pointer and revert memory, the 160-bit address mask, getter/store routines, reentrancy locks, checked arithmetic, event logs, high-level call combinators. |
 | `Storage.lean` | Storage maps: `ExtTreeMap` lookup/update facts, `StorageLoc` load/store for the Solidity value encodings, the bytes/string storage layout, account-map equality/`EVMStateEquiv` with `SLOAD`/`SSTORE` preservation. |
@@ -142,7 +142,7 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
 
 ## Where to look
 
-- Run one opcode of a concrete trace → `Stepping` (`<op>_xstep`), chained via `Reach` (`evm_run`).
+- Run one opcode of a concrete trace → `Reach` (`RD.<op>`, with the decode fact from the bytecode file's `decodes_code`); `Stepping` (`<op>_xstep`) underneath.
 - Word arithmetic side condition → `EVMWord`, `WordArithmetic`.
 - Memory bounds, byte conversions, and basic read/write facts → `Memory`.
 - Write cascades, scratch shapes, and sparse writes → `MemCascade`.
