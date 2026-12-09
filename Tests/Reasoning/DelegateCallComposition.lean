@@ -1,6 +1,6 @@
 import Tests.Reasoning.DelegateCall
 
-open Ethereum Ethereum.EVM Reasoning.Reach Reasoning.Theory
+open Ethereum Ethereum.EVM Reasoning.Reach Reasoning.Theory Reasoning.OperationalPrefix
 
 namespace Tests.Reasoning.DelegateCallComposition
 
@@ -55,32 +55,21 @@ def start : State :=
       stack := firstArgs.stack secondStack, memory := initialMemory,
       gasAvailable := gas, activeWords := ⟨2⟩, returnData := ⟨#[0xcc]⟩ } }
 
-private def startCursor : Cursor :=
-  ⟨⟨0⟩, firstArgs.stack secondStack, initialMemory, ⟨2⟩, ⟨#[0xcc]⟩, world ⟨9⟩⟩
-
-private def readyCursor (cur : Cursor) : Cursor :=
-  { cur with pc := cur.pc + ⟨1⟩, stack := secondStack }
-
 private theorem popFlag {s : State} {cur : Cursor} {steps cost : Nat} {flag : UInt256}
     (pre : CursorBound .cancun code env gas start s cur steps cost)
     (stack : cur.stack = flag :: secondStack) (opcode : decode code cur.pc = some (.POP, .none))
     (funded : cost + 2 ≤ gas.toNat) :
     let next := stPop s secondStack
     Xstep .cancun (D_J code 0) s = .ok (next, none) ∧
-      CursorBound .cancun code env gas start next (readyCursor cur) (steps + 1) (cost + 2) := by
+      next.machineState.gasAvailable = gas.subNat (cost + 2) := by
   dsimp only
   have step := pop_xstep (fork := .cancun) pre.code_eq pre.pc_eq opcode (pre.stack_eq.trans stack) (by decide)
   have enough : ¬ s.machineState.gasAvailable.toNat < 2 := by
     rw [pre.gas_eq, Sat256.subNat_toNat]
     omega
-  have hk := pre.steps_le_cost
-  refine ⟨by simpa only [if_neg enough] using step, ⟨pre.trace.trans (stepContinue pre.gas_eq step hk funded),
-    pre.code_eq, ?_, rfl, ?_, by omega, funded, pre.memory_eq, pre.activeWords_eq,
-    pre.returndata_eq, pre.accounts_eq, pre.env_eq, pre.original_eq⟩⟩
-  · change s.machineState.pc + ⟨1⟩ = cur.pc + ⟨1⟩
-    rw [pre.pc_eq]
-  · change (s.machineState.gasAvailable.subNat 2) = gas.subNat (cost + 2)
-    rw [pre.gas_eq, Sat256.subNat_sub_add_of_sub_sub]
+  refine ⟨by simpa only [if_neg enough] using step, ?_⟩
+  change (s.machineState.gasAvailable.subNat 2) = gas.subNat (cost + 2)
+  rw [pre.gas_eq, Sat256.subNat_sub_add_of_sub_sub]
 
 private theorem cancunExtra_le (s : State) :
     Cextra .cancun secondArgs.targetAddress s.executionEnv.codeOwner ⟨0⟩ s.accountMap s.substate ≤ 2600 := by
@@ -104,8 +93,8 @@ private theorem secondUpfront_le {s : State} (stk : s.machineState.stack = secon
   unfold DelegateCall.upfrontCost DelegateCall.callCost Ccall
   omega
 
-/-- The state after POP is computed directly from the first `Xstep` successor.
-The second call consumes that state's exact cursor, not a fresh `RD` witness. -/
+/-- Compose through the reached first successor and the intervening POP,
+without using a continuation equality as a prefix witness. -/
 theorem sameSuccessor :
     let r₁ := firstArgs.child .cancun start
     let next₁ := firstArgs.update .cancun start secondStack r₁
@@ -113,16 +102,18 @@ theorem sameSuccessor :
     let ready := stPop next₁ secondStack
     let r₂ := secondArgs.child .cancun ready
     let next₂ := secondArgs.update .cancun ready [] r₂
-    firstArgs.Step .cancun code env gas start start next₁ startCursor 0 0 secondStack r₁ ∧
+    firstArgs.Occurred .cancun code env gas start start next₁ (Cursor.ofState start) 0 0 secondStack r₁ ∧
     Xstep .cancun (D_J code 0) next₁ = .ok (ready, none) ∧
     ready.substate = next₁.substate ∧
-    secondArgs.Step .cancun code env gas start ready next₂
-      (readyCursor (firstArgs.outCursor startCursor secondStack r₁)) 2 (cost₁ + 2) [] r₂ := by
+    secondArgs.Occurred .cancun code env gas start ready next₂ (Cursor.ofState ready) 2 (cost₁ + 2) [] r₂ ∧
+    Reached .cancun (D_J code 0) 3 (gas.toNat + 1) start (gas.toNat + 1 - 3) next₂ := by
   dsimp only
-  have bound : CursorBound .cancun code env gas start start startCursor 0 0 :=
-    ⟨rfl, rfl, rfl, rfl, rfl, Nat.le_refl _, Nat.zero_le _, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  have entryPath : Reached .cancun (D_J code 0) 0 (gas.toNat + 1) start (gas.toNat + 1) start :=
+    Reached.refl _ _
   have first : firstArgs.upfrontCost .cancun start = 14600 := by decide
-  have step₁ := firstArgs.funded bound (tail := secondStack) rfl rfl (by decide) (by decide)
+  have call₁ := firstArgs.fundedAt (gas := gas) (cost := 0)
+    entryPath rfl rfl (Sat256.subNat_zero _).symm (by decide)
+    rfl (tail := secondStack) rfl (by decide) (by decide)
     (by change 0 + firstArgs.upfrontCost .cancun start ≤ 40000; rw [first]; decide)
   let r₁ := firstArgs.child .cancun start
   let cost₁ := firstArgs.charge .cancun start r₁.2.1
@@ -130,15 +121,19 @@ theorem sameSuccessor :
   have hc : cost₁ ≤ 14600 := by
     rw [← first]
     exact Nat.add_le_add_left (Nat.sub_le _ _) _
-  obtain ⟨_, _, _, _, _, _, _, _, active, _, _, _⟩ := Tests.Reasoning.DelegateCall.observes step₁
+  obtain ⟨_, _, _, _, _, _, _, _, active, _, _, _⟩ := Tests.Reasoning.DelegateCall.observes call₁.localStep
   have bound₁ : CursorBound .cancun code env gas start next₁
-      (firstArgs.outCursor startCursor secondStack r₁) 1 cost₁ := by
-    simpa only [Nat.zero_add] using step₁.after
-  have ⟨popped, readyBound⟩ := popFlag bound₁ rfl rfl (by change cost₁ + 2 ≤ 40000; omega)
+      (firstArgs.outCursor (Cursor.ofState start) secondStack r₁) 1 cost₁ := by
+    simpa only [Nat.zero_add] using call₁.localStep.after
+  have ⟨popped, charged⟩ := popFlag bound₁ rfl rfl (by change cost₁ + 2 ≤ 40000; omega)
+  have readyPath : Reached .cancun (D_J code 0) 2 (gas.toNat + 1) start
+      (gas.toNat + 1 - 2) (stPop next₁ secondStack) :=
+    call₁.nextReached.advance (by decide) popped
   have limit := secondUpfront_le (s := stPop next₁ secondStack) rfl active
-  have step₂ := secondArgs.funded readyBound (tail := []) rfl rfl (by decide) (by decide)
+  have call₂ := secondArgs.fundedAt (gas := gas) (cost := cost₁ + 2) readyPath rfl rfl charged (by omega)
+    rfl (tail := []) rfl (by decide) (by decide)
     (by change cost₁ + 2 + secondArgs.upfrontCost .cancun (stPop next₁ secondStack) ≤ 40000; omega)
-  exact ⟨step₁, popped, rfl, step₂⟩
+  exact ⟨call₁, popped, rfl, call₂, call₂.nextReached⟩
 
 /-- The pinned fork selects the installed code, not a precompile or an EIP-7702 redirection. -/
 theorem selectsFixtureCode : toExecute .cancun start.accountMap firstArgs.targetAddress = .Code childCode := by
