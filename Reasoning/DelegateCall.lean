@@ -1,10 +1,12 @@
 import Reasoning.Reach
+import Reasoning.OperationalPrefix
 
 open Ethereum Ethereum.EVM
 
 namespace Reasoning.Reach
 
 open Reasoning.Theory
+open Reasoning.OperationalPrefix
 
 /-- The live part of `RDc`, indexed by the state that supplies every observation.
 `trace` is an eventual-result equality, not a proof of historical reachability. -/
@@ -31,6 +33,11 @@ theorem CursorBound.toRD {fork code env gas start state cursor steps cost}
   RD.startWith (s := state) h.code_eq h.pc_eq h.stack_eq h.gas_eq h.steps_le_cost
     h.cost_le_gas h.trace h.memory_eq h.activeWords_eq h.returndata_eq h.accounts_eq
     h.env_eq h.original_eq
+
+/-- Take the cursor observations directly from a single native state. -/
+def Cursor.ofState (s : State) : Cursor :=
+  ⟨s.machineState.pc, s.machineState.stack, s.machineState.memory, s.machineState.activeWords,
+    s.machineState.returnData, s.accountMap⟩
 
 /-- The six operands consumed by `DELEGATECALL`, in stack order. -/
 structure DelegateCall where
@@ -91,8 +98,7 @@ def outCursor (a : DelegateCall) (cur : Cursor) (tail : List UInt256)
 
 def update (a : DelegateCall) (fork : Fork) (s : State) (tail : List UInt256)
     (result : Outcome) : State :=
-  let cur := a.outCursor ⟨s.machineState.pc, s.machineState.stack, s.machineState.memory,
-    s.machineState.activeWords, s.machineState.returnData, s.accountMap⟩ tail result
+  let cur := a.outCursor (Cursor.ofState s) tail result
   { s with
     accountMap := cur.world
     substate := result.2.2.1
@@ -214,6 +220,49 @@ theorem funded (a : DelegateCall) {fork code env gas start s cur steps cost tail
     after, rfl, rfl, enough, hret, ?_⟩
   exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (readWithPadding_size_lt_uint256_of_word _ a.inOffset a.inSize)
+
+/-- An exact `DELEGATECALL` on an actual prefix of the entry execution. The
+child can fail; this certificate makes no claim about the parent's suffix. -/
+structure Occurred (a : DelegateCall) (fork : Fork) (code : ByteArray) (env : ExecutionEnv)
+    (gas : Sat256) (start s next : State) (cur : Cursor) (steps cost : Nat)
+    (tail : List UInt256) (result : Outcome) : Prop where
+  entryGas : start.machineState.gasAvailable = gas
+  reached : Reached fork (D_J code 0) steps (gas.toNat + 1) start (gas.toNat + 1 - steps) s
+  decoded : decode s.executionEnv.code s.machineState.pc = some (.DELEGATECALL, .none)
+  localStep : a.Step fork code env gas start s next cur steps cost tail result
+
+/-- Execute the funded, below-depth-limit rule at a reached predecessor.
+Build the continuation equality from the prefix, not from an endpoint check. -/
+theorem fundedAt (a : DelegateCall) {fork code gas start s steps cost tail}
+    (path : Reached fork (D_J code 0) steps (gas.toNat + 1) start (gas.toNat + 1 - steps) s)
+    (installed : start.executionEnv.code = code)
+    (entryGas : start.machineState.gasAvailable = gas)
+    (charged : s.machineState.gasAvailable = gas.subNat cost) (steps_le_cost : steps ≤ cost)
+    (decoded : decode s.executionEnv.code s.machineState.pc = some (.DELEGATECALL, .none))
+    (operands : s.machineState.stack = a.stack tail)
+    (depth : s.executionEnv.depth.val < 1024) (fits : tail.length + 1 ≤ 1024)
+    (enough : cost + a.upfrontCost fork s ≤ gas.toNat) :
+    let result := a.child fork s
+    let next := a.update fork s tail result
+    a.Occurred fork code start.executionEnv gas start s next (Cursor.ofState s) steps cost tail result := by
+  have env := path.environment
+  have codeAt : s.executionEnv.code = code := (congrArg ExecutionEnv.code env).symm.trans installed
+  have pre : CursorBound fork code start.executionEnv gas start s (Cursor.ofState s) steps cost :=
+    ⟨path.continuation, codeAt, rfl, rfl, charged, steps_le_cost, by omega, rfl, rfl, rfl, rfl,
+      env.symm, path.original⟩
+  refine ⟨entryGas, path, decoded, a.funded pre operands ?_ (env.symm ▸ depth) fits enough⟩
+  simpa only [Cursor.ofState, codeAt] using decoded
+
+/-- Advance the entry prefix to the very successor certified by `localStep`. -/
+theorem Occurred.nextReached {a : DelegateCall} {gas : Sat256}
+    {fork code env start s next cur steps cost tail result}
+    (h : a.Occurred fork code env gas start s next cur steps cost tail result) :
+    Reached fork (D_J code 0) (steps + 1) (gas.toNat + 1) start (gas.toNat + 1 - (steps + 1)) next := by
+  have room : 0 < gas.toNat + 1 - steps := by
+    have := h.localStep.before.steps_le_cost
+    have := h.localStep.before.cost_le_gas
+    omega
+  simpa only [Nat.sub_sub] using h.reached.advance room h.localStep.step
 
 end DelegateCall
 

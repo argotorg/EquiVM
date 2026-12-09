@@ -4,6 +4,7 @@ import Reasoning.ABIComposite
 import Reasoning.ABIViews
 import Reasoning.BytecodePatching
 import Reasoning.Constructor
+import Reasoning.DelegateCall
 import Reasoning.Dispatch
 import Reasoning.EVMWord
 import Reasoning.ExternalCall
@@ -13,6 +14,7 @@ import Reasoning.Initcode
 import Reasoning.JumpDest
 import Reasoning.MemCascade
 import Reasoning.Memory
+import Reasoning.OperationalPrefix
 import Reasoning.PackedStorage
 import Reasoning.Reach
 import Reasoning.Solc

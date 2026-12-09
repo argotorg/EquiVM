@@ -1,6 +1,6 @@
-import Reasoning.DelegateCall
+import EquiVM
 
-open Ethereum Ethereum.EVM Reasoning.Reach
+open Ethereum Ethereum.EVM Reasoning.Reach Reasoning.OperationalPrefix
 
 namespace Tests.Reasoning.DelegateCall
 
@@ -54,10 +54,22 @@ private theorem guard_eq (gas : Nat) :
 theorem oneShort : Xstep .cancun (D_J outerCode 0) (entry 2602) = .error .OutOfGass := by
   rw [guard_eq, if_pos (by decide)]
 
+private theorem thresholdOccurrence :
+    let s := entry 2603
+    let r := args.child .cancun s
+    args.Occurred .cancun outerCode s.executionEnv (.ofUInt256 ⟨2603⟩) s s
+      (args.update .cancun s [] r) (Cursor.ofState s) 0 0 [] r :=
+  args.fundedAt (Reached.refl _ _) rfl rfl (Sat256.subNat_zero _).symm (by decide)
+    rfl rfl (by decide) (by decide) (by decide)
+
 theorem atThreshold :
     Xstep .cancun (D_J outerCode 0) (entry 2603) =
       .ok (args.update .cancun (entry 2603) [] (args.child .cancun (entry 2603)), none) := by
-  rw [guard_eq, if_neg (by decide)]
+  exact thresholdOccurrence.localStep.step
+
+example : Reached .cancun (D_J outerCode 0) 1 2604 (entry 2603) 2603
+    (args.update .cancun (entry 2603) [] (args.child .cancun (entry 2603))) :=
+  thresholdOccurrence.nextReached
 
 example : args.upfrontCost .cancun (entry 2603) = 2603 := by decide
 example : args.childGas .cancun (entry 2603) = 0 := by decide
@@ -83,8 +95,8 @@ private def matchesCall (s : State) (callee : AccountAddress)
 
 private def oneByte : ByteArray := ⟨#[0xab]⟩
 
-private def depthFixture (depth : Fin 1025) : State :=
-  let code : ByteArray := ⟨#[0x60, 0xab, 0x5f, 0x53, 0x60, 0x01, 0x5f, 0xf3]⟩
+private def depthFixture (depth : Fin 1025) (terminal : UInt8 := 0xf3) : State :=
+  let code : ByteArray := ⟨#[0x60, 0xab, 0x5f, 0x53, 0x60, 0x01, 0x5f, terminal]⟩
   let accounts := world.insert target { (world.getD target default) with code := code }
   { entry 5000 with
     accountMap := accounts, σ₀ := accounts, executionEnv.depth := depth }
@@ -93,6 +105,19 @@ private def depthFixture (depth : Fin 1025) : State :=
 -- at the limit the call returns failure without running the child. Both warm B.
 #guard matchesCall (depthFixture 1023) target ⟨1⟩ 2381 oneByte oneByte
 #guard matchesCall (depthFixture 1024) target ⟨0⟩ 2397 .empty .empty
+
+/-- The child can revert and return bytes while the parent takes an ordinary step. -/
+example :
+    let s := depthFixture 1023 0xfd
+    let next := args.update .cancun s [] (args.child .cancun s)
+    Reached .cancun (D_J outerCode 0) 1 5001 s 5000 next ∧
+      next.machineState.stack = [⟨0⟩] ∧ next.machineState.returnData = oneByte := by
+  let s := depthFixture 1023 0xfd
+  have h := args.fundedAt (fork := .cancun) (code := outerCode) (gas := s.machineState.gasAvailable)
+    (s := s) (cost := 0) (tail := [])
+    (Reached.refl _ s) rfl rfl (Sat256.subNat_zero _).symm (by decide)
+    rfl rfl (by decide) (by decide) (by decide)
+  exact ⟨h.nextReached, by native_decide, by native_decide⟩
 
 private def identityAddr : AccountAddress := .ofNat 4
 
