@@ -43,17 +43,16 @@ theorem uniswapBurnBody
         hperm hunlocked hdecoded
       let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
-          Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
-        simpa [evmS, initState, Stele.EVM.storageLoad,
-          Ethereum.State.lookupAccount, Ethereum.Account.lookupStorage] using hunlocked
+          evmS.storage.load ⟨12⟩ = ⟨1⟩ := by
+        simpa [storage_load_eq_solcSlotWord, evmS] using hunlocked
       obtain ⟨_, _, rd4179⟩ := hlockEntered
       obtain ⟨_, _, rd4267⟩ := uniswapBurnRuntimeFirstBalanceOfExtcodesize rd4179
       have hpost : sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩ =
           (uniswapLockEnteredState evmS).accountMap := by
-        simp only [uniswapLockEnteredState, uniswapUnlockedState, storageStore_accountMap,
+        simp only [uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage,
           evmS, initState]
       have he : (uniswapLockEnteredState evmS).executionEnv = I := by
-        simp only [uniswapLockEnteredState, uniswapUnlockedState, storageStore_executionEnv,
+        simp only [uniswapLockEnteredState, uniswapUnlockedState, setStorage_executionEnv,
           evmS, initState]
       have hguard := evalExpr_uniswap_codeGuard hpost
         (uniswapAddressAtSlot_eq_runtime ⟨6⟩ hpost he)
@@ -91,7 +90,7 @@ theorem uniswapBurnBody
             uniswapBalanceTypedCallFromState_source (evm1S := evmL) (inOff := ⟨128⟩)
               hpost
               (by simp only [evmL, uniswapLockEnteredState, uniswapUnlockedState,
-                storageStore_σ0, evmS, initState])
+                setStorage_σ₀, evmS, initState])
               he hdepth (balanceOfThisCalldataMem_encode I.codeOwner) hΘ
           have hcall : typedCallViaEVM config evmL
               (EVM.address (uniswapAddressAtSlot evmL ⟨6⟩)) "balanceOf" 0
@@ -169,9 +168,8 @@ theorem uniswapBurnBody
                   (by simp only [List.length_cons, List.length_nil]; omega)
                 have he0I := he0.trans he
                 have hσ0L : evmL.σ₀ = σ₀ := by
-                  simpa [evmL, uniswapLockEnteredState, uniswapUnlockedState, evmS,
-                    initState] using
-                    storageStore_σ0 evmS evmS.executionEnv.codeOwner ⟨12⟩ ⟨0⟩
+                  simp [evmL, uniswapLockEnteredState, uniswapUnlockedState, evmS,
+                    initState, setStorage_σ₀]
                 obtain ⟨evm1, hcallRaw1, ha1, he1, hs1⟩ :=
                   uniswapBalanceTypedCallFromState_source (evm1S := evm0) (inOff := ⟨128⟩)
                     ha0.symm hs0 he0I hdepth
@@ -301,10 +299,10 @@ theorem uniswapBurnBody
                           let evmBurn := burnFunctionPostState evmFee I.codeOwner (burnLiquidityWord evm1)
                           have heBurn : evmBurn.executionEnv = I := by
                             simpa only [evmBurn, burnFunctionPostState, burnFunctionAfterBalanceState,
-                              storageStore_executionEnv] using heFee
+                              setStorage_executionEnv] using heFee
                           have hsBurn : evmBurn.σ₀ = σ₀ := by
                             simpa only [evmBurn, burnFunctionPostState, burnFunctionAfterBalanceState,
-                              storageStore_σ0, initState] using hsFee
+                              setStorage_σ₀, initState] using hsFee
                           obtain ⟨_, _, rd6370⟩ := uniswapBurnRuntimeFirstSafeTransferEntry rd4617
                             (by simp only [List.length_cons, List.length_nil]; omega)
                           have htransferArgs := evalExprs_burn_firstSafeTransferArgs
@@ -542,9 +540,8 @@ theorem uniswapBurnBodyAnyPerm
         uniswapReachBurnBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
       let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
-          Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
-        simpa [evmS, initState, Stele.EVM.storageLoad,
-          Ethereum.State.lookupAccount, Ethereum.Account.lookupStorage] using hunlocked
+          evmS.storage.load ⟨12⟩ = ⟨1⟩ := by
+        simpa [storage_load_eq_solcSlotWord, evmS] using hunlocked
       exact (uniswapBurnX_lockEnteredStatic (g := Sat256.ofUInt256 g) hperm hunlocked
           (uniswapBurnX_decoded_masked (g := Sat256.ofUInt256 g) hsz36 hsize hreach))
         |>.reEquivStaticHalt hcode hdispatch (uniswapDecode_burn_ok hsz36)

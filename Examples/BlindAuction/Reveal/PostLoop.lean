@@ -26,18 +26,18 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
     (hevmStele : evmStele = initState σ σ₀ (Sat256.ofUInt256 g) A I)
     (hwvStele : evmStele.executionEnv.weiValue = ⟨0⟩)
     (hafterBody :
-      (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
+      (evmStele.storage.load ⟨1⟩).toNat <
         (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat)
     (hbeforeBody :
       (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat)
+        (evmStele.storage.load ⟨2⟩).toNat)
     (hbiddingAbsent : callargs.get? biddingEndRef.base = none)
     (hrevealAbsent : callargs.get? revealEndRef.base = none)
     (hvaluesGet : callargs.get? "values" = some (.array values))
     (hfakesGet : callargs.get? "fakes" = some (.array fakes))
     (hsecretsGet : callargs.get? "secrets" = some (.array secrets))
     (hlenBody :
-      Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+      evmStele.storage.load
         (bidsBase (.address evmStele.executionEnv.source)) = revealScratchBidsLengthWord σ I)
     (hloopLen : loopLen = revealScratchBidsLengthWord σ I)
     (hvaluesEq : loopLen = valuesLenWord)
@@ -72,7 +72,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
       _hfakesDone, _hsecretsDone, _hvariantDone, _hidxLeDone,
       henvDone, hσ0Done, hsubDone, haccountsDone⟩
   have hlenBodyLoop :
-      Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+      evmStele.storage.load
         (bidsBase (.address evmStele.executionEnv.source)) = loopLen := by
     rw [hlenBody, ← hloopLen]
   have hvaluesLenLoop : values.length = loopLen.toNat := by

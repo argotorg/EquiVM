@@ -7,41 +7,50 @@ set_option maxRecDepth 100000
 
 namespace Auction
 
-theorem setTimeBufferBodySplit (evm : EVM.State) (value : UInt256)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv) :
-    (evm.executionEnv.perm = true → ExecTransitionBody auctionConfig auctionContract evm
+theorem setTimeBufferBodySplit {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (ho : solcSourceWord evm₀.executionEnv = ownerWordOf s) :
+    (evm₀.executionEnv.perm = true → ExecTransitionBody auctionConfig auctionContract
+      (evm₀.setStorage s)
       ((∅ : Store).insert "_timeBuffer" (.int (Int.ofNat value.toNat)))
       setTimeBufferTransition.body
       (.returned
         { contract := auctionContract
           locals := (∅ : Store).insert "_timeBuffer" (.int (Int.ofNat value.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨203⟩ value) none)) ∧
-      (evm.executionEnv.perm = false → ExecTransitionBody auctionConfig auctionContract evm
+        (evm₀.setStorage (s.store ⟨203⟩ value)) none)) ∧
+      (evm₀.executionEnv.perm = false → ExecTransitionBody auctionConfig auctionContract
+      (evm₀.setStorage s)
       ((∅ : Store).insert "_timeBuffer" (.int (Int.ofNat value.toNat)))
       setTimeBufferTransition.body .staticViolation) := by
-  exact ownerSetUint256Split evm _ "timeBuffer" "_timeBuffer" ⟨203⟩ value hwv ho
+  exact ownerSetUint256Split hex s _ "timeBuffer" "_timeBuffer" ⟨203⟩ value hwv ho
     (by simp) (by simp) (by simp) (by native_decide) rfl
 
-theorem setTimeBufferBody (evm : EVM.State) (value : UInt256)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody auctionConfig auctionContract evm
+theorem setTimeBufferBody {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (ho : solcSourceWord evm₀.executionEnv = ownerWordOf s)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody auctionConfig auctionContract
+      (evm₀.setStorage s)
       ((∅ : Store).insert "_timeBuffer" (.int (Int.ofNat value.toNat)))
       setTimeBufferTransition.body
       (.returned
         { contract := auctionContract
           locals := (∅ : Store).insert "_timeBuffer" (.int (Int.ofNat value.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨203⟩ value) none) :=
-  (setTimeBufferBodySplit evm value hwv ho).1 hperm
+        (evm₀.setStorage (s.store ⟨203⟩ value)) none) :=
+  (setTimeBufferBodySplit hex s value hwv ho).1 hperm
 
 theorem setTimeBufferBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = auctionBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (entryBytes 7))
-    (hreach : EntryReached 7 σ σ₀ A I g) :
+    (hreach : EntryReached 7 σ σ₀ A I g)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor auctionConfig auctionContract
       σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · have hd := dispatchEntry 7 hsel
     have hsz := calldata_size_ge_of_selIs I (entryBytes 7) (entryBytes_size 7) hsel
@@ -61,19 +70,22 @@ theorem setTimeBufferBodyCore {σ σ₀ A I} {g : UInt256}
         obtain ⟨_, _, rd1934⟩ := setterFromDecoder 0 rd545 (by evm_ov)
         by_cases ho : solcSourceWord I = ownerWord σ I
         · obtain ⟨_, _, rd1976⟩ := ownerAllowed 2 rd1934 ho (by evm_ov)
+          have hoS : solcSourceWord I = ownerWordOf acc.storage := by
+            rw [← ownerWord_of_get? hacc]; exact ho
           rcases setterStoreEventSplit 0 rd1976
             (by jump_dest) (by evm_ov) with
             ⟨hperm, _, _, rd413⟩ | ⟨hperm, hstatic⟩
           swap
-          · exact hstatic.reEquivStaticHalt hcode hd hdec
-              ((setTimeBufferBodySplit
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (calldataWord I.calldata 4) hwv ho).2 hperm)
-          have hbody := setTimeBufferBody (hperm := hperm)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            (calldataWord I.calldata 4) hwv ho
+          · have hs := (setTimeBufferBodySplit hex acc.storage (calldataWord I.calldata 4) hwv hoS).2
+              hperm
+            rw [hself] at hs
+            exact hstatic.reEquivStaticHalt hcode hd hdec hs
+          have hbody := setTimeBufferBody (hperm := hperm) hex acc.storage
+            (calldataWord I.calldata 4) hwv hoS
+          rw [hself] at hbody
           exact (auctionStop rd413 (by evm_ov)).reEquivExecutionGen
-            hcode hd hdec hbody (by simp [storageStore_accountMap, initState, setterSlot])
+            hcode hd hdec hbody
+            (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc]; rfl)
             (.fallthrough rfl rfl (by native_decide))
         · have hbody : ExecTransitionBody auctionConfig auctionContract
               (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -81,7 +93,7 @@ theorem setTimeBufferBodyCore {σ σ₀ A I} {g : UInt256}
                 (.int (Int.ofNat (calldataWord I.calldata 4).toNat)))
               setTimeBufferTransition.body .reverted := by
             apply ownerBodyReverts _ _ _ hwv
-            · exact ho
+            · rw [ownerWordOf_initState]; exact ho
             · simp
           exact (ownerDenied 2 rd1934 ho (by evm_ov)).reEquivExecutionRevert
             hcode hd hdec hbody

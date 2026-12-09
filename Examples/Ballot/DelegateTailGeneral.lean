@@ -136,185 +136,192 @@ theorem evalExpr_delegate_tail_to_afterDelegate_general (evm : EVM.State)
   rw [delegateTailGeneralStore_to I w L hL]
   rfl
 
-theorem delegateAssignTailVoted_general (evm : EVM.State) (I : ExecutionEnv)
-    (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L) :
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem delegateAssignTailVoted_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L) :
     assignStorageRef? ballotConfig
       { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm .storage (aliasF "sender" "voted") (.bool true) =
+      (evm₀.setStorage s) .storage (aliasF "sender" "voted") (.bool true) =
         .ok ({ contract := ballotContract, locals := delegateTailGeneralStore I w L },
-          delegateAfterVotedState evm I) := by
+          evm₀.setStorage (delegateAfterVotedSlots s I)) := by
   rw [assignStorageRef?]
-  simp only [resolveStorageRef_delegate_tail_senderField_afterDelegate_general evm I w L hL
+  simp only [resolveStorageRef_delegate_tail_senderField_afterDelegate_general
+    (evm₀.setStorage s) I w L hL
     "voted" (.elem .bool) (by rfl), bind, EvalResult.bind, EvalResult.ofOption, pure]
   rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl]
+  rw [storage_setStorage hex]
   rw [solidityStorageBackend_write_elem
     (loc := { slot := delegateSenderPackedSlot I, offset := 0, size := 1, hbound := by decide, type := .bool })
     (hloc := by rfl)
-    (hstore := storageLocStore_bool_true_offset0 _ (delegateSenderPackedSlot I))]
-  simp [Stele.EVM.storage_load, Stele.EVM.setStorage_store, delegateAfterVotedState, delegateSenderVotedStoreCurrent, delegateSenderPackedCurrent,
-    delegateSenderPackedSlot, delegateSenderSlot]
+    (hstore := storageLocStore_bool_true_offset0' s (delegateSenderPackedSlot I))]
+  simp [delegateAfterVotedSlots, delegateSenderVotedStoreAt, delegateSenderPackedAt]
 
-theorem delegateAssignTailDelegate_general (evm : EVM.State) (I : ExecutionEnv)
-    (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
-    (hacc : evm.lookupAccount evm.executionEnv.codeOwner ≠ none)
+theorem delegateAssignTailDelegate_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
     (hcanon : w.toNat < EVM.addressModulus) :
     assignStorageRef? ballotConfig
       { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateAfterVotedState evm I) .storage (aliasF "sender" "delegate")
-      (delegateCurrentToValue w) =
+      (evm₀.setStorage (delegateAfterVotedSlots s I)) .storage
+      (aliasF "sender" "delegate") (delegateCurrentToValue w) =
         .ok ({ contract := ballotContract, locals := delegateTailGeneralStore I w L },
-          delegateTailAfterSenderState evm I w) := by
+          evm₀.setStorage (delegateTailAfterSenderSlots s I w)) := by
   rw [assignStorageRef?]
   simp only [resolveStorageRef_delegate_tail_senderField_afterDelegate_general
-    (delegateAfterVotedState evm I) I w L hL "delegate" (.elem .address) (by rfl),
+    (evm₀.setStorage (delegateAfterVotedSlots s I)) I w L hL "delegate"
+    (.elem .address) (by rfl),
     bind, EvalResult.bind, EvalResult.ofOption, pure]
   rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl]
+  rw [storage_setStorage hex]
   rw [solidityStorageBackend_write_elem
     (loc := { slot := delegateSenderPackedSlot I, offset := 1, size := 20, hbound := by decide, type := .address })
+    (s' := delegateTailAfterSenderSlots s I w)
     (hloc := by rfl)
     (hstore := by
-      unfold delegateAfterVotedState delegateSenderVotedStoreCurrent delegateSenderPackedCurrent
-        delegateCurrentToValue
-      exact storageLocStore_address_offset1_after_bool_true_own evm _ _ hacc hcanon)]
-  simp [delegateTailAfterSenderState, delegateAfterVotedState, delegateTailSenderPackedStoreCurrent,
-    delegateSenderVotedStoreCurrent, delegateSenderPackedCurrent]
+      have h := storageLocStore_address_offset1_after_bool_true (hbound := by decide) s
+        (delegateSenderPackedSlot I) w hcanon
+      have h2 : (delegateAfterVotedSlots s I).store (delegateSenderPackedSlot I)
+          (delegateTailSenderPackedStoreAt s I w) = delegateTailAfterSenderSlots s I w := by
+        unfold delegateAfterVotedSlots delegateTailAfterSenderSlots
+        exact SlotMap.store_store_self _ _ _ _
+      rw [← h2]
+      exact h)]
+  simp [delegateTailAfterSenderSlots, delegateAfterVotedSlots]
 
-theorem evalExpr_delegate_tail_delegate_weight_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_delegate_weight_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm (.storage (aliasF "delegate_" "weight")) =
-        .ok (.int (Int.ofNat (delegateTailVoterWeightCurrent evm w).toNat)) := by
-  have hresolve := resolveStorageRef_delegate_tail_delegateField_general evm I w L "weight"
+      (evm₀.setStorage s) (.storage (aliasF "delegate_" "weight")) =
+        .ok (.int (Int.ofNat (delegateTailVoterWeightAt s w).toNat)) := by
+  have hresolve := resolveStorageRef_delegate_tail_delegateField_general (evm₀.setStorage s) I w L "weight"
     (.elem (.int uint256Int)) (by rfl)
   have hread :
       ballotConfig.storageBackend.read (delegateCurrentVoterFieldRef w "weight")
-          (.elem (.int uint256Int)) (Stele.EVM.storage evm) =
-        .ok (.int (Int.ofNat (delegateTailVoterWeightCurrent evm w).toNat)) := by
+          (.elem (.int uint256Int)) (evm₀.setStorage s).storage =
+        .ok (.int (Int.ofNat (delegateTailVoterWeightAt s w).toNat)) := by
     rw [readStorage?_elem (hbackend := rfl) (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (delegateVoterSlot w))) = _
-    rw [storageLocLoad_uint256_own]
-    simp [delegateTailVoterWeightCurrent]
+    change EvalResult.ok (storageLocLoad (evm₀.setStorage s).storage (uint256Loc (delegateVoterSlot w))) = _
+    rw [storage_setStorage hex, storageLocLoad_uint256]
+    rfl
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
-theorem evalExpr_delegate_tail_delegate_weight_ge_true_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_delegate_weight_ge_true_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
-    (hweight : delegateTailVoterWeightCurrent evm w ≠ ⟨0⟩) :
+    (hweight : delegateTailVoterWeightAt s w ≠ ⟨0⟩) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm (.binary .ge (.storage (aliasF "delegate_" "weight")) (.intLit 1)) =
+      (evm₀.setStorage s) (.binary .ge (.storage (aliasF "delegate_" "weight")) (.intLit 1)) =
         .ok (.bool true) := by
-  have hnat : 1 ≤ (delegateTailVoterWeightCurrent evm w).toNat := by
-    have hnz : (delegateTailVoterWeightCurrent evm w).toNat ≠ 0 := by
+  have hnat : 1 ≤ (delegateTailVoterWeightAt s w).toNat := by
+    have hnz : (delegateTailVoterWeightAt s w).toNat ≠ 0 := by
       intro hz
       apply hweight
       apply u256_inj
       exact hz
     omega
-  have hstorage := evalExpr_delegate_tail_delegate_weight_general evm I w L
+  have hstorage := evalExpr_delegate_tail_delegate_weight_general hex s I w L
   simp [evalExpr?, EvalResult.bind, bind, pure, evalBinaryOp?, hstorage, hnat]
 
-theorem evalExpr_delegate_tail_delegate_weight_ge_false_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_delegate_weight_ge_false_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
-    (hweight : delegateTailVoterWeightCurrent evm w = ⟨0⟩) :
+    (hweight : delegateTailVoterWeightAt s w = ⟨0⟩) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm (.binary .ge (.storage (aliasF "delegate_" "weight")) (.intLit 1)) =
+      (evm₀.setStorage s) (.binary .ge (.storage (aliasF "delegate_" "weight")) (.intLit 1)) =
         .ok (.bool false) := by
-  have hstorage := evalExpr_delegate_tail_delegate_weight_general evm I w L
+  have hstorage := evalExpr_delegate_tail_delegate_weight_general hex s I w L
   simp [evalExpr?, EvalResult.bind, bind, pure, evalBinaryOp?, hstorage, hweight]
 
-theorem evalExpr_delegate_tail_delegate_voted_false_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_delegate_voted_false_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
-    (hzero : delegateTailVoterVotedByteCurrent evm w = ⟨0⟩) :
+    (hzero : delegateTailVoterVotedByteAt s w = ⟨0⟩) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm (.storage (aliasF "delegate_" "voted")) = .ok (.bool false) := by
-  have hresolve := resolveStorageRef_delegate_tail_delegateField_general evm I w L "voted"
+      (evm₀.setStorage s) (.storage (aliasF "delegate_" "voted")) = .ok (.bool false) := by
+  have hresolve := resolveStorageRef_delegate_tail_delegateField_general (evm₀.setStorage s) I w L "voted"
     (.elem .bool) (by rfl)
   have hread :
-      ballotConfig.storageBackend.read (delegateCurrentVoterFieldRef w "voted") (.elem .bool) (Stele.EVM.storage evm) =
+      ballotConfig.storageBackend.read (delegateCurrentVoterFieldRef w "voted") (.elem .bool) (evm₀.setStorage s).storage =
         .ok (.bool false) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
+    change EvalResult.ok (storageLocLoad (evm₀.setStorage s).storage
         { slot := delegateVoterPackedSlot w, offset := 0, size := 1, hbound := _, type := .bool }) =
       EvalResult.ok (Value.bool false)
-    erw [storageLocLoad_bool_offset0_false' (Stele.EVM.storage evm)]
-    rw [Stele.EVM.storage_load]
-    simpa [delegateTailVoterVotedByteCurrent, delegateTailVoterPackedCurrent, u256_land_comm]
-      using hzero
+    rw [storage_setStorage hex, storageLocLoad_bool_offset0_false' s (delegateVoterPackedSlot w)
+      (by rw [u256_land_comm]; exact hzero)]
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
-theorem evalExpr_delegate_tail_delegate_voted_true_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_delegate_voted_true_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
-    (hnz : delegateTailVoterVotedByteCurrent evm w ≠ ⟨0⟩) :
+    (hnz : delegateTailVoterVotedByteAt s w ≠ ⟨0⟩) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm (.storage (aliasF "delegate_" "voted")) = .ok (.bool true) := by
-  have hresolve := resolveStorageRef_delegate_tail_delegateField_general evm I w L "voted"
+      (evm₀.setStorage s) (.storage (aliasF "delegate_" "voted")) = .ok (.bool true) := by
+  have hresolve := resolveStorageRef_delegate_tail_delegateField_general (evm₀.setStorage s) I w L "voted"
     (.elem .bool) (by rfl)
   have hread :
-      ballotConfig.storageBackend.read (delegateCurrentVoterFieldRef w "voted") (.elem .bool) (Stele.EVM.storage evm) =
+      ballotConfig.storageBackend.read (delegateCurrentVoterFieldRef w "voted") (.elem .bool) (evm₀.setStorage s).storage =
         .ok (.bool true) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
+    change EvalResult.ok (storageLocLoad (evm₀.setStorage s).storage
         { slot := delegateVoterPackedSlot w, offset := 0, size := 1, hbound := _, type := .bool }) =
       EvalResult.ok (Value.bool true)
-    erw [storageLocLoad_bool_offset0_true' (Stele.EVM.storage evm)]
-    rw [Stele.EVM.storage_load]
-    simpa [delegateTailVoterVotedByteCurrent, delegateTailVoterPackedCurrent, u256_land_comm]
-      using hnz
+    rw [storage_setStorage hex, storageLocLoad_bool_offset0_true' s (delegateVoterPackedSlot w)
+      (by rw [u256_land_comm]; exact hnz)]
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
-theorem evalExpr_delegate_tail_sender_weight_afterDelegate_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_sender_weight_afterDelegate_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm (.storage (aliasF "sender" "weight")) =
-        .ok (.int (Int.ofNat (delegateSenderWeightCurrent evm I).toNat)) := by
-  have hresolve := resolveStorageRef_delegate_tail_senderField_afterDelegate_general evm I w L hL
+      (evm₀.setStorage s) (.storage (aliasF "sender" "weight")) =
+        .ok (.int (Int.ofNat (delegateSenderWeightAt s I).toNat)) := by
+  have hresolve := resolveStorageRef_delegate_tail_senderField_afterDelegate_general (evm₀.setStorage s) I w L hL
     "weight" (.elem (.int uint256Int)) (by rfl)
   have hread :
       ballotConfig.storageBackend.read (delegateSenderFieldRef I "weight")
-          (.elem (.int uint256Int)) (Stele.EVM.storage evm) =
-        .ok (.int (Int.ofNat (delegateSenderWeightCurrent evm I).toNat)) := by
+          (.elem (.int uint256Int)) (evm₀.setStorage s).storage =
+        .ok (.int (Int.ofNat (delegateSenderWeightAt s I).toNat)) := by
     rw [readStorage?_elem (hbackend := rfl) (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (delegateSenderSlot I))) = _
-    rw [storageLocLoad_uint256_own]
-    simp [delegateSenderWeightCurrent]
+    change EvalResult.ok (storageLocLoad (evm₀.setStorage s).storage (uint256Loc (delegateSenderSlot I))) = _
+    rw [storage_setStorage hex, storageLocLoad_uint256]
+    rfl
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
-theorem evalExpr_delegate_tail_delegate_weight_add_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_delegate_weight_add_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
     (hfit :
-      (delegateTailVoterWeightCurrent evm w).toNat +
-          (delegateSenderWeightCurrent evm I).toNat < UInt256.size) :
+      (delegateTailVoterWeightAt s w).toNat +
+          (delegateSenderWeightAt s I).toNat < UInt256.size) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm
+      (evm₀.setStorage s)
       (u256 (.binary .add (.storage (aliasF "delegate_" "weight"))
         (.storage (aliasF "sender" "weight")))) =
-        .ok (.int (Int.ofNat (UInt256.add (delegateTailVoterWeightCurrent evm w)
-          (delegateSenderWeightCurrent evm I)).toNat)) := by
-  have hdel := evalExpr_delegate_tail_delegate_weight_general evm I w L
-  have hsender := evalExpr_delegate_tail_sender_weight_afterDelegate_general evm I w L hL
-  have hlt : ¬ Int.ofNat ((delegateTailVoterWeightCurrent evm w).toNat +
-      (delegateSenderWeightCurrent evm I).toNat) ≥ (2 : Int) ^ 256 := by
+        .ok (.int (Int.ofNat (UInt256.add (delegateTailVoterWeightAt s w)
+          (delegateSenderWeightAt s I)).toNat)) := by
+  have hdel := evalExpr_delegate_tail_delegate_weight_general hex s I w L
+  have hsender := evalExpr_delegate_tail_sender_weight_afterDelegate_general hex s I w L hL
+  have hlt : ¬ Int.ofNat ((delegateTailVoterWeightAt s w).toNat +
+      (delegateSenderWeightAt s I).toNat) ≥ (2 : Int) ^ 256 := by
     exact not_le.mpr (Int.ofNat_lt.mpr (by simpa [UInt256.size] using hfit))
-  have hnonneg : ¬ Int.ofNat ((delegateTailVoterWeightCurrent evm w).toNat +
-      (delegateSenderWeightCurrent evm I).toNat) < 0 := by
+  have hnonneg : ¬ Int.ofNat ((delegateTailVoterWeightAt s w).toNat +
+      (delegateSenderWeightAt s I).toNat) < 0 := by
     exact not_lt.mpr (Int.natCast_nonneg _)
   have hadd :
-      Int.ofNat (delegateTailVoterWeightCurrent evm w).toNat +
-          Int.ofNat (delegateSenderWeightCurrent evm I).toNat =
-        Int.ofNat ((delegateTailVoterWeightCurrent evm w).toNat +
-          (delegateSenderWeightCurrent evm I).toNat) := by
+      Int.ofNat (delegateTailVoterWeightAt s w).toNat +
+          Int.ofNat (delegateSenderWeightAt s I).toNat =
+        Int.ofNat ((delegateTailVoterWeightAt s w).toNat +
+          (delegateSenderWeightAt s I).toNat) := by
     exact (Int.natCast_add _ _).symm
   have hword :
-      (UInt256.add (delegateTailVoterWeightCurrent evm w)
-          (delegateSenderWeightCurrent evm I)).toNat =
-        (delegateTailVoterWeightCurrent evm w).toNat +
-          (delegateSenderWeightCurrent evm I).toNat := by
-    change ((delegateTailVoterWeightCurrent evm w) + (delegateSenderWeightCurrent evm I)).toNat =
+      (UInt256.add (delegateTailVoterWeightAt s w)
+          (delegateSenderWeightAt s I)).toNat =
+        (delegateTailVoterWeightAt s w).toNat +
+          (delegateSenderWeightAt s I).toNat := by
+    change ((delegateTailVoterWeightAt s w) + (delegateSenderWeightAt s I)).toNat =
       _
     rw [uadd_toNat]
     exact Nat.mod_eq_of_lt hfit
@@ -328,196 +335,192 @@ theorem evalExpr_delegate_tail_delegate_weight_add_general (evm : EVM.State)
     · exact hlt hbad
 
 theorem evalExpr_delegate_tail_delegate_weight_add_revert_general
-    (evm : EVM.State) (I : ExecutionEnv) (w : UInt256) (L : Store)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
     (hover : UInt256.size ≤
-      (delegateTailVoterWeightCurrent evm w).toNat +
-        (delegateSenderWeightCurrent evm I).toNat) :
+      (delegateTailVoterWeightAt s w).toNat +
+        (delegateSenderWeightAt s I).toNat) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm
+      (evm₀.setStorage s)
       (u256 (.binary .add (.storage (aliasF "delegate_" "weight"))
         (.storage (aliasF "sender" "weight")))) = .revert := by
-  have hdel := evalExpr_delegate_tail_delegate_weight_general evm I w L
-  have hsender := evalExpr_delegate_tail_sender_weight_afterDelegate_general evm I w L hL
-  have hge : Int.ofNat ((delegateTailVoterWeightCurrent evm w).toNat +
-      (delegateSenderWeightCurrent evm I).toNat) ≥ (2 : Int) ^ 256 := by
+  have hdel := evalExpr_delegate_tail_delegate_weight_general hex s I w L
+  have hsender := evalExpr_delegate_tail_sender_weight_afterDelegate_general hex s I w L hL
+  have hge : Int.ofNat ((delegateTailVoterWeightAt s w).toNat +
+      (delegateSenderWeightAt s I).toNat) ≥ (2 : Int) ^ 256 := by
     rw [UInt256.size] at hover
     exact Int.ofNat_le.mpr hover
   have hadd :
-      Int.ofNat (delegateTailVoterWeightCurrent evm w).toNat +
-          Int.ofNat (delegateSenderWeightCurrent evm I).toNat =
-        Int.ofNat ((delegateTailVoterWeightCurrent evm w).toNat +
-          (delegateSenderWeightCurrent evm I).toNat) := by
+      Int.ofNat (delegateTailVoterWeightAt s w).toNat +
+          Int.ofNat (delegateSenderWeightAt s I).toNat =
+        Int.ofNat ((delegateTailVoterWeightAt s w).toNat +
+          (delegateSenderWeightAt s I).toNat) := by
     exact (Int.natCast_add _ _).symm
   simp [u256, evalExpr?, EvalResult.bind, bind, hdel, hsender, evalBinaryOp?, uint256Int,
     hadd]
   intro _
   exact_mod_cast hover
 
-theorem delegateAssignTailVoterWeight_general (evm : EVM.State) (I : ExecutionEnv)
+theorem delegateAssignTailVoterWeight_general (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (w : UInt256) (L : Store) :
     assignStorageRef? ballotConfig
       { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateTailAfterSenderState evm I w) .storage (aliasF "delegate_" "weight")
-      (.int (Int.ofNat (delegateTailUpdatedVoterWeightCurrent evm I w).toNat)) =
+      (evm₀.setStorage (delegateTailAfterSenderSlots s I w)) .storage (aliasF "delegate_" "weight")
+      (.int (Int.ofNat (delegateTailUpdatedVoterWeightAt s I w).toNat)) =
         .ok ({ contract := ballotContract, locals := delegateTailGeneralStore I w L },
-          delegateTailFalseSuccessState evm I w) := by
+          evm₀.setStorage (delegateTailFalseSuccessSlots s I w)) := by
   rw [assignStorageRef?]
   simp only [resolveStorageRef_delegate_tail_delegateField_general
-    (delegateTailAfterSenderState evm I w) I w L "weight" (.elem (.int uint256Int)) (by rfl),
+    (evm₀.setStorage (delegateTailAfterSenderSlots s I w)) I w L "weight" (.elem (.int uint256Int)) (by rfl),
     bind, EvalResult.bind, EvalResult.ofOption, pure]
   rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl]
+  rw [storage_setStorage hex]
   rw [solidityStorageBackend_write_elem
     (loc := wordLoc (delegateVoterSlot w)) (hloc := by rfl)
-    (hstore := storageLocStore_uint256 _ (delegateVoterSlot w) (delegateTailUpdatedVoterWeightCurrent evm I w))]
-  simp [Stele.EVM.setStorage_store, delegateTailFalseSuccessState, delegateTailUpdatedVoterWeightCurrent, delegateVoterSlot]
+    (hstore := storageLocStore_uint256 _ (delegateVoterSlot w) (delegateTailUpdatedVoterWeightAt s I w))]
+  simp [delegateTailFalseSuccessSlots]
 
-theorem evalExpr_delegate_tail_delegate_vote_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_delegate_vote_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      evm (.storage (aliasF "delegate_" "vote")) =
-        .ok (.int (Int.ofNat (delegateTailVoterVoteCurrent evm w).toNat)) := by
-  have hresolve := resolveStorageRef_delegate_tail_delegateField_general evm I w L "vote"
+      (evm₀.setStorage s) (.storage (aliasF "delegate_" "vote")) =
+        .ok (.int (Int.ofNat (delegateTailVoterVoteAt s w).toNat)) := by
+  have hresolve := resolveStorageRef_delegate_tail_delegateField_general (evm₀.setStorage s) I w L "vote"
     (.elem (.int uint256Int)) (by rfl)
   have hread :
       ballotConfig.storageBackend.read (delegateCurrentVoterFieldRef w "vote")
-          (.elem (.int uint256Int)) (Stele.EVM.storage evm) =
-        .ok (.int (Int.ofNat (delegateTailVoterVoteCurrent evm w).toNat)) := by
+          (.elem (.int uint256Int)) (evm₀.setStorage s).storage =
+        .ok (.int (Int.ofNat (delegateTailVoterVoteAt s w).toNat)) := by
     rw [readStorage?_elem (hbackend := rfl) (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (uint256Loc (delegateVoterVoteSlot w))) = _
-    rw [storageLocLoad_uint256_own]
-    simp [delegateTailVoterVoteCurrent]
+    change EvalResult.ok (storageLocLoad (evm₀.setStorage s).storage (uint256Loc (delegateVoterVoteSlot w))) = _
+    rw [storage_setStorage hex, storageLocLoad_uint256]
+    rfl
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
-theorem evalStorageRef_delegate_tail_proposalCount_general (evm : EVM.State)
+theorem evalStorageRef_delegate_tail_proposalCount_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hbound :
-      (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat) :
+      (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat) :
     evalStorageRef ballotConfig
       { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateTailAfterSenderState evm I w)
+      (evm₀.setStorage (delegateTailAfterSenderSlots s I w))
       (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount") =
-        .ok (delegateTailProposalCountEvaledRef evm I w) := by
+        .ok (delegateTailProposalCountEvaledRef s I w) := by
   have hvote :=
-    evalExpr_delegate_tail_delegate_vote_general (delegateTailAfterSenderState evm I w) I w L
+    evalExpr_delegate_tail_delegate_vote_general hex (delegateTailAfterSenderSlots s I w) I w L
   have hboundsOk :
-      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage (delegateTailAfterSenderState evm I w)) ballotContract.storage
+      arrayIndexInBounds? ballotConfig.storageBackend (evm₀.setStorage (delegateTailAfterSenderSlots s I w)).storage ballotContract.storage
         "proposals" []
         (.int (Int.ofNat
-          (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat)) =
+          (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat)) =
           .ok () :=
-    delegateTailArrayIndexInBounds_ok evm I w hbound
+    delegateTailArrayIndexInBounds_ok hex s I w hbound
   simp only [proposalF, evalStorageRef, evalStorageRefSteps.eq_def, evalStorageRefStep.eq_def,
     hvote, valueToKey?, EvalResult.ofOption, EvalResult.bind, bind, pure, List.nil_append]
   rw [hboundsOk]
   simp [delegateTailProposalCountEvaledRef]
 
 theorem evalStorageRef_delegate_tail_proposalCount_revert_general
-    (evm : EVM.State) (I : ExecutionEnv) (w : UInt256) (L : Store)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hbound :
-      ¬ (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat) :
+      ¬ (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat) :
     evalStorageRef ballotConfig
       { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateTailAfterSenderState evm I w)
+      (evm₀.setStorage (delegateTailAfterSenderSlots s I w))
       (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount") = .revert := by
   have hvote :=
-    evalExpr_delegate_tail_delegate_vote_general (delegateTailAfterSenderState evm I w) I w L
+    evalExpr_delegate_tail_delegate_vote_general hex (delegateTailAfterSenderSlots s I w) I w L
   have hboundsRevert :
-      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage (delegateTailAfterSenderState evm I w)) ballotContract.storage
+      arrayIndexInBounds? ballotConfig.storageBackend (evm₀.setStorage (delegateTailAfterSenderSlots s I w)).storage ballotContract.storage
         "proposals" []
         (.int (Int.ofNat
-          (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat)) =
+          (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat)) =
           .revert :=
-    delegateTailArrayIndexInBounds_revert evm I w hbound
+    delegateTailArrayIndexInBounds_revert hex s I w hbound
   simp only [proposalF, evalStorageRef, evalStorageRefSteps.eq_def, evalStorageRefStep.eq_def,
     hvote, valueToKey?, EvalResult.ofOption, EvalResult.bind, bind, pure, List.nil_append]
   rw [hboundsRevert]
 
-theorem evalExpr_delegate_tail_proposal_count_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_proposal_count_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
     (hbound :
-      (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat) :
+      (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateTailAfterSenderState evm I w)
+      (evm₀.setStorage (delegateTailAfterSenderSlots s I w))
       (.storage (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount")) =
-        .ok (.int (Int.ofNat (delegateTailProposalCountCurrent evm I w).toNat)) := by
+        .ok (.int (Int.ofNat (delegateTailProposalCountAt s I w).toNat)) := by
   have hbase :
       (delegateTailGeneralStore I w L).get?
           (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount").base = none := by
     simpa [proposalF] using delegateTailGeneralStore_proposals I w L hL
   have hty :
-      storageTypeAt? ballotContract.storage (delegateTailProposalCountEvaledRef evm I w) =
+      storageTypeAt? ballotContract.storage (delegateTailProposalCountEvaledRef s I w) =
         some (.elem (.int uint256Int)) := by
     simp [delegateTailProposalCountEvaledRef, storageTypeAt?, storageTypeStep?, ballotContract,
       ballotStorageDecls, proposalStructTy, uint256St]
   have hloc :
-      ballotConfig.storageBackend.locate? (delegateTailProposalCountEvaledRef evm I w) =
-        some (.leaf (wordLoc (delegateTailProposalCountSlotCurrent evm I w))) := by
+      ballotConfig.storageBackend.locate? (delegateTailProposalCountEvaledRef s I w) =
+        some (.leaf (wordLoc (delegateTailProposalCountSlotAt s I w))) := by
     simp [delegateTailProposalCountEvaledRef, ballotConfig,
-      delegateTailProposalCountSlotCurrent_spec, u256_add_comm]
+      delegateTailProposalCountSlotAt_spec, u256_add_comm]
   have hload :
-      storageLocLoad (Stele.EVM.storage (delegateTailAfterSenderState evm I w))
-          (wordLoc (delegateTailProposalCountSlotCurrent evm I w)) =
-        .int (Int.ofNat (delegateTailProposalCountCurrent evm I w).toNat) := by
-    change storageLocLoad (Stele.EVM.storage (delegateTailAfterSenderState evm I w))
-        (wordLoc (delegateTailProposalCountSlotCurrent evm I w)) =
-      .int (Int.ofNat (Stele.EVM.storageLoad (delegateTailAfterSenderState evm I w)
-        (delegateTailAfterSenderState evm I w).executionEnv.codeOwner
-        (delegateTailProposalCountSlotCurrent evm I w)).toNat)
-    exact storageLocLoad_uint256_own (delegateTailAfterSenderState evm I w)
-      (delegateTailProposalCountSlotCurrent evm I w)
+      storageLocLoad (evm₀.setStorage (delegateTailAfterSenderSlots s I w)).storage
+          (wordLoc (delegateTailProposalCountSlotAt s I w)) =
+        .int (Int.ofNat (delegateTailProposalCountAt s I w).toNat) := by
+    rw [storage_setStorage hex]
+    exact storageLocLoad_uint256 (delegateTailAfterSenderSlots s I w)
+      (delegateTailProposalCountSlotAt s I w)
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
-    (her := evalStorageRef_delegate_tail_proposalCount_general evm I w L hbound)
+    (her := evalStorageRef_delegate_tail_proposalCount_general hex s I w L hbound)
     (hty := hty) (hloc := hloc)]
   rw [hload]
 
-theorem evalExpr_delegate_tail_proposal_count_add_general (evm : EVM.State)
+theorem evalExpr_delegate_tail_proposal_count_add_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
     (hbound :
-      (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat)
+      (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat)
     (hfit :
-      (delegateTailProposalCountCurrent evm I w).toNat +
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat <
+      (delegateTailProposalCountAt s I w).toNat +
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat <
         UInt256.size) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateTailAfterSenderState evm I w)
+      (evm₀.setStorage (delegateTailAfterSenderSlots s I w))
       (u256 (.binary .add
         (.storage (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount"))
         (.storage (aliasF "sender" "weight")))) =
         .ok (.int (Int.ofNat (UInt256.add
-          (delegateTailProposalCountCurrent evm I w)
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I)).toNat)) := by
-  have hcount := evalExpr_delegate_tail_proposal_count_general evm I w L hL hbound
+          (delegateTailProposalCountAt s I w)
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I)).toNat)) := by
+  have hcount := evalExpr_delegate_tail_proposal_count_general hex s I w L hL hbound
   have hweight :=
-    evalExpr_delegate_tail_sender_weight_afterDelegate_general
-      (delegateTailAfterSenderState evm I w) I w L hL
+    evalExpr_delegate_tail_sender_weight_afterDelegate_general hex (delegateTailAfterSenderSlots s I w) I w L hL
   have hlt : ¬ Int.ofNat
-      ((delegateTailProposalCountCurrent evm I w).toNat +
-      (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat) ≥
+      ((delegateTailProposalCountAt s I w).toNat +
+      (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat) ≥
         (2 : Int) ^ 256 := by
     exact not_le.mpr (Int.ofNat_lt.mpr (by simpa [UInt256.size] using hfit))
   have hnonneg : ¬ Int.ofNat
-      ((delegateTailProposalCountCurrent evm I w).toNat +
-      (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat) < 0 := by
+      ((delegateTailProposalCountAt s I w).toNat +
+      (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat) < 0 := by
     exact not_lt.mpr (Int.natCast_nonneg _)
   have hadd :
-      Int.ofNat (delegateTailProposalCountCurrent evm I w).toNat +
-          Int.ofNat (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat =
-        Int.ofNat ((delegateTailProposalCountCurrent evm I w).toNat +
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat) := by
+      Int.ofNat (delegateTailProposalCountAt s I w).toNat +
+          Int.ofNat (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat =
+        Int.ofNat ((delegateTailProposalCountAt s I w).toNat +
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat) := by
     exact (Int.natCast_add _ _).symm
   have hword :
-      (UInt256.add (delegateTailProposalCountCurrent evm I w)
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I)).toNat =
-        (delegateTailProposalCountCurrent evm I w).toNat +
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat := by
-    change ((delegateTailProposalCountCurrent evm I w) +
-        (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I)).toNat = _
+      (UInt256.add (delegateTailProposalCountAt s I w)
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I)).toNat =
+        (delegateTailProposalCountAt s I w).toNat +
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat := by
+    change ((delegateTailProposalCountAt s I w) +
+        (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I)).toNat = _
     rw [uadd_toNat]
     exact Nat.mod_eq_of_lt hfit
   simp [u256, evalExpr?, EvalResult.bind, bind, hcount, hweight, evalBinaryOp?, uint256Int,
@@ -530,34 +533,33 @@ theorem evalExpr_delegate_tail_proposal_count_add_general (evm : EVM.State)
     · exact hlt hbad
 
 theorem evalExpr_delegate_tail_proposal_count_add_revert_general
-    (evm : EVM.State) (I : ExecutionEnv) (w : UInt256) (L : Store)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
     (hbound :
-      (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat)
+      (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat)
     (hover : UInt256.size ≤
-      (delegateTailProposalCountCurrent evm I w).toNat +
-        (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat) :
+      (delegateTailProposalCountAt s I w).toNat +
+        (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateTailAfterSenderState evm I w)
+      (evm₀.setStorage (delegateTailAfterSenderSlots s I w))
       (u256 (.binary .add
         (.storage (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount"))
         (.storage (aliasF "sender" "weight")))) = .revert := by
-  have hcount := evalExpr_delegate_tail_proposal_count_general evm I w L hL hbound
+  have hcount := evalExpr_delegate_tail_proposal_count_general hex s I w L hL hbound
   have hweight :=
-    evalExpr_delegate_tail_sender_weight_afterDelegate_general
-      (delegateTailAfterSenderState evm I w) I w L hL
+    evalExpr_delegate_tail_sender_weight_afterDelegate_general hex (delegateTailAfterSenderSlots s I w) I w L hL
   have hge : Int.ofNat
-      ((delegateTailProposalCountCurrent evm I w).toNat +
-      (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat) ≥
+      ((delegateTailProposalCountAt s I w).toNat +
+      (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat) ≥
         (2 : Int) ^ 256 := by
     rw [UInt256.size] at hover
     exact Int.ofNat_le.mpr hover
   have hadd :
-      Int.ofNat (delegateTailProposalCountCurrent evm I w).toNat +
-          Int.ofNat (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat =
-        Int.ofNat ((delegateTailProposalCountCurrent evm I w).toNat +
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat) := by
+      Int.ofNat (delegateTailProposalCountAt s I w).toNat +
+          Int.ofNat (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat =
+        Int.ofNat ((delegateTailProposalCountAt s I w).toNat +
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat) := by
     exact (Int.natCast_add _ _).symm
   simp [u256, evalExpr?, EvalResult.bind, bind, hcount, hweight, evalBinaryOp?, uint256Int,
     hadd]
@@ -565,17 +567,17 @@ theorem evalExpr_delegate_tail_proposal_count_add_revert_general
   exact_mod_cast hover
 
 theorem evalExpr_delegate_tail_proposal_count_add_oob_revert_general
-    (evm : EVM.State) (I : ExecutionEnv) (w : UInt256) (L : Store)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
     (hbound :
-      ¬ (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat) :
+      ¬ (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat) :
     evalExpr? ballotConfig { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateTailAfterSenderState evm I w)
+      (evm₀.setStorage (delegateTailAfterSenderSlots s I w))
       (u256 (.binary .add
         (.storage (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount"))
         (.storage (aliasF "sender" "weight")))) = .revert := by
-  have hrevert := evalStorageRef_delegate_tail_proposalCount_revert_general evm I w L hbound
+  have hrevert := evalStorageRef_delegate_tail_proposalCount_revert_general hex s I w L hbound
   have hbase :
       (delegateTailGeneralStore I w L).get?
           (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount").base = none := by
@@ -583,412 +585,417 @@ theorem evalExpr_delegate_tail_proposal_count_add_oob_revert_general
   rw [u256, evalExpr?]
   simp only [evalExpr?, hbase, resolveStorageRef?, hrevert, EvalResult.bind, bind]
 
-theorem delegateAssignTailProposalCount_general (evm : EVM.State)
+theorem delegateAssignTailProposalCount_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
     (hbound :
-      (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat)
+      (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat)
     (_hfit :
-      (delegateTailProposalCountCurrent evm I w).toNat +
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat <
+      (delegateTailProposalCountAt s I w).toNat +
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat <
         UInt256.size) :
     assignStorageRef? ballotConfig
       { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-      (delegateTailAfterSenderState evm I w) .storage
+      (evm₀.setStorage (delegateTailAfterSenderSlots s I w)) .storage
       (proposalF (.storage (aliasF "delegate_" "vote")) "voteCount")
-      (.int (Int.ofNat (delegateTailUpdatedProposalCountCurrent evm I w).toNat)) =
+      (.int (Int.ofNat (delegateTailUpdatedProposalCountAt s I w).toNat)) =
         .ok ({ contract := ballotContract, locals := delegateTailGeneralStore I w L },
-          delegateTailTrueSuccessState evm I w) := by
-  apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (er := delegateTailProposalCountEvaledRef evm I w)
-      (loc := wordLoc (delegateTailProposalCountSlotCurrent evm I w))
+          evm₀.setStorage (delegateTailTrueSuccessSlots s I w)) := by
+  apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (er := delegateTailProposalCountEvaledRef s I w)
+      (loc := wordLoc (delegateTailProposalCountSlotAt s I w))
       (ty := .elem (.int uint256Int))
       (hbase := by
         simpa [proposalF] using delegateTailGeneralStore_proposals I w L hL)
-      (her := evalStorageRef_delegate_tail_proposalCount_general evm I w L hbound)
+      (her := evalStorageRef_delegate_tail_proposalCount_general hex s I w L hbound)
       (hty := by simp [storageTypeAt?, delegateTailProposalCountEvaledRef, ballotContract,
         ballotStorageDecls, proposalStructTy, uint256St, storageTypeStep?])
       (hloc := by
         simp [delegateTailProposalCountEvaledRef,
-          delegateTailProposalCountSlotCurrent_spec, u256_add_comm])
-  erw [storageLocStore_uint256_own]
-  simp [delegateTailTrueSuccessState, delegateTailUpdatedProposalCountCurrent]
+          delegateTailProposalCountSlotAt_spec, u256_add_comm])
+  exact storageLocStore_threaded hex (storageLocStore_uint256 _ _ _)
 
-theorem ballotDelegateBodyReverts_tailDelegateWeight_general (evm : EVM.State)
+theorem ballotDelegateBodyReverts_tailDelegateWeight_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hcanon : (delegateToWord I).toNat < EVM.addressModulus)
-    (hweight : delegateSenderWeightCurrent evm I ≠ ⟨0⟩)
-    (hvoted : delegateSenderVotedByteCurrent evm I = ⟨0⟩)
+    (hweight : delegateSenderWeightAt s I ≠ ⟨0⟩)
+    (hvoted : delegateSenderVotedByteAt s I = ⟨0⟩)
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
-      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I } evm
+      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I  }
+      (evm₀.setStorage s)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
-        (.ok { contract := ballotContract, locals := L } evm))
-    (hdelegateWeight : delegateTailVoterWeightCurrent evm w = ⟨0⟩) :
-    ExecTransitionBody ballotConfig ballotContract evm (delegateStore I)
+        (.ok { contract := ballotContract, locals := L } (evm₀.setStorage s)))
+    (hdelegateWeight : delegateTailVoterWeightAt s w = ⟨0⟩) :
+    ExecTransitionBody ballotConfig ballotContract (evm₀.setStorage s)
+      (delegateStore I)
       delegateTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender evm I hsrc)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender (evm₀.setStorage s) I (by simpa using hsrc))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false evm I hweight)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false hex s I hweight)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true evm I hvoted)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true hex s I hvoted)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true evm I hsrc hcanon hnotself)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true (evm₀.setStorage s) I (by simpa using hsrc) hcanon hnotself)) ?_
   refine ExecBlock.consNormal hwhile ?_
   refine ExecBlock.consNormal
-    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general evm I w L hL)) ?_
+    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general (evm₀.setStorage s) I w L hL)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireFalse
-      (evalExpr_delegate_tail_delegate_weight_ge_false_general evm I w L hdelegateWeight))
+      (evalExpr_delegate_tail_delegate_weight_ge_false_general hex s I w L hdelegateWeight))
 
-theorem ballotDelegateBodyReturns_tailNotVoted_general (evm : EVM.State)
+theorem ballotDelegateBodyReturns_tailNotVoted_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hcanonInit : (delegateToWord I).toNat < EVM.addressModulus)
     (hcanonTail : w.toNat < EVM.addressModulus)
-    (hweight : delegateSenderWeightCurrent evm I ≠ ⟨0⟩)
-    (hvoted : delegateSenderVotedByteCurrent evm I = ⟨0⟩)
+    (hweight : delegateSenderWeightAt s I ≠ ⟨0⟩)
+    (hvoted : delegateSenderVotedByteAt s I = ⟨0⟩)
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
-      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I } evm
+      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I  }
+      (evm₀.setStorage s)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
-        (.ok { contract := ballotContract, locals := L } evm))
-    (hdelegateWeight : delegateTailVoterWeightCurrent evm w ≠ ⟨0⟩)
+        (.ok { contract := ballotContract, locals := L } (evm₀.setStorage s)))
+    (hdelegateWeight : delegateTailVoterWeightAt s w ≠ ⟨0⟩)
     (hdelegateNotVoted :
-      delegateTailVoterVotedByteCurrent (delegateTailAfterSenderState evm I w) w = ⟨0⟩)
+      delegateTailVoterVotedByteAt (delegateTailAfterSenderSlots s I w) w = ⟨0⟩)
     (hfit :
-      (delegateTailVoterWeightCurrent (delegateTailAfterSenderState evm I w) w).toNat +
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat <
+      (delegateTailVoterWeightAt (delegateTailAfterSenderSlots s I w) w).toNat +
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat <
         UInt256.size)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody ballotConfig ballotContract evm (delegateStore I)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody ballotConfig ballotContract (evm₀.setStorage s)
+      (delegateStore I)
       delegateTransition.body
       (.returned { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-        (delegateTailFalseSuccessState evm I w) none) := by
+        (evm₀.setStorage (delegateTailFalseSuccessSlots s I w)) none) := by
   refine ExecFuncBody.execBlockOK ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender evm I hsrc)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender (evm₀.setStorage s) I (by simpa using hsrc))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false evm I hweight)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false hex s I hweight)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true evm I hvoted)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true hex s I hvoted)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true evm I hsrc hcanonInit hnotself)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true (evm₀.setStorage s) I (by simpa using hsrc) hcanonInit hnotself)) ?_
   refine ExecBlock.consNormal hwhile ?_
   refine ExecBlock.consNormal
-    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general evm I w L hL)) ?_
+    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general (evm₀.setStorage s) I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
-      (evalExpr_delegate_tail_delegate_weight_ge_true_general evm I w L hdelegateWeight)) ?_
-  have hacc := delegateSenderWeightCurrent_ne_zero_account evm I hweight
+      (evalExpr_delegate_tail_delegate_weight_ge_true_general hex s I w L hdelegateWeight)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general evm I w L hL)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general hex s I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (evalExpr_delegate_tail_to_afterDelegate_general (delegateAfterVotedState evm I) I w L hL)
-      (delegateAssignTailDelegate_general evm I w L hL hacc hcanonTail)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_delegate_tail_to_afterDelegate_general (evm₀.setStorage (delegateAfterVotedSlots s I)) I w L hL)
+      (delegateAssignTailDelegate_general hex s I w L hL hcanonTail)) ?_
   refine ExecBlock.consNormal ?_ ExecBlock.nil
   refine ExecStmt.iteFalse
-    (evalExpr_delegate_tail_delegate_voted_false_general (delegateTailAfterSenderState evm I w)
-      I w L hdelegateNotVoted) ?_
+    (evalExpr_delegate_tail_delegate_voted_false_general hex (delegateTailAfterSenderSlots s I w) I w L hdelegateNotVoted) ?_
   exact ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (evalExpr_delegate_tail_delegate_weight_add_general
-        (delegateTailAfterSenderState evm I w) I w L hL hfit)
-      (delegateAssignTailVoterWeight_general evm I w L)) ExecBlock.nil
+      (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_delegate_tail_delegate_weight_add_general hex (delegateTailAfterSenderSlots s I w) I w L hL hfit)
+      (delegateAssignTailVoterWeight_general hex s I w L)) ExecBlock.nil
 
 /-- Static mode (after the delegation chain): the body halts at `sender.voted = true`. -/
-theorem ballotDelegateBodyStatic_tail_general (evm : EVM.State)
+theorem ballotDelegateBodyStatic_tail_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hcanonInit : (delegateToWord I).toNat < EVM.addressModulus)
-    (hweight : delegateSenderWeightCurrent evm I ≠ ⟨0⟩)
-    (hvoted : delegateSenderVotedByteCurrent evm I = ⟨0⟩)
+    (hweight : delegateSenderWeightAt s I ≠ ⟨0⟩)
+    (hvoted : delegateSenderVotedByteAt s I = ⟨0⟩)
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
-      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I } evm
+      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I  }
+      (evm₀.setStorage s)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
-        (.ok { contract := ballotContract, locals := L } evm))
-    (hdelegateWeight : delegateTailVoterWeightCurrent evm w ≠ ⟨0⟩)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody ballotConfig ballotContract evm (delegateStore I)
+        (.ok { contract := ballotContract, locals := L } (evm₀.setStorage s)))
+    (hdelegateWeight : delegateTailVoterWeightAt s w ≠ ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody ballotConfig ballotContract (evm₀.setStorage s)
+      (delegateStore I)
       delegateTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender evm I hsrc)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender (evm₀.setStorage s) I (by simpa using hsrc))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false evm I hweight)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false hex s I hweight)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true evm I hvoted)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true hex s I hvoted)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true evm I hsrc hcanonInit hnotself)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true (evm₀.setStorage s) I (by simpa using hsrc) hcanonInit hnotself)) ?_
   refine ExecBlock.consNormal hwhile ?_
   refine ExecBlock.consNormal
-    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general evm I w L hL)) ?_
+    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general (evm₀.setStorage s) I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
-      (evalExpr_delegate_tail_delegate_weight_ge_true_general evm I w L hdelegateWeight)) ?_
+      (evalExpr_delegate_tail_delegate_weight_ge_true_general hex s I w L hdelegateWeight)) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general evm I w L hL)
-      hperm)
+    (ExecStmt.assignStatic (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general hex s I w L hL)
+      (by simpa using hperm))
 
 theorem ballotDelegateBodyReverts_tailNotVotedOverflow_general
-    (evm : EVM.State) (I : ExecutionEnv) (w : UInt256) (L : Store)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hcanonInit : (delegateToWord I).toNat < EVM.addressModulus)
     (hcanonTail : w.toNat < EVM.addressModulus)
-    (hweight : delegateSenderWeightCurrent evm I ≠ ⟨0⟩)
-    (hvoted : delegateSenderVotedByteCurrent evm I = ⟨0⟩)
+    (hweight : delegateSenderWeightAt s I ≠ ⟨0⟩)
+    (hvoted : delegateSenderVotedByteAt s I = ⟨0⟩)
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
-      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I } evm
+      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I  }
+      (evm₀.setStorage s)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
-        (.ok { contract := ballotContract, locals := L } evm))
-    (hdelegateWeight : delegateTailVoterWeightCurrent evm w ≠ ⟨0⟩)
+        (.ok { contract := ballotContract, locals := L } (evm₀.setStorage s)))
+    (hdelegateWeight : delegateTailVoterWeightAt s w ≠ ⟨0⟩)
     (hdelegateNotVoted :
-      delegateTailVoterVotedByteCurrent (delegateTailAfterSenderState evm I w) w = ⟨0⟩)
+      delegateTailVoterVotedByteAt (delegateTailAfterSenderSlots s I w) w = ⟨0⟩)
     (hover : UInt256.size ≤
-      (delegateTailVoterWeightCurrent (delegateTailAfterSenderState evm I w) w).toNat +
-        (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody ballotConfig ballotContract evm (delegateStore I)
+      (delegateTailVoterWeightAt (delegateTailAfterSenderSlots s I w) w).toNat +
+        (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody ballotConfig ballotContract (evm₀.setStorage s)
+      (delegateStore I)
       delegateTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender evm I hsrc)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender (evm₀.setStorage s) I (by simpa using hsrc))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false evm I hweight)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false hex s I hweight)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true evm I hvoted)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true hex s I hvoted)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true evm I hsrc hcanonInit hnotself)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true (evm₀.setStorage s) I (by simpa using hsrc) hcanonInit hnotself)) ?_
   refine ExecBlock.consNormal hwhile ?_
   refine ExecBlock.consNormal
-    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general evm I w L hL)) ?_
+    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general (evm₀.setStorage s) I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
-      (evalExpr_delegate_tail_delegate_weight_ge_true_general evm I w L hdelegateWeight)) ?_
-  have hacc := delegateSenderWeightCurrent_ne_zero_account evm I hweight
+      (evalExpr_delegate_tail_delegate_weight_ge_true_general hex s I w L hdelegateWeight)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general evm I w L hL)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general hex s I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (evalExpr_delegate_tail_to_afterDelegate_general (delegateAfterVotedState evm I) I w L hL)
-      (delegateAssignTailDelegate_general evm I w L hL hacc hcanonTail)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_delegate_tail_to_afterDelegate_general (evm₀.setStorage (delegateAfterVotedSlots s I)) I w L hL)
+      (delegateAssignTailDelegate_general hex s I w L hL hcanonTail)) ?_
   refine ExecBlock.consRevert ?_
   refine ExecStmt.iteFalse
-    (evalExpr_delegate_tail_delegate_voted_false_general (delegateTailAfterSenderState evm I w)
-      I w L hdelegateNotVoted) ?_
+    (evalExpr_delegate_tail_delegate_voted_false_general hex (delegateTailAfterSenderSlots s I w) I w L hdelegateNotVoted) ?_
   exact ExecBlock.consRevert (ExecStmt.assignExprRevert
-    (evalExpr_delegate_tail_delegate_weight_add_revert_general
-      (delegateTailAfterSenderState evm I w) I w L hL hover))
+    (evalExpr_delegate_tail_delegate_weight_add_revert_general hex (delegateTailAfterSenderSlots s I w) I w L hL hover))
 
-theorem ballotDelegateBodyReturns_tailVoted_general (evm : EVM.State)
+theorem ballotDelegateBodyReturns_tailVoted_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hcanonInit : (delegateToWord I).toNat < EVM.addressModulus)
     (hcanonTail : w.toNat < EVM.addressModulus)
-    (hweight : delegateSenderWeightCurrent evm I ≠ ⟨0⟩)
-    (hvoted : delegateSenderVotedByteCurrent evm I = ⟨0⟩)
+    (hweight : delegateSenderWeightAt s I ≠ ⟨0⟩)
+    (hvoted : delegateSenderVotedByteAt s I = ⟨0⟩)
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
-      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I } evm
+      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I  }
+      (evm₀.setStorage s)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
-        (.ok { contract := ballotContract, locals := L } evm))
-    (hdelegateWeight : delegateTailVoterWeightCurrent evm w ≠ ⟨0⟩)
+        (.ok { contract := ballotContract, locals := L } (evm₀.setStorage s)))
+    (hdelegateWeight : delegateTailVoterWeightAt s w ≠ ⟨0⟩)
     (hdelegateVoted :
-      delegateTailVoterVotedByteCurrent (delegateTailAfterSenderState evm I w) w ≠ ⟨0⟩)
+      delegateTailVoterVotedByteAt (delegateTailAfterSenderSlots s I w) w ≠ ⟨0⟩)
     (hbound :
-      (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat)
+      (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat)
     (hfit :
-      (delegateTailProposalCountCurrent evm I w).toNat +
-          (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat <
+      (delegateTailProposalCountAt s I w).toNat +
+          (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat <
         UInt256.size)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody ballotConfig ballotContract evm (delegateStore I)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody ballotConfig ballotContract (evm₀.setStorage s)
+      (delegateStore I)
       delegateTransition.body
       (.returned { contract := ballotContract, locals := delegateTailGeneralStore I w L }
-        (delegateTailTrueSuccessState evm I w) none) := by
+        (evm₀.setStorage (delegateTailTrueSuccessSlots s I w)) none) := by
   refine ExecFuncBody.execBlockOK ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender evm I hsrc)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender (evm₀.setStorage s) I (by simpa using hsrc))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false evm I hweight)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false hex s I hweight)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true evm I hvoted)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true hex s I hvoted)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true evm I hsrc hcanonInit hnotself)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true (evm₀.setStorage s) I (by simpa using hsrc) hcanonInit hnotself)) ?_
   refine ExecBlock.consNormal hwhile ?_
   refine ExecBlock.consNormal
-    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general evm I w L hL)) ?_
+    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general (evm₀.setStorage s) I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
-      (evalExpr_delegate_tail_delegate_weight_ge_true_general evm I w L hdelegateWeight)) ?_
-  have hacc := delegateSenderWeightCurrent_ne_zero_account evm I hweight
+      (evalExpr_delegate_tail_delegate_weight_ge_true_general hex s I w L hdelegateWeight)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general evm I w L hL)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general hex s I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (evalExpr_delegate_tail_to_afterDelegate_general (delegateAfterVotedState evm I) I w L hL)
-      (delegateAssignTailDelegate_general evm I w L hL hacc hcanonTail)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_delegate_tail_to_afterDelegate_general (evm₀.setStorage (delegateAfterVotedSlots s I)) I w L hL)
+      (delegateAssignTailDelegate_general hex s I w L hL hcanonTail)) ?_
   refine ExecBlock.consNormal ?_ ExecBlock.nil
   refine ExecStmt.iteTrue
-    (evalExpr_delegate_tail_delegate_voted_true_general (delegateTailAfterSenderState evm I w)
-      I w L hdelegateVoted) ?_
+    (evalExpr_delegate_tail_delegate_voted_true_general hex (delegateTailAfterSenderSlots s I w) I w L hdelegateVoted) ?_
   exact ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (evalExpr_delegate_tail_proposal_count_add_general evm I w L hL hbound hfit)
-      (delegateAssignTailProposalCount_general evm I w L hL hbound hfit)) ExecBlock.nil
+      (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_delegate_tail_proposal_count_add_general hex s I w L hL hbound hfit)
+      (delegateAssignTailProposalCount_general hex s I w L hL hbound hfit)) ExecBlock.nil
 
-theorem ballotDelegateBodyReverts_tailVotedOob_general (evm : EVM.State)
+theorem ballotDelegateBodyReverts_tailVotedOob_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hcanonInit : (delegateToWord I).toNat < EVM.addressModulus)
     (hcanonTail : w.toNat < EVM.addressModulus)
-    (hweight : delegateSenderWeightCurrent evm I ≠ ⟨0⟩)
-    (hvoted : delegateSenderVotedByteCurrent evm I = ⟨0⟩)
+    (hweight : delegateSenderWeightAt s I ≠ ⟨0⟩)
+    (hvoted : delegateSenderVotedByteAt s I = ⟨0⟩)
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
-      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I } evm
+      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I  }
+      (evm₀.setStorage s)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
-        (.ok { contract := ballotContract, locals := L } evm))
-    (hdelegateWeight : delegateTailVoterWeightCurrent evm w ≠ ⟨0⟩)
+        (.ok { contract := ballotContract, locals := L } (evm₀.setStorage s)))
+    (hdelegateWeight : delegateTailVoterWeightAt s w ≠ ⟨0⟩)
     (hdelegateVoted :
-      delegateTailVoterVotedByteCurrent (delegateTailAfterSenderState evm I w) w ≠ ⟨0⟩)
+      delegateTailVoterVotedByteAt (delegateTailAfterSenderSlots s I w) w ≠ ⟨0⟩)
     (hbound :
-      ¬ (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody ballotConfig ballotContract evm (delegateStore I)
+      ¬ (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody ballotConfig ballotContract (evm₀.setStorage s)
+      (delegateStore I)
       delegateTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender evm I hsrc)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender (evm₀.setStorage s) I (by simpa using hsrc))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false evm I hweight)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false hex s I hweight)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true evm I hvoted)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true hex s I hvoted)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true evm I hsrc hcanonInit hnotself)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true (evm₀.setStorage s) I (by simpa using hsrc) hcanonInit hnotself)) ?_
   refine ExecBlock.consNormal hwhile ?_
   refine ExecBlock.consNormal
-    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general evm I w L hL)) ?_
+    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general (evm₀.setStorage s) I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
-      (evalExpr_delegate_tail_delegate_weight_ge_true_general evm I w L hdelegateWeight)) ?_
-  have hacc := delegateSenderWeightCurrent_ne_zero_account evm I hweight
+      (evalExpr_delegate_tail_delegate_weight_ge_true_general hex s I w L hdelegateWeight)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general evm I w L hL)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general hex s I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (evalExpr_delegate_tail_to_afterDelegate_general (delegateAfterVotedState evm I) I w L hL)
-      (delegateAssignTailDelegate_general evm I w L hL hacc hcanonTail)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_delegate_tail_to_afterDelegate_general (evm₀.setStorage (delegateAfterVotedSlots s I)) I w L hL)
+      (delegateAssignTailDelegate_general hex s I w L hL hcanonTail)) ?_
   refine ExecBlock.consRevert ?_
   refine ExecStmt.iteTrue
-    (evalExpr_delegate_tail_delegate_voted_true_general (delegateTailAfterSenderState evm I w)
-      I w L hdelegateVoted) ?_
+    (evalExpr_delegate_tail_delegate_voted_true_general hex (delegateTailAfterSenderSlots s I w) I w L hdelegateVoted) ?_
   exact ExecBlock.consRevert (ExecStmt.assignExprRevert
-    (evalExpr_delegate_tail_proposal_count_add_oob_revert_general evm I w L hL hbound))
+    (evalExpr_delegate_tail_proposal_count_add_oob_revert_general hex s I w L hL hbound))
 
-theorem ballotDelegateBodyReverts_tailVotedOverflow_general (evm : EVM.State)
+theorem ballotDelegateBodyReverts_tailVotedOverflow_general (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hcanonInit : (delegateToWord I).toNat < EVM.addressModulus)
     (hcanonTail : w.toNat < EVM.addressModulus)
-    (hweight : delegateSenderWeightCurrent evm I ≠ ⟨0⟩)
-    (hvoted : delegateSenderVotedByteCurrent evm I = ⟨0⟩)
+    (hweight : delegateSenderWeightAt s I ≠ ⟨0⟩)
+    (hvoted : delegateSenderVotedByteAt s I = ⟨0⟩)
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
-      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I } evm
+      ExecStmt ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I  }
+      (evm₀.setStorage s)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
-        (.ok { contract := ballotContract, locals := L } evm))
-    (hdelegateWeight : delegateTailVoterWeightCurrent evm w ≠ ⟨0⟩)
+        (.ok { contract := ballotContract, locals := L } (evm₀.setStorage s)))
+    (hdelegateWeight : delegateTailVoterWeightAt s w ≠ ⟨0⟩)
     (hdelegateVoted :
-      delegateTailVoterVotedByteCurrent (delegateTailAfterSenderState evm I w) w ≠ ⟨0⟩)
+      delegateTailVoterVotedByteAt (delegateTailAfterSenderSlots s I w) w ≠ ⟨0⟩)
     (hbound :
-      (delegateTailVoterVoteCurrent (delegateTailAfterSenderState evm I w) w).toNat <
-        (delegateTailProposalsLengthCurrent (delegateTailAfterSenderState evm I w)).toNat)
+      (delegateTailVoterVoteAt (delegateTailAfterSenderSlots s I w) w).toNat <
+        (delegateTailProposalsLengthAt (delegateTailAfterSenderSlots s I w)).toNat)
     (hover : UInt256.size ≤
-      (delegateTailProposalCountCurrent evm I w).toNat +
-        (delegateSenderWeightCurrent (delegateTailAfterSenderState evm I w) I).toNat)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody ballotConfig ballotContract evm (delegateStore I)
+      (delegateTailProposalCountAt s I w).toNat +
+        (delegateSenderWeightAt (delegateTailAfterSenderSlots s I w) I).toNat)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody ballotConfig ballotContract (evm₀.setStorage s)
+      (delegateStore I)
       delegateTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender evm I hsrc)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (ExecStmt.letStorage (resolveStorageRef_delegate_sender (evm₀.setStorage s) I (by simpa using hsrc))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false evm I hweight)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false hex s I hweight)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true evm I hvoted)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true hex s I hvoted)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true evm I hsrc hcanonInit hnotself)) ?_
+    (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true (evm₀.setStorage s) I (by simpa using hsrc) hcanonInit hnotself)) ?_
   refine ExecBlock.consNormal hwhile ?_
   refine ExecBlock.consNormal
-    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general evm I w L hL)) ?_
+    (ExecStmt.letStorage (resolveStorageRef_delegate_tail_voter_general (evm₀.setStorage s) I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
-      (evalExpr_delegate_tail_delegate_weight_ge_true_general evm I w L hdelegateWeight)) ?_
-  have hacc := delegateSenderWeightCurrent_ne_zero_account evm I hweight
+      (evalExpr_delegate_tail_delegate_weight_ge_true_general hex s I w L hdelegateWeight)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general evm I w L hL)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (by simp [evalExpr?, pure]) (delegateAssignTailVoted_general hex s I w L hL)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [delegateAfterVotedState, delegateTailAfterSenderState] using hperm))
-      (evalExpr_delegate_tail_to_afterDelegate_general (delegateAfterVotedState evm I) I w L hL)
-      (delegateAssignTailDelegate_general evm I w L hL hacc hcanonTail)) ?_
+      (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_delegate_tail_to_afterDelegate_general (evm₀.setStorage (delegateAfterVotedSlots s I)) I w L hL)
+      (delegateAssignTailDelegate_general hex s I w L hL hcanonTail)) ?_
   refine ExecBlock.consRevert ?_
   refine ExecStmt.iteTrue
-    (evalExpr_delegate_tail_delegate_voted_true_general (delegateTailAfterSenderState evm I w)
-      I w L hdelegateVoted) ?_
+    (evalExpr_delegate_tail_delegate_voted_true_general hex (delegateTailAfterSenderSlots s I w) I w L hdelegateVoted) ?_
   exact ExecBlock.consRevert (ExecStmt.assignExprRevert
-    (evalExpr_delegate_tail_proposal_count_add_revert_general evm I w L hL hbound hover))
+    (evalExpr_delegate_tail_proposal_count_add_revert_general hex s I w L hL hbound hover))
+
+
+
+end Stele
 
 end Ballot

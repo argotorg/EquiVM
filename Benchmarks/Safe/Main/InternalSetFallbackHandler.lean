@@ -34,7 +34,8 @@ theorem safeAssignFallbackHandler (evm : EVM.State) (handler : UInt256)
     assignStorageRef? config (fallbackHandlerFrame handler) evm .storage fallbackHandlerRef
       (.address (AccountAddress.ofNat handler.toNat)) =
       .ok (fallbackHandlerFrame handler,
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner fallbackHandlerSlot handler) := by
+        evm.setStorage
+          (evm.storage.store fallbackHandlerSlot handler)) := by
   apply assignStorageRef_storage_scalar_value (er := { base := "_fallbackHandler" })
     (loc := wordLoc fallbackHandlerSlot .address)
   · simp [fallbackHandlerFrame, fallbackHandlerArgs, fallbackHandlerRef]
@@ -44,8 +45,8 @@ theorem safeAssignFallbackHandler (evm : EVM.State) (handler : UInt256)
   · rfl
   · rfl
   · exact .inl ⟨.address, rfl⟩
-  · exact storageLocStore_bytes32_own evm fallbackHandlerSlot handler _
-      (valueToWord_address_ofNat_canonical handler hcanon)
+  · exact storageLocStore_plain (storageLocStore_bytes32 evm.storage
+      fallbackHandlerSlot handler _ (valueToWord_address_ofNat_canonical handler hcanon))
 
 theorem safeInternalSetFallbackHandlerSource (evm : EVM.State) (handler : UInt256)
     (hcanon : handler.toNat < EVM.addressModulus)
@@ -53,8 +54,8 @@ theorem safeInternalSetFallbackHandlerSource (evm : EVM.State) (handler : UInt25
     (hperm : evm.executionEnv.perm = true) :
     ExecFuncBody config (fallbackHandlerFrame handler) evm internalSetFallbackHandlerFunction.body
       (.returned (fallbackHandlerFrame handler)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner fallbackHandlerSlot handler) none)
-          := by
+        (evm.setStorage
+          (evm.storage.store fallbackHandlerSlot handler)) none) := by
   exact .execBlockOK (.consNormal (.requireTrue (by simpa [hne] using safeHandlerGuard evm handler))
     (.consNormal (.assign (hperm := Or.inr hperm) (safeEvalHandler evm handler)
       (safeAssignFallbackHandler evm handler hcanon)) .nil))

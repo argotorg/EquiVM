@@ -599,28 +599,44 @@ theorem gemJoinCtorGemTargetAddress_eq (σ : AccountMap) (I : ExecutionEnv)
   rw [ctorSetAddressOffset0Word_low_address]
   exact accountAddress_roundtrip gem
 
-abbrev gemJoinCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+/-! The constructor body runs on the threaded state `setStorage evm₀ s`; the slot-map writes
+below are its stores. -/
 
-abbrev gemJoinCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ ⟨1⟩
+/-- The storage map after `wards[msg.sender] = 1`. -/
+def gemJoinCtorWardsSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (wardsSlot (.address I.source)) ⟨1⟩
 
-abbrev gemJoinCtorAfterVatState (evm : EVM.State) (vat : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
-      (EVM.word vat.val))
+/-- The storage map after `live = 1`. -/
+def gemJoinCtorLiveSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨5⟩ ⟨1⟩
 
-abbrev gemJoinCtorAfterIlkState (evm : EVM.State) (ilk : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩ ilk
+/-- The storage map after `vat = vat_`. -/
+def gemJoinCtorVatSlots (s : SlotMap) (vat : AccountAddress) : SlotMap :=
+  s.store ⟨1⟩ (setAddressOffset0Word (s.load ⟨1⟩) (EVM.word vat.val))
 
-abbrev gemJoinCtorAfterGemState (evm : EVM.State) (gem : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
-      (EVM.word gem.val))
+/-- The storage map after `ilk = ilk_`. -/
+def gemJoinCtorIlkSlots (s : SlotMap) (ilk : UInt256) : SlotMap :=
+  s.store ⟨2⟩ ilk
 
-abbrev gemJoinCtorAfterDecState (evm : EVM.State) (dec : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ dec
+/-- The storage map after `gem = gem_`. -/
+def gemJoinCtorGemSlots (s : SlotMap) (gem : AccountAddress) : SlotMap :=
+  s.store ⟨3⟩ (setAddressOffset0Word (s.load ⟨3⟩) (EVM.word gem.val))
+
+/-- The storage map after the five stores that precede the `decimals()` call. -/
+def gemJoinCtorSlots (s : SlotMap) (I : ExecutionEnv) (vat : AccountAddress) (ilk : UInt256)
+    (gem : AccountAddress) : SlotMap :=
+  gemJoinCtorGemSlots
+    (gemJoinCtorIlkSlots
+      (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s I)) vat) ilk) gem
+
+/-- The state at the `decimals()` call: the entry state with the five preceding stores. -/
+abbrev gemJoinCtorPreCallState (evm₀ : EVM.State) (s : SlotMap) (vat : AccountAddress)
+    (ilk : UInt256) (gem : AccountAddress) : EVM.State :=
+  evm₀.setStorage (gemJoinCtorSlots s evm₀.executionEnv vat ilk gem)
+
+/-- The `dec = decimals` store, on the state returned by the `decimals()` call. -/
+def gemJoinCtorAfterDecState (evm : EVM.State) (dec : UInt256) : EVM.State :=
+  evm.setStorage (evm.storage.store ⟨4⟩ dec)
 
 theorem gemJoinCtorCallerWardsSlot_eq (I : ExecutionEnv) :
     wardsSlot (.address I.source) = gemJoinCtorCallerWardsSlot I := by

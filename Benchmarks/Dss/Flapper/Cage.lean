@@ -19,28 +19,24 @@ abbrev cageRadValue (I : ExecutionEnv) : Value :=
 abbrev cageLocals (I : ExecutionEnv) : Store :=
   (∅ : Store).insert "rad" (cageRadValue I)
 
-def cageLivePostState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨7⟩ ⟨0⟩
+/-- The storage map after `live = 0`. -/
+def cageLiveSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨7⟩ ⟨0⟩
+
+def cageLivePostState (evm₀ : EVM.State) (s : SlotMap) : EVM.State :=
+  evm₀.setStorage (cageLiveSlots s)
 
 def cageLivePostAccountMap (I : ExecutionEnv) (σ : AccountMap) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨7⟩ ⟨0⟩
 
 theorem cageLivePostState_initState_eq
-    (σ σ₀ : AccountMap) (A : Substate) (I : ExecutionEnv) (g : Sat256) :
+    {σ σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
     ({initState σ σ₀ g A I with accountMap := cageLivePostAccountMap I σ} : EVM.State) =
-      cageLivePostState (initState σ σ₀ g A I) := by
-  let evm := initState σ σ₀ g A I
-  let evmLive := cageLivePostState evm
-  have hMap : cageLivePostAccountMap I σ = evmLive.accountMap := by
-    simp [evmLive, evm, cageLivePostState, cageLivePostAccountMap, initState,
-      storageStore_accountMap]
-  calc
-    _ = {evm with accountMap := cageLivePostAccountMap I σ} := by rfl
-    _ = {evm with accountMap := evmLive.accountMap} := by
-      exact congrArg (fun accounts => {evm with accountMap := accounts}) hMap
-    _ = evmLive := by
-      simpa [evmLive, cageLivePostState] using
-        storageStore_eq_accountMap_update evm evm.executionEnv.codeOwner ⟨7⟩ ⟨0⟩
+      cageLivePostState (initState σ σ₀ g A I) acc.storage := by
+  unfold cageLivePostState cageLiveSlots cageLivePostAccountMap
+  rw [setStorage_of_get? (evm := initState σ σ₀ g A I) hacc, sstoreAccountMap_of_get? hacc]
+  rfl
 
 abbrev cageVatWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   solcAddressSlotWord ⟨2⟩ σ I
@@ -112,10 +108,12 @@ theorem cageLocals_get_rad (I : ExecutionEnv) :
     (cageLocals I).get? "rad" = some (cageRadValue I) := by
   simp [cageLocals]
 
-theorem cageAssignLive (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := cageLocals I } evm
+theorem cageAssignLive {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (I : ExecutionEnv)
+    (s : SlotMap) :
+    assignStorageRef? config { contract := contract, locals := cageLocals I }
+      (evm₀.setStorage s)
       .storage liveRef (.int 0) =
-        .ok ({ contract := contract, locals := cageLocals I }, cageLivePostState evm) := by
+        .ok ({ contract := contract, locals := cageLocals I }, cageLivePostState evm₀ s) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "live", steps := [] } : EvaledStorageRef))
@@ -124,7 +122,7 @@ theorem cageAssignLive (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [cageLivePostState, wordLoc, uint256Loc] using storageLocStore_uint256_own evm ⟨7⟩ ⟨0⟩
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨7⟩ ⟨0⟩)
 
 theorem evalExpr_cage_rad_var (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := cageLocals I } evm (.var "rad") =
@@ -768,8 +766,8 @@ theorem evalExpr_cage_vat_storage_of_locals
     (by simp [frame, storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
     (by
-      simpa [solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm ⟨2⟩)
+      simpa [solcAddressSlotWord, solcSlotWordAt, ← storage_load_eq_solcSlotWord] using
+        storageLocLoad_address_offset0 evm.storage ⟨2⟩)
 
 theorem evalExpr_cage_this (evm : EVM.State) (locals : Store) :
     evalExpr? config { contract := contract, locals := locals } evm thisAddr =
@@ -793,7 +791,7 @@ theorem flapperCageBodyReverts_unauthorized (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+      evm.storage.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (cageLocals I) cageTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [cageTransition, nonpayable, auth, checkedExternalCallStmts,
@@ -811,145 +809,147 @@ theorem flapperCageBodyReverts_unauthorized (evm : EVM.State) (I : ExecutionEnv)
       (evalExpr_auth_false_of_wards_none evm I (cageLocals I)
         (cageLocals_get_wards I) hsrc hauth)
 
-theorem flapperCageBodyReverts_moveNoCodeSplit (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+theorem flapperCageBodyReverts_moveNoCodeSplit {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩) :
-    (evm.executionEnv.perm = true → (Reasoning.Theory.extCodeSizeWord (cageLivePostState evm).accountMap
-        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-          (cageLivePostState evm).executionEnv) = ⟨0⟩) →
-      ExecTransitionBody config contract evm (cageLocals I) cageTransition.body .reverted) ∧
-      (evm.executionEnv.perm = false →
-        ExecTransitionBody config contract evm (cageLocals I)
+      s.load (relyAuthStorageSlot I) = ⟨1⟩) :
+    (evm₀.executionEnv.perm = true → (Reasoning.Theory.extCodeSizeWord (cageLivePostState evm₀ s).accountMap
+        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+          (cageLivePostState evm₀ s).executionEnv) = ⟨0⟩) →
+      ExecTransitionBody config contract (evm₀.setStorage s) (cageLocals I) cageTransition.body .reverted) ∧
+      (evm₀.executionEnv.perm = false →
+        ExecTransitionBody config contract (evm₀.setStorage s) (cageLocals I)
           cageTransition.body .staticViolation) := by
-  have hguardAuth := evalExpr_auth_true_of_wards_none evm I (cageLocals I)
-    (cageLocals_get_wards I) hsrc hauth
-  have hvalue : evalExpr? config { contract := contract, locals := cageLocals I } evm
+  have hguardAuth := evalExpr_auth_true_of_wards_none (evm₀.setStorage s) I (cageLocals I)
+    (cageLocals_get_wards I) (by simpa using hsrc)
+    (by rw [storage_setStorage hex]; exact hauth)
+  have hvalue : evalExpr? config { contract := contract, locals := cageLocals I } (evm₀.setStorage s)
       (.intLit 0) = .ok (.int 0) := by simp [evalExpr?, pure]
-  have hassign := cageAssignLive evm I
+  have hassign := cageAssignLive hex I s
   have hprefix {result : ExecResult}
-      (hwrite : ExecBlock config { contract := contract, locals := cageLocals I } evm
+      (hwrite : ExecBlock config { contract := contract, locals := cageLocals I } (evm₀.setStorage s)
         ([.assign .storage liveRef (.intLit 0)] ++
           checkedExternalCallStmts (.storage vatRef) "move" (.intLit 0)
             [thisAddr, sender, .var "rad"] "_moveRet") result) :
-      ExecBlock config { contract := contract, locals := cageLocals I } evm
+      ExecBlock config { contract := contract, locals := cageLocals I } (evm₀.setStorage s)
         cageTransition.body result := by
-    refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+    refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
     exact ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) hwrite
   constructor
   · intro hperm hnoCode
     have hvat :
         evalExpr? config { contract := contract, locals := cageLocals I }
-            (cageLivePostState evm) (.storage vatRef) =
+            (cageLivePostState evm₀ s) (.storage vatRef) =
           .ok (.address (AccountAddress.ofNat
-            (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-              (cageLivePostState evm).executionEnv).toNat)) :=
-      evalExpr_cage_vat_storage_of_locals (cageLivePostState evm) (cageLocals I)
+            (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+              (cageLivePostState evm₀ s).executionEnv).toNat)) :=
+      evalExpr_cage_vat_storage_of_locals (cageLivePostState evm₀ s) (cageLocals I)
         (by simp [cageLocals])
     have hnoCodeLookup :
         (UInt256.ofNat
-          (((cageLivePostState evm).lookupAccount
+          (((cageLivePostState evm₀ s).lookupAccount
             (AccountAddress.ofNat
-              (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-                (cageLivePostState evm).executionEnv).toNat)).option
+              (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+                (cageLivePostState evm₀ s).executionEnv).toNat)).option
             0 (fun acc ↦ acc.code.size))).toNat = 0 := by
       simpa [State.lookupAccount] using
         Reasoning.Theory.extCodeSizeWord_zero_lookup_code_zero
-          (σ := (cageLivePostState evm).accountMap)
-          (target := solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-            (cageLivePostState evm).executionEnv)
+          (σ := (cageLivePostState evm₀ s).accountMap)
+          (target := solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+            (cageLivePostState evm₀ s).executionEnv)
           (addr := AccountAddress.ofNat
-            (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-              (cageLivePostState evm).executionEnv).toNat)
+            (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+              (cageLivePostState evm₀ s).executionEnv).toNat)
           (by rw [accountAddress_ofUInt256_eq_ofNat_toNat])
           hnoCode
     have hguard :
         evalExpr? config { contract := contract, locals := cageLocals I }
-          (cageLivePostState evm)
+          (cageLivePostState evm₀ s)
           (.binary .gt (.extCodeSize (.storage vatRef)) (.intLit 0)) = .ok (.bool false) :=
       evalExpr_cage_extCodeGuard_false hvat hnoCodeLookup
     have hchecked :
         ExecBlock config { contract := contract, locals := cageLocals I }
-          (cageLivePostState evm)
+          (cageLivePostState evm₀ s)
           (checkedExternalCallStmts (.storage vatRef) "move" (.intLit 0)
             [thisAddr, sender, .var "rad"] "_moveRet")
           .reverted := by
       exact checkedExternalCallNoCode hguard
     exact ExecFuncBody.execBlockRevert
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hvalue hassign) hchecked))
+      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) hvalue hassign) hchecked))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
-      (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hvalue hassign hperm)))
+      (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hvalue hassign (by simpa using hperm))))
 
-theorem flapperCageBodyReverts_moveNoCode (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+theorem flapperCageBodyReverts_moveNoCode {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hnoCode :
-      Reasoning.Theory.extCodeSizeWord (cageLivePostState evm).accountMap
-        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-          (cageLivePostState evm).executionEnv) = ⟨0⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (cageLocals I) cageTransition.body .reverted :=
-  (flapperCageBodyReverts_moveNoCodeSplit evm I hwv hsrc hauth).1 hperm hnoCode
+      Reasoning.Theory.extCodeSizeWord (cageLivePostState evm₀ s).accountMap
+        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+          (cageLivePostState evm₀ s).executionEnv) = ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (cageLocals I) cageTransition.body .reverted :=
+  (flapperCageBodyReverts_moveNoCodeSplit hex s I hwv hsrc hauth).1 hperm hnoCode
 
 theorem flapperCageBodyReverts_moveCallFailure
-    (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hcodeSize :
-      Reasoning.Theory.extCodeSizeWord (cageLivePostState evm).accountMap
-        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-          (cageLivePostState evm).executionEnv) ≠ ⟨0⟩)
+      Reasoning.Theory.extCodeSizeWord (cageLivePostState evm₀ s).accountMap
+        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+          (cageLivePostState evm₀ s).executionEnv) ≠ ⟨0⟩)
     (hcall :
-      typedCallViaEVM config (cageLivePostState evm)
+      typedCallViaEVM config (cageLivePostState evm₀ s)
         (EVM.address (AccountAddress.ofNat
-          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-            (cageLivePostState evm).executionEnv).toNat))
+          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+            (cageLivePostState evm₀ s).executionEnv).toNat))
         "move" 0
-        [.address (cageLivePostState evm).executionEnv.codeOwner,
-          .address (cageLivePostState evm).executionEnv.source, cageRadValue I]
+        [.address (cageLivePostState evm₀ s).executionEnv.codeOwner,
+          .address (cageLivePostState evm₀ s).executionEnv.source, cageRadValue I]
         (false, evm', out) true)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (cageLocals I) cageTransition.body .reverted := by
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (cageLocals I) cageTransition.body .reverted := by
   have hvat :
       evalExpr? config { contract := contract, locals := cageLocals I }
-          (cageLivePostState evm) (.storage vatRef) =
+          (cageLivePostState evm₀ s) (.storage vatRef) =
         .ok (.address (AccountAddress.ofNat
-          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-            (cageLivePostState evm).executionEnv).toNat)) :=
-    evalExpr_cage_vat_storage_of_locals (cageLivePostState evm) (cageLocals I)
+          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+            (cageLivePostState evm₀ s).executionEnv).toNat)) :=
+    evalExpr_cage_vat_storage_of_locals (cageLivePostState evm₀ s) (cageLocals I)
       (by simp [cageLocals])
   have hcodeLookup :
       0 < (UInt256.ofNat
-        (((cageLivePostState evm).lookupAccount
+        (((cageLivePostState evm₀ s).lookupAccount
           (AccountAddress.ofNat
-            (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-              (cageLivePostState evm).executionEnv).toNat)).option
+            (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+              (cageLivePostState evm₀ s).executionEnv).toNat)).option
           0 (fun acc ↦ acc.code.size))).toNat := by
     simpa [State.lookupAccount] using
       Reasoning.Theory.extCodeSizeWord_ne_zero_lookup_code_pos
-        (σ := (cageLivePostState evm).accountMap)
-        (target := solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-          (cageLivePostState evm).executionEnv)
+        (σ := (cageLivePostState evm₀ s).accountMap)
+        (target := solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+          (cageLivePostState evm₀ s).executionEnv)
         (addr := AccountAddress.ofNat
-          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-            (cageLivePostState evm).executionEnv).toNat)
+          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+            (cageLivePostState evm₀ s).executionEnv).toNat)
         (by rw [accountAddress_ofUInt256_eq_ofNat_toNat])
         hcodeSize
   have hguard :
       evalExpr? config { contract := contract, locals := cageLocals I }
-        (cageLivePostState evm)
+        (cageLivePostState evm₀ s)
         (.binary .gt (.extCodeSize (.storage vatRef)) (.intLit 0)) = .ok (.bool true) :=
     evalExpr_cage_extCodeGuard_true hvat hcodeLookup
-  have hargs := evalExprs_cage_move_args (cageLivePostState evm) I
+  have hargs := evalExprs_cage_move_args (cageLivePostState evm₀ s) I
   have hchecked :
       ExecBlock config { contract := contract, locals := cageLocals I }
-        (cageLivePostState evm)
+        (cageLivePostState evm₀ s)
         (checkedExternalCallStmts (.storage vatRef) "move" (.intLit 0)
           [thisAddr, sender, .var "rad"] "_moveRet")
         .reverted := by
@@ -957,73 +957,75 @@ theorem flapperCageBodyReverts_moveCallFailure
   refine ExecFuncBody.execBlockRevert ?_
   simpa [cageTransition, nonpayable, auth, checkedExternalCallStmts,
     List.cons_append, List.nil_append] using
-    (ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) <|
+    (ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) <|
       ExecBlock.consNormal
         (ExecStmt.requireTrue
-          (evalExpr_auth_true_of_wards_none evm I (cageLocals I)
-            (cageLocals_get_wards I) hsrc hauth)) <|
+          (evalExpr_auth_true_of_wards_none (evm₀.setStorage s) I (cageLocals I)
+            (cageLocals_get_wards I) (by simpa using hsrc)
+            (by rw [storage_setStorage hex]; exact hauth))) <|
       ExecBlock.consNormal
-        (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) (cageAssignLive evm I)) <|
+        (ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) (by simp [evalExpr?, pure]) (cageAssignLive hex I s)) <|
       hchecked)
 
 theorem flapperCageBodyReturns_moveCallSuccess
-    (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
+    {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hcodeSize :
-      Reasoning.Theory.extCodeSizeWord (cageLivePostState evm).accountMap
-        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-          (cageLivePostState evm).executionEnv) ≠ ⟨0⟩)
+      Reasoning.Theory.extCodeSizeWord (cageLivePostState evm₀ s).accountMap
+        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+          (cageLivePostState evm₀ s).executionEnv) ≠ ⟨0⟩)
     (hcall :
-      typedCallViaEVM config (cageLivePostState evm)
+      typedCallViaEVM config (cageLivePostState evm₀ s)
         (EVM.address (AccountAddress.ofNat
-          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-            (cageLivePostState evm).executionEnv).toNat))
+          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+            (cageLivePostState evm₀ s).executionEnv).toNat))
         "move" 0
-        [.address (cageLivePostState evm).executionEnv.codeOwner,
-          .address (cageLivePostState evm).executionEnv.source, cageRadValue I]
+        [.address (cageLivePostState evm₀ s).executionEnv.codeOwner,
+          .address (cageLivePostState evm₀ s).executionEnv.source, cageRadValue I]
         (true, evm', out) true)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (cageLocals I) cageTransition.body
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (cageLocals I) cageTransition.body
       (.returned { contract := contract, locals := cageMoveLocals I } evm' none) := by
   have hvat :
       evalExpr? config { contract := contract, locals := cageLocals I }
-          (cageLivePostState evm) (.storage vatRef) =
+          (cageLivePostState evm₀ s) (.storage vatRef) =
         .ok (.address (AccountAddress.ofNat
-          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-            (cageLivePostState evm).executionEnv).toNat)) :=
-    evalExpr_cage_vat_storage_of_locals (cageLivePostState evm) (cageLocals I)
+          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+            (cageLivePostState evm₀ s).executionEnv).toNat)) :=
+    evalExpr_cage_vat_storage_of_locals (cageLivePostState evm₀ s) (cageLocals I)
       (by simp [cageLocals])
   have hcodeLookup :
       0 < (UInt256.ofNat
-        (((cageLivePostState evm).lookupAccount
+        (((cageLivePostState evm₀ s).lookupAccount
           (AccountAddress.ofNat
-            (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-              (cageLivePostState evm).executionEnv).toNat)).option
+            (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+              (cageLivePostState evm₀ s).executionEnv).toNat)).option
           0 (fun acc ↦ acc.code.size))).toNat := by
     simpa [State.lookupAccount] using
       Reasoning.Theory.extCodeSizeWord_ne_zero_lookup_code_pos
-        (σ := (cageLivePostState evm).accountMap)
-        (target := solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-          (cageLivePostState evm).executionEnv)
+        (σ := (cageLivePostState evm₀ s).accountMap)
+        (target := solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+          (cageLivePostState evm₀ s).executionEnv)
         (addr := AccountAddress.ofNat
-          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm).accountMap
-            (cageLivePostState evm).executionEnv).toNat)
+          (solcAddressSlotWord ⟨2⟩ (cageLivePostState evm₀ s).accountMap
+            (cageLivePostState evm₀ s).executionEnv).toNat)
         (by rw [accountAddress_ofUInt256_eq_ofNat_toNat])
         hcodeSize
   have hguard :
       evalExpr? config { contract := contract, locals := cageLocals I }
-        (cageLivePostState evm)
+        (cageLivePostState evm₀ s)
         (.binary .gt (.extCodeSize (.storage vatRef)) (.intLit 0)) = .ok (.bool true) :=
     evalExpr_cage_extCodeGuard_true hvat hcodeLookup
-  have hargs := evalExprs_cage_move_args (cageLivePostState evm) I
+  have hargs := evalExprs_cage_move_args (cageLivePostState evm₀ s) I
   have hdec : config.externalABI.decode? "move" out = some [] := by
     simp [config, externalABI, decodeVoid?]
   have hchecked :
       ExecBlock config { contract := contract, locals := cageLocals I }
-        (cageLivePostState evm)
+        (cageLivePostState evm₀ s)
         (checkedExternalCallStmts (.storage vatRef) "move" (.intLit 0)
           [thisAddr, sender, .var "rad"] "_moveRet")
         (.ok { contract := contract, locals := cageMoveLocals I } evm') := by
@@ -1032,13 +1034,14 @@ theorem flapperCageBodyReturns_moveCallSuccess
   refine ExecFuncBody.execBlockOK ?_
   simpa [cageTransition, nonpayable, auth, checkedExternalCallStmts,
     List.cons_append, List.nil_append] using
-    (ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) <|
+    (ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) <|
       ExecBlock.consNormal
         (ExecStmt.requireTrue
-          (evalExpr_auth_true_of_wards_none evm I (cageLocals I)
-            (cageLocals_get_wards I) hsrc hauth)) <|
+          (evalExpr_auth_true_of_wards_none (evm₀.setStorage s) I (cageLocals I)
+            (cageLocals_get_wards I) (by simpa using hsrc)
+            (by rw [storage_setStorage hex]; exact hauth))) <|
       ExecBlock.consNormal
-        (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) (cageAssignLive evm I)) <|
+        (ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) (by simp [evalExpr?, pure]) (cageAssignLive hex I s)) <|
       hchecked)
 
 theorem flapperCageBodyCoreUnauthorized
@@ -1056,17 +1059,17 @@ theorem flapperCageBodyCoreUnauthorized
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthSteleWord : relyAuthWord σ I ≠ ⟨1⟩ := by
+  have hauthSteleWord :
+      evmStele.storage.load (relyAuthStorageSlot I) ≠ ⟨1⟩ := by
+    rw [storage_initState_load]
     exact hauth
   have hbody :
       ExecTransitionBody config contract evmStele (cageLocals I)
-        cageTransition.body .reverted := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      flapperCageBodyReverts_unauthorized evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthSteleWord
+        cageTransition.body .reverted :=
+    flapperCageBodyReverts_unauthorized evmStele I
+      (by simp only [evmStele, initState]; exact hwv)
+      (by simp [evmStele, initState])
+      hauthSteleWord
   obtain ⟨_, _, rd3106⟩ :=
     flapperCageX_decoded (g := Sat256.ofUInt256 g) hsz36 hsize hreach
   exact (flapperCageX_unauthorized (I := I) hauth rd3106)
@@ -1087,33 +1090,40 @@ theorem flapperCageBodyCoreMoveNoCode
         (transitionSignature cageTransition).paramTypes I.calldata = some (cageLocals I))
     (hreach : ∃ k C, RD flapperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨700⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) = ⟨1⟩ :=
+    (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthSteleWord : relyAuthWord σ I = ⟨1⟩ := by
-    exact hauth
-  have hnoCodeStele :
-      Reasoning.Theory.extCodeSizeWord (cageLivePostAccountMap I σ)
-        (solcAddressSlotWord ⟨2⟩ (cageLivePostAccountMap I σ) I) = ⟨0⟩ := by
-    simpa [cageVatWord] using hnoCode
+  let evmLiveStele := cageLivePostState evmStele acc.storage
+  have hlive : cageLivePostState evmStele acc.storage =
+      ({evmStele with accountMap := cageLivePostAccountMap I σ} : EVM.State) :=
+    (cageLivePostState_initState_eq hacc).symm
+  have hLiveAcc : evmLiveStele.accountMap = cageLivePostAccountMap I σ := by
+    show (cageLivePostState evmStele acc.storage).accountMap = _
+    rw [hlive]
+  have hLiveEnv : evmLiveStele.executionEnv = I := by
+    show (cageLivePostState evmStele acc.storage).executionEnv = I
+    rw [hlive]
+    rfl
   have hnoCodePost :
-      Reasoning.Theory.extCodeSizeWord (cageLivePostState evmStele).accountMap
-        (solcAddressSlotWord ⟨2⟩ (cageLivePostState evmStele).accountMap
-          (cageLivePostState evmStele).executionEnv) = ⟨0⟩ := by
-    simpa [evmStele, cageLivePostState, cageLivePostAccountMap, initState,
-      storageStore_accountMap, storageStore_executionEnv] using hnoCodeStele
+      Reasoning.Theory.extCodeSizeWord evmLiveStele.accountMap
+        (solcAddressSlotWord ⟨2⟩ evmLiveStele.accountMap evmLiveStele.executionEnv) = ⟨0⟩ := by
+    rw [hLiveAcc, hLiveEnv]
+    simpa [cageVatWord] using hnoCode
   have hbody :
       ExecTransitionBody config contract evmStele (cageLocals I)
         cageTransition.body .reverted := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      flapperCageBodyReverts_moveNoCode (hperm := hperm) evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        (by
-          simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-            State.lookupAccount] using hauthSteleWord)
-        hnoCodePost
+    have h := flapperCageBodyReverts_moveNoCode (hperm := by simpa [evmStele, initState] using hperm)
+      hex acc.storage I
+      (by simp only [evmStele, initState]; exact hwv)
+      (by simp [evmStele, initState])
+      hauthS hnoCodePost
+    rwa [hself] at h
   obtain ⟨_, _, rd3106⟩ :=
     flapperCageX_decoded (g := Sat256.ofUInt256 g) hsz36 hsize hreach
   obtain ⟨_, _, rd3199⟩ :=
@@ -1139,10 +1149,26 @@ theorem flapperCageBodyCoreMoveCallDepthLimit
         (transitionSignature cageTransition).paramTypes I.calldata = some (cageLocals I))
     (hreach : ∃ k C, RD flapperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨700⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) = ⟨1⟩ :=
+    (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLiveStele := cageLivePostState evmStele
+  let evmLiveStele := cageLivePostState evmStele acc.storage
+  have hlive : cageLivePostState evmStele acc.storage =
+      ({evmStele with accountMap := cageLivePostAccountMap I σ} : EVM.State) :=
+    (cageLivePostState_initState_eq hacc).symm
+  have hLiveAcc : evmLiveStele.accountMap = cageLivePostAccountMap I σ := by
+    show (cageLivePostState evmStele acc.storage).accountMap = _
+    rw [hlive]
+  have hLiveEnv : evmLiveStele.executionEnv = I := by
+    show (cageLivePostState evmStele acc.storage).executionEnv = I
+    rw [hlive]
+    rfl
   let vat := solcAddressSlotWord ⟨2⟩ evmLiveStele.accountMap evmLiveStele.executionEnv
   let src := cageThisWord I
   let guy := cageSenderWord I
@@ -1164,16 +1190,15 @@ theorem flapperCageBodyCoreMoveCallDepthLimit
   have hguyAddr : AccountAddress.ofNat guy.toNat = I.source := by
     simpa [guy, cageSenderWord, solcSourceWord] using solcSource_ofNat I
   have hdepthLive : evmLiveStele.executionEnv.depth = 1024 := by
-    simpa [evmLiveStele, evmStele, cageLivePostState, initState,
-      storageStore_executionEnv] using hdepth
+    rw [hLiveEnv]
+    exact hdepth
   have hcallStele :
       typedCallViaEVM config evmLiveStele
         (EVM.address (AccountAddress.ofNat vat.toNat)) "move" 0
         [.address evmLiveStele.executionEnv.codeOwner,
           .address evmLiveStele.executionEnv.source, cageRadValue I]
         (false, { evmLiveStele with substate := A_move }, ByteArray.empty) true := by
-    simpa [evmLiveStele, evmStele, cageLivePostState, initState,
-      storageStore_executionEnv, A_move, vat, src, guy, rad, hsrcAddr, hguyAddr,
+    simpa [hLiveEnv, hLiveAcc, A_move, vat, src, guy, rad, hsrcAddr, hguyAddr,
       cageRadValue, cageRadWord] using
       (callNotMade_depthLimit (cfg := config) (evm := evmLiveStele)
         (tgt := EVM.address (AccountAddress.ofNat vat.toNat)) (name := "move")
@@ -1184,8 +1209,6 @@ theorem flapperCageBodyCoreMoveCallDepthLimit
           cageMoveOutPtr.toNat cageMoveInSize.toNat)
         (cageMoveEncode_eq src guy rad hmem hsrcCanon hguyCanon)
         hdepthLive)
-  have hauthSteleWord : relyAuthWord σ I = ⟨1⟩ := by
-    exact hauth
   have hcodeSizeStele :
       Reasoning.Theory.extCodeSizeWord evmLiveStele.accountMap
         (solcAddressSlotWord ⟨2⟩ evmLiveStele.accountMap evmLiveStele.executionEnv) ≠
@@ -1194,21 +1217,17 @@ theorem flapperCageBodyCoreMoveCallDepthLimit
         Reasoning.Theory.extCodeSizeWord (cageLivePostAccountMap I σ)
           (solcAddressSlotWord ⟨2⟩ (cageLivePostAccountMap I σ) I) ≠ ⟨0⟩ := by
       simpa [cageVatWord] using hcodeSize
-    simpa [evmLiveStele, evmStele, cageLivePostState, cageLivePostAccountMap, initState,
-      storageStore_accountMap, storageStore_executionEnv] using hcodeSizeSteleMap
+    rw [hLiveAcc, hLiveEnv]
+    exact hcodeSizeSteleMap
   have hbody :
       ExecTransitionBody config contract evmStele (cageLocals I)
         cageTransition.body .reverted := by
-    simpa [evmStele, evmLiveStele, relyAuthWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
-      flapperCageBodyReverts_moveCallFailure (hperm := hperm) evmStele
-        { evmLiveStele with substate := A_move } I ByteArray.empty
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        (by
-          simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-            State.lookupAccount] using hauthSteleWord)
-        hcodeSizeStele hcallStele
+    have h := flapperCageBodyReverts_moveCallFailure (hperm := by simpa [evmStele, initState] using hperm)
+      hex acc.storage { evmLiveStele with substate := A_move } I ByteArray.empty
+      (by simp only [evmStele, initState]; exact hwv)
+      (by simp [evmStele, initState])
+      hauthS hcodeSizeStele hcallStele
+    rwa [hself] at h
   obtain ⟨_, _, rd3106⟩ :=
     flapperCageX_decoded (g := Sat256.ofUInt256 g) hsz36 hsize hreach
   obtain ⟨_, _, rd3199⟩ :=
@@ -1252,23 +1271,37 @@ theorem flapperCageBodyCoreMoveCallFailure
     (hdispatch : dispatchMsg contract I.calldata = some cageTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (cageTransition.params.map Param.name)
-        (transitionSignature cageTransition).paramTypes I.calldata = some (cageLocals I)) :
+        (transitionSignature cageTransition).paramTypes I.calldata = some (cageLocals I))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) = ⟨1⟩ :=
+    (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
   let evmEvm : EVM.State :=
     { initState σ σ₀ (Sat256.ofUInt256 g) A I with
       accountMap := cageLivePostAccountMap I σ }
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLiveStele := cageLivePostState evmStele
+  let evmLiveStele := cageLivePostState evmStele acc.storage
   have hLiveState : evmEvm = evmLiveStele :=
-    cageLivePostState_initState_eq σ σ₀ A I (Sat256.ofUInt256 g)
+    cageLivePostState_initState_eq hacc
+  have hlive : cageLivePostState evmStele acc.storage =
+      ({evmStele with accountMap := cageLivePostAccountMap I σ} : EVM.State) :=
+    (cageLivePostState_initState_eq hacc).symm
+  have hLiveAcc : evmLiveStele.accountMap = cageLivePostAccountMap I σ := by
+    show (cageLivePostState evmStele acc.storage).accountMap = _
+    rw [hlive]
+  have hLiveEnv : evmLiveStele.executionEnv = I := by
+    show (cageLivePostState evmStele acc.storage).executionEnv = I
+    rw [hlive]
+    rfl
   let evmCallStele : EVM.State :=
     { evmLiveStele with accountMap := σ', substate := A' }
   have hvatEq :
       cageVatWord (cageLivePostAccountMap I σ) I =
         solcAddressSlotWord ⟨2⟩ evmLiveStele.accountMap evmLiveStele.executionEnv := by
-    simp [cageVatWord, evmLiveStele, evmStele, cageLivePostState,
-      cageLivePostAccountMap, initState, storageStore_accountMap,
-      storageStore_executionEnv]
+    rw [hLiveAcc, hLiveEnv]
   have hcallStele :
       typedCallViaEVM config evmLiveStele
         (EVM.address (AccountAddress.ofNat
@@ -1280,8 +1313,6 @@ theorem flapperCageBodyCoreMoveCallFailure
         (false, evmCallStele, out) true := by
     simpa [← hLiveState, evmEvm, evmCallStele, cageRadValue, cageRadWord,
       hvatEq] using hcall
-  have hauthSteleWord : relyAuthWord σ I = ⟨1⟩ := by
-    exact hauth
   have hcodeSizeStele :
       Reasoning.Theory.extCodeSizeWord evmLiveStele.accountMap
         (solcAddressSlotWord ⟨2⟩ evmLiveStele.accountMap evmLiveStele.executionEnv) ≠
@@ -1290,20 +1321,17 @@ theorem flapperCageBodyCoreMoveCallFailure
         Reasoning.Theory.extCodeSizeWord (cageLivePostAccountMap I σ)
           (solcAddressSlotWord ⟨2⟩ (cageLivePostAccountMap I σ) I) ≠ ⟨0⟩ := by
       simpa [cageVatWord] using hcodeSize
-    simpa [evmLiveStele, evmStele, cageLivePostState, cageLivePostAccountMap, initState,
-      storageStore_accountMap, storageStore_executionEnv] using hcodeSizeSteleMap
+    rw [hLiveAcc, hLiveEnv]
+    exact hcodeSizeSteleMap
   have hbody :
       ExecTransitionBody config contract evmStele (cageLocals I)
         cageTransition.body .reverted := by
-    simpa [evmStele, evmLiveStele, evmCallStele, relyAuthWord, solcSlotWordAt,
-      initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      flapperCageBodyReverts_moveCallFailure (hperm := hperm) evmStele evmCallStele I out
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        (by
-          simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-            State.lookupAccount] using hauthSteleWord)
-        hcodeSizeStele hcallStele
+    have h := flapperCageBodyReverts_moveCallFailure (hperm := by simpa [evmStele, initState] using hperm)
+      hex acc.storage evmCallStele I out
+      (by simp only [evmStele, initState]; exact hwv)
+      (by simp [evmStele, initState])
+      hauthS hcodeSizeStele hcallStele
+    rwa [hself] at h
   exact (flapperCageX_moveCallFailure rd3293 houtSize)
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
 
@@ -1338,23 +1366,37 @@ theorem flapperCageBodyCoreMoveCallSuccess
     (hdispatch : dispatchMsg contract I.calldata = some cageTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (cageTransition.params.map Param.name)
-        (transitionSignature cageTransition).paramTypes I.calldata = some (cageLocals I)) :
+        (transitionSignature cageTransition).paramTypes I.calldata = some (cageLocals I))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) = ⟨1⟩ :=
+    (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
   let evmEvm : EVM.State :=
     { initState σ σ₀ (Sat256.ofUInt256 g) A I with
       accountMap := cageLivePostAccountMap I σ }
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLiveStele := cageLivePostState evmStele
+  let evmLiveStele := cageLivePostState evmStele acc.storage
   have hLiveState : evmEvm = evmLiveStele :=
-    cageLivePostState_initState_eq σ σ₀ A I (Sat256.ofUInt256 g)
+    cageLivePostState_initState_eq hacc
+  have hlive : cageLivePostState evmStele acc.storage =
+      ({evmStele with accountMap := cageLivePostAccountMap I σ} : EVM.State) :=
+    (cageLivePostState_initState_eq hacc).symm
+  have hLiveAcc : evmLiveStele.accountMap = cageLivePostAccountMap I σ := by
+    show (cageLivePostState evmStele acc.storage).accountMap = _
+    rw [hlive]
+  have hLiveEnv : evmLiveStele.executionEnv = I := by
+    show (cageLivePostState evmStele acc.storage).executionEnv = I
+    rw [hlive]
+    rfl
   let evmCallStele : EVM.State :=
     { evmLiveStele with accountMap := σ', substate := A' }
   have hvatEq :
       cageVatWord (cageLivePostAccountMap I σ) I =
         solcAddressSlotWord ⟨2⟩ evmLiveStele.accountMap evmLiveStele.executionEnv := by
-    simp [cageVatWord, evmLiveStele, evmStele, cageLivePostState,
-      cageLivePostAccountMap, initState, storageStore_accountMap,
-      storageStore_executionEnv]
+    rw [hLiveAcc, hLiveEnv]
   have hcallStele :
       typedCallViaEVM config evmLiveStele
         (EVM.address (AccountAddress.ofNat
@@ -1366,8 +1408,6 @@ theorem flapperCageBodyCoreMoveCallSuccess
         (true, evmCallStele, out) true := by
     simpa [← hLiveState, evmEvm, evmCallStele, cageRadValue, cageRadWord,
       hvatEq] using hcall
-  have hauthSteleWord : relyAuthWord σ I = ⟨1⟩ := by
-    exact hauth
   have hcodeSizeStele :
       Reasoning.Theory.extCodeSizeWord evmLiveStele.accountMap
         (solcAddressSlotWord ⟨2⟩ evmLiveStele.accountMap evmLiveStele.executionEnv) ≠
@@ -1376,21 +1416,18 @@ theorem flapperCageBodyCoreMoveCallSuccess
         Reasoning.Theory.extCodeSizeWord (cageLivePostAccountMap I σ)
           (solcAddressSlotWord ⟨2⟩ (cageLivePostAccountMap I σ) I) ≠ ⟨0⟩ := by
       simpa [cageVatWord] using hcodeSize
-    simpa [evmLiveStele, evmStele, cageLivePostState, cageLivePostAccountMap, initState,
-      storageStore_accountMap, storageStore_executionEnv] using hcodeSizeSteleMap
+    rw [hLiveAcc, hLiveEnv]
+    exact hcodeSizeSteleMap
   have hbody :
       ExecTransitionBody config contract evmStele (cageLocals I)
         cageTransition.body
         (.returned { contract := contract, locals := cageMoveLocals I } evmCallStele none) := by
-    simpa [evmStele, evmLiveStele, evmCallStele, relyAuthWord, solcSlotWordAt,
-      initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      flapperCageBodyReturns_moveCallSuccess (hperm := hperm) evmStele evmCallStele I out
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        (by
-          simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-            State.lookupAccount] using hauthSteleWord)
-        hcodeSizeStele hcallStele
+    have h := flapperCageBodyReturns_moveCallSuccess (hperm := by simpa [evmStele, initState] using hperm)
+      hex acc.storage evmCallStele I out
+      (by simp only [evmStele, initState]; exact hwv)
+      (by simp [evmStele, initState])
+      hauthS hcodeSizeStele hcallStele
+    rwa [hself] at h
   exact (flapperCageX_moveCallSuccess rd3293)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
       (by simp [evmCallStele])
@@ -1416,7 +1453,8 @@ theorem flapperCageBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = flapperBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (flapperSelBytes 2)) :
+    (hsel : selIs I (flapperSelBytes 2))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (flapperSelBytes 2) rfl hsel
@@ -1435,22 +1473,26 @@ theorem flapperCageBodyCore {σ σ₀ A I} {g : UInt256}
           flapperCageX_decoded (g := Sat256.ofUInt256 g) hsz36 hsize hreach
         obtain ⟨_, _, rd3199⟩ := flapperCageX_authorized (I := I) hauth rd3106
         have hstatic := permSplit_false hp (flapperCageX_storeLiveSplit rd3199)
-        have hsource := (flapperCageBodyReverts_moveNoCodeSplit
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) I hwv rfl
-          (by simpa [relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-            State.lookupAccount] using hauth)).2 hp
+        obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+        have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+        have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+        have hsource := (flapperCageBodyReverts_moveNoCodeSplit hex acc.storage I
+          (by simpa [initState] using hwv) (by simp [initState])
+          ((solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth)).2
+          (by simpa [initState] using hp)
+        rw [hself] at hsource
         exact hstatic.reEquivStaticHalt hcode hdispatch hdecode hsource
       by_cases hnoCode :
           Reasoning.Theory.extCodeSizeWord (cageLivePostAccountMap I σ)
             (cageVatWord (cageLivePostAccountMap I σ) I) = ⟨0⟩
       · exact flapperCageBodyCoreMoveNoCode hcode hsize hperm hwv hsz36 hauth
-          hnoCode hdispatch hdecode hreach
+          hnoCode hdispatch hdecode hreach hexists
       · have hcodeSize :
             Reasoning.Theory.extCodeSizeWord (cageLivePostAccountMap I σ)
               (cageVatWord (cageLivePostAccountMap I σ) I) ≠ ⟨0⟩ := hnoCode
         by_cases hdepthEq : I.depth = 1024
         · exact flapperCageBodyCoreMoveCallDepthLimit hcode hsize hperm hwv hsz36
-            hauth hcodeSize hdepthEq hdispatch hdecode hreach
+            hauth hcodeSize hdepthEq hdispatch hdecode hreach hexists
         · have hdepthLt : I.depth.val < 1024 := by
             have hle : I.depth.val ≤ 1024 := Nat.le_of_lt_succ I.depth.isLt
             by_contra hn
@@ -1495,7 +1537,7 @@ theorem flapperCageBodyCore {σ σ₀ A I} {g : UInt256}
                     out) true := by
               simpa [hz] using hcall
             exact flapperCageBodyCoreMoveCallSuccess hcode hperm hwv hauth hcodeSize
-              rd3293True hcallTrue hdispatch hdecode
+              rd3293True hcallTrue hdispatch hdecode hexists
           · have hzFalse : z = false := by
               cases z <;> simp at hz ⊢
             have rd3293False : RD flapperBytecode I (Sat256.ofUInt256 g)
@@ -1523,7 +1565,7 @@ theorem flapperCageBodyCore {σ σ₀ A I} {g : UInt256}
                     out) true := by
               simpa [hzFalse] using hcall
             exact flapperCageBodyCoreMoveCallFailure hcode hperm hwv hauth hcodeSize
-              rd3293False hcallFalse houtSize hdispatch hdecode
+              rd3293False hcallFalse houtSize hdispatch hdecode hexists
     · exact flapperCageBodyCoreUnauthorized hcode hsize hwv hsz36 hauth
         hdispatch hdecode hreach
   · exact flapperCageBodyCoreDecodeFailed_short hcode hsize hsz4 (by omega)

@@ -116,7 +116,10 @@ theorem flapperBidsBodyReturns {I : ExecutionEnv}
         simp [frame, bidsArgKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           BidStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (bidsBidSlotFor I))
+      (by
+        have h := storageLocLoad_uint256 evm.storage (bidsBidSlotFor I)
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [solcSlotWordAt] using h)
   have hlot :
       evalExpr? config frame evm (.storage (bidsF (.var "arg0") "lot")) =
         .ok (.int (Int.ofNat
@@ -136,7 +139,10 @@ theorem flapperBidsBodyReturns {I : ExecutionEnv}
         simp [frame, bidsArgKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           BidStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (bidsLotSlotFor I))
+      (by
+        have h := storageLocLoad_uint256 evm.storage (bidsLotSlotFor I)
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [solcSlotWordAt] using h)
   have hguy :
       evalExpr? config frame evm (.storage (bidsF (.var "arg0") "guy")) =
         .ok (.address (AccountAddress.ofNat
@@ -159,24 +165,21 @@ theorem flapperBidsBodyReturns {I : ExecutionEnv}
           BidStructTy, addrSt])
       (by rfl)
       (by
-        simpa [solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0_own evm (bidsPackedSlotFor I))
+        have h := storageLocLoad_address_offset0 evm.storage (bidsPackedSlotFor I)
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [solcAddressSlotWord, solcSlotWordAt] using h)
   have htic :
       evalExpr? config frame evm (.storage (bidsF (.var "arg0") "tic")) =
         .ok (.int (Int.ofNat
           (uint48Offset20Word (bidsPackedSlotFor I) evm.accountMap
             evm.executionEnv).toNat)) := by
     have hload :
-        storageLocLoad (Stele.EVM.storage evm) (uint48Loc (bidsPackedSlotFor I) ⟨20, by decide⟩ (by decide)) =
+        storageLocLoad evm.storage (uint48Loc (bidsPackedSlotFor I) ⟨20, by decide⟩ (by decide)) =
           .int (Int.ofNat
             (uint48Offset20Word (bidsPackedSlotFor I) evm.accountMap
               evm.executionEnv).toNat) := by
-      erw [storageLocLoad_uint48_offset20_own]
-      rw [u256_land_comm
-        (UInt256.div
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidsPackedSlotFor I))
-          (UInt256.ofNat (256 ^ 20)))
-        uint48Mask]
+      rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset20,
+        storage_load_eq_solcSlotWord, u256_land_comm]
       rfl
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
@@ -201,16 +204,12 @@ theorem flapperBidsBodyReturns {I : ExecutionEnv}
           (uint48Offset26Word (bidsPackedSlotFor I) evm.accountMap
             evm.executionEnv).toNat)) := by
     have hload :
-        storageLocLoad (Stele.EVM.storage evm) (uint48Loc (bidsPackedSlotFor I) ⟨26, by decide⟩ (by decide)) =
+        storageLocLoad evm.storage (uint48Loc (bidsPackedSlotFor I) ⟨26, by decide⟩ (by decide)) =
           .int (Int.ofNat
             (uint48Offset26Word (bidsPackedSlotFor I) evm.accountMap
               evm.executionEnv).toNat) := by
-      erw [storageLocLoad_uint48_offset26_own]
-      rw [u256_land_comm
-        (UInt256.div
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidsPackedSlotFor I))
-          (UInt256.ofNat (256 ^ 26)))
-        uint48Mask]
+      rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset26,
+        storage_load_eq_solcSlotWord, u256_land_comm]
       rfl
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)

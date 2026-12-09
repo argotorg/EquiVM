@@ -1253,14 +1253,14 @@ theorem cureDropSwapFinalAccountMapMatchesSteleState
     simpa [posEvm, posStele, lenEvm, lenStele] using
       (cureDropSwapFinalAccountMapEq (σ := σ) (I := I) (key := key)
         hposSlotEq hamtSlotEq)
-  simpa [evmAmt, evmPos, evmPop, popLenStele, evmMovePos, evmMoveElem, evm0Stele,
+  simpa only [evmAmt, evmPos, evmPop, popLenStele, evmMovePos, evmMoveElem, evm0Stele,
     dropAfterDeleteAmtState, dropAfterDeletePosState, dropAfterPopState,
     dropAfterPopClearState, dropAfterMovePosState, dropAfterMoveElemState,
     dropSwapFinalAccountMap, dropMovePosAccountMapFor, dropMoveElemAccountMapFor,
     dropPopAccountMap, dropPopClearAccountMap, dropDeletePosAccountMap,
-    dropDeleteAmtAccountMap, initState, storageStore_accountMap, storageStore_executionEnv,
-    Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-    solcSlotWordAt, solcSlotWord, posStele, lenStele]
+    dropDeleteAmtAccountMap, initState, setStorage_storage_store_accountMap, setStorage_executionEnv,
+    storage_load_eq_solcSlotWord, solcSlotWordAt, posStele, lenStele, dropMoveWord,
+    dropMoveWordFor, dropSwapPopLenState, dropSwapPopLenAccountMapFor]
     using hmap
 
 theorem cureDropReturnRuntimeEquiv
@@ -1648,15 +1648,14 @@ theorem cureDropBodyCore {σ σ₀ A I} {g : UInt256}
               have haccounts :
                   dropNoSwapFinalAccountMapFor σ I key
                     (solcSlotWordAt ⟨2⟩ σ I) = evmAmt.accountMap := by
-                simp [evmAmt, evmPos, evmPop, evm0, lenStele,
+                simp only [evmAmt, evmPos, evmPop, evm0, lenStele,
                   dropAfterDeleteAmtState, dropAfterDeletePosState, dropAfterPopState,
                   dropAfterPopClearState, dropNoSwapFinalAccountMapFor,
                   dropNoSwapFinalAccountMap, dropPopAccountMap, dropPopClearAccountMap,
                   dropDeletePosAccountMapFor, dropDeleteAmtAccountMapFor,
                   dropDeletePosAccountMap, dropDeleteAmtAccountMap, initState,
-                  storageStore_accountMap, storageStore_executionEnv,
-                  Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                  solcSlotWordAt, solcSlotWord,
+                  setStorage_storage_store_accountMap, setStorage_executionEnv,
+                  storage_load_eq_solcSlotWord, solcSlotWordAt,
                   hposSlotEq, hamtSlotEq]
               have henc : returnEquiv ByteArray.empty none dropTransition.returnType := by
                 rw [show dropTransition.returnType = [] by rfl]

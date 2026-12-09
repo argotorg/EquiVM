@@ -73,7 +73,7 @@ theorem oracleGrowLoopX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       obtain ⟨_, _, rdNext⟩ := oracleGrowStepX (v := v) i rd hs hperm hnext (by omega) hov
       have hsNext : SourceState s0 ee (storeObservationTimestampOne evm (UInt256.ofNat i)).accountMap
           (storeObservationTimestampOne evm (UInt256.ofNat i)) :=
-        ⟨(storageStore_σ₀ _ _ _ _).trans hs.world,
+        ⟨(modifyStorageWord_σ₀ _ _ _).trans hs.world,
           (storeObservationTimestampOne_executionEnv _ _).trans hs.env, rfl⟩
       exact ih (i + 1) rdNext hsNext (by omega)
 

@@ -30,7 +30,7 @@ theorem vowHealSourceHealNoCode
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -42,16 +42,16 @@ theorem vowHealSourceHealNoCode
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : healDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hdebtEnough : (healRad I).toNat ≤ healDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatNoCodeHeal :
       (UInt256.ofNat
@@ -68,7 +68,7 @@ theorem vowHealSourceHealNoCode
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, healLocals])
   have hguard :
@@ -284,7 +284,7 @@ theorem vowHealHealNoCodeBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -297,18 +297,18 @@ theorem vowHealHealNoCodeBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ =
+      evmSin.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ acc I)
     (hfree : freeSin = UInt256.sub vatSin (solcSlotWordAt ⟨5⟩ acc I))
     (hfreeOk : (solcSlotWordAt ⟨5⟩ acc I).toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ =
+      evmSin.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ acc I)
     (hdebt : healDebt = UInt256.sub freeSin (solcSlotWordAt ⟨6⟩ acc I))
     (hdebtOk : (solcSlotWordAt ⟨6⟩ acc I).toNat ≤ freeSin.toNat)
     (hdebtEnough : (healRad I).toNat ≤ healDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatNoCodeHeal :
       (UInt256.ofNat
@@ -344,7 +344,7 @@ theorem vowHealSourceHealCallFailure
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -356,16 +356,16 @@ theorem vowHealSourceHealCallFailure
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : healDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hdebtEnough : (healRad I).toNat ≤ healDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeHeal :
       0 < (UInt256.ofNat
@@ -384,7 +384,7 @@ theorem vowHealSourceHealCallFailure
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, healLocals])
   have hguard :
@@ -601,7 +601,7 @@ theorem vowHealSourceSuccess
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -613,16 +613,16 @@ theorem vowHealSourceSuccess
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : healDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hdebtEnough : (healRad I).toNat ≤ healDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeHeal :
       0 < (UInt256.ofNat
@@ -645,7 +645,7 @@ theorem vowHealSourceSuccess
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, healLocals])
   have hguard :
@@ -879,7 +879,7 @@ theorem vowHealHealCallFailureBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -892,18 +892,18 @@ theorem vowHealHealCallFailureBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ =
+      evmSin.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ preAcc I)
     (hfree : freeSin = UInt256.sub vatSin (solcSlotWordAt ⟨5⟩ preAcc I))
     (hfreeOk : (solcSlotWordAt ⟨5⟩ preAcc I).toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ =
+      evmSin.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ preAcc I)
     (hdebt : healDebt = UInt256.sub freeSin (solcSlotWordAt ⟨6⟩ preAcc I))
     (hdebtOk : (solcSlotWordAt ⟨6⟩ preAcc I).toNat ≤ freeSin.toNat)
     (hdebtEnough : (healRad I).toNat ≤ healDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeHeal :
       0 < (UInt256.ofNat
@@ -953,7 +953,7 @@ theorem vowHealHealSuccessBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -966,18 +966,18 @@ theorem vowHealHealSuccessBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ =
+      evmSin.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ preAcc I)
     (hfree : freeSin = UInt256.sub vatSin (solcSlotWordAt ⟨5⟩ preAcc I))
     (hfreeOk : (solcSlotWordAt ⟨5⟩ preAcc I).toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ =
+      evmSin.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ preAcc I)
     (hdebt : healDebt = UInt256.sub freeSin (solcSlotWordAt ⟨6⟩ preAcc I))
     (hdebtOk : (solcSlotWordAt ⟨6⟩ preAcc I).toNat ≤ freeSin.toNat)
     (hdebtEnough : (healRad I).toNat ≤ healDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeHeal :
       0 < (UInt256.ofNat

@@ -71,34 +71,34 @@ theorem protocolFeeUpdateWord_true_toNat (old value : UInt256) :
   exact nat_lor_shift_add _ _ _ (Nat.mod_lt _ (by decide))
 
 def storeProtocolFee (evm : EVM.State) (second : Bool) (value : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-    (protocolFeeUpdateWord second (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩) value)
+  modifyStorageWord evm ⟨3⟩ (fun old ↦ protocolFeeUpdateWord second old value)
 
 -- LIBRARY CANDIDATE: update either half of a pair of uint128 storage fields.
-theorem storageLocStore_uint128PairField (evm : EVM.State) (slot : UInt256) (second : Bool) (value : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm)
+theorem storageLocStore_uint128PairField (s : SlotMap) (slot : UInt256) (second : Bool)
+    (value : UInt256) :
+    storageLocStore s
       { slot := slot, offset := if second then 16 else 0, size := 16,
         type := .int (.uint ⟨128, by decide⟩), hbound := by cases second <;> decide }
-      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some (EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (protocolFeeUpdateWord second (EVM.storageLoad evm evm.executionEnv.codeOwner slot) value)) := by
-  apply storageLocStore_packed_of_toNat evm _ _ value _
+      (.int (Int.ofNat value.toNat)) =
+      some (s.store slot (protocolFeeUpdateWord second (s.load slot) value)) := by
+  apply storageLocStore_packed_of_toNat s _ _ value _
     (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
   cases second
   · rw [protocolFeeUpdateWord_false_toNat]
     simp [Nat.mul_comm]
     exact Nat.mod_one _
   · rw [protocolFeeUpdateWord_true_toNat]
-    have hn : (EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat < 2 ^ 256 :=
-      (EVM.storageLoad evm evm.executionEnv.codeOwner slot).val.isLt
+    have hn : (s.load slot).toNat < 2 ^ 256 := (s.load slot).val.isLt
     norm_num [Nat.mul_comm]
     omega
 
-theorem storageLocStore_protocolFee (evm : EVM.State) (second : Bool) (value : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm)
+theorem storageLocStore_protocolFee (s : SlotMap) (second : Bool) (value : UInt256) :
+    storageLocStore s
       { slot := ⟨3⟩, offset := if second then 16 else 0, size := 16,
         type := .int (.uint ⟨128, by decide⟩), hbound := by cases second <;> decide }
-      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some (storeProtocolFee evm second value) :=
-  storageLocStore_uint128PairField evm ⟨3⟩ second value
+      (.int (Int.ofNat value.toNat)) =
+      some (s.store ⟨3⟩ (protocolFeeUpdateWord second (s.load ⟨3⟩) value)) :=
+  storageLocStore_uint128PairField s ⟨3⟩ second value
 
 def protocolFeesField (second : Bool) : Ident := if second then "token1" else "token0"
 
@@ -127,18 +127,18 @@ theorem assignProtocolFee (evm : EVM.State) (locals imms : Store) (second : Bool
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by cases second <;> dsimp only <;> decide +kernel) poolStorageBackend_eq
     (by cases second <;> rfl) (Or.inl ⟨_, rfl⟩)
-  exact storageLocStore_protocolFee evm second value
+  rw [storageLocStore_protocolFee]
+  rfl
 
 theorem storeProtocolFee_accountMap (evm : EVM.State) (second : Bool) (value : UInt256) :
     (storeProtocolFee evm second value).accountMap =
       sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨3⟩
         (protocolFeeUpdateWord second (solcSlotWordAt ⟨3⟩ evm.accountMap evm.executionEnv) value) := by
-  rw [storeProtocolFee, storageStore_accountMap,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨3⟩ rfl]
+  rw [storeProtocolFee, modifyStorageWord_accountMap]
 
 theorem storeProtocolFee_executionEnv (evm : EVM.State) (second : Bool) (value : UInt256) :
     (storeProtocolFee evm second value).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  modifyStorageWord_executionEnv _ _ _
 
 -- LIBRARY CANDIDATE: an explicit uint128 subtraction cast is the masked EVM subtraction.
 theorem uint128_sub_cast (a b : UInt256) :

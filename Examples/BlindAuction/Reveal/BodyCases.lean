@@ -167,7 +167,7 @@ theorem scratch_revealLoopBody_decoded_inBounds_fromLoopStart {I} {g : Sat256}
     (hlenL : L.get? "length" = some (.int (Int.ofNat loopLen.toNat)))
     (hrefundL : L.get? "refund" = some (.int (Int.ofNat a.refund.toNat)))
     (hlenSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundValues : a.idx.toNat < values.length)
     (hboundFakes : a.idx.toNat < fakes.length)

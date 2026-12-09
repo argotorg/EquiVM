@@ -36,9 +36,8 @@ theorem vowLiveGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
     evalExpr? config { contract := contract, locals := locals }
       (initState σ σ₀ g A I)
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-  have hload : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-      ⟨12⟩ = ⟨1⟩ := by
-    simpa [solcSlotWordAt] using hlive
+  have hload : (initState σ σ₀ g A I).storage.load ⟨12⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]; exact hlive
   have her :
       evalStorageRef config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) liveRef = .ok liveEvaledRef := by
@@ -53,8 +52,7 @@ theorem vowLiveGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, liveEvaledRef])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
   all_goals native_decide
@@ -65,10 +63,10 @@ theorem vowLiveGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
     evalExpr? config { contract := contract, locals := locals }
       (initState σ σ₀ g A I)
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner ⟨12⟩
+  let w := (initState σ σ₀ g A I).storage.load ⟨12⟩
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hlive (by simpa [w, solcSlotWordAt] using hw)
+    exact hlive ((storage_initState_load σ σ₀ g A I _).symm.trans hw)
   have her :
       evalStorageRef config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) liveRef = .ok liveEvaledRef := by
@@ -83,8 +81,7 @@ theorem vowLiveGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, liveEvaledRef])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
     apply hload
@@ -306,7 +303,8 @@ theorem vowRelyBodyCore
         rw [← hliveWord]
         exact hliveEvm
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (relySlotFor I) ⟨1⟩
+      let evm1 := evm0.setStorage
+        (evm0.storage.store (relySlotFor I) ⟨1⟩)
       have hguardAuth := vowAuthGuardEval_true
         (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
         (g := Sat256.ofUInt256 g) (locals := locals)
@@ -326,8 +324,9 @@ theorem vowRelyBodyCore
             evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
         have hstore :
-            (storageLocStore (Stele.EVM.storage evm0) (wordLoc (relySlotFor I)) (.int 1)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256_own evm0 (relySlotFor I) ⟨1⟩
+            (storageLocStore evm0.storage (wordLoc (relySlotFor I)) (.int 1)).map
+              evm0.setStorage = some evm1 :=
+          storageLocStore_plain (storageLocStore_uint256 evm0.storage (relySlotFor I) ⟨1⟩)
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (hleaf := Or.inl ⟨_, rfl⟩)
           (ty := .elem (.int uint256Int)) (loc := wordLoc (relySlotFor I))
@@ -398,7 +397,8 @@ theorem vowRelyBodyCore
         simpa [slot] using RD.stop hretPc' (by native_decide) (by simp)
       have haccounts :
           sstoreAccountMap I.codeOwner σ slot ⟨1⟩ = evm1.accountMap := by
-        simp [evm1, evm0, initState, storageStore_accountMap, hslot]
+        simp only [evm1, hslot]
+        exact (setStorage_storage_store_accountMap evm0 slot ⟨1⟩).symm
       have henc : returnEquiv ByteArray.empty none relyTransition.returnType := by
         rw [show relyTransition.returnType = [] by rfl]
         exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

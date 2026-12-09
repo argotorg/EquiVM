@@ -26,17 +26,17 @@ theorem safeEvalCanAddOwner (evm : EVM.State) (key : UInt256) :
       .ok (.address (AccountAddress.ofNat key.toNat)) := by
   simp [canAddOwnerFrame, canAddOwnerArgs, evalExpr?, EvalResult.ofOption]
 
-theorem safeCanAddOwnerEmpty (evm : EVM.State) (key : UInt256)
+theorem safeCanAddOwnerEmpty (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s) (key : UInt256)
     (hc : key.toNat < EVM.addressModulus) :
     evalExpr? config (canAddOwnerFrame key) evm
       (eqE (.storage (ownersRef (.var "owner"))) zeroAddr) =
-      .ok (.bool (decide (ownerLink evm key = ⟨0⟩))) :=
+      .ok (.bool (decide (ownerLink s key = ⟨0⟩))) :=
   evalAddressZero (solcAddrMask_result_canonical _)
-    (safeEvalOwnerLink evm _ _ key (by simp [canAddOwnerArgs]) hc (safeEvalCanAddOwner evm key))
+    (safeEvalOwnerLink evm hs _ _ key (by simp [canAddOwnerArgs]) hc (safeEvalCanAddOwner evm key))
 
-theorem safeCanAddOwnerSource (evm : EVM.State) (key : UInt256)
+theorem safeCanAddOwnerSource (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s) (key : UInt256)
     (hc : key.toNat < EVM.addressModulus) (hv : validOwner evm.accountMap evm.executionEnv key)
-    (he : ownerLink evm key = ⟨0⟩) :
+    (he : ownerLink s key = ⟨0⟩) :
     ExecFuncBody config (canAddOwnerFrame key) evm requireCanAddOwnerFunction.body
       (.returned (canAddOwnerFrame key) evm none) :=
   .execBlockOK (.consNormal (.requireTrue (by
@@ -44,7 +44,7 @@ theorem safeCanAddOwnerSource (evm : EVM.State) (key : UInt256)
         safeEvalValidOwner evm _ _ key hc (safeEvalCanAddOwner evm key)))
     (.consNormal (.requireTrue (by
       simpa only [he, decide_true] using
-        safeCanAddOwnerEmpty evm key hc)) .nil))
+        safeCanAddOwnerEmpty evm hs key hc)) .nil))
 
 theorem safeCanAddOwnerSourceInvalid (evm : EVM.State) (key : UInt256)
     (hc : key.toNat < EVM.addressModulus) (hv : ¬validOwner evm.accountMap evm.executionEnv key) :
@@ -53,16 +53,16 @@ theorem safeCanAddOwnerSourceInvalid (evm : EVM.State) (key : UInt256)
     simpa only [hv, decide_false] using
       safeEvalValidOwner evm _ _ key hc (safeEvalCanAddOwner evm key))))
 
-theorem safeCanAddOwnerSourceExisting (evm : EVM.State) (key : UInt256)
+theorem safeCanAddOwnerSourceExisting (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s) (key : UInt256)
     (hc : key.toNat < EVM.addressModulus) (hv : validOwner evm.accountMap evm.executionEnv key)
-    (he : ownerLink evm key ≠ ⟨0⟩) :
+    (he : ownerLink s key ≠ ⟨0⟩) :
     ExecFuncBody config (canAddOwnerFrame key) evm requireCanAddOwnerFunction.body .reverted :=
   .execBlockRevert (.consNormal (.requireTrue (by
       simpa only [hv, decide_true] using
         safeEvalValidOwner evm _ _ key hc (safeEvalCanAddOwner evm key)))
     (.consRevert (.requireFalse (by
       simpa only [he, decide_false] using
-        safeCanAddOwnerEmpty evm key hc))))
+        safeCanAddOwnerEmpty evm hs key hc))))
 
 theorem safeEvalCanRemoveOwner (evm : EVM.State) (prev key : UInt256) :
     evalExpr? config (canRemoveOwnerFrame prev key) evm (.var "owner") =
@@ -76,18 +76,18 @@ theorem safeEvalCanRemovePrevOwner (evm : EVM.State) (prev key : UInt256) :
   simp [canRemoveOwnerFrame, canRemoveOwnerArgs, evalExpr?, EvalResult.ofOption,
     Std.HashMap.getElem_insert]
 
-theorem safeCanRemoveOwnerLinked (evm : EVM.State) (prev key : UInt256)
+theorem safeCanRemoveOwnerLinked (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s) (prev key : UInt256)
     (hp : prev.toNat < EVM.addressModulus) (hc : key.toNat < EVM.addressModulus) :
     evalExpr? config (canRemoveOwnerFrame prev key) evm
       (eqE (.storage (ownersRef (.var "prevOwner"))) (.var "owner")) =
-      .ok (.bool (decide (ownerLink evm prev = key))) :=
+      .ok (.bool (decide (ownerLink s prev = key))) :=
   evalAddressEq (solcAddrMask_result_canonical _) hc
-    (safeEvalOwnerLink evm _ _ prev (by simp [canRemoveOwnerArgs, Std.HashMap.getElem_insert]) hp
+    (safeEvalOwnerLink evm hs _ _ prev (by simp [canRemoveOwnerArgs, Std.HashMap.getElem_insert]) hp
       (safeEvalCanRemovePrevOwner evm prev key)) (safeEvalCanRemoveOwner evm prev key)
 
-theorem safeCanRemoveOwnerSource (evm : EVM.State) (prev key : UInt256)
+theorem safeCanRemoveOwnerSource (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s) (prev key : UInt256)
     (hp : prev.toNat < EVM.addressModulus) (hc : key.toNat < EVM.addressModulus)
-    (hv : validOwner evm.accountMap evm.executionEnv key) (hl : ownerLink evm prev = key) :
+    (hv : validOwner evm.accountMap evm.executionEnv key) (hl : ownerLink s prev = key) :
     ExecFuncBody config (canRemoveOwnerFrame prev key) evm requireCanRemoveOwnerFunction.body
       (.returned (canRemoveOwnerFrame prev key) evm none) :=
   .execBlockOK (.consNormal (.requireTrue (by
@@ -95,7 +95,7 @@ theorem safeCanRemoveOwnerSource (evm : EVM.State) (prev key : UInt256)
         safeEvalValidOwner evm _ _ key hc (safeEvalCanRemoveOwner evm prev key)))
     (.consNormal (.requireTrue (by
       simpa only [hl, decide_true] using
-        safeCanRemoveOwnerLinked evm prev key hp hc)) .nil))
+        safeCanRemoveOwnerLinked evm hs prev key hp hc)) .nil))
 
 theorem safeCanRemoveOwnerSourceInvalid (evm : EVM.State) (prev key : UInt256)
     (hc : key.toNat < EVM.addressModulus) (hv : ¬validOwner evm.accountMap evm.executionEnv key) :
@@ -105,9 +105,9 @@ theorem safeCanRemoveOwnerSourceInvalid (evm : EVM.State) (prev key : UInt256)
     simpa only [hv, decide_false] using
       safeEvalValidOwner evm _ _ key hc (safeEvalCanRemoveOwner evm prev key))))
 
-theorem safeCanRemoveOwnerSourceUnlinked (evm : EVM.State) (prev key : UInt256)
+theorem safeCanRemoveOwnerSourceUnlinked (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s) (prev key : UInt256)
     (hp : prev.toNat < EVM.addressModulus) (hc : key.toNat < EVM.addressModulus)
-    (hv : validOwner evm.accountMap evm.executionEnv key) (hl : ownerLink evm prev ≠ key) :
+    (hv : validOwner evm.accountMap evm.executionEnv key) (hl : ownerLink s prev ≠ key) :
     ExecFuncBody config (canRemoveOwnerFrame prev key) evm requireCanRemoveOwnerFunction.body
       .reverted :=
   .execBlockRevert (.consNormal (.requireTrue (by
@@ -115,6 +115,6 @@ theorem safeCanRemoveOwnerSourceUnlinked (evm : EVM.State) (prev key : UInt256)
         safeEvalValidOwner evm _ _ key hc (safeEvalCanRemoveOwner evm prev key)))
     (.consRevert (.requireFalse (by
       simpa only [hl, decide_false] using
-        safeCanRemoveOwnerLinked evm prev key hp hc))))
+        safeCanRemoveOwnerLinked evm hs prev key hp hc))))
 
 end Benchmarks.Safe.V1_0227664

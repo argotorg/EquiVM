@@ -167,7 +167,7 @@ theorem evalExpr_hasRole_storage (evm : EVM.State) (I : ExecutionEnv)
       (.storage (roleHasRoleRef (.var "role") (.var "account"))) =
         .ok (wordToElem .bool
           (UInt256.land
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (hasRoleSlot I)) ⟨255⟩)) := by
+            (evm.storage.load (hasRoleSlot I)) ⟨255⟩)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool)
     (hbase := by simpa [roleHasRoleRef] using hasRoleStore_roles I)
     (her := evalStorageRef_hasRole evm I hsz68)
@@ -180,7 +180,7 @@ theorem evalExpr_hasRole_storage (evm : EVM.State) (I : ExecutionEnv)
       simpa [config, hasRoleEvaledRef, hasRoleSlot] using
         storageLayout_hasRole (hasRoleRoleKey I) (hasRoleAccountKey I))]
   rw [show boolLoc (hasRoleSlot I) = boolOffset0Loc (hasRoleSlot I) from rfl,
-    storageLocLoad_bool_offset0_own evm (hasRoleSlot I)]
+    storageLocLoad_bool_offset0 evm.storage (hasRoleSlot I)]
 
 theorem accessControlHasRoleBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hsz68 : 68 ≤ I.calldata.size) :
@@ -188,7 +188,7 @@ theorem accessControlHasRoleBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       (.returned { contract := contract, locals := hasRoleStore I } evm
         (some [(wordToElem .bool
           (UInt256.land
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (hasRoleSlot I)) ⟨255⟩))])) := by
+            (evm.storage.load (hasRoleSlot I)) ⟨255⟩))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       simpa [roleHasRoleRef] using evalExpr_hasRole_storage evm I hsz68)
@@ -576,8 +576,8 @@ theorem accessControlHasRoleBody {σ σ₀ A I}
               (.returned { contract := contract, locals := hasRoleStore I }
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 (some [(wordToElem .bool (hasRoleMaskedWord σ I))])) := by
-          simpa [hasRoleStorageWord, hasRoleMaskedWord, hasRoleSlot, initState,
-            Stele.EVM.storageLoad, State.lookupAccount] using
+          simpa [hasRoleStorageWord, hasRoleMaskedWord, hasRoleSlot, 
+            storage_initState_load, initState_executionEnv_eq, solcSlotWord] using
               accessControlHasRoleBodyReturns
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv) hsz68

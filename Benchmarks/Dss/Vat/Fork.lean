@@ -1750,13 +1750,13 @@ theorem evalExpr_fork_src_ink {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := forkStore I } evm
       (.storage (urnsF (.var "ilk") (.var "src") "ink")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcInkSlot I)).toNat)) := by
+        (evm.storage.load (forkSrcInkSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := forkStore_urns I)
     (her := evalStorageRef_fork_src_ink evm I hsz164)
     (hty := forkStorageType_urn_uint256 I (forkSrcInkEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_ink I)
-    (hload := storageLocLoad_uint256_own evm (forkSrcInkSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkSrcInkSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_src_art {evm : EVM.State} {I : ExecutionEnv}
@@ -1764,13 +1764,13 @@ theorem evalExpr_fork_src_art {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := forkStore I } evm
       (.storage (urnsF (.var "ilk") (.var "src") "art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I)).toNat)) := by
+        (evm.storage.load (forkSrcArtSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := forkStore_urns I)
     (her := evalStorageRef_fork_src_art evm I hsz164)
     (hty := forkStorageType_urn_uint256 I (forkSrcArtEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_src_art I)
-    (hload := storageLocLoad_uint256_own evm (forkSrcArtSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkSrcArtSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_dst_ink {evm : EVM.State} {I : ExecutionEnv}
@@ -1778,14 +1778,14 @@ theorem evalExpr_fork_dst_ink {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := forkStore I } evm
       (.storage (urnsF (.var "ilk") (.var "dst") "ink")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstInkSlot I)).toNat)) := by
+        (evm.storage.load (forkDstInkSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := forkStore_urns I)
     (her := evalStorageRef_fork_dst_ink evm I hsz164)
     (hty := forkStorageType_urn_uint256 I (forkDstInkEvaledRef I)
       (Or.inr (Or.inr (Or.inl rfl))))
     (hloc := forkStorageLayout_dst_ink I)
-    (hload := storageLocLoad_uint256_own evm (forkDstInkSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkDstInkSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_dst_art {evm : EVM.State} {I : ExecutionEnv}
@@ -1793,14 +1793,14 @@ theorem evalExpr_fork_dst_art {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := forkStore I } evm
       (.storage (urnsF (.var "ilk") (.var "dst") "art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I)).toNat)) := by
+        (evm.storage.load (forkDstArtSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := forkStore_urns I)
     (her := evalStorageRef_fork_dst_art evm I hsz164)
     (hty := forkStorageType_urn_uint256 I (forkDstArtEvaledRef I)
       (Or.inr (Or.inr (Or.inr rfl))))
     (hloc := forkStorageLayout_dst_art I)
-    (hload := storageLocLoad_uint256_own evm (forkDstArtSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkDstArtSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_ilk_rate {evm : EVM.State} {I : ExecutionEnv}
@@ -1808,13 +1808,13 @@ theorem evalExpr_fork_ilk_rate {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := forkStore I } evm
       (.storage (ilksF (.var "ilk") "rate")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkRateSlot I)).toNat)) := by
+        (evm.storage.load (forkIlkRateSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := forkStore_ilks I)
     (her := evalStorageRef_fork_ilk_rate evm I hsz164)
     (hty := forkStorageType_ilk_uint256 I (forkIlkRateEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_ilk_rate I)
-    (hload := storageLocLoad_uint256_own evm (forkIlkRateSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkIlkRateSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_ilk_spot {evm : EVM.State} {I : ExecutionEnv}
@@ -1822,13 +1822,13 @@ theorem evalExpr_fork_ilk_spot {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := forkStore I } evm
       (.storage (ilksF (.var "ilk") "spot")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkSpotSlot I)).toNat)) := by
+        (evm.storage.load (forkIlkSpotSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := forkStore_ilks I)
     (her := evalStorageRef_fork_ilk_spot evm I hsz164)
     (hty := forkStorageType_ilk_uint256 I (forkIlkSpotEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_ilk_spot I)
-    (hload := storageLocLoad_uint256_own evm (forkIlkSpotSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkIlkSpotSlot I))
 
 set_option maxHeartbeats 0 in
 theorem evalExpr_fork_ilk_dust {evm : EVM.State} {I : ExecutionEnv}
@@ -1836,13 +1836,13 @@ theorem evalExpr_fork_ilk_dust {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := forkStore I } evm
       (.storage (ilksF (.var "ilk") "dust")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I)).toNat)) := by
+        (evm.storage.load (forkIlkDustSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := forkStore_ilks I)
     (her := evalStorageRef_fork_ilk_dust evm I hsz164)
     (hty := forkStorageType_ilk_uint256 I (forkIlkDustEvaledRef I) (Or.inr (Or.inr rfl)))
     (hloc := forkStorageLayout_ilk_dust I)
-    (hload := storageLocLoad_uint256_own evm (forkIlkDustSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkIlkDustSlot I))
 
 set_option linter.unusedSimpArgs false in
 theorem evalStorageRef_fork_src_ink_locals (evm : EVM.State) (I : ExecutionEnv)
@@ -1959,13 +1959,13 @@ theorem evalExpr_fork_src_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (urnsF (.var "ilk") (.var "src") "ink")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcInkSlot I)).toNat)) := by
+        (evm.storage.load (forkSrcInkSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_fork_src_ink_locals evm I locals hsz164 hilk hsrc)
     (hty := forkStorageType_urn_uint256 I (forkSrcInkEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_ink I)
-    (hload := storageLocLoad_uint256_own evm (forkSrcInkSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkSrcInkSlot I))
 
 theorem evalExpr_fork_src_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -1975,13 +1975,13 @@ theorem evalExpr_fork_src_art_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (urnsF (.var "ilk") (.var "src") "art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I)).toNat)) := by
+        (evm.storage.load (forkSrcArtSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_fork_src_art_locals evm I locals hsz164 hilk hsrc)
     (hty := forkStorageType_urn_uint256 I (forkSrcArtEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_src_art I)
-    (hload := storageLocLoad_uint256_own evm (forkSrcArtSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkSrcArtSlot I))
 
 theorem evalExpr_fork_dst_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -1991,14 +1991,14 @@ theorem evalExpr_fork_dst_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (urnsF (.var "ilk") (.var "dst") "ink")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstInkSlot I)).toNat)) := by
+        (evm.storage.load (forkDstInkSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_fork_dst_ink_locals evm I locals hsz164 hilk hdst)
     (hty := forkStorageType_urn_uint256 I (forkDstInkEvaledRef I)
       (Or.inr (Or.inr (Or.inl rfl))))
     (hloc := forkStorageLayout_dst_ink I)
-    (hload := storageLocLoad_uint256_own evm (forkDstInkSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkDstInkSlot I))
 
 theorem evalExpr_fork_dst_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -2008,14 +2008,14 @@ theorem evalExpr_fork_dst_art_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (urnsF (.var "ilk") (.var "dst") "art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I)).toNat)) := by
+        (evm.storage.load (forkDstArtSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_fork_dst_art_locals evm I locals hsz164 hilk hdst)
     (hty := forkStorageType_urn_uint256 I (forkDstArtEvaledRef I)
       (Or.inr (Or.inr (Or.inr rfl))))
     (hloc := forkStorageLayout_dst_art I)
-    (hload := storageLocLoad_uint256_own evm (forkDstArtSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkDstArtSlot I))
 
 theorem evalExpr_fork_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -2024,13 +2024,13 @@ theorem evalExpr_fork_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "ilk") "rate")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkRateSlot I)).toNat)) := by
+        (evm.storage.load (forkIlkRateSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_fork_ilk_rate_locals evm I locals hsz164 hilk)
     (hty := forkStorageType_ilk_uint256 I (forkIlkRateEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_ilk_rate I)
-    (hload := storageLocLoad_uint256_own evm (forkIlkRateSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkIlkRateSlot I))
 
 theorem evalExpr_fork_ilk_spot_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -2039,13 +2039,13 @@ theorem evalExpr_fork_ilk_spot_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "ilk") "spot")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkSpotSlot I)).toNat)) := by
+        (evm.storage.load (forkIlkSpotSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_fork_ilk_spot_locals evm I locals hsz164 hilk)
     (hty := forkStorageType_ilk_uint256 I (forkIlkSpotEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_ilk_spot I)
-    (hload := storageLocLoad_uint256_own evm (forkIlkSpotSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkIlkSpotSlot I))
 
 theorem evalExpr_fork_ilk_dust_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz164 : 164 ≤ I.calldata.size)
@@ -2054,21 +2054,20 @@ theorem evalExpr_fork_ilk_dust_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "ilk") "dust")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I)).toNat)) := by
+        (evm.storage.load (forkIlkDustSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_fork_ilk_dust_locals evm I locals hsz164 hilk)
     (hty := forkStorageType_ilk_uint256 I (forkIlkDustEvaledRef I) (Or.inr (Or.inr rfl)))
     (hloc := forkStorageLayout_ilk_dust I)
-    (hload := storageLocLoad_uint256_own evm (forkIlkDustSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkIlkDustSlot I))
 
 theorem assignStorageRef_fork_src_ink (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (srcInkNew : UInt256) (hsz164 : 164 ≤ I.calldata.size)
     (hilk : locals.get? "ilk" = some (forkIlkValue I))
     (hsrc : locals.get? "src" = some (forkSrcValue I))
     (hbase : locals.get? "urns" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (forkSrcInkSlot I) srcInkNew
+    let evm' := evm.setStorage (evm.storage.store (forkSrcInkSlot I) srcInkNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (urnsF (.var "ilk") (.var "src") "ink") (.int (Int.ofNat srcInkNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2080,15 +2079,14 @@ theorem assignStorageRef_fork_src_ink (evm : EVM.State) (I : ExecutionEnv)
     (hty := forkStorageType_urn_uint256 I (forkSrcInkEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_ink I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (forkSrcInkSlot I) srcInkNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (forkSrcInkSlot I) srcInkNew))
 
 theorem assignStorageRef_fork_src_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (srcArtNew : UInt256) (hsz164 : 164 ≤ I.calldata.size)
     (hilk : locals.get? "ilk" = some (forkIlkValue I))
     (hsrc : locals.get? "src" = some (forkSrcValue I))
     (hbase : locals.get? "urns" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (forkSrcArtSlot I) srcArtNew
+    let evm' := evm.setStorage (evm.storage.store (forkSrcArtSlot I) srcArtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (urnsF (.var "ilk") (.var "src") "art") (.int (Int.ofNat srcArtNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2100,15 +2098,14 @@ theorem assignStorageRef_fork_src_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := forkStorageType_urn_uint256 I (forkSrcArtEvaledRef I) (Or.inr (Or.inl rfl)))
     (hloc := forkStorageLayout_src_art I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (forkSrcArtSlot I) srcArtNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (forkSrcArtSlot I) srcArtNew))
 
 theorem assignStorageRef_fork_dst_ink (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (dstInkNew : UInt256) (hsz164 : 164 ≤ I.calldata.size)
     (hilk : locals.get? "ilk" = some (forkIlkValue I))
     (hdst : locals.get? "dst" = some (forkDstValue I))
     (hbase : locals.get? "urns" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (forkDstInkSlot I) dstInkNew
+    let evm' := evm.setStorage (evm.storage.store (forkDstInkSlot I) dstInkNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (urnsF (.var "ilk") (.var "dst") "ink") (.int (Int.ofNat dstInkNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2121,15 +2118,14 @@ theorem assignStorageRef_fork_dst_ink (evm : EVM.State) (I : ExecutionEnv)
       (Or.inr (Or.inr (Or.inl rfl))))
     (hloc := forkStorageLayout_dst_ink I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (forkDstInkSlot I) dstInkNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (forkDstInkSlot I) dstInkNew))
 
 theorem assignStorageRef_fork_dst_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (dstArtNew : UInt256) (hsz164 : 164 ≤ I.calldata.size)
     (hilk : locals.get? "ilk" = some (forkIlkValue I))
     (hdst : locals.get? "dst" = some (forkDstValue I))
     (hbase : locals.get? "urns" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (forkDstArtSlot I) dstArtNew
+    let evm' := evm.setStorage (evm.storage.store (forkDstArtSlot I) dstArtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (urnsF (.var "ilk") (.var "dst") "art") (.int (Int.ofNat dstArtNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2142,7 +2138,7 @@ theorem assignStorageRef_fork_dst_art (evm : EVM.State) (I : ExecutionEnv)
       (Or.inr (Or.inr (Or.inr rfl))))
     (hloc := forkStorageLayout_dst_art I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (forkDstArtSlot I) dstArtNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (forkDstArtSlot I) dstArtNew))
 
 theorem execForkCheckedSubSignedRevertGuardNeg {evm : EVM.State} {locals : Store}
     {x y : Expr} {name : Ident} {old new : UInt256} {subtrahendInt : Int}
@@ -2342,7 +2338,7 @@ theorem execForkSrcInkUpdateSplit {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (forkDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hnew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hguardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hguardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat) :
@@ -2354,8 +2350,7 @@ theorem execForkSrcInkUpdateSplit {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "srcInkNew" (.int (Int.ofNat srcInkNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (forkSrcInkSlot I) srcInkNew))) ∧
+        (evm.setStorage (evm.storage.store (forkSrcInkSlot I) srcInkNew)))) ∧
     (evm.executionEnv.perm = false →
       ExecBlock config { contract := contract, locals := locals } evm
         (checkedSubSignedInto "srcInkNew"
@@ -2363,8 +2358,7 @@ theorem execForkSrcInkUpdateSplit {evm : EVM.State} {I : ExecutionEnv}
           [ .assign .storage (urnsF (.var "ilk") (.var "src") "ink") (.var "srcInkNew") ])
         .staticViolation) := by
   let locals' := locals.insert "srcInkNew" (.int (Int.ofNat srcInkNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
+  let evm' := evm.setStorage (evm.storage.store (forkSrcInkSlot I) srcInkNew)
   have hstorage :
       evalExpr? config { contract := contract, locals := locals } evm
         (.storage (urnsF (.var "ilk") (.var "src") "ink")) =
@@ -2477,7 +2471,7 @@ theorem execForkSrcInkUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (forkDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hnew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hguardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hguardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
@@ -2489,8 +2483,7 @@ theorem execForkSrcInkUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "srcInkNew" (.int (Int.ofNat srcInkNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (forkSrcInkSlot I) srcInkNew)) :=
+        (evm.setStorage (evm.storage.store (forkSrcInkSlot I) srcInkNew))) :=
   (execForkSrcInkUpdateSplit locals srcInkOld srcInkNew hsz164 hilk hsrc hdink hbase hload hnew
     hguardNeg hguardPos).1 hperm
 
@@ -2502,7 +2495,7 @@ theorem execForkSrcInkUpdateRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (forkDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hnew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hfail :
       ¬ (UInt256.sgt (forkDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -2570,7 +2563,7 @@ theorem execForkSrcInkUpdateRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (forkDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hnew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hguardNeg :
       UInt256.sgt (forkDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -2654,7 +2647,7 @@ theorem execForkSrcArtUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (forkDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      evm.storage.load (forkSrcArtSlot I) = srcArtOld)
     (hnew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hguardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hguardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
@@ -2666,11 +2659,9 @@ theorem execForkSrcArtUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "srcArtNew" (.int (Int.ofNat srcArtNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (forkSrcArtSlot I) srcArtNew)) := by
+        (evm.setStorage (evm.storage.store (forkSrcArtSlot I) srcArtNew))) := by
   let locals' := locals.insert "srcArtNew" (.int (Int.ofNat srcArtNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
+  let evm' := evm.setStorage (evm.storage.store (forkSrcArtSlot I) srcArtNew)
   have hstorage :
       evalExpr? config { contract := contract, locals := locals } evm
         (.storage (urnsF (.var "ilk") (.var "src") "art")) =
@@ -2776,7 +2767,7 @@ theorem execForkSrcArtUpdateRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (forkDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      evm.storage.load (forkSrcArtSlot I) = srcArtOld)
     (hnew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hfail :
       ¬ (UInt256.sgt (forkDartWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -2844,7 +2835,7 @@ theorem execForkSrcArtUpdateRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (forkDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      evm.storage.load (forkSrcArtSlot I) = srcArtOld)
     (hnew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hguardNeg :
       UInt256.sgt (forkDartWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -2928,7 +2919,7 @@ theorem execForkDstInkUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (forkDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      evm.storage.load (forkDstInkSlot I) = dstInkOld)
     (hnew : dstInkNew = forkDinkWord I + dstInkOld)
     (hguardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hguardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
@@ -2940,11 +2931,9 @@ theorem execForkDstInkUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "dstInkNew" (.int (Int.ofNat dstInkNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (forkDstInkSlot I) dstInkNew)) := by
+        (evm.setStorage (evm.storage.store (forkDstInkSlot I) dstInkNew))) := by
   let locals' := locals.insert "dstInkNew" (.int (Int.ofNat dstInkNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (forkDstInkSlot I) dstInkNew
+  let evm' := evm.setStorage (evm.storage.store (forkDstInkSlot I) dstInkNew)
   have hstorage :
       evalExpr? config { contract := contract, locals := locals } evm
         (.storage (urnsF (.var "ilk") (.var "dst") "ink")) =
@@ -3049,7 +3038,7 @@ theorem execForkDstInkUpdateRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (forkDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      evm.storage.load (forkDstInkSlot I) = dstInkOld)
     (hnew : dstInkNew = forkDinkWord I + dstInkOld)
     (hfail :
       ¬ (UInt256.slt (forkDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -3115,7 +3104,7 @@ theorem execForkDstInkUpdateRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (forkDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      evm.storage.load (forkDstInkSlot I) = dstInkOld)
     (hnew : dstInkNew = forkDinkWord I + dstInkOld)
     (hguardNeg :
       UInt256.slt (forkDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -3197,7 +3186,7 @@ theorem execForkDstArtUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (forkDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      evm.storage.load (forkDstArtSlot I) = dstArtOld)
     (hnew : dstArtNew = forkDartWord I + dstArtOld)
     (hguardNeg : 0 ≤ forkDartInt I ∨ dstArtNew.toNat ≤ dstArtOld.toNat)
     (hguardPos : forkDartInt I ≤ 0 ∨ dstArtOld.toNat ≤ dstArtNew.toNat)
@@ -3209,11 +3198,9 @@ theorem execForkDstArtUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "dstArtNew" (.int (Int.ofNat dstArtNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (forkDstArtSlot I) dstArtNew)) := by
+        (evm.setStorage (evm.storage.store (forkDstArtSlot I) dstArtNew))) := by
   let locals' := locals.insert "dstArtNew" (.int (Int.ofNat dstArtNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (forkDstArtSlot I) dstArtNew
+  let evm' := evm.setStorage (evm.storage.store (forkDstArtSlot I) dstArtNew)
   have hstorage :
       evalExpr? config { contract := contract, locals := locals } evm
         (.storage (urnsF (.var "ilk") (.var "dst") "art")) =
@@ -3318,7 +3305,7 @@ theorem execForkDstArtUpdateRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (forkDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      evm.storage.load (forkDstArtSlot I) = dstArtOld)
     (hnew : dstArtNew = forkDartWord I + dstArtOld)
     (hfail :
       ¬ (UInt256.slt (forkDartWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -3384,7 +3371,7 @@ theorem execForkDstArtUpdateRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (forkDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      evm.storage.load (forkDstArtSlot I) = dstArtOld)
     (hnew : dstArtNew = forkDartWord I + dstArtOld)
     (hguardNeg :
       UInt256.slt (forkDartWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -3463,16 +3450,16 @@ theorem execForkFinalLoadsOk {evm : EVM.State} {I : ExecutionEnv}
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcArt :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I) =
+      evm.storage.load (forkSrcArtSlot I) =
         srcArtFinal)
     (hloadDstArt :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I) =
+      evm.storage.load (forkDstArtSlot I) =
         dstArtFinal)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcInkSlot I) =
+      evm.storage.load (forkSrcInkSlot I) =
         srcInkFinal)
     (hloadDstInk :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstInkSlot I) =
+      evm.storage.load (forkDstInkSlot I) =
         dstInkFinal) :
     ExecBlock config
       { contract := contract,
@@ -3751,7 +3738,7 @@ theorem execForkUtabFinalMulOk {evm : EVM.State} {I : ExecutionEnv}
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal rate utab : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadRate :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      evm.storage.load (forkIlkRateSlot I) = rate)
     (hprod : utab = UInt256.mul srcArtFinal rate)
     (hfit : srcArtFinal.toNat * rate.toNat < UInt256.size)
     (hguard : rate.toNat = 0 ∨ utab.toNat / rate.toNat = srcArtFinal.toNat) :
@@ -3848,7 +3835,7 @@ theorem execForkVtabFinalMulOk {evm : EVM.State} {I : ExecutionEnv}
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal rate utab vtab : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadRate :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      evm.storage.load (forkIlkRateSlot I) = rate)
     (hprod : vtab = UInt256.mul dstArtFinal rate)
     (hfit : dstArtFinal.toNat * rate.toNat < UInt256.size)
     (hguard : rate.toNat = 0 ∨ vtab.toNat / rate.toNat = dstArtFinal.toNat) :
@@ -3945,7 +3932,7 @@ theorem execForkSrcInkSpotFinalMulOk {evm : EVM.State} {I : ExecutionEnv}
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal spot utab vtab srcInkSpot : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSpot :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      evm.storage.load (forkIlkSpotSlot I) = spot)
     (hprod : srcInkSpot = UInt256.mul srcInkFinal spot)
     (hfit : srcInkFinal.toNat * spot.toNat < UInt256.size)
     (hguard : spot.toNat = 0 ∨ srcInkSpot.toNat / spot.toNat = srcInkFinal.toNat) :
@@ -4046,7 +4033,7 @@ theorem execForkDstInkSpotFinalMulOk {evm : EVM.State} {I : ExecutionEnv}
       dstInkSpot : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSpot :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      evm.storage.load (forkIlkSpotSlot I) = spot)
     (hprod : dstInkSpot = UInt256.mul dstInkFinal spot)
     (hfit : dstInkFinal.toNat * spot.toNat < UInt256.size)
     (hguard : spot.toNat = 0 ∨ dstInkSpot.toNat / spot.toNat = dstInkFinal.toNat) :
@@ -4150,9 +4137,9 @@ theorem execForkUtabMulOk {evm : EVM.State} {I : ExecutionEnv}
     (hurns : locals.get? "urns" = none)
     (hilks : locals.get? "ilks" = none)
     (hloadSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I) = srcArt)
+      evm.storage.load (forkSrcArtSlot I) = srcArt)
     (hloadRate :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      evm.storage.load (forkIlkRateSlot I) = rate)
     (hprod : utab = UInt256.mul srcArt rate)
     (hfit : srcArt.toNat * rate.toNat < UInt256.size)
     (hguard : rate.toNat = 0 ∨ utab.toNat / rate.toNat = srcArt.toNat) :
@@ -4227,9 +4214,9 @@ theorem execForkVtabMulOk {evm : EVM.State} {I : ExecutionEnv}
     (hurns : locals.get? "urns" = none)
     (hilks : locals.get? "ilks" = none)
     (hloadDst :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I) = dstArt)
+      evm.storage.load (forkDstArtSlot I) = dstArt)
     (hloadRate :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      evm.storage.load (forkIlkRateSlot I) = rate)
     (hprod : vtab = UInt256.mul dstArt rate)
     (hfit : dstArt.toNat * rate.toNat < UInt256.size)
     (hguard : rate.toNat = 0 ∨ vtab.toNat / rate.toNat = dstArt.toNat) :
@@ -4304,9 +4291,9 @@ theorem execForkSrcInkSpotMulOk {evm : EVM.State} {I : ExecutionEnv}
     (hurns : locals.get? "urns" = none)
     (hilks : locals.get? "ilks" = none)
     (hloadSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcInkSlot I) = srcInk)
+      evm.storage.load (forkSrcInkSlot I) = srcInk)
     (hloadSpot :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      evm.storage.load (forkIlkSpotSlot I) = spot)
     (hprod : srcInkSpot = UInt256.mul srcInk spot)
     (hfit : srcInk.toNat * spot.toNat < UInt256.size)
     (hguard : spot.toNat = 0 ∨ srcInkSpot.toNat / spot.toNat = srcInk.toNat) :
@@ -4381,9 +4368,9 @@ theorem execForkDstInkSpotMulOk {evm : EVM.State} {I : ExecutionEnv}
     (hurns : locals.get? "urns" = none)
     (hilks : locals.get? "ilks" = none)
     (hloadDst :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstInkSlot I) = dstInk)
+      evm.storage.load (forkDstInkSlot I) = dstInk)
     (hloadSpot :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      evm.storage.load (forkIlkSpotSlot I) = spot)
     (hprod : dstInkSpot = UInt256.mul dstInk spot)
     (hfit : dstInk.toNat * spot.toNat < UInt256.size)
     (hguard : spot.toNat = 0 ∨ dstInkSpot.toNat / spot.toNat = dstInk.toNat) :
@@ -4893,7 +4880,7 @@ theorem evalExpr_fork_src_dust_final_store {evm : EVM.State} {I : ExecutionEnv}
       utab vtab srcInkSpot dstInkSpot dust : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadDust :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I) = dust)
+      evm.storage.load (forkIlkDustSlot I) = dust)
     (hcond : dust.toNat ≤ utab.toNat ∨ srcArtFinal.toNat = 0) :
     evalExpr? config
       { contract := contract,
@@ -4961,7 +4948,7 @@ theorem evalExpr_fork_dst_dust_final_store {evm : EVM.State} {I : ExecutionEnv}
       utab vtab srcInkSpot dstInkSpot dust : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadDust :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I) = dust)
+      evm.storage.load (forkIlkDustSlot I) = dust)
     (hcond : dust.toNat ≤ vtab.toNat ∨ dstArtFinal.toNat = 0) :
     evalExpr? config
       { contract := contract,
@@ -5030,7 +5017,7 @@ theorem evalExpr_fork_src_dust_false_final_store
       utab vtab srcInkSpot dstInkSpot dust : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadDust :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I) = dust)
+      evm.storage.load (forkIlkDustSlot I) = dust)
     (hgtDust : utab.toNat < dust.toNat)
     (hsrcArtPos : 0 < srcArtFinal.toNat) :
     evalExpr? config
@@ -5094,7 +5081,7 @@ theorem evalExpr_fork_dst_dust_false_final_store
       utab vtab srcInkSpot dstInkSpot dust : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadDust :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I) = dust)
+      evm.storage.load (forkIlkDustSlot I) = dust)
     (hgtDust : vtab.toNat < dust.toNat)
     (hdstArtPos : 0 < dstArtFinal.toNat) :
     evalExpr? config
@@ -5171,7 +5158,7 @@ theorem evalExpr_fork_src_can_final {evm : EVM.State} {I : ExecutionEnv}
             srcInkSpot dstInkSpot } evm
       (.storage (canRef (.var "src") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I)).toNat)) := by
+        (evm.storage.load (forkSrcWishSlot I)).toNat)) := by
   let locals :=
     forkStoreDstInkSpot I srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot
       dstInkSpot
@@ -5187,7 +5174,7 @@ theorem evalExpr_fork_src_can_final {evm : EVM.State} {I : ExecutionEnv}
           srcInkSpot dstInkSpot))
     (hty := forkStorageType_can I (forkSrcWishEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_can I)
-    (hload := storageLocLoad_uint256_own evm (forkSrcWishSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkSrcWishSlot I))
 
 theorem evalExpr_fork_dst_can_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
@@ -5199,7 +5186,7 @@ theorem evalExpr_fork_dst_can_final {evm : EVM.State} {I : ExecutionEnv}
             srcInkSpot dstInkSpot } evm
       (.storage (canRef (.var "dst") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I)).toNat)) := by
+        (evm.storage.load (forkDstWishSlot I)).toNat)) := by
   let locals :=
     forkStoreDstInkSpot I srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot
       dstInkSpot
@@ -5215,7 +5202,7 @@ theorem evalExpr_fork_dst_can_final {evm : EVM.State} {I : ExecutionEnv}
           srcInkSpot dstInkSpot))
     (hty := forkStorageType_can I (forkDstWishEvaledRef I) (Or.inr rfl))
     (hloc := forkStorageLayout_dst_can I)
-    (hload := storageLocLoad_uint256_own evm (forkDstWishSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkDstWishSlot I))
 
 theorem evalExpr_fork_src_sender_eq_true_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
@@ -5342,7 +5329,7 @@ theorem evalExpr_fork_dst_sender_eq_false_final {evm : EVM.State} {I : Execution
 theorem evalExpr_fork_src_can_eq_true_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (forkSrcWishSlot I) = ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -5358,7 +5345,7 @@ theorem evalExpr_fork_src_can_eq_true_final {evm : EVM.State} {I : ExecutionEnv}
 theorem evalExpr_fork_dst_can_eq_true_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (forkDstWishSlot I) = ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -5374,7 +5361,7 @@ theorem evalExpr_fork_dst_can_eq_true_final {evm : EVM.State} {I : ExecutionEnv}
 theorem evalExpr_fork_src_can_eq_false_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (forkSrcWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -5383,7 +5370,7 @@ theorem evalExpr_fork_src_can_eq_false_final {evm : EVM.State} {I : ExecutionEnv
       (.binary .eq (.storage (canRef (.var "src") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (forkSrcWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -5397,7 +5384,7 @@ theorem evalExpr_fork_src_can_eq_false_final {evm : EVM.State} {I : ExecutionEnv
 theorem evalExpr_fork_dst_can_eq_false_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (forkDstWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -5406,7 +5393,7 @@ theorem evalExpr_fork_dst_can_eq_false_final {evm : EVM.State} {I : ExecutionEnv
       (.binary .eq (.storage (canRef (.var "dst") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (forkDstWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -5453,7 +5440,7 @@ theorem evalExpr_fork_src_wish_true_can_final {evm : EVM.State} {I : ExecutionEn
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hne : forkSrcMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (forkSrcWishSlot I) = ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -5472,7 +5459,7 @@ theorem evalExpr_fork_dst_wish_true_can_final {evm : EVM.State} {I : ExecutionEn
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hne : forkDstMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (forkDstWishSlot I) = ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -5491,7 +5478,7 @@ theorem evalExpr_fork_src_wish_false_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hne : forkSrcMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (forkSrcWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -5510,7 +5497,7 @@ theorem evalExpr_fork_dst_wish_false_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hne : forkDstMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (forkDstWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -5751,7 +5738,7 @@ theorem evalExpr_fork_src_wish_true_of_word_final {evm : EVM.State}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) =
+      evm.storage.load (forkSrcWishSlot I) =
         solcSlotWordAt (forkSrcWishSlot I) σ I)
     (hword : forkSrcWishWord σ I ≠ ⟨0⟩) :
     evalExpr? config
@@ -5776,7 +5763,7 @@ theorem evalExpr_fork_dst_wish_true_of_word_final {evm : EVM.State}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) =
+      evm.storage.load (forkDstWishSlot I) =
         solcSlotWordAt (forkDstWishSlot I) σ I)
     (hword : forkDstWishWord σ I ≠ ⟨0⟩) :
     evalExpr? config
@@ -5801,10 +5788,10 @@ theorem evalExpr_fork_wish_both_true_of_word_final {evm : EVM.State}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hloadSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) =
+      evm.storage.load (forkSrcWishSlot I) =
         solcSlotWordAt (forkSrcWishSlot I) σ I)
     (hloadDst :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) =
+      evm.storage.load (forkDstWishSlot I) =
         solcSlotWordAt (forkDstWishSlot I) σ I)
     (hword : forkBothWishWord σ I ≠ ⟨0⟩) :
     evalExpr? config
@@ -5829,7 +5816,7 @@ theorem evalExpr_fork_src_wish_false_of_word_zero_final {evm : EVM.State}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) =
+      evm.storage.load (forkSrcWishSlot I) =
         solcSlotWordAt (forkSrcWishSlot I) σ I)
     (hword : forkSrcWishWord σ I = ⟨0⟩) :
     evalExpr? config
@@ -5852,7 +5839,7 @@ theorem evalExpr_fork_dst_wish_false_of_word_zero_final {evm : EVM.State}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) =
+      evm.storage.load (forkDstWishSlot I) =
         solcSlotWordAt (forkDstWishSlot I) σ I)
     (hword : forkDstWishWord σ I = ⟨0⟩) :
     evalExpr? config
@@ -5875,10 +5862,10 @@ theorem evalExpr_fork_wish_both_false_of_word_zero_final {evm : EVM.State}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hloadSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) =
+      evm.storage.load (forkSrcWishSlot I) =
         solcSlotWordAt (forkSrcWishSlot I) σ I)
     (hloadDst :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) =
+      evm.storage.load (forkDstWishSlot I) =
         solcSlotWordAt (forkDstWishSlot I) σ I)
     (hword : forkBothWishWord σ I = ⟨0⟩) :
     evalExpr? config
@@ -5920,7 +5907,7 @@ theorem evalExpr_fork_src_can_final_store {evm : EVM.State} {I : ExecutionEnv}
             dstInkSpot } evm
       (.storage (canRef (.var "src") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I)).toNat)) := by
+        (evm.storage.load (forkSrcWishSlot I)).toNat)) := by
   let locals :=
     forkStoreDstInkSpotFinal I srcInkNew srcArtNew dstInkNew dstArtNew
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal utab vtab srcInkSpot dstInkSpot
@@ -5938,7 +5925,7 @@ theorem evalExpr_fork_src_can_final_store {evm : EVM.State} {I : ExecutionEnv}
           dstInkSpot))
     (hty := forkStorageType_can I (forkSrcWishEvaledRef I) (Or.inl rfl))
     (hloc := forkStorageLayout_src_can I)
-    (hload := storageLocLoad_uint256_own evm (forkSrcWishSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkSrcWishSlot I))
 
 theorem evalExpr_fork_dst_can_final_store {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew
@@ -5953,7 +5940,7 @@ theorem evalExpr_fork_dst_can_final_store {evm : EVM.State} {I : ExecutionEnv}
             dstInkSpot } evm
       (.storage (canRef (.var "dst") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I)).toNat)) := by
+        (evm.storage.load (forkDstWishSlot I)).toNat)) := by
   let locals :=
     forkStoreDstInkSpotFinal I srcInkNew srcArtNew dstInkNew dstArtNew
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal utab vtab srcInkSpot dstInkSpot
@@ -5971,7 +5958,7 @@ theorem evalExpr_fork_dst_can_final_store {evm : EVM.State} {I : ExecutionEnv}
           dstInkSpot))
     (hty := forkStorageType_can I (forkDstWishEvaledRef I) (Or.inr rfl))
     (hloc := forkStorageLayout_dst_can I)
-    (hload := storageLocLoad_uint256_own evm (forkDstWishSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (forkDstWishSlot I))
 
 theorem evalExpr_fork_src_sender_eq_true_final_store {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew
@@ -6114,7 +6101,7 @@ theorem evalExpr_fork_src_can_eq_true_final_store {evm : EVM.State} {I : Executi
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (forkSrcWishSlot I) = ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -6134,7 +6121,7 @@ theorem evalExpr_fork_dst_can_eq_true_final_store {evm : EVM.State} {I : Executi
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (forkDstWishSlot I) = ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -6154,7 +6141,7 @@ theorem evalExpr_fork_src_can_eq_false_final_store {evm : EVM.State} {I : Execut
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (forkSrcWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -6164,7 +6151,7 @@ theorem evalExpr_fork_src_can_eq_false_final_store {evm : EVM.State} {I : Execut
       (.binary .eq (.storage (canRef (.var "src") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (forkSrcWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -6181,7 +6168,7 @@ theorem evalExpr_fork_dst_can_eq_false_final_store {evm : EVM.State} {I : Execut
       srcArtFinal dstArtFinal srcInkFinal dstInkFinal
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (forkDstWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -6191,7 +6178,7 @@ theorem evalExpr_fork_dst_can_eq_false_final_store {evm : EVM.State} {I : Execut
       (.binary .eq (.storage (canRef (.var "dst") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (forkDstWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -6249,7 +6236,7 @@ theorem evalExpr_fork_src_wish_true_can_final_store {evm : EVM.State} {I : Execu
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hne : forkSrcMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (forkSrcWishSlot I) = ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -6273,7 +6260,7 @@ theorem evalExpr_fork_dst_wish_true_can_final_store {evm : EVM.State} {I : Execu
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hne : forkDstMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (forkDstWishSlot I) = ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -6297,7 +6284,7 @@ theorem evalExpr_fork_src_wish_false_final_store {evm : EVM.State} {I : Executio
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hne : forkSrcMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (forkSrcWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -6321,7 +6308,7 @@ theorem evalExpr_fork_dst_wish_false_final_store {evm : EVM.State} {I : Executio
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hne : forkDstMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (forkDstWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config
       { contract := contract,
         locals :=
@@ -6428,7 +6415,7 @@ theorem evalExpr_fork_src_wish_true_of_word_final_store {evm : EVM.State}
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) =
+      evm.storage.load (forkSrcWishSlot I) =
         solcSlotWordAt (forkSrcWishSlot I) σ I)
     (hword : forkSrcWishWord σ I ≠ ⟨0⟩) :
     evalExpr? config
@@ -6457,7 +6444,7 @@ theorem evalExpr_fork_dst_wish_true_of_word_final_store {evm : EVM.State}
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) =
+      evm.storage.load (forkDstWishSlot I) =
         solcSlotWordAt (forkDstWishSlot I) σ I)
     (hword : forkDstWishWord σ I ≠ ⟨0⟩) :
     evalExpr? config
@@ -6486,10 +6473,10 @@ theorem evalExpr_fork_wish_both_true_of_word_final_store {evm : EVM.State}
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hloadSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) =
+      evm.storage.load (forkSrcWishSlot I) =
         solcSlotWordAt (forkSrcWishSlot I) σ I)
     (hloadDst :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) =
+      evm.storage.load (forkDstWishSlot I) =
         solcSlotWordAt (forkDstWishSlot I) σ I)
     (hword : forkBothWishWord σ I ≠ ⟨0⟩) :
     evalExpr? config
@@ -6519,7 +6506,7 @@ theorem evalExpr_fork_src_wish_false_of_word_zero_final_store {evm : EVM.State}
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) =
+      evm.storage.load (forkSrcWishSlot I) =
         solcSlotWordAt (forkSrcWishSlot I) σ I)
     (hword : forkSrcWishWord σ I = ⟨0⟩) :
     evalExpr? config
@@ -6546,7 +6533,7 @@ theorem evalExpr_fork_dst_wish_false_of_word_zero_final_store {evm : EVM.State}
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) =
+      evm.storage.load (forkDstWishSlot I) =
         solcSlotWordAt (forkDstWishSlot I) σ I)
     (hword : forkDstWishWord σ I = ⟨0⟩) :
     evalExpr? config
@@ -6573,10 +6560,10 @@ theorem evalExpr_fork_wish_both_false_of_word_zero_final_store {evm : EVM.State}
       utab vtab srcInkSpot dstInkSpot : UInt256)
     (hsource : evm.executionEnv.source = I.source)
     (hloadSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcWishSlot I) =
+      evm.storage.load (forkSrcWishSlot I) =
         solcSlotWordAt (forkSrcWishSlot I) σ I)
     (hloadDst :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstWishSlot I) =
+      evm.storage.load (forkDstWishSlot I) =
         solcSlotWordAt (forkDstWishSlot I) σ I)
     (hword : forkBothWishWord σ I = ⟨0⟩) :
     evalExpr? config
@@ -6635,9 +6622,9 @@ theorem evalExpr_fork_src_dust_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot dust : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadDust :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I) = dust)
+      evm.storage.load (forkIlkDustSlot I) = dust)
     (hloadSrcArt :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtNew)
+      evm.storage.load (forkSrcArtSlot I) = srcArtNew)
     (hcond : dust.toNat ≤ utab.toNat ∨ srcArtNew.toNat = 0) :
     evalExpr? config
       { contract := contract,
@@ -6706,9 +6693,9 @@ theorem evalExpr_fork_src_dust_false_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot dust : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadDust :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I) = dust)
+      evm.storage.load (forkIlkDustSlot I) = dust)
     (hloadSrcArt :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtNew)
+      evm.storage.load (forkSrcArtSlot I) = srcArtNew)
     (hgtDust : utab.toNat < dust.toNat)
     (hsrcArtPos : 0 < srcArtNew.toNat) :
     evalExpr? config
@@ -6770,9 +6757,9 @@ theorem evalExpr_fork_dst_dust_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot dust : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadDust :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I) = dust)
+      evm.storage.load (forkIlkDustSlot I) = dust)
     (hloadDstArt :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I) = dstArtNew)
+      evm.storage.load (forkDstArtSlot I) = dstArtNew)
     (hcond : dust.toNat ≤ vtab.toNat ∨ dstArtNew.toNat = 0) :
     evalExpr? config
       { contract := contract,
@@ -6841,9 +6828,9 @@ theorem evalExpr_fork_dst_dust_false_final {evm : EVM.State} {I : ExecutionEnv}
     (srcInkNew srcArtNew dstInkNew dstArtNew utab vtab srcInkSpot dstInkSpot dust : UInt256)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadDust :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkIlkDustSlot I) = dust)
+      evm.storage.load (forkIlkDustSlot I) = dust)
     (hloadDstArt :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (forkDstArtSlot I) = dstArtNew)
+      evm.storage.load (forkDstArtSlot I) = dstArtNew)
     (hgtDust : vtab.toNat < dust.toNat)
     (hdstArtPos : 0 < dstArtNew.toNat) :
     evalExpr? config
@@ -6909,108 +6896,37 @@ theorem execForkSourceOk {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew).executionEnv.codeOwner
-        (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hdstArtGuardNeg : 0 ≤ forkDartInt I ∨ dstArtNew.toNat ≤ dstArtOld.toNat)
     (hdstArtGuardPos : forkDartInt I ≤ 0 ∨ dstArtOld.toNat ≤ dstArtNew.toNat)
     (hloadSrcArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcArtSlot I) = srcArtFinal)
     (hloadDstArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstArtSlot I) = dstArtFinal)
     (hloadSrcInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcInkSlot I) = srcInkFinal)
     (hloadDstInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstInkSlot I) = dstInkFinal)
     (hloadRate :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkRateSlot I) = rate)
     (hloadSpot :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkSpotSlot I) = spot)
     (hutabProd : utab = UInt256.mul srcArtFinal rate)
     (hutabFit : srcArtFinal.toNat * rate.toNat < UInt256.size)
     (hutabGuard : rate.toNat = 0 ∨ utab.toNat / rate.toNat = srcArtFinal.toNat)
@@ -7024,14 +6940,10 @@ theorem execForkSourceOk {evm0 : EVM.State} {I : ExecutionEnv}
     (hdstInkSpotFit : dstInkFinal.toNat * spot.toNat < UInt256.size)
     (hdstInkSpotGuard : spot.toNat = 0 ∨ dstInkSpot.toNat / spot.toNat = dstInkFinal.toNat)
     (hperm : evm0.executionEnv.perm = true) :
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (forkSrcInkSlot I) srcInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (forkSrcArtSlot I) srcArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (forkDstInkSlot I) dstInkNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (forkDstArtSlot I) dstArtNew
+    let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
     let finalLocals :=
       forkStoreDstInkSpotFinal I srcInkNew srcArtNew dstInkNew dstArtNew
         srcArtFinal dstArtFinal srcInkFinal dstInkFinal utab vtab srcInkSpot dstInkSpot
@@ -7064,62 +6976,62 @@ theorem execForkSourceOk {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkBlock :=
-    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I)
+    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I)
       (locals := forkStoreSrcArtNew I srcInkNew srcArtNew) dstInkOld dstInkNew hsz164
       (forkStoreSrcArtNew_get_ilk I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk) hdstInkNew
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk) hdstInkNew
       hdstInkGuardNeg hdstInkGuardPos
   have hdstArtBlock :=
-    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm3) (I := I)
+    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm3) (I := I)
       (locals := forkStoreDstInkNew I srcInkNew srcArtNew dstInkNew) dstArtOld dstArtNew
       hsz164 (forkStoreDstInkNew_get_ilk I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dst I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dart I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_urns I srcInkNew srcArtNew dstInkNew)
-      (by simpa [evm1, evm2, evm3, storageStore_executionEnv] using hloadDstArt)
+      (by simpa [evm1, evm2, evm3, setStorage_executionEnv] using hloadDstArt)
       hdstArtNew hdstArtGuardNeg hdstArtGuardPos
   have hfinalLoadsBlock :=
     execForkFinalLoadsOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
       srcInkFinal dstInkFinal hsz164
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcInkFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstInkFinal)
   let localsFinal :=
     forkStoreFinalLoads I srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal
       dstArtFinal srcInkFinal dstInkFinal
   have hloadRateFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkRateSlot I) = rate := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadRate
+      evm4.storage.load (forkIlkRateSlot I) = rate := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadRate
   have hloadSpotFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkSpotSlot I) = spot := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadSpot
+      evm4.storage.load (forkIlkSpotSlot I) = spot := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadSpot
   have hutabBlock :=
     execForkUtabFinalMulOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
@@ -7166,7 +7078,7 @@ theorem execForkSourceOk {evm0 : EVM.State} {I : ExecutionEnv}
   have hblock := execBlock_append h07 hdstInkSpotBlock
   have hblock := execBlock_append hblock hfinalBlock
   simpa [ExecTransitionBody, forkTransition, nonpayable, checkedSubSignedInto,
-    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, storageStore_executionEnv] using
+    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, setStorage_executionEnv] using
     ExecFuncBody.execBlockOK hblock
 
 theorem execForkSourceRevertSrcInkGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
@@ -7174,7 +7086,7 @@ theorem execForkSourceRevertSrcInkGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hfail :
       ¬ (UInt256.sgt (forkDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -7250,7 +7162,7 @@ theorem execForkSourceRevertSrcInkGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hguardNeg :
       UInt256.sgt (forkDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -7329,7 +7241,7 @@ theorem execForkSourceStatic {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
@@ -7359,25 +7271,19 @@ theorem execForkSourceRevertSrcArtGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew).executionEnv.codeOwner
-        (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hfail :
       ¬ (UInt256.sgt (forkDartWord I) ⟨0⟩ = ⟨0⟩ ∨
         UInt256.gt srcArtNew srcArtOld = ⟨0⟩))
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -7394,7 +7300,7 @@ theorem execForkSourceRevertSrcArtGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
             (.var "srcInkNew") ])
         (.ok { contract := contract, locals := forkStoreSrcInkNew I srcInkNew } evm1) := by
     simpa [evm1] using
-      execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+      execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
         srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
         (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
         hsrcInkGuardNeg hsrcInkGuardPos
@@ -7461,17 +7367,12 @@ theorem execForkSourceRevertSrcArtGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew).executionEnv.codeOwner
-        (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hguardNeg :
       UInt256.sgt (forkDartWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -7481,8 +7382,7 @@ theorem execForkSourceRevertSrcArtGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
         UInt256.lt srcArtNew srcArtOld = ⟨0⟩))
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -7499,7 +7399,7 @@ theorem execForkSourceRevertSrcArtGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
             (.var "srcInkNew") ])
         (.ok { contract := contract, locals := forkStoreSrcInkNew I srcInkNew } evm1) := by
     simpa [evm1] using
-      execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+      execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
         srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
         (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
         hsrcInkGuardNeg hsrcInkGuardPos
@@ -7566,35 +7466,25 @@ theorem execForkSourceRevertDstInkGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hfail :
       ¬ (UInt256.slt (forkDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
         UInt256.gt dstInkNew dstInkOld = ⟨0⟩))
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -7604,18 +7494,18 @@ theorem execForkSourceRevertDstInkGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkRevert :
       ExecBlock config { contract := contract, locals := forkStoreSrcArtNew I srcInkNew srcArtNew }
@@ -7631,7 +7521,7 @@ theorem execForkSourceRevertDstInkGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk)
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk)
       hdstInkNew hfail
   have h01 := execBlock_append hprefix hsrcInkBlock
   have h02 := execBlock_append h01 hsrcArtBlock
@@ -7679,25 +7569,17 @@ theorem execForkSourceRevertDstInkGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hguardNeg :
       UInt256.slt (forkDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -7707,10 +7589,8 @@ theorem execForkSourceRevertDstInkGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
         UInt256.lt dstInkNew dstInkOld = ⟨0⟩))
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -7720,18 +7600,18 @@ theorem execForkSourceRevertDstInkGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkRevert :
       ExecBlock config { contract := contract, locals := forkStoreSrcArtNew I srcInkNew srcArtNew }
@@ -7747,7 +7627,7 @@ theorem execForkSourceRevertDstInkGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk)
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk)
       hdstInkNew hguardNeg hfail
   have h01 := execBlock_append hprefix hsrcInkBlock
   have h02 := execBlock_append h01 hsrcArtBlock
@@ -7796,49 +7676,31 @@ theorem execForkSourceRevertDstArtGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hfail :
       ¬ (UInt256.slt (forkDartWord I) ⟨0⟩ = ⟨0⟩ ∨
         UInt256.gt dstArtNew dstArtOld = ⟨0⟩))
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (forkDstInkSlot I) dstInkNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -7848,27 +7710,27 @@ theorem execForkSourceRevertDstArtGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkBlock :=
-    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I)
+    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I)
       (locals := forkStoreSrcArtNew I srcInkNew srcArtNew) dstInkOld dstInkNew hsz164
       (forkStoreSrcArtNew_get_ilk I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk) hdstInkNew
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk) hdstInkNew
       hdstInkGuardNeg hdstInkGuardPos
   have hdstArtRevert :
       ExecBlock config
@@ -7885,7 +7747,7 @@ theorem execForkSourceRevertDstArtGuardNeg {evm0 : EVM.State} {I : ExecutionEnv}
       (forkStoreDstInkNew_get_dst I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dart I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_urns I srcInkNew srcArtNew dstInkNew)
-      (by simpa [evm1, evm2, evm3, storageStore_executionEnv] using hloadDstArt)
+      (by simpa [evm1, evm2, evm3, setStorage_executionEnv] using hloadDstArt)
       hdstArtNew hfail
   have h01 := execBlock_append hprefix hsrcInkBlock
   have h02 := execBlock_append h01 hsrcArtBlock
@@ -7931,37 +7793,22 @@ theorem execForkSourceRevertDstArtGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hguardNeg :
       UInt256.slt (forkDartWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -7971,12 +7818,9 @@ theorem execForkSourceRevertDstArtGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
         UInt256.lt dstArtNew dstArtOld = ⟨0⟩))
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (forkDstInkSlot I) dstInkNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -7986,27 +7830,27 @@ theorem execForkSourceRevertDstArtGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkBlock :=
-    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I)
+    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I)
       (locals := forkStoreSrcArtNew I srcInkNew srcArtNew) dstInkOld dstInkNew hsz164
       (forkStoreSrcArtNew_get_ilk I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk) hdstInkNew
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk) hdstInkNew
       hdstInkGuardNeg hdstInkGuardPos
   have hdstArtRevert :
       ExecBlock config
@@ -8023,7 +7867,7 @@ theorem execForkSourceRevertDstArtGuardPos {evm0 : EVM.State} {I : ExecutionEnv}
       (forkStoreDstInkNew_get_dst I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dart I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_urns I srcInkNew srcArtNew dstInkNew)
-      (by simpa [evm1, evm2, evm3, storageStore_executionEnv] using hloadDstArt)
+      (by simpa [evm1, evm2, evm3, setStorage_executionEnv] using hloadDstArt)
       hdstArtNew hguardNeg hfail
   have h01 := execBlock_append hprefix hsrcInkBlock
   have h02 := execBlock_append h01 hsrcArtBlock
@@ -8070,106 +7914,42 @@ theorem execForkSourceRevertUtabMul {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hdstArtGuardNeg : 0 ≤ forkDartInt I ∨ dstArtNew.toNat ≤ dstArtOld.toNat)
     (hdstArtGuardPos : forkDartInt I ≤ 0 ∨ dstArtOld.toNat ≤ dstArtNew.toNat)
     (hloadSrcArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcArtSlot I) = srcArtFinal)
     (hloadDstArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstArtSlot I) = dstArtFinal)
     (hloadSrcInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcInkSlot I) = srcInkFinal)
     (hloadDstInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstInkSlot I) = dstInkFinal)
     (hloadRate :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkRateSlot I) = rate)
     (hover : UInt256.size ≤ srcArtFinal.toNat * rate.toNat)
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (forkDstInkSlot I) dstInkNew
-  let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-    (forkDstArtSlot I) dstArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+  let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -8179,59 +7959,59 @@ theorem execForkSourceRevertUtabMul {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkBlock :=
-    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I)
+    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I)
       (locals := forkStoreSrcArtNew I srcInkNew srcArtNew) dstInkOld dstInkNew hsz164
       (forkStoreSrcArtNew_get_ilk I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk) hdstInkNew
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk) hdstInkNew
       hdstInkGuardNeg hdstInkGuardPos
   have hdstArtBlock :=
-    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm3) (I := I)
+    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm3) (I := I)
       (locals := forkStoreDstInkNew I srcInkNew srcArtNew dstInkNew) dstArtOld dstArtNew
       hsz164 (forkStoreDstInkNew_get_ilk I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dst I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dart I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_urns I srcInkNew srcArtNew dstInkNew)
-      (by simpa [evm1, evm2, evm3, storageStore_executionEnv] using hloadDstArt)
+      (by simpa [evm1, evm2, evm3, setStorage_executionEnv] using hloadDstArt)
       hdstArtNew hdstArtGuardNeg hdstArtGuardPos
   have hfinalLoadsBlock :=
     execForkFinalLoadsOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
       srcInkFinal dstInkFinal hsz164
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcInkFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstInkFinal)
   let localsFinal :=
     forkStoreFinalLoads I srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal
       dstArtFinal srcInkFinal dstInkFinal
   have hloadRateFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkRateSlot I) = rate := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadRate
+      evm4.storage.load (forkIlkRateSlot I) = rate := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadRate
   have hsrcArtEval :
       evalExpr? config { contract := contract, locals := localsFinal } evm4
         (.var "srcArtFinal") = .ok (.int (Int.ofNat srcArtFinal.toNat)) := by
@@ -8293,7 +8073,7 @@ theorem execForkSourceRevertUtabMul {evm0 : EVM.State} {I : ExecutionEnv}
             (.binary .eq (.var "dstArtFinal") (.intLit 0))) ])
     h06 (by intro f e h; cases h)
   simpa [ExecTransitionBody, forkTransition, nonpayable, checkedSubSignedInto,
-    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, storageStore_executionEnv]
+    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, setStorage_executionEnv]
     using ExecFuncBody.execBlockRevert hblock
 
 set_option maxHeartbeats 1000000 in
@@ -8303,109 +8083,45 @@ theorem execForkSourceRevertVtabMul {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = srcInkOld.sub (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = srcArtOld.sub (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hdstArtGuardNeg : 0 ≤ forkDartInt I ∨ dstArtNew.toNat ≤ dstArtOld.toNat)
     (hdstArtGuardPos : forkDartInt I ≤ 0 ∨ dstArtOld.toNat ≤ dstArtNew.toNat)
     (hloadSrcArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcArtSlot I) = srcArtFinal)
     (hloadDstArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstArtSlot I) = dstArtFinal)
     (hloadSrcInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcInkSlot I) = srcInkFinal)
     (hloadDstInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstInkSlot I) = dstInkFinal)
     (hloadRate :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkRateSlot I) = rate)
     (hutabProd : utab = UInt256.mul srcArtFinal rate)
     (hutabFit : srcArtFinal.toNat * rate.toNat < UInt256.size)
     (hutabGuard : rate.toNat = 0 ∨ utab.toNat / rate.toNat = srcArtFinal.toNat)
     (hover : UInt256.size ≤ dstArtFinal.toNat * rate.toNat)
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (forkDstInkSlot I) dstInkNew
-  let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-    (forkDstArtSlot I) dstArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+  let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -8415,56 +8131,56 @@ theorem execForkSourceRevertVtabMul {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkBlock :=
-    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I)
+    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I)
       (locals := forkStoreSrcArtNew I srcInkNew srcArtNew) dstInkOld dstInkNew hsz164
       (forkStoreSrcArtNew_get_ilk I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk) hdstInkNew
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk) hdstInkNew
       hdstInkGuardNeg hdstInkGuardPos
   have hdstArtBlock :=
-    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm3) (I := I)
+    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm3) (I := I)
       (locals := forkStoreDstInkNew I srcInkNew srcArtNew dstInkNew) dstArtOld dstArtNew
       hsz164 (forkStoreDstInkNew_get_ilk I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dst I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dart I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_urns I srcInkNew srcArtNew dstInkNew)
-      (by simpa [evm1, evm2, evm3, storageStore_executionEnv] using hloadDstArt)
+      (by simpa [evm1, evm2, evm3, setStorage_executionEnv] using hloadDstArt)
       hdstArtNew hdstArtGuardNeg hdstArtGuardPos
   have hfinalLoadsBlock :=
     execForkFinalLoadsOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
       srcInkFinal dstInkFinal hsz164
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcInkFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstInkFinal)
   have hloadRateFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkRateSlot I) = rate := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadRate
+      evm4.storage.load (forkIlkRateSlot I) = rate := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadRate
   have hutabBlock :=
     execForkUtabFinalMulOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
@@ -8532,7 +8248,7 @@ theorem execForkSourceRevertVtabMul {evm0 : EVM.State} {I : ExecutionEnv}
             (.binary .eq (.var "dstArtFinal") (.intLit 0))) ])
     h07 (by intro f e h; cases h)
   simpa [ExecTransitionBody, forkTransition, nonpayable, checkedSubSignedInto,
-    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, storageStore_executionEnv]
+    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, setStorage_executionEnv]
     using ExecFuncBody.execBlockRevert hblock
 
 set_option maxHeartbeats 1000000 in
@@ -8542,106 +8258,37 @@ theorem execForkSourceRevertSrcInkSpotMul {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = srcInkOld.sub (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = srcArtOld.sub (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hdstArtGuardNeg : 0 ≤ forkDartInt I ∨ dstArtNew.toNat ≤ dstArtOld.toNat)
     (hdstArtGuardPos : forkDartInt I ≤ 0 ∨ dstArtOld.toNat ≤ dstArtNew.toNat)
     (hloadSrcArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcArtSlot I) = srcArtFinal)
     (hloadDstArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstArtSlot I) = dstArtFinal)
     (hloadSrcInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcInkSlot I) = srcInkFinal)
     (hloadDstInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstInkSlot I) = dstInkFinal)
     (hloadRate :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkRateSlot I) = rate)
     (hloadSpot :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkSpotSlot I) = spot)
     (hutabProd : utab = UInt256.mul srcArtFinal rate)
     (hutabFit : srcArtFinal.toNat * rate.toNat < UInt256.size)
     (hutabGuard : rate.toNat = 0 ∨ utab.toNat / rate.toNat = srcArtFinal.toNat)
@@ -8651,14 +8298,10 @@ theorem execForkSourceRevertSrcInkSpotMul {evm0 : EVM.State} {I : ExecutionEnv}
     (hover : UInt256.size ≤ srcInkFinal.toNat * spot.toNat)
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (forkDstInkSlot I) dstInkNew
-  let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-    (forkDstArtSlot I) dstArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+  let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -8668,59 +8311,59 @@ theorem execForkSourceRevertSrcInkSpotMul {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkBlock :=
-    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I)
+    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I)
       (locals := forkStoreSrcArtNew I srcInkNew srcArtNew) dstInkOld dstInkNew hsz164
       (forkStoreSrcArtNew_get_ilk I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk) hdstInkNew
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk) hdstInkNew
       hdstInkGuardNeg hdstInkGuardPos
   have hdstArtBlock :=
-    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm3) (I := I)
+    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm3) (I := I)
       (locals := forkStoreDstInkNew I srcInkNew srcArtNew dstInkNew) dstArtOld dstArtNew
       hsz164 (forkStoreDstInkNew_get_ilk I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dst I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dart I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_urns I srcInkNew srcArtNew dstInkNew)
-      (by simpa [evm1, evm2, evm3, storageStore_executionEnv] using hloadDstArt)
+      (by simpa [evm1, evm2, evm3, setStorage_executionEnv] using hloadDstArt)
       hdstArtNew hdstArtGuardNeg hdstArtGuardPos
   have hfinalLoadsBlock :=
     execForkFinalLoadsOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
       srcInkFinal dstInkFinal hsz164
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcInkFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstInkFinal)
   have hloadRateFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkRateSlot I) = rate := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadRate
+      evm4.storage.load (forkIlkRateSlot I) = rate := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadRate
   have hloadSpotFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkSpotSlot I) = spot := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadSpot
+      evm4.storage.load (forkIlkSpotSlot I) = spot := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadSpot
   have hutabBlock :=
     execForkUtabFinalMulOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
@@ -8792,7 +8435,7 @@ theorem execForkSourceRevertSrcInkSpotMul {evm0 : EVM.State} {I : ExecutionEnv}
             (.binary .eq (.var "dstArtFinal") (.intLit 0))) ])
     h08 (by intro f e h; cases h)
   simpa [ExecTransitionBody, forkTransition, nonpayable, checkedSubSignedInto,
-    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, storageStore_executionEnv]
+    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, setStorage_executionEnv]
     using ExecFuncBody.execBlockRevert hblock
 
 set_option maxHeartbeats 1000000 in
@@ -8803,106 +8446,37 @@ theorem execForkSourceRevertDstInkSpotMul {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = srcInkOld.sub (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = srcArtOld.sub (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hdstArtGuardNeg : 0 ≤ forkDartInt I ∨ dstArtNew.toNat ≤ dstArtOld.toNat)
     (hdstArtGuardPos : forkDartInt I ≤ 0 ∨ dstArtOld.toNat ≤ dstArtNew.toNat)
     (hloadSrcArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcArtSlot I) = srcArtFinal)
     (hloadDstArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstArtSlot I) = dstArtFinal)
     (hloadSrcInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcInkSlot I) = srcInkFinal)
     (hloadDstInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstInkSlot I) = dstInkFinal)
     (hloadRate :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkRateSlot I) = rate)
     (hloadSpot :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkSpotSlot I) = spot)
     (hutabProd : utab = UInt256.mul srcArtFinal rate)
     (hutabFit : srcArtFinal.toNat * rate.toNat < UInt256.size)
     (hutabGuard : rate.toNat = 0 ∨ utab.toNat / rate.toNat = srcArtFinal.toNat)
@@ -8915,14 +8489,10 @@ theorem execForkSourceRevertDstInkSpotMul {evm0 : EVM.State} {I : ExecutionEnv}
     (hover : UInt256.size ≤ dstInkFinal.toNat * spot.toNat)
     (hperm : evm0.executionEnv.perm = true) :
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body .reverted := by
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (forkSrcInkSlot I) srcInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (forkSrcArtSlot I) srcArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (forkDstInkSlot I) dstInkNew
-  let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-    (forkDstArtSlot I) dstArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+  let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := forkStore I } evm0 nonpayable
         (.ok { contract := contract, locals := forkStore I } evm0) := by
@@ -8932,59 +8502,59 @@ theorem execForkSourceRevertDstInkSpotMul {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkBlock :=
-    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I)
+    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I)
       (locals := forkStoreSrcArtNew I srcInkNew srcArtNew) dstInkOld dstInkNew hsz164
       (forkStoreSrcArtNew_get_ilk I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk) hdstInkNew
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk) hdstInkNew
       hdstInkGuardNeg hdstInkGuardPos
   have hdstArtBlock :=
-    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm3) (I := I)
+    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm3) (I := I)
       (locals := forkStoreDstInkNew I srcInkNew srcArtNew dstInkNew) dstArtOld dstArtNew
       hsz164 (forkStoreDstInkNew_get_ilk I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dst I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dart I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_urns I srcInkNew srcArtNew dstInkNew)
-      (by simpa [evm1, evm2, evm3, storageStore_executionEnv] using hloadDstArt)
+      (by simpa [evm1, evm2, evm3, setStorage_executionEnv] using hloadDstArt)
       hdstArtNew hdstArtGuardNeg hdstArtGuardPos
   have hfinalLoadsBlock :=
     execForkFinalLoadsOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
       srcInkFinal dstInkFinal hsz164
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcInkFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstInkFinal)
   have hloadRateFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkRateSlot I) = rate := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadRate
+      evm4.storage.load (forkIlkRateSlot I) = rate := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadRate
   have hloadSpotFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkSpotSlot I) = spot := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadSpot
+      evm4.storage.load (forkIlkSpotSlot I) = spot := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadSpot
   have hutabBlock :=
     execForkUtabFinalMulOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
@@ -9061,7 +8631,7 @@ theorem execForkSourceRevertDstInkSpotMul {evm0 : EVM.State} {I : ExecutionEnv}
             (.binary .eq (.var "dstArtFinal") (.intLit 0))) ])
     h09 (by intro f e h; cases h)
   simpa [ExecTransitionBody, forkTransition, nonpayable, checkedSubSignedInto,
-    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, storageStore_executionEnv]
+    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, setStorage_executionEnv]
     using ExecFuncBody.execBlockRevert hblock
 
 set_option maxHeartbeats 1000000 in
@@ -9072,106 +8642,37 @@ theorem execForkSourceRevertFinal {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hdstArtGuardNeg : 0 ≤ forkDartInt I ∨ dstArtNew.toNat ≤ dstArtOld.toNat)
     (hdstArtGuardPos : forkDartInt I ≤ 0 ∨ dstArtOld.toNat ≤ dstArtNew.toNat)
     (hloadSrcArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcArtSlot I) = srcArtFinal)
     (hloadDstArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstArtSlot I) = dstArtFinal)
     (hloadSrcInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcInkSlot I) = srcInkFinal)
     (hloadDstInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstInkSlot I) = dstInkFinal)
     (hloadRate :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkRateSlot I) = rate)
     (hloadSpot :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkSpotSlot I) = spot)
     (hutabProd : utab = UInt256.mul srcArtFinal rate)
     (hutabFit : srcArtFinal.toNat * rate.toNat < UInt256.size)
     (hutabGuard : rate.toNat = 0 ∨ utab.toNat / rate.toNat = srcArtFinal.toNat)
@@ -9185,14 +8686,10 @@ theorem execForkSourceRevertFinal {evm0 : EVM.State} {I : ExecutionEnv}
     (hdstInkSpotFit : dstInkFinal.toNat * spot.toNat < UInt256.size)
     (hdstInkSpotGuard : spot.toNat = 0 ∨ dstInkSpot.toNat / spot.toNat = dstInkFinal.toNat)
     (hperm : evm0.executionEnv.perm = true) :
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (forkSrcInkSlot I) srcInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (forkSrcArtSlot I) srcArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (forkDstInkSlot I) dstInkNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (forkDstArtSlot I) dstArtNew
+    let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
     let finalLocals :=
       forkStoreDstInkSpotFinal I srcInkNew srcArtNew dstInkNew dstArtNew
         srcArtFinal dstArtFinal srcInkFinal dstInkFinal utab vtab srcInkSpot dstInkSpot
@@ -9220,62 +8717,62 @@ theorem execForkSourceRevertFinal {evm0 : EVM.State} {I : ExecutionEnv}
     exact ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwei))
       ExecBlock.nil
   have hsrcInkBlock :=
-    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
+    execForkSrcInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := forkStore I)
       srcInkOld srcInkNew hsz164 (forkStore_get_ilk I) (forkStore_get_src I)
       (forkStore_get_dink I) (forkStore_urns I) hloadSrcInk hsrcInkNew
       hsrcInkGuardNeg hsrcInkGuardPos
   have hsrcArtBlock :=
-    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I)
+    execForkSrcArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I)
       (locals := forkStoreSrcInkNew I srcInkNew) srcArtOld srcArtNew hsz164
       (forkStoreSrcInkNew_get_ilk I srcInkNew)
       (forkStoreSrcInkNew_get_src I srcInkNew)
       (forkStoreSrcInkNew_get_dart I srcInkNew)
       (forkStoreSrcInkNew_get_urns I srcInkNew)
-      (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) hsrcArtNew
+      (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) hsrcArtNew
       hsrcArtGuardNeg hsrcArtGuardPos
   have hdstInkBlock :=
-    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I)
+    execForkDstInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I)
       (locals := forkStoreSrcArtNew I srcInkNew srcArtNew) dstInkOld dstInkNew hsz164
       (forkStoreSrcArtNew_get_ilk I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dst I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_dink I srcInkNew srcArtNew)
       (forkStoreSrcArtNew_get_urns I srcInkNew srcArtNew)
-      (by simpa [evm1, evm2, storageStore_executionEnv] using hloadDstInk) hdstInkNew
+      (by simpa [evm1, evm2, setStorage_executionEnv] using hloadDstInk) hdstInkNew
       hdstInkGuardNeg hdstInkGuardPos
   have hdstArtBlock :=
-    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm3) (I := I)
+    execForkDstArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm3) (I := I)
       (locals := forkStoreDstInkNew I srcInkNew srcArtNew dstInkNew) dstArtOld dstArtNew
       hsz164 (forkStoreDstInkNew_get_ilk I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dst I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_dart I srcInkNew srcArtNew dstInkNew)
       (forkStoreDstInkNew_get_urns I srcInkNew srcArtNew dstInkNew)
-      (by simpa [evm1, evm2, evm3, storageStore_executionEnv] using hloadDstArt)
+      (by simpa [evm1, evm2, evm3, setStorage_executionEnv] using hloadDstArt)
       hdstArtNew hdstArtGuardNeg hdstArtGuardPos
   have hfinalLoadsBlock :=
     execForkFinalLoadsOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
       srcInkFinal dstInkFinal hsz164
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstArtFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadSrcInkFinal)
       (by
-        simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using
+        simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using
           hloadDstInkFinal)
   let localsFinal :=
     forkStoreFinalLoads I srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal
       dstArtFinal srcInkFinal dstInkFinal
   have hloadRateFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkRateSlot I) = rate := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadRate
+      evm4.storage.load (forkIlkRateSlot I) = rate := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadRate
   have hloadSpotFinal :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (forkIlkSpotSlot I) = spot := by
-    simpa [evm1, evm2, evm3, evm4, storageStore_executionEnv] using hloadSpot
+      evm4.storage.load (forkIlkSpotSlot I) = spot := by
+    simpa [evm1, evm2, evm3, evm4, setStorage_executionEnv] using hloadSpot
   have hutabBlock :=
     execForkUtabFinalMulOk (evm := evm4) (I := I)
       srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
@@ -9307,7 +8804,7 @@ theorem execForkSourceRevertFinal {evm0 : EVM.State} {I : ExecutionEnv}
   have hblock := execBlock_append h07 hdstInkSpotBlock
   have hblock := execBlock_append hblock hfinalBlock
   simpa [ExecTransitionBody, forkTransition, nonpayable, checkedSubSignedInto,
-    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, storageStore_executionEnv] using
+    checkedAddSignedInto, checkedMulUintInto, List.append_assoc, setStorage_executionEnv] using
     ExecFuncBody.execBlockRevert hblock
 
 theorem execForkSourceRevertWish {evm0 : EVM.State} {I : ExecutionEnv}
@@ -9317,106 +8814,37 @@ theorem execForkSourceRevertWish {evm0 : EVM.State} {I : ExecutionEnv}
     (hwei : evm0.executionEnv.weiValue = ⟨0⟩)
     (hsz164 : 164 ≤ I.calldata.size)
     (hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkOld)
+      evm0.storage.load (forkSrcInkSlot I) = srcInkOld)
     (hsrcInkNew : srcInkNew = UInt256.sub srcInkOld (forkDinkWord I))
     (hsrcInkGuardNeg : forkDinkInt I ≤ 0 ∨ srcInkNew.toNat ≤ srcInkOld.toNat)
     (hsrcInkGuardPos : 0 ≤ forkDinkInt I ∨ srcInkOld.toNat ≤ srcInkNew.toNat)
     (hloadSrcArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-          srcInkNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtOld)
+      (evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.load (forkSrcArtSlot I) = srcArtOld)
     (hsrcArtNew : srcArtNew = UInt256.sub srcArtOld (forkDartWord I))
     (hsrcArtGuardNeg : forkDartInt I ≤ 0 ∨ srcArtNew.toNat ≤ srcArtOld.toNat)
     (hsrcArtGuardPos : 0 ≤ forkDartInt I ∨ srcArtOld.toNat ≤ srcArtNew.toNat)
     (hloadDstInk :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-            srcInkNew)
-          evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkOld)
+      ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.load (forkDstInkSlot I) = dstInkOld)
     (hdstInkNew : dstInkNew = forkDinkWord I + dstInkOld)
     (hdstInkGuardNeg : 0 ≤ forkDinkInt I ∨ dstInkNew.toNat ≤ dstInkOld.toNat)
     (hdstInkGuardPos : forkDinkInt I ≤ 0 ∨ dstInkOld.toNat ≤ dstInkNew.toNat)
     (hloadDstArt :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-              srcInkNew)
-            evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-          evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtOld)
+      (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.load (forkDstArtSlot I) = dstArtOld)
     (hdstArtNew : dstArtNew = forkDartWord I + dstArtOld)
     (hdstArtGuardNeg : 0 ≤ forkDartInt I ∨ dstArtNew.toNat ≤ dstArtOld.toNat)
     (hdstArtGuardPos : forkDartInt I ≤ 0 ∨ dstArtOld.toNat ≤ dstArtNew.toNat)
     (hloadSrcArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcArtSlot I) = srcArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcArtSlot I) = srcArtFinal)
     (hloadDstArtFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) = dstArtFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstArtSlot I) = dstArtFinal)
     (hloadSrcInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkSrcInkSlot I) = srcInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkSrcInkSlot I) = srcInkFinal)
     (hloadDstInkFinal :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-        evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkDstInkSlot I) = dstInkFinal)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkDstInkSlot I) = dstInkFinal)
     (hloadRate :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkRateSlot I) = rate)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkRateSlot I) = rate)
     (hloadSpot :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I)
-                srcInkNew)
-              evm0.executionEnv.codeOwner (forkSrcArtSlot I) srcArtNew)
-            evm0.executionEnv.codeOwner (forkDstInkSlot I) dstInkNew)
-          evm0.executionEnv.codeOwner (forkDstArtSlot I) dstArtNew)
-        evm0.executionEnv.codeOwner (forkIlkSpotSlot I) = spot)
+      ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).setStorage ((((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).setStorage (((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).setStorage ((evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)).storage.store (forkSrcArtSlot I) srcArtNew)).storage.store (forkDstInkSlot I) dstInkNew)).storage.store (forkDstArtSlot I) dstArtNew)).storage.load (forkIlkSpotSlot I) = spot)
     (hutabProd : utab = UInt256.mul srcArtFinal rate)
     (hutabFit : srcArtFinal.toNat * rate.toNat < UInt256.size)
     (hutabGuard : rate.toNat = 0 ∨ utab.toNat / rate.toNat = srcArtFinal.toNat)
@@ -9430,14 +8858,10 @@ theorem execForkSourceRevertWish {evm0 : EVM.State} {I : ExecutionEnv}
     (hdstInkSpotFit : dstInkFinal.toNat * spot.toNat < UInt256.size)
     (hdstInkSpotGuard : spot.toNat = 0 ∨ dstInkSpot.toNat / spot.toNat = dstInkFinal.toNat)
     (hperm : evm0.executionEnv.perm = true) :
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (forkSrcInkSlot I) srcInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (forkSrcArtSlot I) srcArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (forkDstInkSlot I) dstInkNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (forkDstArtSlot I) dstArtNew
+    let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
     let finalLocals :=
       forkStoreDstInkSpotFinal I srcInkNew srcArtNew dstInkNew dstArtNew
         srcArtFinal dstArtFinal srcInkFinal dstInkFinal utab vtab srcInkSpot dstInkSpot
@@ -9457,7 +8881,7 @@ theorem execForkSourceRevertWish {evm0 : EVM.State} {I : ExecutionEnv}
     hvtabProd hvtabFit hvtabGuard hsrcInkSpotProd hsrcInkSpotFit hsrcInkSpotGuard
     hdstInkSpotProd hdstInkSpotFit hdstInkSpotGuard
     (by
-      simpa [evm1, evm2, evm3, evm4, finalLocals, storageStore_executionEnv] using
+      simpa [evm1, evm2, evm3, evm4, finalLocals, setStorage_executionEnv] using
         execForkFinalRequiresRevertWish hwish)
 
 
@@ -13066,39 +12490,31 @@ theorem forkSourceFinal_accountMap_eq
     (hDstInk : dstInkNew = forkDstInkNew σ I)
     (hDstArt : dstArtNew = forkDstArtNew σ I) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (forkSrcInkSlot I) srcInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (forkSrcArtSlot I) srcArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (forkDstInkSlot I) dstInkNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (forkDstArtSlot I) dstArtNew
+    let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
     Eq (forkAfterDstArt σ I) evm4.accountMap := by
   intro evm0 evm1 evm2 evm3 evm4
   have h0 : Eq σ evm0.accountMap := by
     simp [evm0, initState]
   have h1 : Eq (forkAfterSrcInk σ I) evm1.accountMap := by
-    simpa [evm1, evm0, initState, storageStore_accountMap, forkAfterSrcInk,
-      storageStore_executionEnv, hSrcInk] using
+    simpa [evm1, evm0, initState, setStorage_storage_store_accountMap, forkAfterSrcInk, setStorage_executionEnv, hSrcInk, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (forkSrcInkSlot I) (forkSrcInkNew σ I)) h0
   have h2 : Eq (forkAfterSrcArt σ I) evm2.accountMap := by
-    simpa [evm2, evm1, evm0, initState, storageStore_accountMap, forkAfterSrcArt,
-      storageStore_executionEnv, hSrcArt] using
+    simpa [evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, forkAfterSrcArt, setStorage_executionEnv, hSrcArt, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (forkSrcArtSlot I) (forkSrcArtNew σ I)) h1
   have h3 : Eq (forkAfterDstInk σ I) evm3.accountMap := by
-    simpa [evm3, evm2, evm1, evm0, initState, storageStore_accountMap,
-      forkAfterDstInk, storageStore_executionEnv, hDstInk] using
+    simpa [evm3, evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, forkAfterDstInk, setStorage_executionEnv, hDstInk, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (forkDstInkSlot I) (forkDstInkNew σ I)) h2
-  simpa [evm4, evm3, evm2, evm1, evm0, initState, storageStore_accountMap,
-    forkAfterDstArt, storageStore_executionEnv, hDstArt] using
+  simpa [evm4, evm3, evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, forkAfterDstArt, setStorage_executionEnv, hDstArt, -setStorage_setStorage] using
     congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
       (forkDstArtSlot I) (forkDstArtNew σ I)) h3
 
-theorem forkSourceFinal_storageLoad
+theorem forkSourceFinal_load
     {σ σ₀ A I} {g : UInt256}
     (srcInkNew srcArtNew dstInkNew dstArtNew slot : UInt256)
     (hSrcInk : srcInkNew = forkSrcInkNew σ I)
@@ -13106,25 +12522,18 @@ theorem forkSourceFinal_storageLoad
     (hDstInk : dstInkNew = forkDstInkNew σ I)
     (hDstArt : dstArtNew = forkDstArtNew σ I) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (forkSrcInkSlot I) srcInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (forkSrcArtSlot I) srcArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (forkDstInkSlot I) dstInkNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (forkDstArtSlot I) dstArtNew
-    Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner slot =
+    let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
+    evm4.storage.load slot =
       solcSlotWord (forkAfterDstArt σ I) I slot := by
   intro evm0 evm1 evm2 evm3 evm4
   have howner : evm4.executionEnv.codeOwner = I.codeOwner := by
-    simp [evm4, evm3, evm2, evm1, evm0, initState, storageStore_executionEnv]
+    simp [evm4, evm3, evm2, evm1, evm0, initState, setStorage_executionEnv]
   have hmap : evm4.accountMap = forkAfterDstArt σ I := by
-    simp [evm4, evm3, evm2, evm1, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv, forkAfterDstArt, forkAfterDstInk, forkAfterSrcArt,
-      forkAfterSrcInk, hSrcInk, hSrcArt, hDstInk, hDstArt]
-  simp [Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount, Account.lookupStorage,
-    howner, hmap]
+    simp [evm4, evm3, evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterDstArt, forkAfterDstInk, forkAfterSrcArt, forkAfterSrcInk, hSrcInk, hSrcArt, hDstInk, hDstArt, -setStorage_setStorage]
+  simp [storage_load_eq_solcSlotWord, solcSlotWord, howner, hmap]
 
 theorem vatForkSourceSuccessBodyFromFinalGuards
     {σ σ₀ A I} {g : UInt256}
@@ -13253,50 +12662,37 @@ theorem vatForkSourceSuccessBodyFromFinalGuards
       forkStoreDstInkSpotFinal I srcInkNew srcArtNew dstInkNew dstArtNew
         srcArtFinal dstArtFinal srcInkFinal dstInkFinal utab vtab srcInkSpot dstInkSpot
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (forkSrcInkSlot I) srcInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (forkSrcArtSlot I) srcArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (forkDstInkSlot I) dstInkNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (forkDstArtSlot I) dstArtNew
+    let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
     ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body
       (.returned { contract := contract, locals := finalLocals } evm4 none) := by
   intro srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
     srcInkFinal dstInkFinal rate spot dust utab vtab srcInkSpot dstInkSpot finalLocals
     evm0 evm1 evm2 evm3 evm4
   have hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) =
+      evm0.storage.load (forkSrcInkSlot I) =
         solcSlotWord σ I (forkSrcInkSlot I) := by
-    simp [evm0, initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-      Account.lookupStorage]
+    simp [evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord]
   have hloadSrcArt :
-      Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (forkSrcArtSlot I) =
+      evm1.storage.load (forkSrcArtSlot I) =
         solcSlotWord (forkAfterSrcInk σ I) I (forkSrcArtSlot I) := by
-    simp [evm1, evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-      State.lookupAccount, Account.lookupStorage, storageStore_accountMap,
-      storageStore_executionEnv, forkAfterSrcInk, srcInkNew]
+    simp [evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, srcInkNew, -setStorage_setStorage]
   have hloadDstInk :
-      Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner (forkDstInkSlot I) =
+      evm2.storage.load (forkDstInkSlot I) =
         solcSlotWord (forkAfterSrcArt σ I) I (forkDstInkSlot I) := by
-    simp [evm2, evm1, evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-      State.lookupAccount, Account.lookupStorage, storageStore_accountMap,
-      storageStore_executionEnv, forkAfterSrcInk, forkAfterSrcArt, srcInkNew,
-      srcArtNew]
+    simp [evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, srcInkNew, srcArtNew, -setStorage_setStorage]
   have hloadDstArt :
-      Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner (forkDstArtSlot I) =
+      evm3.storage.load (forkDstArtSlot I) =
         solcSlotWord (forkAfterDstInk σ I) I (forkDstArtSlot I) := by
-    simp [evm3, evm2, evm1, evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-      State.lookupAccount, Account.lookupStorage, storageStore_accountMap,
-      storageStore_executionEnv, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk,
-      srcInkNew, srcArtNew, dstInkNew]
+    simp [evm3, evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk, srcInkNew, srcArtNew, dstInkNew, -setStorage_setStorage]
   have hloadFinal (slot : UInt256) :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner slot =
+      evm4.storage.load slot =
         solcSlotWord (forkAfterDstArt σ I) I slot := by
-    simpa [evm4, evm3, evm2, evm1, evm0, storageStore_executionEnv, srcInkNew,
+    simpa [evm4, evm3, evm2, evm1, evm0, setStorage_executionEnv, srcInkNew,
       srcArtNew, dstInkNew, dstArtNew] using
-      forkSourceFinal_storageLoad (σ := σ)
+      forkSourceFinal_load (σ := σ)
         (σ₀ := σ₀) (A := A) (I := I) (g := g)
         (forkSrcInkNew σ I) (forkSrcArtNew σ I) (forkDstInkNew σ I)
         (forkDstArtNew σ I) slot rfl rfl rfl rfl
@@ -13320,32 +12716,32 @@ theorem vatForkSourceSuccessBodyFromFinalGuards
     hloadSrcInk rfl
     (forkDinkSubGuardNegCond hsrcInkNeg)
     (forkDinkSubGuardPosCond hsrcInkPos)
-    (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) rfl
+    (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) rfl
     (forkDartSubGuardNegCond hsrcArtNeg)
     (forkDartSubGuardPosCond hsrcArtPos)
-    (by simpa [evm2, evm1, storageStore_executionEnv] using hloadDstInk) rfl
+    (by simpa [evm2, evm1, setStorage_executionEnv] using hloadDstInk) rfl
     (forkDinkAddGuardNegCond hdstInkNeg)
     (forkDinkAddGuardPosCond hdstInkPos)
-    (by simpa [evm3, evm2, evm1, storageStore_executionEnv] using hloadDstArt) rfl
+    (by simpa [evm3, evm2, evm1, setStorage_executionEnv] using hloadDstArt) rfl
     (forkDartAddGuardNegCond hdstArtNeg)
     (forkDartAddGuardPosCond hdstArtPos)
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, srcArtFinal] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, srcArtFinal] using
         hloadFinal (forkSrcArtSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, dstArtFinal] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, dstArtFinal] using
         hloadFinal (forkDstArtSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, srcInkFinal] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, srcInkFinal] using
         hloadFinal (forkSrcInkSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, dstInkFinal] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, dstInkFinal] using
         hloadFinal (forkDstInkSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, rate] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, rate] using
         hloadFinal (forkIlkRateSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, spot] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, spot] using
         hloadFinal (forkIlkSpotSlot I))
     rfl hutabFitGuard.1 hutabFitGuard.2
     rfl hvtabFitGuard.1 hvtabFitGuard.2
@@ -13356,7 +12752,7 @@ theorem vatForkSourceSuccessBodyFromFinalGuards
         (evm := evm4) (σ := forkAfterDstArt σ I) (I := I)
         srcInkNew srcArtNew dstInkNew dstArtNew srcArtFinal dstArtFinal
         srcInkFinal dstInkFinal utab vtab srcInkSpot dstInkSpot
-        (by simp [evm4, evm3, evm2, evm1, evm0, initState, storageStore_executionEnv])
+        (by simp [evm4, evm3, evm2, evm1, evm0, initState, setStorage_executionEnv])
         (by simpa [solcSlotWordAt] using hloadFinal (forkSrcWishSlot I))
         (by simpa [solcSlotWordAt] using hloadFinal (forkDstWishSlot I))
         hwish)
@@ -13472,14 +12868,10 @@ theorem vatForkSourceRevertBodyFromFinalBlock
       forkStoreDstInkSpotFinal I srcInkNew srcArtNew dstInkNew dstArtNew
         srcArtFinal dstArtFinal srcInkFinal dstInkFinal utab vtab srcInkSpot dstInkSpot
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (forkSrcInkSlot I) srcInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (forkSrcArtSlot I) srcArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (forkDstInkSlot I) dstInkNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (forkDstArtSlot I) dstArtNew
+    let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
     ExecBlock config { contract := contract, locals := finalLocals } evm4
       [ .require (bothExpr (wishExpr (.var "src") sender) (wishExpr (.var "dst") sender)),
         .require (.binary .le (.var "utab") (.var "srcInkSpot")),
@@ -13498,36 +12890,27 @@ theorem vatForkSourceRevertBodyFromFinalBlock
     srcInkFinal dstInkFinal rate spot utab vtab srcInkSpot dstInkSpot finalLocals
     evm0 evm1 evm2 evm3 evm4 hfinalBlock
   have hloadSrcInk :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (forkSrcInkSlot I) =
+      evm0.storage.load (forkSrcInkSlot I) =
         solcSlotWord σ I (forkSrcInkSlot I) := by
-    simp [evm0, initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-      Account.lookupStorage]
+    simp [evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord]
   have hloadSrcArt :
-      Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (forkSrcArtSlot I) =
+      evm1.storage.load (forkSrcArtSlot I) =
         solcSlotWord (forkAfterSrcInk σ I) I (forkSrcArtSlot I) := by
-    simp [evm1, evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-      State.lookupAccount, Account.lookupStorage, storageStore_accountMap,
-      storageStore_executionEnv, forkAfterSrcInk, srcInkNew]
+    simp [evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, srcInkNew, -setStorage_setStorage]
   have hloadDstInk :
-      Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner (forkDstInkSlot I) =
+      evm2.storage.load (forkDstInkSlot I) =
         solcSlotWord (forkAfterSrcArt σ I) I (forkDstInkSlot I) := by
-    simp [evm2, evm1, evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-      State.lookupAccount, Account.lookupStorage, storageStore_accountMap,
-      storageStore_executionEnv, forkAfterSrcInk, forkAfterSrcArt, srcInkNew,
-      srcArtNew]
+    simp [evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, srcInkNew, srcArtNew, -setStorage_setStorage]
   have hloadDstArt :
-      Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner (forkDstArtSlot I) =
+      evm3.storage.load (forkDstArtSlot I) =
         solcSlotWord (forkAfterDstInk σ I) I (forkDstArtSlot I) := by
-    simp [evm3, evm2, evm1, evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-      State.lookupAccount, Account.lookupStorage, storageStore_accountMap,
-      storageStore_executionEnv, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk,
-      srcInkNew, srcArtNew, dstInkNew]
+    simp [evm3, evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk, srcInkNew, srcArtNew, dstInkNew, -setStorage_setStorage]
   have hloadFinal (slot : UInt256) :
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner slot =
+      evm4.storage.load slot =
         solcSlotWord (forkAfterDstArt σ I) I slot := by
-    simpa [evm4, evm3, evm2, evm1, evm0, storageStore_executionEnv, srcInkNew,
+    simpa [evm4, evm3, evm2, evm1, evm0, setStorage_executionEnv, srcInkNew,
       srcArtNew, dstInkNew, dstArtNew] using
-      forkSourceFinal_storageLoad (σ := σ)
+      forkSourceFinal_load (σ := σ)
         (σ₀ := σ₀) (A := A) (I := I) (g := g)
         (forkSrcInkNew σ I) (forkSrcArtNew σ I) (forkDstInkNew σ I)
         (forkDstArtNew σ I) slot rfl rfl rfl rfl
@@ -13551,32 +12934,32 @@ theorem vatForkSourceRevertBodyFromFinalBlock
     hloadSrcInk rfl
     (forkDinkSubGuardNegCond hsrcInkNeg)
     (forkDinkSubGuardPosCond hsrcInkPos)
-    (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) rfl
+    (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) rfl
     (forkDartSubGuardNegCond hsrcArtNeg)
     (forkDartSubGuardPosCond hsrcArtPos)
-    (by simpa [evm2, evm1, storageStore_executionEnv] using hloadDstInk) rfl
+    (by simpa [evm2, evm1, setStorage_executionEnv] using hloadDstInk) rfl
     (forkDinkAddGuardNegCond hdstInkNeg)
     (forkDinkAddGuardPosCond hdstInkPos)
-    (by simpa [evm3, evm2, evm1, storageStore_executionEnv] using hloadDstArt) rfl
+    (by simpa [evm3, evm2, evm1, setStorage_executionEnv] using hloadDstArt) rfl
     (forkDartAddGuardNegCond hdstArtNeg)
     (forkDartAddGuardPosCond hdstArtPos)
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, srcArtFinal] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, srcArtFinal] using
         hloadFinal (forkSrcArtSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, dstArtFinal] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, dstArtFinal] using
         hloadFinal (forkDstArtSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, srcInkFinal] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, srcInkFinal] using
         hloadFinal (forkSrcInkSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, dstInkFinal] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, dstInkFinal] using
         hloadFinal (forkDstInkSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, rate] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, rate] using
         hloadFinal (forkIlkRateSlot I))
     (by
-      simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv, spot] using
+      simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv, spot] using
         hloadFinal (forkIlkSpotSlot I))
     rfl hutabFitGuard.1 hutabFitGuard.2
     rfl hvtabFitGuard.1 hvtabFitGuard.2
@@ -13625,14 +13008,10 @@ theorem vatForkSuccessEquivFromSourceFinal
       let dstInkNew := forkDstInkNew σ I
       let dstArtNew := forkDstArtNew σ I
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        (forkSrcInkSlot I) srcInkNew
-      let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (forkSrcArtSlot I) srcArtNew
-      let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-        (forkDstInkSlot I) dstInkNew
-      let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-        (forkDstArtSlot I) dstArtNew
+      let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) srcInkNew)
+      let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) srcArtNew)
+      let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) dstInkNew)
+      let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) dstArtNew)
       ExecTransitionBody config contract evm0 (forkStore I) forkTransition.body
         (.returned { contract := contract, locals := finalLocals } evm4 none)) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
@@ -13645,52 +13024,7 @@ theorem vatForkSuccessEquivFromSourceFinal
       rfl rfl rfl rfl
   have haccounts :
       Eq (forkAfterDstArt σ I)
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) (forkSrcInkNew σ I))
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) (forkSrcInkNew σ I)).executionEnv.codeOwner
-              (forkSrcArtSlot I) (forkSrcArtNew σ I))
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) (forkSrcInkNew σ I))
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) (forkSrcInkNew σ I)).executionEnv.codeOwner
-              (forkSrcArtSlot I) (forkSrcArtNew σ I)).executionEnv.codeOwner
-            (forkDstInkSlot I) (forkDstInkNew σ I))
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) (forkSrcInkNew σ I))
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) (forkSrcInkNew σ I)).executionEnv.codeOwner
-              (forkSrcArtSlot I) (forkSrcArtNew σ I))
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) (forkSrcInkNew σ I))
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) (forkSrcInkNew σ I)).executionEnv.codeOwner
-              (forkSrcArtSlot I) (forkSrcArtNew σ I)).executionEnv.codeOwner
-            (forkDstInkSlot I) (forkDstInkNew σ I)).executionEnv.codeOwner
-          (forkDstArtSlot I) (forkDstArtNew σ I)).accountMap := by
+        (((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).setStorage ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).storage.store (forkDstInkSlot I) (forkDstInkNew σ I))).setStorage (((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).setStorage ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).storage.store (forkDstInkSlot I) (forkDstInkNew σ I))).storage.store (forkDstArtSlot I) (forkDstArtNew σ I))).accountMap := by
     exact hsourceAccounts
   exact vatForkSuccessEquivFromFinalState hcode hdispatch hdecode hret hbody
     haccounts
@@ -13960,13 +13294,9 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
             UInt256.lt (forkSrcInkNew σ I)
               (solcSlotWord σ I (forkSrcInkSlot I)) = ⟨0⟩
       · have hloadSrcInk0 :
-            Stele.EVM.storageLoad
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-              (forkSrcInkSlot I) =
+            (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
             solcSlotWord σ I (forkSrcInkSlot I) := by
-          simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-            Account.lookupStorage]
+          simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
         obtain ⟨_, _, h4792s⟩ := RD.vatForkSrcInkSubSuccess
           (h := hdecoded) solcFreePtrMem_size hsz164
           (by simpa [forkSrcInkNew] using hsrcInkNeg)
@@ -14231,14 +13561,10 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                                           (forkDstInkSlot I)) ≠ ⟨0⟩ := by
                                 simpa [σFinal] using hdstInkSpotOk
                               let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-                              let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                (forkSrcInkSlot I) (forkSrcInkNew σ I)
-                              let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-                                (forkSrcArtSlot I) (forkSrcArtNew σ I)
-                              let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-                                (forkDstInkSlot I) (forkDstInkNew σ I)
-                              let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-                                (forkDstArtSlot I) (forkDstArtNew σ I)
+                              let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))
+                              let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))
+                              let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) (forkDstInkNew σ I))
+                              let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) (forkDstArtNew σ I))
                               let σFinalS := forkAfterDstArt σ I
                               let srcArtFinalS := solcSlotWord σFinalS I (forkSrcArtSlot I)
                               let dstArtFinalS := solcSlotWord σFinalS I (forkDstArtSlot I)
@@ -14257,11 +13583,11 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                                   srcArtFinalS dstArtFinalS srcInkFinalS dstInkFinalS
                                   utabS vtabS srcInkSpotS dstInkSpotS
                               have hloadFinalS (slot : UInt256) :
-                                  Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner slot =
+                                  evm4.storage.load slot =
                                     solcSlotWord σFinalS I slot := by
                                 simpa [evm4, evm3, evm2, evm1, evm0, σFinalS,
-                                  storageStore_executionEnv] using
-                                    forkSourceFinal_storageLoad
+                                  setStorage_executionEnv] using
+                                    forkSourceFinal_load
                                       (σ := σ) (σ₀ := σ₀) (A := A)
                                       (I := I) (g := g)
                                       (forkSrcInkNew σ I) (forkSrcArtNew σ I)
@@ -14300,7 +13626,7 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                                     hdstInkSpotOkS hfinal
                               have hsourceEq : evm4.executionEnv.source = I.source := by
                                 simp [evm4, evm3, evm2, evm1, evm0, initState,
-                                  storageStore_executionEnv]
+                                  setStorage_executionEnv]
                               obtain ⟨_, _, h4792⟩ := RD.vatForkSrcInkSubSuccess
                                 (h := hdecoded) solcFreePtrMem_size hsz164
                                 (by simpa [forkSrcInkNew] using hsrcInkNeg)
@@ -14820,53 +14146,35 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                                         (forkDstArtSlot I)) = ⟨0⟩ :=
                                 hdstArtPos
                               let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-                              let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                (forkSrcInkSlot I) (forkSrcInkNew σ I)
-                              let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-                                (forkSrcArtSlot I) (forkSrcArtNew σ I)
-                              let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-                                (forkDstInkSlot I) (forkDstInkNew σ I)
-                              let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-                                (forkDstArtSlot I) (forkDstArtNew σ I)
+                              let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))
+                              let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))
+                              let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) (forkDstInkNew σ I))
+                              let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) (forkDstArtNew σ I))
                               have hloadSrcInk :
-                                  Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner
-                                    (forkSrcInkSlot I) =
+                                  evm0.storage.load (forkSrcInkSlot I) =
                                   solcSlotWord σ I (forkSrcInkSlot I) := by
-                                simp [evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-                                  State.lookupAccount, Account.lookupStorage]
+                                simp [evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord]
                               have hloadSrcArt :
-                                  Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner
-                                    (forkSrcArtSlot I) =
+                                  evm1.storage.load (forkSrcArtSlot I) =
                                   solcSlotWord (forkAfterSrcInk σ I) I
                                     (forkSrcArtSlot I) := by
-                                simp [evm1, evm0, initState, Stele.EVM.storageLoad,
-                                  solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                                  storageStore_accountMap, storageStore_executionEnv,
-                                  forkAfterSrcInk]
+                                simp [evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, -setStorage_setStorage]
                               have hloadDstInk :
-                                  Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner
-                                    (forkDstInkSlot I) =
+                                  evm2.storage.load (forkDstInkSlot I) =
                                   solcSlotWord (forkAfterSrcArt σ I) I
                                     (forkDstInkSlot I) := by
-                                simp [evm2, evm1, evm0, initState, Stele.EVM.storageLoad,
-                                  solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                                  storageStore_accountMap, storageStore_executionEnv,
-                                  forkAfterSrcInk, forkAfterSrcArt]
+                                simp [evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, -setStorage_setStorage]
                               have hloadDstArt :
-                                  Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner
-                                    (forkDstArtSlot I) =
+                                  evm3.storage.load (forkDstArtSlot I) =
                                   solcSlotWord (forkAfterDstInk σ I) I
                                     (forkDstArtSlot I) := by
-                                simp [evm3, evm2, evm1, evm0, initState, Stele.EVM.storageLoad,
-                                  solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                                  storageStore_accountMap, storageStore_executionEnv,
-                                  forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk]
+                                simp [evm3, evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk, -setStorage_setStorage]
                               have hloadFinal (slot : UInt256) :
-                                  Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner slot =
+                                  evm4.storage.load slot =
                                     solcSlotWord (forkAfterDstArt σ I) I slot := by
                                 simpa [evm4, evm3, evm2, evm1, evm0,
-                                  storageStore_executionEnv] using
-                                    forkSourceFinal_storageLoad
+                                  setStorage_executionEnv] using
+                                    forkSourceFinal_load
                                       (σ := σ) (σ₀ := σ₀) (A := A)
                                       (I := I) (g := g)
                                       (forkSrcInkNew σ I) (forkSrcArtNew σ I)
@@ -14996,37 +14304,37 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                                 hloadSrcInk rfl
                                 (forkDinkSubGuardNegCond hsrcInkNegS)
                                 (forkDinkSubGuardPosCond hsrcInkPosS)
-                                (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt)
+                                (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt)
                                 rfl
                                 (forkDartSubGuardNegCond hsrcArtNegS)
                                 (forkDartSubGuardPosCond hsrcArtPosS)
-                                (by simpa [evm2, evm1, storageStore_executionEnv]
+                                (by simpa [evm2, evm1, setStorage_executionEnv]
                                   using hloadDstInk)
                                 rfl
                                 (forkDinkAddGuardNegCond hdstInkNegS)
                                 (forkDinkAddGuardPosCond hdstInkPosS)
-                                (by simpa [evm3, evm2, evm1, storageStore_executionEnv]
+                                (by simpa [evm3, evm2, evm1, setStorage_executionEnv]
                                   using hloadDstArt)
                                 rfl
                                 (forkDartAddGuardNegCond hdstArtNegS)
                                 (forkDartAddGuardPosCond hdstArtPosS)
                                 (by
-                                  simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                  simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                     using hloadFinal (forkSrcArtSlot I))
                                 (by
-                                  simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                  simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                     using hloadFinal (forkDstArtSlot I))
                                 (by
-                                  simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                  simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                     using hloadFinal (forkSrcInkSlot I))
                                 (by
-                                  simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                  simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                     using hloadFinal (forkDstInkSlot I))
                                 (by
-                                  simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                  simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                     using hloadFinal (forkIlkRateSlot I))
                                 (by
-                                  simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                  simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                     using hloadFinal (forkIlkSpotSlot I))
                                 rfl hutabFitGuard.1 hutabFitGuard.2
                                 rfl hvtabFitGuard.1 hvtabFitGuard.2
@@ -15231,53 +14539,35 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                                       (forkDstArtSlot I)) = ⟨0⟩ :=
                               hdstArtPos
                             let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-                            let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                              (forkSrcInkSlot I) (forkSrcInkNew σ I)
-                            let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-                              (forkSrcArtSlot I) (forkSrcArtNew σ I)
-                            let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-                              (forkDstInkSlot I) (forkDstInkNew σ I)
-                            let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-                              (forkDstArtSlot I) (forkDstArtNew σ I)
+                            let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))
+                            let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))
+                            let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) (forkDstInkNew σ I))
+                            let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) (forkDstArtNew σ I))
                             have hloadSrcInk :
-                                Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner
-                                  (forkSrcInkSlot I) =
+                                evm0.storage.load (forkSrcInkSlot I) =
                                 solcSlotWord σ I (forkSrcInkSlot I) := by
-                              simp [evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-                                State.lookupAccount, Account.lookupStorage]
+                              simp [evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord]
                             have hloadSrcArt :
-                                Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner
-                                  (forkSrcArtSlot I) =
+                                evm1.storage.load (forkSrcArtSlot I) =
                                 solcSlotWord (forkAfterSrcInk σ I) I
                                   (forkSrcArtSlot I) := by
-                              simp [evm1, evm0, initState, Stele.EVM.storageLoad,
-                                solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                                storageStore_accountMap, storageStore_executionEnv,
-                                forkAfterSrcInk]
+                              simp [evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, -setStorage_setStorage]
                             have hloadDstInk :
-                                Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner
-                                  (forkDstInkSlot I) =
+                                evm2.storage.load (forkDstInkSlot I) =
                                 solcSlotWord (forkAfterSrcArt σ I) I
                                   (forkDstInkSlot I) := by
-                              simp [evm2, evm1, evm0, initState, Stele.EVM.storageLoad,
-                                solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                                storageStore_accountMap, storageStore_executionEnv,
-                                forkAfterSrcInk, forkAfterSrcArt]
+                              simp [evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, -setStorage_setStorage]
                             have hloadDstArt :
-                                Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner
-                                  (forkDstArtSlot I) =
+                                evm3.storage.load (forkDstArtSlot I) =
                                 solcSlotWord (forkAfterDstInk σ I) I
                                   (forkDstArtSlot I) := by
-                              simp [evm3, evm2, evm1, evm0, initState, Stele.EVM.storageLoad,
-                                solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                                storageStore_accountMap, storageStore_executionEnv,
-                                forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk]
+                              simp [evm3, evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk, -setStorage_setStorage]
                             have hloadFinal (slot : UInt256) :
-                                Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner slot =
+                                evm4.storage.load slot =
                                   solcSlotWord (forkAfterDstArt σ I) I slot := by
                               simpa [evm4, evm3, evm2, evm1, evm0,
-                                storageStore_executionEnv] using
-                                  forkSourceFinal_storageLoad
+                                setStorage_executionEnv] using
+                                  forkSourceFinal_load
                                     (σ := σ) (σ₀ := σ₀) (A := A)
                                     (I := I) (g := g)
                                     (forkSrcInkNew σ I) (forkSrcArtNew σ I)
@@ -15380,37 +14670,37 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                               hloadSrcInk rfl
                               (forkDinkSubGuardNegCond hsrcInkNegS)
                               (forkDinkSubGuardPosCond hsrcInkPosS)
-                              (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt)
+                              (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt)
                               rfl
                               (forkDartSubGuardNegCond hsrcArtNegS)
                               (forkDartSubGuardPosCond hsrcArtPosS)
-                              (by simpa [evm2, evm1, storageStore_executionEnv]
+                              (by simpa [evm2, evm1, setStorage_executionEnv]
                                 using hloadDstInk)
                               rfl
                               (forkDinkAddGuardNegCond hdstInkNegS)
                               (forkDinkAddGuardPosCond hdstInkPosS)
-                              (by simpa [evm3, evm2, evm1, storageStore_executionEnv]
+                              (by simpa [evm3, evm2, evm1, setStorage_executionEnv]
                                 using hloadDstArt)
                               rfl
                               (forkDartAddGuardNegCond hdstArtNegS)
                               (forkDartAddGuardPosCond hdstArtPosS)
                               (by
-                                simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                   using hloadFinal (forkSrcArtSlot I))
                               (by
-                                simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                   using hloadFinal (forkDstArtSlot I))
                               (by
-                                simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                   using hloadFinal (forkSrcInkSlot I))
                               (by
-                                simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                   using hloadFinal (forkDstInkSlot I))
                               (by
-                                simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                   using hloadFinal (forkIlkRateSlot I))
                               (by
-                                simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                                simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                   using hloadFinal (forkIlkSpotSlot I))
                               rfl hutabFitGuard.1 hutabFitGuard.2
                               rfl hvtabFitGuard.1 hvtabFitGuard.2
@@ -15550,53 +14840,35 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                                     (forkDstArtSlot I)) = ⟨0⟩ :=
                             hdstArtPos
                           let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-                          let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                            (forkSrcInkSlot I) (forkSrcInkNew σ I)
-                          let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-                            (forkSrcArtSlot I) (forkSrcArtNew σ I)
-                          let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-                            (forkDstInkSlot I) (forkDstInkNew σ I)
-                          let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-                            (forkDstArtSlot I) (forkDstArtNew σ I)
+                          let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))
+                          let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))
+                          let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) (forkDstInkNew σ I))
+                          let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) (forkDstArtNew σ I))
                           have hloadSrcInk :
-                              Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner
-                                (forkSrcInkSlot I) =
+                              evm0.storage.load (forkSrcInkSlot I) =
                               solcSlotWord σ I (forkSrcInkSlot I) := by
-                            simp [evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-                              State.lookupAccount, Account.lookupStorage]
+                            simp [evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord]
                           have hloadSrcArt :
-                              Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner
-                                (forkSrcArtSlot I) =
+                              evm1.storage.load (forkSrcArtSlot I) =
                               solcSlotWord (forkAfterSrcInk σ I) I
                                 (forkSrcArtSlot I) := by
-                            simp [evm1, evm0, initState, Stele.EVM.storageLoad,
-                              solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                              storageStore_accountMap, storageStore_executionEnv,
-                              forkAfterSrcInk]
+                            simp [evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, -setStorage_setStorage]
                           have hloadDstInk :
-                              Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner
-                                (forkDstInkSlot I) =
+                              evm2.storage.load (forkDstInkSlot I) =
                               solcSlotWord (forkAfterSrcArt σ I) I
                                 (forkDstInkSlot I) := by
-                            simp [evm2, evm1, evm0, initState, Stele.EVM.storageLoad,
-                              solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                              storageStore_accountMap, storageStore_executionEnv,
-                              forkAfterSrcInk, forkAfterSrcArt]
+                            simp [evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, -setStorage_setStorage]
                           have hloadDstArt :
-                              Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner
-                                (forkDstArtSlot I) =
+                              evm3.storage.load (forkDstArtSlot I) =
                               solcSlotWord (forkAfterDstInk σ I) I
                                 (forkDstArtSlot I) := by
-                            simp [evm3, evm2, evm1, evm0, initState, Stele.EVM.storageLoad,
-                              solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                              storageStore_accountMap, storageStore_executionEnv,
-                              forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk]
+                            simp [evm3, evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk, -setStorage_setStorage]
                           have hloadFinal (slot : UInt256) :
-                              Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner slot =
+                              evm4.storage.load slot =
                                 solcSlotWord (forkAfterDstArt σ I) I slot := by
                             simpa [evm4, evm3, evm2, evm1, evm0,
-                              storageStore_executionEnv] using
-                                forkSourceFinal_storageLoad
+                              setStorage_executionEnv] using
+                                forkSourceFinal_load
                                   (σ := σ) (σ₀ := σ₀) (A := A)
                                   (I := I) (g := g)
                                   (forkSrcInkNew σ I) (forkSrcArtNew σ I)
@@ -15671,34 +14943,34 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                             hloadSrcInk rfl
                             (forkDinkSubGuardNegCond hsrcInkNegS)
                             (forkDinkSubGuardPosCond hsrcInkPosS)
-                            (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt)
+                            (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt)
                             rfl
                             (forkDartSubGuardNegCond hsrcArtNegS)
                             (forkDartSubGuardPosCond hsrcArtPosS)
-                            (by simpa [evm2, evm1, storageStore_executionEnv]
+                            (by simpa [evm2, evm1, setStorage_executionEnv]
                               using hloadDstInk)
                             rfl
                             (forkDinkAddGuardNegCond hdstInkNegS)
                             (forkDinkAddGuardPosCond hdstInkPosS)
-                            (by simpa [evm3, evm2, evm1, storageStore_executionEnv]
+                            (by simpa [evm3, evm2, evm1, setStorage_executionEnv]
                               using hloadDstArt)
                             rfl
                             (forkDartAddGuardNegCond hdstArtNegS)
                             (forkDartAddGuardPosCond hdstArtPosS)
                             (by
-                              simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                              simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                 using hloadFinal (forkSrcArtSlot I))
                             (by
-                              simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                              simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                 using hloadFinal (forkDstArtSlot I))
                             (by
-                              simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                              simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                 using hloadFinal (forkSrcInkSlot I))
                             (by
-                              simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                              simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                 using hloadFinal (forkDstInkSlot I))
                             (by
-                              simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                              simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                                 using hloadFinal (forkIlkRateSlot I))
                             rfl hutabFitGuard.1 hutabFitGuard.2
                             (uintCheckedMulFail_to_overflow hvtabFailS)
@@ -15781,52 +15053,35 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                                   (forkDstArtSlot I)) = ⟨0⟩ :=
                           hdstArtPos
                         let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-                        let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                          (forkSrcInkSlot I) (forkSrcInkNew σ I)
-                        let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-                          (forkSrcArtSlot I) (forkSrcArtNew σ I)
-                        let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-                          (forkDstInkSlot I) (forkDstInkNew σ I)
-                        let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-                          (forkDstArtSlot I) (forkDstArtNew σ I)
+                        let evm1 := evm0.setStorage (evm0.storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))
+                        let evm2 := evm1.setStorage (evm1.storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))
+                        let evm3 := evm2.setStorage (evm2.storage.store (forkDstInkSlot I) (forkDstInkNew σ I))
+                        let evm4 := evm3.setStorage (evm3.storage.store (forkDstArtSlot I) (forkDstArtNew σ I))
                         have hloadSrcInk :
-                            Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner
-                              (forkSrcInkSlot I) =
+                            evm0.storage.load (forkSrcInkSlot I) =
                             solcSlotWord σ I (forkSrcInkSlot I) := by
-                          simp [evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-                            State.lookupAccount, Account.lookupStorage]
+                          simp [evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord]
                         have hloadSrcArt :
-                            Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner
-                              (forkSrcArtSlot I) =
+                            evm1.storage.load (forkSrcArtSlot I) =
                             solcSlotWord (forkAfterSrcInk σ I) I
                               (forkSrcArtSlot I) := by
-                          simp [evm1, evm0, initState, Stele.EVM.storageLoad, solcSlotWord,
-                            State.lookupAccount, Account.lookupStorage, storageStore_accountMap,
-                            storageStore_executionEnv, forkAfterSrcInk]
+                          simp [evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, -setStorage_setStorage]
                         have hloadDstInk :
-                            Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner
-                              (forkDstInkSlot I) =
+                            evm2.storage.load (forkDstInkSlot I) =
                             solcSlotWord (forkAfterSrcArt σ I) I
                               (forkDstInkSlot I) := by
-                          simp [evm2, evm1, evm0, initState, Stele.EVM.storageLoad,
-                            solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                            storageStore_accountMap, storageStore_executionEnv,
-                            forkAfterSrcInk, forkAfterSrcArt]
+                          simp [evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, -setStorage_setStorage]
                         have hloadDstArt :
-                            Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner
-                              (forkDstArtSlot I) =
+                            evm3.storage.load (forkDstArtSlot I) =
                             solcSlotWord (forkAfterDstInk σ I) I
                               (forkDstArtSlot I) := by
-                          simp [evm3, evm2, evm1, evm0, initState, Stele.EVM.storageLoad,
-                            solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                            storageStore_accountMap, storageStore_executionEnv,
-                            forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk]
+                          simp [evm3, evm2, evm1, evm0, initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk, -setStorage_setStorage]
                         have hloadFinal (slot : UInt256) :
-                            Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner slot =
+                            evm4.storage.load slot =
                               solcSlotWord (forkAfterDstArt σ I) I slot := by
-                          simpa [evm4, evm3, evm2, evm1, evm0, storageStore_executionEnv]
+                          simpa [evm4, evm3, evm2, evm1, evm0, setStorage_executionEnv]
                             using
-                              forkSourceFinal_storageLoad
+                              forkSourceFinal_load
                                 (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
                                 (forkSrcInkNew σ I) (forkSrcArtNew σ I)
                                 (forkDstInkNew σ I) (forkDstArtNew σ I)
@@ -15865,32 +15120,32 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                           hloadSrcInk rfl
                           (forkDinkSubGuardNegCond hsrcInkNegS)
                           (forkDinkSubGuardPosCond hsrcInkPosS)
-                          (by simpa [evm1, storageStore_executionEnv] using hloadSrcArt) rfl
+                          (by simpa [evm1, setStorage_executionEnv] using hloadSrcArt) rfl
                           (forkDartSubGuardNegCond hsrcArtNegS)
                           (forkDartSubGuardPosCond hsrcArtPosS)
-                          (by simpa [evm2, evm1, storageStore_executionEnv] using hloadDstInk)
+                          (by simpa [evm2, evm1, setStorage_executionEnv] using hloadDstInk)
                           rfl
                           (forkDinkAddGuardNegCond hdstInkNegS)
                           (forkDinkAddGuardPosCond hdstInkPosS)
-                          (by simpa [evm3, evm2, evm1, storageStore_executionEnv]
+                          (by simpa [evm3, evm2, evm1, setStorage_executionEnv]
                             using hloadDstArt)
                           rfl
                           (forkDartAddGuardNegCond hdstArtNegS)
                           (forkDartAddGuardPosCond hdstArtPosS)
                           (by
-                            simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                            simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                               using hloadFinal (forkSrcArtSlot I))
                           (by
-                            simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                            simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                               using hloadFinal (forkDstArtSlot I))
                           (by
-                            simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                            simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                               using hloadFinal (forkSrcInkSlot I))
                           (by
-                            simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                            simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                               using hloadFinal (forkDstInkSlot I))
                           (by
-                            simpa [evm4, evm3, evm2, evm1, storageStore_executionEnv]
+                            simpa [evm4, evm3, evm2, evm1, setStorage_executionEnv]
                               using hloadFinal (forkIlkRateSlot I))
                           (uintCheckedMulFail_to_overflow hutabFailS)
                         obtain ⟨_, _, h4792⟩ := RD.vatForkSrcInkSubSuccess
@@ -15959,56 +15214,21 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                       intro hs
                       exact hdstArtPos (hs)
                     have hloadSrcInk :
-                        Stele.EVM.storageLoad
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                          (forkSrcInkSlot I) =
+                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
                         solcSlotWord σ I (forkSrcInkSlot I) := by
-                      simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                        Account.lookupStorage]
+                      simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
                     have hloadSrcArt :
-                        Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                            (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                          (forkSrcArtSlot I) =
+                        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.load (forkSrcArtSlot I) =
                         solcSlotWord (forkAfterSrcInk σ I) I (forkSrcArtSlot I) := by
-                      simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                        Account.lookupStorage, storageStore_accountMap, forkAfterSrcInk]
+                      simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, forkAfterSrcInk, -setStorage_setStorage]
                     have hloadDstInk :
-                        Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore
-                            (Stele.EVM.storageStore
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                              (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                            (forkSrcArtSlot I) (forkSrcArtNew σ I))
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                          (forkDstInkSlot I) =
+                        (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).storage.load (forkDstInkSlot I) =
                         solcSlotWord (forkAfterSrcArt σ I) I (forkDstInkSlot I) := by
-                      simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                        Account.lookupStorage, storageStore_accountMap, forkAfterSrcInk, forkAfterSrcArt]
+                      simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, forkAfterSrcInk, forkAfterSrcArt, -setStorage_setStorage]
                     have hloadDstArt :
-                        Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore
-                            (Stele.EVM.storageStore
-                              (Stele.EVM.storageStore
-                                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                                (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                              (forkSrcArtSlot I) (forkSrcArtNew σ I))
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                            (forkDstInkSlot I) (forkDstInkNew σ I))
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                          (forkDstArtSlot I) =
+                        ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).setStorage ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).storage.store (forkDstInkSlot I) (forkDstInkNew σ I))).storage.load (forkDstArtSlot I) =
                         solcSlotWord (forkAfterDstInk σ I) I (forkDstArtSlot I) := by
-                      simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                        Account.lookupStorage, storageStore_accountMap, forkAfterSrcInk,
-                        forkAfterSrcArt, forkAfterDstInk]
+                      simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk, -setStorage_setStorage]
                     have hbody := execForkSourceRevertDstArtGuardPos (hperm := hperm)
                       (evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
                       (solcSlotWord σ I (forkSrcInkSlot I)) (forkSrcInkNew σ I)
@@ -16082,56 +15302,21 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                     intro hs
                     exact hdstArtNeg (hs)
                   have hloadSrcInk :
-                      Stele.EVM.storageLoad
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        (forkSrcInkSlot I) =
+                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
                       solcSlotWord σ I (forkSrcInkSlot I) := by
-                    simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                      Account.lookupStorage]
+                    simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
                   have hloadSrcArt :
-                      Stele.EVM.storageLoad
-                        (Stele.EVM.storageStore
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                          (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        (forkSrcArtSlot I) =
+                      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.load (forkSrcArtSlot I) =
                       solcSlotWord (forkAfterSrcInk σ I) I (forkSrcArtSlot I) := by
-                    simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                      Account.lookupStorage, storageStore_accountMap, forkAfterSrcInk]
+                    simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, forkAfterSrcInk, -setStorage_setStorage]
                   have hloadDstInk :
-                      Stele.EVM.storageLoad
-                        (Stele.EVM.storageStore
-                          (Stele.EVM.storageStore
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                            (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                          (forkSrcArtSlot I) (forkSrcArtNew σ I))
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        (forkDstInkSlot I) =
+                      (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).storage.load (forkDstInkSlot I) =
                       solcSlotWord (forkAfterSrcArt σ I) I (forkDstInkSlot I) := by
-                    simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                      Account.lookupStorage, storageStore_accountMap, forkAfterSrcInk, forkAfterSrcArt]
+                    simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, forkAfterSrcInk, forkAfterSrcArt, -setStorage_setStorage]
                   have hloadDstArt :
-                      Stele.EVM.storageLoad
-                        (Stele.EVM.storageStore
-                          (Stele.EVM.storageStore
-                            (Stele.EVM.storageStore
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                              (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                            (forkSrcArtSlot I) (forkSrcArtNew σ I))
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                          (forkDstInkSlot I) (forkDstInkNew σ I))
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        (forkDstArtSlot I) =
+                      ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).setStorage ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).storage.store (forkDstInkSlot I) (forkDstInkNew σ I))).storage.load (forkDstArtSlot I) =
                       solcSlotWord (forkAfterDstInk σ I) I (forkDstArtSlot I) := by
-                    simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                      Account.lookupStorage, storageStore_accountMap, forkAfterSrcInk,
-                      forkAfterSrcArt, forkAfterDstInk]
+                    simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, forkAfterSrcInk, forkAfterSrcArt, forkAfterDstInk, -setStorage_setStorage]
                   have hbody := execForkSourceRevertDstArtGuardNeg (hperm := hperm)
                     (evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
                     (solcSlotWord σ I (forkSrcInkSlot I)) (forkSrcInkNew σ I)
@@ -16199,38 +15384,17 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                   intro hs
                   exact hdstInkPos (hs)
                 have hloadSrcInk :
-                    Stele.EVM.storageLoad
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                      (forkSrcInkSlot I) =
+                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
                     solcSlotWord σ I (forkSrcInkSlot I) := by
-                  simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                    Account.lookupStorage]
+                  simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
                 have hloadSrcArt :
-                    Stele.EVM.storageLoad
-                      (Stele.EVM.storageStore
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                      (forkSrcArtSlot I) =
+                    ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.load (forkSrcArtSlot I) =
                     solcSlotWord (forkAfterSrcInk σ I) I (forkSrcArtSlot I) := by
-                  simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                    Account.lookupStorage, storageStore_accountMap, forkAfterSrcInk]
+                  simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, forkAfterSrcInk, -setStorage_setStorage]
                 have hloadDstInk :
-                    Stele.EVM.storageLoad
-                      (Stele.EVM.storageStore
-                        (Stele.EVM.storageStore
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                          (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        (forkSrcArtSlot I) (forkSrcArtNew σ I))
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                      (forkDstInkSlot I) =
+                    (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).storage.load (forkDstInkSlot I) =
                     solcSlotWord (forkAfterSrcArt σ I) I (forkDstInkSlot I) := by
-                  simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                    Account.lookupStorage, storageStore_accountMap, forkAfterSrcInk, forkAfterSrcArt]
+                  simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, forkAfterSrcInk, forkAfterSrcArt, -setStorage_setStorage]
                 have hbody := execForkSourceRevertDstInkGuardPos (hperm := hperm)
                   (evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
                   (solcSlotWord σ I (forkSrcInkSlot I)) (forkSrcInkNew σ I)
@@ -16285,40 +15449,17 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
                 intro hs
                 exact hdstInkNeg (hs)
               have hloadSrcInk :
-                  Stele.EVM.storageLoad
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                    (forkSrcInkSlot I) =
+                  (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
                   solcSlotWord σ I (forkSrcInkSlot I) := by
-                simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                  Account.lookupStorage]
+                simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
               have hloadSrcArt :
-                  Stele.EVM.storageLoad
-                    (Stele.EVM.storageStore
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                      (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                    (forkSrcArtSlot I) =
+                  ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.load (forkSrcArtSlot I) =
                   solcSlotWord (forkAfterSrcInk σ I) I (forkSrcArtSlot I) := by
-                simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                  Account.lookupStorage, storageStore_accountMap, storageStore_executionEnv,
-                  forkAfterSrcInk]
+                simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, -setStorage_setStorage]
               have hloadDstInk :
-                  Stele.EVM.storageLoad
-                    (Stele.EVM.storageStore
-                      (Stele.EVM.storageStore
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                      (forkSrcArtSlot I) (forkSrcArtNew σ I))
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                    (forkDstInkSlot I) =
+                  (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).setStorage (((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.store (forkSrcArtSlot I) (forkSrcArtNew σ I))).storage.load (forkDstInkSlot I) =
                   solcSlotWord (forkAfterSrcArt σ I) I (forkDstInkSlot I) := by
-                simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                  Account.lookupStorage, storageStore_accountMap, storageStore_executionEnv,
-                  forkAfterSrcInk, forkAfterSrcArt]
+                simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, forkAfterSrcArt, -setStorage_setStorage]
               have hbody := execForkSourceRevertDstInkGuardNeg (hperm := hperm)
                 (evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
                 (solcSlotWord σ I (forkSrcInkSlot I)) (forkSrcInkNew σ I)
@@ -16367,28 +15508,13 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
               intro hs
               exact hsrcArtPos (hs)
             have hloadSrcInk :
-                Stele.EVM.storageLoad
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                  (forkSrcInkSlot I) =
+                (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
                 solcSlotWord σ I (forkSrcInkSlot I) := by
-              simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                Account.lookupStorage]
+              simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
             have hloadSrcArt :
-                Stele.EVM.storageLoad
-                  (Stele.EVM.storageStore
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                    (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                  (Stele.EVM.storageStore
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                    (forkSrcInkSlot I) (forkSrcInkNew σ I)).executionEnv.codeOwner
-                  (forkSrcArtSlot I) =
+                ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.load (forkSrcArtSlot I) =
                 solcSlotWord (forkAfterSrcInk σ I) I (forkSrcArtSlot I) := by
-              simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-                Account.lookupStorage, storageStore_accountMap, storageStore_executionEnv,
-                forkAfterSrcInk]
+              simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, -setStorage_setStorage]
             have hbody := execForkSourceRevertSrcArtGuardPos (hperm := hperm)
               (evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
               (solcSlotWord σ I (forkSrcInkSlot I)) (forkSrcInkNew σ I)
@@ -16424,28 +15550,13 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
             intro hs
             exact hsrcArtNeg (hs)
           have hloadSrcInk :
-              Stele.EVM.storageLoad
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                (forkSrcInkSlot I) =
+              (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
               solcSlotWord σ I (forkSrcInkSlot I) := by
-            simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-              Account.lookupStorage]
+            simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
           have hloadSrcArt :
-              Stele.EVM.storageLoad
-                (Stele.EVM.storageStore
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                  (forkSrcInkSlot I) (forkSrcInkNew σ I))
-                (Stele.EVM.storageStore
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                  (forkSrcInkSlot I) (forkSrcInkNew σ I)).executionEnv.codeOwner
-                (forkSrcArtSlot I) =
+              ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (forkSrcInkSlot I) (forkSrcInkNew σ I))).storage.load (forkSrcArtSlot I) =
               solcSlotWord (forkAfterSrcInk σ I) I (forkSrcArtSlot I) := by
-            simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-              Account.lookupStorage, storageStore_accountMap, storageStore_executionEnv,
-              forkAfterSrcInk]
+            simp [initState, storage_load_eq_solcSlotWord, solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, forkAfterSrcInk, -setStorage_setStorage]
           have hbody := execForkSourceRevertSrcArtGuardNeg (hperm := hperm)
             (evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
             (solcSlotWord σ I (forkSrcInkSlot I)) (forkSrcInkNew σ I)
@@ -16475,13 +15586,9 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
           intro hs
           exact hsrcInkPos (hs)
         have hloadSrcInk :
-            Stele.EVM.storageLoad
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-              (forkSrcInkSlot I) =
+            (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
             solcSlotWord σ I (forkSrcInkSlot I) := by
-          simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-            Account.lookupStorage]
+          simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
         have hbody := execForkSourceRevertSrcInkGuardPos
           (evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
           (solcSlotWord σ I (forkSrcInkSlot I)) (forkSrcInkNew σ I)
@@ -16499,13 +15606,9 @@ theorem vatForkBodyCore : VatBodyTheoremAnyPerm 10 := by
         intro hs
         exact hsrcInkNeg (hs)
       have hloadSrcInk :
-          Stele.EVM.storageLoad
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-            (forkSrcInkSlot I) =
+          (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (forkSrcInkSlot I) =
           solcSlotWord σ I (forkSrcInkSlot I) := by
-        simp [initState, Stele.EVM.storageLoad, solcSlotWord, State.lookupAccount,
-          Account.lookupStorage]
+        simp [initState, storage_load_eq_solcSlotWord, solcSlotWord]
       have hbody := execForkSourceRevertSrcInkGuardNeg
         (evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
         (solcSlotWord σ I (forkSrcInkSlot I)) (forkSrcInkNew σ I)

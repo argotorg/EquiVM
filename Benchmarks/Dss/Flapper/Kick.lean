@@ -80,32 +80,65 @@ abbrev kickThisWord (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat I.codeOwner.val
 
 def kickAfterFillState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨9⟩ (kickFillNewWord evm I)
+  evm.setStorage
+    (evm.storage.store ⟨9⟩ (kickFillNewWord evm I))
 
 def kickAfterKicksState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (kickAfterFillState evm I)
-    (kickAfterFillState evm I).executionEnv.codeOwner ⟨6⟩ (kickIdWord evm)
+  (kickAfterFillState evm I).setStorage
+    ((kickAfterFillState evm I).storage.store ⟨6⟩ (kickIdWord evm))
 
 def kickAfterBidState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (kickAfterKicksState evm I)
-    (kickAfterKicksState evm I).executionEnv.codeOwner (auctionBidSlot (kickIdWord evm))
-    (kickBidWord I)
+  (kickAfterKicksState evm I).setStorage
+    ((kickAfterKicksState evm I).storage.store
+      (auctionBidSlot (kickIdWord evm)) (kickBidWord I))
 
 def kickAfterLotState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (kickAfterBidState evm I)
-    (kickAfterBidState evm I).executionEnv.codeOwner (auctionLotSlot (kickIdWord evm))
-    (kickLotWord I)
+  (kickAfterBidState evm I).setStorage
+    ((kickAfterBidState evm I).storage.store
+      (auctionLotSlot (kickIdWord evm)) (kickLotWord I))
 
 def kickGuyStoredWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   setAddressOffset0Word
-    (Stele.EVM.storageLoad (kickAfterLotState evm I)
-      (kickAfterLotState evm I).executionEnv.codeOwner (auctionPackedSlot (kickIdWord evm)))
+    ((kickAfterLotState evm I).storage.load
+      (auctionPackedSlot (kickIdWord evm)))
     (kickSenderWord I)
 
 def kickAfterGuyState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (kickAfterLotState evm I)
-    (kickAfterLotState evm I).executionEnv.codeOwner (auctionPackedSlot (kickIdWord evm))
-    (kickGuyStoredWord evm I)
+  (kickAfterLotState evm I).setStorage
+    ((kickAfterLotState evm I).storage.store
+      (auctionPackedSlot (kickIdWord evm)) (kickGuyStoredWord evm I))
+
+theorem kickAfterFillState_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (kickAfterFillState evm I).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨9⟩ (kickFillNewWord evm I) :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem kickAfterKicksState_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (kickAfterKicksState evm I).accountMap =
+      sstoreAccountMap (kickAfterFillState evm I).executionEnv.codeOwner
+        (kickAfterFillState evm I).accountMap ⟨6⟩ (kickIdWord evm) :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem kickAfterBidState_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (kickAfterBidState evm I).accountMap =
+      sstoreAccountMap (kickAfterKicksState evm I).executionEnv.codeOwner
+        (kickAfterKicksState evm I).accountMap (auctionBidSlot (kickIdWord evm))
+        (kickBidWord I) :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem kickAfterLotState_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (kickAfterLotState evm I).accountMap =
+      sstoreAccountMap (kickAfterBidState evm I).executionEnv.codeOwner
+        (kickAfterBidState evm I).accountMap (auctionLotSlot (kickIdWord evm))
+        (kickLotWord I) :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem kickAfterGuyState_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (kickAfterGuyState evm I).accountMap =
+      sstoreAccountMap (kickAfterLotState evm I).executionEnv.codeOwner
+        (kickAfterLotState evm I).accountMap (auctionPackedSlot (kickIdWord evm))
+        (kickGuyStoredWord evm I) :=
+  setStorage_storage_store_accountMap _ _ _
 
 abbrev kickTauWord (evm : EVM.State) : UInt256 :=
   uint48Offset6Word ⟨5⟩ evm.accountMap evm.executionEnv
@@ -130,58 +163,43 @@ abbrev kickEndWrappedLocals (evm : EVM.State) (I : ExecutionEnv) : Store :=
 
 def kickEndStoredWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   setUint48Offset26Word
-    (Stele.EVM.storageLoad (kickAfterGuyState evm I)
-      (kickAfterGuyState evm I).executionEnv.codeOwner (auctionPackedSlot (kickIdWord evm)))
+    ((kickAfterGuyState evm I).storage.load
+      (auctionPackedSlot (kickIdWord evm)))
     (kickEndPostWord evm I)
 
 def kickAfterEndState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (kickAfterGuyState evm I)
-    (kickAfterGuyState evm I).executionEnv.codeOwner (auctionPackedSlot (kickIdWord evm))
-    (kickEndStoredWord evm I)
+  (kickAfterGuyState evm I).setStorage
+    ((kickAfterGuyState evm I).storage.store
+      (auctionPackedSlot (kickIdWord evm)) (kickEndStoredWord evm I))
+
+theorem kickAfterEndState_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (kickAfterEndState evm I).accountMap =
+      sstoreAccountMap (kickAfterGuyState evm I).executionEnv.codeOwner
+        (kickAfterGuyState evm I).accountMap (auctionPackedSlot (kickIdWord evm))
+        (kickEndStoredWord evm I) :=
+  setStorage_storage_store_accountMap _ _ _
 
 theorem kickAfterEndState_accountMapOnly (evm : EVM.State) (I : ExecutionEnv) :
     {evm with accountMap := (kickAfterEndState evm I).accountMap} =
       kickAfterEndState evm I := by
   have hFill :
       {evm with accountMap := (kickAfterFillState evm I).accountMap} =
-        kickAfterFillState evm I := by
-    simpa [kickAfterFillState] using
-      storageStore_eq_accountMap_update evm evm.executionEnv.codeOwner ⟨9⟩
-        (kickFillNewWord evm I)
+        kickAfterFillState evm I := setStorage_eq_accountMap_update _ _
   have hKicks :
       {kickAfterFillState evm I with accountMap := (kickAfterKicksState evm I).accountMap} =
-        kickAfterKicksState evm I := by
-    simpa [kickAfterKicksState] using
-      storageStore_eq_accountMap_update (kickAfterFillState evm I)
-        (kickAfterFillState evm I).executionEnv.codeOwner ⟨6⟩ (kickIdWord evm)
+        kickAfterKicksState evm I := setStorage_eq_accountMap_update _ _
   have hBid :
       {kickAfterKicksState evm I with accountMap := (kickAfterBidState evm I).accountMap} =
-        kickAfterBidState evm I := by
-    simpa [kickAfterBidState] using
-      storageStore_eq_accountMap_update (kickAfterKicksState evm I)
-        (kickAfterKicksState evm I).executionEnv.codeOwner
-        (auctionBidSlot (kickIdWord evm)) (kickBidWord I)
+        kickAfterBidState evm I := setStorage_eq_accountMap_update _ _
   have hLot :
       {kickAfterBidState evm I with accountMap := (kickAfterLotState evm I).accountMap} =
-        kickAfterLotState evm I := by
-    simpa [kickAfterLotState] using
-      storageStore_eq_accountMap_update (kickAfterBidState evm I)
-        (kickAfterBidState evm I).executionEnv.codeOwner
-        (auctionLotSlot (kickIdWord evm)) (kickLotWord I)
+        kickAfterLotState evm I := setStorage_eq_accountMap_update _ _
   have hGuy :
       {kickAfterLotState evm I with accountMap := (kickAfterGuyState evm I).accountMap} =
-        kickAfterGuyState evm I := by
-    simpa [kickAfterGuyState] using
-      storageStore_eq_accountMap_update (kickAfterLotState evm I)
-        (kickAfterLotState evm I).executionEnv.codeOwner
-        (auctionPackedSlot (kickIdWord evm)) (kickGuyStoredWord evm I)
+        kickAfterGuyState evm I := setStorage_eq_accountMap_update _ _
   have hEnd :
       {kickAfterGuyState evm I with accountMap := (kickAfterEndState evm I).accountMap} =
-        kickAfterEndState evm I := by
-    simpa [kickAfterEndState] using
-      storageStore_eq_accountMap_update (kickAfterGuyState evm I)
-        (kickAfterGuyState evm I).executionEnv.codeOwner
-        (auctionPackedSlot (kickIdWord evm)) (kickEndStoredWord evm I)
+        kickAfterEndState evm I := setStorage_eq_accountMap_update _ _
   exact stateAccountMapUpdate_trans
     (stateAccountMapUpdate_trans
       (stateAccountMapUpdate_trans
@@ -367,57 +385,27 @@ theorem evalExpr_add256_revert {evm : EVM.State} {locals : Store}
 
 theorem kickAfterFillState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (kickAfterFillState evm I).executionEnv = evm.executionEnv := by
-  simpa [kickAfterFillState] using
-    storageStore_executionEnv evm evm.executionEnv.codeOwner ⟨9⟩ (kickFillNewWord evm I)
+  simp [kickAfterFillState]
 
 theorem kickAfterKicksState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (kickAfterKicksState evm I).executionEnv = evm.executionEnv := by
-  calc
-    (kickAfterKicksState evm I).executionEnv = (kickAfterFillState evm I).executionEnv := by
-      simpa [kickAfterKicksState] using
-        storageStore_executionEnv (kickAfterFillState evm I)
-          (kickAfterFillState evm I).executionEnv.codeOwner ⟨6⟩ (kickIdWord evm)
-    _ = evm.executionEnv := kickAfterFillState_executionEnv evm I
+  simpa [kickAfterKicksState] using kickAfterFillState_executionEnv evm I
 
 theorem kickAfterBidState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (kickAfterBidState evm I).executionEnv = evm.executionEnv := by
-  calc
-    (kickAfterBidState evm I).executionEnv = (kickAfterKicksState evm I).executionEnv := by
-      simpa [kickAfterBidState] using
-        storageStore_executionEnv (kickAfterKicksState evm I)
-          (kickAfterKicksState evm I).executionEnv.codeOwner
-          (auctionBidSlot (kickIdWord evm)) (kickBidWord I)
-    _ = evm.executionEnv := kickAfterKicksState_executionEnv evm I
+  simpa [kickAfterBidState] using kickAfterKicksState_executionEnv evm I
 
 theorem kickAfterLotState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (kickAfterLotState evm I).executionEnv = evm.executionEnv := by
-  calc
-    (kickAfterLotState evm I).executionEnv = (kickAfterBidState evm I).executionEnv := by
-      simpa [kickAfterLotState] using
-        storageStore_executionEnv (kickAfterBidState evm I)
-          (kickAfterBidState evm I).executionEnv.codeOwner
-          (auctionLotSlot (kickIdWord evm)) (kickLotWord I)
-    _ = evm.executionEnv := kickAfterBidState_executionEnv evm I
+  simpa [kickAfterLotState] using kickAfterBidState_executionEnv evm I
 
 theorem kickAfterGuyState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (kickAfterGuyState evm I).executionEnv = evm.executionEnv := by
-  calc
-    (kickAfterGuyState evm I).executionEnv = (kickAfterLotState evm I).executionEnv := by
-      simpa [kickAfterGuyState] using
-        storageStore_executionEnv (kickAfterLotState evm I)
-          (kickAfterLotState evm I).executionEnv.codeOwner
-          (auctionPackedSlot (kickIdWord evm)) (kickGuyStoredWord evm I)
-    _ = evm.executionEnv := kickAfterLotState_executionEnv evm I
+  simpa [kickAfterGuyState] using kickAfterLotState_executionEnv evm I
 
 theorem kickAfterEndState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (kickAfterEndState evm I).executionEnv = evm.executionEnv := by
-  calc
-    (kickAfterEndState evm I).executionEnv = (kickAfterGuyState evm I).executionEnv := by
-      simpa [kickAfterEndState] using
-        storageStore_executionEnv (kickAfterGuyState evm I)
-          (kickAfterGuyState evm I).executionEnv.codeOwner
-          (auctionPackedSlot (kickIdWord evm)) (kickEndStoredWord evm I)
-    _ = evm.executionEnv := kickAfterGuyState_executionEnv evm I
+  simpa [kickAfterEndState] using kickAfterGuyState_executionEnv evm I
 
 theorem evalExpr_kick_sender_afterLot (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source) :
@@ -482,7 +470,10 @@ theorem evalExpr_kick_live_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [kickLiveWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨7⟩)
+    (by
+      have h := storageLocLoad_uint256 evm.storage ⟨7⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [kickLiveWord, solcSlotWordAt] using h)
 
 theorem evalExpr_kick_live_one_true (evm : EVM.State) (I : ExecutionEnv)
     (hlive : kickLiveWord evm = ⟨1⟩) :
@@ -525,7 +516,10 @@ theorem evalExpr_kick_kicks_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, evalStorageRef, evalStorageRefSteps, kicksRef, EvalResult.bind, pure, bind])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [kickKicksWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨6⟩)
+    (by
+      have h := storageLocLoad_uint256 evm.storage ⟨6⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [kickKicksWord, solcSlotWordAt] using h)
 
 theorem evalExpr_kick_kicks_lt_max_true (evm : EVM.State) (I : ExecutionEnv)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1) :
@@ -570,7 +564,10 @@ theorem evalExpr_kick_fill_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, evalStorageRef, evalStorageRefSteps, fillRef, EvalResult.bind, pure, bind])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [kickFillWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨9⟩)
+    (by
+      have h := storageLocLoad_uint256 evm.storage ⟨9⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [kickFillWord, solcSlotWordAt] using h)
 
 theorem evalExpr_kick_lot_var (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := kickLocals I } evm (.var "lot") =
@@ -653,7 +650,10 @@ theorem evalExpr_kick_fill_guard_true (evm : EVM.State) (I : ExecutionEnv)
       (by simp [frame, evalStorageRef, evalStorageRefSteps, fillRef, EvalResult.bind, pure, bind])
       (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (by rfl)
-      (by simpa [kickFillWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨9⟩)
+      (by
+        have h := storageLocLoad_uint256 evm.storage ⟨9⟩
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [kickFillWord, solcSlotWordAt] using h)
   have hnewNat := kickFillNewWord_toNat evm I hfit
   have hge :
       Int.ofNat (kickFillWord evm).toNat ≤
@@ -678,7 +678,8 @@ theorem assign_kickFillStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, fillRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [kickAfterFillState] using storageLocStore_uint256_own evm ⟨9⟩ (kickFillNewWord evm I)
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage ⟨9⟩ (kickFillNewWord evm I))
 
 theorem evalExpr_kick_lid_storage_at_fill (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := kickFillLocals evm I }
@@ -695,8 +696,9 @@ theorem evalExpr_kick_lid_storage_at_fill (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
     (by
-      simpa [kickLidWord, solcSlotWordAt] using
-        storageLocLoad_uint256_own (kickAfterFillState evm I) ⟨8⟩)
+      have h := storageLocLoad_uint256 (kickAfterFillState evm I).storage ⟨8⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [kickLidWord, solcSlotWordAt] using h)
 
 theorem evalExpr_kick_fill_le_lid_true (evm : EVM.State) (I : ExecutionEnv)
     (hle :
@@ -719,8 +721,9 @@ theorem evalExpr_kick_fill_le_lid_true (evm : EVM.State) (I : ExecutionEnv)
       (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (by rfl)
       (by
-        simpa [kickFillWord, solcSlotWordAt] using
-          storageLocLoad_uint256_own (kickAfterFillState evm I) ⟨9⟩)
+        have h := storageLocLoad_uint256 (kickAfterFillState evm I).storage ⟨9⟩
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [kickFillWord, solcSlotWordAt] using h)
   have hlid0 := evalExpr_kick_lid_storage_at_fill evm I
   have hlid :
       evalExpr? config frame (kickAfterFillState evm I) (.storage lidRef) =
@@ -754,8 +757,9 @@ theorem evalExpr_kick_fill_le_lid_false (evm : EVM.State) (I : ExecutionEnv)
       (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (by rfl)
       (by
-        simpa [kickFillWord, solcSlotWordAt] using
-          storageLocLoad_uint256_own (kickAfterFillState evm I) ⟨9⟩)
+        have h := storageLocLoad_uint256 (kickAfterFillState evm I).storage ⟨9⟩
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [kickFillWord, solcSlotWordAt] using h)
   have hlid0 := evalExpr_kick_lid_storage_at_fill evm I
   have hlid :
       evalExpr? config frame (kickAfterFillState evm I) (.storage lidRef) =
@@ -793,8 +797,9 @@ theorem evalExpr_kick_kicks_storage_afterFill (evm : EVM.State) (I : ExecutionEn
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
     (by
-      simpa [kickKicksWord, solcSlotWordAt] using
-        storageLocLoad_uint256_own (kickAfterFillState evm I) ⟨6⟩)
+      have h := storageLocLoad_uint256 (kickAfterFillState evm I).storage ⟨6⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [kickKicksWord, solcSlotWordAt] using h)
 
 theorem evalExpr_kick_id_add (evm : EVM.State) (I : ExecutionEnv)
     (hkicksLt : (kickKicksWord (kickAfterFillState evm I)).toNat < UInt256.size - 1) :
@@ -852,8 +857,9 @@ theorem evalExpr_kick_id_guard_true (evm : EVM.State) (I : ExecutionEnv)
       (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (by rfl)
       (by
-        simpa [kickKicksWord, solcSlotWordAt] using
-          storageLocLoad_uint256_own (kickAfterFillState evm I) ⟨6⟩)
+        have h := storageLocLoad_uint256 (kickAfterFillState evm I).storage ⟨6⟩
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [kickKicksWord, solcSlotWordAt] using h)
   have hidNat := kickIdWord_toNat (kickAfterFillState evm I) hkicksLt
   have hge :
       Int.ofNat (kickKicksWord (kickAfterFillState evm I)).toNat ≤
@@ -869,9 +875,9 @@ theorem assign_kickKicksStorage (evm : EVM.State) (I : ExecutionEnv) :
       (kickAfterFillState evm I)
       .storage kicksRef (.int (Int.ofNat (kickIdWord (kickAfterFillState evm I)).toNat)) =
         .ok ({ contract := contract, locals := kickIdLocals (kickAfterFillState evm I) I },
-          Stele.EVM.storageStore (kickAfterFillState evm I)
-            (kickAfterFillState evm I).executionEnv.codeOwner ⟨6⟩
-            (kickIdWord (kickAfterFillState evm I))) := by
+          (kickAfterFillState evm I).setStorage
+            ((kickAfterFillState evm I).storage.store ⟨6⟩
+              (kickIdWord (kickAfterFillState evm I)))) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "kicks", steps := [] } : EvaledStorageRef))
@@ -880,14 +886,14 @@ theorem assign_kickKicksStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, kicksRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using
-    storageLocStore_uint256_own (kickAfterFillState evm I) ⟨6⟩
-      (kickIdWord (kickAfterFillState evm I))
+  exact storageLocStore_plain
+    (storageLocStore_uint256 (kickAfterFillState evm I).storage ⟨6⟩
+      (kickIdWord (kickAfterFillState evm I)))
 
 theorem kickKicksWord_afterFill_eq (evm : EVM.State) (I : ExecutionEnv) :
     kickKicksWord (kickAfterFillState evm I) = kickKicksWord evm := by
-  simpa [kickKicksWord, kickAfterFillState, solcSlotWordAt, solcSlotWord,
-    storageStore_accountMap, storageStore_executionEnv] using
+  simpa [kickKicksWord, solcSlotWordAt, solcSlotWord, kickAfterFillState_accountMap,
+    kickAfterFillState_executionEnv] using
     sstoreAccountMap_storage_getD_ne evm.accountMap evm.executionEnv.codeOwner
       ⟨6⟩ ⟨9⟩ (kickFillNewWord evm I) (by native_decide)
 
@@ -935,8 +941,9 @@ theorem evalExpr_kick_id_guard_true_orig (evm : EVM.State) (I : ExecutionEnv)
       (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (by rfl)
       (by
-        simpa [kickKicksWord, solcSlotWordAt] using
-          storageLocLoad_uint256_own (kickAfterFillState evm I) ⟨6⟩)
+        have h := storageLocLoad_uint256 (kickAfterFillState evm I).storage ⟨6⟩
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [kickKicksWord, solcSlotWordAt] using h)
   have hidNat := kickIdWord_toNat evm hkicksLt
   have hkEq :
       (kickKicksWord (kickAfterFillState evm I)).toNat = (kickKicksWord evm).toNat := by
@@ -963,8 +970,9 @@ theorem assign_kickKicksStorage_orig (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, kicksRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [kickAfterKicksState] using
-    storageLocStore_uint256_own (kickAfterFillState evm I) ⟨6⟩ (kickIdWord evm)
+  have h := storageLocStore_plain
+    (storageLocStore_uint256 (kickAfterFillState evm I).storage ⟨6⟩ (kickIdWord evm))
+  simpa [kickAfterKicksState] using h
 
 theorem evalExpr_kick_id_var_idLocals_at (evm0 evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := kickIdLocals evm0 I } evm (.var "id") =
@@ -995,9 +1003,10 @@ theorem assign_kickBidStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [auctionIdKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         BidStructTy, uint256St])
       (hloc := by rfl)
-  simpa [kickAfterBidState] using
-    storageLocStore_uint256_own (kickAfterKicksState evm I) (auctionBidSlot (kickIdWord evm))
-      (kickBidWord I)
+  have h := storageLocStore_plain
+    (storageLocStore_uint256 (kickAfterKicksState evm I).storage
+      (auctionBidSlot (kickIdWord evm)) (kickBidWord I))
+  simpa [kickAfterBidState] using h
 
 theorem assign_kickLotStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := kickIdLocals evm I }
@@ -1019,9 +1028,10 @@ theorem assign_kickLotStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [auctionIdKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         BidStructTy, uint256St])
       (hloc := by rfl)
-  simpa [kickAfterLotState] using
-    storageLocStore_uint256_own (kickAfterBidState evm I) (auctionLotSlot (kickIdWord evm))
-      (kickLotWord I)
+  have h := storageLocStore_plain
+    (storageLocStore_uint256 (kickAfterBidState evm I).storage
+      (auctionLotSlot (kickIdWord evm)) (kickLotWord I))
+  simpa [kickAfterLotState] using h
 
 theorem assign_kickGuyStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := kickIdLocals evm I }
@@ -1050,10 +1060,11 @@ theorem assign_kickGuyStorage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, addrSt])
       (hloc := by rfl)
 
-  simpa [kickAfterGuyState, kickGuyStoredWord, addrLoc, kickSenderWord] using
-    storageLocStore_address_offset0_own (kickAfterLotState evm I)
+  have h := storageLocStore_plain
+    (storageLocStore_address_offset0 (kickAfterLotState evm I).storage
       (auctionPackedSlot (kickIdWord evm)) (kickSenderWord I)
-      (by simpa [kickSenderWord, solcSourceWord] using solcSourceWord_canonical I)
+      (by simpa [kickSenderWord, solcSourceWord] using solcSourceWord_canonical I))
+  simpa [kickAfterGuyState, kickGuyStoredWord, addrLoc, kickSenderWord] using h
 
 theorem evalExpr_kick_tau_storage (evm0 evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := kickIdLocals evm0 I } evm
@@ -1061,12 +1072,10 @@ theorem evalExpr_kick_tau_storage (evm0 evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (kickTauWord evm).toNat)) := by
   let frame : Frame := { contract := contract, locals := kickIdLocals evm0 I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm) (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide)) =
+      storageLocLoad evm.storage (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide)) =
         .int (Int.ofNat (kickTauWord evm).toNat) := by
-    erw [storageLocLoad_uint48_offset6_own]
-    rw [u256_land_comm
-      (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-        (UInt256.ofNat (256 ^ 6))) uint48Mask]
+    rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset6,
+      storage_load_eq_solcSlotWord, u256_land_comm]
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
@@ -1284,9 +1293,10 @@ theorem assign_kickEndStorage_value (evm : EVM.State) (I : ExecutionEnv)
         BidStructTy, uint48St])
       (hloc := by rfl)
   rw [← hmod]
-  simpa [kickAfterEndState, kickEndStoredWord] using
-    storageLocStore_uint48_offset26_word (kickAfterGuyState evm I)
-      (auctionPackedSlot (kickIdWord evm)) (kickEndPostWord evm I)
+  have h := storageLocStore_plain
+    (storageLocStore_uint48_offset26_word (kickAfterGuyState evm I).storage
+      (auctionPackedSlot (kickIdWord evm)) (kickEndPostWord evm I))
+  simpa [kickAfterEndState, kickEndStoredWord] using h
 
 theorem evalExpr_kick_end_var (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := kickEndLocals evm I }
@@ -1337,7 +1347,7 @@ theorem flapperKickBodyReverts_unauthorized (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+      evm.storage.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (kickLocals I) kickTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [kickTransition, nonpayable, auth, checkedAddUintInto, checkedAdd48Into,
@@ -1371,7 +1381,7 @@ theorem flapperKickBodyReverts_notLive (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (kickLocals I) kickTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
@@ -1389,7 +1399,7 @@ theorem flapperKickBodyReverts_kicksOverflow (evm : EVM.State) (I : ExecutionEnv
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm = ⟨1⟩)
     (hkicksGe : UInt256.size - 1 ≤ (kickKicksWord evm).toNat) :
     ExecTransitionBody config contract evm (kickLocals I) kickTransition.body .reverted := by
@@ -1410,7 +1420,7 @@ theorem flapperKickBodyReverts_fillAddOverflow (evm : EVM.State) (I : ExecutionE
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm = ⟨1⟩)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1)
     (hfillOverflow : UInt256.size ≤ (kickFillWord evm).toNat + (kickLotWord I).toNat) :
@@ -1434,7 +1444,7 @@ theorem flapperKickBodyReverts_overLidSplit (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm = ⟨1⟩)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1)
     (hfillFit : (kickFillWord evm).toNat + (kickLotWord I).toNat < UInt256.size) :
@@ -1491,7 +1501,7 @@ theorem flapperKickBodyReverts_overLid (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm = ⟨1⟩)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1)
     (hfillFit : (kickFillWord evm).toNat + (kickLotWord I).toNat < UInt256.size)
@@ -1506,7 +1516,7 @@ theorem flapperKickBodyReverts_endAddOverflow (evm : EVM.State) (I : ExecutionEn
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm = ⟨1⟩)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1)
     (hfillFit : (kickFillWord evm).toNat + (kickLotWord I).toNat < UInt256.size)
@@ -1565,7 +1575,7 @@ theorem flapperKickBodyReverts_moveNoCode (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm = ⟨1⟩)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1)
     (hfillFit : (kickFillWord evm).toNat + (kickLotWord I).toNat < UInt256.size)
@@ -1670,7 +1680,7 @@ theorem flapperKickBodyReverts_moveCallFailure
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm = ⟨1⟩)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1)
     (hfillFit : (kickFillWord evm).toNat + (kickLotWord I).toNat < UInt256.size)
@@ -1785,7 +1795,7 @@ theorem flapperKickBodyReturns_moveCallSuccess
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hlive : kickLiveWord evm = ⟨1⟩)
     (hkicksLt : (kickKicksWord evm).toNat < UInt256.size - 1)
     (hfillFit : (kickFillWord evm).toNat + (kickLotWord I).toNat < UInt256.size)
@@ -3649,7 +3659,7 @@ theorem kickRuntimeAfterFillMap_source_eq
   have hfill :
       solcSlotWordAt ⟨9⟩ σ I + kickLotWord I = kickFillNewWord evmStele I := by
     simp [kickFillNewWord, kickFillWord, evmStele, initState]
-  simp [evmStele, initState, storageStore_accountMap, kickAfterFillState,
+  simp [evmStele, initState, kickAfterFillState_accountMap,
     kickRuntimeAfterFillMap, hfill]
 
 theorem kickRuntimeAfterKicksMap_source_eq
@@ -3665,7 +3675,7 @@ theorem kickRuntimeAfterKicksMap_source_eq
   have hid := kickRuntimeIdWord_source_eq
     (σ := σ) (σ₀ := σ₀) (A := A)
     (I := I) (g := g)
-  simpa [evmStele, initState, storageStore_accountMap, kickAfterKicksState,
+  simpa [evmStele, initState, kickAfterKicksState_accountMap,
     kickAfterFillState_executionEnv, kickRuntimeAfterKicksMap, hid] using
     congrArg (fun map => sstoreAccountMap I.codeOwner map ⟨6⟩
       (kickRuntimeIdWord σ I)) hAfter
@@ -3683,7 +3693,7 @@ theorem kickRuntimeAfterBidMap_source_eq
   have hid := kickRuntimeIdWord_source_eq
     (σ := σ) (σ₀ := σ₀) (A := A)
     (I := I) (g := g)
-  simpa [evmStele, initState, storageStore_accountMap, kickAfterBidState,
+  simpa [evmStele, initState, kickAfterBidState_accountMap,
     kickAfterKicksState_executionEnv, kickRuntimeAfterBidMap, hid] using
     congrArg (fun map => sstoreAccountMap I.codeOwner map
       (auctionBidSlot (kickRuntimeIdWord σ I)) (kickBidWord I)) hAfter
@@ -3701,7 +3711,7 @@ theorem kickRuntimeAfterLotMap_source_eq
   have hid := kickRuntimeIdWord_source_eq
     (σ := σ) (σ₀ := σ₀) (A := A)
     (I := I) (g := g)
-  simpa [evmStele, initState, storageStore_accountMap, kickAfterLotState,
+  simpa [evmStele, initState, kickAfterLotState_accountMap,
     kickAfterBidState_executionEnv, kickRuntimeAfterLotMap, hid] using
     congrArg (fun map => sstoreAccountMap I.codeOwner map
       (auctionLotSlot (kickRuntimeIdWord σ I)) (kickLotWord I)) hAfter
@@ -3722,12 +3732,11 @@ theorem kickRuntimeAfterGuyMap_source_eq
     (I := I) (g := g)
   have hold :
       solcSlotWord (kickRuntimeAfterLotMap I.codeOwner σ I) I packedSlot =
-        Stele.EVM.storageLoad (kickAfterLotState evmStele I)
-          (kickAfterLotState evmStele I).executionEnv.codeOwner
+        (kickAfterLotState evmStele I).storage.load
           (auctionPackedSlot (kickIdWord evmStele)) := by
     have hslot := congrArg (fun accounts => solcSlotWordAt packedSlot accounts I) hAfter
     simpa [packedSlot, solcSlotWordAt, solcSlotWord, evmStele, initState,
-      kickAfterLotState_executionEnv, hid] using hslot
+      kickAfterLotState_executionEnv, hid, storage_load_eq_solcSlotWord] using hslot
   have hstored :
       kickRuntimeGuyStoredWord I.codeOwner σ I = kickGuyStoredWord evmStele I := by
     unfold kickRuntimeGuyStoredWord kickGuyStoredWord
@@ -3736,12 +3745,11 @@ theorem kickRuntimeAfterGuyMap_source_eq
           (solcSlotWord (kickRuntimeAfterLotMap I.codeOwner σ I) I packedSlot)
           (kickSenderWord I) =
         setAddressOffset0Word
-          (Stele.EVM.storageLoad (kickAfterLotState evmStele I)
-            (kickAfterLotState evmStele I).executionEnv.codeOwner
+          ((kickAfterLotState evmStele I).storage.load
             (auctionPackedSlot (kickIdWord evmStele)))
           (kickSenderWord I)
     rw [hold]
-  simpa [evmStele, initState, storageStore_accountMap, kickAfterGuyState,
+  simpa [evmStele, initState, kickAfterGuyState_accountMap,
     kickAfterLotState_executionEnv, kickRuntimeAfterGuyMap, packedSlot, hid, hstored] using
     congrArg (fun map => sstoreAccountMap I.codeOwner map packedSlot
       (kickRuntimeGuyStoredWord I.codeOwner σ I)) hAfter
@@ -3807,26 +3815,24 @@ theorem kickRuntimeBeforeMoveMap_source_eq
     simpa [EVM.twoPow] using hendFitStele
   have hold :
       runtimeOld =
-        Stele.EVM.storageLoad (kickAfterGuyState evmStele I)
-          (kickAfterGuyState evmStele I).executionEnv.codeOwner
+        (kickAfterGuyState evmStele I).storage.load
           (auctionPackedSlot (kickIdWord evmStele)) := by
     have hslot := congrArg (fun accounts => solcSlotWordAt packedSlot accounts I) hAfter
     simpa [runtimeOld, packedSlot, solcSlotWordAt, solcSlotWord, evmStele,
-      initState, kickAfterGuyState_executionEnv, hid] using hslot
+      initState, kickAfterGuyState_executionEnv, hid, storage_load_eq_solcSlotWord] using hslot
   have hstored :
       kickRuntimeEndStoredWord I.codeOwner σ I = kickEndStoredWord evmStele I := by
     unfold kickRuntimeEndStoredWord kickEndStoredWord
     change setUint48Offset26Word runtimeOld runtimeAdd =
       setUint48Offset26Word
-        (Stele.EVM.storageLoad (kickAfterGuyState evmStele I)
-          (kickAfterGuyState evmStele I).executionEnv.codeOwner
+        ((kickAfterGuyState evmStele I).storage.load
           (auctionPackedSlot (kickIdWord evmStele)))
         (kickEndPostWord evmStele I)
     apply u256_inj
     rw [setUint48Offset26Word_toNat, setUint48Offset26Word_toNat]
     rw [hold, hmaskedRuntime, hsourceClean]
-  simpa [evmStele, initState, storageStore_accountMap, kickAfterGuyState_executionEnv,
-    packedSlot, runtimeOld, runtimeAdd, kickRuntimeBeforeMoveMap, kickAfterEndState,
+  simpa [evmStele, initState, kickAfterGuyState_executionEnv, kickAfterEndState_accountMap,
+    packedSlot, runtimeOld, runtimeAdd, kickRuntimeBeforeMoveMap,
     hstored, hid] using
     congrArg (fun map => sstoreAccountMap I.codeOwner map packedSlot
       (kickRuntimeEndStoredWord I.codeOwner σ I)) hAfter
@@ -3853,11 +3859,10 @@ theorem flapperKickBodyCore {σ σ₀ A I} {g : UInt256}
     · obtain ⟨_, _, rd3994⟩ :=
         flapperKickX_authorized (g := Sat256.ofUInt256 g) hauth rd3901
       have hauthStele :
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+          evmStele.storage.load
               (relyAuthStorageSlot I) = ⟨1⟩ := by
-        have hstele : relyAuthWord σ I = ⟨1⟩ := hauth
-        simpa [evmStele, relyAuthWord, solcSlotWordAt, initState,
-          Stele.EVM.storageLoad, State.lookupAccount] using hstele
+        rw [storage_initState_load]
+        exact hauth
       by_cases hlive : solcSlotWordAt ⟨7⟩ σ I = ⟨1⟩
       · obtain ⟨_, _, rd4068⟩ :=
           flapperKickX_liveOk (g := Sat256.ofUInt256 g) hlive rd3994
@@ -3889,42 +3894,24 @@ theorem flapperKickBodyCore {σ σ₀ A I} {g : UInt256}
               have hownerSome :
                   evmStele.accountMap.get? evmStele.executionEnv.codeOwner ≠ none := by
                 intro howner
-                rw [Std.ExtTreeMap.get?_eq_getElem?] at howner
+                have hstor : evmStele.storage = ∅ := by
+                  simp [EVM.State.storage, State.lookupAccount,
+                    -Std.ExtTreeMap.get?_eq_getElem?, howner, Option.option]
                 have hload0 :
-                    Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+                    evmStele.storage.load
                         (relyAuthStorageSlot I) = ⟨0⟩ := by
-                  simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                    Option.option, howner]
+                  rw [hstor]
+                  simp [SlotMap.load]
                 have hbad : (⟨0⟩ : UInt256) = ⟨1⟩ := by
                   simpa [hload0] using hauthStele
                 exact (by native_decide : (⟨0⟩ : UInt256) ≠ ⟨1⟩) hbad
-              obtain ⟨_, hownerPresent⟩ := Option.ne_none_iff_exists'.mp hownerSome
-              have hloadFill :=
-                storageLoad_storageStore_same_present evmStele evmStele.executionEnv.codeOwner
-                  hownerPresent ⟨9⟩ (kickFillNewWord evmStele I)
-              have hloadFillSlot :
-                  solcSlotWordAt ⟨9⟩
-                      (Stele.EVM.storageStore evmStele evmStele.executionEnv.codeOwner
-                        ⟨9⟩ (kickFillNewWord evmStele I)).accountMap
-                      evmStele.executionEnv =
-                    kickFillNewWord evmStele I := by
-                simpa [solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-                  State.lookupAccount, Account.lookupStorage] using hloadFill
-              have hstoreExec :
-                  (Stele.EVM.storageStore evmStele evmStele.executionEnv.codeOwner
-                      ⟨9⟩ (kickFillNewWord evmStele I)).executionEnv =
-                    evmStele.executionEnv :=
-                storageStore_executionEnv evmStele evmStele.executionEnv.codeOwner
-                  ⟨9⟩ (kickFillNewWord evmStele I)
-              change solcSlotWordAt ⟨9⟩
-                  (Stele.EVM.storageStore evmStele evmStele.executionEnv.codeOwner
-                    ⟨9⟩ (kickFillNewWord evmStele I)).accountMap
-                  (Stele.EVM.storageStore evmStele evmStele.executionEnv.codeOwner
-                    ⟨9⟩ (kickFillNewWord evmStele I)).executionEnv =
-                solcSlotWordAt ⟨9⟩ σ I + kickLotWord I
-              rw [hstoreExec]
-              simpa [kickFillNewWord, kickFillWord, evmStele, initState]
-                using hloadFillSlot
+              have hfillLoad :
+                  kickFillWord (kickAfterFillState evmStele I) =
+                    (kickAfterFillState evmStele I).storage.load ⟨9⟩ := by
+                exact (storage_load_eq_solcSlotWord _ _).symm
+              rw [hfillLoad, kickAfterFillState, storage_setStorage hownerSome,
+                SlotMap.load_store_self]
+              simp [kickFillNewWord, kickFillWord, evmStele, initState]
             have hAfterFill :=
               kickRuntimeAfterFillMap_source_eq
                 (σ := σ) (σ₀ := σ₀) (A := A)
@@ -4293,13 +4280,11 @@ theorem flapperKickBodyCore {σ σ₀ A I} {g : UInt256}
         exact (flapperKickX_notLive (g := Sat256.ofUInt256 g) hlive rd3994)
           |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
     · have hauthSteleNe :
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+          evmStele.storage.load
               (relyAuthStorageSlot I) ≠ ⟨1⟩ := by
         intro hbad
-        have hbad' : relyAuthWord σ I = ⟨1⟩ := by
-          simpa [evmStele, relyAuthWord, solcSlotWordAt, initState,
-            Stele.EVM.storageLoad, State.lookupAccount] using hbad
-        exact hauth hbad'
+        rw [storage_initState_load] at hbad
+        exact hauth hbad
       have hbody :
           ExecTransitionBody config contract evmStele (kickLocals I)
             kickTransition.body .reverted := by

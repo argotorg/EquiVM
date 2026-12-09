@@ -64,11 +64,10 @@ The Stele `withdraw` body is
  (success,_data)=caller.call{value:wad}(""); require(success)`.
 The store state after the `-=` and the post-call locals. -/
 
-/-- The `evm` state after `balanceOf[caller] -= wad` (unchecked wrapping store). -/
-def withdrawStoreState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (callerBalSlot I)
-    (UInt256.sub (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I))
-      (withdrawWadWord I))
+/-- The slot map after `balanceOf[caller] -= wad` (unchecked wrapping store). -/
+def withdrawSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (callerBalSlot I)
+    (UInt256.sub (s.load (callerBalSlot I)) (withdrawWadWord I))
 
 /-- Post-call locals: `wad`, `success`, `_data`. -/
 def withdrawCallStore (I : ExecutionEnv) (z : Bool) (out : ByteArray) : Store :=
@@ -117,7 +116,7 @@ theorem evalWithdrawSuccess (evm : EVM.State) (I : ExecutionEnv) (z : Bool) (out
 /-- `require(balanceOf[caller] ≥ wad)` evaluates to `true` when `wad ≤ bal`. -/
 theorem evalWithdrawGe_true (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.executionEnv = I)
     (hle : (withdrawWadWord I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat) :
+      (evm.storage.load (callerBalSlot I)).toNat) :
     evalExpr? config { contract := contract, locals := withdrawStore I } evm
       (.binary .ge (.storage (balanceOfRef sender)) (.var "wad")) = .ok (.bool true) := by
   simp only [evalExpr?, evalCallerBal evm I (withdrawStore I) hsrc (withdrawStore_balanceOf_get I),
@@ -127,7 +126,7 @@ theorem evalWithdrawGe_true (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.exe
 
 /-- `require(balanceOf[caller] ≥ wad)` evaluates to `false` when `bal < wad`. -/
 theorem evalWithdrawGe_false (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.executionEnv = I)
-    (hlt : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat <
+    (hlt : (evm.storage.load (callerBalSlot I)).toNat <
       (withdrawWadWord I).toNat) :
     evalExpr? config { contract := contract, locals := withdrawStore I } evm
       (.binary .ge (.storage (balanceOfRef sender)) (.var "wad")) = .ok (.bool false) := by
@@ -140,34 +139,48 @@ theorem evalWithdrawGe_false (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.ex
 theorem evalWithdrawSub (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.executionEnv = I) :
     evalExpr? config { contract := contract, locals := withdrawStore I } evm
       (.binary .sub (.storage (balanceOfRef sender)) (.var "wad")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (callerBalSlot I)).toNat - Int.ofNat (withdrawWadWord I).toNat)) := by
   simp only [evalExpr?, evalCallerBal evm I (withdrawStore I) hsrc (withdrawStore_balanceOf_get I),
     withdrawStore_wad_get, EvalResult.bind, EvalResult.ofOption, bind, pure, evalBinaryOp?]
 
+/-- The same read on a threaded state. -/
+theorem evalWithdrawSub_threaded {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hsrc : evm₀.executionEnv = I) :
+    evalExpr? config { contract := contract, locals := withdrawStore I }
+      (evm₀.setStorage s)
+      (.binary .sub (.storage (balanceOfRef sender)) (.var "wad")) =
+      .ok (.int (Int.ofNat (s.load (callerBalSlot I)).toNat -
+        Int.ofNat (withdrawWadWord I).toNat)) := by
+  rw [evalWithdrawSub _ I (by rw [setStorage_executionEnv]; exact hsrc), storage_setStorage hex]
+
 /-- The `balanceOf[caller] -= wad` assignment, given no underflow (`wad ≤ bal`). -/
-theorem withdrawAssign (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.executionEnv = I)
-    (hle : (withdrawWadWord I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat) :
-    assignStorageRef? config { contract := contract, locals := withdrawStore I } evm
+theorem withdrawAssign {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hsrc : evm₀.executionEnv = I)
+    (hle : (withdrawWadWord I).toNat ≤ (s.load (callerBalSlot I)).toNat) :
+    assignStorageRef? config { contract := contract, locals := withdrawStore I }
+      (evm₀.setStorage s)
       .storage (balanceOfRef sender)
-      (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (callerBalSlot I)).toNat - Int.ofNat (withdrawWadWord I).toNat)) =
-      .ok ({ contract := contract, locals := withdrawStore I }, withdrawStoreState evm I) := by
+      (.int (Int.ofNat (s.load (callerBalSlot I)).toNat -
+        Int.ofNat (withdrawWadWord I).toNat)) =
+      .ok ({ contract := contract, locals := withdrawStore I },
+        evm₀.setStorage (withdrawSlots s I)) := by
   refine assignStorageRef_storage_scalar_value (hleaf := by simp [uint256St, uint8St])
     (er := callerBalRef I) (ty := uint256St) (loc := wordLoc (callerBalSlot I))
     (hbase := by simp [balanceOfRef, withdrawStore_balanceOf_get I]) ?_ ?_ (by rfl) (by trivial) ?_
   · simp only [balanceOfRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
-      evalExpr?, envValue, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure]
+      evalExpr?, envValue, setStorage_executionEnv, hsrc, valueToKey?, EvalResult.bind,
+      EvalResult.ofOption, bind, pure]
   · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
-  · unfold withdrawStoreState
+  · refine storageLocStore_threaded hex ?_
     rw [show wordLoc (callerBalSlot I) = uint256Loc (callerBalSlot I) from rfl,
-      storageLocStore_uint256_int_own, wordOfInt_sub_words_of_le _ _ hle]
+      storageLocStore_uint256_int, wordOfInt_sub_words_of_le _ _ hle]
+    rfl
 
 /-- Body execution, `bal < wad` branch: `require(balanceOf[caller] ≥ wad)` reverts. -/
 theorem weth9WithdrawBodyReverts_geFalse (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv = I) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlt : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat <
+    (hlt : (evm.storage.load (callerBalSlot I)).toNat <
       (withdrawWadWord I).toNat) :
     ExecTransitionBody config contract evm (withdrawStore I) withdrawTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
@@ -180,7 +193,7 @@ theorem weth9WithdrawBodyPrefix {evm : EVM.State} {I : ExecutionEnv}
     {result : ExecResult} (hsrc : evm.executionEnv = I)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hle : (withdrawWadWord I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat)
+      (evm.storage.load (callerBalSlot I)).toNat)
     (htail : ExecBlock config { contract := contract, locals := withdrawStore I } evm
       (withdrawTransition.body.drop 2) result) :
     ExecBlock config { contract := contract, locals := withdrawStore I } evm
@@ -188,58 +201,70 @@ theorem weth9WithdrawBodyPrefix {evm : EVM.State} {I : ExecutionEnv}
   ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv))
     (ExecBlock.consNormal (ExecStmt.requireTrue (evalWithdrawGe_true evm I hsrc hle)) htail)
 
-theorem weth9WithdrawBodyStatic (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv = I) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hle : (withdrawWadWord I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (withdrawStore I)
+theorem weth9WithdrawBodyStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (hsrc : evm₀.executionEnv = I) (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hle : (withdrawWadWord I).toNat ≤ (s.load (callerBalSlot I)).toNat)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (withdrawStore I)
       withdrawTransition.body .staticViolation :=
-  ExecFuncBody.execBlockStatic (weth9WithdrawBodyPrefix hsrc hwv hle
+  ExecFuncBody.execBlockStatic (weth9WithdrawBodyPrefix
+    (by rw [setStorage_executionEnv]; exact hsrc)
+    (by rw [setStorage_executionEnv]; exact hwv)
+    (by rw [storage_setStorage hex]; exact hle)
     (ExecBlock.consStatic (ExecStmt.assignStatic
-      (evalWithdrawSub evm I hsrc) (withdrawAssign evm I hsrc hle) hperm)))
+      (evalWithdrawSub_threaded hex s I hsrc) (withdrawAssign hex s I hsrc hle)
+      (by rw [setStorage_executionEnv]; exact hperm))))
 
-theorem weth9WithdrawBodyReturns_success (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
-    (hsrc : evm.executionEnv = I) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hle : (withdrawWadWord I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat)
-    (hcall : callViaEVM (withdrawStoreState evm I)
-      (EVM.address (withdrawStoreState evm I).executionEnv.source)
+theorem weth9WithdrawBodyReturns_success {evm₀ evm' : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) (out : ByteArray)
+    (hsrc : evm₀.executionEnv = I) (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hle : (withdrawWadWord I).toNat ≤ (s.load (callerBalSlot I)).toNat)
+    (hcall : callViaEVM (evm₀.setStorage (withdrawSlots s I))
+      (EVM.address (evm₀.setStorage (withdrawSlots s I)).executionEnv.source)
       (Int.ofNat (withdrawWadWord I).toNat) ByteArray.empty (true, evm', out))
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (withdrawStore I) withdrawTransition.body
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (withdrawStore I)
+      withdrawTransition.body
       (.returned { contract := contract, locals := withdrawCallStore I true out } evm' none) := by
   refine ExecFuncBody.execBlockOK ?_
-  apply weth9WithdrawBodyPrefix hsrc hwv hle
+  apply weth9WithdrawBodyPrefix (by rw [setStorage_executionEnv]; exact hsrc)
+    (by rw [setStorage_executionEnv]; exact hwv) (by rw [storage_setStorage hex]; exact hle)
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr hperm) (evalWithdrawSub evm I hsrc) (withdrawAssign evm I hsrc hle)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by rw [setStorage_executionEnv]; exact hperm))
+      (evalWithdrawSub_threaded hex s I hsrc) (withdrawAssign hex s I hsrc hle)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.lowLevelCallSuccess (hperm := Or.inr (by simpa [withdrawStoreState] using hperm))
-      (evalWithdrawSender (withdrawStoreState evm I) (withdrawStore I))
-      (evalWithdrawWadVar (withdrawStoreState evm I) I)
-      (evalWithdrawEmptyBytes (withdrawStoreState evm I) (withdrawStore I)) hcall) ?_
+    (ExecStmt.lowLevelCallSuccess
+      (hperm := Or.inr (by rw [setStorage_executionEnv]; exact hperm))
+      (evalWithdrawSender _ (withdrawStore I))
+      (evalWithdrawWadVar _ I)
+      (evalWithdrawEmptyBytes _ (withdrawStore I)) hcall) ?_
   exact ExecBlock.consNormal (ExecStmt.requireTrue (evalWithdrawSuccess evm' I true out))
     ExecBlock.nil
 
 /-- Body execution, `bal ≥ wad`, call fails: `require(success)` reverts. -/
-theorem weth9WithdrawBodyReverts_callFailure (evm evm' : EVM.State) (I : ExecutionEnv)
-    (out : ByteArray) (hsrc : evm.executionEnv = I) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hle : (withdrawWadWord I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat)
-    (hcall : callViaEVM (withdrawStoreState evm I)
-      (EVM.address (withdrawStoreState evm I).executionEnv.source)
+theorem weth9WithdrawBodyReverts_callFailure {evm₀ evm' : EVM.State}
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (out : ByteArray) (hsrc : evm₀.executionEnv = I) (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hle : (withdrawWadWord I).toNat ≤ (s.load (callerBalSlot I)).toNat)
+    (hcall : callViaEVM (evm₀.setStorage (withdrawSlots s I))
+      (EVM.address (evm₀.setStorage (withdrawSlots s I)).executionEnv.source)
       (Int.ofNat (withdrawWadWord I).toNat) ByteArray.empty (false, evm', out))
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (withdrawStore I) withdrawTransition.body .reverted := by
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (withdrawStore I)
+      withdrawTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  apply weth9WithdrawBodyPrefix hsrc hwv hle
+  apply weth9WithdrawBodyPrefix (by rw [setStorage_executionEnv]; exact hsrc)
+    (by rw [setStorage_executionEnv]; exact hwv) (by rw [storage_setStorage hex]; exact hle)
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr hperm) (evalWithdrawSub evm I hsrc) (withdrawAssign evm I hsrc hle)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by rw [setStorage_executionEnv]; exact hperm))
+      (evalWithdrawSub_threaded hex s I hsrc) (withdrawAssign hex s I hsrc hle)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.lowLevelCallFailure (hperm := Or.inr (by simpa [withdrawStoreState] using hperm))
-      (evalWithdrawSender (withdrawStoreState evm I) (withdrawStore I))
-      (evalWithdrawWadVar (withdrawStoreState evm I) I)
-      (evalWithdrawEmptyBytes (withdrawStoreState evm I) (withdrawStore I)) hcall) ?_
+    (ExecStmt.lowLevelCallFailure
+      (hperm := Or.inr (by rw [setStorage_executionEnv]; exact hperm))
+      (evalWithdrawSender _ (withdrawStore I))
+      (evalWithdrawWadVar _ I)
+      (evalWithdrawEmptyBytes _ (withdrawStore I)) hcall) ?_
   exact ExecBlock.consRevert (ExecStmt.requireFalse (evalWithdrawSuccess evm' I false out))
 
 /-! ## EVM trace: dispatch → guard → decode → body entry (pc 1395) -/
@@ -690,34 +715,16 @@ theorem weth9WithdrawCallMade {σ σ₀ A I} {g : Sat256} {k C : ℕ}
   refine ⟨σ', z, o, A_in, callGas, ?_, hosz, weth9WithdrawAfterCall rd1465⟩
   simpa [initState] using hΘ
 
-/-! ## Stele store-state accountMap (for the external-call coupling) -/
+/-! ## Store-state accountMap (for the external-call coupling) -/
 
-/-- The Stele store state's `accountMap` is the caller-keyed decremented map. -/
-theorem withdrawStoreState_accountMap {σ σ₀ A I} {g : Sat256} :
-    (withdrawStoreState (initState σ σ₀ g A I) I).accountMap =
-      sstoreAccountMap I.codeOwner σ (callerBalSlot I)
-        (UInt256.sub (solcSlotWord σ I (callerBalSlot I)) (withdrawWadWord I)) := by
-  have hco : (initState σ σ₀ g A I).executionEnv.codeOwner = I.codeOwner := rfl
-  have h : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner (callerBalSlot I)
-      = solcSlotWord σ I (callerBalSlot I) := by
-    simp [solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, initState,
-      Ethereum.Account.lookupStorage]
-  unfold withdrawStoreState
-  rw [hco, storageStore_accountMap, show (initState σ σ₀ g A I).accountMap = σ from rfl, h]
-
-/-- The store state keeps the execution environment. -/
-theorem withdrawStoreState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
-    (withdrawStoreState evm I).executionEnv = evm.executionEnv := by
-  unfold withdrawStoreState; rw [storageStore_executionEnv]
-
-theorem withdrawStoreState_originalMap (evm : EVM.State) (I : ExecutionEnv) :
-    (withdrawStoreState evm I).σ₀ = evm.σ₀ := by
-  unfold withdrawStoreState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
-
-theorem withdrawStoreState_substate (evm : EVM.State) (I : ExecutionEnv) :
-    (withdrawStoreState evm I).substate = evm.substate := by
-  unfold withdrawStoreState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
+/-- The threaded store state's `accountMap` is the caller-keyed decremented map. -/
+theorem withdrawSlots_accountMap {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    ((initState σ σ₀ g A I).setStorage (withdrawSlots acc.storage I)).accountMap =
+      withdrawStoreMap σ I := by
+  unfold withdrawStoreMap
+  rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc,
+    solcSlotWord_of_get? hacc]
+  rfl
 
 end Benchmarks.WETH9

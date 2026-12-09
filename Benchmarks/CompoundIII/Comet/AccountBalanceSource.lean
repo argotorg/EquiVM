@@ -26,19 +26,19 @@ def accountBalanceFrame (v : CometWithExtendedAssetListImmutables)
 theorem accountBalancePrefix (v : CometWithExtendedAssetListImmutables)
     (evm : EVM.State) (addr : AccountAddress) (borrow : Bool)
     (hv : CurrentIndicesValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)) :
-    let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-    let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)) :
+    let w0 := evm.storage.load ⟨0⟩
+    let w1 := evm.storage.load ⟨1⟩
     let time := timestampWord evm.executionEnv
-    let basic := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)
+    let basic := evm.storage.load (userBasicSlot addr)
     ExecBlock config (accountBalanceEntry v addr) evm (currentIndicesBlock ++ accountBalanceRead borrow)
       (.ok (accountBalanceFrame v addr borrow w0 w1 time basic) evm) := by
   dsimp only
-  let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-  let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+  let w0 := evm.storage.load ⟨0⟩
+  let w1 := evm.storage.load ⟨1⟩
   let time := timestampWord evm.executionEnv
-  let basic := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)
+  let basic := evm.storage.load (userBasicSlot addr)
   let f0 := accountBalanceEntry v addr
   let f1 := currentIndicesFrame f0 v w0 w1 time
   let f2 : Frame :=

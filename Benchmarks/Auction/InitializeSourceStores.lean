@@ -17,110 +17,147 @@ def initializeParamStatements : List Stmt :=
     .assign .storage minBidIncRef (.var "_minBidIncrementPercentage"),
     .assign .storage durationRef (.var "_duration")]
 
-theorem initializeParamsSource (evm : EVM.State) (args : InitializeArgs) (top : Bool)
+theorem initializeParamsSource {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (args : InitializeArgs) (top : Bool)
     (hc : args.canonical)
-    (hperm : evm.executionEnv.perm = true) :
+    (hperm : evm₀.executionEnv.perm = true) :
     ExecBlock auctionConfig { contract := auctionContract, locals := args.bodyLocals top }
-      evm initializeParamStatements
-      (.ok { contract := auctionContract, locals := args.bodyLocals top } (args.storeState evm))
-        := by
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (value := .address (.ofNat args.nouns.toNat))
+      (evm₀.setStorage s) initializeParamStatements
+      (.ok { contract := auctionContract, locals := args.bodyLocals top }
+        (evm₀.setStorage (args.slotWrites s))) := by
+  apply ExecBlock.consNormal (ExecStmt.assign
+    (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm))
+    (value := .address (.ofNat args.nouns.toNat))
     (by simp [evalExpr?, InitializeArgs.bodyLocals, InitializeArgs.locals, EvalResult.ofOption,
       Std.HashMap.getElem_insert])
-    (scalarWrite evm _ _ "nouns" (.elem .address) (auctionAddrLoc ⟨201⟩) _
+    (scalarWrite _ _ _ "nouns" (.elem .address) (auctionAddrLoc ⟨201⟩) _
       (by simp [InitializeArgs.bodyLocals, InitializeArgs.locals]) (by native_decide) rfl
-      (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_address_offset0_own evm ⟨201⟩ args.nouns hc.1)))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (value := .address (.ofNat args.weth.toNat))
+      (by exact Or.inl ⟨_, rfl⟩)
+      (storageLocStore_threaded hex (storageLocStore_address_offset0 _ ⟨201⟩ args.nouns hc.1))))
+  apply ExecBlock.consNormal (ExecStmt.assign
+    (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm))
+    (value := .address (.ofNat args.weth.toNat))
     (by simp [evalExpr?, InitializeArgs.bodyLocals, InitializeArgs.locals, EvalResult.ofOption,
       Std.HashMap.getElem_insert])
     (scalarWrite _ _ _ "weth" (.elem .address) (auctionAddrLoc ⟨202⟩) _
       (by simp [InitializeArgs.bodyLocals, InitializeArgs.locals]) (by native_decide) rfl
-      (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_address_offset0_own _ ⟨202⟩ args.weth hc.2.1)))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (value := .int (Int.ofNat args.timeBuffer.toNat))
+      (by exact Or.inl ⟨_, rfl⟩)
+      (storageLocStore_threaded hex (storageLocStore_address_offset0 _ ⟨202⟩ args.weth hc.2.1))))
+  apply ExecBlock.consNormal (ExecStmt.assign
+    (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm))
+    (value := .int (Int.ofNat args.timeBuffer.toNat))
     (by simp [evalExpr?, InitializeArgs.bodyLocals, InitializeArgs.locals, EvalResult.ofOption,
       Std.HashMap.getElem_insert])
     (scalarWrite _ _ _ "timeBuffer" (.elem (.int uint256Int)) (auctionUint256Loc ⟨203⟩) _
       (by simp [InitializeArgs.bodyLocals, InitializeArgs.locals]) (by native_decide) rfl
-      (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own _ ⟨203⟩ args.timeBuffer)))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (value := .int (Int.ofNat args.reservePrice.toNat))
+      (by exact Or.inl ⟨_, rfl⟩)
+      (storageLocStore_threaded hex (storageLocStore_uint256 _ ⟨203⟩ args.timeBuffer))))
+  apply ExecBlock.consNormal (ExecStmt.assign
+    (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm))
+    (value := .int (Int.ofNat args.reservePrice.toNat))
     (by simp [evalExpr?, InitializeArgs.bodyLocals, InitializeArgs.locals, EvalResult.ofOption,
       Std.HashMap.getElem_insert])
     (scalarWrite _ _ _ "reservePrice" (.elem (.int uint256Int)) (auctionUint256Loc ⟨204⟩) _
       (by simp [InitializeArgs.bodyLocals, InitializeArgs.locals]) (by native_decide) rfl
-      (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own _ ⟨204⟩ args.reservePrice)))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (value := .int (Int.ofNat args.minBidIncrement.toNat))
+      (by exact Or.inl ⟨_, rfl⟩)
+      (storageLocStore_threaded hex (storageLocStore_uint256 _ ⟨204⟩ args.reservePrice))))
+  apply ExecBlock.consNormal (ExecStmt.assign
+    (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm))
+    (value := .int (Int.ofNat args.minBidIncrement.toNat))
     (by simp [evalExpr?, InitializeArgs.bodyLocals, InitializeArgs.locals, EvalResult.ofOption,
       Std.HashMap.getElem_insert])
     (scalarWrite _ _ _ "minBidIncrementPercentage" (.elem (.int (.uint ⟨8, by decide⟩)))
       (auctionUint8LocAt ⟨205⟩ 0) _
       (by simp [InitializeArgs.bodyLocals, InitializeArgs.locals]) (by native_decide) rfl
-      (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint8_own _ ⟨205⟩ args.minBidIncrement hc.2.2)))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (value := .int (Int.ofNat args.duration.toNat))
+      (by exact Or.inl ⟨_, rfl⟩)
+      (storageLocStore_threaded hex
+        (storageLocStore_uint8 _ ⟨205⟩ args.minBidIncrement hc.2.2))))
+  apply ExecBlock.consNormal (ExecStmt.assign
+    (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm))
+    (value := .int (Int.ofNat args.duration.toNat))
     (by simp [evalExpr?, InitializeArgs.bodyLocals, InitializeArgs.locals, EvalResult.ofOption,
       Std.HashMap.getElem_insert])
     (scalarWrite _ _ _ "duration" (.elem (.int uint256Int)) (auctionUint256Loc ⟨206⟩) _
       (by simp [InitializeArgs.bodyLocals, InitializeArgs.locals]) (by native_decide) rfl
-      (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own _ ⟨206⟩ args.duration)))
+      (by exact Or.inl ⟨_, rfl⟩)
+      (storageLocStore_threaded hex (storageLocStore_uint256 _ ⟨206⟩ args.duration))))
   exact ExecBlock.nil
 
-theorem initializeSetupSourceSplit (evm : EVM.State) (locals : Store)
+theorem initializeSetupSourceSplit {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (locals : Store)
     (hp : locals.get? "_paused" = none) (hs : locals.get? "_status" = none)
     (ho : locals.get? "_owner" = none) :
-    (evm.executionEnv.perm = true → ExecBlock auctionConfig { contract := auctionContract, locals := locals } evm
+    (evm₀.executionEnv.perm = true → ExecBlock auctionConfig
+      { contract := auctionContract, locals := locals } (evm₀.setStorage s)
       [.assign .storage pausedRef (.boolLit false), .assign .storage statusRef notEntered,
         .assign .storage ownerRef sender]
       (.ok { contract := auctionContract, locals := locals }
-        (initializerOwnerState (initializerStatusState (initializerPauseState evm))))) ∧
-      (evm.executionEnv.perm = false →
-        ExecBlock auctionConfig { contract := auctionContract, locals := locals } evm
+        (evm₀.setStorage (initializerSetupSlots evm₀.executionEnv s)))) ∧
+      (evm₀.executionEnv.perm = false →
+        ExecBlock auctionConfig { contract := auctionContract, locals := locals }
+        (evm₀.setStorage s)
         [.assign .storage pausedRef (.boolLit false), .assign .storage statusRef notEntered,
           .assign .storage ownerRef sender] .staticViolation) := by
   have hvalue : evalExpr? auctionConfig { contract := auctionContract, locals := locals }
-      evm (.boolLit false) = .ok (.bool false) := by simp only [evalExpr?, pure]
-  have hassign := scalarWrite evm _ locals "_paused" (.elem .bool) (auctionBoolLoc ⟨51⟩) _
-    hp (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_bool_false_offset0_own evm ⟨51⟩)
+      (evm₀.setStorage s) (.boolLit false) = .ok (.bool false) := by
+    simp only [evalExpr?, pure]
+  have hassign := scalarWrite (evm₀.setStorage s) _ locals "_paused" (.elem .bool)
+    (auctionBoolLoc ⟨51⟩) _ hp (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
+    (storageLocStore_threaded hex (storageLocStore_bool_false_offset0 s ⟨51⟩))
   constructor
   · intro hperm
-    apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hvalue hassign)
-    apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [initializerPauseState, storageStore_executionEnv] using hperm)) (value := .int 1)
+    apply ExecBlock.consNormal (ExecStmt.assign
+      (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) hvalue hassign)
+    apply ExecBlock.consNormal (ExecStmt.assign
+      (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm))
+      (value := .int 1)
       (by simp [notEntered, evalExpr?, pure])
       (scalarWrite _ _ locals "_status" (.elem (.int uint256Int)) (auctionUint256Loc ⟨101⟩) _
-        hs (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own _ ⟨101⟩ ⟨1⟩)))
+        hs (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
+        (storageLocStore_threaded hex (storageLocStore_uint256 _ ⟨101⟩ ⟨1⟩))))
     exact assignStorageBlock (value := .address (.ofNat
-        (solcSourceWord (initializerStatusState (initializerPauseState evm)).executionEnv).toNat))
-      (by rw [solcSource_ofNat]; simp [sender, evalExpr?, envValue, pure,
-        initializerStatusState, initializerPauseState])
-      (assignOwner _ locals _ ho (solcSourceWord_canonical _))
-      (by simpa only [initializerStatusState, initializerPauseState, storageStore_executionEnv]
-        using hperm)
+        (solcSourceWord evm₀.executionEnv).toNat))
+      (by rw [solcSource_ofNat]; simp [sender, evalExpr?, envValue, pure])
+      (assignOwner hex _ locals _ ho (solcSourceWord_canonical _))
+      (by simpa only [setStorage_executionEnv] using hperm)
   · intro hperm
-    exact ExecBlock.consStatic (ExecStmt.assignStatic hvalue hassign hperm)
+    exact ExecBlock.consStatic (ExecStmt.assignStatic hvalue hassign
+      (by simpa only [setStorage_executionEnv] using hperm))
 
-theorem initializeSetupSource (evm : EVM.State) (locals : Store)
+theorem initializeSetupSource {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store)
     (hp : locals.get? "_paused" = none) (hs : locals.get? "_status" = none)
     (ho : locals.get? "_owner" = none)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecBlock auctionConfig { contract := auctionContract, locals := locals } evm
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock auctionConfig { contract := auctionContract, locals := locals }
+      (evm₀.setStorage s)
       [.assign .storage pausedRef (.boolLit false), .assign .storage statusRef notEntered,
         .assign .storage ownerRef sender]
       (.ok { contract := auctionContract, locals := locals }
-        (initializerOwnerState (initializerStatusState (initializerPauseState evm)))) :=
-  (initializeSetupSourceSplit evm locals hp hs ho).1 hperm
+        (evm₀.setStorage (initializerSetupSlots evm₀.executionEnv s))) :=
+  (initializeSetupSourceSplit hex s locals hp hs ho).1 hperm
 
-theorem initializerExitSource (evm : EVM.State) (locals : Store) (top : Bool)
+theorem initializerExitSource {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (top : Bool)
     (hi : locals.get? "_initializing" = none)
     (ht : locals.get? "isTopLevelCall" = some (.bool top))
-    (hperm : evm.executionEnv.perm = true) :
-    ExecBlock auctionConfig { contract := auctionContract, locals := locals } evm
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock auctionConfig { contract := auctionContract, locals := locals }
+      (evm₀.setStorage s)
       [.ite (.var "isTopLevelCall") [.assign .storage initializingRef (.boolLit false)] []]
-      (.ok { contract := auctionContract, locals := locals } (initializerExitedState evm top)) := by
+      (.ok { contract := auctionContract, locals := locals }
+        (evm₀.setStorage (initializerExitedSlots s top))) := by
   apply ExecBlock.consNormal ?_ ExecBlock.nil
   cases top
-  · apply ExecStmt.iteFalse
+  · rw [initializerExitedSlots, if_neg Bool.false_ne_true]
+    apply ExecStmt.iteFalse
     · simp only [evalExpr?, ht, EvalResult.ofOption]
     · exact ExecBlock.nil
-  · apply ExecStmt.iteTrue
+  · rw [initializerExitedSlots, if_pos rfl]
+    apply ExecStmt.iteTrue
     · simp only [evalExpr?, ht, EvalResult.ofOption]
-    · exact assignStorageBlock (by simp [evalExpr?, pure]) (assignInitializing evm locals false hi) hperm
+    · exact assignStorageBlock (by simp [evalExpr?, pure])
+        (assignInitializing hex s locals false hi)
+        (by simpa only [setStorage_executionEnv] using hperm)
 
 end Auction

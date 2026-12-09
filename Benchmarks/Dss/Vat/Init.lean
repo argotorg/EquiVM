@@ -99,7 +99,7 @@ theorem evalExpr_initStorageRate (evm : EVM.State) (I : ExecutionEnv)
       simp [initIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (initRateSlot I))
+    (by rw [solcSlotWordAt, ← storage_load_eq_solcSlotWord]; exact storageLocLoad_uint256 evm.storage (initRateSlot I))
 
 theorem evalExpr_initRateEqZero_true {evm : EVM.State} {I : ExecutionEnv}
     (hsz36 : 36 ≤ I.calldata.size)
@@ -135,8 +135,7 @@ theorem evalExpr_initRateEqZero_false {evm : EVM.State} {I : ExecutionEnv}
 
 theorem assign_initRateStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (initRateSlot I)
-      initRayWord
+    let evm' := evm.setStorage (evm.storage.store (initRateSlot I) initRayWord)
     assignStorageRef? config { contract := contract, locals := initStore I } evm
       .storage (ilksF (.var "ilk") "rate") (.int (Int.ofNat initRayWord.toNat)) =
         .ok ({ contract := contract, locals := initStore I }, evm') := by
@@ -156,7 +155,7 @@ theorem assign_initRateStorage (evm : EVM.State) (I : ExecutionEnv)
         simp [initIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm (initRateSlot I) initRayWord
+  simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (initRateSlot I) initRayWord)
 
 theorem vatInitSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -165,7 +164,7 @@ theorem vatInitSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hrate : solcSlotWordAt (initRateSlot I) σ I = ⟨0⟩) :
     let locals := initStore I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (initRateSlot I) initRayWord
+    let evm1 := evm0.setStorage (evm0.storage.store (initRateSlot I) initRayWord)
     (I.perm = true → ExecTransitionBody config contract evm0 locals initTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -667,7 +666,7 @@ theorem vatInitBodyCoreOk
   let slot := initRateSlot I
   let locals := initStore I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner slot initRayWord
+  let evm1 := evm0.setStorage (evm0.storage.store slot initRayWord)
   have hboth := vatInitSourceBodySplit (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hsz36 hauth hrate
   have hbody (hperm : I.perm = true) :
@@ -725,7 +724,7 @@ theorem vatInitBodyCoreOk
       RD.stop hretPc' (by native_decide) (by simp)
   have haccounts :
       sstoreAccountMap I.codeOwner σ slot initRayWord = evm1.accountMap := by
-    simp [evm1, evm0, initState, storageStore_accountMap, slot]
+    exact (setStorage_storage_store_accountMap evm0 _ _).symm
   have henc : returnEquiv ByteArray.empty none initTransition.returnType := by
     rw [show initTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

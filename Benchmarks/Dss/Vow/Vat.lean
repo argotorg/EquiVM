@@ -91,8 +91,7 @@ theorem vowVatBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (vatWord σ I).toNat))])) := by
-    simpa [vatTransition, vatWord, solcAddressSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [vatTransition, vatWord, solcAddressSlotWord, storage_initState_load] using
       vowAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vatRef) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))

@@ -106,8 +106,7 @@ theorem endBagBodyCoreOk
         (.returned { contract := contract, locals := locals }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (endBagSlotFor I) σ I).toNat))])) := by
-    simpa [bagTransition, endBagSlotFor, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, locals, key] using
+    have h :=
       endUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := bagRef (.var "arg0")) (er := endBagEvaledRef I)
@@ -119,6 +118,8 @@ theorem endBagBodyCoreOk
             EvalResult.bind, pure, bind, locals])
         (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [bagTransition, endBagSlotFor, solcSlotWordAt, initState, State.lookupAccount, locals, key] using h
   obtain ⟨_, _, hdecoded⟩ := RD.solcOneAddressExternalLenOk
     (code := endBytecode) (sel := sel) (entry := endBagEntryPc) (ret := endWordReturnPc)
     (decoded := endBagDecodedPc) hreach

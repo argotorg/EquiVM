@@ -111,9 +111,7 @@ theorem uniswapMintInitialProductOverflowFromAfterFeeCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -252,9 +250,7 @@ theorem uniswapMintInitialFeeOffKLastZeroProductOverflowFromFactoryCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -431,9 +427,7 @@ theorem uniswapMintInitialFeeOnKLastZeroProductOverflowFromFactoryCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -610,9 +604,7 @@ theorem uniswapMintInitialFeeOffKLastNonzeroProductOverflowFromFactoryCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -758,9 +750,9 @@ theorem uniswapMintInitialFeeOffKLastNonzeroProductOverflowFromFactoryCase
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨11⟩ ⟨0⟩)
       hPostAccountsFee
     simpa [σCleared, evmAfterFee, mintFeeKLastClearedState, henvFeeI,
-      storageStore_accountMap] using hstore
+      setStorage_storage_store_accountMap, setStorage_store_accountMap] using hstore
   have henvCleared : evmAfterFee.executionEnv = I := by
-    simp [evmAfterFee, mintFeeKLastClearedState, henvFeeI, storageStore_executionEnv]
+    simp [evmAfterFee, mintFeeKLastClearedState, henvFeeI, setStorage_executionEnv]
   have htotalEqCleared :
       mintFunctionTotalSupplyWord evmAfterFee = solcSlotWordAt ⟨0⟩ σCleared I := by
     simpa [σCleared] using
@@ -809,9 +801,7 @@ theorem uniswapMintInitialProductOverflowFromFactoryCases
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :

@@ -58,8 +58,8 @@ theorem evalSignatureApprovalWord {p : SignatureInput} {f : Frame} {evm : EVM.St
       from keyValueToWord_fixedBytes32 p.hash, keyValueToWord_address_of_canonical _ (by
       rw [u256_land_comm]; exact solcAddrMask_result_canonical owner)]
     rfl
-  · simpa only [signatureApprovalWord, uint256Value, storageLoad_eq_solcSlotWord] using
-      storageLocLoad_uint256_own evm (mapSlot p.hash (mapSlot (UInt256.land solcAddrMask owner) ⟨8⟩))
+  · rw [storageLocLoad_uint256, signatureApprovalWord, solcSlotWordAt,
+      ← storage_load_eq_solcSlotWord]
 
 theorem evalSignatureApprovalCondition {p : SignatureInput} {f : Frame} {evm : EVM.State}
     {owner executor : UInt256} (hc : SignatureCore p f)

@@ -41,19 +41,14 @@ abbrev approveStore (I : ExecutionEnv) : Store :=
 abbrev approveOwnerWord (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat I.source.val
 
-def approveSlot (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  allowanceSlot (.address evm.executionEnv.source)
-    (.address (AccountAddress.ofNat (approveSpenderWord I).toNat))
-    (.int (Int.ofNat (approveIdWord I).toNat))
-
 def approveSlotI (I : ExecutionEnv) : UInt256 :=
   allowanceSlot (.address I.source)
     (.address (AccountAddress.ofNat (approveSpenderWord I).toNat))
     (.int (Int.ofNat (approveIdWord I).toNat))
 
-def approvePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (approveSlot evm I)
-    (approveAmountWord I)
+/-- The slot map after `approve` stores the amount. -/
+def approveSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (approveSlotI I) (approveAmountWord I)
 
 
 theorem erc6909Decode_approve_ok {I : ExecutionEnv}
@@ -164,44 +159,50 @@ theorem evalExpr_approve_zeroAddr (evm : EVM.State) (I : ExecutionEnv) :
   simp [zeroAddr, addrSt, evalExpr?, castValue?, EvalResult.bind, EvalResult.ofOption, pure,
     bind]
 
-def approveEvaledRef (evm : EVM.State) (I : ExecutionEnv) : EvaledStorageRef :=
+def approveEvaledRef (src : AccountAddress) (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "_allowances",
-    steps := [.mindex (.address evm.executionEnv.source),
+    steps := [.mindex (.address src),
       .mindex (.address (AccountAddress.ofNat (approveSpenderWord I).toNat)),
       .mindex (.int (Int.ofNat (approveIdWord I).toNat))] }
 
 theorem evalStorageRef_approve_allowance (evm : EVM.State) (I : ExecutionEnv) :
     evalStorageRef config { contract := contract, locals := approveStore I } evm
       (allowanceRef sender (.var "spender") (.var "id")) =
-        EvalResult.ok (approveEvaledRef evm I) := by
+        EvalResult.ok (approveEvaledRef evm.executionEnv.source I) := by
   simp [evalStorageRef, evalStorageRefStep, sender, envValue, evalExpr_approve_spender,
     evalExpr_approve_id, approveEvaledRef, approveSpenderValue, approveIdValue,
     valueToKey?, EvalResult.seqList, EvalResult.bind, EvalResult.ofOption, bind, pure,
     evalExpr?, evalStorageRefSteps, allowanceRef]
 
-theorem approveAssign (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := approveStore I } evm
+theorem approveAssign {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hI : I.source = evm₀.executionEnv.source) :
+    assignStorageRef? config { contract := contract, locals := approveStore I }
+      (evm₀.setStorage s)
       .storage (allowanceRef sender (.var "spender") (.var "id")) (approveAmountValue I) =
-        .ok ({ contract := contract, locals := approveStore I }, approvePostState evm I) := by
+        .ok ({ contract := contract, locals := approveStore I },
+          evm₀.setStorage (approveSlots s I)) := by
   simp only [allowanceRef]
-  apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256St) (loc := wordLoc (approveSlot evm I))
+  apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256St)
+      (loc := wordLoc (approveSlotI I))
       (hbase := approveStore_allowances I)
-      (her := evalStorageRef_approve_allowance evm I)
+      (her := by
+        have h := evalStorageRef_approve_allowance (evm₀.setStorage s) I
+        rw [setStorage_executionEnv] at h
+        exact h)
       (hty := by
         simp [storageTypeAt?, approveEvaledRef, contract, storageDecls, uint256St,
           storageTypeStep?])
       (hloc := by
-        simpa [config, approveEvaledRef, approveSlot] using
+        simpa [config, approveEvaledRef, approveSlotI, hI] using
           storageLayout_allowance
-            (.address evm.executionEnv.source)
+            (.address evm₀.executionEnv.source)
             (.address (AccountAddress.ofNat (approveSpenderWord I).toNat))
             (.int (Int.ofNat (approveIdWord I).toNat)))
-  erw [storageLocStore_uint256_own]
-  simp [approvePostState, approveSlot, approveEvaledRef]
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s _ _)
 
-theorem evalExpr_approve_sender_ne_zero_true (evm : EVM.State) (hsource : evm.executionEnv.source ≠
-    AccountAddress.ofNat 0) :
-  evalExpr? config { contract := contract, locals := approveStore evm.executionEnv } evm
+theorem evalExpr_approve_sender_ne_zero_true (evm : EVM.State) (I : ExecutionEnv)
+    (hsource : evm.executionEnv.source ≠ AccountAddress.ofNat 0) :
+  evalExpr? config { contract := contract, locals := approveStore I } evm
       (.binary .ne sender zeroAddr) = .ok (.bool true) := by
   have hbeq :
       (Value.address evm.executionEnv.source == Value.address (AccountAddress.ofNat 0)) =
@@ -210,9 +211,9 @@ theorem evalExpr_approve_sender_ne_zero_true (evm : EVM.State) (hsource : evm.ex
   simp [evalExpr?, evalExpr_approve_sender, evalExpr_approve_zeroAddr, evalBinaryOp?,
     EvalResult.bind, bind, pure, hbeq]
 
-theorem evalExpr_approve_sender_ne_zero_false (evm : EVM.State) (hsource :
-    evm.executionEnv.source = AccountAddress.ofNat 0) :
-  evalExpr? config { contract := contract, locals := approveStore evm.executionEnv } evm
+theorem evalExpr_approve_sender_ne_zero_false (evm : EVM.State) (I : ExecutionEnv)
+    (hsource : evm.executionEnv.source = AccountAddress.ofNat 0) :
+  evalExpr? config { contract := contract, locals := approveStore I } evm
       (.binary .ne sender zeroAddr) = .ok (.bool false) := by
   have hbeq :
       (Value.address evm.executionEnv.source == Value.address (AccountAddress.ofNat 0)) =
@@ -239,46 +240,52 @@ theorem evalExpr_approve_spender_ne_zero_false (evm : EVM.State) (I : ExecutionE
   simp [evalExpr?, evalExpr_approve_spender, evalExpr_approve_zeroAddr, evalBinaryOp?,
     EvalResult.bind, bind, pure, hbeq]
 
-theorem erc6909ApproveBodyReturns (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsource : evm.executionEnv.source ≠ AccountAddress.ofNat 0)
+theorem erc6909ApproveBodyReturns {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsource : evm₀.executionEnv.source ≠ AccountAddress.ofNat 0)
     (hspender :
-      AccountAddress.ofNat (approveSpenderWord evm.executionEnv).toNat ≠ AccountAddress.ofNat 0)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (approveStore evm.executionEnv) approveTransition.body
-      (.returned { contract := contract, locals := approveStore evm.executionEnv }
-        (approvePostState evm evm.executionEnv) (some [(.bool true)])) := by
+      AccountAddress.ofNat (approveSpenderWord evm₀.executionEnv).toNat ≠ AccountAddress.ofNat 0)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s)
+      (approveStore evm₀.executionEnv) approveTransition.body
+      (.returned { contract := contract, locals := approveStore evm₀.executionEnv }
+        (evm₀.setStorage (approveSlots s evm₀.executionEnv))
+        (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_approve_sender_ne_zero_true evm hsource)) ?_
+    (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_approve_spender_ne_zero_true evm evm.executionEnv hspender)) ?_
+    (ExecStmt.requireTrue (evalExpr_approve_sender_ne_zero_true _ evm₀.executionEnv
+      (by simpa using hsource))) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_approve_spender_ne_zero_true _ evm₀.executionEnv hspender)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl)
-      (evalExpr_approve_amount evm evm.executionEnv)
-      (approveAssign evm evm.executionEnv)) ?_
+      (hperm := by simpa using hperm)
+      (evalExpr_approve_amount _ evm₀.executionEnv)
+      (approveAssign hex s evm₀.executionEnv rfl)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at the allowance write. -/
-theorem erc6909ApproveBodyStatic (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsource : evm.executionEnv.source ≠ AccountAddress.ofNat 0)
+theorem erc6909ApproveBodyStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsource : evm₀.executionEnv.source ≠ AccountAddress.ofNat 0)
     (hspender :
-      AccountAddress.ofNat (approveSpenderWord evm.executionEnv).toNat ≠ AccountAddress.ofNat 0)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (approveStore evm.executionEnv) approveTransition.body
-      .staticViolation := by
+      AccountAddress.ofNat (approveSpenderWord evm₀.executionEnv).toNat ≠ AccountAddress.ofNat 0)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s)
+      (approveStore evm₀.executionEnv) approveTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_approve_sender_ne_zero_true evm hsource)) ?_
+    (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_approve_spender_ne_zero_true evm evm.executionEnv hspender)) ?_
+    (ExecStmt.requireTrue (evalExpr_approve_sender_ne_zero_true _ evm₀.executionEnv
+      (by simpa using hsource))) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalExpr_approve_spender_ne_zero_true _ evm₀.executionEnv hspender)) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (evalExpr_approve_amount evm evm.executionEnv)
-      (approveAssign evm evm.executionEnv) hperm)
+    (ExecStmt.assignStatic (evalExpr_approve_amount _ evm₀.executionEnv)
+      (approveAssign hex s evm₀.executionEnv rfl) (by simpa using hperm))
 
 theorem erc6909ApproveBodyReverts_sender (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -288,7 +295,7 @@ theorem erc6909ApproveBodyReverts_sender (evm : EVM.State)
   refine ExecFuncBody.execBlockRevert ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   exact ExecBlock.consRevert
-    (ExecStmt.requireFalse (evalExpr_approve_sender_ne_zero_false evm hsource))
+    (ExecStmt.requireFalse (evalExpr_approve_sender_ne_zero_false evm evm.executionEnv hsource))
 
 theorem erc6909ApproveBodyReverts_spender (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -300,7 +307,7 @@ theorem erc6909ApproveBodyReverts_spender (evm : EVM.State)
   refine ExecFuncBody.execBlockRevert ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_approve_sender_ne_zero_true evm hsource)) ?_
+    (ExecStmt.requireTrue (evalExpr_approve_sender_ne_zero_true evm evm.executionEnv hsource)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireFalse
       (evalExpr_approve_spender_ne_zero_false evm evm.executionEnv hspender))
@@ -996,9 +1003,13 @@ theorem erc6909ApproveBodyCore
     (hreach : ∃ k C, RD erc6909BenchBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨228⟩
       [erc6909SelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
-      σ k C) :
+      σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract
       σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   have hselApprove : selIs I ⟨#[0x42, 0x6a, 0x84, 0x93]⟩ := by
     simpa [erc6909SelBytes] using hsel
   have hsz4 := erc6909ApproveSelector_size hselApprove
@@ -1036,26 +1047,32 @@ theorem erc6909ApproveBodyCore
                   ExecTransitionBody config contract evmS (approveStore I)
                     approveTransition.body
                     (.returned { contract := contract, locals := approveStore I }
-                      (approvePostState evmS I) (some [(.bool true)])) := by
-                simpa [evmS, initState] using erc6909ApproveBodyReturns (hperm := by assumption) evmS
-                  (by simp only [evmS, initState]; exact hwv)
-                  (by simpa [evmS, initState] using hsource)
-                  (by simpa [evmS, initState] using hspender)
+                      (evmS.setStorage (approveSlots acc.storage I))
+                      (some [(.bool true)])) := by
+                have hb := erc6909ApproveBodyReturns hex acc.storage (hperm := by assumption)
+                  (by simp only [initState]; exact hwv)
+                  (by simpa [initState] using hsource)
+                  (by simpa [initState] using hspender)
+                rw [hself] at hb
+                exact hb
               exact (erc6909X_approve (g := Sat256.ofUInt256 g)
                   hsz100 hsize hbig hperm hcanonSpender hsource hspender hreach)
                 |>.reEquivExecutionGen hcode hd hdec hbody
-                  (by simp [evmS, approvePostState, approveSlot, approveSlotI, initState,
-                    storageStore_accountMap])
+                  (by
+                    rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc]
+                    rfl)
                   (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
             · have hpf : I.perm = false := by simpa using hperm
               have hbody :
                   ExecTransitionBody config contract evmS (approveStore I)
                     approveTransition.body .staticViolation := by
-                simpa [evmS, initState] using erc6909ApproveBodyStatic evmS
-                  (by simp only [evmS, initState]; exact hwv)
-                  (by simpa [evmS, initState] using hsource)
-                  (by simpa [evmS, initState] using hspender)
-                  (by simp only [evmS, initState]; exact hpf)
+                have hb := erc6909ApproveBodyStatic hex acc.storage
+                  (by simp only [initState]; exact hwv)
+                  (by simpa [initState] using hsource)
+                  (by simpa [initState] using hspender)
+                  (by simp only [initState]; exact hpf)
+                rw [hself] at hb
+                exact hb
               exact (permSplit_false hpf (erc6909ApproveX_stored (g := Sat256.ofUInt256 g)
                   hsz100 hsize hbig hcanonSpender hsource hspender hreach))
                 |>.reEquivStaticHalt hcode hd hdec hbody

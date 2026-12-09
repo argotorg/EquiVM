@@ -14,7 +14,7 @@ abbrev vaultAdminFunction : FunctionDecl := contract.functions[25]!
 theorem vaultAdminFunctionReturns {evm evm' : EVM.State} {locals : Store}
     {out : ByteArray} {value : Value} (hbase : locals.get? "_factory" = none)
     (hcall : typedCallViaEVM config evm
-      (AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩))
+      (AccountAddress.ofUInt256 (evm.storage.load ⟨4⟩))
       "admin" 0 [] (true, evm', out) false)
     (hdec : config.externalABI.decode? "admin" out = some [value]) :
     ExecFuncBody config {contract := contract, locals := locals} evm vaultAdminFunction.body
@@ -29,7 +29,7 @@ theorem vaultAdminFunctionReturns {evm evm' : EVM.State} {locals : Store}
 theorem vaultAdminFunctionCallFailed {evm evm' : EVM.State} {locals : Store}
     {out : ByteArray} (hbase : locals.get? "_factory" = none)
     (hcall : typedCallViaEVM config evm
-      (AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩))
+      (AccountAddress.ofUInt256 (evm.storage.load ⟨4⟩))
       "admin" 0 [] (false, evm', out) false) :
     ExecFuncBody config {contract := contract, locals := locals} evm vaultAdminFunction.body .reverted :=
   ExecFuncBody.execBlockRevert <| ExecBlock.consRevert <|
@@ -40,7 +40,7 @@ theorem vaultAdminFunctionCallFailed {evm evm' : EVM.State} {locals : Store}
 theorem vaultAdminFunctionDecodeFailed {evm evm' : EVM.State} {locals : Store}
     {out : ByteArray} (hbase : locals.get? "_factory" = none)
     (hcall : typedCallViaEVM config evm
-      (AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩))
+      (AccountAddress.ofUInt256 (evm.storage.load ⟨4⟩))
       "admin" 0 [] (true, evm', out) false)
     (hdec : config.externalABI.decode? "admin" out = none) :
     ExecFuncBody config {contract := contract, locals := locals} evm vaultAdminFunction.body .reverted :=
@@ -93,9 +93,8 @@ theorem vaultAdminBodyCore {σ σ₀ A I} {g : UInt256}
     obtain ⟨evm', σ', z, out, k2, C2, hcall, hs, rd6360, hout⟩ :=
       typedStaticCallBridge (cfg := config) (name := "admin") (args := []) rd6359
         SourceState.init (by native_decide) (vaultAdminCalldata _) (by decide +kernel) (by simp)
-    have hsload : Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner ⟨4⟩ =
-        codeOwnerStorageWord I σ ⟨4⟩ := codeOwnerStorageWord_initState _
+    have hsload : (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨4⟩ =
+        codeOwnerStorageWord I σ ⟨4⟩ := storage_initState_load _ _ _ _ _ _
     change typedCallViaEVM config _ (AccountAddress.ofUInt256 (codeOwnerStorageWord I σ ⟨4⟩))
       "admin" 0 [] (z, evm', out) false at hcall
     rw [← hsload] at hcall

@@ -1412,8 +1412,17 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
     {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = code) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (clipperSelBytes 9)) :
+    (hsel : selIs I (clipperSelBytes 9))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (immStore v) := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthWord : clipperRelyAuthWord σ I =
+      SlotMap.load acc.storage (clipperRelyAuthStorageSlot I) :=
+    solcSlotWord_of_get? hacc _
+  have hlockWord : solcSlotWord σ I ⟨13⟩ = SlotMap.load acc.storage ⟨13⟩ :=
+    solcSlotWord_of_get? hacc _
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (clipperSelBytes 9) (by native_decide) hsel
   have hdispatch := clipperDispatch_fileUint hsel
@@ -1432,12 +1441,12 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
     have henc : returnEquiv ByteArray.empty none fileUintTransition.returnType := by
       rw [show fileUintTransition.returnType = [] by rfl]
       exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
-    have hauthWord : clipperRelyAuthWord σ I = clipperRelyAuthWord σ I := rfl
-    have hlockWord : solcSlotWord σ I ⟨13⟩ = solcSlotWord σ I ⟨13⟩ := rfl
     by_cases hauthEvm : clipperRelyAuthWord σ I = ⟨1⟩
-    · have hauthStele : clipperRelyAuthWord σ I = ⟨1⟩ := hauthEvm
+    · have hauthStele : SlotMap.load acc.storage (clipperRelyAuthStorageSlot I) = ⟨1⟩ :=
+        hauthWord.symm.trans hauthEvm
       by_cases hlockedEvm : solcSlotWord σ I ⟨13⟩ = ⟨0⟩
-      · have hlockedStele : solcSlotWord σ I ⟨13⟩ = ⟨0⟩ := hlockedEvm
+      · have hlockedStele : SlotMap.load acc.storage ⟨13⟩ = ⟨0⟩ :=
+          hlockWord.symm.trans hlockedEvm
         by_cases hperm : I.perm = true
         swap
         · have hstaticPerm : I.perm = false := by simpa using hperm
@@ -1448,22 +1457,27 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
             hpatch hlockedEvm rdAuth
           have hstatic := permSplit_false hstaticPerm
             (clipperFileUintX_lockStoreSplit v hpatch rdLock)
-          exact hstatic.reEquivStaticHalt hcode hdispatch hdecode
-            ((clipperFileUintBufSourceBodySplit v hwv hauthStele hlockedStele).2 hstaticPerm)
+          have hstaticBody :=
+            (clipperFileUintBufSourceBodySplit v hex acc.storage (I := I) rfl hwv
+              hauthStele hlockedStele).2 hstaticPerm
+          rw [hself] at hstaticBody
+          exact hstatic.reEquivStaticHalt hcode hdispatch hdecode hstaticBody
         by_cases hbuf : clipperFileUintWhat I = clipperFileUintBufBytes
         · have hbufWord :
               calldataWord I.calldata 4 = ABI.bytesToWord clipperFileUintBufBytes := by
             rw [← clipperFileUintWhatWord_eq (I := I) (by omega), hbuf]
           let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-          let evm2 := clipperFileUintWordPostState evmStele ⟨5⟩ data
+          let evm2 := evmStele.setStorage (clipperFileUintWordSlots acc.storage ⟨5⟩ data)
           have hbody :
               ExecTransitionBody config contract evmStele locals
                 fileUintTransition.body
                 (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
-            simpa [evmStele, evm2, locals, data] using
+            have hsrc :=
               (clipperFileUintBufSourceBody (hperm := by assumption)
-                (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) v hwv
+                v hex acc.storage (I := I) rfl hwv
                 hauthStele hlockedStele hbuf)
+            rw [hself] at hsrc
+            exact hsrc
           have hret := clipperFileUintX_bufOk (v := v) hpatch hperm hauthEvm
             hlockedEvm hbufWord hreachBody
           have haccounts :
@@ -1471,7 +1485,10 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                   (sstoreAccountMap I.codeOwner
                     (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) ⟨5⟩ data)
                   ⟨13⟩ ⟨0⟩)) = evm2.accountMap := by
-            simp [clipperFileUintPostState, clipperFileUintLockedState, clipperFileUintWordPostState, clipperFileUintChipPostState, clipperFileUintTipPostState, evm2, evmStele, data, initState, storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Ethereum.Account.lookupStorage, solcSlotWord]
+            simp only [evm2, evmStele, data, sstoreAccountMap_of_get? hacc,
+              sstoreAccountMap_insert_storage, solcSlotWord_insert_storage,
+              setStorage_initState_accountMap hacc, clipperFileUintWordSlots,
+              clipperFileUintChipSlots, clipperFileUintTipSlots, clipperFileUintLockedSlots]
           exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody haccounts henc
         · have hnotBufWord :
               calldataWord I.calldata 4 ≠ ABI.bytesToWord clipperFileUintBufBytes :=
@@ -1482,15 +1499,17 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                 calldataWord I.calldata 4 = ABI.bytesToWord clipperFileUintTailBytes := by
               rw [← clipperFileUintWhatWord_eq (I := I) (by omega), htail]
             let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-            let evm2 := clipperFileUintWordPostState evmStele ⟨6⟩ data
+            let evm2 := evmStele.setStorage (clipperFileUintWordSlots acc.storage ⟨6⟩ data)
             have hbody :
                 ExecTransitionBody config contract evmStele locals
                   fileUintTransition.body
                   (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
-              simpa [evmStele, evm2, locals, data] using
+              have hsrc :=
                 (clipperFileUintTailSourceBody (hperm := by assumption)
-                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) v hwv
+                  v hex acc.storage (I := I) rfl hwv
                   hauthStele hlockedStele hbuf htail)
+              rw [hself] at hsrc
+              exact hsrc
             have hret := clipperFileUintX_tailOk (v := v) hpatch hperm hauthEvm
               hlockedEvm hnotBufWord htailWord hreachBody
             have haccounts :
@@ -1498,7 +1517,10 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                     (sstoreAccountMap I.codeOwner
                       (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) ⟨6⟩ data)
                     ⟨13⟩ ⟨0⟩)) = evm2.accountMap := by
-              simp [clipperFileUintPostState, clipperFileUintLockedState, clipperFileUintWordPostState, clipperFileUintChipPostState, clipperFileUintTipPostState, evm2, evmStele, data, initState, storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Ethereum.Account.lookupStorage, solcSlotWord]
+              simp only [evm2, evmStele, data, sstoreAccountMap_of_get? hacc,
+                sstoreAccountMap_insert_storage, solcSlotWord_insert_storage,
+                setStorage_initState_accountMap hacc, clipperFileUintWordSlots,
+                clipperFileUintChipSlots, clipperFileUintTipSlots, clipperFileUintLockedSlots]
             exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody haccounts henc
 
           · have hnotTailWord :
@@ -1510,15 +1532,17 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                   calldataWord I.calldata 4 = ABI.bytesToWord clipperFileUintCuspBytes := by
                 rw [← clipperFileUintWhatWord_eq (I := I) (by omega), hcusp]
               let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-              let evm2 := clipperFileUintWordPostState evmStele ⟨7⟩ data
+              let evm2 := evmStele.setStorage (clipperFileUintWordSlots acc.storage ⟨7⟩ data)
               have hbody :
                   ExecTransitionBody config contract evmStele locals
                     fileUintTransition.body
                     (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
-                simpa [evmStele, evm2, locals, data] using
+                have hsrc :=
                   (clipperFileUintCuspSourceBody (hperm := by assumption)
-                    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) v hwv
+                    v hex acc.storage (I := I) rfl hwv
                     hauthStele hlockedStele hbuf htail hcusp)
+                rw [hself] at hsrc
+                exact hsrc
               have hret := clipperFileUintX_cuspOk (v := v) hpatch hperm hauthEvm
                 hlockedEvm hnotBufWord hnotTailWord hcuspWord hreachBody
               have haccounts :
@@ -1526,7 +1550,10 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                       (sstoreAccountMap I.codeOwner
                         (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) ⟨7⟩ data)
                       ⟨13⟩ ⟨0⟩)) = evm2.accountMap := by
-                simp [clipperFileUintPostState, clipperFileUintLockedState, clipperFileUintWordPostState, clipperFileUintChipPostState, clipperFileUintTipPostState, evm2, evmStele, data, initState, storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Ethereum.Account.lookupStorage, solcSlotWord]
+                simp only [evm2, evmStele, data, sstoreAccountMap_of_get? hacc,
+                  sstoreAccountMap_insert_storage, solcSlotWord_insert_storage,
+                  setStorage_initState_accountMap hacc, clipperFileUintWordSlots,
+                  clipperFileUintChipSlots, clipperFileUintTipSlots, clipperFileUintLockedSlots]
               exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody haccounts henc
 
             · have hnotCuspWord :
@@ -1538,15 +1565,17 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                     calldataWord I.calldata 4 = ABI.bytesToWord clipperFileUintChipBytes := by
                   rw [← clipperFileUintWhatWord_eq (I := I) (by omega), hchip]
                 let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-                let evm2 := clipperFileUintChipPostState evmStele data
+                let evm2 := evmStele.setStorage (clipperFileUintChipSlots acc.storage data)
                 have hbody :
                     ExecTransitionBody config contract evmStele locals
                       fileUintTransition.body
                       (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
-                  simpa [evmStele, evm2, locals, data] using
+                  have hsrc :=
                     (clipperFileUintChipSourceBody (hperm := by assumption)
-                      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) v hwv
+                      v hex acc.storage (I := I) rfl hwv
                       hauthStele hlockedStele hbuf htail hcusp hchip)
+                  rw [hself] at hsrc
+                  exact hsrc
                 have hret := clipperFileUintX_chipOk (v := v) hpatch hperm hauthEvm
                   hlockedEvm hnotBufWord hnotTailWord hnotCuspWord hchipWord hreachBody
                 have haccounts :
@@ -1558,7 +1587,10 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                                 (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩)
                                 I ⟨8⟩) data))
                         ⟨13⟩ ⟨0⟩)) = evm2.accountMap := by
-                  simp [clipperFileUintPostState, clipperFileUintLockedState, clipperFileUintWordPostState, clipperFileUintChipPostState, clipperFileUintTipPostState, evm2, evmStele, data, initState, storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Ethereum.Account.lookupStorage, solcSlotWord]
+                  simp only [evm2, evmStele, data, sstoreAccountMap_of_get? hacc,
+                    sstoreAccountMap_insert_storage, solcSlotWord_insert_storage,
+                    setStorage_initState_accountMap hacc, clipperFileUintWordSlots,
+                    clipperFileUintChipSlots, clipperFileUintTipSlots, clipperFileUintLockedSlots]
                 exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody haccounts henc
 
               · have hnotChipWord :
@@ -1570,15 +1602,17 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                       calldataWord I.calldata 4 = ABI.bytesToWord clipperFileUintTipBytes := by
                     rw [← clipperFileUintWhatWord_eq (I := I) (by omega), htip]
                   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-                  let evm2 := clipperFileUintTipPostState evmStele data
+                  let evm2 := evmStele.setStorage (clipperFileUintTipSlots acc.storage data)
                   have hbody :
                       ExecTransitionBody config contract evmStele locals
                         fileUintTransition.body
                         (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
-                    simpa [evmStele, evm2, locals, data] using
+                    have hsrc :=
                       (clipperFileUintTipSourceBody (hperm := by assumption)
-                        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) v hwv
+                        v hex acc.storage (I := I) rfl hwv
                         hauthStele hlockedStele hbuf htail hcusp hchip htip)
+                    rw [hself] at hsrc
+                    exact hsrc
                   have hret := clipperFileUintX_tipOk (v := v) hpatch hperm hauthEvm
                     hlockedEvm hnotBufWord hnotTailWord hnotCuspWord hnotChipWord htipWord
                     hreachBody
@@ -1591,7 +1625,10 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                                   (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩)
                                   I ⟨8⟩) data))
                           ⟨13⟩ ⟨0⟩)) = evm2.accountMap := by
-                    simp [clipperFileUintPostState, clipperFileUintLockedState, clipperFileUintWordPostState, clipperFileUintChipPostState, clipperFileUintTipPostState, evm2, evmStele, data, initState, storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Ethereum.Account.lookupStorage, solcSlotWord]
+                    simp only [evm2, evmStele, data, sstoreAccountMap_of_get? hacc,
+                      sstoreAccountMap_insert_storage, solcSlotWord_insert_storage,
+                      setStorage_initState_accountMap hacc, clipperFileUintWordSlots,
+                      clipperFileUintChipSlots, clipperFileUintTipSlots, clipperFileUintLockedSlots]
                   exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody haccounts henc
                 · have hnotTipWord :
                       calldataWord I.calldata 4 ≠ ABI.bytesToWord clipperFileUintTipBytes :=
@@ -1603,16 +1640,17 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                           ABI.bytesToWord clipperFileUintStoppedBytes := by
                       rw [← clipperFileUintWhatWord_eq (I := I) (by omega), hstopped]
                     let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-                    let evm2 := clipperFileUintWordPostState evmStele ⟨14⟩ data
+                    let evm2 := evmStele.setStorage (clipperFileUintWordSlots acc.storage ⟨14⟩ data)
                     have hbody :
                         ExecTransitionBody config contract evmStele locals
                           fileUintTransition.body
                           (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
-                      simpa [evmStele, evm2, locals, data] using
+                      have hsrc :=
                         (clipperFileUintStoppedSourceBody (hperm := by assumption)
-                          (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-                          (g := g) v hwv hauthStele hlockedStele hbuf htail hcusp hchip
-                          htip hstopped)
+                          v hex acc.storage (I := I) rfl hwv hauthStele hlockedStele hbuf
+                          htail hcusp hchip htip hstopped)
+                      rw [hself] at hsrc
+                      exact hsrc
                     have hret := clipperFileUintX_stoppedOk (v := v) hpatch hperm
                       hauthEvm hlockedEvm hnotBufWord hnotTailWord hnotCuspWord
                       hnotChipWord hnotTipWord hstoppedWord hreachBody
@@ -1622,7 +1660,10 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                               (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩)
                                 ⟨14⟩ data)
                             ⟨13⟩ ⟨0⟩)) = evm2.accountMap := by
-                      simp [clipperFileUintPostState, clipperFileUintLockedState, clipperFileUintWordPostState, clipperFileUintChipPostState, clipperFileUintTipPostState, evm2, evmStele, data, initState, storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Ethereum.Account.lookupStorage, solcSlotWord]
+                      simp only [evm2, evmStele, data, sstoreAccountMap_of_get? hacc,
+                        sstoreAccountMap_insert_storage, solcSlotWord_insert_storage,
+                        setStorage_initState_accountMap hacc, clipperFileUintWordSlots,
+                        clipperFileUintChipSlots, clipperFileUintTipSlots, clipperFileUintLockedSlots]
                     exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody haccounts henc
                   · have hnotStoppedWord :
                         calldataWord I.calldata 4 ≠
@@ -1634,11 +1675,12 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                     have hbody :
                         ExecTransitionBody config contract evmStele locals
                           fileUintTransition.body .reverted (immStore v) := by
-                      simpa [evmStele, locals] using
+                      have hsrc :=
                         (clipperFileUintUnrecognizedSourceBody (hperm := by assumption)
-                          (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-                          (g := g) v hwv hauthStele hlockedStele hbuf htail hcusp hchip
+                          v hex acc.storage (I := I) rfl hwv hauthStele hlockedStele hbuf htail hcusp hchip
                           htip hstopped)
+                      rw [hself] at hsrc
+                      exact hsrc
                     obtain ⟨_, _, rd2621⟩ := hreachBody
                     obtain ⟨_, _, rd2703⟩ :=
                       clipperFileUintX_authorized (v := v) hpatch hauthEvm rd2621
@@ -1661,32 +1703,33 @@ theorem clipperFileUintBody (v : ClipperImmutables) {code : ByteArray}
                         rd2960
                     have hrev := clipperFileUintX_unrecognized (v := v) hpatch rd2988
                     exact hrev.reEquivExecutionRevert hcode hdispatch hdecode hbody
-      · have hlockedStele : solcSlotWord σ I ⟨13⟩ ≠ ⟨0⟩ := by
+      · have hlockedStele : SlotMap.load acc.storage ⟨13⟩ ≠ ⟨0⟩ := by
           intro hstele
-          exact hlockedEvm (by rw [hlockWord, hstele])
+          exact hlockedEvm (hlockWord.trans hstele)
         let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
         have hbody :
             ExecTransitionBody config contract evmStele locals
               fileUintTransition.body .reverted (immStore v) := by
-          simpa [evmStele, locals] using
-            (clipperFileUintLockedSourceReverts
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) v hwv
-              hauthStele hlockedStele)
+          have hsrc :=
+            (clipperFileUintLockedSourceReverts v hex acc.storage (I := I) rfl hwv hauthStele hlockedStele)
+          rw [hself] at hsrc
+          exact hsrc
         obtain ⟨_, _, rd2621⟩ := hreachBody
         obtain ⟨_, _, rd2703⟩ :=
           clipperFileUintX_authorized (v := v) hpatch hauthEvm rd2621
         have hrev := clipperFileUintX_locked (v := v) hpatch hlockedEvm rd2703
         exact hrev.reEquivExecutionRevert hcode hdispatch hdecode hbody
-    · have hauthStele : clipperRelyAuthWord σ I ≠ ⟨1⟩ := by
+    · have hauthStele : SlotMap.load acc.storage (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩ := by
         intro hstele
-        exact hauthEvm (by rw [hauthWord, hstele])
+        exact hauthEvm (hauthWord.trans hstele)
       let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hbody :
           ExecTransitionBody config contract evmStele locals
             fileUintTransition.body .reverted (immStore v) := by
-        simpa [evmStele, locals] using
-          (clipperFileUintAuthSourceReverts
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) v hwv hauthStele)
+        have hsrc :=
+          (clipperFileUintAuthSourceReverts v hex acc.storage (I := I) rfl hwv hauthStele)
+        rw [hself] at hsrc
+        exact hsrc
       obtain ⟨_, _, rd2621⟩ := hreachBody
       have hrev := clipperFileUintX_unauthorized (v := v) hpatch hauthEvm rd2621
       exact hrev.reEquivExecutionRevert hcode hdispatch hdecode hbody

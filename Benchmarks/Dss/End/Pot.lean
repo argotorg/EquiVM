@@ -79,8 +79,7 @@ theorem endPotBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (potWord σ I).toNat))])) := by
-    simpa [potTransition, potWord, solcAddressSlotWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       endAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := potRef) (er := ({ base := "pot", steps := [] } : EvaledStorageRef))
@@ -88,6 +87,9 @@ theorem endPotBodyCore
         (by simp only [initState]; exact hwv) (by simp [potRef])
         (by simp [evalStorageRef, evalStorageRefSteps, potRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [potTransition, potWord, solcAddressSlotWord, solcSlotWordAt, initState,
+      State.lookupAccount] using h
   exact endAddressGetterBodyCore (entry := ⟨664⟩) (returnPc := ⟨572⟩)
     (routine := ⟨3209⟩) (slot := ⟨5⟩)
     hcode hdispatch hdecode hreach

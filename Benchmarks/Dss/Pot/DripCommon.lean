@@ -181,7 +181,7 @@ theorem evalExpr_ge_uint256_false {evm : EVM.State} {locals : Store}
 theorem evalExpr_dripStorageRho (evm : EVM.State) :
     evalExpr? config { contract := contract, locals := (∅ : Store) } evm (.storage rhoRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) := by
+        (evm.storage.load ⟨7⟩).toNat)) := by
   rw [evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := (∅ : Store) })
     (slot := rhoRef) (er := ({ base := "rho", steps := [] } : EvaledStorageRef))
@@ -190,27 +190,27 @@ theorem evalExpr_dripStorageRho (evm : EVM.State) :
     (her := by simp [evalStorageRef, evalStorageRefSteps, rhoRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm ⟨7⟩)]
+    (hload := storageLocLoad_uint256 evm.storage ⟨7⟩)]
 
 theorem evalExpr_dripNowGeRho_true (evm : EVM.State)
-    (hle : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat ≤
+    (hle : (evm.storage.load ⟨7⟩).toNat ≤
         (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
     evalExpr? config { contract := contract, locals := (∅ : Store) } evm
       (.binary .ge (.env .timestamp) (.storage rhoRef)) = .ok (.bool true) := by
   refine evalExpr_ge_uint256_true
     (a := UInt256.ofNat evm.executionEnv.header.timestamp)
-    (b := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩)
+    (b := evm.storage.load ⟨7⟩)
     ?_ (evalExpr_dripStorageRho evm) hle
   simp [evalExpr?, envValue, pure]
 
 theorem evalExpr_dripNowGeRho_false (evm : EVM.State)
     (hlt : (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat) :
+        (evm.storage.load ⟨7⟩).toNat) :
     evalExpr? config { contract := contract, locals := (∅ : Store) } evm
       (.binary .ge (.env .timestamp) (.storage rhoRef)) = .ok (.bool false) := by
   refine evalExpr_ge_uint256_false
     (a := UInt256.ofNat evm.executionEnv.header.timestamp)
-    (b := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩)
+    (b := evm.storage.load ⟨7⟩)
     ?_ (evalExpr_dripStorageRho evm) hlt
   simp [evalExpr?, envValue, pure]
 

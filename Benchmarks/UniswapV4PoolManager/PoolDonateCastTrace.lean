@@ -25,8 +25,7 @@ theorem poolDonateCastTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hread : UInt256.land (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac => ac.storage.getD (poolSlot id+UInt256.ofNat 3) ⟨0⟩))
       (UInt256.ofNat 340282366920938463463374607431768211455) = poolLiquidityWord evm id := by
-    simp only [poolLiquidityWord, poolLiquidityPacked, poolLiquiditySlot, Stele.EVM.storageLoad, hI]
-    rfl
+    rw [poolLiquidityWord, poolLiquidityPacked, storage_load_eq_solcSlotWordAt evm I _ hI] <;> rfl
   by_cases hz : poolLiquidityWord evm id = ⟨0⟩
   · rw [if_pos hz]
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_10191_taken

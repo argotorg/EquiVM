@@ -1,4 +1,3 @@
-import Benchmarks.Dss.StorageHelpers
 import Reasoning.PackedStorage
 import Reasoning.SolcRoutines
 import Benchmarks.Dss.Flapper.Bytecode
@@ -65,12 +64,12 @@ theorem flapperAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          (UInt256.land (evm.storage.load slot)
             solcAddrMask).toNat))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage slot))
 
 theorem flapperUint48GetterBodyReturns_offset0 (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -84,13 +83,13 @@ theorem flapperUint48GetterBodyReturns_offset0 (evm : EVM.State) (locals : Store
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (uint48Offset0Word slot evm.accountMap evm.executionEnv).toNat))])) := by
-  simpa [nonpayable, uint48Offset0Word, solcSlotWordAt] using
+          (UInt256.land (evm.storage.load slot)
+            uint48Mask).toNat))])) := by
+  simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
       exact congrArg EvalResult.ok (by
-        rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset0,
-          Stele.EVM.storage_load]; rfl))
+        rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset0]; rfl))
 
 theorem flapperUint48GetterBodyReturns_offset6 (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -104,18 +103,20 @@ theorem flapperUint48GetterBodyReturns_offset6 (evm : EVM.State) (locals : Store
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (uint48Offset6Word slot evm.accountMap evm.executionEnv).toNat))])) := by
-  simpa [nonpayable, uint48Offset6Word, solcSlotWordAt] using
+          (UInt256.land uint48Mask
+            (UInt256.div (evm.storage.load slot)
+              (UInt256.ofNat (256 ^ 6)))).toNat))])) := by
+  simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
       have hload :
-          storageLocLoad (Stele.EVM.storage evm) (uint48Loc slot ⟨6, by decide⟩ (by decide)) =
+          storageLocLoad evm.storage (uint48Loc slot ⟨6, by decide⟩ (by decide)) =
             .int (Int.ofNat (UInt256.land uint48Mask
-              (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+              (UInt256.div (evm.storage.load slot)
                 (UInt256.ofNat (256 ^ 6)))).toNat) := by
-        rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset6, Stele.EVM.storage_load]
+        rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset6]
         rw [u256_land_comm
-          (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          (UInt256.div (evm.storage.load slot)
             (UInt256.ofNat (256 ^ 6)))
           uint48Mask]
       exact congrArg EvalResult.ok hload)
@@ -130,11 +131,11 @@ theorem flapperUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) := by
+          (evm.storage.load slot).toNat))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem flapperUint256GetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

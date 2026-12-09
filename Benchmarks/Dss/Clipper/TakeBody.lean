@@ -133,8 +133,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                           (initState σLock σ₀ (Sat256.ofUInt256 g) A I) I =
                         clipperTakeSalesTicStackWord σLock I := by
                     simp [clipperTakeSalesTicEVMWord, clipperTakeSalesTicStackWord,
-                      initState, Stele.EVM.storageLoad, State.lookupAccount,
-                      Account.lookupStorage, solcSlotWord, u256_land_comm]
+                      initState, storage_load_eq_solcSlotWord, solcSlotWord, u256_land_comm]
                   have htopWord :
                       clipperTakeSalesTopWord σLock I =
                         clipperTakeSalesTopWord σLock I := rfl
@@ -143,8 +142,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                           (initState σLock σ₀ (Sat256.ofUInt256 g) A I) I =
                         clipperTakeSalesTopWord σLock I := by
                     simp [clipperTakeSalesTopEVMWord, clipperTakeSalesTopWord,
-                      initState, Stele.EVM.storageLoad, State.lookupAccount,
-                      Account.lookupStorage, solcSlotWord]
+                      initState, storage_load_eq_solcSlotWord, solcSlotWord]
                   have hmask96 : clipperSalesUint96Mask.toNat = 2 ^ 96 - 1 := by
                     native_decide
                   have hticLt :
@@ -183,7 +181,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                         (by simp only [List.length_cons, List.length_nil]; omega)
                     let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
                     let evmLockStele :=
-                      Stele.EVM.storageStore evmStele evmStele.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                      evmStele.setStorage (evmStele.storage.store ⟨13⟩ ⟨1⟩)
                     have hcalcSlotStele :
                         solcSlotWord σLock I ⟨4⟩ = solcSlotWord σLock I ⟨4⟩ := rfl
                     have hticSteleLoad :
@@ -191,13 +189,13 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                           clipperTakeSalesTicStackWord σLock I := by
                       simp [σLock, evmLockStele, evmStele, initState,
                         clipperTakeSalesTicEVMWord, clipperTakeSalesTicStackWord,
-                        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                        solcSlotWord, storageStore_accountMap, storageStore_executionEnv,
+                        storage_load_eq_solcSlotWord,
+                        solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv,
                         u256_land_comm]
                     have htimestampStele :
                         clipperTimestampWord evmLockStele = UInt256.ofNat I.header.timestamp := by
                       simp [evmLockStele, evmStele, initState, clipperTimestampWord,
-                        storageStore_executionEnv]
+                        setStorage_executionEnv]
                     have hlePriceStele :
                         (clipperTakeSalesTicEVMWord evmLockStele I).toNat ≤
                           (clipperTimestampWord evmLockStele).toNat := by
@@ -207,8 +205,8 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                           clipperTakeSalesTopWord σLock I := by
                       simp [σLock, evmLockStele, evmStele, initState,
                         clipperTakeSalesTopEVMWord, clipperTakeSalesTopWord,
-                        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                        solcSlotWord, storageStore_accountMap, storageStore_executionEnv]
+                        storage_load_eq_solcSlotWord,
+                        solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv]
                     have hticCleanStele :
                         UInt256.land (clipperTakeSalesTicStackWord σLock I)
                             clipperSalesUint96Mask =
@@ -221,9 +219,8 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                           clipperStatusCalcAddress evmLockStele =
                             AccountAddress.ofUInt256 calcAddr := by
                         simp [σLock, evmLockStele, evmStele, clipperStatusCalcAddress,
-                          clipperStatusCalcWord, calcAddr, initState, Stele.EVM.storageLoad,
-                          State.lookupAccount, Account.lookupStorage, solcSlotWord,
-                          storageStore_accountMap, storageStore_executionEnv, hcalcSlotStele]
+                          clipperStatusCalcWord, calcAddr, initState, storage_load_eq_solcSlotWord, solcSlotWord,
+                          setStorage_storage_store_accountMap, setStorage_executionEnv, hcalcSlotStele]
                       have hcalcCodeSteleNE :
                           Reasoning.Theory.extCodeSizeWord σLock calcAddr ≠ ⟨0⟩ := by
                         exact hcalcCode
@@ -233,7 +230,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                               (clipperStatusCalcAddress evmLockStele)).option 0
                               (fun acc => acc.code.size))).toNat := by
                         simpa [σLock, evmLockStele, evmStele, State.lookupAccount,
-                          initState, storageStore_accountMap] using
+                          initState, setStorage_storage_store_accountMap] using
                           extCodeSizeWord_ne_zero_lookup_code_pos
                             (σ := σLock) (target := calcAddr)
                             (addr := clipperStatusCalcAddress evmLockStele)
@@ -263,12 +260,8 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                 initState σLock σ₀
                                   (Sat256.ofUInt256 g) A I := by
                             unfold evmLockStele evmStele σLock
-                            have hOne : ({ val := 1 } : UInt256) ≠ default := by
-                              native_decide
-                            cases hacc : σ.get? I.codeOwner <;>
-                              simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageStore, State.lookupAccount,
-                                State.setAccount, sstoreAccountMap, Account.updateStorage,
-                                Option.option, hOne, hacc]
+                            rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+                            simp [initState]
                           have hcallPriceStele :
                               typedCallViaEVM config evmLockStele
                                 (EVM.address (clipperStatusCalcAddress evmLockStele))
@@ -284,8 +277,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                               clipperStatusCalcWord, clipperTakeSalesTopEVMWord,
                               clipperTakeSalesTopWord, clipperTakeSalesTicEVMWord,
                               clipperTakeSalesTicStackWord, clipperTimestampWord,
-                              Stele.EVM.storageLoad, State.lookupAccount,
-                              Account.lookupStorage, solcSlotWord,
+                              storage_load_eq_solcSlotWord, solcSlotWord,
                               hcalcSlotStele, hcalcAddrStele, htopSteleLoadLock, htopWord,
                               hticSteleLoad, hticStackWord, htimestampStele, hticClean,
                               hticCleanStele, u256_land_comm, calcAddr]
@@ -294,8 +286,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                               let evm0 := initState σ σ₀
                                 (Sat256.ofUInt256 g) A I
                               let evmLock :=
-                                Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                  ⟨13⟩ ⟨1⟩
+                                evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                               ExecStmt config
                                 { contract := contract,
                                   locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -340,12 +331,8 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                   initState σLock σ₀
                                     (Sat256.ofUInt256 g) A I := by
                               unfold evmLockStele evmStele σLock
-                              have hOne : ({ val := 1 } : UInt256) ≠ default := by
-                                native_decide
-                              cases hacc : σ.get? I.codeOwner <;>
-                                simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageStore, State.lookupAccount,
-                                  State.setAccount, sstoreAccountMap, Account.updateStorage,
-                                  Option.option, hOne, hacc]
+                              rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+                              simp [initState]
                             have hcallPriceStele :
                                 typedCallViaEVM config evmLockStele
                                   (EVM.address (clipperStatusCalcAddress evmLockStele))
@@ -361,8 +348,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                 clipperStatusCalcWord, clipperTakeSalesTopEVMWord,
                                 clipperTakeSalesTopWord, clipperTakeSalesTicEVMWord,
                                 clipperTakeSalesTicStackWord, clipperTimestampWord,
-                                Stele.EVM.storageLoad, State.lookupAccount,
-                                Account.lookupStorage, solcSlotWord,
+                                storage_load_eq_solcSlotWord, solcSlotWord,
                                 hcalcSlotStele, hcalcAddrStele, htopSteleLoadLock, htopWord,
                                 hticSteleLoad, hticStackWord, htimestampStele, hticClean,
                                 hticCleanStele, u256_land_comm, calcAddr]
@@ -371,8 +357,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                 let evm0 := initState σ σ₀
                                   (Sat256.ofUInt256 g) A I
                                 let evmLock :=
-                                  Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                    ⟨13⟩ ⟨1⟩
+                                  evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                                 ExecStmt config
                                   { contract := contract,
                                     locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -417,12 +402,8 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                   initState σLock σ₀
                                     (Sat256.ofUInt256 g) A I := by
                               unfold evmLockStele evmStele σLock
-                              have hOne : ({ val := 1 } : UInt256) ≠ default := by
-                                native_decide
-                              cases hacc : σ.get? I.codeOwner <;>
-                                simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageStore, State.lookupAccount,
-                                  State.setAccount, sstoreAccountMap, Account.updateStorage,
-                                  Option.option, hOne, hacc]
+                              rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+                              simp [initState]
                             have hevmPriceAccounts : evmPriceStele.accountMap = σ' := rfl
                             have hevmPriceSigma0 : evmPriceStele.σ₀ = σ₀ := by
                               change evmLockStele.σ₀ = σ₀
@@ -447,8 +428,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                 clipperStatusCalcWord, clipperTakeSalesTopEVMWord,
                                 clipperTakeSalesTopWord, clipperTakeSalesTicEVMWord,
                                 clipperTakeSalesTicStackWord, clipperTimestampWord,
-                                Stele.EVM.storageLoad, State.lookupAccount,
-                                Account.lookupStorage, solcSlotWord,
+                                storage_load_eq_solcSlotWord, solcSlotWord,
                                 hcalcSlotStele, hcalcAddrStele, htopSteleLoadLock, htopWord,
                                 hticSteleLoad, hticStackWord, htimestampStele, hticClean,
                                 hticCleanStele, u256_land_comm, calcAddr]
@@ -501,16 +481,14 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                       (UInt256.sub (clipperTimestampWord evmPriceStele)
                                         (clipperTakeSalesTicEVMWord evmLockStele I)).toNat := by
                                   simpa [evmPriceStele, clipperStatusTailWord,
-                                    clipperTimestampWord, Stele.EVM.storageLoad,
-                                    State.lookupAccount, Account.lookupStorage, solcSlotWord,
+                                    clipperTimestampWord, storage_load_eq_solcSlotWord, solcSlotWord,
                                     htailSlotStele, htimestampStele, hticSteleLoad,
                                     ← hticStackWord, hticClean, hlockOwner] using htailLt
                                 have hstatus :
                                     let evm0 := initState σ σ₀
                                       (Sat256.ofUInt256 g) A I
                                     let evmLock :=
-                                      Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                        ⟨13⟩ ⟨1⟩
+                                      evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                                     ExecStmt config
                                       { contract := contract,
                                         locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -552,8 +530,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                         (clipperTakeSalesTicEVMWord evmLockStele I)).toNat ≤
                                       (clipperStatusTailWord evmPriceStele).toNat := by
                                   simpa [evmPriceStele, clipperStatusTailWord,
-                                    clipperTimestampWord, Stele.EVM.storageLoad,
-                                    State.lookupAccount, Account.lookupStorage, solcSlotWord,
+                                    clipperTimestampWord, storage_load_eq_solcSlotWord, solcSlotWord,
                                     htailSlotStele, htimestampStele, hticSteleLoad,
                                     ← hticStackWord, hticClean, hlockOwner] using htailLe
                                 by_cases hmul :
@@ -573,8 +550,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                         let evm0 := initState σ σ₀
                                           (Sat256.ofUInt256 g) A I
                                         let evmLock :=
-                                          Stele.EVM.storageStore evm0
-                                            evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                                          evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                                         ExecStmt config
                                           { contract := contract,
                                             locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -616,8 +592,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                         cuspWord = clipperStatusCuspWord evmPriceStele := by
                                       simpa [cuspWord, evmPriceStele, hlockOwner,
                                         clipperStatusCuspWord, initState,
-                                        Stele.EVM.storageLoad, State.lookupAccount,
-                                        Account.lookupStorage, solcSlotWord]
+                                        storage_load_eq_solcSlotWord, solcSlotWord]
                                     have hratioWordStele :
                                         ratioWord =
                                           UInt256.div (UInt256.mul priceWord clipperRayWord)
@@ -684,8 +659,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                           let evm0 := initState σ σ₀
                                             (Sat256.ofUInt256 g) A I
                                           let evmLock :=
-                                            Stele.EVM.storageStore evm0
-                                              evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                                            evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                                           ExecStmt config
                                             { contract := contract,
                                               locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -763,8 +737,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                           let evm0 := initState σ σ₀
                                             (Sat256.ofUInt256 g) A I
                                           let evmLock :=
-                                            Stele.EVM.storageStore evm0
-                                              evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                                            evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                                           ExecStmt config
                                             { contract := contract,
                                               locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -1137,8 +1110,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                       let evm0 := initState σ σ₀
                                         (Sat256.ofUInt256 g) A I
                                       let evmLock :=
-                                        Stele.EVM.storageStore evm0
-                                          evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                                        evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                                       ExecStmt config
                                         { contract := contract,
                                           locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -1180,8 +1152,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                                   let evm0 := initState σ σ₀
                                     (Sat256.ofUInt256 g) A I
                                   let evmLock :=
-                                    Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                      ⟨13⟩ ⟨1⟩
+                                    evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                                   ExecStmt config
                                     { contract := contract,
                                       locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -1228,7 +1199,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                               clipperSalesUint96Mask)
                         have hdepthInit : evmLockStele.executionEnv.depth = 1024 := by
                           simpa [evmLockStele, evmStele, initState,
-                            storageStore_executionEnv] using hdepthEq
+                            setStorage_executionEnv] using hdepthEq
                         let evmPriceStele : EVM.State :=
                           { evmLockStele with
                             substate :=
@@ -1298,8 +1269,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                             let evm0 := initState σ σ₀
                               (Sat256.ofUInt256 g) A I
                             let evmLock :=
-                              Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                ⟨13⟩ ⟨1⟩
+                              evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                             ExecStmt config
                               { contract := contract,
                                 locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -1332,9 +1302,8 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                           clipperStatusCalcAddress evmLockStele =
                             AccountAddress.ofUInt256 calcAddr := by
                         simp [σLock, evmLockStele, evmStele, clipperStatusCalcAddress,
-                          clipperStatusCalcWord, calcAddr, initState, Stele.EVM.storageLoad,
-                          State.lookupAccount, Account.lookupStorage, solcSlotWord,
-                          storageStore_accountMap, storageStore_executionEnv, hcalcSlotStele]
+                          clipperStatusCalcWord, calcAddr, initState, storage_load_eq_solcSlotWord, solcSlotWord,
+                          setStorage_storage_store_accountMap, setStorage_executionEnv, hcalcSlotStele]
                       have hcalcZeroStele :
                           Reasoning.Theory.extCodeSizeWord σLock calcAddr = ⟨0⟩ := by
                         exact hcalcZero
@@ -1346,7 +1315,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                         rw [hcalcAddrStele]
                         unfold Reasoning.Theory.extCodeSizeWord at hcalcZeroStele
                         simp [-Std.ExtTreeMap.get?_eq_getElem?, evmLockStele, evmStele, State.lookupAccount, initState,
-                          storageStore_accountMap] at hcalcZeroStele ⊢
+                          setStorage_storage_store_accountMap] at hcalcZeroStele ⊢
                         cases hacc : σLock.get? (AccountAddress.ofUInt256 calcAddr) with
                         | none =>
                             native_decide
@@ -1357,7 +1326,7 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                           let evm0 := initState σ σ₀
                             (Sat256.ofUInt256 g) A I
                           let evmLock :=
-                            Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                            evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                           ExecStmt config
                             { contract := contract,
                               locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -1387,19 +1356,19 @@ theorem clipperTakeBody (v : ClipperImmutables) {code : ByteArray}
                       exact hltEvm
                     let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
                     let evmLockStele :=
-                      Stele.EVM.storageStore evmStele evmStele.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                      evmStele.setStorage (evmStele.storage.store ⟨13⟩ ⟨1⟩)
                     have hltLoad :
                         (clipperTimestampWord evmLockStele).toNat <
                           (clipperTakeSalesTicEVMWord evmLockStele I).toNat := by
                       simpa [evmLockStele, evmStele, clipperTimestampWord,
                         clipperTakeSalesTicEVMWord, clipperTakeSalesTicStackWord,
-                        initState, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-                        storageStore_accountMap, storageStore_executionEnv, u256_land_comm]
+                        initState, solcSlotWord, storage_load_eq_solcSlotWord,
+                        setStorage_storage_store_accountMap, setStorage_executionEnv, u256_land_comm]
                         using hltStele
                     have hstatus :
                         let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
                         let evmLock :=
-                          Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                          evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
                         ExecStmt config
                           { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
                           evmLock

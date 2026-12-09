@@ -152,7 +152,7 @@ theorem uniswapBurnX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt25
 
 theorem uniswapBurnBodyReverts_locked (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩) :
+    (hlocked : evm.storage.load ⟨12⟩ ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (burnStore I) burnTransition.body .reverted := by
   have hlock :=
     uniswapLockEnterLockedRevert evm (burnStore I) hwv (by simp [burnStore]) hlocked
@@ -162,7 +162,7 @@ theorem uniswapBurnBodyReverts_locked (evm : EVM.State) (I : ExecutionEnv)
 
 theorem uniswapBurnBodyStatic (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody config contract evm (burnStore I) burnTransition.body
       .staticViolation := by
@@ -199,9 +199,8 @@ theorem uniswapBurnBodyCoreRevert_locked
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hlockedStele :
-      Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩ := by
-    simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage] using hlocked
+      evmS.storage.load ⟨12⟩ ≠ ⟨1⟩ := by
+    simpa [storage_load_eq_solcSlotWord, evmS] using hlocked
   have hbody :
       ExecTransitionBody config contract evmS (burnStore I) burnTransition.body .reverted := by
     exact uniswapBurnBodyReverts_locked evmS I

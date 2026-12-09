@@ -16,7 +16,7 @@ def approveSlot (evm : EVM.State) (spender id : UInt256) : UInt256 :=
   mappingSlotWord id (mappingSlotWord spender (mappingSlotWord (accountWord evm.executionEnv.source) ⟨5⟩))
 
 def approvePost (evm : EVM.State) (spender id amount : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (approveSlot evm spender id) amount
+  evm.setStorage (evm.storage.store (approveSlot evm spender id) amount)
 
 theorem approveAssign (evm : EVM.State) (locals imms : Store) (spender id amount : UInt256)
     (hcanon : spender.toNat < EVM.addressModulus)
@@ -54,11 +54,11 @@ theorem approveBodyReturns (evm : EVM.State) (locals imms : Store) (spender id a
   apply nonpayableCalldataBlock hwv hhi
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (evalLocalValue ha)
     (approveAssign evm locals imms spender id amount hcanon hsp hid hbase)) ?_
-  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [approvePost, storageStore_executionEnv] using hperm)
+  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [approvePost, setStorage_executionEnv] using hperm)
     (vals := [.address evm.executionEnv.source, .address (AccountAddress.ofNat spender.toNat),
       .int (Int.ofNat id.toNat), .int (Int.ofNat amount.toNat)]) ?_) ?_
   · simp only [evalExprs?, evalExpr?, calldataFrame, ha, hs, hi, EvalResult.ofOption,
-      bind, EvalResult.bind, pure, envValue, approvePost, storageStore_executionEnv]
+      bind, EvalResult.bind, pure, envValue, approvePost, setStorage_executionEnv]
   · exact ExecBlock.consReturn (ExecStmt.return (by simp only [evalExprs?, evalExpr?, bind, EvalResult.bind, pure]))
 
 theorem approveBodyStatic (evm : EVM.State) (locals imms : Store) (spender id amount : UInt256)
@@ -216,10 +216,7 @@ theorem poolManagerApproveBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManager
             have hbody := approveBodyReturns (hperm := by assumption) (initState σ σ₀ (Sat256.ofUInt256 g) A I) args
               (immStore v) _ _ _ hwv hhi hcanon hsp hid (store_get_self _ _ _) hbase
             exact hret.reEquivExecutionGen hcode hd hdec hbody
-              (storageStore_accountMap (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner
-                (approveSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  (calldataWord I.calldata 4) (calldataWord I.calldata 36))
-                (calldataWord I.calldata 68)).symm
+              (setStorage_storage_store_accountMap (initState σ σ₀ (Sat256.ofUInt256 g) A I) _ _).symm
               (returnEquiv_of_encode (boolReturnEncoding true))
         · exact (decodeAddressUintUintAddressReverts v (by simp) hlen hhi hsize hcanon rdDecode).reEquivDecodingFailed hcode hd
             (decodeCalldata_address_uint256_uint256_none_noncanon0 hlen hhi hcanon)

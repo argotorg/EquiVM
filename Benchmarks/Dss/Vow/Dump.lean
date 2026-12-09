@@ -85,8 +85,7 @@ theorem vowDumpBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (dumpWord σ I).toNat))])) := by
-    simpa [dumpTransition, dumpWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [dumpTransition, dumpWord, solcSlotWordAt, storage_initState_load] using
       vowUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := dumpRef) (er := ({ base := "dump", steps := [] } : EvaledStorageRef))

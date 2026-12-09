@@ -207,13 +207,13 @@ abbrev healDebtSlot : UInt256 :=
 
 def healPostState (evm : EVM.State) (I : ExecutionEnv)
     (sinNew daiNew viceNew debtNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore
-      (Stele.EVM.storageStore
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew)
-        evm.executionEnv.codeOwner (healDaiSlot I) daiNew)
-      evm.executionEnv.codeOwner healViceSlot viceNew)
-    evm.executionEnv.codeOwner healDebtSlot debtNew
+  let evmSin := evm.setStorage
+    (evm.storage.store (healSinSlot I) sinNew)
+  let evmDai := evmSin.setStorage
+    (evmSin.storage.store (healDaiSlot I) daiNew)
+  let evmVice := evmDai.setStorage
+    (evmDai.storage.store healViceSlot viceNew)
+  evmVice.setStorage (evmVice.storage.store healDebtSlot debtNew)
 
 abbrev healBodyTail : List Stmt :=
   checkedSubUintInto "sinNew" (.storage (sinRef sender)) (.var "rad") ++
@@ -274,53 +274,49 @@ theorem vatEvalExpr_heal_sin_sender (evm : EVM.State) (I : ExecutionEnv) (locals
     (hsrc : evm.executionEnv.source = I.source)
     (hbase : locals.get? "sin" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage (sinRef sender)) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (healSinSlot I)).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load (healSinSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_heal_sin_sender evm I locals hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (healSinSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (healSinSlot I))
 
 theorem vatEvalExpr_heal_dai_sender (evm : EVM.State) (I : ExecutionEnv) (locals : Store)
     (hsrc : evm.executionEnv.source = I.source)
     (hbase : locals.get? "dai" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage (daiRef sender)) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (healDaiSlot I)).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load (healDaiSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_heal_dai_sender evm I locals hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (healDaiSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (healDaiSlot I))
 
 theorem vatEvalExpr_heal_vice (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "vice" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage viceRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        healViceSlot).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load healViceSlot).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_heal_vice evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm healViceSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage healViceSlot)
 
 theorem vatEvalExpr_heal_debt (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "debt" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage debtRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        healDebtSlot).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load healDebtSlot).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_heal_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm healDebtSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage healDebtSlot)
 
 theorem assign_heal_sin_sender (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (sinNew : UInt256)
     (hsrc : evm.executionEnv.source = I.source)
     (hbase : locals.get? "sin" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew
+    let evm' := evm.setStorage (evm.storage.store (healSinSlot I) sinNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (sinRef sender) (.int (Int.ofNat sinNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -331,13 +327,13 @@ theorem assign_heal_sin_sender (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_heal_sin_sender evm I locals hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (healSinSlot I) sinNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (healSinSlot I) sinNew))
 
 theorem assign_heal_dai_sender (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (daiNew : UInt256)
     (hsrc : evm.executionEnv.source = I.source)
     (hbase : locals.get? "dai" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healDaiSlot I) daiNew
+    let evm' := evm.setStorage (evm.storage.store (healDaiSlot I) daiNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (daiRef sender) (.int (Int.ofNat daiNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -348,11 +344,11 @@ theorem assign_heal_dai_sender (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_heal_dai_sender evm I locals hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (healDaiSlot I) daiNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (healDaiSlot I) daiNew))
 
 theorem assign_heal_vice (evm : EVM.State) (locals : Store) (viceNew : UInt256)
     (hbase : locals.get? "vice" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner healViceSlot viceNew
+    let evm' := evm.setStorage (evm.storage.store healViceSlot viceNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage viceRef (.int (Int.ofNat viceNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -363,11 +359,11 @@ theorem assign_heal_vice (evm : EVM.State) (locals : Store) (viceNew : UInt256)
     (her := evalStorageRef_heal_vice evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm healViceSlot viceNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage healViceSlot viceNew))
 
 theorem assign_heal_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (hbase : locals.get? "debt" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner healDebtSlot debtNew
+    let evm' := evm.setStorage (evm.storage.store healDebtSlot debtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage debtRef (.int (Int.ofNat debtNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -378,13 +374,13 @@ theorem assign_heal_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (her := evalStorageRef_heal_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm healDebtSlot debtNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage healDebtSlot debtNew))
 
 theorem vatHealSinSubBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinVal sinNew : UInt256}
     (hsrc : evm.executionEnv.source = I.source)
     (hsinLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I) = sinVal)
+      evm.storage.load (healSinSlot I) = sinVal)
     (hsinNew : sinNew = UInt256.sub sinVal (healRad I))
     (hsinEnough : (healRad I).toNat ≤ sinVal.toNat) :
     ExecBlock config { contract := contract, locals := healLocals I } evm
@@ -434,7 +430,7 @@ theorem vatHealDaiSubBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiVal daiNew : UInt256}
     (hsrc : evm.executionEnv.source = I.source)
     (hdaiLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healDaiSlot I) = daiVal)
+      evm.storage.load (healDaiSlot I) = daiVal)
     (hdaiNew : daiNew = UInt256.sub daiVal (healRad I))
     (hdaiEnough : (healRad I).toNat ≤ daiVal.toNat) :
     ExecBlock config { contract := contract, locals := healLocalsSinNew I sinNew } evm
@@ -485,7 +481,7 @@ theorem vatHealDaiSubBlockOk (evm : EVM.State) (I : ExecutionEnv)
 theorem vatHealViceSubBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiNew viceVal viceNew : UInt256}
     (hviceLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner healViceSlot = viceVal)
+      evm.storage.load healViceSlot = viceVal)
     (hviceNew : viceNew = UInt256.sub viceVal (healRad I))
     (hviceEnough : (healRad I).toNat ≤ viceVal.toNat) :
     ExecBlock config { contract := contract, locals := healLocalsDaiNew I sinNew daiNew } evm
@@ -540,7 +536,7 @@ theorem vatHealViceSubBlockOk (evm : EVM.State) (I : ExecutionEnv)
 theorem vatHealDebtSubBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiNew viceNew debtVal debtNew : UInt256}
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner healDebtSlot = debtVal)
+      evm.storage.load healDebtSlot = debtVal)
     (hdebtNew : debtNew = UInt256.sub debtVal (healRad I))
     (hdebtEnough : (healRad I).toNat ≤ debtVal.toNat) :
     ExecBlock config { contract := contract, locals := healLocalsViceNew I sinNew daiNew viceNew }
@@ -603,7 +599,7 @@ theorem vatHealSinSubBlockRevert (evm : EVM.State) (I : ExecutionEnv)
     {sinVal : UInt256}
     (hsrc : evm.executionEnv.source = I.source)
     (hsinLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I) = sinVal)
+      evm.storage.load (healSinSlot I) = sinVal)
     (hsinUnderflow : sinVal.toNat < (healRad I).toNat) :
     ExecBlock config { contract := contract, locals := healLocals I } evm
       (checkedSubUintInto "sinNew" (.storage (sinRef sender)) (.var "rad"))
@@ -629,7 +625,7 @@ theorem vatHealDaiSubBlockRevert (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiVal : UInt256}
     (hsrc : evm.executionEnv.source = I.source)
     (hdaiLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healDaiSlot I) = daiVal)
+      evm.storage.load (healDaiSlot I) = daiVal)
     (hdaiUnderflow : daiVal.toNat < (healRad I).toNat) :
     ExecBlock config { contract := contract, locals := healLocalsSinNew I sinNew } evm
       (checkedSubUintInto "daiNew" (.storage (daiRef sender)) (.var "rad"))
@@ -656,7 +652,7 @@ theorem vatHealDaiSubBlockRevert (evm : EVM.State) (I : ExecutionEnv)
 theorem vatHealViceSubBlockRevert (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiNew viceVal : UInt256}
     (hviceLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner healViceSlot = viceVal)
+      evm.storage.load healViceSlot = viceVal)
     (hviceUnderflow : viceVal.toNat < (healRad I).toNat) :
     ExecBlock config { contract := contract, locals := healLocalsDaiNew I sinNew daiNew } evm
       (checkedSubUintInto "viceNew" (.storage viceRef) (.var "rad"))
@@ -683,7 +679,7 @@ theorem vatHealViceSubBlockRevert (evm : EVM.State) (I : ExecutionEnv)
 theorem vatHealDebtSubBlockRevert (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiNew viceNew debtVal : UInt256}
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner healDebtSlot = debtVal)
+      evm.storage.load healDebtSlot = debtVal)
     (hdebtUnderflow : debtVal.toNat < (healRad I).toNat) :
     ExecBlock config { contract := contract, locals := healLocalsViceNew I sinNew daiNew viceNew }
         evm
@@ -719,9 +715,9 @@ theorem vatHealAssignSinStmt (evm : EVM.State) (I : ExecutionEnv)
       { contract := contract, locals := healLocalsSinNew I sinNew } evm
       (.assign .storage (sinRef sender) (.var "sinNew"))
       (if evm.executionEnv.perm then .ok { contract := contract, locals := healLocalsSinNew I sinNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew) else .staticViolation) := by
+        (evm.setStorage (evm.storage.store (healSinSlot I) sinNew)) else .staticViolation) := by
   let locals := healLocalsSinNew I sinNew
-  let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew
+  let evmSin := evm.setStorage (evm.storage.store (healSinSlot I) sinNew)
   have hsinNewEval :
       evalExpr? config { contract := contract, locals := locals } evm (.var "sinNew") =
         .ok (.int (Int.ofNat sinNew.toNat)) :=
@@ -744,7 +740,7 @@ theorem vatHealAssignSinOk (evm : EVM.State) (I : ExecutionEnv)
       { contract := contract, locals := healLocalsSinNew I sinNew } evm
       [ .assign .storage (sinRef sender) (.var "sinNew") ]
       (.ok { contract := contract, locals := healLocalsSinNew I sinNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew)) := by
+        (evm.setStorage (evm.storage.store (healSinSlot I) sinNew))) := by
   exact execBlock_singleton (by
     simpa only [hperm, if_true] using vatHealAssignSinStmt evm I hsrc)
 
@@ -756,9 +752,9 @@ theorem vatHealAssignDaiOk (evm : EVM.State) (I : ExecutionEnv)
       { contract := contract, locals := healLocalsDaiNew I sinNew daiNew } evm
       [ .assign .storage (daiRef sender) (.var "daiNew") ]
       (.ok { contract := contract, locals := healLocalsDaiNew I sinNew daiNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healDaiSlot I) daiNew)) := by
+        (evm.setStorage (evm.storage.store (healDaiSlot I) daiNew))) := by
   let locals := healLocalsDaiNew I sinNew daiNew
-  let evmDai := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healDaiSlot I) daiNew
+  let evmDai := evm.setStorage (evm.storage.store (healDaiSlot I) daiNew)
   have hdaiNewEval :
       evalExpr? config { contract := contract, locals := locals } evm (.var "daiNew") =
         .ok (.int (Int.ofNat daiNew.toNat)) :=
@@ -782,9 +778,9 @@ theorem vatHealAssignViceOk (evm : EVM.State) (I : ExecutionEnv)
       { contract := contract, locals := healLocalsViceNew I sinNew daiNew viceNew } evm
       [ .assign .storage viceRef (.var "viceNew") ]
       (.ok { contract := contract, locals := healLocalsViceNew I sinNew daiNew viceNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner healViceSlot viceNew)) := by
+        (evm.setStorage (evm.storage.store healViceSlot viceNew))) := by
   let locals := healLocalsViceNew I sinNew daiNew viceNew
-  let evmVice := Stele.EVM.storageStore evm evm.executionEnv.codeOwner healViceSlot viceNew
+  let evmVice := evm.setStorage (evm.storage.store healViceSlot viceNew)
   have hviceNewEval :
       evalExpr? config { contract := contract, locals := locals } evm (.var "viceNew") =
         .ok (.int (Int.ofNat viceNew.toNat)) :=
@@ -808,9 +804,9 @@ theorem vatHealAssignDebtOk (evm : EVM.State) (I : ExecutionEnv)
       { contract := contract, locals := healLocalsDebtNew I sinNew daiNew viceNew debtNew } evm
       [ .assign .storage debtRef (.var "debtNew") ]
       (.ok { contract := contract, locals := healLocalsDebtNew I sinNew daiNew viceNew debtNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner healDebtSlot debtNew)) := by
+        (evm.setStorage (evm.storage.store healDebtSlot debtNew))) := by
   let locals := healLocalsDebtNew I sinNew daiNew viceNew debtNew
-  let evmDebt := Stele.EVM.storageStore evm evm.executionEnv.codeOwner healDebtSlot debtNew
+  let evmDebt := evm.setStorage (evm.storage.store healDebtSlot debtNew)
   have hdebtNewEval :
       evalExpr? config { contract := contract, locals := locals } evm (.var "debtNew") =
         .ok (.int (Int.ofNat debtNew.toNat)) :=
@@ -831,64 +827,63 @@ theorem vatHealSourceSuccess (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hsinEnough : (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)).toNat)
+      (evm.storage.load (healSinSlot I)).toNat)
     (hperm : evm.executionEnv.perm = true) :
-    let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)
+    let sinVal := evm.storage.load (healSinSlot I)
     let sinNew := UInt256.sub sinVal (healRad I)
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew
-    let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)
+    let evmSin := evm.setStorage (evm.storage.store (healSinSlot I) sinNew)
+    let daiVal := evmSin.storage.load (healDaiSlot I)
     let daiNew := UInt256.sub daiVal (healRad I)
-    let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner (healDaiSlot I) daiNew
-    let viceVal := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot
+    let evmDai := evmSin.setStorage (evmSin.storage.store (healDaiSlot I) daiNew)
+    let viceVal := evmDai.storage.load healViceSlot
     let viceNew := UInt256.sub viceVal (healRad I)
-    let evmVice := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner healViceSlot viceNew
-    let debtVal := Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot
+    let evmVice := evmDai.setStorage (evmDai.storage.store healViceSlot viceNew)
+    let debtVal := evmVice.storage.load healDebtSlot
     let debtNew := UInt256.sub debtVal (healRad I)
-    (healRad I).toNat ≤ (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner
-      (healDaiSlot I)).toNat →
+    (healRad I).toNat ≤ (evmSin.storage.load (healDaiSlot I)).toNat →
     (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot).toNat →
+      (evmDai.storage.load healViceSlot).toNat →
     (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot).toNat →
+      (evmVice.storage.load healDebtSlot).toNat →
     ExecTransitionBody config contract evm (healLocals I) healTransition.body
       (.returned { contract := contract, locals := healLocalsDebtNew I sinNew daiNew viceNew debtNew }
         (healPostState evm I sinNew daiNew viceNew debtNew) none) := by
   intro sinVal sinNew evmSin daiVal daiNew evmDai viceVal viceNew evmVice debtVal debtNew
     hdaiEnough hviceEnough hdebtEnough
   have hsrcSin : evmSin.executionEnv.source = I.source := by
-    simp [evmSin, storageStore_executionEnv, hsrc]
+    simp [evmSin, setStorage_executionEnv, hsrc]
   have hsrcDai : evmDai.executionEnv.source = I.source := by
-    simp [evmDai, storageStore_executionEnv, hsrcSin]
+    simp [evmDai, setStorage_executionEnv, hsrcSin]
   have hsrcVice : evmVice.executionEnv.source = I.source := by
-    simp [evmVice, storageStore_executionEnv, hsrcDai]
+    simp [evmVice, setStorage_executionEnv, hsrcDai]
   have hsin := vatHealSinSubBlockOk (evm := evm) (I := I)
     (sinVal := sinVal) (sinNew := sinNew) hsrc rfl rfl hsinEnough
-  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
+  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
   have hdaiEnough' :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)).toNat := by
+        (evmSin.storage.load (healDaiSlot I)).toNat := by
     exact hdaiEnough
   have hdai := vatHealDaiSubBlockOk (evm := evmSin) (I := I)
     (sinNew := sinNew) (daiVal := daiVal) (daiNew := daiNew) hsrcSin rfl rfl hdaiEnough'
-  have hassignDai := vatHealAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evmSin) (I := I)
+  have hassignDai := vatHealAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evmSin) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) hsrcSin
   have hviceEnough' :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot).toNat := by
+        (evmDai.storage.load healViceSlot).toNat := by
     exact hviceEnough
   have hvice := vatHealViceSubBlockOk (evm := evmDai) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceVal := viceVal) (viceNew := viceNew)
     rfl rfl hviceEnough'
-  have hassignVice := vatHealAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evmDai) (I := I)
+  have hassignVice := vatHealAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evmDai) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceNew := viceNew)
   have hdebtEnough' :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot).toNat := by
+        (evmVice.storage.load healDebtSlot).toNat := by
     exact hdebtEnough
   have hdebt := vatHealDebtSubBlockOk (evm := evmVice) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceNew := viceNew)
     (debtVal := debtVal) (debtNew := debtNew) rfl rfl hdebtEnough'
-  have hassignDebt := vatHealAssignDebtOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evmVice) (I := I)
+  have hassignDebt := vatHealAssignDebtOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evmVice) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceNew := viceNew) (debtNew := debtNew)
   have h1 := execBlock_append hsin hassignSin
   have h2 := execBlock_append h1 hdai
@@ -902,7 +897,7 @@ theorem vatHealSourceSuccess (evm : EVM.State) (I : ExecutionEnv)
         healBodyTail
         (.ok { contract := contract, locals := healLocalsDebtNew I sinNew daiNew viceNew debtNew }
           (healPostState evm I sinNew daiNew viceNew debtNew)) := by
-    simpa [healBodyTail, healPostState, evmSin, evmDai, evmVice, storageStore_executionEnv,
+    simpa [healBodyTail, healPostState, evmSin, evmDai, evmVice, setStorage_executionEnv,
       List.append_assoc] using h7
   have hblock :
       ExecBlock config { contract := contract, locals := healLocals I } evm
@@ -918,59 +913,57 @@ theorem vatHealSourceSuccessNamed (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hsinNew :
-      UInt256.sub (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I))
+      UInt256.sub (evm.storage.load (healSinSlot I))
         (healRad I) = sinNew)
     (hsinEnough : (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)).toNat)
+      (evm.storage.load (healSinSlot I)).toNat)
     (hperm : evm.executionEnv.perm = true) :
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew
-    (UInt256.sub (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I))
+    let evmSin := evm.setStorage (evm.storage.store (healSinSlot I) sinNew)
+    (UInt256.sub (evmSin.storage.load (healDaiSlot I))
         (healRad I) = daiNew) →
     (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)).toNat →
-    let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner
-      (healDaiSlot I) daiNew
-    (UInt256.sub (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot)
+      (evmSin.storage.load (healDaiSlot I)).toNat →
+    let evmDai := evmSin.setStorage (evmSin.storage.store (healDaiSlot I) daiNew)
+    (UInt256.sub (evmDai.storage.load healViceSlot)
         (healRad I) = viceNew) →
     (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot).toNat →
-    let evmVice := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner
-      healViceSlot viceNew
-    (UInt256.sub (Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot)
+      (evmDai.storage.load healViceSlot).toNat →
+    let evmVice := evmDai.setStorage (evmDai.storage.store healViceSlot viceNew)
+    (UInt256.sub (evmVice.storage.load healDebtSlot)
         (healRad I) = debtNew) →
     (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot).toNat →
+      (evmVice.storage.load healDebtSlot).toNat →
     ExecTransitionBody config contract evm (healLocals I) healTransition.body
       (.returned { contract := contract, locals := healLocalsDebtNew I sinNew daiNew viceNew debtNew }
         (healPostState evm I sinNew daiNew viceNew debtNew) none) := by
   intro evmSin hdaiNew hdaiEnough evmDai hviceNew hviceEnough evmVice hdebtNew hdebtEnough
   have hsrcSin : evmSin.executionEnv.source = I.source := by
-    simp [evmSin, storageStore_executionEnv, hsrc]
+    simp [evmSin, setStorage_executionEnv, hsrc]
   have hsrcDai : evmDai.executionEnv.source = I.source := by
-    simp [evmDai, storageStore_executionEnv, hsrcSin]
+    simp [evmDai, setStorage_executionEnv, hsrcSin]
   have hsrcVice : evmVice.executionEnv.source = I.source := by
-    simp [evmVice, storageStore_executionEnv, hsrcDai]
+    simp [evmVice, setStorage_executionEnv, hsrcDai]
   have hsin := vatHealSinSubBlockOk (evm := evm) (I := I)
-    (sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I))
+    (sinVal := evm.storage.load (healSinSlot I))
     (sinNew := sinNew) hsrc rfl hsinNew.symm hsinEnough
-  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
+  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
   have hdai := vatHealDaiSubBlockOk (evm := evmSin) (I := I)
     (sinNew := sinNew)
-    (daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I))
+    (daiVal := evmSin.storage.load (healDaiSlot I))
     (daiNew := daiNew) hsrcSin rfl hdaiNew.symm hdaiEnough
-  have hassignDai := vatHealAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evmSin) (I := I)
+  have hassignDai := vatHealAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evmSin) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) hsrcSin
   have hvice := vatHealViceSubBlockOk (evm := evmDai) (I := I)
     (sinNew := sinNew) (daiNew := daiNew)
-    (viceVal := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot)
+    (viceVal := evmDai.storage.load healViceSlot)
     (viceNew := viceNew) rfl hviceNew.symm hviceEnough
-  have hassignVice := vatHealAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evmDai) (I := I)
+  have hassignVice := vatHealAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evmDai) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceNew := viceNew)
   have hdebt := vatHealDebtSubBlockOk (evm := evmVice) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceNew := viceNew)
-    (debtVal := Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot)
+    (debtVal := evmVice.storage.load healDebtSlot)
     (debtNew := debtNew) rfl hdebtNew.symm hdebtEnough
-  have hassignDebt := vatHealAssignDebtOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evmVice) (I := I)
+  have hassignDebt := vatHealAssignDebtOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evmVice) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceNew := viceNew) (debtNew := debtNew)
   have h1 := execBlock_append hsin hassignSin
   have h2 := execBlock_append h1 hdai
@@ -984,7 +977,7 @@ theorem vatHealSourceSuccessNamed (evm : EVM.State) (I : ExecutionEnv)
         healBodyTail
         (.ok { contract := contract, locals := healLocalsDebtNew I sinNew daiNew viceNew debtNew }
           (healPostState evm I sinNew daiNew viceNew debtNew)) := by
-    simpa [healBodyTail, healPostState, evmSin, evmDai, evmVice, storageStore_executionEnv,
+    simpa [healBodyTail, healPostState, evmSin, evmDai, evmVice, setStorage_executionEnv,
       List.append_assoc] using h7
   have hblock :
       ExecBlock config { contract := contract, locals := healLocals I } evm
@@ -999,10 +992,10 @@ theorem vatHealSourceSinUnderflow (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hsinUnderflow :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)).toNat <
+      (evm.storage.load (healSinSlot I)).toNat <
         (healRad I).toNat) :
     ExecTransitionBody config contract evm (healLocals I) healTransition.body .reverted := by
-  let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)
+  let sinVal := evm.storage.load (healSinSlot I)
   have hsinRev := vatHealSinSubBlockRevert (evm := evm) (I := I)
     (sinVal := sinVal) hsrc rfl hsinUnderflow
   have htail :
@@ -1028,11 +1021,11 @@ theorem vatHealSourceStatic (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hsinEnough : (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)).toNat)
+      (evm.storage.load (healSinSlot I)).toNat)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody config contract evm (healLocals I) healTransition.body
       .staticViolation := by
-  let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)
+  let sinVal := evm.storage.load (healSinSlot I)
   let sinNew := UInt256.sub sinVal (healRad I)
   have hsin := vatHealSinSubBlockOk (evm := evm) (I := I)
     (sinVal := sinVal) (sinNew := sinNew) hsrc rfl rfl hsinEnough
@@ -1065,23 +1058,23 @@ theorem vatHealSourceDaiUnderflow (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hsinEnough : (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)).toNat)
+      (evm.storage.load (healSinSlot I)).toNat)
     (hperm : evm.executionEnv.perm = true) :
-    let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)
+    let sinVal := evm.storage.load (healSinSlot I)
     let sinNew := UInt256.sub sinVal (healRad I)
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew
-    let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)
-    (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)).toNat <
+    let evmSin := evm.setStorage (evm.storage.store (healSinSlot I) sinNew)
+    let daiVal := evmSin.storage.load (healDaiSlot I)
+    (evmSin.storage.load (healDaiSlot I)).toNat <
       (healRad I).toNat →
     ExecTransitionBody config contract evm (healLocals I) healTransition.body .reverted := by
   intro sinVal sinNew evmSin daiVal hdaiUnderflow
   have hsrcSin : evmSin.executionEnv.source = I.source := by
-    simp [evmSin, storageStore_executionEnv, hsrc]
+    simp [evmSin, setStorage_executionEnv, hsrc]
   have hsin := vatHealSinSubBlockOk (evm := evm) (I := I)
     (sinVal := sinVal) (sinNew := sinNew) hsrc rfl rfl hsinEnough
-  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, storageStore_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
+  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, setStorage_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
   have hdaiUnderflow' :
-      (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)).toNat <
+      (evmSin.storage.load (healDaiSlot I)).toNat <
         (healRad I).toNat := by
     exact hdaiUnderflow
   have hdaiRev := vatHealDaiSubBlockRevert (evm := evmSin) (I := I)
@@ -1110,38 +1103,37 @@ theorem vatHealSourceViceUnderflow (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hsinEnough : (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)).toNat)
+      (evm.storage.load (healSinSlot I)).toNat)
     (hperm : evm.executionEnv.perm = true) :
-    let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)
+    let sinVal := evm.storage.load (healSinSlot I)
     let sinNew := UInt256.sub sinVal (healRad I)
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew
-    let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)
+    let evmSin := evm.setStorage (evm.storage.store (healSinSlot I) sinNew)
+    let daiVal := evmSin.storage.load (healDaiSlot I)
     let daiNew := UInt256.sub daiVal (healRad I)
-    let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner (healDaiSlot I) daiNew
-    let viceVal := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot
-    (healRad I).toNat ≤ (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner
-      (healDaiSlot I)).toNat →
-    (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot).toNat <
+    let evmDai := evmSin.setStorage (evmSin.storage.store (healDaiSlot I) daiNew)
+    let viceVal := evmDai.storage.load healViceSlot
+    (healRad I).toNat ≤ (evmSin.storage.load (healDaiSlot I)).toNat →
+    (evmDai.storage.load healViceSlot).toNat <
       (healRad I).toNat →
     ExecTransitionBody config contract evm (healLocals I) healTransition.body .reverted := by
   intro sinVal sinNew evmSin daiVal daiNew evmDai viceVal hdaiEnough hviceUnderflow
   have hsrcSin : evmSin.executionEnv.source = I.source := by
-    simp [evmSin, storageStore_executionEnv, hsrc]
+    simp [evmSin, setStorage_executionEnv, hsrc]
   have hsrcDai : evmDai.executionEnv.source = I.source := by
-    simp [evmDai, storageStore_executionEnv, hsrcSin]
+    simp [evmDai, setStorage_executionEnv, hsrcSin]
   have hsin := vatHealSinSubBlockOk (evm := evm) (I := I)
     (sinVal := sinVal) (sinNew := sinNew) hsrc rfl rfl hsinEnough
-  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, evmDai, storageStore_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
+  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, evmDai, setStorage_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
   have hdaiEnough' :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)).toNat := by
+        (evmSin.storage.load (healDaiSlot I)).toNat := by
     exact hdaiEnough
   have hdai := vatHealDaiSubBlockOk (evm := evmSin) (I := I)
     (sinNew := sinNew) (daiVal := daiVal) (daiNew := daiNew) hsrcSin rfl rfl hdaiEnough'
-  have hassignDai := vatHealAssignDaiOk (hperm := by simpa only [evmSin, evmDai, storageStore_executionEnv, initState] using hperm) (evm := evmSin) (I := I)
+  have hassignDai := vatHealAssignDaiOk (hperm := by simpa only [evmSin, evmDai, setStorage_executionEnv, initState] using hperm) (evm := evmSin) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) hsrcSin
   have hviceUnderflow' :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot).toNat <
+      (evmDai.storage.load healViceSlot).toNat <
         (healRad I).toNat := by
     exact hviceUnderflow
   have hviceRev := vatHealViceSubBlockRevert (evm := evmDai) (I := I)
@@ -1170,55 +1162,54 @@ theorem vatHealSourceDebtUnderflow (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hsinEnough : (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)).toNat)
+      (evm.storage.load (healSinSlot I)).toNat)
     (hperm : evm.executionEnv.perm = true) :
-    let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (healSinSlot I)
+    let sinVal := evm.storage.load (healSinSlot I)
     let sinNew := UInt256.sub sinVal (healRad I)
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (healSinSlot I) sinNew
-    let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)
+    let evmSin := evm.setStorage (evm.storage.store (healSinSlot I) sinNew)
+    let daiVal := evmSin.storage.load (healDaiSlot I)
     let daiNew := UInt256.sub daiVal (healRad I)
-    let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner (healDaiSlot I) daiNew
-    let viceVal := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot
+    let evmDai := evmSin.setStorage (evmSin.storage.store (healDaiSlot I) daiNew)
+    let viceVal := evmDai.storage.load healViceSlot
     let viceNew := UInt256.sub viceVal (healRad I)
-    let evmVice := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner healViceSlot viceNew
-    let debtVal := Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot
-    (healRad I).toNat ≤ (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner
-      (healDaiSlot I)).toNat →
+    let evmVice := evmDai.setStorage (evmDai.storage.store healViceSlot viceNew)
+    let debtVal := evmVice.storage.load healDebtSlot
+    (healRad I).toNat ≤ (evmSin.storage.load (healDaiSlot I)).toNat →
     (healRad I).toNat ≤
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot).toNat →
-    (Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot).toNat <
+      (evmDai.storage.load healViceSlot).toNat →
+    (evmVice.storage.load healDebtSlot).toNat <
       (healRad I).toNat →
     ExecTransitionBody config contract evm (healLocals I) healTransition.body .reverted := by
   intro sinVal sinNew evmSin daiVal daiNew evmDai viceVal viceNew evmVice debtVal
     hdaiEnough hviceEnough hdebtUnderflow
   have hsrcSin : evmSin.executionEnv.source = I.source := by
-    simp [evmSin, storageStore_executionEnv, hsrc]
+    simp [evmSin, setStorage_executionEnv, hsrc]
   have hsrcDai : evmDai.executionEnv.source = I.source := by
-    simp [evmDai, storageStore_executionEnv, hsrcSin]
+    simp [evmDai, setStorage_executionEnv, hsrcSin]
   have hsrcVice : evmVice.executionEnv.source = I.source := by
-    simp [evmVice, storageStore_executionEnv, hsrcDai]
+    simp [evmVice, setStorage_executionEnv, hsrcDai]
   have hsin := vatHealSinSubBlockOk (evm := evm) (I := I)
     (sinVal := sinVal) (sinNew := sinNew) hsrc rfl rfl hsinEnough
-  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
+  have hassignSin := vatHealAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evm) (I := I) (sinNew := sinNew) hsrc
   have hdaiEnough' :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (healDaiSlot I)).toNat := by
+        (evmSin.storage.load (healDaiSlot I)).toNat := by
     exact hdaiEnough
   have hdai := vatHealDaiSubBlockOk (evm := evmSin) (I := I)
     (sinNew := sinNew) (daiVal := daiVal) (daiNew := daiNew) hsrcSin rfl rfl hdaiEnough'
-  have hassignDai := vatHealAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evmSin) (I := I)
+  have hassignDai := vatHealAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evmSin) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) hsrcSin
   have hviceEnough' :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner healViceSlot).toNat := by
+        (evmDai.storage.load healViceSlot).toNat := by
     exact hviceEnough
   have hvice := vatHealViceSubBlockOk (evm := evmDai) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceVal := viceVal) (viceNew := viceNew)
     rfl rfl hviceEnough'
-  have hassignVice := vatHealAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) (evm := evmDai) (I := I)
+  have hassignVice := vatHealAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) (evm := evmDai) (I := I)
     (sinNew := sinNew) (daiNew := daiNew) (viceNew := viceNew)
   have hdebtUnderflow' :
-      (Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner healDebtSlot).toNat <
+      (evmVice.storage.load healDebtSlot).toNat <
         (healRad I).toNat := by
     exact hdebtUnderflow
   have hdebtRev := vatHealDebtSubBlockRevert (evm := evmVice) (I := I)

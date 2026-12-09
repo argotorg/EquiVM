@@ -121,38 +121,38 @@ theorem uniswapGetReservesBodyReturns (evm : EVM.State)
       (.returned { contract := contract, locals := ∅ } evm
         (some  [
           .int (Int.ofNat (UInt256.land
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩) reserve112Mask).toNat),
+            (evm.storage.load ⟨8⟩) reserve112Mask).toNat),
           .int (Int.ofNat (UInt256.land
-            (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+            (UInt256.div (evm.storage.load ⟨8⟩)
               reserve112Shift) reserve112Mask).toNat),
           .int (Int.ofNat (UInt256.land
-            (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+            (UInt256.div (evm.storage.load ⟨8⟩)
               reserve224Shift) reserve32Mask).toNat)])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).run <|
       ExecBlock.consReturn <| ExecStmt.return (by
       have hload0 :
-          storageLocLoad (Stele.EVM.storage evm) (uint112Loc0 ⟨8⟩) =
+          storageLocLoad evm.storage (uint112Loc0 ⟨8⟩) =
             .int (Int.ofNat (UInt256.land
-              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+              (evm.storage.load ⟨8⟩)
               reserve112Mask).toNat) := by
         simpa using uniswapStorageLocLoad_uint112_offset0 evm ⟨8⟩
       have hload1 :
-          storageLocLoad (Stele.EVM.storage evm) (uint112Loc14 ⟨8⟩) =
+          storageLocLoad evm.storage (uint112Loc14 ⟨8⟩) =
             .int (Int.ofNat (UInt256.land
-              (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+              (UInt256.div (evm.storage.load ⟨8⟩)
                 reserve112Shift) reserve112Mask).toNat) := by
         simpa using uniswapStorageLocLoad_uint112_offset14 evm ⟨8⟩
       have hloadTs :
-          storageLocLoad (Stele.EVM.storage evm) (uint32Loc28 ⟨8⟩) =
+          storageLocLoad evm.storage (uint32Loc28 ⟨8⟩) =
             .int (Int.ofNat (UInt256.land
-              (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+              (UInt256.div (evm.storage.load ⟨8⟩)
                 reserve224Shift) reserve32Mask).toNat) := by
         simpa using uniswapStorageLocLoad_uint32_offset28 evm ⟨8⟩
       have hret0 :
           evalExpr? config { contract := contract, locals := ∅ } evm (.storage reserve0Ref) =
             .ok (.int (Int.ofNat (UInt256.land
-              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+              (evm.storage.load ⟨8⟩)
               reserve112Mask).toNat)) := by
         rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint112Int) (slot := reserve0Ref)
           (er := ({ base := "reserve0", steps := [] } : EvaledStorageRef))
@@ -166,7 +166,7 @@ theorem uniswapGetReservesBodyReturns (evm : EVM.State)
       have hret1 :
           evalExpr? config { contract := contract, locals := ∅ } evm (.storage reserve1Ref) =
             .ok (.int (Int.ofNat (UInt256.land
-              (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+              (UInt256.div (evm.storage.load ⟨8⟩)
                 reserve112Shift) reserve112Mask).toNat)) := by
         rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint112Int) (slot := reserve1Ref)
           (er := ({ base := "reserve1", steps := [] } : EvaledStorageRef))
@@ -180,7 +180,7 @@ theorem uniswapGetReservesBodyReturns (evm : EVM.State)
       have hretTs :
           evalExpr? config { contract := contract, locals := ∅ } evm (.storage blockTimestampLastRef) =
             .ok (.int (Int.ofNat (UInt256.land
-              (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+              (UInt256.div (evm.storage.load ⟨8⟩)
                 reserve224Shift) reserve32Mask).toNat)) := by
         rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint32Int) (slot := blockTimestampLastRef)
           (er := ({ base := "blockTimestampLast", steps := [] } : EvaledStorageRef))
@@ -479,11 +479,12 @@ theorem uniswapGetReservesBodyCore
             .int (Int.ofNat (reserve0Word σ I).toNat),
             .int (Int.ofNat (reserve1Word σ I).toNat),
             .int (Int.ofNat (blockTimestampLastWord σ I).toNat)])) := by
-    simpa [reserve0Word, reserve1Word, blockTimestampLastWord, getReservesSlotWord,
-      initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have hb :=
       uniswapGetReservesBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         (by simp only [initState]; exact hwv)
+    simp only [storage_initState_load] at hb
+    simpa [reserve0Word, reserve1Word, blockTimestampLastWord, getReservesSlotWord, initState] using hb
   have henc :
       returnEquiv
         (UInt256.toByteArray (reserve0Word σ I) ++

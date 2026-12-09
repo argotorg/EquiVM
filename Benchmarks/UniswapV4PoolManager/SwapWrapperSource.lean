@@ -53,14 +53,14 @@ theorem swapWrapperFeePost_executionEnv (evm : State) (currency : AccountAddress
     (swapWrapperFeePost evm currency amount).executionEnv = evm.executionEnv := by
   unfold swapWrapperFeePost
   split
-  · exact storageStore_executionEnv ..
+  · exact setStorage_executionEnv ..
   · rfl
 
 theorem swapWrapperFeePost_σ₀ (evm : State) (currency : AccountAddress) (amount : UInt256) :
     (swapWrapperFeePost evm currency amount).σ₀ = evm.σ₀ := by
   unfold swapWrapperFeePost
   split
-  · exact storageStore_σ₀ ..
+  · exact setStorage_σ₀ ..
   · rfl
 
 def swapWrapperTailResult (f : Frame) (evm : State) (currency : AccountAddress) (delta amount : UInt256) : ExecResult :=
@@ -94,7 +94,7 @@ theorem swapWrapperTailSource {f : Frame} {evm : State} {id delta fee amount : U
       have htail := swapWrapperEventSource (f := f1) (evm := protocolFeesUpdatePost evm currency amount) hf
         ((hget "id" (by decide)).trans hi) ((hget "delta" (by decide)).trans hd)
         ((hget "swapFee" (by decide)).trans he) ((hget "result" (by decide)).trans hr)
-      simp only [protocolFeesUpdatePost, protocolFeesPost, storageStore_executionEnv, if_neg hp] at htail
+      simp only [protocolFeesUpdatePost, protocolFeesPost, setStorage_executionEnv, if_neg hp] at htail
       simpa only [swapWrapperTailResult, if_neg hp, swapWrapperFeeFrame, swapWrapperFeePost, if_pos hz] using
         execFuncBody_prepend (execBlock_singleton (ExecStmt.iteTrue hcond (execBlock_singleton hcall))) htail
   · rw [decide_eq_false hz] at hcond

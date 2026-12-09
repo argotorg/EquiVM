@@ -55,10 +55,10 @@ theorem evalExpr_flopSumpStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "sump" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage sumpRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩).toNat)) := by
+        (evm.storage.load ⟨9⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flopSumpEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨9⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨9⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨9⟩)
   · exact hbase
   · simp [flopSumpEvaledRef, sumpRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -340,7 +340,7 @@ theorem vowFlopSourceVatSin0NoCode
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -373,7 +373,7 @@ theorem vowFlopSourceVatSin0CallFailure
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -885,7 +885,7 @@ theorem vowFlopSourceVatSin0DecodeRevert
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -928,7 +928,7 @@ theorem vowFlopSourceFreeSinUnderflow
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hlt : vatSin.toNat < SinVal.toNat) :
     let locals := (∅ : Store)
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -938,7 +938,7 @@ theorem vowFlopSourceFreeSinUnderflow
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -1015,11 +1015,11 @@ theorem vowFlopSourceDebtUnderflow
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hlt : freeSin.toNat < AshVal.toNat) :
     let locals := (∅ : Store)
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -1030,7 +1030,7 @@ theorem vowFlopSourceDebtUnderflow
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -1148,15 +1148,15 @@ theorem vowFlopSourceInsufficientDebt
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpVal)
+      evmSin.storage.load ⟨9⟩ = SumpVal)
     (hinsuff : flopDebt.toNat < SumpVal.toNat) :
     let locals := (∅ : Store)
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -1168,7 +1168,7 @@ theorem vowFlopSourceInsufficientDebt
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -1448,7 +1448,7 @@ theorem vowFlopFreeSinUnderflowBodyCore
         (((initState σ σ₀ (Sat256.ofUInt256 g) A I).lookupAccount
           (kissVatAddress σ I)).option 0 (fun acc => acc.code.size))).toNat)
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hSinEvm : solcSlotWordAt ⟨5⟩ σ'_evm I = SinVal)
     (hlt : vatSin.toNat < SinVal.toNat)
     (hvatSin :
@@ -1533,12 +1533,12 @@ theorem vowFlopDebtUnderflowBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ =
+      evmSin.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ acc I)
     (hfree : freeSin = UInt256.sub vatSin (solcSlotWordAt ⟨5⟩ acc I))
     (hfreeOk : (solcSlotWordAt ⟨5⟩ acc I).toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ =
+      evmSin.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ acc I) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hrev := RD.vowFlopDebtSubUnderflow rd1325 hunder
@@ -1578,17 +1578,17 @@ theorem vowFlopInsufficientDebtBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ =
+      evmSin.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ acc I)
     (hfree : freeSin = UInt256.sub vatSin (solcSlotWordAt ⟨5⟩ acc I))
     (hfreeOk : (solcSlotWordAt ⟨5⟩ acc I).toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ =
+      evmSin.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ acc I)
     (hdebt : flopDebt = UInt256.sub freeSin (solcSlotWordAt ⟨6⟩ acc I))
     (hdebtOk : (solcSlotWordAt ⟨6⟩ acc I).toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ =
+      evmSin.storage.load ⟨9⟩ =
         solcSlotWordAt ⟨9⟩ acc I) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hrev := RD.vowFlopInsufficientDebt rd3675 hinsuff hmem hread64

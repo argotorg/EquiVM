@@ -37,7 +37,7 @@ theorem evalMorphoRawSlot {locals imms : Store} {evm : EVM.State} {expr : Expr} 
   · rfl
   · rfl
   · exact morphoLayout_rawSlot word
-  · exact storageLocLoad_bytes32_own evm word
+  · rw [storageLocLoad_bytes32, storage_load_eq_solcSlotWord]; rfl
 
 def extSloadsCond : Expr := .binary .lt (.var "i") (.var "nSlots")
 def extSloadsLoopBody : List Stmt := [

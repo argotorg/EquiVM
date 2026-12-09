@@ -11,18 +11,18 @@ def observationTimestampOne (old : UInt256) : UInt256 :=
   UInt256.lor ⟨1⟩ (UInt256.land (UInt256.lnot (UInt256.ofNat (2 ^ 32 - 1))) old)
 
 def storeObservationTimestampOne (evm : EVM.State) (index : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner (observationSlot index)
-    (observationTimestampOne (EVM.storageLoad evm evm.executionEnv.codeOwner (observationSlot index)))
+  modifyStorageWord evm (observationSlot index) observationTimestampOne
 
-theorem storageLocStore_observationTimestampOne (evm : EVM.State) (index : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm)
+theorem storageLocStore_observationTimestampOne (s : SlotMap) (index : UInt256) :
+    storageLocStore s
       { slot := observationSlot index, offset := 0, size := 4, hbound := by decide,
-        type := .int (.uint ⟨32, by decide⟩) } (.int 1)).map (Stele.EVM.setStorage evm) =
-      some (storeObservationTimestampOne evm index) := by
-  apply storageLocStore_packed_of_toNat evm _ _ ⟨1⟩ _ rfl rfl
+        type := .int (.uint ⟨32, by decide⟩) } (.int 1) =
+      some (s.store (observationSlot index)
+        (observationTimestampOne (s.load (observationSlot index)))) := by
+  apply storageLocStore_packed_of_toNat s _ _ ⟨1⟩ _ rfl rfl
   unfold observationTimestampOne
   rw [u256_land_comm, u256_lor_comm]
-  have h := packedMaskedWord_toNat (EVM.storageLoad evm evm.executionEnv.codeOwner (observationSlot index))
+  have h := packedMaskedWord_toNat (s.load (observationSlot index))
     (UInt256.lnot (UInt256.ofNat (2 ^ 32 - 1))) ⟨1⟩ 0 32 1 (by decide)
     (by decide +kernel) (by decide) (by decide)
   simpa [Nat.mul_comm] using h
@@ -37,7 +37,7 @@ theorem assignObservationTimestampOne (locals imms : Store) (evm : EVM.State)
   apply assignStorageRef_storage_scalar_value (ty := .elem (.int (.uint ⟨32, by decide⟩)))
     hbase (evalStorageRef_aindex_field_ok (evalExpr_var_get hget) rfl
       (by rw [observationArrayBounds, if_pos hin])) rfl poolStorageBackend_eq ?_
-    (Or.inl ⟨_, rfl⟩) (storageLocStore_observationTimestampOne evm index)
+    (Or.inl ⟨_, rfl⟩) (by rw [storageLocStore_observationTimestampOne]; rfl)
   change some (StorageAddr.leaf
     { slot := (⟨8⟩ : UInt256) + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat index.toNat))).toNat / 1),
       offset := 0, size := 4, hbound := by decide, type := .int (.uint ⟨32, by decide⟩) }) = _
@@ -50,7 +50,7 @@ def oracleGrowState (evm : EVM.State) (start : Nat) : Nat → EVM.State
 
 theorem storeObservationTimestampOne_executionEnv (evm : EVM.State) (index : UInt256) :
     (storeObservationTimestampOne evm index).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  modifyStorageWord_executionEnv _ _ _
 
 theorem oracleGrowState_executionEnv (evm : EVM.State) (start count : Nat) :
     (oracleGrowState evm start count).executionEnv = evm.executionEnv := by
@@ -64,7 +64,7 @@ theorem oracleGrowState_originalAccounts (evm : EVM.State) (start count : Nat) :
   | zero => rfl
   | succ count ih =>
       rw [oracleGrowState, ih]
-      exact storageStore_σ₀ _ _ _ _
+      exact modifyStorageWord_σ₀ _ _ _
 
 theorem SourceState.storeObservationTimestampOne {s0 ee σ evm} (hs : SourceState s0 ee σ evm)
     (index : UInt256) :
@@ -72,7 +72,6 @@ theorem SourceState.storeObservationTimestampOne {s0 ee σ evm} (hs : SourceStat
       (sstoreAccountMap ee.codeOwner σ (observationSlot index)
         (observationTimestampOne (solcSlotWordAt (observationSlot index) σ ee)))
       (storeObservationTimestampOne evm index) := by
-  simpa only [Benchmarks.UniswapV3.Pool.storeObservationTimestampOne, hs.env, solcSlotWordAt] using
-    hs.readModifyWrite (observationSlot index) observationTimestampOne
+  exact hs.modifyWord (observationSlot index) observationTimestampOne
 
 end Benchmarks.UniswapV3.Pool

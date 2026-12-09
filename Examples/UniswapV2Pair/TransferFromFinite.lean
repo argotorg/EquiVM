@@ -276,11 +276,11 @@ theorem uniswapTransferFromBodyCoreOk_finiteAllowance
           (mapSlot (transferFromToWord I) ⟨1⟩)
           (transferFromNewToWord evmE I)) =
         (transferFromPostState evmE I).accountMap := by
-    simp only [transferFromPostState, storageStore_accountMap]
-    simp only [transferFromAfterBalanceState, storageStore_accountMap]
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap]
+    simp only [transferFromPostState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
+    simp only [transferFromAfterBalanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
     rw [hallowanceSlot, hfromSlot, htoSlot]
-    simp only [evmE, initState]
+    simp only [evmE, initState, setStorage_executionEnv]
   exact (uniswapX_transferFrom_finiteAllowance (g := Sat256.ofUInt256 g)
       hsz100 hsize hperm hcanonFrom hcanonTo hnotMax hallowance hbalance hfit hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody

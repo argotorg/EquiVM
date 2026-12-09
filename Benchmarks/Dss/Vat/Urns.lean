@@ -312,7 +312,7 @@ theorem vatUrnsBodyReturns {I : ExecutionEnv} (hsz68 : 68 ≤ I.calldata.size)
         simp [frame, urnsIlkKey, urnsUsrKey, storageTypeAt?, storageTypeStep?,
           contract, storageDecls, UrnStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (urnsInkStorageSlot I))
+      (by rw [solcSlotWordAt, ← storage_load_eq_solcSlotWord]; exact storageLocLoad_uint256 evm.storage (urnsInkStorageSlot I))
   have hart :
       evalExpr? config frame evm (.storage (urnsF (.var "arg0") (.var "arg1") "art")) =
         .ok (.int (Int.ofNat
@@ -333,7 +333,7 @@ theorem vatUrnsBodyReturns {I : ExecutionEnv} (hsz68 : 68 ≤ I.calldata.size)
         simp [frame, urnsIlkKey, urnsUsrKey, storageTypeAt?, storageTypeStep?,
           contract, storageDecls, UrnStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (urnsArtStorageSlot I))
+      (by rw [solcSlotWordAt, ← storage_load_eq_solcSlotWord]; exact storageLocLoad_uint256 evm.storage (urnsArtStorageSlot I))
   have hreturns :
       evalExprs? config frame evm
         [.storage (urnsF (.var "arg0") (.var "arg1") "ink"),

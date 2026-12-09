@@ -9,7 +9,7 @@ namespace Benchmarks.CompoundIII.Comet
 
 def collateralBalanceWord (evm : EVM.State) (account : AccountAddress)
     (assetOut : ByteArray) : UInt256 :=
-  low128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+  low128 (evm.storage.load
     (userCollateralSlot account (AccountAddress.ofNat (calldataWord assetOut 32).toNat)))
 
 structure CollateralValueData where

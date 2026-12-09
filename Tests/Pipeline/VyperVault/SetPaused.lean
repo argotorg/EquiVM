@@ -96,7 +96,7 @@ theorem setPausedDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size)
 theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (vyperVaultSelBytes 1)) :
+    (hsel : selIs I (vyperVaultSelBytes 1)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 1) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -170,14 +170,16 @@ theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage { base := "paused", steps := [] }
       (.bool (decide ((argWord I).toNat = 1))) =
       .ok (frame imms (setPausedStore I),
-        Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (UInt256.ofNat 4) (argWord I)) := by
+        (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store
+            (UInt256.ofNat 4) (argWord I))) := by
     apply assignStorageRef_storage_vyper_scalar_value (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "paused", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem .bool) (loc := vyperWordLoc (UInt256.ofNat 4) .bool)
       (hbase := by simp [setPausedStore])
       (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
+    apply storageLocStore_plain
     rw [storageLocStore_vyperWord_bool, bool_toUInt256_decide _ hlt]
   by_cases hperm : I.perm = true
   · have rd4 := vyperVaultBlocks.vyperVault_block_1145 (by simp) hperm rd3
@@ -185,14 +187,15 @@ theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
     have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (setPausedStore I)
         setPausedTransition.body
         (.returned (frame imms (setPausedStore I))
-          (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (UInt256.ofNat 4) (argWord I)) none)
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store
+              (UInt256.ofNat 4) (argWord I))) none)
         (restrictImmutables contract imms) := by
       rw [setPausedBody_eq]
       exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
         (ExecBlock.consNormal (ExecStmt.requireTrue hcaller)
           (ExecBlock.consNormal (ExecStmt.assign (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl) hflag hassign) ExecBlock.nil)))
-    exact rd4.reEquivExecutionGen hcode' hd hdec hbody (by rw [storageStore_accountMap]; rfl)
+    exact rd4.reEquivExecutionGen hcode' hd hdec hbody (by rw [setStorage_storage_store_accountMap]; rfl)
       (returnEquiv.fallthrough rfl rfl (by native_decide))
   · have hpf : I.perm = false := by simpa using hperm
     have r1 := rd3.jumpdest

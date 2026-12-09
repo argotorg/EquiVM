@@ -18,7 +18,7 @@ theorem vaultLockRead (evm : EVM.State) (locals : Store) :
     (loc := uint256Loc ⟨0⟩)
     (by simp [evalTransientStorageRef, evalTransientStorageRefSteps, EvalResult.bind, pure, bind])
     rfl rfl rfl
-  simpa using storageLocLoad_uint256 (Stele.EVM.transient evm) ⟨0⟩
+  simpa only [Stele.EVM.transient_load] using storageLocLoad_uint256 evm.transient ⟨0⟩
 
 theorem vaultLockEval_pass (evm : EVM.State) (locals : Store)
     (h : Stele.EVM.transientLoad evm evm.executionEnv.codeOwner ⟨0⟩ ≠ ⟨1⟩) :

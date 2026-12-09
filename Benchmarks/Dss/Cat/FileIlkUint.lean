@@ -239,8 +239,8 @@ theorem evalExpr_fileIlkUintWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {l
 
 theorem assign_fileIlkChopStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (fileIlkUintChopSlotFor I)
-      (fileIlkUintData I)
+    let evm' := evm.setStorage
+      (evm.storage.store (fileIlkUintChopSlotFor I) (fileIlkUintData I))
     assignStorageRef? config { contract := contract, locals := fileIlkUintLocals I } evm
       .storage (ilksF (.var "ilk") "chop") (.int (Int.ofNat (fileIlkUintData I).toNat)) =
         .ok ({ contract := contract, locals := fileIlkUintLocals I }, evm') := by
@@ -260,12 +260,13 @@ theorem assign_fileIlkChopStorage (evm : EVM.State) (I : ExecutionEnv)
         simp [fileIlkUintIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, addrSt, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkUintChopSlotFor I) (fileIlkUintData I)
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (fileIlkUintChopSlotFor I) (fileIlkUintData I))
 
 theorem assign_fileIlkDunkStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (fileIlkUintDunkSlotFor I)
-      (fileIlkUintData I)
+    let evm' := evm.setStorage
+      (evm.storage.store (fileIlkUintDunkSlotFor I) (fileIlkUintData I))
     assignStorageRef? config { contract := contract, locals := fileIlkUintLocals I } evm
       .storage (ilksF (.var "ilk") "dunk") (.int (Int.ofNat (fileIlkUintData I).toNat)) =
         .ok ({ contract := contract, locals := fileIlkUintLocals I }, evm') := by
@@ -285,7 +286,8 @@ theorem assign_fileIlkDunkStorage (evm : EVM.State) (I : ExecutionEnv)
         simp [fileIlkUintIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, addrSt, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkUintDunkSlotFor I) (fileIlkUintData I)
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (fileIlkUintDunkSlotFor I) (fileIlkUintData I))
 
 /-! ### Stele-side body execution -/
 
@@ -296,8 +298,8 @@ theorem fileIlkUintChopSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileIlkUintWhat I = fileIlkChopBytes) :
     let locals := fileIlkUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner
-      (fileIlkUintChopSlotFor I) (fileIlkUintData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (fileIlkUintChopSlotFor I) (fileIlkUintData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileIlkUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -345,8 +347,8 @@ theorem fileIlkUintChopSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileIlkUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner
-      (fileIlkUintChopSlotFor I) (fileIlkUintData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (fileIlkUintChopSlotFor I) (fileIlkUintData I))
     ExecTransitionBody config contract evm0 locals fileIlkUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileIlkUintChopSourceBodySplit (σ₀ := σ₀) (A := A) (g := g)
@@ -360,8 +362,8 @@ theorem fileIlkUintDunkSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileIlkUintWhat I = fileIlkDunkBytes) :
     let locals := fileIlkUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner
-      (fileIlkUintDunkSlotFor I) (fileIlkUintData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (fileIlkUintDunkSlotFor I) (fileIlkUintData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileIlkUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -417,8 +419,8 @@ theorem fileIlkUintDunkSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileIlkUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner
-      (fileIlkUintDunkSlotFor I) (fileIlkUintData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (fileIlkUintDunkSlotFor I) (fileIlkUintData I))
     ExecTransitionBody config contract evm0 locals fileIlkUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileIlkUintDunkSourceBodySplit (σ₀ := σ₀) (A := A) (g := g)
@@ -1003,8 +1005,8 @@ theorem catFileIlkUintBodyCore
       simpa [callerSlot, catCallerWardsSlot, solcSlotWordAt] using hauthEvm
     by_cases hchop : fileIlkUintWhat I = fileIlkChopBytes
     · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileIlkUintChopSlotFor I)
-        (fileIlkUintData I)
+      let evm1 := evm0.setStorage
+        (evm0.storage.store (fileIlkUintChopSlotFor I) (fileIlkUintData I))
       have hbody (hperm : I.perm = true) :
           ExecTransitionBody config contract evm0 locals fileIlkUintTransition.body
             (.returned { contract := contract, locals := locals } evm1 none) := by
@@ -1018,12 +1020,12 @@ theorem catFileIlkUintBodyCore
           ((fileIlkUintChopSourceBodySplit (σ₀ := σ₀) (A := A) (g := g)
             hwv (by omega) hauthStele hchop).2 hperm)
       exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbody hperm)
-        (by simp [evm1, evm0, initState, storageStore_accountMap])
+        (by exact (setStorage_storage_store_accountMap evm0 _ _).symm)
         henc
     · by_cases hdunk : fileIlkUintWhat I = fileIlkDunkBytes
       · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-        let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileIlkUintDunkSlotFor I)
-          (fileIlkUintData I)
+        let evm1 := evm0.setStorage
+          (evm0.storage.store (fileIlkUintDunkSlotFor I) (fileIlkUintData I))
         have hbody (hperm : I.perm = true) :
             ExecTransitionBody config contract evm0 locals fileIlkUintTransition.body
               (.returned { contract := contract, locals := locals } evm1 none) := by
@@ -1037,7 +1039,7 @@ theorem catFileIlkUintBodyCore
             ((fileIlkUintDunkSourceBodySplit (σ₀ := σ₀) (A := A) (g := g)
               hwv (by omega) hauthStele hchop hdunk).2 hperm)
         exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbody hperm)
-          (by simp [evm1, evm0, initState, storageStore_accountMap])
+          (by exact (setStorage_storage_store_accountMap evm0 _ _).symm)
           henc
       · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
         have hbody :

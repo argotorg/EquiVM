@@ -28,7 +28,8 @@ theorem safeConstructorBodyCore :
   · have hr := safeConstructorTrace (σ := σ) (σ₀ := σ₀) (A := A)
       (g := Sat256.ofUInt256 g) hcode hv hperm
     exact hr.constructorRefinementEmptyParams hcode rfl
-      (safeConstructorSource (hperm := by assumption) _ hv) (by rw [storageStore_accountMap]; rfl)
+      (safeConstructorSource (hperm := by assumption) _ hv) (setStorage_storage_store_accountMap
+        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨4⟩ ⟨1⟩).symm
   · have hr := safeConstructorTraceRevert (σ := σ) (σ₀ := σ₀) (A := A)
       (g := Sat256.ofUInt256 g) hcode hv
     exact hr.constructorRefinementEmptyParams hcode rfl (safeConstructorSourceRevert _ hv)

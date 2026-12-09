@@ -38,7 +38,7 @@ theorem ctorOutput :
 
 theorem registryConstructorCorrect :
     typedConstructorRefinement config registryCreationBytecode contract (fun _ => registryBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm hexists
   have hlen : args.length = contract.ctor.params.length :=
     emptyCtorDeployment_args_length (hself := rfl) (hparams := rfl) hdeploy
   have hargs : args = [] := List.eq_nil_of_length_eq_zero hlen
@@ -62,8 +62,7 @@ theorem registryConstructorCorrect :
     -- Stele
     have hassignOwner : ∀ (F : Frame), F.contract = contract → F.locals.get? "ownable_owner" = none →
         assignStorageRef? config F (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage ownerRef (.address I.source) =
-          .ok (F, Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩
-            (UInt256.ofNat I.source.val)) := by
+          .ok (F, storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨0⟩ (UInt256.ofNat I.source.val)) := by
       intro F hF hb
       apply assignStorageRef_storage_vyper_scalar_value (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "ownable_owner", steps := [] })
@@ -72,23 +71,24 @@ theorem registryConstructorCorrect :
         (hty := by rw [hF]; rfl) (hloc := rfl)
       rw [storageLocStore_vyperWord_address]
       rfl
-    set evm1 := Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (UInt256.ofNat I.source.val)
+    set evm1 := storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨0⟩ (UInt256.ofNat I.source.val)
       with hevm1
     have hs1 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
-        (sstoreAccountMap I.codeOwner σ ⟨0⟩ (UInt256.ofNat I.source.val)) evm1 := SourceState.init.storageWrite _ _
+        (sstoreAccountMap I.codeOwner σ ⟨0⟩ (UInt256.ofNat I.source.val)) evm1 := SourceState.init.slotWrite _ _
     have hassignNext : ∀ (F : Frame), F.contract = contract → F.locals.get? "nextId" = none →
         assignStorageRef? config F evm1 .storage { base := "nextId", steps := [] } (uint256Value (UInt256.ofNat 1)) =
-          .ok (F, Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 19) (UInt256.ofNat 1)) := by
+          .ok (F, storeSlot evm1 (UInt256.ofNat 19) (UInt256.ofNat 1)) := by
       intro F hF hb
       apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "nextId", steps := [] })
         (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 19))
         (hbase := hb) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by rw [hF]; rfl) (hloc := rfl)
-      erw [storageLocStore_uint256, hs1.env]
+      apply storageLocStore_plain
+      erw [storageLocStore_uint256]
     have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ contract.ctor.body
         (.returned { contract := contract, locals := (∅ : Store).insert "__c0" .unit, immutables := initialImmutables contract }
-          (Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 19) (UInt256.ofNat 1)) none) (initialImmutables contract) := by
+          (storeSlot evm1 (UInt256.ofNat 19) (UInt256.ofNat 1)) none) (initialImmutables contract) := by
       rw [ctorBody_eq]
       exact ExecFuncBody.execBlockOK (ExecBlock.consNormal
         (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa [initState] using hwv)))
@@ -104,7 +104,7 @@ theorem registryConstructorCorrect :
       rw [hacc] at hxi
       exact typedConstructorRefinementFor.execution (by simpa using hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) hbody)
-        (ctorResultEquiv.success rfl rfl ((hs1.storageWrite _ _).accounts) rfl)
+        (ctorResultEquiv.success rfl rfl ((hs1.slotWrite _ _).accounts) rfl)
         (ctorImmutablesFit_noImmutables noImmutables)
   · have rd1 := registryCreationBlocks.registryCreation_block_0_taken (by simp) (fun h => hwv h) (by native_decide) rd0
     have rd2 := registryCreationBlocks.registryCreation_block_40 (by simp) rd1

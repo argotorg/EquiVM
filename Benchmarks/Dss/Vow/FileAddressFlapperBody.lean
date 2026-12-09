@@ -52,7 +52,7 @@ theorem fileAddressVatAddressOf_eq_target_of_env (evm : EVM.State) (I : Executio
       AccountAddress.ofUInt256 (fileAddressVatTargetWord evm.accountMap I) := by
   apply Fin.ext
   simp [fileAddressVatAddressOf, fileAddressVatTargetWord, solcAddressSlotWord, henv,
-    Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+    storage_load_eq_solcSlotWord,
     solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat]
 
 theorem fileAddressSetFlapperAccountMap_equiv
@@ -65,15 +65,14 @@ theorem fileAddressSetFlapperAccountMap_equiv
   have hval :
       setAddressOffset0Word (solcSlotWord σ I ⟨2⟩) (fileAddressDataKey I) =
         setAddressOffset0Word
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
+          (evm.storage.load ⟨2⟩)
           (fileAddressDataKey I) := by
-    rw [henv, hAccounts]
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord]
+    rw [storage_load_eq_solcSlotWord, henv, hAccounts]
   have hbase := congrArg
     (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨2⟩
       (setAddressOffset0Word (solcSlotWord σ I ⟨2⟩) (fileAddressDataKey I)))
     hAccounts
-  simpa [fileAddressSetFlapperAccountMap, fileAddressSetFlapperEVM, storageStore_accountMap,
+  simpa [fileAddressSetFlapperAccountMap, fileAddressSetFlapperEVM, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage,
     henv, hval] using hbase
 
 theorem fileAddressNopeCall_initState_EVMStateEquiv
@@ -264,7 +263,7 @@ theorem vowFileAddressFlapperHopeNoCodeAfterNopeSuccessBodyCore
     simpa [evmSetStele] using
       fileAddressSetFlapperAccountMap_equiv (I := I) hAccountsNope hEnvNope
   have hEnvSet : evmSetStele.executionEnv = I := by
-    simpa [evmSetStele, fileAddressSetFlapperEVM, storageStore_executionEnv] using hEnvNope
+    simpa [evmSetStele, fileAddressSetFlapperEVM, setStorage_executionEnv] using hEnvNope
   have hcodeSizeHopeStele :
       Reasoning.Theory.extCodeSizeWord evmSetStele.accountMap
         (fileAddressVatTargetWord evmSetStele.accountMap I) = ⟨0⟩ := by
@@ -391,7 +390,7 @@ theorem vowFileAddressFlapperHopeCallFailureAfterNopeSuccessBodyCore
     simpa [evmSetStele] using
       fileAddressSetFlapperAccountMap_equiv (I := I) hAccountsNope hEnvNope
   have hEnvSet : evmSetStele.executionEnv = I := by
-    simpa [evmSetStele, fileAddressSetFlapperEVM, storageStore_executionEnv] using hEnvNope
+    simpa [evmSetStele, fileAddressSetFlapperEVM, setStorage_executionEnv] using hEnvNope
   have hTargetSet :
       fileAddressVatTargetWord
           (fileAddressSetFlapperAccountMap σNope I (fileAddressDataKey I)) I =
@@ -425,9 +424,10 @@ theorem vowFileAddressFlapperHopeCallFailureAfterNopeSuccessBodyCore
     cases hFind : σNopeStele.get? I.codeOwner <;>
       simp [-Std.ExtTreeMap.get?_eq_getElem?, evmSetSteleBase, evmHopeEvmIn, evmSetStele, evmNopeStele,
         fileAddressSetFlapperAccountMap,
-        Stele.EVM.storageStore, Stele.EVM.storageLoad, State.setAccount,
-        State.lookupAccount, Account.lookupStorage, Account.updateStorage,
-        sstoreAccountMap, solcSlotWord, Option.option, hNopeMap, hFind, initState]
+        EVM.State.setStorage, EVM.State.storage, SlotMap.store, SlotMap.load, State.setAccount,
+        State.lookupAccount, Account.updateStorage,
+        sstoreAccountMap, solcSlotWord, Option.option, hNopeMap, hFind, initState] <;>
+      (split <;> rfl)
   have hcallHopeBase :
       typedCallViaEVM config evmSetSteleBase
         (EVM.address (AccountAddress.ofNat
@@ -560,7 +560,7 @@ theorem vowFileAddressFlapperHopeSuccessAfterNopeSuccessBodyCore
     simpa [evmSetStele] using
       fileAddressSetFlapperAccountMap_equiv (I := I) hAccountsNope hEnvNope
   have hEnvSet : evmSetStele.executionEnv = I := by
-    simpa [evmSetStele, fileAddressSetFlapperEVM, storageStore_executionEnv] using hEnvNope
+    simpa [evmSetStele, fileAddressSetFlapperEVM, setStorage_executionEnv] using hEnvNope
   have hTargetSet :
       fileAddressVatTargetWord
           (fileAddressSetFlapperAccountMap σNope I (fileAddressDataKey I)) I =
@@ -594,9 +594,10 @@ theorem vowFileAddressFlapperHopeSuccessAfterNopeSuccessBodyCore
     cases hFind : σNopeStele.get? I.codeOwner <;>
       simp [-Std.ExtTreeMap.get?_eq_getElem?, evmSetSteleBase, evmHopeEvmIn, evmSetStele, evmNopeStele,
         fileAddressSetFlapperAccountMap,
-        Stele.EVM.storageStore, Stele.EVM.storageLoad, State.setAccount,
-        State.lookupAccount, Account.lookupStorage, Account.updateStorage,
-        sstoreAccountMap, solcSlotWord, Option.option, hNopeMap, hFind, initState]
+        EVM.State.setStorage, EVM.State.storage, SlotMap.store, SlotMap.load, State.setAccount,
+        State.lookupAccount, Account.updateStorage,
+        sstoreAccountMap, solcSlotWord, Option.option, hNopeMap, hFind, initState] <;>
+      (split <;> rfl)
   have hcallHopeBase :
       typedCallViaEVM config evmSetSteleBase
         (EVM.address (AccountAddress.ofNat

@@ -98,8 +98,8 @@ theorem vatDaiBodyCoreOk
         (.returned { contract := contract, locals := locals }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (daiMappingSlotFor I) σ I).toNat))])) := by
-    simpa [daiTransition, daiMappingSlotFor, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, locals, key] using
+    simpa [daiTransition, daiMappingSlotFor, solcSlotWordAt, storage_initState_load,
+      locals, key] using
       vatUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := daiRef (.var "arg0")) (er := daiMappingEvaledRef I)

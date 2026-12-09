@@ -146,7 +146,7 @@ theorem clipperWardsBodyReturns (v : ClipperImmutables) (evm : EVM.State)
       wardsTransition.body
       (.returned { contract := contract, locals := clipperWardsStore I, immutables := immStore v } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (clipperWardsStorageSlot I)).toNat))])) (immStore v) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -159,7 +159,7 @@ theorem clipperWardsBodyReturns (v : ClipperImmutables) (evm : EVM.State)
         (t := .int uint256Int)
         (loc := wordLoc (clipperWardsStorageSlot I))
         (value := .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (clipperWardsStorageSlot I)).toNat))
         (hbase := by
           simp [clipperWardsStore, wardsRef])
@@ -173,7 +173,7 @@ theorem clipperWardsBodyReturns (v : ClipperImmutables) (evm : EVM.State)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc] using
-            storageLocLoad_uint256_own evm (clipperWardsStorageSlot I))])
+            storageLocLoad_uint256 evm.storage (clipperWardsStorageSlot I))])
 
 /-! ## EVM trace -/
 
@@ -499,10 +499,12 @@ theorem clipperWardsBodyCoreOk
         (.returned { contract := contract, locals := clipperWardsStore I, immutables := immStore v }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (clipperWardsWord σ I).toNat))])) (immStore v) := by
-    simpa [clipperWardsWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       clipperWardsBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    simp only [storage_initState_load] at h
+    simpa [clipperWardsWord, initState] using h
   exact (clipperX_wards_ok (v := v) (g := Sat256.ofUInt256 g) hpatch hsz36 hsize hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

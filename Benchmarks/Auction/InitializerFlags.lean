@@ -11,6 +11,38 @@ def initializingWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
 def initializedWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   UInt256.land (solcSlotWord σ I ⟨0⟩) ⟨255⟩
 
+/-- The `_initializing` byte of a storage map. -/
+def initializingWordOf (s : SlotMap) : UInt256 :=
+  UInt256.land (UInt256.div (s.load ⟨0⟩) ⟨256⟩) ⟨255⟩
+
+/-- The `_initialized` byte of a storage map. -/
+def initializedWordOf (s : SlotMap) : UInt256 :=
+  UInt256.land (s.load ⟨0⟩) ⟨255⟩
+
+theorem initializingWord_of_get? {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    initializingWord σ I = initializingWordOf acc.storage := by
+  unfold initializingWord initializingWordOf
+  rw [solcSlotWord_of_get? hacc]
+
+theorem initializedWord_of_get? {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    initializedWord σ I = initializedWordOf acc.storage := by
+  unfold initializedWord initializedWordOf
+  rw [solcSlotWord_of_get? hacc]
+
+theorem initializingWordOf_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) :
+    initializingWordOf (initState σ σ₀ g A I).storage = initializingWord σ I := by
+  unfold initializingWord initializingWordOf
+  rw [storage_initState_load]
+
+theorem initializedWordOf_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) :
+    initializedWordOf (initState σ σ₀ g A I).storage = initializedWord σ I := by
+  unfold initializedWord initializedWordOf
+  rw [storage_initState_load]
+
 
 def InitializerReady (σ : AccountMap) (I : ExecutionEnv) : Prop :=
   initializingWord σ I ≠ ⟨0⟩ ∨ σ.get? I.codeOwner = none

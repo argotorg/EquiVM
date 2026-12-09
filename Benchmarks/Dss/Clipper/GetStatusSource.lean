@@ -53,21 +53,21 @@ abbrev clipperGetStatusSalesTopRef (I : ExecutionEnv) : EvaledStorageRef :=
 
 abbrev clipperGetStatusUsrWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.land
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperGetStatusSalesPackedSlot I))
+    (evm.storage.load (clipperGetStatusSalesPackedSlot I))
     solcAddrMask
 
 abbrev clipperGetStatusTicWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   clipperSalesPackedTicWord
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperGetStatusSalesPackedSlot I))
+    (evm.storage.load (clipperGetStatusSalesPackedSlot I))
 
 abbrev clipperGetStatusTopWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperGetStatusSalesTopSlot I)
+  evm.storage.load (clipperGetStatusSalesTopSlot I)
 
 abbrev clipperGetStatusLotWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperGetStatusSalesLotSlot I)
+  evm.storage.load (clipperGetStatusSalesLotSlot I)
 
 abbrev clipperGetStatusTabWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperGetStatusSalesTabSlot I)
+  evm.storage.load (clipperGetStatusSalesTabSlot I)
 
 abbrev clipperGetStatusLocalsUsr (evm : EVM.State) (I : ExecutionEnv) : Store :=
   (clipperGetStatusStore I).insert "usr"
@@ -140,16 +140,16 @@ abbrev clipperStatusDoneFromRatioLocals
     (.bool done)
 
 abbrev clipperStatusCalcWord (evm : EVM.State) : UInt256 :=
-  UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩) solcAddrMask
+  UInt256.land (evm.storage.load ⟨4⟩) solcAddrMask
 
 abbrev clipperStatusCalcAddress (evm : EVM.State) : AccountAddress :=
   AccountAddress.ofUInt256 (clipperStatusCalcWord evm)
 
 abbrev clipperStatusTailWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩
+  evm.storage.load ⟨6⟩
 
 abbrev clipperStatusCuspWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩
+  evm.storage.load ⟨7⟩
 
 theorem clipperGetStatusLocalsTic_get_id (evm : EVM.State) (I : ExecutionEnv) :
     (clipperGetStatusLocalsTic evm I).get? "id" = some (clipperGetStatusArgValue I) := by
@@ -252,7 +252,7 @@ theorem clipperEvalStatusCalcTarget (v : ClipperImmutables) (evm : EVM.State)
   have hloc : config.storageBackend.locate? er = some (.leaf (addrLoc ⟨4⟩)) := by
     rfl
   have hload := evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_address_offset0_own evm ⟨4⟩)
+    (storageLocLoad_address_offset0 evm.storage ⟨4⟩)
   simpa [clipperStatusCalcAddress, clipperStatusCalcWord,
     accountAddress_ofUInt256_eq_ofNat_toNat] using hload
 
@@ -558,7 +558,7 @@ theorem clipperEvalStatusTail (v : ClipperImmutables) (evm : EVM.State)
     rfl
   simpa [clipperStatusTailWord] using
     evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-      (storageLocLoad_uint256_own evm ⟨6⟩)
+      (storageLocLoad_uint256 evm.storage ⟨6⟩)
 
 theorem clipperEvalStatusVarAgeForDoneAfterDone (v : ClipperImmutables)
     (evm : EVM.State) (tic top ageForPrice price ageForDone : UInt256) :
@@ -842,7 +842,7 @@ theorem clipperEvalStatusCusp (v : ClipperImmutables) (evm : EVM.State)
     rfl
   simpa [clipperStatusCuspWord] using
     evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-      (storageLocLoad_uint256_own evm ⟨7⟩)
+      (storageLocLoad_uint256 evm.storage ⟨7⟩)
 
 theorem clipperEvalStatusVarRatio (v : ClipperImmutables) (evm : EVM.State)
     (tic top ageForPrice price ageForDone ratio : UInt256) :
@@ -1301,7 +1301,7 @@ theorem clipperEvalGetStatusSalesUsr (v : ClipperImmutables) (evm : EVM.State)
       { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v } evm
       (.storage (salesF (.var "id") "usr")) =
       .ok (.address (AccountAddress.ofNat (UInt256.land
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (clipperGetStatusSalesPackedSlot I)) solcAddrMask).toNat)) := by
   let frame : Frame := { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v }
   exact evalExpr_storage_scalar_value (hbackend := rfl)
@@ -1309,7 +1309,7 @@ theorem clipperEvalGetStatusSalesUsr (v : ClipperImmutables) (evm : EVM.State)
     (slot := salesF (.var "id") "usr") (er := clipperGetStatusSalesUsrRef I)
     (t := .address) (loc := addrLoc (clipperGetStatusSalesPackedSlot I))
     (value := .address (AccountAddress.ofNat (UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (evm.storage.load
         (clipperGetStatusSalesPackedSlot I)) solcAddrMask).toNat))
     (by simp [frame, salesF, clipperGetStatusStore])
     (by
@@ -1321,7 +1321,7 @@ theorem clipperEvalGetStatusSalesUsr (v : ClipperImmutables) (evm : EVM.State)
       storageDecls, SaleStructTy, addrSt])
     (by rfl)
     (by simpa [clipperGetStatusSalesPackedSlot, clipperGetStatusSalesBaseSlot] using
-      storageLocLoad_address_offset0_own evm (clipperGetStatusSalesPackedSlot I))
+      storageLocLoad_address_offset0 evm.storage (clipperGetStatusSalesPackedSlot I))
 
 theorem clipperEvalGetStatusSalesTic (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
@@ -1329,7 +1329,7 @@ theorem clipperEvalGetStatusSalesTic (v : ClipperImmutables) (evm : EVM.State)
       { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v } evm
       (.storage (salesF (.var "id") "tic")) =
       .ok (.int (Int.ofNat (clipperSalesPackedTicWord
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (clipperGetStatusSalesPackedSlot I))).toNat)) := by
   let frame : Frame := { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v }
   exact evalExpr_storage_scalar_value (hbackend := rfl)
@@ -1338,7 +1338,7 @@ theorem clipperEvalGetStatusSalesTic (v : ClipperImmutables) (evm : EVM.State)
     (t := .int uint96Int)
     (loc := uint96Loc (clipperGetStatusSalesPackedSlot I) ⟨20, by decide⟩ (by decide))
     (value := .int (Int.ofNat (clipperSalesPackedTicWord
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (evm.storage.load
         (clipperGetStatusSalesPackedSlot I))).toNat))
     (by simp [frame, salesF, clipperGetStatusStore])
     (by
@@ -1358,14 +1358,14 @@ theorem clipperEvalGetStatusSalesTop (v : ClipperImmutables) (evm : EVM.State)
     evalExpr? config
       { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v } evm
       (.storage (salesF (.var "id") "top")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (clipperGetStatusSalesTopSlot I)).toNat)) := by
   let frame : Frame := { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v }
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := salesF (.var "id") "top") (er := clipperGetStatusSalesTopRef I)
     (t := .int uint256Int) (loc := wordLoc (clipperGetStatusSalesTopSlot I))
-    (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (value := .int (Int.ofNat (evm.storage.load
       (clipperGetStatusSalesTopSlot I)).toNat))
     (by simp [frame, salesF, clipperGetStatusStore])
     (by
@@ -1378,21 +1378,21 @@ theorem clipperEvalGetStatusSalesTop (v : ClipperImmutables) (evm : EVM.State)
     (by rfl)
     (by simpa [clipperGetStatusSalesTopSlot, clipperGetStatusSalesBaseSlot, wordLoc,
       uint256Loc] using
-      storageLocLoad_uint256_own evm (clipperGetStatusSalesTopSlot I))
+      storageLocLoad_uint256 evm.storage (clipperGetStatusSalesTopSlot I))
 
 theorem clipperEvalGetStatusSalesLot (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
     evalExpr? config
       { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v } evm
       (.storage (salesF (.var "id") "lot")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (clipperGetStatusSalesLotSlot I)).toNat)) := by
   let frame : Frame := { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v }
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := salesF (.var "id") "lot") (er := clipperGetStatusSalesLotRef I)
     (t := .int uint256Int) (loc := wordLoc (clipperGetStatusSalesLotSlot I))
-    (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (value := .int (Int.ofNat (evm.storage.load
       (clipperGetStatusSalesLotSlot I)).toNat))
     (by simp [frame, salesF, clipperGetStatusStore])
     (by
@@ -1405,21 +1405,21 @@ theorem clipperEvalGetStatusSalesLot (v : ClipperImmutables) (evm : EVM.State)
     (by rfl)
     (by simpa [clipperGetStatusSalesLotSlot, clipperGetStatusSalesBaseSlot, wordLoc,
       uint256Loc] using
-      storageLocLoad_uint256_own evm (clipperGetStatusSalesLotSlot I))
+      storageLocLoad_uint256 evm.storage (clipperGetStatusSalesLotSlot I))
 
 theorem clipperEvalGetStatusSalesTab (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
     evalExpr? config
       { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v } evm
       (.storage (salesF (.var "id") "tab")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (clipperGetStatusSalesTabSlot I)).toNat)) := by
   let frame : Frame := { contract := contract, locals := clipperGetStatusStore I, immutables := immStore v }
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := salesF (.var "id") "tab") (er := clipperGetStatusSalesTabRef I)
     (t := .int uint256Int) (loc := wordLoc (clipperGetStatusSalesTabSlot I))
-    (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (value := .int (Int.ofNat (evm.storage.load
       (clipperGetStatusSalesTabSlot I)).toNat))
     (by simp [frame, salesF, clipperGetStatusStore])
     (by
@@ -1432,7 +1432,7 @@ theorem clipperEvalGetStatusSalesTab (v : ClipperImmutables) (evm : EVM.State)
     (by rfl)
     (by simpa [clipperGetStatusSalesTabSlot, clipperGetStatusSalesBaseSlot, wordLoc,
       uint256Loc] using
-      storageLocLoad_uint256_own evm (clipperGetStatusSalesTabSlot I))
+      storageLocLoad_uint256 evm.storage (clipperGetStatusSalesTabSlot I))
 
 theorem clipperEvalGetStatusVarTicAfterTic (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
@@ -1467,7 +1467,7 @@ theorem clipperEvalGetStatusSalesTopAfterTic (v : ClipperImmutables) (evm : EVM.
     (by rfl)
     (by simpa [clipperGetStatusTopWord, clipperGetStatusSalesTopSlot,
       clipperGetStatusSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256_own evm (clipperGetStatusSalesTopSlot I))
+      storageLocLoad_uint256 evm.storage (clipperGetStatusSalesTopSlot I))
 
 theorem clipperEvalGetStatusStatusArgs (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) :
@@ -1823,7 +1823,7 @@ theorem clipperEvalGetStatusSalesLotAfterNeedsRedo (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperGetStatusLotWord, clipperGetStatusSalesLotSlot,
       clipperGetStatusSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256_own evmRead (clipperGetStatusSalesLotSlot I))
+      storageLocLoad_uint256 evmRead.storage (clipperGetStatusSalesLotSlot I))
 
 theorem clipperEvalGetStatusSalesTabAfterNeedsRedo (v : ClipperImmutables)
     (evmLoc evmRead : EVM.State) (I : ExecutionEnv) (done : Bool) (price : UInt256) :
@@ -1853,7 +1853,7 @@ theorem clipperEvalGetStatusSalesTabAfterNeedsRedo (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperGetStatusTabWord, clipperGetStatusSalesTabSlot,
       clipperGetStatusSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256_own evmRead (clipperGetStatusSalesTabSlot I))
+      storageLocLoad_uint256 evmRead.storage (clipperGetStatusSalesTabSlot I))
 
 theorem clipperEvalGetStatusReturnValues (v : ClipperImmutables)
     (evmLoc evmRead : EVM.State) (I : ExecutionEnv) (done : Bool) (price : UInt256) :

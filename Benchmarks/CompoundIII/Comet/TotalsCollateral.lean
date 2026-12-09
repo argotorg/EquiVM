@@ -45,7 +45,7 @@ theorem totalsCollateral_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
         Std.HashMap.getElem?_insert]; rfl)
   have hlo := he false
   have hhi := he true
-  simp only [Bool.false_eq_true, if_false, if_true, storageLoad_initState_solcSlotWord] at hlo hhi
+  simp only [Bool.false_eq_true, if_false, if_true, storage_initState_load] at hlo hhi
   change evalExpr? config frame _ _ = _ at hlo hhi
   change evalExprs? config frame _ _ = _
   simp only [evalExprs?, hlo, hhi, pure, bind, EvalResult.bind]

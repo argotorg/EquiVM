@@ -80,8 +80,7 @@ theorem endLiveBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (liveWord σ I).toNat))])) := by
-    simpa [liveTransition, liveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       endUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := liveRef) (er := ({ base := "live", steps := [] } : EvaledStorageRef))
@@ -89,6 +88,8 @@ theorem endLiveBodyCore
         (by simp only [initState]; exact hwv) (by simp [liveRef])
         (by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [liveTransition, liveWord, solcSlotWordAt, initState, State.lookupAccount] using h
   exact endUint256GetterBodyCore (entry := endLiveEntryPc)
     (returnPc := endWordReturnPc) (routine := endLiveRoutinePc) (slot := ⟨8⟩)
     hcode hdispatch hdecode hreach

@@ -53,24 +53,24 @@ theorem storageLocStore_packed_value (evm : EVM.State) (slot data : UInt256)
     (offset : Fin 32) (size : Fin 33) (ty : ElemType)
     (value : Value) (hvalue : valueToWord value = some data)
     {hbound : offset.val + size.val - 1 < 32} :
-    (storageLocStore (Stele.EVM.storage evm)
+    (storageLocStore evm.storage
       { slot := slot, offset := offset, size := size, hbound := hbound, type := ty }
-      value).map (Stele.EVM.setStorage evm) =
-    some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        data offset.val size.val)) := by
-  rw [storageLocStore_packed_value_slot _ slot data offset size ty value hvalue]
-  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
+      value).map evm.setStorage =
+    some (evm.setStorage (evm.storage.store slot
+      (packedWriteWord (evm.storage.load slot)
+        data offset.val size.val))) :=
+  storageLocStore_plain
+    (storageLocStore_packed_value_slot _ slot data offset size ty value hvalue)
 
 theorem storageLocStore_packed_int (evm : EVM.State) (slot data : UInt256)
     (offset : Fin 32) (size : Fin 33) (ty : ElemType)
     {hbound : offset.val + size.val - 1 < 32} :
-    (storageLocStore (Stele.EVM.storage evm)
+    (storageLocStore evm.storage
       { slot := slot, offset := offset, size := size, hbound := hbound, type := ty }
-      (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) =
-    some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        data offset.val size.val)) := by
+      (.int (Int.ofNat data.toNat))).map evm.setStorage =
+    some (evm.setStorage (evm.storage.store slot
+      (packedWriteWord (evm.storage.load slot)
+        data offset.val size.val))) := by
   exact storageLocStore_packed_value evm slot data offset size ty _
     (by simp only [valueToWord, wordOfInt_ofNat_toNat]; rfl)
 

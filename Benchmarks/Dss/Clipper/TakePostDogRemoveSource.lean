@@ -188,7 +188,7 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOkOfBody
                 .assign .storage (salesF (.var "id") "lot") (.var "lot") ] ],
         .assign .storage lockedRef (.intLit 0) ]
       (.ok frameRemoveRet
-        (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro frameRemoveRet
   let digsRetFrame : Frame :=
     Frame.mk contract (clipperTakeLocalsDigsRet evmLoc evmRead evmVat I price slice owe0 owe
@@ -260,14 +260,14 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOkOfBody
   have hassign :
       assignStorageRef? config frameRemoveRet evmRemove .storage lockedRef (.int 0) =
         .ok (frameRemoveRet,
-          Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩) := by
+          evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩)) := by
     simpa [frameRemoveRet] using
-      assign_clipperLocked v evmRemove frameRemoveRet.locals hlocked ⟨0⟩
+      assign_clipperLockedPlain v evmRemove frameRemoveRet.locals hlocked ⟨0⟩
   have hunlock :
       ExecStmt config frameRemoveRet evmRemove
         (.assign .storage lockedRef (.intLit 0))
         (.ok frameRemoveRet
-          (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+          (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
     exact ExecStmt.assign (hperm := Or.inr hperm) hzero hassign
   exact ExecBlock.consNormal hlotIte (ExecBlock.consNormal hunlock ExecBlock.nil)
 

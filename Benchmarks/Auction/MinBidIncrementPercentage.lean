@@ -12,7 +12,7 @@ theorem minBidIncrementPercentageBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody auctionConfig auctionContract evm locals minBidIncGetter.body
       (.returned { contract := auctionContract, locals := locals } evm
         (some [.int (Int.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨205⟩)
+          (UInt256.land (evm.storage.load ⟨205⟩)
             ⟨255⟩).toNat)])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true hwv)).returns (by
@@ -67,9 +67,10 @@ theorem minBidIncrementPercentageBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := auctionContract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [.int (Int.ofNat (UInt256.land (solcSlotWord σ I ⟨205⟩) ⟨255⟩).toNat)])) := by
-      simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-        minBidIncrementPercentageBodyReturns
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ hwv (by simp)
+      have h := minBidIncrementPercentageBodyReturns
+        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ hwv (by simp)
+      rw [storage_initState_load] at h
+      exact h
     exact (minBidIncrementPercentageX hreach hwv).reEquivExecution
       hcode hd hdec hbody
       (returnEquiv_of_encode (uint8ReturnEncoding

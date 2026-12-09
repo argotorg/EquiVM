@@ -563,12 +563,12 @@ abbrev tendPayMoveArgValsOf (evm : EVM.State) (I : ExecutionEnv) : List Value :=
     .address
       (AccountAddress.ofNat
         (UInt256.land
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (bidSlotOfWord (tendId I) ⟨4⟩))
           solcAddrMask).toNat),
     .int (Int.ofNat
       (UInt256.sub (tendBid I)
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (bidBaseOfWord (tendId I)))).toNat)]
 
 abbrev tendLocalsAfterPay (σ : AccountMap) (I : ExecutionEnv) : Store :=
@@ -730,7 +730,7 @@ theorem evalExpr_tendPayDelta {evm : EVM.State} {locals : Store} {I : ExecutionE
       (wrap256 (.binary .sub (.var "bid") (.storage (bidsF (.var "id") "bid")))) =
         .ok (.int (Int.ofNat
           (UInt256.sub (tendBid I)
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (bidBaseOfWord (tendId I)))).toNat)) := by
   have hbid := evalExpr_varUInt256 (evm := evm) (locals := locals) (name := "bid")
     (value := tendBid I) hbidLocal
@@ -740,11 +740,11 @@ theorem evalExpr_tendPayDelta {evm : EVM.State} {locals : Store} {I : ExecutionE
   simp only [evalExpr?, hbid, hstored, EvalResult.bind, bind, pure]
   change (if wordModulus = 0 then EvalResult.revert else
       .ok (Value.int ((Int.ofNat (tendBid I).toNat -
-        Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        Int.ofNat (evm.storage.load
           (bidBaseOfWord (tendId I))).toNat) % wordModulus))) =
     .ok (Value.int (Int.ofNat
       (UInt256.sub (tendBid I)
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (bidBaseOfWord (tendId I)))).toNat))
   rw [if_neg (by norm_num [wordModulus]), intModWord_sub_toNat]
 
@@ -803,8 +803,8 @@ theorem evalExpr_tendTtl {evm : EVM.State} {locals : Store} {I : ExecutionEnv}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint48St])
     (hloc := by rfl)]
   simpa [tendTtlWord, flipperUint48Offset0Word, solcSlotWordAt, solcSlotWord,
-    Stele.EVM.storageLoad, howner] using
-    congrArg EvalResult.ok (flipperStorageLocLoad_uint48_offset0 evm ⟨5⟩)
+    storage_load_eq_solcSlotWord, howner] using
+    congrArg EvalResult.ok (flipperStorageLocLoad_uint48_offset0 evm.storage ⟨5⟩)
 
 theorem evalExpr_tendTicNew {evm : EVM.State} {I : ExecutionEnv}
     {locals : Store} (httl : locals.get? "ttl" = none)
@@ -1326,7 +1326,7 @@ theorem flipperTendX_payPostCall
       (by rfl)
       ?_ ?_
     · simpa [tendPayMoveArgValsOf, initState, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
         bidGalWord, bidSlotOfWord, bidBidWord, bidBaseOfWord, solcAddressSlotWord]
         using tendVatPayCallMem_encode σ I hmemSize
     · simpa [initState] using hΘ

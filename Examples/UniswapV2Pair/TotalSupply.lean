@@ -19,7 +19,7 @@ theorem uniswapTotalSupplyBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals totalSupplyTransition.body
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat))])) := by
+          (evm.storage.load ⟨0⟩).toNat))])) := by
   simpa [totalSupplyTransition] using
     uniswapUint256GetterBodyReturns (slot := ⟨0⟩) (ref := totalSupplyRef)
       (er := ({ base := "totalSupply", steps := [] } : EvaledStorageRef)) evm locals h
@@ -62,11 +62,12 @@ theorem uniswapTotalSupplyBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (totalSupplyWord σ I).toNat))])) := by
-    simpa [totalSupplyWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have hb :=
       uniswapTotalSupplyBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at hb
+    simpa [totalSupplyWord, solcSlotWordAt, solcSlotWord, initState] using hb
   exact uniswapUint256GetterBodyCore (entry := ⟨853⟩) (routine := ⟨2932⟩) (slot := ⟨0⟩)
     hcode hdispatch hdecode hreach uniswap_word_getter_entry_wf
     uniswap_word_slot_getter_wf (by jump_dest) (by rfl)

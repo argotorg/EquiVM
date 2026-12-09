@@ -60,8 +60,7 @@ theorem stairstepCutBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (cutWord σ I).toNat))])) := by
-    simpa [cutTransition, cutWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       stairstepUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := cutRef) (er := ({ base := "cut", steps := [] } : EvaledStorageRef))
@@ -69,6 +68,8 @@ theorem stairstepCutBodyCore
         (by simp only [initState]; exact hwv) (by simp [cutRef])
         (by simp [evalStorageRef, evalStorageRefSteps, cutRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [cutTransition, cutWord, solcSlotWordAt] using h
   exact stairstepUint256GetterBodyCore (entry := stairstepCutEntryPc)
     (returnPc := ⟨175⟩) (routine := ⟨981⟩) (slot := ⟨1⟩)
     hcode hdispatch hdecode hreach

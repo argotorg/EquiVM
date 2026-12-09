@@ -54,8 +54,7 @@ theorem potDsrBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (dsrWord σ I).toNat))])) := by
-    simpa [dsrTransition, dsrWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       potUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := dsrRef) (er := ({ base := "dsr", steps := [] } : EvaledStorageRef))
@@ -63,6 +62,8 @@ theorem potDsrBodyCore
         (by simp only [initState]; exact hwv) (by simp [dsrRef])
         (by simp [evalStorageRef, evalStorageRefSteps, dsrRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [dsrTransition, dsrWord, solcSlotWordAt] using h
   exact potUint256GetterBodyCore (entry := ⟨446⟩) (returnPc := ⟨341⟩)
     (routine := ⟨1351⟩) (slot := ⟨3⟩)
     hcode hdispatch hdecode hreach

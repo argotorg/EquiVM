@@ -55,8 +55,7 @@ theorem spotVatBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (spotVatWord σ I).toNat))])) := by
-    simpa [vatTransition, spotVatWord, solcAddressSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       spotAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vatRef) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))
@@ -64,6 +63,8 @@ theorem spotVatBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [vatRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vatRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vatTransition, spotVatWord, solcAddressSlotWord] using h
   exact spotAddressGetterBodyCore (entry := ⟨292⟩) (returnPc := ⟨300⟩)
     (routine := ⟨1447⟩) (slot := ⟨2⟩)
     hcode (spotDispatchVat hsel) (spotDecode_vat hsz)

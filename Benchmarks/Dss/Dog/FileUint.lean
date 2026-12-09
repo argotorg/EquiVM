@@ -141,7 +141,8 @@ theorem evalExpr_fileUintWhatEq_false {v : DogImmutables} {evm : EVM.State}
 
 theorem assign_fileUintHoleStorage (v : DogImmutables) (evm : EVM.State)
     {locals : Store} (data : UInt256) (hbase : locals.get? "Hole" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ data
+    let evm' := evm.setStorage
+      (evm.storage.store ⟨4⟩ data)
     assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm
       .storage HoleRef (.int (Int.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
@@ -151,8 +152,8 @@ theorem assign_fileUintHoleStorage (v : DogImmutables) (evm : EVM.State)
         .ok { base := "Hole", steps := [] } := by
     simp [HoleRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨4⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨4⟩ data
+      (storageLocStore evm.storage (wordLoc ⟨4⟩) (.int (Int.ofNat data.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain <| storageLocStore_uint256 evm.storage ⟨4⟩ data
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -168,7 +169,8 @@ theorem fileUintHoleSourceBodySplit {v : DogImmutables} {σ σ₀ A I} {g : UInt
     (hwhat : fileUintWhat I = fileUintHoleBytes) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩ (fileUintData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨4⟩ (fileUintData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm1 none) (immStore v)) ∧
       (I.perm = false → ExecTransitionBody config contract
@@ -890,7 +892,8 @@ theorem dogFileUintBodyCoreOk
       simpa [callerSlot, dogCallerWardsSlot, solcSlotWordAt] using hauthEvm
     by_cases hwhat : fileUintWhat I = fileUintHoleBytes
     · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩ data
+      let evm1 := evm0.setStorage
+        (evm0.storage.store ⟨4⟩ data)
       have hbodySplit :
           (I.perm = true → ExecTransitionBody config contract evm0 locals fileUintTransition.body
             (.returned { contract := contract, locals := locals, immutables := immStore v } evm1 none) (immStore v)) ∧
@@ -907,7 +910,7 @@ theorem dogFileUintBodyCoreOk
       have haccounts :
           Eq (sstoreAccountMap I.codeOwner σ ⟨4⟩ data)
             evm1.accountMap := by
-        simp [evm1, evm0, initState, storageStore_accountMap, data]
+        exact (setStorage_storage_store_accountMap evm0 ⟨4⟩ data).symm
       exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 hperm)
         haccounts henc
     · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I

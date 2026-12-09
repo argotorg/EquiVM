@@ -15,27 +15,9 @@ namespace Benchmarks.Dss.GemJoin
 set_option maxRecDepth 2000000
 
 
-theorem gemJoinCtorPrefixStateEquiv
-    {σ σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv} {g : Sat256}
-    (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress) :
-    let evm0e := initState σ σ₀ g A I
-    let evm0s := initState σ σ₀ g A I
-    let evm1e := gemJoinCtorAfterWardsState evm0e
-    let evm1s := gemJoinCtorAfterWardsState evm0s
-    let evm2e := gemJoinCtorAfterLiveState evm1e
-    let evm2s := gemJoinCtorAfterLiveState evm1s
-    let evm3e := gemJoinCtorAfterVatState evm2e vat
-    let evm3s := gemJoinCtorAfterVatState evm2s vat
-    let evm4e := gemJoinCtorAfterIlkState evm3e ilk
-    let evm4s := gemJoinCtorAfterIlkState evm3s ilk
-    let evm5e := gemJoinCtorAfterGemState evm4e gem
-    let evm5s := gemJoinCtorAfterGemState evm4s gem
-    evm5e.accountMap = evm5s.accountMap := by
-  intro evm0e evm0s evm1e evm1s evm2e evm2s evm3e evm3s evm4e evm4s evm5e evm5s
-  rfl
-
-theorem gemJoinCtorPrefixAccountMapEquiv
-    {σ σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv} {g : UInt256}
+theorem gemJoinCtorPrefixAccountMap
+    {σ σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv} {g : UInt256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress) :
     let σWards := sstoreAccountMap I.codeOwner σ (gemJoinCtorCallerWardsSlot I) ⟨1⟩
     let σLive := sstoreAccountMap I.codeOwner σWards ⟨5⟩ ⟨1⟩
@@ -44,41 +26,29 @@ theorem gemJoinCtorPrefixAccountMapEquiv
     let σIlk := sstoreAccountMap I.codeOwner σVat ⟨2⟩ ilk
     let gemStored := gemJoinCtorGemStored σIlk I gem
     let σGem := sstoreAccountMap I.codeOwner σIlk ⟨3⟩ gemStored
-    let evm0s :=
-      initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1s := gemJoinCtorAfterWardsState evm0s
-    let evm2s := gemJoinCtorAfterLiveState evm1s
-    let evm3s := gemJoinCtorAfterVatState evm2s vat
-    let evm4s := gemJoinCtorAfterIlkState evm3s ilk
-    let evm5s := gemJoinCtorAfterGemState evm4s gem
-    σGem = evm5s.accountMap := by
-  intro σWards σLive vatStored σVat σIlk gemStored σGem evm0s evm1s evm2s evm3s evm4s evm5s
-  let evm0e :=
-    initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1e := gemJoinCtorAfterWardsState evm0e
-  let evm2e := gemJoinCtorAfterLiveState evm1e
-  let evm3e := gemJoinCtorAfterVatState evm2e vat
-  let evm4e := gemJoinCtorAfterIlkState evm3e ilk
-  let evm5e := gemJoinCtorAfterGemState evm4e gem
-  have hprefix := gemJoinCtorPrefixStateEquiv
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
-    vat ilk gem
+    σGem = (gemJoinCtorPreCallState
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage vat ilk gem).accountMap := by
+  intro σWards σLive vatStored σVat σIlk gemStored σGem
   have hslot : wardsSlot (.address I.source) = gemJoinCtorCallerWardsSlot I :=
     gemJoinCtorCallerWardsSlot_eq I
-  have hmap : evm5e.accountMap = evm5s.accountMap := by
-    simpa [evm0e, evm1e, evm2e, evm3e, evm4e, evm5e, evm0s, evm1s, evm2s,
-      evm3s, evm4s, evm5s] using hprefix
-  simpa [evm5e, evm4e, evm3e, evm2e, evm1e, evm0e, σGem, gemStored, σIlk,
-    σVat, vatStored, σLive, σWards, gemJoinCtorAfterGemState, gemJoinCtorAfterIlkState,
-    gemJoinCtorAfterVatState, gemJoinCtorAfterLiveState, gemJoinCtorAfterWardsState, initState,
-    storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, solcSlotWord, gemJoinCtorGemStored,
-    gemJoinCtorVatStored, hslot] using hmap
+  have hWards :
+      σWards = σ.insert I.codeOwner { acc with storage := gemJoinCtorWardsSlots acc.storage I } := by
+    dsimp only [σWards]
+    rw [sstoreAccountMap_of_get? hacc, gemJoinCtorWardsSlots, hslot]
+  dsimp only [gemJoinCtorPreCallState]
+  rw [setStorage_initState_accountMap hacc]
+  dsimp only [σGem, gemStored, σIlk, σVat, vatStored, σLive]
+  rw [hWards]
+  simp only [gemJoinCtorVatStored, gemJoinCtorGemStored, sstoreAccountMap_insert_storage,
+    solcSlotWord_insert_storage, gemJoinCtorSlots, gemJoinCtorGemSlots, gemJoinCtorIlkSlots,
+    gemJoinCtorVatSlots, gemJoinCtorLiveSlots]
+  rfl
 
 theorem gemJoinConstructorCorrect :
     typedConstructorRefinement config gemJoinCreationBytecode contract (fun _ => gemJoinBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm _hacc
+    hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   rcases gemJoinCtorDeployment_shape hdeploy with ⟨vat, ilk, gem, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = gemJoinCtorCode vat ilk gem := by
@@ -107,19 +77,11 @@ theorem gemJoinConstructorCorrect :
     obtain ⟨_, _, rd184raw⟩ := gemJoinCtorDecimalsSetupReach vat ilk gem rd141'
     let gemTarget := gemJoinCtorGemTargetOfStored gemStored
     have rd184 := by simpa [gemTarget, gemStored] using rd184raw
-    let evm0s :=
-      initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1s := gemJoinCtorAfterWardsState evm0s
-    let evm2s := gemJoinCtorAfterLiveState evm1s
-    let evm3s := gemJoinCtorAfterVatState evm2s vat
-    let evm4s := gemJoinCtorAfterIlkState evm3s ilk
-    let evm5s := gemJoinCtorAfterGemState evm4s gem
+    let evm5s := gemJoinCtorPreCallState
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage vat ilk gem
     have hAccounts5 : σGem = evm5s.accountMap := by
-      simpa [σWards, σLive, vatStored, σVat, σIlk, gemStored, σGem,
-        evm0s, evm1s, evm2s, evm3s, evm4s, evm5s] using
-        gemJoinCtorPrefixAccountMapEquiv
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-          vat ilk gem
+      simpa [σWards, σLive, vatStored, σVat, σIlk, gemStored, σGem] using
+        gemJoinCtorPrefixAccountMap (σ₀ := σ₀) (A := A) (g := g) hacc vat ilk gem
     have htargetAddr : gem = AccountAddress.ofUInt256 gemTarget := by
       simpa [gemTarget, gemStored, gemJoinCtorGemTargetOfStored] using
         (gemJoinCtorGemTargetAddress_eq σIlk I gem).symm
@@ -137,11 +99,10 @@ theorem gemJoinConstructorCorrect :
               (target := gemTarget) (addr := gem) htargetAddr hcodeSizeStele
         refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hRev)
           (gemJoinSteleCtorExecReverts_noCode (hperm := hperm)
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hacc
             vat ilk gem hwv
             (by
-              simpa [gemJoinCtorAfterInitStores, eVM_address_id, evm0s, evm1s,
-                evm2s, evm3s, evm4s, evm5s] using hgemNoCode))
+              simpa [eVM_address_id] using hgemNoCode))
           ?_
         exact ctorResultEquiv.revert rfl rfl
     · have hcodeSizeSteleNe : extCodeSizeWord evm5s.accountMap gemTarget ≠ ⟨0⟩ := by
@@ -158,41 +119,23 @@ theorem gemJoinConstructorCorrect :
       by_cases hdepth : I.depth.val < 1024
       · obtain ⟨σCall, z, out, Ain, callGas, _, _, hΘ, rd200, hout⟩ :=
           gemJoinCtorDecimalsStaticcallReach vat ilk gem gemTarget hcodeSize hdepth rd184
-        let evm0e :=
-          initState σ σ₀ (Sat256.ofUInt256 g) A I
-        let evm1e := gemJoinCtorAfterWardsState evm0e
-        let evm2e := gemJoinCtorAfterLiveState evm1e
-        let evm3e := gemJoinCtorAfterVatState evm2e vat
-        let evm4e := gemJoinCtorAfterIlkState evm3e ilk
-        let evm5e := gemJoinCtorAfterGemState evm4e gem
-        have hAccounts5e : evm5e.accountMap = evm5s.accountMap := by
-          simpa [evm0e, evm1e, evm2e, evm3e, evm4e, evm5e, evm0s, evm1s, evm2s,
-            evm3s, evm4s, evm5s] using
-            (gemJoinCtorPrefixStateEquiv
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-              (g := Sat256.ofUInt256 g) vat ilk gem)
         have htgt : EVM.address gem = AccountAddress.ofUInt256 gemTarget := by
           rw [eVM_address_id, htargetAddr]
-        have hslot : wardsSlot (.address I.source) = gemJoinCtorCallerWardsSlot I :=
-          gemJoinCtorCallerWardsSlot_eq I
         obtain ⟨gTheta, ATheta, hTheta⟩ := hΘ
-        have hdepthNe : evm5e.executionEnv.depth ≠ 1024 := by
+        have hdepthNe : evm5s.executionEnv.depth ≠ 1024 := by
           intro hEq
           have hEqI : I.depth = 1024 := by
-            simpa [evm5e, evm4e, evm3e, evm2e, evm1e, evm0e,
-              gemJoinCtorAfterGemState, gemJoinCtorAfterIlkState, gemJoinCtorAfterVatState,
-              gemJoinCtorAfterLiveState, gemJoinCtorAfterWardsState, storageStore_executionEnv,
-              initState] using hEq
+            simpa [evm5s, gemJoinCtorPreCallState] using hEq
           have hnot : ¬ I.depth.val < 1024 := by
             rw [hEqI]
             decide
           exact hnot hdepth
         let evmCallEvm : EVM.State :=
-          { evm5e with
+          { evm5s with
             accountMap := σCall
             substate := ATheta }
         have hcallEvm :
-            typedCallViaEVM config evm5e (EVM.address gem) "decimals" 0 []
+            typedCallViaEVM config evm5s (EVM.address gem) "decimals" 0 []
               (z, evmCallEvm, out) false := by
           refine callCoincides (A_in := Ain) (g'' := gTheta) (callGas := callGas)
             (callPerm := false) (targetWord := gemTarget)
@@ -200,25 +143,14 @@ theorem gemJoinConstructorCorrect :
             (inOff := ⟨224⟩) (inSize := ⟨4⟩)
             hdepthNe htgt ?_ ?_
           · exact gemJoinCtorDecimalsCalldataMem_encode I vat ilk gem
-          · simpa [evm5e, evm4e, evm3e, evm2e, evm1e, evm0e, σGem, gemStored, σIlk,
-              σVat, vatStored, σLive, σWards, gemTarget, evmCallEvm,
-              gemJoinCtorAfterGemState, gemJoinCtorAfterIlkState, gemJoinCtorAfterVatState,
-              gemJoinCtorAfterLiveState, gemJoinCtorAfterWardsState, storageStore_accountMap,
-              storageStore_executionEnv,
-              storageStore_σ₀, initState, Stele.EVM.storageLoad,
-              State.lookupAccount, Account.lookupStorage, solcSlotWord,
-              gemJoinCtorGemStored, gemJoinCtorVatStored, hslot, hperm] using hTheta
-        have hstate : evm5e = evm5s := by
-          simp [evm5e, evm5s, evm4e, evm4s, evm3e, evm3s, evm2e, evm2s,
-            evm1e, evm1s, evm0e, evm0s, gemJoinCtorAfterGemState,
-            gemJoinCtorAfterIlkState, gemJoinCtorAfterVatState,
-            gemJoinCtorAfterLiveState, gemJoinCtorAfterWardsState,
-            storageStore_σ₀, storageStore_accountMap,
-            storageStore_executionEnv, initState]
-        have hcallStele :
-            typedCallViaEVM config evm5s (EVM.address gem) "decimals" 0 []
-              (z, evmCallEvm, out) false := by
-          simpa [hstate] using hcallEvm
+          · have henv : evm5s.executionEnv = I := by
+              simp [evm5s, gemJoinCtorPreCallState]
+              rfl
+            have hσ₀ : evm5s.σ₀ = σ₀ := by
+              simp [evm5s, gemJoinCtorPreCallState, setStorage_σ₀, initState]
+            rw [henv, hσ₀, ← hAccounts5]
+            simpa [σGem, gemStored, σIlk, σVat, vatStored, σLive, σWards, gemTarget, hperm]
+              using hTheta
         let evmDecimalsStele := evmCallEvm
         cases hz : z
         · have hrev := gemJoinCtorDecimalsStatusFailReverts vat ilk gem gemTarget hz hout rd200
@@ -226,15 +158,13 @@ theorem gemJoinConstructorCorrect :
           · exact typedConstructorRefinementFor.outOfGas (by simpa [Sat256.ofUInt256] using hOOG)
           · refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hRev)
               (gemJoinSteleCtorExecReverts_decimalsFailure (hperm := hperm)
-                (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+                (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hacc
                 (evmDecimals := evmDecimalsStele) (outDecimals := out)
                 vat ilk gem hwv
                 (by
-                  simpa [gemJoinCtorAfterInitStores, eVM_address_id, evm0s, evm1s,
-                    evm2s, evm3s, evm4s, evm5s] using hgemCode)
+                  simpa [eVM_address_id] using hgemCode)
                 (by
-                  simpa [hz, gemJoinCtorAfterInitStores, evm0s, evm1s, evm2s, evm3s, evm4s,
-                    evm5s, evmDecimalsStele] using hcallStele))
+                  simpa [hz, evmDecimalsStele] using hcallEvm))
               ?_
             exact ctorResultEquiv.revert rfl rfl
         · obtain ⟨_, _, rd218⟩ := gemJoinCtorDecimalsStatusOkReach vat ilk gem gemTarget hz rd200
@@ -310,26 +240,19 @@ theorem gemJoinConstructorCorrect :
               have hAccountsDec :
                   (sstoreAccountMap I.codeOwner σCall ⟨4⟩ retWord) =
                     (gemJoinCtorAfterDecState evmDecimalsStele retWord).accountMap := by
-                simp only [evmDecimalsStele, gemJoinCtorAfterDecState,
-                  storageStore_accountMap, evmCallEvm]
-                have howner : evm5e.executionEnv.codeOwner = I.codeOwner := by
-                  simp [evm5e, evm4e, evm3e, evm2e, evm1e, evm0e,
-                    gemJoinCtorAfterGemState, gemJoinCtorAfterIlkState,
-                    gemJoinCtorAfterVatState, gemJoinCtorAfterLiveState,
-                    gemJoinCtorAfterWardsState, storageStore_executionEnv,
-                    initState]
-                rw [howner]
+                unfold gemJoinCtorAfterDecState
+                rw [setStorage_storage_store_accountMap]
+                simp [evmDecimalsStele, evmCallEvm, evm5s, gemJoinCtorPreCallState]
+                rfl
               refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hSuccess)
                 (gemJoinSteleCtorExecSuccess (hperm := hperm)
-                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hacc
                   (evmDecimals := evmDecimalsStele) (outDecimals := out) (dec := retWord)
                   vat ilk gem hwv
                   (by
-                    simpa [gemJoinCtorAfterInitStores, eVM_address_id, evm0s,
-                      evm1s, evm2s, evm3s, evm4s, evm5s] using hgemCode)
+                    simpa [eVM_address_id] using hgemCode)
                   (by
-                    simpa [hz, gemJoinCtorAfterInitStores, evm0s, evm1s, evm2s, evm3s,
-                      evm4s, evm5s, evmDecimalsStele] using hcallStele)
+                    simpa [hz, evmDecimalsStele] using hcallEvm)
                   hdec)
                 ?_
               exact ctorResultEquiv.success rfl rfl hAccountsDec rfl
@@ -370,15 +293,13 @@ theorem gemJoinConstructorCorrect :
                 exact decodeReturnValueWithMode_legacy_uint256_none_short hshort
               refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hRev)
                 (gemJoinSteleCtorExecReverts_decimalsDecode (hperm := hperm)
-                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hacc
                   (evmDecimals := evmDecimalsStele) (outDecimals := out)
                   vat ilk gem hwv
                   (by
-                    simpa [gemJoinCtorAfterInitStores, eVM_address_id, evm0s,
-                      evm1s, evm2s, evm3s, evm4s, evm5s] using hgemCode)
+                    simpa [eVM_address_id] using hgemCode)
                   (by
-                    simpa [hz, gemJoinCtorAfterInitStores, evm0s, evm1s, evm2s, evm3s,
-                      evm4s, evm5s, evmDecimalsStele] using hcallStele)
+                    simpa [hz, evmDecimalsStele] using hcallEvm)
                   hdec)
                 ?_
               exact ctorResultEquiv.revert rfl rfl
@@ -397,29 +318,23 @@ theorem gemJoinConstructorCorrect :
           have hcallDepth :
               typedCallViaEVM config evm5s (EVM.address gem) "decimals" 0 []
                 (false, { evm5s with substate := A_dec }, ByteArray.empty) false := by
-            simpa [A_dec, evm5s, evm4s, evm3s, evm2s, evm1s, evm0s, storageStore_executionEnv,
-              gemJoinCtorAfterGemState, gemJoinCtorAfterIlkState, gemJoinCtorAfterVatState,
-              gemJoinCtorAfterLiveState, gemJoinCtorAfterWardsState, initState] using
+            simpa [A_dec] using
               (callNotMade_depthLimit (cfg := config) (evm := evm5s)
                 (tgt := EVM.address gem) (name := "decimals") (args := [])
                 (callPerm := false)
                 (calldata := (gemJoinCtorDecimalsCalldataMem I vat ilk gem).readWithPadding 224 4)
                 (gemJoinCtorDecimalsCalldataMem_encode I vat ilk gem)
                 (by
-                  simpa [evm5s, evm4s, evm3s, evm2s, evm1s, evm0s, storageStore_executionEnv,
-                    gemJoinCtorAfterGemState, gemJoinCtorAfterIlkState, gemJoinCtorAfterVatState,
-                    gemJoinCtorAfterLiveState, gemJoinCtorAfterWardsState, initState] using hdepthEq))
+                  simpa [evm5s, gemJoinCtorPreCallState] using hdepthEq))
           refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hRev)
             (gemJoinSteleCtorExecReverts_decimalsFailure (hperm := hperm)
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+              (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hacc
               (evmDecimals := { evm5s with substate := A_dec }) (outDecimals := ByteArray.empty)
               vat ilk gem hwv
               (by
-                simpa [gemJoinCtorAfterInitStores, eVM_address_id, evm0s, evm1s,
-                  evm2s, evm3s, evm4s, evm5s] using hgemCode)
+                simpa [eVM_address_id] using hgemCode)
               (by
-                simpa [gemJoinCtorAfterInitStores, evm0s, evm1s, evm2s, evm3s, evm4s,
-                  evm5s] using hcallDepth))
+                simpa using hcallDepth))
             ?_
           exact ctorResultEquiv.revert rfl rfl
   · have hrd := gemJoinInitcodeNonpayableRevert

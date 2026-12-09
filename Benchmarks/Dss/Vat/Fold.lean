@@ -330,9 +330,8 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
         have hrateWord : rateOldE = rateOldS := by
           simp [rateOldE, rateOldS, rateSlotS, hrateSlotEq]
         have hloadRateS :
-            Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner rateSlotS = rateOldS := by
-          simp [evm0, rateOldS, rateSlotS, solcSlotWordAt, solcSlotWord, initState,
-            Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+            evm0.storage.load rateSlotS = rateOldS := by
+          simp [evm0, rateOldS, rateSlotS, solcSlotWordAt, storage_initState_load]
         have hguardAuth := vatAuthGuardEval_true
           (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
           (g := Sat256.ofUInt256 g) (locals := foldStore I)
@@ -447,29 +446,28 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                 (vatFoldSourceStatic evm0 I hwv hguardAuth hguardLive
                   ((vatFoldRateAddAssignSplit evm0 I hsz100 hloadRateS (by rfl) hRateGuardNeg
                     hRateGuardPos).2 (by simpa [evm0, initState] using hpf)))
-            let evmRate := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-              rateSlotS rateNewS
+            let evmRate := evm0.setStorage (evm0.storage.store rateSlotS rateNewS)
             let artSlotE := solcMappingSlot ⟨2⟩ (foldIlkWord I)
             let artOldE := solcSlotWord
               (sstoreAccountMap I.codeOwner σ rateSlotE rateNewE) I artSlotE
             let artOldS :=
-              Stele.EVM.storageLoad evmRate evmRate.executionEnv.codeOwner (foldArtSlot I)
+              evmRate.storage.load (foldArtSlot I)
             have hrateNewWord : rateNewE = rateNewS := by
               simp [rateNewE, rateNewS, hrateWord]
             have hAccountsRate :
                 Eq
                   (sstoreAccountMap I.codeOwner σ rateSlotE rateNewE)
                   evmRate.accountMap := by
-              simp [evmRate, evm0, initState, storageStore_accountMap,
-                rateSlotS, hrateSlotEq, hrateNewWord]
+              rw [((EvmAt.init σ σ₀ _ A I).store _ _ : EvmAt evmRate _ I).accountMap]
+              simp [rateSlotS, hrateSlotEq, hrateNewWord]
             have hartSlotEq : foldArtSlot I = artSlotE := by
               simpa [artSlotE] using foldArtSlot_eq I hsz100
             have hArtWord : artOldE = artOldS := by
               have h := congrArg (fun accounts =>
                 solcSlotWord accounts I (foldArtSlot I)) hAccountsRate
-              simpa [artOldE, artOldS, artSlotE, hartSlotEq, evmRate, solcSlotWordAt,
-                solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, storageStore_executionEnv] using h
+              have hl := load_of_accountMap (evm := evmRate) (I := I) rfl
+                (by simp [evmRate, evm0, setStorage_executionEnv, initState]) (foldArtSlot I)
+              simpa [artOldE, artOldS, artSlotE, hartSlotEq, evmRate, solcSlotWordAt, setStorage_executionEnv, storage_initState_load] using h.trans hl.symm
             by_cases hArtMaxE : UInt256.slt artOldE ⟨0⟩ = ⟨0⟩
             · have hArtMaxSolc :
                   UInt256.slt
@@ -515,17 +513,15 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                   let daiOldE := solcSlotWord
                     (sstoreAccountMap I.codeOwner σ rateSlotE rateNewE) I daiSlotE
                   let daiOldS :=
-                    Stele.EVM.storageLoad evmRate evmRate.executionEnv.codeOwner
-                      (foldDaiSlot I)
+                    evmRate.storage.load (foldDaiSlot I)
                   have hdaiSlotEq : foldDaiSlot I = daiSlotE := by
                     simpa [daiSlotE] using foldDaiSlot_eq I
                   have hDaiWord : daiOldE = daiOldS := by
                     have h := congrArg (fun accounts =>
                       solcSlotWord accounts I (foldDaiSlot I)) hAccountsRate
-                    simpa [daiOldE, daiOldS, daiSlotE, hdaiSlotEq, evmRate,
-                      solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-                      State.lookupAccount, Account.lookupStorage, storageStore_executionEnv]
-                      using h
+                    have hl := load_of_accountMap (evm := evmRate) (I := I) rfl
+                      (by simp [evmRate, evm0, setStorage_executionEnv, initState]) (foldDaiSlot I)
+                    simpa [daiOldE, daiOldS, daiSlotE, hdaiSlotEq, evmRate, solcSlotWordAt, setStorage_executionEnv, storage_initState_load] using h.trans hl.symm
                   have hDaiWordSlot :
                       solcSlotWord
                         (sstoreAccountMap I.codeOwner σ rateSlotE rateNewE)
@@ -557,8 +553,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                     (rad := ⟨0⟩) (base := solcMappingSlot ⟨2⟩ (foldIlkWord I))
                     (by simpa [artOldE, artSlotE, hRadE] using hafterArt)
                     hmemArt hDaiNegSolc hDaiPosSolc hperm
-                  let evmDai := Stele.EVM.storageStore evmRate evmRate.executionEnv.codeOwner
-                    (foldDaiSlot I) daiOldS
+                  let evmDai := evmRate.setStorage (evmRate.storage.store (foldDaiSlot I) daiOldS)
                   have hAccountsDai :
                       Eq
                         (sstoreAccountMap I.codeOwner
@@ -569,9 +564,9 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                               (sstoreAccountMap I.codeOwner σ rateSlotE rateNewE)
                               I daiSlotE))
                         evmDai.accountMap := by
-                    simpa [evmDai, evmRate, evm0, initState, storageStore_accountMap,
-                      storageStore_executionEnv, daiSlotE, daiOldE, hdaiSlotEq, hDaiWord,
-                      u256_zero_add] using
+                    rw [((EvmAt.self evmRate I (by simp [evmRate, evm0, setStorage_executionEnv,
+                      initState])).store _ _ : EvmAt evmDai _ I).accountMap]
+                    simpa [daiSlotE, daiOldE, hdaiSlotEq, hDaiWord, u256_zero_add] using
                       congrArg (fun accounts =>
                         sstoreAccountMap I.codeOwner accounts daiSlotE daiOldE)
                         hAccountsRate
@@ -585,14 +580,13 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                           I daiSlotE))
                     I ⟨7⟩
                   let debtOldS :=
-                    Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner foldDebtSlot
+                    evmDai.storage.load foldDebtSlot
                   have hDebtWord : debtOldE = debtOldS := by
                     have h := congrArg (fun accounts =>
                       solcSlotWord accounts I foldDebtSlot) hAccountsDai
-                    simpa [debtOldE, debtOldS, evmDai, evmRate, evm0, initState,
-                      foldDebtSlot, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-                      State.lookupAccount,
-                      Account.lookupStorage, storageStore_executionEnv] using h
+                    have hl := load_of_accountMap (evm := evmDai) (I := I) rfl
+                      (by simp [evmDai, evmRate, evm0, setStorage_executionEnv, initState]) foldDebtSlot
+                    simpa [debtOldE, debtOldS, evmDai, evmRate, evm0, foldDebtSlot, solcSlotWordAt, setStorage_executionEnv, storage_initState_load] using h.trans hl.symm
                   have hDebtWordSimple :
                       solcSlotWord
                         (sstoreAccountMap I.codeOwner
@@ -648,8 +642,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                   obtain ⟨_, _, hafterDebt⟩ := RD.vatFoldDebtStoreReturnOk
                     (rad := ⟨0⟩) (base := solcMappingSlot ⟨2⟩ (foldIlkWord I))
                     hafterDai hDebtNegSolc hDebtPosSolc hperm
-                  let evmDebt := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner
-                    foldDebtSlot debtOldS
+                  let evmDebt := evmDai.setStorage (evmDai.storage.store foldDebtSlot debtOldS)
                   have hAccountsDebt :
                       Eq
                         (sstoreAccountMap I.codeOwner
@@ -659,25 +652,22 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                             daiOldE)
                           ⟨7⟩ debtOldS)
                         evmDebt.accountMap := by
-                    simpa [evmDebt, evmDai, evmRate, evm0, initState,
-                      storageStore_accountMap, foldDebtSlot, storageStore_executionEnv,
-                      daiSlotE, hdaiSlotEq, daiOldE, hDaiWord, u256_zero_add] using
+                    rw [((EvmAt.self evmDai I (by simp [evmDai, evmRate, evm0,
+                      setStorage_executionEnv, initState])).store _ _ : EvmAt evmDebt _ I).accountMap]
+                    simpa [foldDebtSlot, daiSlotE, hdaiSlotEq, daiOldE, hDaiWord,
+                      u256_zero_add] using
                       congrArg (fun accounts =>
                         sstoreAccountMap I.codeOwner accounts foldDebtSlot debtOldS)
                         hAccountsDai
                   have hArtMaxS : UInt256.slt artOldS ⟨0⟩ = ⟨0⟩ := by
                     simpa [hArtWord] using hArtMaxE
                   have hloadArtS :
-                      Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                            (foldRateSlot I) rateNewS)
-                          evm0.executionEnv.codeOwner (foldArtSlot I) = artOldS := by
-                    simp [artOldS, evmRate, rateSlotS, storageStore_executionEnv]
+                      (foldRateState evm0 I rateNewS).storage.load (foldArtSlot I) = artOldS := by
+                    simp [artOldS, evmRate, rateSlotS, setStorage_executionEnv]
                   have hmulGuardMax :
                       evalExpr? config
                         { contract := contract, locals := foldStoreRad I rateNewS 0 }
-                        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                          (foldRateSlot I) rateNewS)
+                        (foldRateState evm0 I rateNewS)
                         (.binary .le (.storage (ilksF (.var "i") "Art"))
                           (.intLit Reasoning.Theory.maxInt256)) =
                         .ok (.bool true) := by
@@ -702,8 +692,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                   have hmulGuard :
                       evalExpr? config
                         { contract := contract, locals := foldStoreRad I rateNewS 0 }
-                        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                          (foldRateSlot I) rateNewS)
+                        (foldRateState evm0 I rateNewS)
                         (eitherExpr (.binary .eq (.var "rate") (.intLit 0))
                           (.binary .eq (.binary .div (.var "rad") (.var "rate"))
                             (.storage (ilksF (.var "i") "Art")))) =
@@ -712,11 +701,8 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                       evalExpr_fold_mul_guard_rate_zero_true evmRate I rateNewS 0
                         hRateIntZero
                   have hloadDaiS :
-                      Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                            (foldRateSlot I) rateNewS)
-                          evm0.executionEnv.codeOwner (foldDaiSlot I) = daiOldS := by
-                    simp [daiOldS, evmRate, rateSlotS, storageStore_executionEnv]
+                      (foldRateState evm0 I rateNewS).storage.load (foldDaiSlot I) = daiOldS := by
+                    simp [daiOldS, evmRate, rateSlotS, setStorage_executionEnv]
                   have hradWordZero :
                       (0 : Int) % (Int.ofNat EVM.wordModulus) =
                         Int.ofNat (⟨0⟩ : UInt256).toNat := by
@@ -725,8 +711,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                       evalExpr? config
                         { contract := contract,
                           locals := foldStoreDaiNew I rateNewS 0 daiOldS }
-                        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                          (foldRateSlot I) rateNewS)
+                        (foldRateState evm0 I rateNewS)
                         (eitherExpr (.binary .ge (.var "rad") (.intLit 0))
                           (.binary .le (.var "daiNew") (.storage (daiRef (.var "u"))))) =
                         .ok (.bool true) := by
@@ -751,8 +736,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                       evalExpr? config
                         { contract := contract,
                           locals := foldStoreDaiNew I rateNewS 0 daiOldS }
-                        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                          (foldRateSlot I) rateNewS)
+                        (foldRateState evm0 I rateNewS)
                         (eitherExpr (.binary .le (.var "rad") (.intLit 0))
                           (.binary .ge (.var "daiNew") (.storage (daiRef (.var "u"))))) =
                         .ok (.bool true) := by
@@ -774,21 +758,13 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                       evalSignedAddGuardPos_true hrad0 hdaiNewVar hdaiLoad
                         (Or.inl (by norm_num))
                   have hloadDebtS :
-                      Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore
-                          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                              (foldRateSlot I) rateNewS)
-                            evm0.executionEnv.codeOwner (foldDaiSlot I) daiOldS)
-                          evm0.executionEnv.codeOwner foldDebtSlot = debtOldS := by
-                    simp [debtOldS, evmDai, evmRate, rateSlotS, storageStore_executionEnv]
+                      (foldDaiState evm0 I rateNewS daiOldS).storage.load foldDebtSlot = debtOldS := by
+                    simp [debtOldS, evmDai, evmRate, rateSlotS, setStorage_executionEnv]
                   have hDebtGuardNeg :
                       evalExpr? config
                         { contract := contract,
                           locals := foldStoreDebtNew I rateNewS 0 daiOldS debtOldS }
-                        (Stele.EVM.storageStore
-                          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                            (foldRateSlot I) rateNewS)
-                          evm0.executionEnv.codeOwner (foldDaiSlot I) daiOldS)
+                        (foldDaiState evm0 I rateNewS daiOldS)
                         (eitherExpr (.binary .ge (.var "rad") (.intLit 0))
                           (.binary .le (.var "debtNew") (.storage debtRef))) =
                         .ok (.bool true) := by
@@ -805,17 +781,14 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                       rw [evalExpr_fold_debt evmDai
                         (foldStoreDebtNew I rateNewS 0 daiOldS debtOldS)
                         (foldStoreDebtNew_debt I rateNewS 0 daiOldS debtOldS)]
-                    simpa [evmDai, evmRate, storageStore_executionEnv] using
+                    simpa [evmDai, evmRate, setStorage_executionEnv] using
                       evalSignedAddGuardNeg_true hrad0 hdebtNewVar hdebtLoad
                         (Or.inl (by norm_num))
                   have hDebtGuardPos :
                       evalExpr? config
                         { contract := contract,
                           locals := foldStoreDebtNew I rateNewS 0 daiOldS debtOldS }
-                        (Stele.EVM.storageStore
-                          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                            (foldRateSlot I) rateNewS)
-                          evm0.executionEnv.codeOwner (foldDaiSlot I) daiOldS)
+                        (foldDaiState evm0 I rateNewS daiOldS)
                         (eitherExpr (.binary .le (.var "rad") (.intLit 0))
                           (.binary .ge (.var "debtNew") (.storage debtRef))) =
                         .ok (.bool true) := by
@@ -832,7 +805,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                       rw [evalExpr_fold_debt evmDai
                         (foldStoreDebtNew I rateNewS 0 daiOldS debtOldS)
                         (foldStoreDebtNew_debt I rateNewS 0 daiOldS debtOldS)]
-                    simpa [evmDai, evmRate, storageStore_executionEnv] using
+                    simpa [evmDai, evmRate, setStorage_executionEnv] using
                       evalSignedAddGuardPos_true hrad0 hdebtNewVar hdebtLoad
                         (Or.inl (by norm_num))
                   have hbody := vatFoldSourceSuccess (hperm := by assumption) evm0 I hwv hsz100
@@ -845,7 +818,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                   exact vatFoldFinishSuccess hcode hdispatch hdecode hbody
                     (by
                       simpa [foldPostState, evmDebt, evmDai, evmRate,
-                        storageStore_executionEnv, daiSlotE, hdaiSlotEq, daiOldE,
+                        setStorage_executionEnv, daiSlotE, hdaiSlotEq, daiOldE,
                         hDaiWord, hDebtWordSimple, u256_zero_add] using
                         hAccountsDebt)
                     hafterDebt
@@ -869,16 +842,12 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                   have hArtLowS : artOldS.toNat < EVM.twoPow 255 := by
                     simpa [hArtWord] using hArtLowE
                   have hloadArtS :
-                      Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                            (foldRateSlot I) rateNewS)
-                          evm0.executionEnv.codeOwner (foldArtSlot I) = artOldS := by
-                    simp [artOldS, evmRate, rateSlotS, storageStore_executionEnv]
+                      (foldRateState evm0 I rateNewS).storage.load (foldArtSlot I) = artOldS := by
+                    simp [artOldS, evmRate, rateSlotS, setStorage_executionEnv]
                   have hmulGuardMax :
                       evalExpr? config
                         { contract := contract, locals := foldStoreRad I rateNewS rad }
-                        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                          (foldRateSlot I) rateNewS)
+                        (foldRateState evm0 I rateNewS)
                         (.binary .le (.storage (ilksF (.var "i") "Art"))
                           (.intLit Reasoning.Theory.maxInt256)) =
                         .ok (.bool true) := by
@@ -908,8 +877,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                   have hmulGuard :
                       evalExpr? config
                         { contract := contract, locals := foldStoreRad I rateNewS rad }
-                        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                          (foldRateSlot I) rateNewS)
+                        (foldRateState evm0 I rateNewS)
                         (eitherExpr (.binary .eq (.var "rate") (.intLit 0))
                           (.binary .eq (.binary .div (.var "rad") (.var "rate"))
                             (.storage (ilksF (.var "i") "Art")))) =
@@ -939,7 +907,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                     simpa [rad, hArtWord] using hradRange.2
                   have hradBlock :=
                     vatFoldRadMulOk evmRate I hsz100
-                      (by simpa [evmRate, storageStore_executionEnv] using hloadArtS)
+                      (by simpa [evmRate, setStorage_executionEnv] using hloadArtS)
                       (by rfl) hradLo hradHi
                       (by simpa [evmRate] using hmulGuardMax)
                       (by simpa [evmRate] using hmulGuard)
@@ -954,17 +922,15 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                   let daiOldE := solcSlotWord
                     (sstoreAccountMap I.codeOwner σ rateSlotE rateNewE) I daiSlotE
                   let daiOldS :=
-                    Stele.EVM.storageLoad evmRate evmRate.executionEnv.codeOwner
-                      (foldDaiSlot I)
+                    evmRate.storage.load (foldDaiSlot I)
                   have hdaiSlotEq : foldDaiSlot I = daiSlotE := by
                     simpa [daiSlotE] using foldDaiSlot_eq I
                   have hDaiWord : daiOldE = daiOldS := by
                     have h := congrArg (fun accounts =>
                       solcSlotWord accounts I (foldDaiSlot I)) hAccountsRate
-                    simpa [daiOldE, daiOldS, evmRate, evm0, initState, daiSlotE,
-                      hdaiSlotEq, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-                      State.lookupAccount, Account.lookupStorage,
-                      storageStore_executionEnv] using h
+                    have hl := load_of_accountMap (evm := evmRate) (I := I) rfl
+                      (by simp [evmRate, evm0, setStorage_executionEnv, initState]) (foldDaiSlot I)
+                    simpa [daiOldE, daiOldS, evmRate, evm0, daiSlotE, hdaiSlotEq, solcSlotWordAt, setStorage_executionEnv, storage_initState_load] using h.trans hl.symm
                   let daiNewE := radWord + daiOldE
                   let daiNewS := radWord + daiOldS
                   by_cases hDaiNegE :
@@ -996,17 +962,17 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                       obtain ⟨_, _, hafterDai⟩ := RD.vatFoldDaiStoreOk
                         (rad := radWord) (base := solcMappingSlot ⟨2⟩ (foldIlkWord I))
                         hafterArt hmemArt hDaiNegSolc hDaiPosSolc hperm
-                      let evmDai := Stele.EVM.storageStore evmRate
-                        evmRate.executionEnv.codeOwner (foldDaiSlot I) daiNewS
+                      let evmDai := evmRate.setStorage (evmRate.storage.store (foldDaiSlot I) daiNewS)
                       have hAccountsDai :
                           Eq
                             (sstoreAccountMap I.codeOwner
                               (sstoreAccountMap I.codeOwner σ rateSlotE rateNewE)
                               daiSlotE daiNewE)
                             evmDai.accountMap := by
-                        simpa [evmDai, evmRate, evm0, initState,
-                          storageStore_accountMap, storageStore_executionEnv,
-                          daiSlotE, hdaiSlotEq, daiOldE, daiNewE, daiNewS, hDaiWord]
+                        rw [((EvmAt.self evmRate I (by simp [evmRate, evm0,
+                          setStorage_executionEnv, initState])).store _ _ :
+                            EvmAt evmDai _ I).accountMap]
+                        simpa [daiSlotE, hdaiSlotEq, daiOldE, daiNewE, daiNewS, hDaiWord]
                           using congrArg (fun accounts =>
                             sstoreAccountMap I.codeOwner accounts daiSlotE daiNewE)
                             hAccountsRate
@@ -1015,15 +981,13 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                           (sstoreAccountMap I.codeOwner σ rateSlotE rateNewE)
                           daiSlotE daiNewE) I ⟨7⟩
                       let debtOldS :=
-                        Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner
-                          foldDebtSlot
+                        evmDai.storage.load foldDebtSlot
                       have hDebtWord : debtOldE = debtOldS := by
                         have h := congrArg (fun accounts =>
                           solcSlotWord accounts I foldDebtSlot) hAccountsDai
-                        simpa [debtOldE, debtOldS, evmDai, evmRate, evm0, initState,
-                          foldDebtSlot, solcSlotWordAt, solcSlotWord,
-                          Stele.EVM.storageLoad, State.lookupAccount,
-                          Account.lookupStorage, storageStore_executionEnv] using h
+                        have hl := load_of_accountMap (evm := evmDai) (I := I) rfl
+                          (by simp [evmDai, evmRate, evm0, setStorage_executionEnv, initState]) foldDebtSlot
+                        simpa [debtOldE, debtOldS, evmDai, evmRate, evm0, foldDebtSlot, solcSlotWordAt, setStorage_executionEnv, storage_initState_load] using h.trans hl.symm
                       let debtNewE := radWord + debtOldE
                       let debtNewS := radWord + debtOldS
                       by_cases hDebtNegE :
@@ -1063,8 +1027,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                           obtain ⟨_, _, hafterDebt⟩ := RD.vatFoldDebtStoreReturnOk
                             (rad := radWord) (base := solcMappingSlot ⟨2⟩ (foldIlkWord I))
                             hafterDai hDebtNegSolc hDebtPosSolc hperm
-                          let evmDebt := Stele.EVM.storageStore evmDai
-                            evmDai.executionEnv.codeOwner foldDebtSlot debtNewS
+                          let evmDebt := evmDai.setStorage (evmDai.storage.store foldDebtSlot debtNewS)
                           have hAccountsDebt :
                               Eq
                                 (sstoreAccountMap I.codeOwner
@@ -1074,27 +1037,24 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                                     daiSlotE daiNewE)
                                   ⟨7⟩ debtNewE)
                                 evmDebt.accountMap := by
-                            simpa [evmDebt, evmDai, evmRate, evm0, initState,
-                              storageStore_accountMap, foldDebtSlot,
-                              storageStore_executionEnv, debtOldE, debtNewE, debtNewS,
+                            rw [((EvmAt.self evmDai I (by simp [evmDai, evmRate, evm0,
+                              setStorage_executionEnv, initState])).store _ _ :
+                                EvmAt evmDebt _ I).accountMap]
+                            simpa [foldDebtSlot, debtOldE, debtNewE, debtNewS,
                               hDebtWord] using
                               congrArg (fun accounts =>
                                 sstoreAccountMap I.codeOwner accounts foldDebtSlot debtNewE)
                                 hAccountsDai
                           have hloadDaiS :
-                              Stele.EVM.storageLoad
-                                  (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                    (foldRateSlot I) rateNewS)
-                                  evm0.executionEnv.codeOwner (foldDaiSlot I) =
+                              (foldRateState evm0 I rateNewS).storage.load (foldDaiSlot I) =
                                 daiOldS := by
                             simp [daiOldS, evmRate, rateSlotS,
-                              storageStore_executionEnv]
+                              setStorage_executionEnv]
                           have hDaiGuardNeg :
                               evalExpr? config
                                 { contract := contract,
                                   locals := foldStoreDaiNew I rateNewS rad daiNewS }
-                                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                  (foldRateSlot I) rateNewS)
+                                (foldRateState evm0 I rateNewS)
                                 (eitherExpr (.binary .ge (.var "rad") (.intLit 0))
                                   (.binary .le (.var "daiNew")
                                     (.storage (daiRef (.var "u"))))) =
@@ -1122,8 +1082,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                               evalExpr? config
                                 { contract := contract,
                                   locals := foldStoreDaiNew I rateNewS rad daiNewS }
-                                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                  (foldRateSlot I) rateNewS)
+                                (foldRateState evm0 I rateNewS)
                                 (eitherExpr (.binary .le (.var "rad") (.intLit 0))
                                   (.binary .ge (.var "daiNew")
                                     (.storage (daiRef (.var "u"))))) =
@@ -1148,25 +1107,15 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                             simpa [evmRate] using
                               evalSignedAddGuardPos_true hradv hnewv hloadv hcond
                           have hloadDebtS :
-                              Stele.EVM.storageLoad
-                                  (Stele.EVM.storageStore
-                                    (Stele.EVM.storageStore evm0
-                                      evm0.executionEnv.codeOwner (foldRateSlot I)
-                                      rateNewS)
-                                    evm0.executionEnv.codeOwner (foldDaiSlot I) daiNewS)
-                                  evm0.executionEnv.codeOwner foldDebtSlot = debtOldS := by
+                              (foldDaiState evm0 I rateNewS daiNewS).storage.load foldDebtSlot = debtOldS := by
                             simp [debtOldS, evmDai, evmRate, rateSlotS,
-                              storageStore_executionEnv]
+                              setStorage_executionEnv]
                           have hDebtGuardNeg :
                               evalExpr? config
                                 { contract := contract,
                                   locals :=
                                     foldStoreDebtNew I rateNewS rad daiNewS debtNewS }
-                                (Stele.EVM.storageStore
-                                  (Stele.EVM.storageStore evm0
-                                    evm0.executionEnv.codeOwner (foldRateSlot I)
-                                    rateNewS)
-                                  evm0.executionEnv.codeOwner (foldDaiSlot I) daiNewS)
+                                (foldDaiState evm0 I rateNewS daiNewS)
                                 (eitherExpr (.binary .ge (.var "rad") (.intLit 0))
                                   (.binary .le (.var "debtNew") (.storage debtRef))) =
                                 .ok (.bool true) := by
@@ -1189,18 +1138,14 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                               hradLo hradHi hradWord
                               (by simpa [debtNewS, debtNewE, hDebtWord] using
                                 hDebtNegE)
-                            simpa [evmDai, evmRate, storageStore_executionEnv] using
+                            simpa [evmDai, evmRate, setStorage_executionEnv] using
                               evalSignedAddGuardNeg_true hradv hnewv hloadv hcond
                           have hDebtGuardPos :
                               evalExpr? config
                                 { contract := contract,
                                   locals :=
                                     foldStoreDebtNew I rateNewS rad daiNewS debtNewS }
-                                (Stele.EVM.storageStore
-                                  (Stele.EVM.storageStore evm0
-                                    evm0.executionEnv.codeOwner (foldRateSlot I)
-                                    rateNewS)
-                                  evm0.executionEnv.codeOwner (foldDaiSlot I) daiNewS)
+                                (foldDaiState evm0 I rateNewS daiNewS)
                                 (eitherExpr (.binary .le (.var "rad") (.intLit 0))
                                   (.binary .ge (.var "debtNew") (.storage debtRef))) =
                                 .ok (.bool true) := by
@@ -1223,7 +1168,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                               hradLo hradHi hradWord
                               (by simpa [debtNewS, debtNewE, hDebtWord] using
                                 hDebtPosE)
-                            simpa [evmDai, evmRate, storageStore_executionEnv] using
+                            simpa [evmDai, evmRate, setStorage_executionEnv] using
                               evalSignedAddGuardPos_true hradv hnewv hloadv hcond
                           have hbody := vatFoldSourceSuccess (hperm := by assumption) evm0 I hwv hsz100
                             hguardAuth hguardLive hloadRateS (by rfl)
@@ -1247,7 +1192,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                           exact vatFoldFinishSuccess hcode hdispatch hdecode hbody
                             (by
                               simpa [foldPostState, evmDebt, evmDai, evmRate,
-                                storageStore_executionEnv, rateSlotS, daiSlotE, hdaiSlotEq,
+                                setStorage_executionEnv, rateSlotS, daiSlotE, hdaiSlotEq,
                                 daiOldE, daiNewE, daiNewS, hDaiWord, debtOldE,
                                 debtNewE, debtNewS, hDebtWordFinal] using
                                 hAccountsDebt)
@@ -1285,13 +1230,10 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                             (rad := radWord) (base := solcMappingSlot ⟨2⟩ (foldIlkWord I))
                             hafterDai (Or.inr ⟨hDebtNegSolc, hDebtPosFailSolc⟩)
                           have hloadDaiS :
-                              Stele.EVM.storageLoad
-                                  (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                    (foldRateSlot I) rateNewS)
-                                  evm0.executionEnv.codeOwner (foldDaiSlot I) =
+                              (foldRateState evm0 I rateNewS).storage.load (foldDaiSlot I) =
                                 daiOldS := by
                             simp [daiOldS, evmRate, rateSlotS,
-                              storageStore_executionEnv]
+                              setStorage_executionEnv]
                           have hDaiGuardNeg :
                               evalExpr? config
                                 { contract := contract,
@@ -1345,14 +1287,13 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                               (signedAddGuardPosCond_of_word hradLo hradHi hradWord
                                 (by simpa [daiNewS, daiNewE, hDaiWord] using hDaiPosE))
                           have hdaiOk := vatFoldDaiAddOk evmRate I
-                            (by simpa [evmRate, storageStore_executionEnv] using hloadDaiS)
+                            (by simpa [evmRate, setStorage_executionEnv] using hloadDaiS)
                             hradWord (by rfl) hDaiGuardNeg hDaiGuardPos
                           have hdaiAssign := vatFoldAssignDaiOk (hperm := by
-                              simpa only [evmRate, evm0, storageStore_executionEnv] using hperm) evmRate I
+                              simpa only [evmRate, evm0, setStorage_executionEnv] using hperm) evmRate I
                             (rateNew := rateNewS) (rad := rad) (daiNew := daiNewS)
                           have hloadDebtS :
-                              Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner
-                                foldDebtSlot = debtOldS := by
+                              evmDai.storage.load foldDebtSlot = debtOldS := by
                             simp [debtOldS]
                           have hDebtGuardNeg :
                               evalExpr? config
@@ -1437,11 +1378,8 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                           (rad := radWord) (base := solcMappingSlot ⟨2⟩ (foldIlkWord I))
                           hafterDai (Or.inl hDebtNegFailSolc)
                         have hloadDaiS :
-                            Stele.EVM.storageLoad
-                                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                  (foldRateSlot I) rateNewS)
-                                evm0.executionEnv.codeOwner (foldDaiSlot I) = daiOldS := by
-                          simp [daiOldS, evmRate, rateSlotS, storageStore_executionEnv]
+                            (foldRateState evm0 I rateNewS).storage.load (foldDaiSlot I) = daiOldS := by
+                          simp [daiOldS, evmRate, rateSlotS, setStorage_executionEnv]
                         have hDaiGuardNeg :
                             evalExpr? config
                               { contract := contract,
@@ -1493,14 +1431,13 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                             (signedAddGuardPosCond_of_word hradLo hradHi hradWord
                               (by simpa [daiNewS, daiNewE, hDaiWord] using hDaiPosE))
                         have hdaiOk := vatFoldDaiAddOk evmRate I
-                          (by simpa [evmRate, storageStore_executionEnv] using hloadDaiS)
+                          (by simpa [evmRate, setStorage_executionEnv] using hloadDaiS)
                           hradWord (by rfl) hDaiGuardNeg hDaiGuardPos
                         have hdaiAssign := vatFoldAssignDaiOk (hperm := by
-                              simpa only [evmRate, evm0, storageStore_executionEnv] using hperm) evmRate I
+                              simpa only [evmRate, evm0, setStorage_executionEnv] using hperm) evmRate I
                           (rateNew := rateNewS) (rad := rad) (daiNew := daiNewS)
                         have hloadDebtS :
-                            Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner
-                              foldDebtSlot = debtOldS := by
+                            evmDai.storage.load foldDebtSlot = debtOldS := by
                           simp [debtOldS]
                         have hDebtGuardNeg :
                             evalExpr? config
@@ -1563,11 +1500,8 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                         (rad := radWord) (base := solcMappingSlot ⟨2⟩ (foldIlkWord I))
                         hafterArt hmemArt (Or.inr ⟨hDaiNegSolc, hDaiPosFailSolc⟩)
                       have hloadDaiS :
-                          Stele.EVM.storageLoad
-                              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                                (foldRateSlot I) rateNewS)
-                              evm0.executionEnv.codeOwner (foldDaiSlot I) = daiOldS := by
-                        simp [daiOldS, evmRate, rateSlotS, storageStore_executionEnv]
+                          (foldRateState evm0 I rateNewS).storage.load (foldDaiSlot I) = daiOldS := by
+                        simp [daiOldS, evmRate, rateSlotS, setStorage_executionEnv]
                       have hDaiGuardNeg :
                           evalExpr? config
                             { contract := contract,
@@ -1622,7 +1556,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                               exact hDaiPosE
                                 (by simpa [daiNewS, daiNewE, hDaiWord] using h)))
                       have hdaiRev := vatFoldDaiAddRevertGuardPos evmRate I
-                        (by simpa [evmRate, storageStore_executionEnv] using hloadDaiS)
+                        (by simpa [evmRate, setStorage_executionEnv] using hloadDaiS)
                         hradWord (by rfl) hDaiGuardNeg hDaiGuardPos
                       have hbody := vatFoldSourceRevertAfterDaiBlock evm0 evmRate I hwv
                         hguardAuth hguardLive hrateBlock hradBlock hdaiRev
@@ -1642,11 +1576,8 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                       (rad := radWord) (base := solcMappingSlot ⟨2⟩ (foldIlkWord I))
                       hafterArt hmemArt (Or.inl hDaiNegFailSolc)
                     have hloadDaiS :
-                        Stele.EVM.storageLoad
-                            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                              (foldRateSlot I) rateNewS)
-                            evm0.executionEnv.codeOwner (foldDaiSlot I) = daiOldS := by
-                      simp [daiOldS, evmRate, rateSlotS, storageStore_executionEnv]
+                        (foldRateState evm0 I rateNewS).storage.load (foldDaiSlot I) = daiOldS := by
+                      simp [daiOldS, evmRate, rateSlotS, setStorage_executionEnv]
                     have hDaiGuardNeg :
                         evalExpr? config
                           { contract := contract,
@@ -1676,7 +1607,7 @@ theorem vatFoldBodyCore : VatBodyTheoremAnyPerm 9 := by
                             exact hDaiNegE
                               (by simpa [daiNewS, daiNewE, hDaiWord] using h)))
                     have hdaiRev := vatFoldDaiAddRevertGuardNeg evmRate I
-                      (by simpa [evmRate, storageStore_executionEnv] using hloadDaiS)
+                      (by simpa [evmRate, setStorage_executionEnv] using hloadDaiS)
                       hradWord (by rfl) hDaiGuardNeg
                     have hbody := vatFoldSourceRevertAfterDaiBlock evm0 evmRate I hwv
                       hguardAuth hguardLive hrateBlock hradBlock hdaiRev

@@ -151,22 +151,23 @@ theorem evalExpr_filePipWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {local
 
 theorem assign_filePipStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (filePipSlotFor I)
-      (setAddressOffset0Word
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (filePipSlotFor I))
-        (filePipMaskedWord I))
+    let evm' := evm.setStorage
+      (evm.storage.store (filePipSlotFor I)
+        (setAddressOffset0Word
+          (evm.storage.load (filePipSlotFor I))
+          (filePipMaskedWord I)))
     assignStorageRef? config { contract := contract, locals := filePipLocals I } evm
       .storage (ilksF (.var "ilk") "pip") (.address (filePipAddress I)) =
         .ok ({ contract := contract, locals := filePipLocals I }, evm') := by
   intro evm'
   rw [filePipAddress_value_masked I]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc (filePipSlotFor I))
-          (.address (AccountAddress.ofNat (filePipMaskedWord I).toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc (filePipSlotFor I))
+          (.address (AccountAddress.ofNat (filePipMaskedWord I).toNat))).map evm.setStorage =
         some evm' := by
-    simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm (filePipSlotFor I) (filePipMaskedWord I)
-        (filePipMaskedWord_canonical I)
+    exact storageLocStore_plain
+      (storageLocStore_address_offset0 evm.storage (filePipSlotFor I)
+        (filePipMaskedWord I) (filePipMaskedWord_canonical I))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := filePipLocals I })
@@ -197,10 +198,11 @@ theorem spotFilePipSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : filePipWhatBytes I = filePipBytes) :
     let locals := filePipLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (filePipSlotFor I)
-      (setAddressOffset0Word
-        (Stele.EVM.storageLoad evm0 I.codeOwner (filePipSlotFor I))
-        (filePipMaskedWord I))
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (filePipSlotFor I)
+        (setAddressOffset0Word
+          (evm0.storage.load (filePipSlotFor I))
+          (filePipMaskedWord I)))
     (I.perm = true → ExecTransitionBody config contract evm0 locals filePipTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -209,20 +211,18 @@ theorem spotFilePipSourceBodySplit {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using filePipLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     exact evalExpr_live_true_of_none evm0 locals
       (by simpa [locals] using filePipLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") pipParamLit) = .ok (.bool true) := by
@@ -268,12 +268,11 @@ theorem spotFilePipSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    exact evalExpr_auth_false_of_wards_none evm0 I locals
+    exact evalExpr_auth_false_plain evm0 I locals
       (by simpa [locals] using filePipLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   refine ExecFuncBody.execBlockRevert ?_
   simpa [filePipTransition, nonpayable, auth, requireLive] using
     nonpayableSecondRequireReverts
@@ -299,20 +298,18 @@ theorem spotFilePipSourceBodyNotLive {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using filePipLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
     exact evalExpr_live_false_of_none evm0 locals
       (by simpa [locals] using filePipLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hblock :
       ExecBlock config { contract := contract, locals := locals } evm0 filePipTransition.body
         .reverted := by
@@ -334,20 +331,18 @@ theorem spotFilePipSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using filePipLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     exact evalExpr_live_true_of_none evm0 locals
       (by simpa [locals] using filePipLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") pipParamLit) = .ok (.bool false) := by
@@ -836,7 +831,7 @@ theorem spotFilePipBodyCoreOk
   let storedStele := setAddressOffset0Word (solcSlotWordAt pipSlot σ I) pipWord
   let locals := filePipLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner pipSlot storedStele
+  let evm1 := evm0.setStorage (evm0.storage.store pipSlot storedStele)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
   have hliveStele : spotLiveWord σ I = ⟨1⟩ := hlive
   have hbodySplit :
@@ -844,8 +839,7 @@ theorem spotFilePipBodyCoreOk
         (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
         filePipTransition.body .staticViolation) := by
-    simpa [evm0, evm1, locals, pipSlot, pipWord, storedStele, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    simpa [evm0, evm1, locals, pipSlot, pipWord, storedStele, solcSlotWordAt, storage_initState_load] using
       (spotFilePipSourceBodySplit (σ := σ)
         (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv (by omega) hauthStele
         hliveStele hwhat)
@@ -860,7 +854,7 @@ theorem spotFilePipBodyCoreOk
   swap
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
-    (by simp [evm1, evm0, initState, storageStore_accountMap, pipSlot, pipWord, storedStele])
+    (by simp [evm1, evm0, initState, setStorage_storage_store_accountMap, pipSlot, pipWord, storedStele])
     (by
       simpa [filePipTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])

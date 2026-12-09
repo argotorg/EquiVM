@@ -29,8 +29,8 @@ theorem addressAdminBodySplit (v : MorphoImmutables) (evm : EVM.State)
     (hne : value ≠ solcAddressSlotWord slot evm.accountMap evm.executionEnv) :
     (evm.executionEnv.perm = true → ExecTransitionBody config contract evm locals (addressAdminBody name arg event)
       (.returned (addressAdminFrame v locals evm.executionEnv.calldata)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-          (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value))
+        (evm.setStorage (evm.storage.store slot
+          (setAddressOffset0Word (evm.storage.load slot) value)))
         none) (immStore v)) ∧
     (evm.executionEnv.perm = false →
       ExecTransitionBody config contract evm locals (addressAdminBody name arg event)
@@ -55,7 +55,7 @@ theorem addressAdminBodySplit (v : MorphoImmutables) (evm : EVM.State)
     apply ExecFuncBody.execBlockOK
     apply hprefix.run
     apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (hargEval evm) hassign)
-    apply ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv] using hperm) (evalExprs?_singleton (hargEval _)))
+    apply ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (evalExprs?_singleton (hargEval _)))
     exact ExecBlock.nil
   · intro hperm
     exact ExecFuncBody.execBlockStatic

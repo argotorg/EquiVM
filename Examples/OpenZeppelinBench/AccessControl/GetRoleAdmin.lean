@@ -50,7 +50,7 @@ def getRoleAdminWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD (getRoleAdminSlot I) ⟨0⟩)
 
 def getRoleAdminCurrent (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (getRoleAdminSlot I)
+  evm.storage.load (getRoleAdminSlot I)
 
 theorem getRoleAdminKeyValueToWord {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     keyValueToWord (getRoleAdminRoleKey I) = getRoleAdminRoleWord I := by
@@ -162,9 +162,9 @@ theorem accessControlGetRoleAdminBodyReturns (evm : EVM.State) (I : ExecutionEnv
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bytes bytes32Width)
         (hbase := by simp [getRoleAdminStore, roleAdminRef])
         (her := her) (hty := hty) (hloc := hloc)]
-      rw [show storageLocLoad (Stele.EVM.storage evm) (getRoleAdminLoc I) =
+      rw [show storageLocLoad evm.storage (getRoleAdminLoc I) =
           .fixedBytes bytes32Width
-            (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (EVM.Word.toBytesBE (evm.storage.load
               (getRoleAdminSlot I))) by
         simpa [getRoleAdminLoc] using
           accessControlStorageLocLoad_bytes32 evm (getRoleAdminSlot I)]
@@ -425,7 +425,7 @@ theorem accessControlGetRoleAdminBody {σ σ₀ A I}
               (initState σ σ₀ (Sat256.ofUInt256 g) A I)
               (some [(.fixedBytes bytes32Width
                 (EVM.Word.toBytesBE (getRoleAdminWord σ I)))])) := by
-        simpa [getRoleAdminCurrent, getRoleAdminWord, initState, Stele.EVM.storageLoad,
+        simpa [getRoleAdminCurrent, getRoleAdminWord, storage_initState_load, initState_executionEnv_eq, solcSlotWord,
           State.lookupAccount] using
           accessControlGetRoleAdminBodyReturns
             (initState σ σ₀ (Sat256.ofUInt256 g) A I) I

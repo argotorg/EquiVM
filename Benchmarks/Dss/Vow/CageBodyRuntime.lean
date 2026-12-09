@@ -26,7 +26,7 @@ theorem cageFlopperAddressOf_eq_vowAddressReturnWord (evm : EVM.State) (I : Exec
       AccountAddress.ofUInt256 (solcAddressSlotWord ⟨3⟩ evm.accountMap I) := by
   rw [accountAddress_ofUInt256_eq_ofNat_toNat]
   simp [flopFlopperAddressOf, solcAddressSlotWord,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I ⟨3⟩ howner]
+    vowLoad_eq_solcSlotWordAt evm I ⟨3⟩ howner]
 
 theorem cageFlopperCode_pos_of_codeSize_ne (evm : EVM.State) (I : ExecutionEnv)
     (howner : evm.executionEnv.codeOwner = I.codeOwner)
@@ -60,9 +60,9 @@ theorem cageVatAddressOf_eq_kissVatAddress (evm : EVM.State) (I : ExecutionEnv)
     (howner : evm.executionEnv.codeOwner = I.codeOwner) :
     cageVatAddressOf evm = kissVatAddress evm.accountMap I := by
   have hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ =
+      evm.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ evm.accountMap I := by
-    simpa [howner] using storageLoad_codeOwner_eq_solcSlotWordAt evm I ⟨1⟩ howner
+    simpa [howner] using vowLoad_eq_solcSlotWordAt evm I ⟨1⟩ howner
   simp only [cageVatAddressOf, kissVatAddress, solcAddressSlotWord]
   rw [hload]
 
@@ -198,22 +198,24 @@ theorem vowCageFirstDaiCallDepthLimitBody
         (kissDaiTargetWord σClearedStele I) ≠ ⟨0⟩ := by
     simpa [σClearedStele, σClearedEvm] using hcodeSize
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-  let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-  let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+  let evmLive := evm0.setStorage
+    (evm0.storage.store ⟨12⟩ ⟨0⟩)
+  let evmSin := evm0.setStorage
+    ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+  let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
   have hownerAsh : evmAsh.executionEnv.codeOwner = I.codeOwner := by
-    simp [evmAsh, evmSin, evmLive, evm0, initState, storageStore_executionEnv]
+    simp [evmAsh, evmSin, evmLive, evm0, initState, setStorage_executionEnv]
   have haddrCage :
       cageVatAddressOf evmAsh = kissVatAddress σClearedStele I := by
     have hload :
-        Stele.EVM.storageLoad evmAsh I.codeOwner ⟨1⟩ =
+        evmAsh.storage.load ⟨1⟩ =
           solcSlotWordAt ⟨1⟩ evmAsh.accountMap I := by
       simpa [hownerAsh] using
-        storageLoad_codeOwner_eq_solcSlotWordAt evmAsh I ⟨1⟩ hownerAsh
+        vowLoad_eq_solcSlotWordAt evmAsh I ⟨1⟩ hownerAsh
     simp only [cageVatAddressOf, kissVatAddress, solcAddressSlotWord]
-    rw [hownerAsh, hload]
+    rw [hload]
     simp [
-      σClearedStele, evmAsh, evmSin, evmLive, evm0, initState, storageStore_accountMap,
+      σClearedStele, evmAsh, evmSin, evmLive, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, vowCage_setStorage_cleared_accountMap, vowCage_setStorage_sin_accountMap,
       vowCageClearedAccountMap]
   have haddr :
       cageVatAddressOf evmAsh = AccountAddress.ofUInt256 (kissDaiTargetWord σClearedStele I) :=
@@ -227,14 +229,14 @@ theorem vowCageFirstDaiCallDepthLimitBody
         (σ := σClearedStele) (target := kissDaiTargetWord σClearedStele I)
         (addr := cageVatAddressOf evmAsh) haddr hcodeSizeStele
     simpa [evmAsh, evmSin, evmLive, evm0, initState, State.lookupAccount,
-      storageStore_accountMap, σClearedStele, vowCageClearedAccountMap] using hpos
+      setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, vowCage_setStorage_cleared_accountMap, vowCage_setStorage_sin_accountMap, σClearedStele, vowCageClearedAccountMap] using hpos
   have hflapperArg :
       flapFlapperAddressOf evmAsh =
         AccountAddress.ofNat (solcAddressSlotWord ⟨2⟩ σClearedStele I).toNat := by
     have hslot :
         solcAddressSlotWord ⟨2⟩ evmAsh.accountMap I =
           solcAddressSlotWord ⟨2⟩ σClearedStele I := by
-      simp [evmAsh, evmSin, evmLive, evm0, initState, storageStore_accountMap,
+      simp [evmAsh, evmSin, evmLive, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, vowCage_setStorage_cleared_accountMap, vowCage_setStorage_sin_accountMap,
         σClearedStele, vowCageClearedAccountMap]
     rw [flapFlapperAddressOf_eq_vowAddressReturnWord evmAsh I hownerAsh, hslot,
       accountAddress_ofUInt256_eq_ofNat_toNat]
@@ -250,14 +252,14 @@ theorem vowCageFirstDaiCallDepthLimitBody
       rw [hflapperArg]
       simpa [solcAddressSlotWord, solcSlotWordAt, solcSlotWord, u256_land_comm] using
         vatDaiEncodeMasked_eq_of_size96 (solcSlotWord σClearedStele I ⟨2⟩) hmemAuth
-    simpa [A_dai, evmAsh, evmSin, evmLive, evm0, initState, storageStore_executionEnv]
+    simpa [A_dai, evmAsh, evmSin, evmLive, evm0, initState, setStorage_executionEnv]
       using
         (callNotMade_depthLimit (cfg := config) (evm := evmAsh)
           (tgt := EVM.address (cageVatAddressOf evmAsh)) (name := "dai")
           (args := [.address (flapFlapperAddressOf evmAsh)]) (callPerm := false)
           henc
           (by
-            simpa [evmAsh, evmSin, evmLive, evm0, initState, storageStore_executionEnv]
+            simpa [evmAsh, evmSin, evmLive, evm0, initState, setStorage_executionEnv]
               using hdepth))
   exact vowCageFirstDaiCallFailureBodyCore (hperm := hperm) (acc := σClearedEvm)
     (evmDai := { evmAsh with substate := A_dai }) (outDai := ByteArray.empty)
@@ -281,16 +283,20 @@ theorem vowCageBodyToFlapperCage
         memDai.size = 164 →
         memDai.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          0 < (UInt256.ofNat
            ((evmAsh.lookupAccount (cageVatAddressOf evmAsh)).option 0
              (fun acc => acc.code.size))).toNat) →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          typedCallViaEVM config evmAsh (EVM.address (cageVatAddressOf evmAsh))
            "dai" 0 [.address (flapFlapperAddressOf evmAsh)] (true, evmDai, outDai)
            false) →
@@ -373,23 +379,25 @@ theorem vowCageBodyToFlapperCage
               (kissDaiTargetWord σClearedStele I) ≠ ⟨0⟩ := by
           simpa [hClearedAccounts] using hcodeSizeFirstNE
         let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-        let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-        let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-        let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+        let evmLive := evm0.setStorage
+          (evm0.storage.store ⟨12⟩ ⟨0⟩)
+        let evmSin := evm0.setStorage
+          ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+        let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
         have hownerAsh : evmAsh.executionEnv.codeOwner = I.codeOwner := by
-          simp [evmAsh, evmSin, evmLive, evm0, initState, storageStore_executionEnv]
+          simp [evmAsh, evmSin, evmLive, evm0, initState, setStorage_executionEnv]
         have haddrCage :
             cageVatAddressOf evmAsh = kissVatAddress σClearedStele I := by
           have hload :
-              Stele.EVM.storageLoad evmAsh I.codeOwner ⟨1⟩ =
+              evmAsh.storage.load ⟨1⟩ =
                 solcSlotWordAt ⟨1⟩ evmAsh.accountMap I := by
             simpa [hownerAsh] using
-              storageLoad_codeOwner_eq_solcSlotWordAt evmAsh I ⟨1⟩ hownerAsh
+              vowLoad_eq_solcSlotWordAt evmAsh I ⟨1⟩ hownerAsh
           simp only [cageVatAddressOf, kissVatAddress, solcAddressSlotWord]
-          rw [hownerAsh, hload]
+          rw [hload]
           simp [
             σClearedStele, evmAsh, evmSin, evmLive, evm0, initState,
-            storageStore_accountMap, vowCageClearedAccountMap]
+            setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, vowCage_setStorage_cleared_accountMap, vowCage_setStorage_sin_accountMap, vowCageClearedAccountMap]
         have hVatAddrCleared :
             kissVatAddress σClearedEvm I = kissVatAddress σClearedStele I := by
           apply Fin.ext
@@ -411,14 +419,14 @@ theorem vowCageBodyToFlapperCage
               (σ := σClearedStele) (target := kissDaiTargetWord σClearedStele I)
               (addr := cageVatAddressOf evmAsh) haddr hcodeSizeStele
           simpa [evmAsh, evmSin, evmLive, evm0, initState, State.lookupAccount,
-            storageStore_accountMap, σClearedStele, vowCageClearedAccountMap] using hpos
+            setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, vowCage_setStorage_cleared_accountMap, vowCage_setStorage_sin_accountMap, σClearedStele, vowCageClearedAccountMap] using hpos
         have hflapperArg :
             flapFlapperAddressOf evmAsh =
               AccountAddress.ofNat (solcAddressSlotWord ⟨2⟩ σClearedStele I).toNat := by
           have hslot :
               solcAddressSlotWord ⟨2⟩ evmAsh.accountMap I =
                 solcAddressSlotWord ⟨2⟩ σClearedStele I := by
-            simp [evmAsh, evmSin, evmLive, evm0, initState, storageStore_accountMap,
+            simp [evmAsh, evmSin, evmLive, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, vowCage_setStorage_cleared_accountMap, vowCage_setStorage_sin_accountMap,
               σClearedStele, vowCageClearedAccountMap]
           rw [flapFlapperAddressOf_eq_vowAddressReturnWord evmAsh I hownerAsh, hslot,
             accountAddress_ofUInt256_eq_ofNat_toNat]
@@ -455,10 +463,10 @@ theorem vowCageBodyToFlapperCage
           typedCallViaEVM_sameInputs (evm_stele := evmAsh)
             hcallDaiEvm (by
               simp [evmDaiEvmIn, evmAsh, evmSin, evmLive, evm0, initState,
-                storageStore_accountMap, σClearedEvm, σClearedStele,
+                setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, vowCage_setStorage_cleared_accountMap, vowCage_setStorage_sin_accountMap, σClearedEvm, σClearedStele,
                 vowCageClearedAccountMap])
-            (by simp [evmDaiEvmIn, evmAsh, evmSin, evmLive, evm0, initState, storageStore_σ₀])
-            (by simp [evmDaiEvmIn, evmAsh, evmSin, evmLive, evm0, initState, storageStore_executionEnv])
+            (by simp [evmDaiEvmIn, evmAsh, evmSin, evmLive, evm0, initState, setStorage_σ₀])
+            (by simp [evmDaiEvmIn, evmAsh, evmSin, evmLive, evm0, initState, setStorage_executionEnv])
         let evmDaiStele :=
           { evmAsh with
             accountMap := σ_dai_stele
@@ -539,10 +547,10 @@ theorem vowCageBodyToFlapperCage
               simpa [flapperDai] using kissDaiDecode_ok (o := outDai) ho32Dai
             have hσ0Dai : evmDaiStele.σ₀ = σ₀ := by
               simp [evmDaiStele, evmAsh, evmSin, evmLive, evm0, initState,
-                storageStore_σ₀]
+                setStorage_σ₀]
             have henvDai : evmDaiStele.executionEnv = I := by
               simp [evmDaiStele, evmAsh, evmSin, evmLive, evm0, initState,
-                storageStore_executionEnv]
+                setStorage_executionEnv]
             exact cont hperm (evmDai := evmDaiStele) (outDai := outDai)
               (memDai := memDai) (flapperDai := flapperDai)
                 (by simpa [memDai, baseDai, flapperDai, σClearedEvm] using rd2795)
@@ -577,16 +585,20 @@ theorem vowCageBodyToFlopperCage
         memFlap.size = 164 →
         memFlap.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          0 < (UInt256.ofNat
            ((evmAsh.lookupAccount (cageVatAddressOf evmAsh)).option 0
              (fun acc => acc.code.size))).toNat) →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          typedCallViaEVM config evmAsh (EVM.address (cageVatAddressOf evmAsh))
            "dai" 0 [.address (flapFlapperAddressOf evmAsh)] (true, evmDai, outDai)
            false) →
@@ -626,11 +638,13 @@ theorem vowCageBodyToFlopperCage
       hcode hsize hwv hsel
   have hClearedAccounts : Eq σClearedEvm σClearedStele := rfl
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-  let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-  let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+  let evmLive := evm0.setStorage
+    (evm0.storage.store ⟨12⟩ ⟨0⟩)
+  let evmSin := evm0.setStorage
+    ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+  let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
   have hownerAsh : evmAsh.executionEnv.codeOwner = I.codeOwner := by
-    simp [evmAsh, evmSin, evmLive, evm0, initState, storageStore_executionEnv]
+    simp [evmAsh, evmSin, evmLive, evm0, initState, setStorage_executionEnv]
   have hslotFlapperStatic :
       solcAddressSlotWord ⟨2⟩ evmDai.accountMap I =
         solcAddressSlotWord ⟨2⟩ σClearedStele I := by
@@ -641,7 +655,7 @@ theorem vowCageBodyToFlopperCage
         (args := [.address (flapFlapperAddressOf evmAsh)]) (z := true)
         (out := outDai) (slot := ⟨2⟩) (default := ⟨0⟩)
         (by
-          simp [evmAsh, evmSin, evmLive, evm0, initState, storageStore_accountMap,
+          simp [evmAsh, evmSin, evmLive, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, vowCage_setStorage_cleared_accountMap, vowCage_setStorage_sin_accountMap,
             σClearedStele, vowCageClearedAccountMap])
         (by simpa [evmAsh, evmSin, evmLive, evm0] using hcallDai)
     simpa [solcAddressSlotWord, solcSlotWordAt, solcSlotWord, henvDai, hownerAsh] using
@@ -815,16 +829,20 @@ theorem vowCageBodyToSecondDai
         memFlop.size = 164 →
         memFlop.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          0 < (UInt256.ofNat
            ((evmAsh.lookupAccount (cageVatAddressOf evmAsh)).option 0
              (fun acc => acc.code.size))).toNat) →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          typedCallViaEVM config evmAsh (EVM.address (cageVatAddressOf evmAsh))
            "dai" 0 [.address (flapFlapperAddressOf evmAsh)] (true, evmDai, outDai)
            false) →
@@ -1009,16 +1027,20 @@ theorem vowCageBodyToVatSin
         memDai2.size = 164 →
         memDai2.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          0 < (UInt256.ofNat
            ((evmAsh.lookupAccount (cageVatAddressOf evmAsh)).option 0
              (fun acc => acc.code.size))).toNat) →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          typedCallViaEVM config evmAsh (EVM.address (cageVatAddressOf evmAsh))
            "dai" 0 [.address (flapFlapperAddressOf evmAsh)] (true, evmDai, outDai)
            false) →

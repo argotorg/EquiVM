@@ -29,7 +29,7 @@ def clearSolidityBytesDataWords (s : SlotMap) (baseSlot : EVM.Word) :
     Nat -> SlotMap
   | 0 => s
   | n+1 =>
-      let s1 := SlotMap.store s
+      let s1 := s.store
         (solidityBytesDataSlot baseSlot n) ⟨0⟩
       clearSolidityBytesDataWords s1 baseSlot n
 
@@ -37,7 +37,7 @@ def clearSolidityBytesDataWordsFrom (s : SlotMap) (baseSlot : EVM.Word)
     (idx : Nat) : Nat -> SlotMap
   | 0 => s
   | n+1 =>
-      let s1 := SlotMap.store s
+      let s1 := s.store
         (solidityBytesDataSlot baseSlot idx) ⟨0⟩
       clearSolidityBytesDataWordsFrom s1 baseSlot (idx + 1) n
 
@@ -92,7 +92,7 @@ def solidityBytesBaseSlotAndLength?
     (er : EvaledStorageRef) (s : SlotMap) : StorageReadResult (EVM.Word × Nat) :=
   match solidityAnchor? layout er with
   | some baseSlot =>
-      match solidityDecodeBytesLengthHeader (SlotMap.load s baseSlot) with
+      match solidityDecodeBytesLengthHeader (s.load baseSlot) with
       | .ok len => .ok (baseSlot, len)
       | .revert => .revert
       | .error => .error
@@ -102,7 +102,7 @@ def solidityReadBytesLength?
     (layout : StorageLayout)
     (er : EvaledStorageRef) (s : SlotMap) : Option (StorageReadResult Nat) := do
   let baseSlot <- solidityAnchor? layout er
-  let header := SlotMap.load s baseSlot
+  let header := s.load baseSlot
   some (solidityDecodeBytesLengthHeader header)
 
 def solidityBytesHeaderWord (len : Nat) : EVM.Word :=
@@ -124,7 +124,7 @@ def writeSolidityBytesDataWordsFrom (s : SlotMap) (baseSlot : EVM.Word)
   | 0 => s
   | n+1 =>
       let word := Ethereum.uInt256OfByteArray (bytes.readWithPadding (idx * 32) 32)
-      let s1 := SlotMap.store s
+      let s1 := s.store
         (solidityBytesDataSlot baseSlot idx) word
       writeSolidityBytesDataWordsFrom s1 baseSlot bytes (idx + 1) n
 
@@ -133,7 +133,7 @@ def readSolidityBytesDataWordsFrom (s : SlotMap) (baseSlot : EVM.Word)
   | 0 => ByteArray.empty
   | n+1 =>
       let wordBytes :=
-        (SlotMap.load s
+        (s.load
           (solidityBytesDataSlot baseSlot idx)).toByteArray
       wordBytes ++ readSolidityBytesDataWordsFrom s baseSlot (idx + 1) n
 
@@ -157,7 +157,7 @@ def solidityReadBytesValue?
   match solidityBytesBaseSlotAndLength? layout er s with
   | .ok (baseSlot, len) =>
       if len < 32 then
-        let header := SlotMap.load s baseSlot
+        let header := s.load baseSlot
         .ok (.bytes (header.toByteArray.extract 0 len))
       else
         let bytes := readSolidityBytesDataWordsFrom s baseSlot 0
@@ -172,7 +172,7 @@ def solidityPrepareBytesWrite?
   match solidityBytesBaseSlotAndLength? layout er s with
   | .ok (baseSlot, oldLen) =>
       let oldPacked := checkBytesPacked baseSlot s
-      let sLen := SlotMap.store s baseSlot
+      let sLen := s.store baseSlot
         (solidityBytesHeaderWord newLen)
       .ok <|
         let sOldClear :=
@@ -202,7 +202,7 @@ def solidityWriteBytesValue?
             clearSolidityBytesDataWordsFrom s baseSlot 0
               (solidityBytesDataWordCount oldLen)
         .ok <|
-          SlotMap.store sClean baseSlot
+          sClean.store baseSlot
             (solidityShortBytesWord bytes)
       else
         let oldPacked := checkBytesPacked baseSlot s
@@ -215,7 +215,7 @@ def solidityWriteBytesValue?
             clearSolidityBytesDataWordsFrom s baseSlot newWords (oldWords - newWords)
         let sData := writeSolidityBytesDataWordsFrom sClean baseSlot bytes 0 newWords
         .ok <|
-          SlotMap.store sData baseSlot
+          sData.store baseSlot
             (solidityBytesHeaderWord bytes.size)
   | .revert => .revert
   | .error => .error

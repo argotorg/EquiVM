@@ -20,7 +20,7 @@ def voidOutcomeRun (code : ByteArray) (g : Sat256) (s0 : EVM.State)
   | .staticViolation => RDstatic code g s0
 
 theorem cometAccrueAccountUpdate {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {rdata : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {rdata : ByteArray}
     {aw : UInt256} {σ : AccountMap} {k C : Nat} (addr : AccountAddress)
     (hs : SourceState s0 ee σ evm)
     (h : RD (deployedRuntime v) ee g s0 ⟨5313⟩ [EVM.word addr.val, ⟨22⟩]
@@ -54,8 +54,8 @@ theorem cometAccrueAccountUpdate {v : CometWithExtendedAssetListImmutables}
     (by change 9 ≤ 1024; decide) (by decide)
     (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
   have hread : solcSlotWordAt (userBasicSlot addr) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr) := by
-    simpa only [hs.env] using (hs.storageRead (userBasicSlot addr)).symm
+      evm.storage.load (userBasicSlot addr) := by
+    simpa only [hs.env] using (hs.slotRead (userBasicSlot addr)).symm
   rw [hread] at hm3 r3
   have r4 := cometWithExtendedAssetList_block_5416 (immWords := wordsOf (immStore v))
     (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3

@@ -66,7 +66,7 @@ theorem erc20BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody erc20Config erc20Contract evm (balanceOfStore I) balanceOfTransition.body
       (.returned { contract := erc20Contract, locals := balanceOfStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (balanceOfSlot I)).toNat))])) := by
+          (evm.storage.load (balanceOfSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int)
@@ -492,10 +492,11 @@ theorem erc20BalanceOfBodyCore
               (.returned { contract := erc20Contract, locals := balanceOfStore I }
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 (some [(.int (Int.ofNat (balanceOfWord σ I).toNat))])) := by
-          simpa [balanceOfWord, balanceOfSlot, initState, Stele.EVM.storageLoad,
-            State.lookupAccount] using erc20BalanceOfBodyReturns
+          have h := erc20BalanceOfBodyReturns
               (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
               (by simp only [initState]; exact hwv)
+          rw [storage_initState_load] at h
+          exact h
         exact (erc20X_balanceOf (g := Sat256.ofUInt256 g) hsz36 hsize hbig hcanon hreach)
           |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
             (returnEquiv_of_encode (uint256ReturnEncoding (balanceOfWord σ I)))

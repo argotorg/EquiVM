@@ -222,8 +222,8 @@ theorem evalExpr_fileMatWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {local
 set_option maxHeartbeats 1000000 in
 theorem assign_fileMatStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (fileMatSlotFor I)
-      (fileMatData I)
+    let evm' := evm.setStorage
+      (evm.storage.store (fileMatSlotFor I) (fileMatData I))
     assignStorageRef? config { contract := contract, locals := fileMatLocals I } evm
       .storage (ilksF (.var "ilk") "mat") (.int (Int.ofNat (fileMatData I).toNat)) =
         .ok ({ contract := contract, locals := fileMatLocals I }, evm') := by
@@ -244,7 +244,8 @@ theorem assign_fileMatStorage (evm : EVM.State) (I : ExecutionEnv)
         simp [fileMatIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
           IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm (fileMatSlotFor I) (fileMatData I)
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (fileMatSlotFor I) (fileMatData I))
 
 set_option maxHeartbeats 1000000 in
 theorem spotFileMatSourceBodySplit {σ σ₀ A I} {g : UInt256}
@@ -255,7 +256,8 @@ theorem spotFileMatSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileMatWhatBytes I = fileMatBytes) :
     let locals := fileMatLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileMatSlotFor I) (fileMatData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (fileMatSlotFor I) (fileMatData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileMatTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -264,20 +266,18 @@ theorem spotFileMatSourceBodySplit {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using fileMatLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     exact evalExpr_live_true_of_none evm0 locals
       (by simpa [locals] using fileMatLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") matParamLit) = .ok (.bool true) := by
@@ -323,12 +323,11 @@ theorem spotFileMatSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    exact evalExpr_auth_false_of_wards_none evm0 I locals
+    exact evalExpr_auth_false_plain evm0 I locals
       (by simpa [locals] using fileMatLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileMatTransition, nonpayable, auth, requireLive] using
     nonpayableSecondRequireReverts
@@ -354,20 +353,18 @@ theorem spotFileMatSourceBodyNotLive {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using fileMatLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
     exact evalExpr_live_false_of_none evm0 locals
       (by simpa [locals] using fileMatLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hblock :
       ExecBlock config { contract := contract, locals := locals } evm0 fileMatTransition.body
         .reverted := by
@@ -389,20 +386,18 @@ theorem spotFileMatSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using fileMatLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     exact evalExpr_live_true_of_none evm0 locals
       (by simpa [locals] using fileMatLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") matParamLit) = .ok (.bool false) := by
@@ -830,7 +825,7 @@ theorem spotFileMatBodyCoreOk
   let matSlot := fileMatSlotFor I
   let locals := fileMatLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner matSlot data
+  let evm1 := evm0.setStorage (evm0.storage.store matSlot data)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
   have hliveStele : spotLiveWord σ I = ⟨1⟩ := hlive
   have hbodySplit :
@@ -853,7 +848,7 @@ theorem spotFileMatBodyCoreOk
   swap
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
-    (by simp [evm1, evm0, initState, storageStore_accountMap, matSlot, data])
+    (by simp [evm1, evm0, initState, setStorage_storage_store_accountMap, matSlot, data])
     (by
       simpa [fileMatTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])

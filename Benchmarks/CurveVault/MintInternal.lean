@@ -11,7 +11,7 @@ abbrev vaultMintFunction : FunctionDecl := contract.functions[31]!
 def vaultMintLocals (recipient : AccountAddress) (value : UInt256) : Store :=
   ((∅ : Store).insert "_value" (.int (Int.ofNat value.toNat))).insert "_to" (.address recipient)
 
-theorem vaultMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem vaultMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap}
     {k C : Nat} {recipient value returnPc : UInt256} {R : List UInt256} {locals : Store}
     (hs : SourceState s0 I σ evm) (hsize : 128 ≤ mem.size)
@@ -40,7 +40,7 @@ theorem vaultMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hread : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "balanceOf", steps := [.mindex (.var "_to")]}) =
       .ok (.int (Int.ofNat old.toNat)) := by
-    simpa only [hs.storageRead] using vaultBalanceEval evm locals "_to" _ hbase ht
+    simpa only [SourceState.slotRead hs] using vaultBalanceEval evm locals "_to" _ hbase ht
   have hvEval (state : State) := evalExpr_varUInt256 (cfg := config) (contract := contract) (evm := state) hv
   have hcondition : UInt256.lt
       (codeOwnerStorageWord I σ
@@ -74,8 +74,8 @@ theorem vaultMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     (wordAt0Mem ⟨13⟩ (wordAt32Mem (memLoad (UInt256.ofNat 64) mem) mem)) aw0 rdata σ k0 C0 at rd7712
   rw [hmt, hhash, hv0] at rd7712
   let σ1 := sstoreAccountMap I.codeOwner σ slot (old + value)
-  let evm1 := Stele.EVM.storageStore evm I.codeOwner slot (old + value)
-  have hs1 : SourceState s0 I σ1 evm1 := hs.storageWrite _ _
+  let evm1 := evm.setStorage (evm.storage.store slot (old + value))
+  have hs1 : SourceState s0 I σ1 evm1 := SourceState.slotWrite hs _ _
   have hcredit : ExecStmt config {contract := contract, locals := locals} evm
       vaultMintFunction.body[0]! (.ok {contract := contract, locals := locals} evm1) := by
     apply ExecStmt.assign (hperm := Or.inr (by simpa only [hs.env] using hperm)) (evalExpr_add256_ok hread (hvEval evm) rfl hadd)
@@ -83,7 +83,7 @@ theorem vaultMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   let supply := codeOwnerStorageWord I σ1 (UInt256.ofNat 14)
   have hreadSupply : evalExpr? config {contract := contract, locals := locals} evm1
       (.storage {base := "totalSupply", steps := []}) = .ok (.int (Int.ofNat supply.toNat)) := by
-    simpa only [wordToElem, normalizeInt_uint256_word, hs1.storageRead] using vaultEvalScalar evm1 locals "totalSupply"
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs1] using vaultEvalScalar evm1 locals "totalSupply"
       (.int (.uint ⟨256, by decide⟩)) (UInt256.ofNat 14) hsupply rfl rfl
   have hcondition1 : UInt256.lt (codeOwnerStorageWord I σ1 (UInt256.ofNat 14) + memLoad (UInt256.ofNat 96) mem0)
       (codeOwnerStorageWord I σ1 (UInt256.ofNat 14)) = UInt256.lt (supply + value) supply := by rw [hv0]
@@ -108,8 +108,8 @@ theorem vaultMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   change RD vaultBytecode I g s0 returnPc R ((memLoad (UInt256.ofNat 96) mem0).toByteArray.write 0 mem0 128 32)
     aw2 rdata (sstoreAccountMap I.codeOwner σ1 (UInt256.ofNat 14) (supply + value)) k2 C2 at rdReturn
   rw [hv0] at rdReturn
-  let evm2 := Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 14) (supply + value)
-  have hs2 : SourceState s0 I (sstoreAccountMap I.codeOwner σ1 (UInt256.ofNat 14) (supply + value)) evm2 := hs1.storageWrite _ _
+  let evm2 := evm1.setStorage (evm1.storage.store (UInt256.ofNat 14) (supply + value))
+  have hs2 : SourceState s0 I (sstoreAccountMap I.codeOwner σ1 (UInt256.ofNat 14) (supply + value)) evm2 := SourceState.slotWrite hs1 _ _
   refine Or.inl ⟨evm2, _, aw2, k2, C2, ?_, hs2, rdReturn⟩
   apply ExecFuncBody.execBlockOK
   apply ExecBlock.consNormal hcredit

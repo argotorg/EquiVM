@@ -50,7 +50,7 @@ theorem safeStorageAtCondition (evm : EVM.State) {locals offset len words}
   simp [EvalResult.bind, bind, pure, evalBinaryOp_lt_int_ok]
 
 def storageAtWord (evm : EVM.State) (offset : UInt256) (i : Nat) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (offset + UInt256.ofNat i)
+  evm.storage.load (offset + UInt256.ofNat i)
 
 def storageAtNextLocals (locals : Store) (words : List UInt256) (value : UInt256) : Store :=
   (locals.insert "result" (.bytes (wordBytes (words ++ [value])))).insert

@@ -54,8 +54,7 @@ theorem spotLiveBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (spotLiveWord σ I).toNat))])) := by
-    simpa [liveTransition, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       spotUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := liveRef) (er := ({ base := "live", steps := [] } : EvaledStorageRef))
@@ -63,6 +62,8 @@ theorem spotLiveBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [liveRef])
         (by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [liveTransition, spotLiveWord, solcSlotWordAt] using h
   exact spotUint256GetterBodyCore (entry := ⟨400⟩) (returnPc := ⟨336⟩)
     (routine := ⟨1668⟩) (slot := ⟨4⟩)
     hcode (spotDispatchLive hsel) (spotDecode_live hsz)

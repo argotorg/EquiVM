@@ -389,17 +389,14 @@ theorem permitDomainSeparatorLoadedWord_initState {σ σ₀ A I} {g : Sat256} :
     permitDomainSeparatorLoadedWord (initState σ σ₀ g A I) =
       permitDomainSeparatorWord σ I := by
   simpa [permitDomainSeparatorLoadedWord, permitDomainSeparatorWord, initState] using
-    (codeOwnerStorageWord_initState (σ := σ)
-      (σ₀ := σ₀) (A := A) (I := I) (g := g) (slot := ⟨3⟩))
+    (storage_initState_load σ σ₀ g A I ⟨3⟩)
 
 theorem permitNonceLoadedWord_initState_for_hash {σ σ₀ A I} {g : Sat256} :
     permitNonceLoadedWord (initState σ σ₀ g A I) I = permitNonceWord σ I := by
   unfold permitNonceLoadedWord permitNonceWord
   rw [permitNonceStorageSlot_eq_mapSlot_masked]
   simpa [initState] using
-    (codeOwnerStorageWord_initState (σ := σ)
-      (σ₀ := σ₀) (A := A) (I := I) (g := g)
-      (slot := mapSlot (permitOwnerMaskedWord I) ⟨4⟩))
+    (storage_initState_load σ σ₀ g A I (mapSlot (permitOwnerMaskedWord I) ⟨4⟩))
 
 theorem evalPackedArgs_permit_structHash_at {σ σ₀ A I} {g : Sat256}
     (cur : EVM.State) :
@@ -517,18 +514,17 @@ theorem evalExpr_permit_domainSeparator_afterNonce_at {σ σ₀ A I} {g : Sat256
     rw [permitNonceStorageSlot_eq_mapSlot_masked]
     exact hne
   have hloadInit :
-      Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨3⟩ =
+      evmS.storage.load ⟨3⟩ =
         permitDomainSeparatorWord σ I := by
     simpa [evmS, permitDomainSeparatorWord] using
-      (codeOwnerStorageWord_initState (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) (slot := ⟨3⟩))
+      (storage_initState_load σ σ₀ g A I ⟨3⟩)
   have hloadNonce :
-      Stele.EVM.storageLoad evmNonceS evmNonceS.executionEnv.codeOwner ⟨3⟩ =
+      evmNonceS.storage.load ⟨3⟩ =
         permitDomainSeparatorWord σ I := by
-    have hneLoad := storageLoad_storageStore_ne evmS evmS.executionEnv.codeOwner
-      (readSlot := ⟨3⟩) (writeSlot := permitNonceStorageSlot I)
-      (val := permitNonceNextLoadedWord evmS I) hslotNe
-    simpa [evmNonceS, permitAfterNonceState, storageStore_executionEnv, hloadInit] using hneLoad
+    rw [← hloadInit, storage_load_eq_solcSlotWord, storage_load_eq_solcSlotWord]
+    simp only [evmNonceS, permitAfterNonceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage,
+      setStorage_executionEnv]
+    exact solcSlotWord_sstore_ne _ _ _ _ _ hslotNe
   have hread :
       evalExpr? config
         { contract := contract,
@@ -545,7 +541,7 @@ theorem evalExpr_permit_domainSeparator_afterNonce_at {σ σ₀ A I} {g : Sat256
       (hbackend := rfl)
       (hloc := by rfl)
       (hload := by
-        erw [storageLocLoad_bytes32_own, hloadNonce]
+        erw [storageLocLoad_bytes32, hloadNonce]
         simp [wordBytes32Value, bytes32Width, abiBytes32Width])
   simpa [evmS, evmNonceS] using hread
 
@@ -809,8 +805,7 @@ theorem permitApproveAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by
         simp [storageTypeAt?, contract, storageDecls, uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256_own]
-  simp [permitApprovePostState, permitApproveStorageSlot]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem uniswapLookupApproveFunction :
     lookupCallable? contract "_approve" = some approveFunction.toCallable := by
@@ -1217,7 +1212,7 @@ theorem evalExpr_permit_domainSeparator_storage (evm : EVM.State) (I : Execution
       (hbackend := rfl)
       (hloc := storageLayout_permit_domainSeparator)
       (hload := by
-        erw [storageLocLoad_bytes32_own]
+        erw [storageLocLoad_bytes32]
         simp [permitDomainSeparatorLoadedValue, wordBytes32Value, bytes32Width, abiBytes32Width])
 
 theorem evalExpr_permit_nonce_storage (evm : EVM.State) (I : ExecutionEnv) :
@@ -1232,7 +1227,7 @@ theorem evalExpr_permit_nonce_storage (evm : EVM.State) (I : ExecutionEnv) :
       (hbackend := rfl)
       (hloc := storageLayout_permit_nonce I)
       (hload := by
-        erw [storageLocLoad_uint256_own])
+        erw [storageLocLoad_uint256])
 
 theorem evalExpr_permit_afterDomain_nonce_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := permitAfterDomainLoadStore evm I } evm
@@ -1246,7 +1241,7 @@ theorem evalExpr_permit_afterDomain_nonce_storage (evm : EVM.State) (I : Executi
       (hbackend := rfl)
       (hloc := storageLayout_permit_nonce I)
       (hload := by
-        erw [storageLocLoad_uint256_own])
+        erw [storageLocLoad_uint256])
 
 theorem evalExpr_permit_nonce_next (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config
@@ -1274,15 +1269,15 @@ theorem permitAssignNonce (evm : EVM.State) (I : ExecutionEnv) :
     solidityStorageBackend_write_elem
       (layout := storageLayout) (er := permitNonceEvaledRef I)
       (ty := .int uint256Int) (value := permitNonceNextLoadedValue evm I)
-      (s := Stele.EVM.storage evm)
-      (s' := (Stele.EVM.storage evm).store (permitNonceStorageSlot I)
+      (s := evm.storage)
+      (s' := evm.storage.store (permitNonceStorageSlot I)
         (permitNonceNextLoadedWord evm I))
       (loc := wordLoc (permitNonceStorageSlot I))
       (hloc := storageLayout_permit_nonce I)
       (hstore := by simpa [permitNonceNextLoadedValue] using
-        (storageLocStore_uint256 (Stele.EVM.storage evm) (permitNonceStorageSlot I)
+        (storageLocStore_uint256 evm.storage (permitNonceStorageSlot I)
           (permitNonceNextLoadedWord evm I)))]
-  simp only [pure, Stele.EVM.setStorage_store]
+  simp only [pure]
   rfl
 
 theorem permitNonceLoadedWord_initState {σ σ₀ A I} {g : Sat256} :
@@ -1290,9 +1285,7 @@ theorem permitNonceLoadedWord_initState {σ σ₀ A I} {g : Sat256} :
   unfold permitNonceLoadedWord permitNonceWord
   rw [permitNonceStorageSlot_eq_mapSlot_masked]
   simpa [initState] using
-    (codeOwnerStorageWord_initState (σ := σ)
-      (σ₀ := σ₀) (A := A) (I := I) (g := g)
-      (slot := mapSlot (permitOwnerMaskedWord I) ⟨4⟩))
+    (storage_initState_load σ σ₀ g A I (mapSlot (permitOwnerMaskedWord I) ⟨4⟩))
 
 theorem permitNonceNextLoadedWord_initState {σ σ₀ A I} {g : Sat256} :
     permitNonceNextLoadedWord (initState σ σ₀ g A I) I =
@@ -1303,7 +1296,7 @@ theorem permitAfterNonceState_init_accountMap {σ σ₀ A I} {g : Sat256} :
     (permitAfterNonceState (initState σ σ₀ g A I) I).accountMap =
       permitAfterNonceAccountMap σ I := by
   unfold permitAfterNonceState permitAfterNonceAccountMap
-  rw [storageStore_accountMap]
+  rw [setStorage_storage_store_accountMap]
   rw [permitNonceStorageSlot_eq_mapSlot_masked]
   rw [permitNonceNextLoadedWord_initState]
   simp [initState]

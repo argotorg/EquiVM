@@ -20,11 +20,11 @@ abbrev tendRefundMoveArgValsOf (evm : EVM.State) (I : ExecutionEnv) : List Value
     .address
       (AccountAddress.ofNat
         (UInt256.land
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (bidPackedSlotOfWord (tendId I)))
           solcAddrMask).toNat),
     .int (Int.ofNat
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (evm.storage.load
         (bidBaseOfWord (tendId I))).toNat)]
 
 abbrev tendLocalsAfterRefund (σ : AccountMap) (I : ExecutionEnv) : Store :=
@@ -252,19 +252,15 @@ theorem flipperTendSourceBlockAfterRefundSuccessTailSplit {σ σ₀ A I}
         (true, evmRefund, outRefund) true) :
     let locals := tendLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-      (bidPackedSlotOfWord (tendId I))
-      (setAddressOffset0Word
-        (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+    let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+        (evmRefund.storage.load
           (bidPackedSlotOfWord (tendId I)))
-        (solcSourceWord evmRefund.executionEnv))
+        (solcSourceWord evmRefund.executionEnv)))
     (I.perm = true →
-     (let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+     (let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       ExecBlock config { contract := contract, locals := tendLocalsAfterRefund σ I } evmGuy
         tendAfterIncreasePayTailStmts r) →
       ExecBlock config { contract := contract, locals := locals } evm0 tendTransition.body r) ∧
@@ -483,23 +479,19 @@ theorem flipperTendSourceBlockAfterRefundSuccessTail {σ σ₀ A I}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
         (true, evmRefund, outRefund) true)
     (htail :
-      let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+      let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       ExecBlock config { contract := contract, locals := tendLocalsAfterRefund σ I } evmGuy
         tendAfterIncreasePayTailStmts r)
     (hperm : I.perm = true) :
     let locals := tendLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let _evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-      (bidPackedSlotOfWord (tendId I))
-      (setAddressOffset0Word
-        (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+    let _evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+        (evmRefund.storage.load
           (bidPackedSlotOfWord (tendId I)))
-        (solcSourceWord evmRefund.executionEnv))
+        (solcSourceWord evmRefund.executionEnv)))
     ExecBlock config { contract := contract, locals := locals } evm0 tendTransition.body r :=
   (flipperTendSourceBlockAfterRefundSuccessTailSplit
     hwv hguy hticGuard hendGuard hlotGuard htabGuard hbidGuard
@@ -877,12 +869,10 @@ theorem flipperTendSourceBodyPayNoCodeAfterRefund {σ σ₀ A I}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
         (true, evmRefund, outRefund) true)
     (hpayNoCode :
-      let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+      let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       (UInt256.ofNat
         ((evmGuy.lookupAccount
           (flipperVatAddress evmGuy.accountMap evmGuy.executionEnv)).option
@@ -892,12 +882,10 @@ theorem flipperTendSourceBodyPayNoCodeAfterRefund {σ σ₀ A I}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals tendTransition.body .reverted := by
   intro locals evm0
-  let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-    (bidPackedSlotOfWord (tendId I))
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+  let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+      (evmRefund.storage.load
         (bidPackedSlotOfWord (tendId I)))
-      (solcSourceWord evmRefund.executionEnv))
+      (solcSourceWord evmRefund.executionEnv)))
   have hvat :
       evalExpr? config { contract := contract, locals := tendLocalsAfterRefund σ I }
         evmGuy (.storage vatRef) =
@@ -995,24 +983,20 @@ theorem flipperTendSourceBodyPayCallFailureAfterRefund {σ σ₀ A I}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
         (true, evmRefund, outRefund) true)
     (hpayCode :
-      let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+      let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       0 <
         (UInt256.ofNat
           ((evmGuy.lookupAccount
             (flipperVatAddress evmGuy.accountMap evmGuy.executionEnv)).option
             0 (fun acc => acc.code.size))).toNat)
     (hcallPay :
-      let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+      let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       typedCallViaEVM config evmGuy
         (EVM.address (flipperVatAddress evmGuy.accountMap evmGuy.executionEnv)) "move" 0
         (tendPayMoveArgValsOf evmGuy I) (false, evmPay, outPay) true)
@@ -1021,12 +1005,10 @@ theorem flipperTendSourceBodyPayCallFailureAfterRefund {σ σ₀ A I}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals tendTransition.body .reverted := by
   intro locals evm0
-  let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-    (bidPackedSlotOfWord (tendId I))
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+  let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+      (evmRefund.storage.load
         (bidPackedSlotOfWord (tendId I)))
-      (solcSourceWord evmRefund.executionEnv))
+      (solcSourceWord evmRefund.executionEnv)))
   have hvat :
       evalExpr? config { contract := contract, locals := tendLocalsAfterRefund σ I }
         evmGuy (.storage vatRef) =
@@ -1140,24 +1122,20 @@ theorem flipperTendSourceBodySuccessAfterRefund {σ σ₀ A I}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
         (true, evmRefund, outRefund) true)
     (hpayCode :
-      let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+      let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       0 <
         (UInt256.ofNat
           ((evmGuy.lookupAccount
             (flipperVatAddress evmGuy.accountMap evmGuy.executionEnv)).option
             0 (fun acc => acc.code.size))).toNat)
     (hcallPay :
-      let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+      let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       typedCallViaEVM config evmGuy
         (EVM.address (flipperVatAddress evmGuy.accountMap evmGuy.executionEnv)) "move" 0
         (tendPayMoveArgValsOf evmGuy I) (true, evmPay, outPay) true)
@@ -1166,31 +1144,25 @@ theorem flipperTendSourceBodySuccessAfterRefund {σ σ₀ A I}
     (hfitTic :
       (tendNow48 I).toNat +
           (tendTtlWord
-            (Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-              (bidBaseOfWord (tendId I)) (tendBid I)).accountMap I).toNat <
+            (evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))).accountMap I).toNat <
         2 ^ 48)
     (hperm : I.perm = true) :
     let locals := tendLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmBid := Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-      (bidBaseOfWord (tendId I)) (tendBid I)
-    let evmTic := Stele.EVM.storageStore evmBid evmBid.executionEnv.codeOwner
-      (bidPackedSlotOfWord (tendId I))
-      (setUint48Offset20Word
-        (Stele.EVM.storageLoad evmBid evmBid.executionEnv.codeOwner
+    let evmBid := evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))
+    let evmTic := evmBid.setStorage (evmBid.storage.store (bidPackedSlotOfWord (tendId I)) (setUint48Offset20Word
+        (evmBid.storage.load
           (bidPackedSlotOfWord (tendId I)))
-        (tendTicNewWord evmBid.accountMap I))
+        (tendTicNewWord evmBid.accountMap I)))
     ExecTransitionBody config contract evm0 locals tendTransition.body
       (.returned
         { contract := contract, locals := tendLocalsAfterRefundWithTicFrom σ evmBid.accountMap I }
         evmTic none) := by
   intro locals evm0 evmBid evmTic
-  let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-    (bidPackedSlotOfWord (tendId I))
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+  let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+      (evmRefund.storage.load
         (bidPackedSlotOfWord (tendId I)))
-      (solcSourceWord evmRefund.executionEnv))
+      (solcSourceWord evmRefund.executionEnv)))
   have hvat :
       evalExpr? config { contract := contract, locals := tendLocalsAfterRefund σ I }
         evmGuy (.storage vatRef) =
@@ -1219,7 +1191,7 @@ theorem flipperTendSourceBodySuccessAfterRefund {σ σ₀ A I}
     simp [config, externalABI, decodeVoid?]
   have hpPay : evmPay.executionEnv.perm = true := by
     rw [typedCallViaEVM_executionEnv_eq hcallPay']
-    simpa only [evmGuy, storageStore_executionEnv,
+    simpa only [evmGuy, setStorage_executionEnv,
       typedCallViaEVM_executionEnv_eq hcallRefund] using hperm
   have hpayBlock :
       ExecBlock config { contract := contract, locals := tendLocalsAfterRefund σ I } evmGuy
@@ -1256,15 +1228,15 @@ theorem flipperTendSourceBodySuccessAfterRefund {σ σ₀ A I}
           .ok (.int (Int.ofNat (tendTicNewWord evmBid.accountMap I).toNat)) := by
     exact evalExpr_tendTicNew (evm := evmBid) (locals := tendLocalsAfterRefundPay σ I)
       (I := I) (tendLocalsAfterRefundPay_get_ttl σ I)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayTs)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayOwner)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayTs)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayOwner)
   have hgeTic :
       evalExpr? config
         { contract := contract, locals := tendLocalsAfterRefundWithTicFrom σ evmBid.accountMap I }
         evmBid (.binary .ge (.var "tic_") now48) = .ok (.bool true) := by
     exact evalExpr_tendAfterRefundTicNewGeNow_true_from (evm := evmBid)
       (σpre := σ) (σtic := evmBid.accountMap) (I := I)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayTs)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayTs)
       (by simpa [evmBid] using hfitTic)
   have hticVar :
       evalExpr? config
@@ -1300,7 +1272,7 @@ theorem flipperTendSourceBodySuccessAfterRefund {σ σ₀ A I}
     refine ExecBlock.consNormal (ExecStmt.letDecl hletTic) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hgeTic) ?_
     exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-      simpa only [evmBid, storageStore_executionEnv] using hpPay)) hticVar hassignTic) ExecBlock.nil
+      simpa only [evmBid, setStorage_executionEnv] using hpPay)) hticVar hassignTic) ExecBlock.nil
   have htail :
       ExecBlock config { contract := contract, locals := tendLocalsAfterRefund σ I } evmGuy
         tendAfterIncreasePayTailStmts
@@ -1390,24 +1362,20 @@ theorem flipperTendSourceBodyAdd48OverflowAfterRefund {σ σ₀ A I}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
         (true, evmRefund, outRefund) true)
     (hpayCode :
-      let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+      let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       0 <
         (UInt256.ofNat
           ((evmGuy.lookupAccount
             (flipperVatAddress evmGuy.accountMap evmGuy.executionEnv)).option
             0 (fun acc => acc.code.size))).toNat)
     (hcallPay :
-      let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-        (bidPackedSlotOfWord (tendId I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+      let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+          (evmRefund.storage.load
             (bidPackedSlotOfWord (tendId I)))
-          (solcSourceWord evmRefund.executionEnv))
+          (solcSourceWord evmRefund.executionEnv)))
       typedCallViaEVM config evmGuy
         (EVM.address (flipperVatAddress evmGuy.accountMap evmGuy.executionEnv)) "move" 0
         (tendPayMoveArgValsOf evmGuy I) (true, evmPay, outPay) true)
@@ -1417,21 +1385,17 @@ theorem flipperTendSourceBodyAdd48OverflowAfterRefund {σ σ₀ A I}
       2 ^ 48 ≤
         (tendNow48 I).toNat +
           (tendTtlWord
-            (Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-              (bidBaseOfWord (tendId I)) (tendBid I)).accountMap I).toNat)
+            (evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))).accountMap I).toNat)
     (hperm : I.perm = true) :
     let locals := tendLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals tendTransition.body .reverted := by
   intro locals evm0
-  let evmGuy := Stele.EVM.storageStore evmRefund evmRefund.executionEnv.codeOwner
-    (bidPackedSlotOfWord (tendId I))
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evmRefund evmRefund.executionEnv.codeOwner
+  let evmGuy := evmRefund.setStorage (evmRefund.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+      (evmRefund.storage.load
         (bidPackedSlotOfWord (tendId I)))
-      (solcSourceWord evmRefund.executionEnv))
-  let evmBid := Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-    (bidBaseOfWord (tendId I)) (tendBid I)
+      (solcSourceWord evmRefund.executionEnv)))
+  let evmBid := evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))
   have hvat :
       evalExpr? config { contract := contract, locals := tendLocalsAfterRefund σ I }
         evmGuy (.storage vatRef) =
@@ -1460,7 +1424,7 @@ theorem flipperTendSourceBodyAdd48OverflowAfterRefund {σ σ₀ A I}
     simp [config, externalABI, decodeVoid?]
   have hpPay : evmPay.executionEnv.perm = true := by
     rw [typedCallViaEVM_executionEnv_eq hcallPay']
-    simpa only [evmGuy, storageStore_executionEnv,
+    simpa only [evmGuy, setStorage_executionEnv,
       typedCallViaEVM_executionEnv_eq hcallRefund] using hperm
   have hpayBlock :
       ExecBlock config { contract := contract, locals := tendLocalsAfterRefund σ I } evmGuy
@@ -1497,8 +1461,8 @@ theorem flipperTendSourceBodyAdd48OverflowAfterRefund {σ σ₀ A I}
           .ok (.int (Int.ofNat (tendTicNewWord evmBid.accountMap I).toNat)) := by
     exact evalExpr_tendTicNew (evm := evmBid) (locals := tendLocalsAfterRefundPay σ I)
       (I := I) (tendLocalsAfterRefundPay_get_ttl σ I)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayTs)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayOwner)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayTs)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayOwner)
   have hgeTicFalse :
       evalExpr? config
         { contract := contract, locals := tendLocalsAfterRefundWithTicFrom σ evmBid.accountMap I }
@@ -1508,7 +1472,7 @@ theorem flipperTendSourceBodyAdd48OverflowAfterRefund {σ σ₀ A I}
     have hnow := evalExpr_tendNow48
       (evm := evmBid)
       (locals := tendLocalsAfterRefundWithTicFrom σ evmBid.accountMap I) (I := I)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayTs)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayTs)
     have hlt : (tendTicNewWord evmBid.accountMap I).toNat < (tendNow48 I).toNat :=
       tendTicNewWord_lt_now48_overflow (by simpa [evmBid] using hoverTic)
     exact evalExpr_ge_uint256_false htic hnow hlt
@@ -2004,7 +1968,7 @@ theorem flipperTendX_refundPostCall
           (twoWordHashMem (tendId I) ⟨1⟩ mem).size = 96 :=
         twoWordHashMem_size_96 (tendId I) ⟨1⟩ hmemSize
       simpa [tendRefundMoveArgValsOf, initState, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
         bidGuyWord, bidPackedSlotOfWord, bidBidWord, bidBaseOfWord,
         solcAddressSlotWord]
         using tendVatRefundCallMem_encode σ I hhashSize
@@ -2667,7 +2631,7 @@ theorem flipperTendX_payPostCallAw8
       (by rfl)
       ?_ ?_
     · simpa [tendPayMoveArgValsOf, initState, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
         bidGalWord, bidSlotOfWord, bidBidWord, bidBaseOfWord,
         solcAddressSlotWord]
         using tendVatPayCallMem_encode_228 σ I hmemSize
@@ -2768,7 +2732,7 @@ theorem flipperTendBodyFrom3486Refund
         flipperTendX_refundDepthLimit hmemSize hmemRead64 hcallerEvm hrefundZero
           hdepthEq h
       let evm0Stele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmRefundStele :=
+      let evmRefundStele : EVM.State :=
         { evm0Stele with
           substate :=
             (evm0Stele.addAccessedAccount
@@ -2778,7 +2742,7 @@ theorem flipperTendBodyFrom3486Refund
           config.externalABI.encode? "move" (tendRefundMoveArgValsOf evm0Stele I) =
             some ((tendVatRefundCallMem memHash σ I).readWithPadding 128 100) := by
         simpa [evm0Stele, tendRefundMoveArgValsOf, initState, solcSlotWordAt,
-          solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+          solcSlotWord, storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
           bidGuyWord, bidPackedSlotOfWord, bidBidWord, bidBaseOfWord,
           solcAddressSlotWord]
           using tendVatRefundCallMem_encode σ I hhashSize
@@ -2907,47 +2871,43 @@ theorem flipperTendBodyFrom3486Refund
               hfitBeg hinc hcallerStele hrefundCodeStele
               (by simpa [evm0Stele] using hcallRefundStele)).2 hperm)
           exact hstatic.reEquivStaticHalt hcode hdispatch hdecode hsource
-        let evmGuyEvm := Stele.EVM.storageStore evmRefundEvm
-          evmRefundEvm.executionEnv.codeOwner (bidPackedSlotOfWord (tendId I))
-          (setAddressOffset0Word
-            (Stele.EVM.storageLoad evmRefundEvm evmRefundEvm.executionEnv.codeOwner
+        let evmGuyEvm := evmRefundEvm.setStorage (evmRefundEvm.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+            (evmRefundEvm.storage.load
               (bidPackedSlotOfWord (tendId I)))
-            (solcSourceWord evmRefundEvm.executionEnv))
-        let evmGuyStele := Stele.EVM.storageStore evmRefundStele
-          evmRefundStele.executionEnv.codeOwner (bidPackedSlotOfWord (tendId I))
-          (setAddressOffset0Word
-            (Stele.EVM.storageLoad evmRefundStele evmRefundStele.executionEnv.codeOwner
+            (solcSourceWord evmRefundEvm.executionEnv)))
+        let evmGuyStele := evmRefundStele.setStorage (evmRefundStele.storage.store (bidPackedSlotOfWord (tendId I)) (setAddressOffset0Word
+            (evmRefundStele.storage.load
               (bidPackedSlotOfWord (tendId I)))
-            (solcSourceWord evmRefundStele.executionEnv))
+            (solcSourceWord evmRefundStele.executionEnv)))
         have hRefundStateEquiv' : EVMStateEquiv evmRefundEvm evmRefundStele := by
           simpa [evmRefundEvm, evmRefundStele] using hRefundStateEquiv
         have hpackedLoadEq :
-            Stele.EVM.storageLoad evmRefundEvm evmRefundEvm.executionEnv.codeOwner
+            evmRefundEvm.storage.load
                 (bidPackedSlotOfWord (tendId I)) =
-              Stele.EVM.storageLoad evmRefundStele evmRefundStele.executionEnv.codeOwner
+              evmRefundStele.storage.load
                 (bidPackedSlotOfWord (tendId I)) :=
-          hRefundStateEquiv'.storageLoad_codeOwner (bidPackedSlotOfWord (tendId I))
+          hRefundStateEquiv'.slotLoad (bidPackedSlotOfWord (tendId I))
         have hsourceEq :
             solcSourceWord evmRefundEvm.executionEnv =
               solcSourceWord evmRefundStele.executionEnv := by
           rw [hRefundStateEquiv'.executionEnv]
         have hstoredGuyEq :
             setAddressOffset0Word
-                (Stele.EVM.storageLoad evmRefundEvm evmRefundEvm.executionEnv.codeOwner
+                (evmRefundEvm.storage.load
                   (bidPackedSlotOfWord (tendId I)))
                 (solcSourceWord evmRefundEvm.executionEnv) =
               setAddressOffset0Word
-                (Stele.EVM.storageLoad evmRefundStele evmRefundStele.executionEnv.codeOwner
+                (evmRefundStele.storage.load
                   (bidPackedSlotOfWord (tendId I)))
                 (solcSourceWord evmRefundStele.executionEnv) := by
           rw [hpackedLoadEq, hsourceEq]
         have hGuyStateEquiv : EVMStateEquiv evmGuyEvm evmGuyStele := by
           simpa [evmGuyEvm, evmGuyStele] using
-            EVMStateEquiv.storageStore_codeOwner hRefundStateEquiv'
+            EVMStateEquiv.setStorage_slot_of_eq hRefundStateEquiv'
               (bidPackedSlotOfWord (tendId I)) hstoredGuyEq
         have hmapGuyEvm : evmGuyEvm.accountMap = tendAfterRefundMap σ_ref I := by
           simpa [evmGuyEvm, evmRefundEvm, evm0Evm, tendAfterRefundMap,
-            storageStore_accountMap, initState, Stele.EVM.storageLoad, State.lookupAccount,
+            setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
             Account.lookupStorage, solcSlotWordAt, solcSlotWord]
         let memPay := twoWordHashMem (tendId I) ⟨1⟩ (tendVatRefundCallMem memHash σ I)
         have hmemPaySize : memPay.size = 228 := by
@@ -2988,7 +2948,7 @@ theorem flipperTendBodyFrom3486Refund
                     evmGuyStele.executionEnv)).option
                   0 (fun acc => acc.code.size))).toNat = 0 := by
             simpa [evmGuyStele, evmRefundStele, evm0Stele, initState,
-              storageStore_executionEnv, State.lookupAccount] using
+              setStorage_executionEnv, State.lookupAccount] using
               extCodeSizeWord_zero_lookup_code_zero
                 (σ := evmGuyStele.accountMap)
                 (target := flipperVatTargetWord evmGuyStele.accountMap I)
@@ -3023,7 +2983,7 @@ theorem flipperTendBodyFrom3486Refund
                       evmGuyStele.executionEnv)).option
                     0 (fun acc => acc.code.size))).toNat := by
             simpa [evmGuyStele, evmRefundStele, evm0Stele, initState,
-              storageStore_executionEnv, State.lookupAccount] using
+              setStorage_executionEnv, State.lookupAccount] using
               extCodeSizeWord_ne_zero_lookup_code_pos
                 (σ := evmGuyStele.accountMap)
                 (target := flipperVatTargetWord evmGuyStele.accountMap I)
@@ -3037,7 +2997,7 @@ theorem flipperTendBodyFrom3486Refund
           have hGuyCallStateEquiv : EVMStateEquiv evmGuyCallEvm evmGuyStele := by
             refine ⟨?_, ?_⟩
             · simp [evmGuyCallEvm, evmGuyStele, evmRefundStele, evm0Evm, evm0Stele,
-                storageStore_executionEnv, initState]
+                setStorage_executionEnv, initState]
             · simpa [evmGuyCallEvm, hmapGuyEvm] using hGuyStateEquiv.accountMap
           obtain ⟨σ_pay, zPay, outPay, A_pay, k3800, C3800, rd3800,
               hcallPayEvmRaw, houtPay⟩ :=
@@ -3059,7 +3019,7 @@ theorem flipperTendBodyFrom3486Refund
             typedCallViaEVM_sameInputs_stateEquiv
               (evm_stele := evmGuyStele) hcallPayEvm hGuyCallStateEquiv.accountMap
               (by simp [evmGuyCallEvm, evmGuyStele, evmRefundStele, evm0Evm, evm0Stele,
-                storageStore_σ₀, initState])
+                setStorage_σ₀, initState])
               hGuyCallStateEquiv.executionEnv
           let evmPayStele : EVM.State :=
             { evmGuyStele with
@@ -3075,17 +3035,17 @@ theorem flipperTendBodyFrom3486Refund
           have hpayArgsEq :
               tendPayMoveArgValsOf evmGuyCallEvm I = tendPayMoveArgValsOf evmGuyStele I := by
             have hloadGal :
-                Stele.EVM.storageLoad evmGuyCallEvm evmGuyCallEvm.executionEnv.codeOwner
+                evmGuyCallEvm.storage.load
                     (bidSlotOfWord (tendId I) ⟨4⟩) =
-                  Stele.EVM.storageLoad evmGuyStele evmGuyStele.executionEnv.codeOwner
+                  evmGuyStele.storage.load
                     (bidSlotOfWord (tendId I) ⟨4⟩) :=
-              hGuyCallStateEquiv.storageLoad_codeOwner (bidSlotOfWord (tendId I) ⟨4⟩)
+              hGuyCallStateEquiv.slotLoad (bidSlotOfWord (tendId I) ⟨4⟩)
             have hloadBid :
-                Stele.EVM.storageLoad evmGuyCallEvm evmGuyCallEvm.executionEnv.codeOwner
+                evmGuyCallEvm.storage.load
                     (bidBaseOfWord (tendId I)) =
-                  Stele.EVM.storageLoad evmGuyStele evmGuyStele.executionEnv.codeOwner
+                  evmGuyStele.storage.load
                     (bidBaseOfWord (tendId I)) :=
-              hGuyCallStateEquiv.storageLoad_codeOwner (bidBaseOfWord (tendId I))
+              hGuyCallStateEquiv.slotLoad (bidBaseOfWord (tendId I))
             simp [tendPayMoveArgValsOf]
             constructor
             · rw [hGuyCallStateEquiv.executionEnv]
@@ -3149,21 +3109,19 @@ theorem flipperTendBodyFrom3486Refund
                   "move" 0 (tendPayMoveArgValsOf evmGuyStele I)
                   (true, evmPayStele, outPay) true := by
               simpa using hcallPayStele
-            let evmBidEvm := Stele.EVM.storageStore evmPayEvm
-              evmPayEvm.executionEnv.codeOwner (bidBaseOfWord (tendId I)) (tendBid I)
-            let evmBidStele := Stele.EVM.storageStore evmPayStele
-              evmPayStele.executionEnv.codeOwner (bidBaseOfWord (tendId I)) (tendBid I)
+            let evmBidEvm := evmPayEvm.setStorage (evmPayEvm.storage.store (bidBaseOfWord (tendId I)) (tendBid I))
+            let evmBidStele := evmPayStele.setStorage (evmPayStele.storage.store (bidBaseOfWord (tendId I)) (tendBid I))
             have hPayStateEquiv' : EVMStateEquiv evmPayEvm evmPayStele := by
               simpa [evmPayEvm, evmPayStele] using hPayStateEquiv
             have hBidStateEquiv : EVMStateEquiv evmBidEvm evmBidStele := by
               simpa [evmBidEvm, evmBidStele] using
-                EVMStateEquiv.storageStore_codeOwner hPayStateEquiv'
+                EVMStateEquiv.setStorage_slot_of_eq hPayStateEquiv'
                   (bidBaseOfWord (tendId I)) (by rfl : tendBid I = tendBid I)
             have hmapBidEvm : evmBidEvm.accountMap = tendAfterBidMap σ_pay I := by
               have hownerCall : evmGuyCallEvm.executionEnv.codeOwner = I.codeOwner := by
                 simp [evmGuyCallEvm, evm0Evm, initState]
               simpa [evmBidEvm, evmPayEvm, evmGuyCallEvm, evm0Evm, tendAfterBidMap,
-                storageStore_accountMap, storageStore_executionEnv, hownerCall, initState]
+                setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord, setStorage_executionEnv, hownerCall, initState]
             have httlEq :
                 tendTtlWord evmBidEvm.accountMap I = tendTtlWord evmBidStele.accountMap I := by
               exact congrArg (fun accounts => tendTtlWord accounts I)
@@ -3193,18 +3151,14 @@ theorem flipperTendBodyFrom3486Refund
                       tendTtlWord (tendAfterBidMap σ_pay I) I := by
                   rw [← httlEq, httlEvmMap]
                 simpa [httlSteleMap] using hfitTicEvm
-              let evmTicEvm := Stele.EVM.storageStore evmBidEvm
-                evmBidEvm.executionEnv.codeOwner (bidPackedSlotOfWord (tendId I))
-                (setUint48Offset20Word
-                  (Stele.EVM.storageLoad evmBidEvm evmBidEvm.executionEnv.codeOwner
+              let evmTicEvm := evmBidEvm.setStorage (evmBidEvm.storage.store (bidPackedSlotOfWord (tendId I)) (setUint48Offset20Word
+                  (evmBidEvm.storage.load
                     (bidPackedSlotOfWord (tendId I)))
-                  (tendTicNewWord evmBidEvm.accountMap I))
-              let evmTicStele := Stele.EVM.storageStore evmBidStele
-                evmBidStele.executionEnv.codeOwner (bidPackedSlotOfWord (tendId I))
-                (setUint48Offset20Word
-                  (Stele.EVM.storageLoad evmBidStele evmBidStele.executionEnv.codeOwner
+                  (tendTicNewWord evmBidEvm.accountMap I)))
+              let evmTicStele := evmBidStele.setStorage (evmBidStele.storage.store (bidPackedSlotOfWord (tendId I)) (setUint48Offset20Word
+                  (evmBidStele.storage.load
                     (bidPackedSlotOfWord (tendId I)))
-                  (tendTicNewWord evmBidStele.accountMap I))
+                  (tendTicNewWord evmBidStele.accountMap I)))
               have hbody :
                   ExecTransitionBody config contract evm0Stele (tendLocals I)
                     tendTransition.body
@@ -3222,42 +3176,42 @@ theorem flipperTendBodyFrom3486Refund
                     hfitBeg hinc hcallerStele hrefundCodeStele hcallRefundSteleTrue
                     hpayCodeStele hcallPaySteleTrue
                     (by simp [evmPayStele, evmGuyStele, evmRefundStele, evm0Stele, initState,
-                      storageStore_executionEnv])
+                      setStorage_executionEnv])
                     (by simp [evmPayStele, evmGuyStele, evmRefundStele, evm0Stele, initState,
-                      storageStore_executionEnv]) hfitTicStele)
+                      setStorage_executionEnv]) hfitTicStele)
               have hpackedLoadEq :
-                  Stele.EVM.storageLoad evmBidEvm evmBidEvm.executionEnv.codeOwner
+                  evmBidEvm.storage.load
                       (bidPackedSlotOfWord (tendId I)) =
-                    Stele.EVM.storageLoad evmBidStele evmBidStele.executionEnv.codeOwner
+                    evmBidStele.storage.load
                       (bidPackedSlotOfWord (tendId I)) :=
-                hBidStateEquiv.storageLoad_codeOwner (bidPackedSlotOfWord (tendId I))
+                hBidStateEquiv.slotLoad (bidPackedSlotOfWord (tendId I))
               have hticNewEq :
                   tendTicNewWord evmBidEvm.accountMap I =
                     tendTicNewWord evmBidStele.accountMap I := by
                 simp [tendTicNewWord, httlEq]
               have hstoredTicEq :
                   setUint48Offset20Word
-                      (Stele.EVM.storageLoad evmBidEvm evmBidEvm.executionEnv.codeOwner
+                      (evmBidEvm.storage.load
                         (bidPackedSlotOfWord (tendId I)))
                       (tendTicNewWord evmBidEvm.accountMap I) =
                     setUint48Offset20Word
-                      (Stele.EVM.storageLoad evmBidStele evmBidStele.executionEnv.codeOwner
+                      (evmBidStele.storage.load
                         (bidPackedSlotOfWord (tendId I)))
                       (tendTicNewWord evmBidStele.accountMap I) := by
                 rw [hpackedLoadEq, hticNewEq]
               have hTicStateEquiv : EVMStateEquiv evmTicEvm evmTicStele := by
                 simpa [evmTicEvm, evmTicStele] using
-                  EVMStateEquiv.storageStore_codeOwner hBidStateEquiv
+                  EVMStateEquiv.setStorage_slot_of_eq hBidStateEquiv
                     (bidPackedSlotOfWord (tendId I)) hstoredTicEq
               have hAccountsRet :
                   Eq (tendStoreTicMap (tendAfterBidMap σ_pay I) I)
                     evmTicEvm.accountMap := by
                 have hownerBid : evmBidEvm.executionEnv.codeOwner = I.codeOwner := by
                   simp [evmBidEvm, evmPayEvm, evmGuyCallEvm, evm0Evm,
-                    storageStore_executionEnv, initState]
+                    setStorage_executionEnv, initState]
                 simpa [evmTicEvm, hmapBidEvm, hownerBid, tendStoreTicMap,
-                  tendStoredTicWord, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-                  State.lookupAccount, Account.lookupStorage, storageStore_accountMap] using rfl
+                  tendStoredTicWord, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord,
+                  State.lookupAccount, Account.lookupStorage, setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord] using rfl
               have henc : returnEquiv ByteArray.empty none tendTransition.returnType := by
                 rw [show tendTransition.returnType = [] by rfl]
                 exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
@@ -3288,9 +3242,9 @@ theorem flipperTendBodyFrom3486Refund
                     hfitBeg hinc hcallerStele hrefundCodeStele hcallRefundSteleTrue
                     hpayCodeStele hcallPaySteleTrue
                     (by simp [evmPayStele, evmGuyStele, evmRefundStele, evm0Stele, initState,
-                      storageStore_executionEnv])
+                      setStorage_executionEnv])
                     (by simp [evmPayStele, evmGuyStele, evmRefundStele, evm0Stele, initState,
-                      storageStore_executionEnv]) hoverTicStele)
+                      setStorage_executionEnv]) hoverTicStele)
               exact (flipperTendX_add48Overflow hoverTicEvm rd6272)
                 |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
 

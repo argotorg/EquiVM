@@ -11,8 +11,12 @@ namespace Auction
 theorem initializeBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = auctionBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (entryBytes 11))
-    (hreach : EntryReached 11 σ σ₀ A I g) :
+    (hreach : EntryReached 11 σ σ₀ A I g)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor auctionConfig auctionContract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · have hd := dispatchEntry 11 hsel
     have hsz := calldata_size_ge_of_selIs I (entryBytes 11) (entryBytes_size 11) hsel
@@ -35,27 +39,33 @@ theorem initializeBodyCore {σ σ₀ A I} {g : UInt256}
               ⟨413⟩ :: [solcSelectorWord I]) _ _ _ _ _ _ at rd731
           have rd2130 := evm_run rd731 with [jumpdest, push2 ⟨2130⟩, jump (by jump_dest)]
           by_cases hg : initializingWord σ I ≠ ⟨0⟩ ∨ initializedWord σ I = ⟨0⟩
-          · rcases initializeRuntimeSplit (initializeArgs I.calldata) rd2130 hc hg
+          · have hgS : initializingWordOf acc.storage ≠ ⟨0⟩ ∨
+                initializedWordOf acc.storage = ⟨0⟩ := by
+              rw [← initializingWord_of_get? hacc, ← initializedWord_of_get? hacc]; exact hg
+            rcases initializeRuntimeSplit (initializeArgs I.calldata) rd2130 hc hg
               (by jump_dest) (by evm_ov) with
               ⟨_hperm, _, _, rd413⟩ | ⟨hperm, hstatic⟩
             swap
-            · exact hstatic.reEquivStaticHalt hcode hd hdec
-                (initializeBodyStatic (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  (initializeArgs I.calldata) hwv hg hperm)
-            have hbody := initializeBody (hperm := _hperm)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              (initializeArgs I.calldata) hwv hc hg
+            · have hs := initializeBodyStatic hex acc.storage (initializeArgs I.calldata) hwv
+                hgS hperm
+              rw [hself] at hs
+              exact hstatic.reEquivStaticHalt hcode hd hdec hs
+            have hbody := initializeBody (hperm := _hperm) hex acc.storage
+              (initializeArgs I.calldata) hwv hc hgS
+            rw [hself] at hbody
             exact (auctionStop rd413 (by evm_ov)).reEquivExecutionGen
               hcode hd hdec hbody
-              (initializeFinalState_accounts (initializeArgs I.calldata)
-                (σ := σ) (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) rfl)
+              (by rw [initializeFinalMap_of_get? _ hacc, setStorage_initState_accountMap hacc]
+                  rfl)
               (.fallthrough rfl rfl (by native_decide))
           · have hi : initializingWord σ I = ⟨0⟩ := by
               by_contra h; exact hg (Or.inl h)
             have hz : initializedWord σ I ≠ ⟨0⟩ := fun h => hg (Or.inr h)
             have hbody := initializeBodyReverts
               (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              (initializeArgs I.calldata) hwv hi hz
+              (initializeArgs I.calldata) hwv
+              (by rw [initializingWordOf_initState]; exact hi)
+              (by rw [initializedWordOf_initState]; exact hz)
             exact (initializeGuardRevert rd2130 hi hz (by evm_ov)).reEquivExecutionRevert
               hcode hd hdec hbody
         · rw [if_neg hc] at hdec

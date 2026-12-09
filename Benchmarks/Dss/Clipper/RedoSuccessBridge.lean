@@ -19,7 +19,7 @@ theorem clipperRedoTopState_accounts_eq
         (clipperRedoTopSlotWord (clipperRedoIdWord I)) topNew =
       (clipperRedoTopState evm I topNew).accountMap := by
   have hMaps : σ = evm.accountMap := hAccounts.trans hevmAccount.symm
-  simpa [clipperRedoTopState, storageStore_accountMap, hevmEnv,
+  simpa [clipperRedoTopState, setStorage_storage_store_accountMap, hevmEnv,
     clipperRedoTopSlotWord_eq] using
     congrArg (fun m => sstoreAccountMap I.codeOwner m
       (clipperRedoSalesTopSlot I) topNew) hMaps
@@ -30,8 +30,7 @@ theorem clipperRedoTipWord_eq_of_accounts_eq
     (hAccounts : σ = evm.accountMap) :
     clipperRedoTipWord σ I = clipperRedoTipSteleWord evm := by
   rw [hAccounts]
-  simp [clipperRedoTipWord, clipperRedoTipSteleWord, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, solcSlotWord, hevmEnv]
+  simp [clipperRedoTipWord, clipperRedoTipSteleWord, storage_load_eq_solcSlotWord, solcSlotWord, hevmEnv]
 
 theorem clipperRedoChipWord_eq_of_accounts_eq
     {σ : AccountMap} (evm : EVM.State) (I : ExecutionEnv)
@@ -42,8 +41,8 @@ theorem clipperRedoChipWord_eq_of_accounts_eq
     (fun m : AccountMap =>
       (m.get? I.codeOwner).option (⟨0⟩ : UInt256)
         (fun acc => acc.storage.getD ⟨8⟩ ⟨0⟩)) hAccounts
-  rw [clipperRedoChipWord, clipperRedoChipSteleWord, hevmEnv]
-  simpa [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+  rw [clipperRedoChipWord, clipperRedoChipSteleWord]
+  simpa [storage_load_eq_solcSlotWord, hevmEnv,
     solcSlotWord] using congrArg
       (fun w => UInt256.land w (UInt256.ofNat (2 ^ 64 - 1))) hslot
 

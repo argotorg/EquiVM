@@ -33,17 +33,21 @@ theorem vowCageVatSinNoCodeAt3115BodyCore
     (hov : R.length + 18 ≤ 1024)
     (hvatCode :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-      let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-      let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+      let evmLive := evm0.setStorage
+        (evm0.storage.store ⟨12⟩ ⟨0⟩)
+      let evmSin := evm0.setStorage
+        ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+      let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
       0 < (UInt256.ofNat
         ((evmAsh.lookupAccount (cageVatAddressOf evmAsh)).option 0
           (fun acc => acc.code.size))).toNat)
     (hcallDai :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-      let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-      let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+      let evmLive := evm0.setStorage
+        (evm0.storage.store ⟨12⟩ ⟨0⟩)
+      let evmSin := evm0.setStorage
+        ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+      let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
       typedCallViaEVM config evmAsh (EVM.address (cageVatAddressOf evmAsh))
         "dai" 0 [.address (flapFlapperAddressOf evmAsh)] (true, evmDai, outDai)
         false)
@@ -111,16 +115,20 @@ theorem vowCageBodyToMinHeal
         memSin.size = 164 →
         memSin.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          0 < (UInt256.ofNat
            ((evmAsh.lookupAccount (cageVatAddressOf evmAsh)).option 0
              (fun acc => acc.code.size))).toNat) →
         (let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-         let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-         let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-         let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+         let evmLive := evm0.setStorage
+           (evm0.storage.store ⟨12⟩ ⟨0⟩)
+         let evmSin := evm0.setStorage
+           ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+         let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
          typedCallViaEVM config evmAsh (EVM.address (cageVatAddressOf evmAsh))
            "dai" 0 [.address (flapFlapperAddressOf evmAsh)] (true, evmDai, outDai)
            false) →

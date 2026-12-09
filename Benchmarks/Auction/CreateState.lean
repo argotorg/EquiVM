@@ -5,13 +5,8 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace Auction
 
 def createdScalarState (evm : EVM.State) (noun start finish : UInt256) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore
-      (Stele.EVM.storageStore
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨207⟩ noun)
-        evm.executionEnv.codeOwner ⟨208⟩ ⟨0⟩)
-      evm.executionEnv.codeOwner ⟨209⟩ start)
-    evm.executionEnv.codeOwner ⟨210⟩ finish
+  slotUpdate (slotUpdate (slotUpdate (slotUpdate evm ⟨207⟩ noun) ⟨208⟩ ⟨0⟩) ⟨209⟩ start)
+    ⟨210⟩ finish
 
 def createdScalarAccounts (σ : AccountMap) (I : ExecutionEnv)
     (noun start finish : UInt256) : AccountMap :=
@@ -33,9 +28,7 @@ theorem SourceState.createdScalars {s0 I σ evm} (hs : SourceState s0 I σ evm)
     SourceState s0 I (createdScalarAccounts σ I noun start finish)
       (createdScalarState evm noun start finish) := by
   unfold createdScalarState createdScalarAccounts
-  rw [hs.env]
-  exact (((hs.storageWrite ⟨207⟩ noun).storageWrite ⟨208⟩ ⟨0⟩).storageWrite ⟨209⟩
-    start).storageWrite
+  exact (((hs.slotWrite ⟨207⟩ noun).slotWrite ⟨208⟩ ⟨0⟩).slotWrite ⟨209⟩ start).slotWrite
     ⟨210⟩ finish
 
 theorem SourceState.createdAuction {s0 I σ evm} (hs : SourceState s0 I σ evm)

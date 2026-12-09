@@ -1,155 +1,138 @@
 import Reasoning.Storage
 import Benchmarks.Auction.InitializerSource
 import Benchmarks.Auction.InitializeRuntime
+import Benchmarks.Auction.PausableSource
+import Benchmarks.Auction.OwnershipRoutine
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 namespace Auction
 
-theorem initializerEnteredState_env (evm : EVM.State) :
-    (initializerEnteredState evm).executionEnv = evm.executionEnv := by
-  unfold initializerEnteredState
-  split <;> simp only [setInitializedState, setInitializingState, storageStore_executionEnv]
+def initializerPauseSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨51⟩ (UInt256.land (s.load ⟨51⟩) (UInt256.lnot ⟨255⟩))
 
-theorem initializerEnteredState_accounts (evm : EVM.State) :
-    initializerEntered evm.accountMap evm.executionEnv =
-      (initializerEnteredState evm).accountMap := by
-  by_cases hi : initializingWord evm.accountMap evm.executionEnv = ⟨0⟩
-  · rw [initializerEntered, if_pos hi, initializerEnteredState,
-      if_pos (by simp [initializeTop, hi])]
-    unfold setInitializedState setInitializingState
-    rw [storageStore_executionEnv]
-    cases ha : evm.accountMap.get? evm.executionEnv.codeOwner with
-    | none =>
-      rw [storageStore_absent evm _ ha, storageStore_absent evm _ ha,
-        sstoreAccountMap_absent_same ha]
-    | some acc =>
-      rw [storageLoad_storageStore_same_present evm _ ha,
-        setInitializingThenInitialized, storageStore_accountMap, storageStore_accountMap]
-      exact sstoreAccountMap_self_update _ _ _ _ _
-  · rw [initializerEntered, if_neg hi, initializerEnteredState,
-      if_neg (by simp [initializeTop, hi])]
+def initializerStatusSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨101⟩ ⟨1⟩
 
+/-- The storage map after `__Pausable_init`, `__ReentrancyGuard_init` and `__Ownable_init` of
+    the caller `I`. -/
+def initializerSetupSlots (I : ExecutionEnv) (s : SlotMap) : SlotMap :=
+  ownerSlots (initializerStatusSlots (initializerPauseSlots s)) (solcSourceWord I)
 
-def initializerPauseState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨51⟩
-    (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨51⟩)
-      (UInt256.lnot ⟨255⟩))
+def initializeBaseSlots (I : ExecutionEnv) (s : SlotMap) : SlotMap :=
+  initializerSetupSlots I (initializerEnteredSlots s)
 
-def initializerStatusState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨101⟩ ⟨1⟩
+def initializePausedSlots (I : ExecutionEnv) (s : SlotMap) : SlotMap :=
+  pauseSlots (initializeBaseSlots I s)
 
-def initializerOwnerState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨151⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨151⟩)
-      (solcSourceWord evm.executionEnv))
+/-- The storage map after the constructor-parameter stores of `initialize`. -/
+def InitializeArgs.slotWrites (args : InitializeArgs) (s : SlotMap) : SlotMap :=
+  let s1 := s.store ⟨201⟩ (setAddressOffset0Word (s.load ⟨201⟩) args.nouns)
+  let s2 := s1.store ⟨202⟩ (setAddressOffset0Word (s1.load ⟨202⟩) args.weth)
+  let s3 := s2.store ⟨203⟩ args.timeBuffer
+  let s4 := s3.store ⟨204⟩ args.reservePrice
+  let s5 := s4.store ⟨205⟩
+    (UInt256.lor (UInt256.land (s4.load ⟨205⟩) (UInt256.lnot ⟨255⟩))
+      args.minBidIncrement)
+  s5.store ⟨206⟩ args.duration
 
-def initializeBaseState (evm : EVM.State) : EVM.State :=
-  initializerOwnerState (initializerStatusState (initializerPauseState (initializerEnteredState
-    evm)))
+def initializerExitedSlots (s : SlotMap) (top : Bool) : SlotMap :=
+  if top then setInitializingSlots s false else s
 
-def initializePausedState (evm : EVM.State) : EVM.State :=
-  let evm1 := initializeBaseState evm
-  Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner ⟨51⟩
-    (pauseWord (Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨51⟩))
+/-- The storage map after `initialize`; `top` is read at entry. -/
+def initializeFinalSlots (args : InitializeArgs) (I : ExecutionEnv) (s : SlotMap) : SlotMap :=
+  initializerExitedSlots (args.slotWrites (initializePausedSlots I s)) (initializeTopOf s)
 
-def InitializeArgs.storeState (args : InitializeArgs) (evm : EVM.State) : EVM.State :=
-  let evm1 := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨201⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨201⟩) args.nouns)
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner ⟨202⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨202⟩) args.weth)
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner ⟨203⟩ args.timeBuffer
-  let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner ⟨204⟩ args.reservePrice
-  let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner ⟨205⟩
-    (UInt256.lor (UInt256.land (Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner ⟨205⟩)
-      (UInt256.lnot ⟨255⟩)) args.minBidIncrement)
-  Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner ⟨206⟩ args.duration
+theorem pausedWordOf_initializeBaseSlots (I : ExecutionEnv) (s : SlotMap) :
+    pausedWordOf (initializeBaseSlots I s) = ⟨0⟩ := by
+  unfold pausedWordOf initializeBaseSlots initializerSetupSlots ownerSlots
+    initializerStatusSlots initializerPauseSlots
+  rw [SlotMap.load_store_ne _ _ (by decide : (⟨51⟩ : UInt256) ≠ ⟨151⟩),
+    SlotMap.load_store_ne _ _ (by decide : (⟨51⟩ : UInt256) ≠ ⟨101⟩), SlotMap.load_store_self]
+  apply u256_inj
+  simp only [uland_toNat, Nat.and_assoc]
+  have hm : (UInt256.lnot (⟨255⟩ : UInt256)).toNat &&& (⟨255⟩ : UInt256).toNat = 0 := by decide
+  rw [hm, Nat.and_zero]
+  rfl
 
-def initializerExitedState (evm : EVM.State) (top : Bool) : EVM.State :=
-  if top then setInitializingState evm false else evm
+theorem initializerEnteredSlots_eq (s : SlotMap) :
+    initializerEnteredSlots s =
+      if initializingWordOf s = ⟨0⟩ then
+        s.store ⟨0⟩ (setBoolPairTrueWord (s.load ⟨0⟩))
+      else s := by
+  unfold initializerEnteredSlots initializeTopOf setInitializedSlots setInitializingSlots
+  by_cases h : initializingWordOf s = ⟨0⟩
+  · simp only [h, decide_true, if_true, SlotMap.store_store_self, SlotMap.load_store_self,
+      setInitializingThenInitialized]
+  · simp [h]
 
-def initializeFinalState (args : InitializeArgs) (evm : EVM.State) : EVM.State :=
-  initializerExitedState (args.storeState (initializePausedState evm)) (initializeTop evm)
+/-! ### The EVM-side maps, for an account map holding the storage map `s` -/
 
-theorem initializeBaseState_env (evm : EVM.State) :
-    (initializeBaseState evm).executionEnv = evm.executionEnv := by
-  simp only [initializeBaseState, initializerOwnerState, initializerStatusState,
-    initializerPauseState, storageStore_executionEnv, initializerEnteredState_env]
+section EVMMaps
 
-theorem initializeBaseState_accounts {σ : AccountMap} {evm : EVM.State}
-    (h : σ = evm.accountMap) :
-    initializeBaseMap σ evm.executionEnv = (initializeBaseState evm).accountMap
-      := by
-  have h0 := (congrArg (fun σ => initializerEntered σ evm.executionEnv) h).trans
-    (initializerEnteredState_accounts evm)
-  have h1 := storageWordWrite_accounts h0 ⟨51⟩ (fun w => UInt256.land w (UInt256.lnot ⟨255⟩))
-  rw [initializerEnteredState_env] at h1
-  have h2 := storageWordWrite_accounts h1 ⟨101⟩ (fun _ => ⟨1⟩)
-  simp only [storageStore_executionEnv, initializerEnteredState_env] at h2
-  have h3 := storageWordWrite_accounts h2 ⟨151⟩
-    (fun w => setAddressOffset0Word w (solcSourceWord evm.executionEnv))
-  simp only [storageStore_executionEnv, initializerEnteredState_env] at h3
-  simpa only [initializeBaseMap, initializeBaseState, initializerPauseState,
-    initializerStatusState, initializerOwnerState, initializerPauseMap, initializerStatusMap,
-    initializerOwnerMap, storageStore_executionEnv, initializerEnteredState_env] using h3
+variable (σ : AccountMap) (I : ExecutionEnv) (acc : Account) (s : SlotMap)
 
-theorem initializePausedState_env (evm : EVM.State) :
-    (initializePausedState evm).executionEnv = evm.executionEnv := by
-  simp only [initializePausedState, storageStore_executionEnv, initializeBaseState_env]
+theorem initializingWord_insert_storage :
+    initializingWord (σ.insert I.codeOwner { acc with storage := s }) I =
+      initializingWordOf s := by
+  unfold initializingWord initializingWordOf
+  rw [solcSlotWord_insert_storage]
 
-theorem initializePausedState_accounts {σ : AccountMap} {evm : EVM.State}
-    (h : σ = evm.accountMap) :
-    initializePausedMap σ evm.executionEnv =
-      (initializePausedState evm).accountMap := by
-  have h1 := storageWordWrite_accounts (initializeBaseState_accounts h) ⟨51⟩ pauseWord
-  simpa only [initializePausedMap, initializePausedState, initializeBaseState_env] using h1
+theorem initializerEntered_insert_storage :
+    initializerEntered (σ.insert I.codeOwner { acc with storage := s }) I =
+      σ.insert I.codeOwner { acc with storage := initializerEnteredSlots s } := by
+  rw [initializerEnteredSlots_eq, initializerEntered, initializingWord_insert_storage]
+  by_cases h : initializingWordOf s = ⟨0⟩
+  · simp only [h, if_true, solcSlotWord_insert_storage, sstoreAccountMap_insert_storage]
+  · simp [h]
 
-theorem InitializeArgs.storeState_env (args : InitializeArgs) (evm : EVM.State) :
-    (args.storeState evm).executionEnv = evm.executionEnv := by
-  simp only [InitializeArgs.storeState, storageStore_executionEnv]
+theorem initializerSetupMap_insert_storage :
+    initializerOwnerMap (initializerStatusMap (initializerPauseMap
+      (σ.insert I.codeOwner { acc with storage := s }) I) I) I =
+      σ.insert I.codeOwner { acc with storage := initializerSetupSlots I s } := by
+  simp only [initializerOwnerMap, initializerStatusMap, initializerPauseMap,
+    initializerSetupSlots, initializerStatusSlots, initializerPauseSlots, ownerSlots,
+    sstoreAccountMap_insert_storage, solcSlotWord_insert_storage]
 
-theorem InitializeArgs.storeState_accounts (args : InitializeArgs) {σ : AccountMap} {evm :
-  EVM.State}
-    (h : σ = evm.accountMap) :
-    args.storeMap σ evm.executionEnv = (args.storeState evm).accountMap := by
-  have h1 := storageWordWrite_accounts h ⟨201⟩ (fun w => setAddressOffset0Word w args.nouns)
-  have h2 := storageWordWrite_accounts h1 ⟨202⟩ (fun w => setAddressOffset0Word w args.weth)
-  simp only [storageStore_executionEnv] at h2
-  have h3 := storageWordWrite_accounts h2 ⟨203⟩ (fun _ => args.timeBuffer)
-  simp only [storageStore_executionEnv] at h3
-  have h4 := storageWordWrite_accounts h3 ⟨204⟩ (fun _ => args.reservePrice)
-  simp only [storageStore_executionEnv] at h4
-  have h5 := storageWordWrite_accounts h4 ⟨205⟩
-    (fun w => UInt256.lor (UInt256.land w (UInt256.lnot ⟨255⟩)) args.minBidIncrement)
-  simp only [storageStore_executionEnv] at h5
-  have h6 := storageWordWrite_accounts h5 ⟨206⟩ (fun _ => args.duration)
-  simpa only [InitializeArgs.storeMap, InitializeArgs.storeState, storageStore_executionEnv]
-    using h6
+theorem initializeBaseMap_insert_storage :
+    initializeBaseMap (σ.insert I.codeOwner { acc with storage := s }) I =
+      σ.insert I.codeOwner { acc with storage := initializeBaseSlots I s } := by
+  rw [initializeBaseMap, initializerEntered_insert_storage, initializerSetupMap_insert_storage]
+  rfl
 
-theorem initializeFinalState_accounts (args : InitializeArgs) {σ : AccountMap} {evm : EVM.State}
-    (h : σ = evm.accountMap) :
-    initializeFinalMap args σ evm.executionEnv =
-      (initializeFinalState args evm).accountMap := by
-  have h0 := initializePausedState_accounts (σ := σ) (evm := evm) h
-  generalize hσP : initializePausedMap σ evm.executionEnv = σP at h0
-  generalize heP : initializePausedState evm = evmP at h0
-  have henvP : evmP.executionEnv = evm.executionEnv := by
-    rw [← heP]; exact initializePausedState_env evm
-  have h1 := args.storeState_accounts (σ := σP) (evm := evmP) h0
-  rw [henvP] at h1
-  generalize heA : args.storeState evmP = evmA at h1
-  have henvA : evmA.executionEnv = evm.executionEnv := by
-    rw [← heA, InitializeArgs.storeState_env, henvP]
-  have h2 := storageWordWrite_accounts (evm := evmA) h1 ⟨0⟩ clearBoolOffset1Word
-  rw [henvA] at h2
-  unfold initializeFinalMap initializeFinalState initializerExited initializerExitedState
-  rw [hσP, heP, heA, h]
-  by_cases hi : initializingWord evm.accountMap evm.executionEnv = ⟨0⟩
-  · have ht : initializeTop evm = true := by simp [initializeTop, hi]
-    rw [hi, if_neg (show UInt256.isZero (⟨0⟩ : UInt256) ≠ ⟨0⟩ by decide), if_pos ht]
-    simpa only [setInitializingState, setBoolOffset1Word_false, henvA] using h2
-  · have ht : initializeTop evm ≠ true := by simp [initializeTop, hi]
-    rw [isZero_eq_zero_of_ne hi, if_pos rfl, if_neg ht]
-    exact h1
+theorem initializePausedMap_insert_storage :
+    initializePausedMap (σ.insert I.codeOwner { acc with storage := s }) I =
+      σ.insert I.codeOwner { acc with storage := initializePausedSlots I s } := by
+  rw [initializePausedMap, initializeBaseMap_insert_storage, solcSlotWord_insert_storage,
+    sstoreAccountMap_insert_storage]
+  rfl
+
+theorem InitializeArgs.storeMap_insert_storage (args : InitializeArgs) :
+    args.storeMap (σ.insert I.codeOwner { acc with storage := s }) I =
+      σ.insert I.codeOwner { acc with storage := args.slotWrites s } := by
+  simp only [InitializeArgs.storeMap, InitializeArgs.slotWrites,
+    sstoreAccountMap_insert_storage, solcSlotWord_insert_storage]
+
+theorem initializeFinalMap_insert_storage (args : InitializeArgs) :
+    initializeFinalMap args (σ.insert I.codeOwner { acc with storage := s }) I =
+      σ.insert I.codeOwner { acc with storage := initializeFinalSlots args I s } := by
+  rw [initializeFinalMap, initializePausedMap_insert_storage,
+    InitializeArgs.storeMap_insert_storage, initializingWord_insert_storage]
+  unfold initializerExited initializeFinalSlots initializerExitedSlots initializeTopOf
+  by_cases h : initializingWordOf s = ⟨0⟩
+  · rw [h, if_neg (show UInt256.isZero (⟨0⟩ : UInt256) ≠ ⟨0⟩ by decide)]
+    simp only [decide_true, if_true, sstoreAccountMap_insert_storage,
+      solcSlotWord_insert_storage, setInitializingSlots, setBoolOffset1Word_false]
+  · rw [isZero_eq_zero_of_ne h, if_pos rfl]
+    simp [h]
+
+end EVMMaps
+
+theorem initializeFinalMap_of_get? (args : InitializeArgs) {σ : AccountMap} {I : ExecutionEnv}
+    {acc : Account} (hacc : σ.get? I.codeOwner = some acc) :
+    initializeFinalMap args σ I =
+      σ.insert I.codeOwner { acc with storage := initializeFinalSlots args I acc.storage } := by
+  have h := initializeFinalMap_insert_storage σ I acc acc.storage args
+  rwa [accountMap_insert_self_of_get? hacc] at h
 
 end Auction

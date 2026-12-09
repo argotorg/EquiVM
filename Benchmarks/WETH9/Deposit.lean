@@ -18,38 +18,41 @@ set_option maxRecDepth 2000000
 
 namespace Benchmarks.WETH9
 
+/-- The slot map after `balanceOf[msg.sender] += msg.value` (unchecked, so the sum wraps). -/
+def depositSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (callerBalSlot I)
+    (UInt256.add (s.load (callerBalSlot I)) I.weiValue)
+
 /-- The Stele `deposit()` body credits `balanceOf[msg.sender] += msg.value` and falls through
     (no explicit return).  The unchecked `+=` truncates on store to the wrapping word. -/
-theorem weth9DepositBodyReturnsSplit {σ σ₀ A I} {g : Sat256} :
-    (I.perm = true → ExecTransitionBody config contract (initState σ σ₀ g A I) ∅
+theorem weth9DepositBodyReturnsSplit {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) {I : ExecutionEnv} (hsrc₀ : evm₀.executionEnv = I) :
+    (I.perm = true → ExecTransitionBody config contract (evm₀.setStorage s) ∅
       depositTransition.body
       (.returned { contract := contract, locals := ∅ }
-        (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner (callerBalSlot I)
-          (UInt256.add (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-            (callerBalSlot I)) I.weiValue)) none)) ∧
-      (I.perm = false → ExecTransitionBody config contract (initState σ σ₀ g A I) ∅
+        (evm₀.setStorage (depositSlots s I)) none)) ∧
+      (I.perm = false → ExecTransitionBody config contract (evm₀.setStorage s) ∅
         depositTransition.body .staticViolation) := by
-  have hsrc : (initState σ σ₀ g A I).executionEnv = I := by simp [initState]
-  have hco : (initState σ σ₀ g A I).executionEnv.codeOwner = I.codeOwner := by rw [hsrc]
-  have hcv : (initState σ σ₀ g A I).executionEnv.weiValue = I.weiValue := by rw [hsrc]
-  set evm := initState σ σ₀ g A I with hevm
+  set evm := evm₀.setStorage s with hevm
+  have hsrc : evm.executionEnv = I := by rw [hevm, setStorage_executionEnv, hsrc₀]
+  have hst : evm.storage = s := storage_setStorage hex s
+  have hcv : evm.executionEnv.weiValue = I.weiValue := by rw [hsrc]
   have heval : evalExpr? config { contract := contract, locals := ∅ } evm
       (.binary .add (.storage (balanceOfRef sender)) (.env .callvalue)) =
-        .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm I.codeOwner (callerBalSlot I)).toNat
+        .ok (.int (Int.ofNat (s.load (callerBalSlot I)).toNat
           + Int.ofNat I.weiValue.toNat)) := by
     show evalExpr? config { contract := contract, locals := ∅ } evm
       (.binary .add (.storage (balanceOfRef sender)) (.env .callvalue)) = _
     have hlhs := evalCallerBal evm I ∅ hsrc (by simp)
-    rw [hco] at hlhs
+    rw [hst] at hlhs
     simp only [evalExpr?, hlhs, envValue, hcv, EvalResult.bind, bind, pure, evalBinaryOp?]
     rfl
   have hassign : assignStorageRef? config { contract := contract, locals := ∅ } evm
       .storage (balanceOfRef sender)
-      (.int (Int.ofNat (Stele.EVM.storageLoad evm I.codeOwner (callerBalSlot I)).toNat
+      (.int (Int.ofNat (s.load (callerBalSlot I)).toNat
         + Int.ofNat I.weiValue.toNat)) =
       .ok ({ contract := contract, locals := ∅ },
-        Stele.EVM.storageStore evm I.codeOwner (callerBalSlot I)
-          (UInt256.add (Stele.EVM.storageLoad evm I.codeOwner (callerBalSlot I)) I.weiValue)) := by
+        evm₀.setStorage (depositSlots s I)) := by
     refine Benchmarks.WETH9.assignStorageRef_storage_scalar_value
       (stele := { contract := contract, locals := ∅ }) (slot := balanceOfRef sender)
       (er := callerBalRef I) (ty := uint256St) (loc := wordLoc (callerBalSlot I))
@@ -59,24 +62,38 @@ theorem weth9DepositBodyReturnsSplit {σ σ₀ A I} {g : Sat256} :
     · simp only [balanceOfRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
         evalExpr?, envValue, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure]
     · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
-    · rw [show wordLoc (callerBalSlot I) = uint256Loc (callerBalSlot I) from rfl,
-        storageLocStore_uint256_int_own, hco, wordOfInt_add_words]
+    · refine storageLocStore_threaded hex ?_
+      rw [show wordLoc (callerBalSlot I) = uint256Loc (callerBalSlot I) from rfl,
+        storageLocStore_uint256_int, wordOfInt_add_words]
+      rfl
   constructor
   · intro hperm
-    exact ExecFuncBody.execBlockOK (assignStorageBlock heval hassign hperm)
+    exact ExecFuncBody.execBlockOK (assignStorageBlock heval hassign (by rw [hsrc]; exact hperm))
   · intro hperm
     exact ExecFuncBody.execBlockStatic (ExecBlock.consStatic
-      (ExecStmt.assignStatic heval hassign (by simpa [evm, initState] using hperm)))
+      (ExecStmt.assignStatic heval hassign (by rw [hsrc]; exact hperm)))
 
-theorem weth9DepositBodyReturns {σ σ₀ A I} {g : Sat256}
-    (hperm : I.perm = true) :
+/-- The deposit body from the entry state, given the executing account's storage map. -/
+theorem weth9DepositBodyInit {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    (I.perm = true → ExecTransitionBody config contract (initState σ σ₀ g A I) ∅
+      depositTransition.body
+      (.returned { contract := contract, locals := ∅ }
+        ((initState σ σ₀ g A I).setStorage (depositSlots acc.storage I)) none)) ∧
+      (I.perm = false → ExecTransitionBody config contract (initState σ σ₀ g A I) ∅
+        depositTransition.body .staticViolation) := by
+  have h := weth9DepositBodyReturnsSplit (codeOwnerExists_initState (σ₀ := σ₀) (g := g) (A := A) hacc)
+    acc.storage (I := I) (by simp [initState])
+  rw [setStorage_initState_self hacc] at h
+  exact h
+
+theorem weth9DepositBodyReturns {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) (hperm : I.perm = true) :
     ExecTransitionBody config contract (initState σ σ₀ g A I) ∅
       depositTransition.body
       (.returned { contract := contract, locals := ∅ }
-        (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner (callerBalSlot I)
-          (UInt256.add (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-            (callerBalSlot I)) I.weiValue)) none) :=
-  weth9DepositBodyReturnsSplit.1 hperm
+        ((initState σ σ₀ g A I).setStorage (depositSlots acc.storage I)) none) :=
+  (weth9DepositBodyInit hacc).1 hperm
 
 /-! ## EVM trace (store portion — the caller-keyed keccak + load-add-store) -/
 
@@ -254,23 +271,21 @@ theorem weth9SelectorDispatchDeposit {I : ExecutionEnv} (hsel : selIs I (weth9Se
   native_decide
 
 /-- The deposit source body's post-state accountMap is the caller-keyed store (commuted). -/
-theorem weth9DepositBody_accountMap {σ σ₀ A I} {g : Sat256} :
-    (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner (callerBalSlot I)
-        (UInt256.add (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-          (callerBalSlot I)) I.weiValue)).accountMap
+theorem weth9DepositBody_accountMap {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    ((initState σ σ₀ g A I).setStorage (depositSlots acc.storage I)).accountMap
       = sstoreAccountMap I.codeOwner σ (callerBalSlot I)
           (UInt256.add (solcSlotWord σ I (callerBalSlot I)) I.weiValue) := by
-  have h : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner (callerBalSlot I)
-      = solcSlotWord σ I (callerBalSlot I) := by
-    simp [solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, initState,
-      Ethereum.Account.lookupStorage]
-  rw [storageStore_accountMap, show (initState σ σ₀ g A I).accountMap = σ from rfl, h]
+  rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc,
+    solcSlotWord_of_get? hacc]
+  rfl
 
 /-- The `deposit()` selector dispatches (payable — any callvalue) to the deposit body. -/
 theorem weth9DepositBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = weth9Bytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (weth9SelBytes 9)) :
+    (hsel : selIs I (weth9SelBytes 9)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (weth9SelBytes 9) (by native_decide) hsel
   obtain ⟨_, _, h156⟩ := weth9ReachDepositEntry (σ := σ)
@@ -281,9 +296,9 @@ theorem weth9DepositBodyCore {σ σ₀ A I} {g : UInt256}
   · exact weth9ReEquivExecStatic hcode hstatic (weth9SelectorDispatchDeposit hsel)
       (by change decodeCalldataWithMode .modern [] [] I.calldata = some ∅
           exact decodeCalldataWithMode_empty_ok hsz4)
-      (weth9DepositBodyReturnsSplit.2 hperm)
+      ((weth9DepositBodyInit hacc).2 hperm)
   have hbody := weth9DepositBodyReturns (hperm := by assumption) (σ := σ) (σ₀ := σ₀)
-    (A := A) (I := I) (g := Sat256.ofUInt256 g)
+    (A := A) (I := I) (g := Sat256.ofUInt256 g) hacc
   have hvaleq : I.weiValue + solcSlotWord σ I (callerBalSlot I)
       = UInt256.add (solcSlotWord σ I (callerBalSlot I)) I.weiValue := by
     exact u256_add_comm _ _
@@ -291,7 +306,7 @@ theorem weth9DepositBodyCore {σ σ₀ A I} {g : UInt256}
     (weth9SelectorDispatchDeposit hsel) ?_ hbody ?_ ?_
   · change decodeCalldataWithMode .modern [] [] I.calldata = some ∅
     exact decodeCalldataWithMode_empty_ok hsz4
-  · rw [hvaleq, weth9DepositBody_accountMap]
+  · rw [hvaleq, weth9DepositBody_accountMap hacc]
   · exact returnEquiv.fallthrough (dvs := []) rfl rfl (by native_decide)
 
 /-! ## Fallback dispatch (no selector / receive) -/
@@ -388,15 +403,13 @@ theorem weth9_receive_none {cd : ByteArray} : receiveDispatchMsg contract cd = n
 
 /-- The deposit source body, transported to the fallback: `fallbackTransition.body` is defeq to
     `depositTransition.body`, and `∅` callargs. -/
-theorem weth9FallbackBody {σ σ₀ A I} {g : Sat256}
-    (hperm : I.perm = true) :
+theorem weth9FallbackBody {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) (hperm : I.perm = true) :
     ExecTransitionBody config contract (initState σ σ₀ g A I) ∅
       fallbackTransition.body
       (.returned { contract := contract, locals := ∅ }
-        (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner (callerBalSlot I)
-          (UInt256.add (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-            (callerBalSlot I)) I.weiValue)) none) :=
-  weth9DepositBodyReturns (hperm := by assumption)
+        ((initState σ σ₀ g A I).setStorage (depositSlots acc.storage I)) none) :=
+  weth9DepositBodyReturns hacc hperm
 
 /-- The shared connect for a fallback-dispatched deposit run (no-match or short). -/
 theorem weth9FallbackConnect {σ σ₀ A I} {g : UInt256}
@@ -406,14 +419,15 @@ theorem weth9FallbackConnect {σ σ₀ A I} {g : UInt256}
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σ (callerBalSlot I)
         (I.weiValue + solcSlotWord σ I (callerBalSlot I))) ByteArray.empty)
-    (hperm : I.perm = true) :
+    (hperm : I.perm = true) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hvaleq : I.weiValue + solcSlotWord σ I (callerBalSlot I)
       = UInt256.add (solcSlotWord σ I (callerBalSlot I)) I.weiValue := by
     exact u256_add_comm _ _
   refine weth9ReEquivFallbackGen (t := fallbackTransition) hcode hX
-    hnosel weth9_receive_none rfl rfl rfl (weth9FallbackBody (hperm := hperm)) ?_ ?_
-  · rw [hvaleq, weth9DepositBody_accountMap]
+    hnosel weth9_receive_none rfl rfl rfl (weth9FallbackBody hacc hperm) ?_ ?_
+  · rw [hvaleq, weth9DepositBody_accountMap hacc]
   · exact returnDataEquiv.abi (returnEquiv.fallthrough (dvs := []) rfl rfl (by native_decide))
 
 theorem weth9FallbackConnectSplit {σ σ₀ A I} {g : UInt256}
@@ -424,12 +438,14 @@ theorem weth9FallbackConnectSplit {σ σ₀ A I} {g : UInt256}
       (sstoreAccountMap I.codeOwner σ (callerBalSlot I)
         (I.weiValue + solcSlotWord σ I (callerBalSlot I))) ByteArray.empty) ∨
       (I.perm = false ∧ RDstatic weth9Bytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))) :
+        (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   rcases hX with ⟨_hperm, hret⟩ | ⟨hperm, hstatic⟩
-  · exact weth9FallbackConnect (hperm := by assumption) hcode hnosel hret
-  · exact weth9ReEquivFallbackStatic hcode hstatic hnosel weth9_receive_none rfl rfl rfl
-      (weth9DepositBodyReturnsSplit.2 hperm)
+  · exact weth9FallbackConnect (hperm := by assumption) hcode hnosel hret hexists
+  · obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    exact weth9ReEquivFallbackStatic hcode hstatic hnosel weth9_receive_none rfl rfl rfl
+      ((weth9DepositBodyInit hacc).2 hperm)
 
 /-- No named selector matches (`calldata ≥ 4`): the binary-search dispatch walks every arm and
     falls through to the shared fallback handler (pc 156) with the selector word on the stack. -/
@@ -514,19 +530,20 @@ theorem weth9SelDispatch_none_nomatch {cd : ByteArray}
 theorem weth9FallbackBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = weth9Bytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz4 : 4 ≤ I.calldata.size)
-    (hnm : ∀ i, i < 11 → (weth9SelBytes i == I.calldata.extract 0 4) = false) :
+    (hnm : ∀ i, i < 11 → (weth9SelBytes i == I.calldata.extract 0 4) = false)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   obtain ⟨_, _, h156⟩ := weth9ReachNoMatch156 (g := Sat256.ofUInt256 g) hcode hsz4 hsize hnm
   exact weth9FallbackConnectSplit hcode (weth9SelDispatch_none_nomatch hnm)
-    (weth9DepositXSplit (g := Sat256.ofUInt256 g) (by simp) h156)
+    (weth9DepositXSplit (g := Sat256.ofUInt256 g) (by simp) h156) hexists
 
 /-- Calldata shorter than a selector runs the payable fallback (the deposit body). -/
 theorem weth9ShortFallbackBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = weth9Bytecode) (hsize : I.calldata.size < UInt256.size)
-    (hshort : I.calldata.size < 4) :
+    (hshort : I.calldata.size < 4) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   obtain ⟨_, _, h156⟩ := weth9ReachShort156 (g := Sat256.ofUInt256 g) hcode hshort
   exact weth9FallbackConnectSplit hcode (weth9SelDispatch_none_short hshort)
-    (weth9DepositXSplit (g := Sat256.ofUInt256 g) (by simp) h156)
+    (weth9DepositXSplit (g := Sat256.ofUInt256 g) (by simp) h156) hexists
 
 end Benchmarks.WETH9

@@ -128,14 +128,15 @@ abbrev tendPayRetLocals (locals : Store) : Store :=
   locals.insert "_payRet" (collapseReturns [])
 
 def tendAfterGuyStore (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (auctionPackedSlot (tendIdWord I))
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot (tendIdWord I)))
-      (UInt256.ofNat evm.executionEnv.source.val))
+  evm.setStorage
+    (evm.storage.store (auctionPackedSlot (tendIdWord I))
+      (setAddressOffset0Word
+        (evm.storage.load (auctionPackedSlot (tendIdWord I)))
+        (UInt256.ofNat evm.executionEnv.source.val)))
 
 def tendAfterBidStore (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (auctionBidSlot (tendIdWord I))
-    (tendBidWord I)
+  evm.setStorage
+    (evm.storage.store (auctionBidSlot (tendIdWord I)) (tendBidWord I))
 
 abbrev tendTicPostWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat ((tendNow48Word evm).toNat + (tendTtlWord (tendAfterBidStore evm I)).toNat)
@@ -146,36 +147,56 @@ abbrev tendTicWrappedNat (evm : EVM.State) (I : ExecutionEnv) : Nat :=
 def tendTicStoredWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   let evmBid := tendAfterBidStore evm I
   Reasoning.Theory.setUint48Offset20Word
-    (Stele.EVM.storageLoad evmBid evmBid.executionEnv.codeOwner (auctionPackedSlot (tendIdWord I)))
+    (evmBid.storage.load (auctionPackedSlot (tendIdWord I)))
     (tendTicPostWord evm I)
 
 def tendAfterTicStore (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
   let evmBid := tendAfterBidStore evm I
-  Stele.EVM.storageStore evmBid evmBid.executionEnv.codeOwner (auctionPackedSlot (tendIdWord I))
-    (tendTicStoredWord evm I)
+  evmBid.setStorage
+    (evmBid.storage.store (auctionPackedSlot (tendIdWord I))
+      (tendTicStoredWord evm I))
 
 def tendPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
   tendAfterTicStore evm I
 
+theorem tendAfterGuyStore_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (tendAfterGuyStore evm I).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap
+        (auctionPackedSlot (tendIdWord I))
+        (setAddressOffset0Word
+          (solcSlotWord evm.accountMap evm.executionEnv (auctionPackedSlot (tendIdWord I)))
+          (UInt256.ofNat evm.executionEnv.source.val)) := by
+  unfold tendAfterGuyStore
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem tendAfterBidStore_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (tendAfterBidStore evm I).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap
+        (auctionBidSlot (tendIdWord I)) (tendBidWord I) :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem tendAfterTicStore_accountMap (evm : EVM.State) (I : ExecutionEnv) :
+    (tendAfterTicStore evm I).accountMap =
+      sstoreAccountMap (tendAfterBidStore evm I).executionEnv.codeOwner
+        (tendAfterBidStore evm I).accountMap (auctionPackedSlot (tendIdWord I))
+        (tendTicStoredWord evm I) :=
+  setStorage_storage_store_accountMap _ _ _
+
 theorem tendAfterGuyStore_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (tendAfterGuyStore evm I).executionEnv = evm.executionEnv := by
-  simp [tendAfterGuyStore, storageStore_executionEnv]
+  simp [tendAfterGuyStore]
 
 theorem tendAfterGuyStore_sigma0 (evm : EVM.State) (I : ExecutionEnv) :
     (tendAfterGuyStore evm I).σ₀ = evm.σ₀ := by
-  unfold tendAfterGuyStore Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;>
-    simp [Option.option, State.setAccount]
+  exact setStorage_σ₀ _ _
 
 theorem tendAfterGuyStore_substate (evm : EVM.State) (I : ExecutionEnv) :
     (tendAfterGuyStore evm I).substate = evm.substate := by
-  unfold tendAfterGuyStore Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;>
-    simp [Option.option, State.setAccount]
+  simp [tendAfterGuyStore]
 
 theorem tendAfterBidStore_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (tendAfterBidStore evm I).executionEnv = evm.executionEnv := by
-  simp [tendAfterBidStore, storageStore_executionEnv]
+  simp [tendAfterBidStore]
 
 theorem tendTicPostWord_toNat (evm : EVM.State) (I : ExecutionEnv)
     (hfit :
@@ -230,7 +251,7 @@ theorem tendRuntimeAfterBidMap_accountMap_eq
     (hEnv : evmStele.executionEnv = I) :
     Eq (tendRuntimeAfterBidMap I.codeOwner σ I)
       (tendAfterBidStore evmStele I).accountMap := by
-  simpa [tendRuntimeAfterBidMap, tendAfterBidStore, storageStore_accountMap, hEnv] using
+  simpa [tendRuntimeAfterBidMap, tendAfterBidStore_accountMap, hEnv] using
     congrArg (fun map => sstoreAccountMap I.codeOwner map
       (auctionBidSlot (tendIdWord I)) (tendBidWord I)) hAccounts
 
@@ -287,11 +308,10 @@ theorem tendRuntimeTailSuccessAccountMap_accountMap_eq
     simpa [EVM.twoPow] using haddFitStele
   have hold :
       runtimeOld =
-        Stele.EVM.storageLoad (tendAfterBidStore evmStele I)
-          (tendAfterBidStore evmStele I).executionEnv.codeOwner packedSlot := by
+        (tendAfterBidStore evmStele I).storage.load packedSlot := by
     have hslot := congrArg (fun accounts => solcSlotWordAt packedSlot accounts I) hAfter
     simpa [runtimeOld, packedSlot, solcSlotWordAt, solcSlotWord,
-      tendAfterBidStore_executionEnv, hEnv] using hslot
+      tendAfterBidStore_executionEnv, hEnv, storage_load_eq_solcSlotWord] using hslot
   have hstored :
       tendRuntimeTicStoredWord I.codeOwner σ I = tendTicStoredWord evmStele I := by
     unfold tendRuntimeTicStoredWord tendTicStoredWord
@@ -302,18 +322,16 @@ theorem tendRuntimeTailSuccessAccountMap_accountMap_eq
       runtimeOld.toNat % 2 ^ 160 +
             (UInt256.land runtimeAdd uint48Mask).toNat * 2 ^ 160 +
           runtimeOld.toNat / 2 ^ 208 * 2 ^ 208 =
-        (Stele.EVM.storageLoad (tendAfterBidStore evmStele I)
-              (tendAfterBidStore evmStele I).executionEnv.codeOwner packedSlot).toNat %
+        ((tendAfterBidStore evmStele I).storage.load packedSlot).toNat %
             2 ^ 160 +
           (UInt256.land (tendTicPostWord evmStele I) uint48Mask).toNat *
             2 ^ 160 +
-        (Stele.EVM.storageLoad (tendAfterBidStore evmStele I)
-              (tendAfterBidStore evmStele I).executionEnv.codeOwner packedSlot).toNat /
+        ((tendAfterBidStore evmStele I).storage.load packedSlot).toNat /
             2 ^ 208 *
           2 ^ 208
     rw [hold, hmaskedRuntime, hsourceClean]
-  simpa [storageStore_accountMap, tendAfterBidStore_executionEnv, hEnv, packedSlot,
-    runtimeOld, runtimeAdd, tendRuntimeTailSuccessAccountMap, tendAfterTicStore,
+  simpa [tendAfterTicStore_accountMap, tendAfterBidStore_executionEnv, hEnv, packedSlot,
+    runtimeOld, runtimeAdd, tendRuntimeTailSuccessAccountMap,
     tendPostState, hstored] using
     congrArg (fun map => sstoreAccountMap I.codeOwner map packedSlot
       (tendTicStoredWord evmStele I)) hAfter
@@ -324,24 +342,8 @@ theorem tendRuntimeAfterGuyMap_accountMap_eq
     (hEnv : evmStele.executionEnv = I) :
     Eq (tendRuntimeAfterGuyMap I.codeOwner σ I)
       (tendAfterGuyStore evmStele I).accountMap := by
-  let packedSlot := auctionPackedSlot (tendIdWord I)
-  have hold :
-      solcSlotWord σ I packedSlot =
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner packedSlot := by
-    have hword := congrArg (fun accounts => solcSlotWordAt packedSlot accounts I) hAccounts
-    simpa [solcSlotWordAt, solcSlotWord, hEnv] using hword
-  have hstored :
-      setAddressOffset0Word (solcSlotWord σ I packedSlot) (UInt256.ofNat I.source.val) =
-        setAddressOffset0Word
-          (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner packedSlot)
-          (UInt256.ofNat evmStele.executionEnv.source.val) := by
-    simp [hold, hEnv]
-  simpa [tendRuntimeAfterGuyMap, tendAfterGuyStore, storageStore_accountMap, hEnv,
-    packedSlot, hstored] using
-    congrArg (fun map => sstoreAccountMap I.codeOwner map packedSlot
-      (setAddressOffset0Word
-        (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner packedSlot)
-        (UInt256.ofNat evmStele.executionEnv.source.val))) hAccounts
+  subst hAccounts hEnv
+  rw [tendAfterGuyStore_accountMap]
 
 theorem tendLocals_get_bids (I : ExecutionEnv) :
     (tendLocals I).get? "bids" = none := by
@@ -635,7 +637,10 @@ theorem evalExpr_tend_live_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [tendLiveWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨7⟩)
+    (by
+      have h := storageLocLoad_uint256 evm.storage ⟨7⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendLiveWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_live_one_false (evm : EVM.State) (I : ExecutionEnv)
     (hlive : tendLiveWord evm ≠ ⟨1⟩) :
@@ -699,8 +704,10 @@ theorem evalExpr_tend_bid_storage (evm : EVM.State) (I : ExecutionEnv) :
       simp [frame, auctionIdKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         BidStructTy, uint256St])
     (by rfl)
-    (by simpa [tendBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256_own evm (auctionBidSlot (tendIdWord I)))
+    (by
+      have h := storageLocLoad_uint256 evm.storage (auctionBidSlot (tendIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendBidStoredWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendLocals I } evm
@@ -721,8 +728,10 @@ theorem evalExpr_tend_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
       simp [frame, auctionIdKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         BidStructTy, uint256St])
     (by rfl)
-    (by simpa [tendLotStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256_own evm (auctionLotSlot (tendIdWord I)))
+    (by
+      have h := storageLocLoad_uint256 evm.storage (auctionLotSlot (tendIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendLotStoredWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_guy_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendLocals I } evm
@@ -744,8 +753,9 @@ theorem evalExpr_tend_guy_storage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, addrSt])
     (by rfl)
     (by
-      simpa [tendGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm (auctionPackedSlot (tendIdWord I)))
+      have h := storageLocLoad_address_offset0 evm.storage (auctionPackedSlot (tendIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendGuyWord, solcAddressSlotWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_guy_ne_zero_false (evm : EVM.State) (I : ExecutionEnv)
     (hguy : tendGuyWord evm I = ⟨0⟩) :
@@ -815,16 +825,11 @@ theorem evalExpr_tend_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tendTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tendLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm)
+      storageLocLoad evm.storage
           (uint48Loc (auctionPackedSlot (tendIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (tendTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20_own]
-    rw [u256_land_comm
-      (UInt256.div
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (auctionPackedSlot (tendIdWord I)))
-        (UInt256.ofNat (256 ^ 20)))
-      uint48Mask]
+    rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset20,
+      storage_load_eq_solcSlotWord, u256_land_comm]
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
@@ -938,16 +943,11 @@ theorem evalExpr_tend_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tendEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tendLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm)
+      storageLocLoad evm.storage
           (uint48Loc (auctionPackedSlot (tendIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (tendEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26_own]
-    rw [u256_land_comm
-      (UInt256.div
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (auctionPackedSlot (tendIdWord I)))
-        (UInt256.ofNat (256 ^ 26)))
-      uint48Mask]
+    rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset26,
+      storage_load_eq_solcSlotWord, u256_land_comm]
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
@@ -1107,7 +1107,10 @@ theorem evalExpr_tend_beg_storage_bidOneLocals (evm : EVM.State) (I : ExecutionE
       begRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [tendBegWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨4⟩)
+    (by
+      have h := storageLocLoad_uint256 evm.storage ⟨4⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendBegWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_beg_storage_begBidLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendBegBidLocals evm I } evm
@@ -1124,7 +1127,10 @@ theorem evalExpr_tend_beg_storage_begBidLocals (evm : EVM.State) (I : ExecutionE
       begRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [tendBegWord, solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨4⟩)
+    (by
+      have h := storageLocLoad_uint256 evm.storage ⟨4⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendBegWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_bid_storage_bidOneLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendBidOneLocals I } evm
@@ -1145,8 +1151,10 @@ theorem evalExpr_tend_bid_storage_bidOneLocals (evm : EVM.State) (I : ExecutionE
       simp [frame, auctionIdKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         BidStructTy, uint256St])
     (by rfl)
-    (by simpa [tendBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256_own evm (auctionBidSlot (tendIdWord I)))
+    (by
+      have h := storageLocLoad_uint256 evm.storage (auctionBidSlot (tendIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendBidStoredWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_bid_storage_begBidLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := tendBegBidLocals evm I } evm
@@ -1167,8 +1175,10 @@ theorem evalExpr_tend_bid_storage_begBidLocals (evm : EVM.State) (I : ExecutionE
       simp [frame, auctionIdKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         BidStructTy, uint256St])
     (by rfl)
-    (by simpa [tendBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256_own evm (auctionBidSlot (tendIdWord I)))
+    (by
+      have h := storageLocLoad_uint256 evm.storage (auctionBidSlot (tendIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendBidStoredWord, solcSlotWordAt] using h)
 
 theorem tendBidOneWord_toNat_of_fit (I : ExecutionEnv)
     (hfit : (tendBidWord I).toNat * tendOneWord.toNat < UInt256.size) :
@@ -1452,8 +1462,9 @@ theorem evalExpr_tend_gem_storage_of_locals
     (by simp [frame, storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
     (by
-      simpa [tendGemWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm ⟨3⟩)
+      have h := storageLocLoad_address_offset0 evm.storage ⟨3⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendGemWord, solcAddressSlotWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_guy_storage_of_locals
     (evm : EVM.State) (I : ExecutionEnv) {locals : Store}
@@ -1477,8 +1488,9 @@ theorem evalExpr_tend_guy_storage_of_locals
         BidStructTy, addrSt])
     (by rfl)
     (by
-      simpa [tendGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm (auctionPackedSlot (tendIdWord I)))
+      have h := storageLocLoad_address_offset0 evm.storage (auctionPackedSlot (tendIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendGuyWord, solcAddressSlotWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_bid_storage_of_locals
     (evm : EVM.State) (I : ExecutionEnv) {locals : Store}
@@ -1501,8 +1513,10 @@ theorem evalExpr_tend_bid_storage_of_locals
       simp [frame, auctionIdKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         BidStructTy, uint256St])
     (by rfl)
-    (by simpa [tendBidStoredWord, solcSlotWordAt] using
-      storageLocLoad_uint256_own evm (auctionBidSlot (tendIdWord I)))
+    (by
+      have h := storageLocLoad_uint256 evm.storage (auctionBidSlot (tendIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [tendBidStoredWord, solcSlotWordAt] using h)
 
 theorem evalExpr_tend_sender_ne_guy_false_begBidLocals (evm : EVM.State)
     (I : ExecutionEnv)
@@ -1692,8 +1706,10 @@ theorem assign_tendGuyStorage_of_locals
 
   have hcanon : src.toNat < EVM.addressModulus := by
     simpa [src, solcSourceWord] using solcSourceWord_canonical evm.executionEnv
-  simpa [tendAfterGuyStore, addrLoc, src] using
-    storageLocStore_address_offset0_own evm (auctionPackedSlot (tendIdWord I)) src hcanon
+  have h := storageLocStore_plain
+    (storageLocStore_address_offset0 evm.storage
+      (auctionPackedSlot (tendIdWord I)) src hcanon)
+  simpa [tendAfterGuyStore, addrLoc, src] using h
 
 set_option maxHeartbeats 1000000 in
 theorem assign_tendBidStorage_of_locals
@@ -1724,8 +1740,10 @@ theorem assign_tendBidStorage_of_locals
     (by
       exact auctionBidLayout evm (tendIdWord I))
     (by
-      simpa [wordLoc, uint256Loc, tendAfterBidStore] using
-        storageLocStore_uint256_own evm (auctionBidSlot (tendIdWord I)) (tendBidWord I))
+      have h := storageLocStore_plain
+        (storageLocStore_uint256 evm.storage (auctionBidSlot (tendIdWord I))
+          (tendBidWord I))
+      simpa [wordLoc, uint256Loc, tendAfterBidStore] using h)
 
 theorem tendNow48Word_toNat (evm : EVM.State) :
     (tendNow48Word evm).toNat = (tendTimestampWord evm).toNat % 2 ^ 48 := by
@@ -1764,10 +1782,11 @@ theorem evalExpr_tend_ttl_storage_afterBid_of_locals
       .ok (.int (Int.ofNat (tendTtlWord (tendAfterBidStore evm I)).toNat)) := by
   let frame : Frame := { contract := contract, locals := locals }
   have hload :
-      storageLocLoad (Stele.EVM.storage (tendAfterBidStore evm I)) (uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide)) =
+      storageLocLoad (tendAfterBidStore evm I).storage (uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide)) =
         .int (Int.ofNat (tendTtlWord (tendAfterBidStore evm I)).toNat) := by
-    simpa [tendTtlWord, uint48Offset0Word, solcSlotWordAt] using
-      storageLocLoad_uint48_offset0_own (tendAfterBidStore evm I) ⟨5⟩
+    have h := storageLocLoad_uint48_offset0 (tendAfterBidStore evm I).storage ⟨5⟩
+    rw [storage_load_eq_solcSlotWord] at h
+    simpa [tendTtlWord, uint48Offset0Word, solcSlotWordAt, uint48Loc] using h
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := tendAfterBidStore evm I)
     (slot := ttlRef) (er := tendTtlEvaledRef)
@@ -1948,9 +1967,10 @@ theorem assign_tendTicStorage_of_locals
     (by
       exact auctionTicLayout evm (tendIdWord I))
     (by
-      simpa [tendPostState, tendAfterTicStore, uint48Loc] using
-        storageLocStore_uint48_offset20_word_own (tendAfterBidStore evm I)
+      have h := storageLocStore_plain
+        (storageLocStore_uint48_offset20_word (tendAfterBidStore evm I).storage
           (auctionPackedSlot (tendIdWord I)) (tendTicPostWord evm I))
+      simpa [tendPostState, tendAfterTicStore, tendTicStoredWord, uint48Loc] using h)
 
 theorem tendTicPostWord_mod (evm : EVM.State) (I : ExecutionEnv)
     (hfit :
@@ -6710,8 +6730,7 @@ theorem flapperTendBodyCoreNotLive
   have hbody :
       ExecTransitionBody config contract evmStele (tendLocals I)
         tendTransition.body .reverted := by
-    simpa [evmStele, tendLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperTendBodyReverts_notLive evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -6741,8 +6760,7 @@ theorem flapperTendBodyCoreGuyNotSet
   have hbody :
       ExecTransitionBody config contract evmStele (tendLocals I)
         tendTransition.body .reverted := by
-    simpa [evmStele, tendLiveWord, tendGuyWord, solcSlotWordAt, solcAddressSlotWord,
-      initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    exact
       flapperTendBodyReverts_guyNotSet evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -6782,9 +6800,7 @@ theorem flapperTendBodyCoreTicFinished
   have hbody :
       ExecTransitionBody config contract evmStele (tendLocals I)
         tendTransition.body .reverted := by
-    simpa [evmStele, tendLiveWord, tendGuyWord, tendTicWord, tendTimestampWord,
-      solcSlotWordAt, solcAddressSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperTendBodyReverts_ticFinished evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -8294,10 +8310,7 @@ theorem flapperTendBodyCoreIncreaseSufficient_finishFromGuard
                     (fun accounts => {evmRefundStele with accountMap := accounts})
                     hpostGuyAccounts
                 _ = evmGuyStele := by
-                  unfold evmGuyStele tendAfterGuyStore Stele.EVM.storageStore
-                  cases h : evmRefundStele.lookupAccount
-                      evmRefundStele.executionEnv.codeOwner <;>
-                    simp [Option.option, State.setAccount]
+                  exact setStorage_eq_accountMap_update _ _
             let evmPayStele : EVM.State :=
               { evmGuyStele with
                   accountMap := σPay

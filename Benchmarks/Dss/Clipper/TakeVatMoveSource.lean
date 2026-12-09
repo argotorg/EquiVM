@@ -9,10 +9,10 @@ open Benchmarks.Dss.Clipper.Immutables
 namespace Benchmarks.Dss.Clipper
 
 abbrev clipperTakeDogEVMWord (evm : EVM.State) : UInt256 :=
-  UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) solcAddrMask
+  UInt256.land (evm.storage.load ⟨1⟩) solcAddrMask
 
 abbrev clipperTakeVowEVMWord (evm : EVM.State) : UInt256 :=
-  UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) solcAddrMask
+  UInt256.land (evm.storage.load ⟨2⟩) solcAddrMask
 
 abbrev clipperTakeLocalsDogLoaded (evmLoc evmRead evmVat : EVM.State)
     (I : ExecutionEnv) (price slice owe0 owe slice' tabNew lotNew : UInt256) : Store :=

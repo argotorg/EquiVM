@@ -21,13 +21,13 @@ theorem copyStoredPayloadMemory_length (mem : ByteArray) (bytesPtr slot header :
     (by rw [writeWord_sparse_size]; omega), writeWord_sparse_read_back]
 
 theorem copyStoredPayloadMemory_read (evm : EVM.State) (mem : ByteArray) (bytesPtr slot header : UInt256)
-    (hheader : header = EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+    (hheader : header = evm.storage.load slot)
     (hv : storedBytesValid header) :
     (copyStoredPayloadMemory mem bytesPtr slot header evm.accountMap evm.executionEnv).readWithPadding
       (bytesPtr.toNat + 32) (storedBytesLengthWord header).toNat =
       storedBytesPayload evm slot (storedBytesLengthWord header).toNat := by
   subst header
-  let header := EVM.storageLoad evm evm.executionEnv.codeOwner slot
+  let header := evm.storage.load slot
   let len := (storedBytesLengthWord header).toNat
   change (copyStoredPayloadMemory mem bytesPtr slot header evm.accountMap evm.executionEnv).readWithPadding
     (bytesPtr.toNat + 32) len = storedBytesPayload evm slot len
@@ -100,7 +100,7 @@ theorem copyStoredOutputMemory_data (evm : EVM.State) (word heap : UInt256) (mem
     writeWord_read_above _ (heap.toNat + 288) _ _ _ (by omega)
       (by rw [writeWord_sparse_size]; omega) hl,
     writeWord_read_above _ 64 _ _ _ (by omega) hc hl, hs]
-  have hheader : attestationHeader evm word = EVM.storageLoad evm evm.executionEnv.codeOwner (dbSlot word + ⟨6⟩) := by rfl
+  have hheader : attestationHeader evm word = evm.storage.load (dbSlot word + ⟨6⟩) := by rfl
   have hgood : storedBytesValid (attestationHeader evm word) := hv.2.1
   exact copyStoredPayloadMemory_read evm
     (copyStoredFieldsMemory mem heap evm.accountMap evm.executionEnv (dbSlot word))

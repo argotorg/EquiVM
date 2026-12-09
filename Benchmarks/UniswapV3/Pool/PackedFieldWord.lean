@@ -46,12 +46,12 @@ theorem packedFieldValue_toNat (value : UInt256) (offset width : Nat)
   rw [umul_toNat _ _ (by rw [hland, hshift]; exact hf), hland, hshift]
 
 -- LIBRARY CANDIDATE: a uniform word model for any byte-aligned scalar storage field.
-theorem storageLocStore_packedValue (evm : EVM.State) (loc : StorageLoc)
+theorem storageLocStore_packedValue (s : SlotMap) (loc : StorageLoc)
     (value : Value) (word : UInt256) (hv : valueToWord value = some word)
     (hbit : loc.bitOffset = none) :
-    (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some (modifyStorageWord evm loc.slot
-      (fun old ↦ packedFieldUpdate old word (8 * loc.offset.val) (8 * loc.size.val))) := by
-  apply storageLocStore_masked evm loc value word _ _ hv hbit
+    storageLocStore s loc value = some (s.store loc.slot
+      (packedFieldUpdate (s.load loc.slot) word (8 * loc.offset.val) (8 * loc.size.val))) := by
+  apply storageLocStore_masked s loc value word _ _ hv hbit
   · rw [packedFieldMask_toNat _ _ (by have h := loc.offset.isLt; omega), Nat.mul_add]
   · exact packedFieldValue_toNat word _ _ (by have h := loc.offset.isLt; omega)
       (by have h := loc.hbound; omega)

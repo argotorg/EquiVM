@@ -8,16 +8,12 @@ namespace Benchmarks.Dss.Flopper
 
 /-! ## `cage()` -/
 
-def cageLivePostState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩
+def cageLiveSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨8⟩ ⟨0⟩
 
-def cagePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (cageLivePostState evm)
-    (cageLivePostState evm).executionEnv.codeOwner ⟨9⟩
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad (cageLivePostState evm)
-        (cageLivePostState evm).executionEnv.codeOwner ⟨9⟩)
-      (relySourceWord I))
+def cageSlots (I : ExecutionEnv) (s : SlotMap) : SlotMap :=
+  (cageLiveSlots s).store ⟨9⟩
+    (setAddressOffset0Word ((cageLiveSlots s).load ⟨9⟩) (relySourceWord I))
 
 def cageLivePostAccountMap (I : ExecutionEnv) (σ : AccountMap) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨8⟩ ⟨0⟩
@@ -35,10 +31,11 @@ theorem flopperDecode_cage {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) :
   show config.externalABI.decodeCalldata? [] [] I.calldata = some ∅
   exact decodeCalldata_empty_ok hsz
 
-theorem cageAssignLive (evm : EVM.State) :
-    assignStorageRef? config { contract := contract, locals := ∅ } evm
+theorem cageAssignLive {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    assignStorageRef? config { contract := contract, locals := ∅ } (evm₀.setStorage s)
       .storage liveRef (.int 0) =
-        .ok ({ contract := contract, locals := ∅ }, cageLivePostState evm) := by
+        .ok ({ contract := contract, locals := ∅ },
+          evm₀.setStorage (cageLiveSlots s)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "live", steps := [] } : EvaledStorageRef))
@@ -47,14 +44,15 @@ theorem cageAssignLive (evm : EVM.State) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [cageLivePostState] using storageLocStore_uint256_own evm ⟨8⟩ ⟨0⟩
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨8⟩ ⟨0⟩)
 
-theorem cageAssignVow (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source) :
-    assignStorageRef? config { contract := contract, locals := ∅ } (cageLivePostState evm)
-      .storage vowRef (.address evm.executionEnv.source) =
-        .ok ({ contract := contract, locals := ∅ }, cagePostState evm I) := by
-  have haddr : AccountAddress.ofNat (relySourceWord I).toNat = evm.executionEnv.source := by
+theorem cageAssignVow {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hsrc : evm₀.executionEnv.source = I.source) :
+    assignStorageRef? config { contract := contract, locals := ∅ }
+      (evm₀.setStorage (cageLiveSlots s))
+      .storage vowRef (.address evm₀.executionEnv.source) =
+        .ok ({ contract := contract, locals := ∅ }, evm₀.setStorage (cageSlots I s)) := by
+  have haddr : AccountAddress.ofNat (relySourceWord I).toNat = evm₀.executionEnv.source := by
     rw [hsrc]
     simpa [relySourceWord, solcSourceWord] using solcSource_ofNat I
   rw [← haddr]
@@ -66,48 +64,53 @@ theorem cageAssignVow (evm : EVM.State) (I : ExecutionEnv)
       (her := by simp [evalStorageRef, evalStorageRefSteps, vowRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
       (hloc := by rfl)
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 (cageLiveSlots s) ⟨9⟩ (relySourceWord I)
+      (by simpa [relySourceWord, solcSourceWord] using solcSourceWord_canonical I))
 
-  simpa [cagePostState, addrLoc, relySourceWord, solcSourceWord] using
-    storageLocStore_address_offset0_own (cageLivePostState evm) ⟨9⟩ (relySourceWord I)
-      (by simpa [relySourceWord, solcSourceWord] using solcSourceWord_canonical I)
-
-theorem flopperCageBodyReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩) :
-    (evm.executionEnv.perm = true → ExecTransitionBody config contract evm ∅ cageTransition.body
-      (.returned { contract := contract, locals := ∅ } (cagePostState evm I) none)) ∧
-      (evm.executionEnv.perm = false →
-        ExecTransitionBody config contract evm ∅ cageTransition.body .staticViolation) := by
-  have hguard := evalExpr_auth_true_of_wards_none evm I ∅ (by simp) hsrc hauth
-  have hvalue : evalExpr? config { contract := contract, locals := ∅ } evm
-      (.intLit 0) = .ok (.int 0) := by simp [evalExpr?, pure]
-  have hassign := cageAssignLive evm
+theorem flopperCageBodyReturnsSplit {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩) :
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract
+      (evm₀.setStorage s) ∅ cageTransition.body
+      (.returned { contract := contract, locals := ∅ }
+        (evm₀.setStorage (cageSlots I s)) none)) ∧
+      (evm₀.executionEnv.perm = false →
+        ExecTransitionBody config contract (evm₀.setStorage s) ∅
+          cageTransition.body .staticViolation) := by
+  have hguard := evalExpr_auth_true_of_wards_none (evm₀.setStorage s) I ∅ (by simp)
+    (by simpa using hsrc) (by rw [storage_setStorage hex]; exact hauth)
+  have hvalue : evalExpr? config { contract := contract, locals := ∅ }
+      (evm₀.setStorage s) (.intLit 0) = .ok (.int 0) := by simp [evalExpr?, pure]
+  have hassign := cageAssignLive hex s
   have hprefix {result : ExecResult}
-      (hwrite : ExecBlock config { contract := contract, locals := ∅ } evm
+      (hwrite : ExecBlock config { contract := contract, locals := ∅ }
+        (evm₀.setStorage s)
         [.assign .storage liveRef (.intLit 0), .assign .storage vowRef sender] result) :
-      ExecBlock config { contract := contract, locals := ∅ } evm
+      ExecBlock config { contract := contract, locals := ∅ } (evm₀.setStorage s)
         cageTransition.body result := by
-    refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+    refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
     exact ExecBlock.consNormal (ExecStmt.requireTrue hguard) hwrite
   constructor
   · intro hperm
     apply ExecFuncBody.execBlockOK
     apply hprefix
-    refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hvalue hassign) ?_
     refine ExecBlock.consNormal
-      (ExecStmt.assign (hperm := Or.inr (by simpa [cageLivePostState] using hperm)) ?_ (cageAssignVow evm I hsrc)) ExecBlock.nil
-    simp [evalExpr?, sender, envValue, cageLivePostState, pure]
+      (ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) hvalue hassign) ?_
+    refine ExecBlock.consNormal
+      (ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) ?_ (cageAssignVow hex s I hsrc))
+      ExecBlock.nil
+    simp [evalExpr?, sender, envValue, pure]
   · intro hperm
     exact ExecFuncBody.execBlockStatic
-      (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hvalue hassign hperm)))
+      (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hvalue hassign (by simpa using hperm))))
 
 theorem flopperCageBodyReverts (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    (hauth : evm.storage.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm ∅ cageTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [cageTransition, nonpayable, auth] using
@@ -389,31 +392,39 @@ theorem flopperCageBodyCoreOk
         (transitionSignature cageTransition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD flopperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨620⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : relyAuthWord σ I = ⟨1⟩ := hauth
+  have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) = ⟨1⟩ :=
+    (solcSlotWord_of_get? hacc _).symm.trans hauth
   have hbodySplit :
       (I.perm = true → ExecTransitionBody config contract evmStele ∅ cageTransition.body
-        (.returned { contract := contract, locals := ∅ } (cagePostState evmStele I) none)) ∧
+        (.returned { contract := contract, locals := ∅ }
+          (evmStele.setStorage (cageSlots I acc.storage)) none)) ∧
       (I.perm = false → ExecTransitionBody config contract evmStele ∅
         cageTransition.body .staticViolation) := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      flopperCageBodyReturnsSplit evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
+    have h := flopperCageBodyReturnsSplit hex acc.storage I
+      (by simp only [initState]; exact hwv)
+      (by simp [initState]) hauthS
+    rw [setStorage_initState_self hacc] at h
+    exact h
   rcases flopperX_cage_okSplit (g := Sat256.ofUInt256 g) hauth hreach with
       ⟨hperm, hret⟩ | ⟨hperm, hstatic⟩
   swap
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 hperm)
       (by
-        simpa [cagePostState, cageLivePostState, cagePostAccountMap,
-          cageLivePostAccountMap, cageVowStoredWord, evmStele, initState,
-          storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-          State.lookupAccount, Account.lookupStorage, solcSlotWord])
+        have hlive : cageLivePostAccountMap I σ =
+            σ.insert I.codeOwner { acc with storage := cageLiveSlots acc.storage } := by
+          unfold cageLivePostAccountMap
+          rw [sstoreAccountMap_of_get? hacc]
+          rfl
+        rw [setStorage_initState_accountMap hacc, cagePostAccountMap, cageVowStoredWord, hlive,
+          sstoreAccountMap_insert_storage, solcSlotWord_insert_storage]
+        rfl)
       (by
         simpa [cageTransition] using
           (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -435,12 +446,10 @@ theorem flopperCageBodyCoreUnauthorized
   have hauthWord : relyAuthWord σ I ≠ ⟨1⟩ := hauth
   have hbody :
       ExecTransitionBody config contract evmStele ∅ cageTransition.body .reverted := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      flopperCageBodyReverts evmStele I
+    exact flopperCageBodyReverts evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         (by simp [evmStele, initState])
-        hauthWord
+        (by rw [storage_initState_load]; exact hauthWord)
   exact (flopperX_cage_unauthorized (g := Sat256.ofUInt256 g) hauth hreach)
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
 
@@ -448,7 +457,8 @@ theorem flopperCageBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = flopperBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (flopperSelBytes 2)) :
+    (hsel : selIs I (flopperSelBytes 2))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (flopperSelBytes 2) rfl hsel
@@ -462,7 +472,7 @@ theorem flopperCageBodyCore {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz4 hsize hsel
   by_cases hauth : relyAuthWord σ I = ⟨1⟩
-  · exact flopperCageBodyCoreOk hcode hwv hauth hdispatch hdecode hreach
+  · exact flopperCageBodyCoreOk hcode hwv hauth hdispatch hdecode hreach hexists
   · exact flopperCageBodyCoreUnauthorized hcode hwv hauth hdispatch hdecode hreach
 
 end Benchmarks.Dss.Flopper

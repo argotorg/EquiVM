@@ -10,8 +10,6 @@ set_option maxHeartbeats 0
 
 namespace Benchmarks.Dss.End
 
-attribute [simp] Reasoning.Theory.storageStore_σ₀
-
 attribute [local simp]
   endWardsSelectorBytes
   endVatSelectorBytes
@@ -45,8 +43,6 @@ attribute [local simp]
   endFlowSelectorBytes
   endPackSelectorBytes
   endCashSelectorBytes
-
-attribute [local simp] storageStore_executionEnv
 
 /-! ## `cage()` -/
 
@@ -457,167 +453,18 @@ theorem endCageX_notLive {σ I} {g : Sat256} {s0 : State} {k C : ℕ}
       repeat' first | apply And.intro | native_decide)
     hliveSolc (endRelyAuthHashMem_size I) (endRelyAuthHashMem_read64 I) (by simp)
 
-theorem evalStorageRef_endCage_auth (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source) :
-    evalStorageRef config { contract := contract, locals := ∅ } evm
-      (wardsRef sender) = .ok (endRelyAuthEvaledRef I) := by
-  simp [evalStorageRef, evalStorageRefStep, wardsRef, sender, envValue, endRelyAuthEvaledRef,
-    endRelyAuthKey, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure,
-    evalExpr?]
-
-theorem evalExpr_endCage_auth_true (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endRelyAuthStorageSlot I) =
-        ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := ∅ } evm
-      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := ∅ } evm
-        (.storage (wardsRef sender)) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := ∅ })
-      (slot := wardsRef sender)
-      (er := endRelyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (endRelyAuthStorageSlot I))
-      (value := .int 1)
-      (hbase := by simp [wardsRef])
-      (her := evalStorageRef_endCage_auth evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        simpa [hload] using storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))]
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  rfl
-
-theorem evalExpr_endCage_auth_false (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endRelyAuthStorageSlot I) ≠
-        ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := ∅ } evm
-      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := ∅ } evm
-        (.storage (wardsRef sender)) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (endRelyAuthStorageSlot I)).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := ∅ })
-      (slot := wardsRef sender)
-      (er := endRelyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (endRelyAuthStorageSlot I))
-      (hbase := by simp [wardsRef])
-      (her := evalStorageRef_endCage_auth evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))
-  have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (endRelyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
-    intro hbad
-    rw [Value.int.injEq] at hbad
-    apply hload
-    exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
-  have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (endRelyAuthStorageSlot I)).toNat) == Value.int 1) = false := by
-    exact beq_eq_false_iff_ne.mpr hne
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (endRelyAuthStorageSlot I)).toNat))
-      (Value.int 1) = .ok (.bool false)
-  simp only [evalBinaryOp?]
-  rw [hbeq]
-
 theorem evalStorageRef_endCage_live (evm : EVM.State) :
     evalStorageRef config { contract := contract, locals := ∅ } evm
       liveRef = .ok endLiveEvaledRef := by
   simp [endLiveEvaledRef, liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
     pure, bind]
 
-theorem evalExpr_endCage_live_true (evm : EVM.State)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := ∅ } evm
-      (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := ∅ } evm
-        (.storage liveRef) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := ∅ })
-      (slot := liveRef)
-      (er := endLiveEvaledRef)
-      (t := .int uint256Int)
-      (loc := wordLoc ⟨8⟩)
-      (value := .int 1)
-      (hbase := by simp [liveRef])
-      (her := evalStorageRef_endCage_live evm)
-      (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨8⟩)]
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  rfl
-
-theorem evalExpr_endCage_live_false (evm : EVM.State)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := ∅ } evm
-      (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := ∅ } evm
-        (.storage liveRef) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := ∅ })
-      (slot := liveRef)
-      (er := endLiveEvaledRef)
-      (t := .int uint256Int)
-      (loc := wordLoc ⟨8⟩)
-      (hbase := by simp [liveRef])
-      (her := evalStorageRef_endCage_live evm)
-      (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
-  have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
-        Value.int 1 := by
-    intro hbad
-    rw [Value.int.injEq] at hbad
-    apply hload
-    exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
-  have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ==
-        Value.int 1) = false := by
-    exact beq_eq_false_iff_ne.mpr hne
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat))
-      (Value.int 1) = .ok (.bool false)
-  simp only [evalBinaryOp?]
-  rw [hbeq]
-
 abbrev endCageTimestampWord (evm : EVM.State) : UInt256 :=
   UInt256.ofNat evm.executionEnv.header.timestamp
 
-
-def endCagePostStoresState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩)
-    evm.executionEnv.codeOwner ⟨9⟩ (endCageTimestampWord evm)
+/-- The storage map after `live = 0; when = block.timestamp`. -/
+def endCageSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  (s.store ⟨8⟩ ⟨0⟩).store ⟨9⟩ (UInt256.ofNat I.header.timestamp)
 
 def endCageStoredAccountMap (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
   sstoreAccountMap I.codeOwner
@@ -628,39 +475,74 @@ theorem evalExpr_endCage_timestamp (evm : EVM.State) :
       .ok (.int (Int.ofNat (endCageTimestampWord evm).toNat)) := by
   simp [nowT, evalExpr?, envValue, endCageTimestampWord, pure]
 
-theorem endCageAssignLive (evm : EVM.State) :
-    assignStorageRef? config { contract := contract, locals := ∅ } evm
-      .storage liveRef (.int 0) =
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem evalExpr_endCage_auth_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (endRelyAuthStorageSlot I) = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := ∅ } (evm₀.setStorage s)
+      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
+  evalExpr_auth_true_of_wards_none hex s I ∅ (by simp) hsrc hload
+
+theorem evalExpr_endCage_auth_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (endRelyAuthStorageSlot I) ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := ∅ } (evm₀.setStorage s)
+      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
+  evalExpr_auth_false_of_wards_none hex s I ∅ (by simp) hsrc hload
+
+theorem evalExpr_endCage_live_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hload : s.load ⟨8⟩ = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := ∅ } (evm₀.setStorage s)
+      (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) :=
+  evalExpr_endStorageEqOne_true hex s (by simp [liveRef])
+    (evalStorageRef_endCage_live _)
+    (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl) hload
+
+theorem evalExpr_endCage_live_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hload : s.load ⟨8⟩ ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := ∅ } (evm₀.setStorage s)
+      (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) :=
+  evalExpr_endStorageEqOne_false hex s (by simp [liveRef])
+    (evalStorageRef_endCage_live _)
+    (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl) hload
+
+theorem endCageAssignLive (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    assignStorageRef? config { contract := contract, locals := ∅ }
+      (evm₀.setStorage s) .storage liveRef (.int 0) =
         .ok ({ contract := contract, locals := ∅ },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩) := by
+          evm₀.setStorage (s.store ⟨8⟩ ⟨0⟩)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := endLiveEvaledRef)
-      (loc := wordLoc ⟨8⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+      (loc := wordLoc ⟨8⟩) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := by simp [liveRef])
-      (her := evalStorageRef_endCage_live evm)
+      (her := evalStorageRef_endCage_live _)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256_own evm ⟨8⟩ ⟨0⟩
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨8⟩ ⟨0⟩)
 
-theorem endCageAssignWhen (evm : EVM.State) :
+theorem endCageAssignWhen (hex : CodeOwnerExists evm₀) (s : SlotMap) :
     assignStorageRef? config { contract := contract, locals := ∅ }
-      (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩)
-      .storage whenRef (.int (Int.ofNat (endCageTimestampWord evm).toNat)) =
-        .ok ({ contract := contract, locals := ∅ }, endCagePostStoresState evm) := by
+      (evm₀.setStorage (s.store ⟨8⟩ ⟨0⟩))
+      .storage whenRef (.int (Int.ofNat (endCageTimestampWord evm₀).toNat)) =
+        .ok ({ contract := contract, locals := ∅ },
+          evm₀.setStorage (endCageSlots s evm₀.executionEnv)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "when", steps := [] } : EvaledStorageRef))
-      (loc := wordLoc ⟨9⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+      (loc := wordLoc ⟨9⟩) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := by simp [whenRef])
       (her := by simp [whenRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
         pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [endCagePostStoresState, endCageTimestampWord, storageStore_executionEnv] using
-    storageLocStore_uint256_own
-      (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩) ⟨9⟩
-      (endCageTimestampWord evm)
+  exact storageLocStore_threaded hex
+    (storageLocStore_uint256 (s.store ⟨8⟩ ⟨0⟩) ⟨9⟩ (endCageTimestampWord evm₀))
+
+end Stele
 
 theorem endCageX_storePrefixSplit {σ I} {g : Sat256} {s0 : State} {k C : ℕ}
     {sel : UInt256}
@@ -2793,52 +2675,41 @@ theorem endCageX_finish {σ σCall σ' σ₀ A I} {g : UInt256}
     (by native_decide) (by evm_ov)
   exact RD.stop rd563 (by native_decide) (by evm_ov)
 
-theorem endCageSourceStoresPrefixSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩) :
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmStores := endCagePostStoresState evm0
-    (I.perm = true → ExecBlock config { contract := contract, locals := ∅ } evm0
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem endCageSourceStoresPrefixSplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩) (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩) (henv : evm₀.executionEnv = I) :
+    let evm0 := evm₀.setStorage s
+    let evmStores := evm₀.setStorage (endCageSlots s I)
+    (evm₀.executionEnv.perm = true → ExecBlock config { contract := contract, locals := ∅ } evm0
       (nonpayable ++ auth ++
         [ .require (.binary .eq (.storage liveRef) (.intLit 1)),
           .assign .storage liveRef (.intLit 0),
           .assign .storage whenRef nowT ])
       (.ok { contract := contract, locals := ∅ } evmStores)) ∧
-      (I.perm = false →
+      (evm₀.executionEnv.perm = false →
         ExecBlock config { contract := contract, locals := ∅ } evm0
           (nonpayable ++ auth ++
             [ .require (.binary .eq (.storage liveRef) (.intLit 1)),
               .assign .storage liveRef (.intLit 0),
               .assign .storage whenRef nowT ])      .staticViolation) := by
   intro evm0 evmStores
-  let evmLive := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨8⟩ ⟨0⟩
-  have hguardAuth :
-      evalExpr? config { contract := contract, locals := ∅ } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endCage_auth_true evm0 I (by simp [evm0, initState]) hauth
-  have hguardLive :
-      evalExpr? config { contract := contract, locals := ∅ } evm0
-        (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_endCage_live_true evm0 hlive
-  have hassignLive :
-      assignStorageRef? config { contract := contract, locals := ∅ } evm0
-        .storage liveRef (.int 0) =
-          .ok ({ contract := contract, locals := ∅ }, evmLive) := by
-    simpa [evmLive] using endCageAssignLive evm0
+  let evmLive := evm₀.setStorage (s.store ⟨8⟩ ⟨0⟩)
+  have hguardAuth := evalExpr_endCage_auth_true hex s I hsrc hauth
+  have hguardLive := evalExpr_endCage_live_true hex s hlive
+  have hassignLive := endCageAssignLive hex s
   have htimestamp :
       evalExpr? config { contract := contract, locals := ∅ } evmLive nowT =
-        .ok (.int (Int.ofNat (endCageTimestampWord evm0).toNat)) := by
-    simpa [evmLive, endCageTimestampWord, storageStore_executionEnv] using
+        .ok (.int (Int.ofNat (endCageTimestampWord evm₀).toNat)) := by
+    simpa [evmLive, endCageTimestampWord] using
       evalExpr_endCage_timestamp evmLive
-  have hassignWhen :
-      assignStorageRef? config { contract := contract, locals := ∅ } evmLive
-        .storage whenRef (.int (Int.ofNat (endCageTimestampWord evm0).toNat)) =
-          .ok ({ contract := contract, locals := ∅ }, evmStores) := by
-    simpa [evmLive, evmStores] using endCageAssignWhen evm0
+  have hassignWhen := endCageAssignWhen hex s
+  rw [henv] at hassignWhen
   have hprefix {result : ExecResult}
       (htail : ExecBlock config { contract := contract, locals := ∅ } evm0
         [.assign .storage liveRef (.intLit 0), .assign .storage whenRef nowT] result) :
@@ -2847,18 +2718,22 @@ theorem endCageSourceStoresPrefixSplit {σ σ₀ A I} {g : UInt256}
           [.require (.binary .eq (.storage liveRef) (.intLit 1)),
             .assign .storage liveRef (.intLit 0), .assign .storage whenRef nowT]) result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp only [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     exact ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) htail
   constructor
   · intro hperm
     apply hprefix
-    refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignLive) ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmLive, storageStore_executionEnv] using hperm)) htimestamp hassignWhen) ExecBlock.nil
+    refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm))
+      (by simp [evalExpr?, pure]) hassignLive) ?_
+    exact ExecBlock.consNormal (ExecStmt.assign
+      (hperm := Or.inr (by simpa [evmLive] using hperm)) htimestamp hassignWhen) ExecBlock.nil
   · intro hperm
     exact hprefix (ExecBlock.consStatic
       (ExecStmt.assignStatic (by simp [evalExpr?, pure]) hassignLive
-        (by simp only [evm0, initState]; exact hperm)))
+        (by simpa [evm0] using hperm)))
+
+end Stele
 
 theorem evalExpr_endCage_storageAddr {evm : EVM.State} {locals : Store}
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -2879,9 +2754,9 @@ theorem evalExpr_endCage_storageAddr {evm : EVM.State} {locals : Store}
     (her := her)
     (hty := hty)
     (hloc := hloc)
-    (hload := by exact storageLocLoad_address_offset0_own evm slot)]
+    (hload := by exact storageLocLoad_address_offset0 evm.storage slot)]
   simp [endCageCallTargetAddr, endCageCallTargetWord, solcAddressSlotWord, solcSlotWordAt,
-    solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    storage_load_eq_solcSlotWord]
 
 theorem endCageCheckedCallNoCode {evm : EVM.State} {locals : Store}
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256} {retVar : Ident}
@@ -3055,24 +2930,22 @@ theorem endCageExecBlock_append_revert {f f1 : Frame} {e e1 : EVM.State}
   simpa [List.append_assoc] using
    execBlock_append (s2 := s2 ++ tail) h1 h2tail
 
-theorem endCageSourceAuthReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I ≠ ⟨1⟩) :
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 ∅ cageTransition.body .reverted := by
-  intro evm0
-  have hguard :
-      evalExpr? config { contract := contract, locals := ∅ } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    simpa [evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endCage_auth_false evm0 I (by simp [evm0, initState]) hauth
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem endCageSourceAuthReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩) (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) ∅
+      cageTransition.body .reverted := by
+  have hguard := evalExpr_endCage_auth_false hex s I hsrc hauth
   refine ExecFuncBody.execBlockRevert ?_
   simpa [cageTransition, nonpayable, auth, checkedExternalCallStmts] using
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := ∅ })
-      (evm := evm0)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest :=
         [ .require (.binary .eq (.storage liveRef) (.intLit 1)),
@@ -3085,41 +2958,34 @@ theorem endCageSourceAuthReverts {σ σ₀ A I} {g : UInt256}
         checkedExternalCallStmts (.storage spotRef) "cage" (.intLit 0) [] "_spotCage" ++
         checkedExternalCallStmts (.storage potRef) "cage" (.intLit 0) [] "_potCage" ++
         checkedExternalCallStmts (.storage cureRef) "cage" (.intLit 0) [] "_cureCage")
-      (by simp [evm0, initState]; exact hwv)
+      (by simpa using hwv)
       hguard
 
-theorem endCageSourceLiveReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I ≠ ⟨1⟩) :
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 ∅ cageTransition.body .reverted := by
-  intro evm0
-  have hguardAuth :
-      evalExpr? config { contract := contract, locals := ∅ } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endCage_auth_true evm0 I (by simp [evm0, initState]) hauth
-  have hguardLive :
-      evalExpr? config { contract := contract, locals := ∅ } evm0
-        (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
-    simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_endCage_live_false evm0 hlive
+theorem endCageSourceLiveReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩) (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) ∅
+      cageTransition.body .reverted := by
+  have hguardAuth := evalExpr_endCage_auth_true hex s I hsrc hauth
+  have hguardLive := evalExpr_endCage_live_false hex s hlive
   have hblock :
-      ExecBlock config { contract := contract, locals := ∅ } evm0 cageTransition.body
-        .reverted := by
+      ExecBlock config { contract := contract, locals := ∅ } (evm₀.setStorage s)
+        cageTransition.body .reverted := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     exact ExecBlock.consRevert (ExecStmt.requireFalse hguardLive)
-  simpa [ExecTransitionBody, cageTransition, nonpayable, auth, checkedExternalCallStmts, evm0]
+  simpa [ExecTransitionBody, cageTransition, nonpayable, auth, checkedExternalCallStmts]
     using ExecFuncBody.execBlockRevert hblock
+
+end Stele
 
 theorem endCageBody {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = endBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (selectorOf cageTransition)) :
+    (hsel : selIs I (selectorOf cageTransition))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsel' : selIs I endCageConcreteSelector := by
     simpa [endCageSelectorBytes, endCageConcreteSelector] using hsel
@@ -3132,13 +2998,24 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz4 hsize hsel'
   obtain ⟨_, _, hAuthPc⟩ := endCageX_entry hreach
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hsrc : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.source = I.source := rfl
+  have hwvS : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.weiValue = ⟨0⟩ := hwv
+  have hStoredMap : endCageStoredAccountMap σ I =
+      σ.insert I.codeOwner { acc with storage := endCageSlots acc.storage I } := by
+    unfold endCageStoredAccountMap endCageSlots
+    rw [sstoreAccountMap_of_get? hacc, sstoreAccountMap_insert_storage]
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
   by_cases hauth : endRelyAuthWord σ I = ⟨1⟩
-  · obtain ⟨_, _, hLivePc⟩ := endCageX_authorized hauth hAuthPc
+  · have hauthS := (solcSlotWord_of_get? hacc (endRelyAuthStorageSlot I)).symm.trans hauth
+    obtain ⟨_, _, hLivePc⟩ := endCageX_authorized hauth hAuthPc
     by_cases hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩
-    · obtain ⟨_, _, hStorePc⟩ := endCageX_live hlive hLivePc
-      have hsrcSplit := endCageSourceStoresPrefixSplit
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauth hlive
+    · have hliveS := (solcSlotWord_of_get? hacc ⟨8⟩).symm.trans hlive
+      obtain ⟨_, _, hStorePc⟩ := endCageX_live hlive hLivePc
+      have hsrcSplit := endCageSourceStoresPrefixSplit hex acc.storage hwvS hsrc hauthS hliveS rfl
+      rw [hself] at hsrcSplit
       rcases endCageX_storePrefixSplit hStorePc with
         ⟨hperm, _, _, hVatStart⟩ | ⟨hperm, hstatic⟩
       swap
@@ -3150,9 +3027,10 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
             (by simpa [evmStele, endCageSourceStorePrefixStmts] using hsrcSplit.2 hperm)
             (by intro f e h; cases h)
         exact hstatic.reEquivStaticHalt hcode hdispatch hdecode hbody
-      let evmS0 := endCagePostStoresState evmStele
-      let evmE0 := endCagePostStoresState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      let evmS0 := evmStele.setStorage (endCageSlots acc.storage I)
+      let evmE0 : EVM.State :=
+        { initState σ σ₀ (Sat256.ofUInt256 g) A I with
+          accountMap := endCageStoredAccountMap σ I }
       let l0 : Store := ∅
       let lVat := l0.insert "_vatCage" .unit
       let lCat := lVat.insert "_catCage" .unit
@@ -3167,11 +3045,12 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
             (.ok { contract := contract, locals := ∅ } evmS0) := by
         simpa [evmStele, evmS0, endCageSourceStorePrefixStmts] using
           hsrcSplit.1 hperm
-      have hAccounts0 : Eq evmE0.accountMap evmS0.accountMap := rfl
+      have hAccounts0 : Eq evmE0.accountMap evmS0.accountMap := by
+        simp only [evmE0, evmS0, evmStele]
+        rw [setStorage_initState_accountMap hacc, hStoredMap]
       have hState0 : EVMStateEquiv evmE0 evmS0 := by
         refine ⟨?_, ?_⟩
-        · simp [evmE0, evmS0, evmStele, endCagePostStoresState, initState,
-            storageStore_executionEnv]
+        · simp [evmE0, evmS0, evmStele, initState]
         · exact hAccounts0
       have mkRevert
           {f1 : Frame} {e1 : EVM.State} {s1 s2 tail : List Stmt}
@@ -3222,8 +3101,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
             (by simp [endCageSourceBody_eq, endCageSourceCallStmts, List.append_assoc])
         exact (endCageX_vatNoCode hVatStart
             (by
-              simpa [evmE0, endCagePostStoresState, initState, storageStore_accountMap,
-                storageStore_executionEnv, endCageStoredAccountMap] using hVatCodeE))
+              simpa [evmE0, initState, endCageStoredAccountMap] using hVatCodeE))
           |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
       · have hVatCodeSNE :
             Reasoning.Theory.extCodeSizeWord evmS0.accountMap
@@ -3235,14 +3113,12 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
         obtain ⟨gasVat, _, _, hVatReady⟩ :=
           endCageX_vatCallReady hVatStart
             (by
-              simpa [evmE0, endCagePostStoresState, initState, storageStore_accountMap,
-                storageStore_executionEnv, endCageStoredAccountMap] using hVatCodeE)
+              simpa [evmE0, initState, endCageStoredAccountMap] using hVatCodeE)
         by_cases hdepthLt : I.depth.val < 1024
         · have hdepthNe0 : evmE0.executionEnv.depth ≠ 1024 := by
             intro hbad
             have hbadI : I.depth = 1024 := by
-              simpa [evmE0, endCagePostStoresState, initState,
-                storageStore_executionEnv] using hbad
+              simpa [evmE0, initState] using hbad
             have hbadVal : I.depth.val = 1024 := congrArg Fin.val hbadI
             omega
           obtain ⟨σ1, z1, out1, Ain1, callGas1, _, _, hΘ1, rdVatPost, hout1⟩ :=
@@ -3267,8 +3143,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                   (evmE0.executionEnv.depth + 1) evmE0.executionEnv.header
                   evmE0.executionEnv.blobVersionedHashes evmE0.executionEnv.blocks
                   evmE0.executionEnv.perm := by
-            simpa [evmE0, endCagePostStoresState, initState, storageStore_accountMap,
-              storageStore_executionEnv, endCageStoredAccountMap,
+            simpa [evmE0, initState, endCageStoredAccountMap,
               hperm] using hΘ1eq
           obtain ⟨σ1s, A1s, hcall1Stele, hState1⟩ :=
             endCageCallMadeBridge (slot := ⟨1⟩)
@@ -3276,9 +3151,8 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
               (σ' := σ1) (A' := A1) (Ain := Ain1)
               (z := z1) (out := out1) (g'' := g1'') (callGas := callGas1)
               hdepthNe0 hΘ1bridge hAccounts0
-              (by simp [evmE0, evmS0, evmStele, endCagePostStoresState, initState])
-              (by simp [evmE0, evmS0, evmStele, endCagePostStoresState, initState,
-                storageStore_executionEnv])
+              (by simp [evmE0, evmS0, evmStele, initState, setStorage_σ₀])
+              (by simp [evmE0, evmS0, evmStele, initState, setStorage_σ₀])
           let evmS1 := { evmS0 with accountMap := σ1s, substate := A1s }
           cases z1
           · have rdVatFail := rdVatPost
@@ -3377,7 +3251,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                   hSrcVat hCatBlock
                   (by simp [endCageSourceBody_eq, endCageSourceCallStmts, List.append_assoc])
               exact (endCageX_catNoCode hCatStart
-                  (by simpa [evmE1, evmE0, endCagePostStoresState, initState] using hCatCodeE))
+                  (by simpa [evmE1, evmE0, initState] using hCatCodeE))
                 |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
             · have hCatCodeSNE :
                   Reasoning.Theory.extCodeSizeWord evmS1.accountMap
@@ -3388,7 +3262,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                 rw [hState1.executionEnv] at hcodeS
                 simpa [evmS1] using hcodeS
               obtain ⟨gasCat, _, _, hCatReady⟩ :=
-                endCageX_catCallReady hCatStart (by simpa [evmE1, evmE0, endCagePostStoresState, initState] using hCatCodeE)
+                endCageX_catCallReady hCatStart (by simpa [evmE1, evmE0, initState] using hCatCodeE)
               obtain ⟨σ2, z2, out2, Ain2, callGas2, _, _, hΘ2, rdCatPost, hout2⟩ :=
                 endCageX_catPostCall hCatReady hdepthLt
               rcases hΘ2 with ⟨g2'', A2, hΘ2eq⟩
@@ -3413,17 +3287,15 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                       (evmE1.executionEnv.depth + 1) evmE1.executionEnv.header
                       evmE1.executionEnv.blobVersionedHashes evmE1.executionEnv.blocks
                       evmE1.executionEnv.perm := by
-                simpa [evmE1, evmE0, endCagePostStoresState, initState,
-                  storageStore_accountMap,
-                  storageStore_executionEnv, endCageStoredAccountMap, endCageTimestampWord, hperm] using hΘ2eq
+                simpa [evmE1, evmE0, initState,
+                  endCageStoredAccountMap, endCageTimestampWord, hperm] using hΘ2eq
               obtain ⟨σ2s, A2s, hcall2Stele, hState2⟩ :=
                 endCageCallMadeBridge (slot := ⟨2⟩)
                   (evmE := evmE1) (evmS := evmS1)
                   (σ' := σ2) (A' := A2) (Ain := Ain2)
                   (z := z2) (out := out2) (g'' := g2'') (callGas := callGas2)
                   hdepthNe1 hΘ2bridge hState1.accountMap
-                  (by simp [evmE1, evmS1, evmE0, evmS0, evmStele, endCagePostStoresState,
-                    initState])
+                  (by simp [evmE1, evmS1, evmE0, evmS0, evmStele, initState, setStorage_σ₀])
                   (by simpa [evmE1, evmS1] using hState1.executionEnv.symm)
               let evmS2 :=
                 { evmS1 with accountMap := σ2s, substate := A2s }
@@ -3531,7 +3403,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                       (by simp [endCageSourceBody_eq, endCageSourceCallStmts,
                         List.append_assoc])
                   exact (endCageX_dogNoCode hDogStart
-                      (by simpa [evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hDogCodeE))
+                      (by simpa [evmE2, evmE1, evmE0, initState] using hDogCodeE))
                     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
                 · have hDogCodeSNE :
                       Reasoning.Theory.extCodeSizeWord evmS2.accountMap
@@ -3542,7 +3414,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                     rw [hState2.executionEnv] at hcodeS
                     simpa [evmS2] using hcodeS
                   obtain ⟨gasDog, _, _, hDogReady⟩ :=
-                    endCageX_dogCallReady hDogStart (by simpa [evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hDogCodeE)
+                    endCageX_dogCallReady hDogStart (by simpa [evmE2, evmE1, evmE0, initState] using hDogCodeE)
                   obtain ⟨σ3, z3, out3, Ain3, callGas3, _, _, hΘ3, rdDogPost,
                       hout3⟩ :=
                     endCageX_dogPostCall hDogReady hdepthLt
@@ -3570,9 +3442,8 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                           (evmE2.executionEnv.depth + 1) evmE2.executionEnv.header
                           evmE2.executionEnv.blobVersionedHashes evmE2.executionEnv.blocks
                           evmE2.executionEnv.perm := by
-                    simpa [evmE2, evmE1, evmE0, endCagePostStoresState, initState,
-                      storageStore_accountMap,
-                      storageStore_executionEnv, endCageStoredAccountMap, endCageTimestampWord, hperm] using hΘ3eq
+                    simpa [evmE2, evmE1, evmE0, initState,
+                      endCageStoredAccountMap, endCageTimestampWord, hperm] using hΘ3eq
                   obtain ⟨σ3s, A3s, hcall3Stele, hState3⟩ :=
                     endCageCallMadeBridge (slot := ⟨3⟩)
                       (evmE := evmE2) (evmS := evmS2)
@@ -3580,7 +3451,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                       (z := z3) (out := out3) (g'' := g3'') (callGas := callGas3)
                       hdepthNe2 hΘ3bridge hState2.accountMap
                       (by simp [evmE2, evmS2, evmE1, evmS1, evmE0, evmS0, evmStele,
-                        endCagePostStoresState, initState])
+                        initState, setStorage_σ₀])
                       (by simpa [evmE2, evmS2] using hState2.executionEnv.symm)
                   let evmS3 := { evmS2 with accountMap := σ3s, substate := A3s }
                   cases z3
@@ -3685,7 +3556,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                           (by simp [endCageSourceBody_eq, endCageSourceCallStmts,
                             List.append_assoc])
                       exact (endCageX_vowNoCode hVowStart
-                          (by simpa [evmE3, evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hVowCodeE))
+                          (by simpa [evmE3, evmE2, evmE1, evmE0, initState] using hVowCodeE))
                         |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
                     · have hVowCodeSNE :
                           Reasoning.Theory.extCodeSizeWord evmS3.accountMap
@@ -3697,7 +3568,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                         simpa [evmS3] using hcodeS
                       obtain ⟨gasVow, _, _, hVowReady⟩ :=
                         endCageX_vowCallReady hVowStart
-                          (by simpa [evmE3, evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hVowCodeE)
+                          (by simpa [evmE3, evmE2, evmE1, evmE0, initState] using hVowCodeE)
                       obtain ⟨σ4, z4, out4, Ain4, callGas4, _, _, hΘ4,
                           rdVowPost, hout4⟩ :=
                         endCageX_vowPostCall hVowReady hdepthLt
@@ -3726,9 +3597,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                               (evmE3.executionEnv.depth + 1) evmE3.executionEnv.header
                               evmE3.executionEnv.blobVersionedHashes evmE3.executionEnv.blocks
                               evmE3.executionEnv.perm := by
-                        simpa [evmE3, evmE2, evmE1, evmE0, endCagePostStoresState,
-                          initState, storageStore_accountMap,
-                          storageStore_executionEnv, endCageStoredAccountMap, endCageTimestampWord, hperm] using
+                        simpa [evmE3, evmE2, evmE1, evmE0, initState, endCageStoredAccountMap, endCageTimestampWord, hperm] using
                           hΘ4eq
                       obtain ⟨σ4s, A4s, hcall4Stele, hState4⟩ :=
                         endCageCallMadeBridge (slot := ⟨4⟩)
@@ -3737,7 +3606,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                           (z := z4) (out := out4) (g'' := g4'') (callGas := callGas4)
                           hdepthNe3 hΘ4bridge hState3.accountMap
                           (by simp [evmE3, evmS3, evmE2, evmS2, evmE1, evmS1,
-                            evmE0, evmS0, evmStele, endCagePostStoresState, initState])
+                            evmE0, evmS0, evmStele, initState, setStorage_σ₀])
                           (by simpa [evmE3, evmS3] using hState3.executionEnv.symm)
                       let evmS4 := { evmS3 with accountMap := σ4s, substate := A4s }
                       cases z4
@@ -3845,7 +3714,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                               (by simp [endCageSourceBody_eq, endCageSourceCallStmts,
                                 List.append_assoc])
                           exact (endCageX_spotNoCode hSpotStart
-                              (by simpa [evmE4, evmE3, evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hSpotCodeE))
+                              (by simpa [evmE4, evmE3, evmE2, evmE1, evmE0, initState] using hSpotCodeE))
                             |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
                         · have hSpotCodeSNE :
                               Reasoning.Theory.extCodeSizeWord evmS4.accountMap
@@ -3857,7 +3726,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                             simpa [evmS4] using hcodeS
                           obtain ⟨gasSpot, _, _, hSpotReady⟩ :=
                             endCageX_spotCallReady hSpotStart
-                              (by simpa [evmE4, evmE3, evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hSpotCodeE)
+                              (by simpa [evmE4, evmE3, evmE2, evmE1, evmE0, initState] using hSpotCodeE)
                           obtain ⟨σ5, z5, out5, Ain5, callGas5, _, _, hΘ5,
                               rdSpotPost, hout5⟩ :=
                             endCageX_spotPostCall hSpotReady hdepthLt
@@ -3887,9 +3756,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                   evmE4.executionEnv.blobVersionedHashes evmE4.executionEnv.blocks
                                   evmE4.executionEnv.perm := by
                             simpa [evmE4, evmE3, evmE2, evmE1, evmE0,
-                              endCagePostStoresState, initState, storageStore_accountMap,
-                              storageStore_executionEnv,
-                              endCageStoredAccountMap, endCageTimestampWord, hperm] using hΘ5eq
+                              initState, endCageStoredAccountMap, endCageTimestampWord, hperm] using hΘ5eq
                           obtain ⟨σ5s, A5s, hcall5Stele, hState5⟩ :=
                             endCageCallMadeBridge (slot := ⟨6⟩)
                               (evmE := evmE4) (evmS := evmS4)
@@ -3899,7 +3766,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                               hdepthNe4 hΘ5bridge hState4.accountMap
                               (by simp [evmE4, evmS4, evmE3, evmS3, evmE2, evmS2,
                                 evmE1, evmS1, evmE0, evmS0, evmStele,
-                                endCagePostStoresState, initState])
+                                initState, setStorage_σ₀])
                               (by simpa [evmE4, evmS4] using hState4.executionEnv.symm)
                           let evmS5 := { evmS4 with accountMap := σ5s, substate := A5s }
                           cases z5
@@ -4013,7 +3880,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                   (by simp [endCageSourceBody_eq, endCageSourceCallStmts,
                                     List.append_assoc])
                               exact (endCageX_potNoCode hPotStart
-                                  (by simpa [evmE5, evmE4, evmE3, evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hPotCodeE))
+                                  (by simpa [evmE5, evmE4, evmE3, evmE2, evmE1, evmE0, initState] using hPotCodeE))
                                 |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
                             · have hPotCodeSNE :
                                   Reasoning.Theory.extCodeSizeWord evmS5.accountMap
@@ -4025,7 +3892,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                 simpa [evmS5] using hcodeS
                               obtain ⟨gasPot, _, _, hPotReady⟩ :=
                                 endCageX_potCallReady hPotStart
-                                  (by simpa [evmE5, evmE4, evmE3, evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hPotCodeE)
+                                  (by simpa [evmE5, evmE4, evmE3, evmE2, evmE1, evmE0, initState] using hPotCodeE)
                               obtain ⟨σ6, z6, out6, Ain6, callGas6, _, _, hΘ6,
                                   rdPotPost, hout6⟩ :=
                                 endCageX_potPostCall hPotReady hdepthLt
@@ -4057,9 +3924,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                       evmE5.executionEnv.header evmE5.executionEnv.blobVersionedHashes
                                       evmE5.executionEnv.blocks evmE5.executionEnv.perm := by
                                 simpa [evmE5, evmE4, evmE3, evmE2, evmE1, evmE0,
-                                  endCagePostStoresState, initState, storageStore_accountMap,
-                                  storageStore_executionEnv,
-                                  endCageStoredAccountMap, endCageTimestampWord, hperm] using hΘ6eq
+                                  initState, endCageStoredAccountMap, endCageTimestampWord, hperm] using hΘ6eq
                               obtain ⟨σ6s, A6s, hcall6Stele, hState6⟩ :=
                                 endCageCallMadeBridge (slot := ⟨5⟩)
                                   (evmE := evmE5) (evmS := evmS5)
@@ -4069,7 +3934,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                   hdepthNe5 hΘ6bridge hState5.accountMap
                                   (by simp [evmE5, evmS5, evmE4, evmS4, evmE3, evmS3,
                                     evmE2, evmS2, evmE1, evmS1, evmE0, evmS0, evmStele,
-                                    endCagePostStoresState, initState])
+                                    initState, setStorage_σ₀])
                                   (by simpa [evmE5, evmS5] using
                                     hState5.executionEnv.symm)
                               let evmS6 := { evmS5 with accountMap := σ6s, substate := A6s }
@@ -4195,7 +4060,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                       (by simp [endCageSourceBody_eq,
                                         endCageSourceCallStmts, List.append_assoc])
                                   exact (endCageX_cureNoCode hCureStart
-                                      (by simpa [evmE6, evmE5, evmE4, evmE3, evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hCureCodeE))
+                                      (by simpa [evmE6, evmE5, evmE4, evmE3, evmE2, evmE1, evmE0, initState] using hCureCodeE))
                                     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
                                 · have hCureCodeSNE :
                                       Reasoning.Theory.extCodeSizeWord
@@ -4208,7 +4073,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                     simpa [evmS6] using hcodeS
                                   obtain ⟨gasCure, _, _, hCureReady⟩ :=
                                     endCageX_cureCallReady hCureStart
-                                      (by simpa [evmE6, evmE5, evmE4, evmE3, evmE2, evmE1, evmE0, endCagePostStoresState, initState] using hCureCodeE)
+                                      (by simpa [evmE6, evmE5, evmE4, evmE3, evmE2, evmE1, evmE0, initState] using hCureCodeE)
                                   obtain ⟨σ7, z7, out7, Ain7, callGas7, _, _, hΘ7,
                                       rdCurePost, hout7⟩ :=
                                     endCageX_curePostCall hCureReady hdepthLt
@@ -4243,9 +4108,8 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                           evmE6.executionEnv.header evmE6.executionEnv.blobVersionedHashes
                                           evmE6.executionEnv.blocks evmE6.executionEnv.perm := by
                                     simpa [evmE6, evmE5, evmE4, evmE3, evmE2, evmE1,
-                                      evmE0, endCagePostStoresState, initState,
-                                      storageStore_accountMap,
-                                      storageStore_executionEnv, endCageStoredAccountMap,
+                                      evmE0, initState,
+                                      endCageStoredAccountMap,
                                       hperm] using hΘ7eq
                                   obtain ⟨σ7s, A7s, hcall7Stele, hState7⟩ :=
                                     endCageCallMadeBridge (slot := ⟨7⟩)
@@ -4257,7 +4121,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
                                       (by simp [evmE6, evmS6, evmE5, evmS5, evmE4,
                                         evmS4, evmE3, evmS3, evmE2, evmS2, evmE1,
                                         evmS1, evmE0, evmS0, evmStele,
-                                        endCagePostStoresState, initState])
+                                        initState, setStorage_σ₀])
                                       (by simpa [evmE6, evmS6] using
                                         hState6.executionEnv.symm)
                                   let evmS7 := { evmS6 with accountMap := σ7s, substate := A7s }
@@ -4399,8 +4263,7 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
             simpa using
               endCageCallNotMadeDepthLimit evmS0 ⟨1⟩
                 (by
-                  simpa [evmS0, evmStele, endCagePostStoresState, initState,
-                    storageStore_executionEnv] using hdepthEq)
+                  simpa [evmS0, evmStele, initState] using hdepthEq)
           have hVatBlock :
               ExecBlock config { contract := contract, locals := l0 } evmS0
                 endCageSourceVatStmts .reverted := by
@@ -4436,20 +4299,22 @@ theorem endCageBody {σ σ₀ A I} {g : UInt256}
               (by simp [endCageSourceBody_eq, endCageSourceCallStmts, List.append_assoc])
           exact (endCageX_vatCallFailed rdVatDepth (by native_decide))
             |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
-    · have hbody :
+    · have hliveS : SlotMap.load acc.storage ⟨8⟩ ≠ ⟨1⟩ := by
+        rw [← solcSlotWord_of_get? hacc]; exact hlive
+      have hbody :
           ExecTransitionBody config contract evmStele ∅ cageTransition.body .reverted := by
-        simpa [evmStele] using
-          endCageSourceLiveReverts
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-            hwv hauth hlive
+        have hb := endCageSourceLiveReverts hex acc.storage hwvS hsrc hauthS hliveS
+        rw [hself] at hb
+        exact hb
       exact (endCageX_notLive hlive hLivePc)
         |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
-  · have hbody :
+  · have hauthS : SlotMap.load acc.storage (endRelyAuthStorageSlot I) ≠ ⟨1⟩ := by
+      rw [← solcSlotWord_of_get? hacc]; exact hauth
+    have hbody :
         ExecTransitionBody config contract evmStele ∅ cageTransition.body .reverted := by
-      simpa [evmStele] using
-        endCageSourceAuthReverts
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-          hwv hauth
+      have hb := endCageSourceAuthReverts hex acc.storage hwvS hsrc hauthS
+      rw [hself] at hb
+      exact hb
     exact (endCageX_unauthorized hauth hAuthPc)
       |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
 

@@ -490,7 +490,7 @@ theorem syncPrice0CumulativeIntAt_eq_updateWord_nat_form
     (hStorageEnv : storageEvm.executionEnv = I)
     (hUpdateEnv : updateEvm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad updateEvm updateEvm.executionEnv.codeOwner ⟨8⟩ =
+      updateEvm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σUpdate I)
     (helapsed : elapsed = uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σUpdate I) I)
     (hreserve1 :
@@ -504,15 +504,13 @@ theorem syncPrice0CumulativeIntAt_eq_updateWord_nat_form
         (reserve1.toNat * 2 ^ 112 / reserve0.toNat) *
           (UInt256.land reserve32Mask elapsed).toNat) % twoPow256 := by
   have hslot9 :
-      Stele.EVM.storageLoad storageEvm storageEvm.executionEnv.codeOwner ⟨9⟩ =
+      storageEvm.storage.load ⟨9⟩ =
         solcSlotWordAt ⟨9⟩ σStorage I := by
     have h := congrArg (fun m => solcSlotWordAt ⟨9⟩ m I) hStorageAccounts
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWordAt,
-      solcSlotWord,
-      hStorageEnv] at h ⊢
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, hStorageEnv] at h ⊢
     exact h.symm
   have hslot8I :
-      Stele.EVM.storageLoad updateEvm I.codeOwner ⟨8⟩ =
+      updateEvm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σUpdate I := by
     simpa [hUpdateEnv] using hslot8
   have htime :
@@ -540,7 +538,7 @@ theorem syncPrice1CumulativeIntAt_eq_updateWord_nat_form
     (hStorageEnv : storageEvm.executionEnv = I)
     (hUpdateEnv : updateEvm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad updateEvm updateEvm.executionEnv.codeOwner ⟨8⟩ =
+      updateEvm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σUpdate I)
     (helapsed : elapsed = uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σUpdate I) I)
     (hreserve0 :
@@ -554,15 +552,13 @@ theorem syncPrice1CumulativeIntAt_eq_updateWord_nat_form
         (reserve0.toNat * 2 ^ 112 / reserve1.toNat) *
           (UInt256.land elapsed reserve32Mask).toNat) % twoPow256 := by
   have hslot10 :
-      Stele.EVM.storageLoad storageEvm storageEvm.executionEnv.codeOwner ⟨10⟩ =
+      storageEvm.storage.load ⟨10⟩ =
         solcSlotWordAt ⟨10⟩ σStorage I := by
     have h := congrArg (fun m => solcSlotWordAt ⟨10⟩ m I) hStorageAccounts
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWordAt,
-      solcSlotWord,
-      hStorageEnv] at h ⊢
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, hStorageEnv] at h ⊢
     exact h.symm
   have hslot8I :
-      Stele.EVM.storageLoad updateEvm I.codeOwner ⟨8⟩ =
+      updateEvm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σUpdate I := by
     simpa [hUpdateEnv] using hslot8
   have htime :
@@ -589,7 +585,7 @@ theorem syncUpdatePackedReserveState_accountMap_eq
     (hPost : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I)
     (hpacked :
       packed =
@@ -605,31 +601,12 @@ theorem syncUpdatePackedReserveState_accountMap_eq
   by_cases haccExists : ∃ acc, evm.accountMap.get? I.codeOwner = some acc
   · obtain ⟨acc, hacc⟩ := haccExists
     have hload0 :
-        Stele.EVM.storageLoad evm I.codeOwner ⟨8⟩ = solcSlotWordAt ⟨8⟩ σ I := by
+        evm.storage.load ⟨8⟩ = solcSlotWordAt ⟨8⟩ σ I := by
       simpa [henv] using hslot
-    have hload1 :
-        Stele.EVM.storageLoad
-            (Stele.EVM.storageStore evm I.codeOwner ⟨8⟩ v0)
-            I.codeOwner ⟨8⟩ =
-          v0 := by
-      exact storageLoad_storageStore_same_present evm I.codeOwner hacc ⟨8⟩ v0
-    obtain ⟨acc0, hacc0⟩ :
-        ∃ acc0,
-          (Stele.EVM.storageStore evm I.codeOwner ⟨8⟩ v0).accountMap.get? I.codeOwner =
-            some acc0 := by
-      refine ⟨Account.updateStorage acc ⟨8⟩ v0, ?_⟩
-      simp only [Stele.EVM.storageStore, State.lookupAccount]
-      rw [hacc]
-      simp [State.setAccount, Option.option, Std.ExtTreeMap.get?_eq_getElem?]
-    have hload2 :
-        Stele.EVM.storageLoad
-            (Stele.EVM.storageStore
-              (Stele.EVM.storageStore evm I.codeOwner ⟨8⟩ v0)
-              I.codeOwner ⟨8⟩ v1)
-            I.codeOwner ⟨8⟩ =
-          v1 := by
-      exact storageLoad_storageStore_same_present
-        (Stele.EVM.storageStore evm I.codeOwner ⟨8⟩ v0) I.codeOwner hacc0 ⟨8⟩ v1
+    have hex : CodeOwnerExists evm := by
+      change evm.accountMap.get? evm.executionEnv.codeOwner ≠ none
+      rw [henv, hacc]
+      exact Option.some_ne_none _
     have hbase :
         Eq
           (sstoreAccountMap I.codeOwner σ ⟨8⟩ packed)
@@ -657,8 +634,8 @@ theorem syncUpdatePackedReserveState_accountMap_eq
             ⟨8⟩ packed) :=
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨8⟩ packed) hupdate01
     have hchain := (hbase.trans hsingle).trans hdouble
-    simpa [syncUpdatePackedReserveState, storageStore_accountMap, storageStore_executionEnv,
-      hload0, hload1, hload2, henv, hpacked', v0, v1] using hchain
+    simpa [syncUpdatePackedReserveState, storage_setStorage hex, setStorage_store_accountMap,
+      setStorage_executionEnv, hload0, henv, hpacked', v0, v1] using hchain
   · have hmissing : evm.accountMap.get? I.codeOwner = none := by
       cases hfind : evm.accountMap.get? I.codeOwner with
       | none => rfl
@@ -672,35 +649,30 @@ theorem syncUpdatePackedReserveState_accountMap_eq
     have hright :
         (syncUpdatePackedReserveState evm balance0 balance1).accountMap =
           evm.accountMap := by
-      simp [syncUpdatePackedReserveState,
-        storageStore_absent evm evm.executionEnv.codeOwner hmissingOwner]
+      simp [syncUpdatePackedReserveState, setStorage_of_get?_none hmissingOwner]
     simpa [hleft, hright] using hPost
 
 
 abbrev syncUpdateCumulativePackedReserveState
     (evm : EVM.State) (balance0 balance1 : UInt256) : EVM.State :=
   let evmP0 :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm))
+    evm.setStorage
+      (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm)))
   let evmP1 :=
-    Stele.EVM.storageStore evmP0 evmP0.executionEnv.codeOwner ⟨10⟩
-      (EVM.wordOfInt (syncPrice1CumulativeIntAt evmP0 evm))
+    evmP0.setStorage
+      (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAt evmP0 evm)))
   let evmR0 :=
-    Stele.EVM.storageStore evmP1 evmP1.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset0Word
-        (Stele.EVM.storageLoad evmP1 evmP1.executionEnv.codeOwner ⟨8⟩) balance0)
+    evmP1.setStorage
+      (evmP1.storage.store ⟨8⟩ (setUint112Offset0Word (evmP1.storage.load ⟨8⟩) balance0))
   let evmR1 :=
-    Stele.EVM.storageStore evmR0 evmR0.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset14Word
-        (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
-  Stele.EVM.storageStore evmR1 evmR1.executionEnv.codeOwner ⟨8⟩
-    (setUint32Offset28Word
-      (Stele.EVM.storageLoad evmR1 evmR1.executionEnv.codeOwner ⟨8⟩)
-      (uniswapUpdateTimestampWord evm.executionEnv))
+    evmR0.setStorage
+      (evmR0.storage.store ⟨8⟩ (setUint112Offset14Word (evmR0.storage.load ⟨8⟩) balance1))
+  evmR1.setStorage
+    (evmR1.storage.store ⟨8⟩ (setUint32Offset28Word (evmR1.storage.load ⟨8⟩) (uniswapUpdateTimestampWord evm.executionEnv)))
 
 abbrev syncPrice0CumulativeIntAtWith
     (storageEvm updateEvm : EVM.State) (reserve0 reserve1 : UInt256) : Int :=
-  (Int.ofNat (Stele.EVM.storageLoad storageEvm storageEvm.executionEnv.codeOwner ⟨9⟩).toNat +
+  (Int.ofNat (storageEvm.storage.load ⟨9⟩).toNat +
     ((Int.ofNat reserve1.toNat * q112) / Int.ofNat reserve0.toNat) *
         syncTimeElapsedInt updateEvm) % twoPow256
 
@@ -710,7 +682,7 @@ abbrev syncPrice0CumulativeValueAtWith
 
 abbrev syncPrice1CumulativeIntAtWith
     (storageEvm updateEvm : EVM.State) (reserve0 reserve1 : UInt256) : Int :=
-  (Int.ofNat (Stele.EVM.storageLoad storageEvm storageEvm.executionEnv.codeOwner ⟨10⟩).toNat +
+  (Int.ofNat (storageEvm.storage.load ⟨10⟩).toNat +
     ((Int.ofNat reserve0.toNat * q112) / Int.ofNat reserve1.toNat) *
         syncTimeElapsedInt updateEvm) % twoPow256
 
@@ -721,23 +693,19 @@ abbrev syncPrice1CumulativeValueAtWith
 abbrev syncUpdateCumulativePackedReserveStateWith
     (evm : EVM.State) (balance0 balance1 reserve0 reserve1 : UInt256) : EVM.State :=
   let evmP0 :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1))
+    evm.setStorage
+      (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)))
   let evmP1 :=
-    Stele.EVM.storageStore evmP0 evmP0.executionEnv.codeOwner ⟨10⟩
-      (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1))
+    evmP0.setStorage
+      (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1)))
   let evmR0 :=
-    Stele.EVM.storageStore evmP1 evmP1.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset0Word
-        (Stele.EVM.storageLoad evmP1 evmP1.executionEnv.codeOwner ⟨8⟩) balance0)
+    evmP1.setStorage
+      (evmP1.storage.store ⟨8⟩ (setUint112Offset0Word (evmP1.storage.load ⟨8⟩) balance0))
   let evmR1 :=
-    Stele.EVM.storageStore evmR0 evmR0.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset14Word
-        (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
-  Stele.EVM.storageStore evmR1 evmR1.executionEnv.codeOwner ⟨8⟩
-    (setUint32Offset28Word
-      (Stele.EVM.storageLoad evmR1 evmR1.executionEnv.codeOwner ⟨8⟩)
-      (uniswapUpdateTimestampWord evm.executionEnv))
+    evmR0.setStorage
+      (evmR0.storage.store ⟨8⟩ (setUint112Offset14Word (evmR0.storage.load ⟨8⟩) balance1))
+  evmR1.setStorage
+    (evmR1.storage.store ⟨8⟩ (setUint32Offset28Word (evmR1.storage.load ⟨8⟩) (uniswapUpdateTimestampWord evm.executionEnv)))
 
 theorem evalExpr_sync_update_price0Cumulative_with
     (storageEvm updateEvm : EVM.State) (balance0 balance1 reserve0 reserve1 : UInt256)
@@ -808,39 +776,39 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed
         { contract := contract, locals := syncUpdateTimeElapsedStore evm balance0 balance1 }
         (syncUpdateCumulativePackedReserveState evm balance0 balance1) none) := by
   let evmP0 :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm))
+    evm.setStorage
+      (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm)))
   let evmP1 :=
-    Stele.EVM.storageStore evmP0 evmP0.executionEnv.codeOwner ⟨10⟩
-      (EVM.wordOfInt (syncPrice1CumulativeIntAt evmP0 evm))
+    evmP0.setStorage
+      (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAt evmP0 evm)))
   let evmR0 :=
-    Stele.EVM.storageStore evmP1 evmP1.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset0Word
-        (Stele.EVM.storageLoad evmP1 evmP1.executionEnv.codeOwner ⟨8⟩) balance0)
+    evmP1.setStorage
+      (evmP1.storage.store ⟨8⟩ (setUint112Offset0Word (evmP1.storage.load ⟨8⟩) balance0))
   let evmR1 :=
-    Stele.EVM.storageStore evmR0 evmR0.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset14Word
-        (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
+    evmR0.setStorage
+      (evmR0.storage.store ⟨8⟩ (setUint112Offset14Word (evmR0.storage.load ⟨8⟩) balance1))
   have hstoreP0 :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨9⟩) (syncPrice0CumulativeValueAt evm evm)).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc ⟨9⟩) (syncPrice0CumulativeValueAt evm evm)).map evm.setStorage =
         some evmP0 := by
-    simpa [evmP0, syncPrice0CumulativeValueAt] using
-      storageLocStore_uint256_int_own evm ⟨9⟩ (syncPrice0CumulativeIntAt evm evm)
+    exact storageLocStore_plain
+      (storageLocStore_uint256_int evm.storage ⟨9⟩
+        (syncPrice0CumulativeIntAt evm evm))
   have hstoreP1 :
-      (storageLocStore (Stele.EVM.storage evmP0) (wordLoc ⟨10⟩) (syncPrice1CumulativeValueAt evmP0 evm)).map (Stele.EVM.setStorage evmP0) =
+      (storageLocStore evmP0.storage (wordLoc ⟨10⟩) (syncPrice1CumulativeValueAt evmP0 evm)).map evmP0.setStorage =
         some evmP1 := by
-    simpa [evmP1, syncPrice1CumulativeValueAt] using
-      storageLocStore_uint256_int_own evmP0 ⟨10⟩ (syncPrice1CumulativeIntAt evmP0 evm)
+    exact storageLocStore_plain
+      (storageLocStore_uint256_int evmP0.storage ⟨10⟩
+        (syncPrice1CumulativeIntAt evmP0 evm))
   have hstoreR0 :
-      (storageLocStore (Stele.EVM.storage evmP1) (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0)).map (Stele.EVM.setStorage evmP1) =
+      (storageLocStore evmP1.storage (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0)).map evmP1.setStorage =
         some evmR0 := by
     simpa [evmR0] using uniswapStorageLocStore_uint112_offset0 evmP1 ⟨8⟩ balance0
   have hstoreR1 :
-      (storageLocStore (Stele.EVM.storage evmR0) (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1)).map (Stele.EVM.setStorage evmR0) =
+      (storageLocStore evmR0.storage (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1)).map evmR0.setStorage =
         some evmR1 := by
     simpa [evmR1] using uniswapStorageLocStore_uint112_offset14 evmR0 ⟨8⟩ balance1
   have hstoreTs :
-      (storageLocStore (Stele.EVM.storage evmR1) (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm)).map (Stele.EVM.setStorage evmR1) =
+      (storageLocStore evmR1.storage (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm)).map evmR1.setStorage =
         some (syncUpdateCumulativePackedReserveState evm balance0 balance1) := by
     rw [syncBlockTimestampValue_eq_updateTimestampWord evm]
     simpa [syncUpdateCumulativePackedReserveState, evmP0, evmP1, evmR0, evmR1] using
@@ -968,41 +936,39 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed_with
         (syncUpdateCumulativePackedReserveStateWith evm balance0 balance1 reserve0 reserve1)
         none) := by
   let evmP0 :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1))
+    evm.setStorage
+      (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)))
   let evmP1 :=
-    Stele.EVM.storageStore evmP0 evmP0.executionEnv.codeOwner ⟨10⟩
-      (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1))
+    evmP0.setStorage
+      (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1)))
   let evmR0 :=
-    Stele.EVM.storageStore evmP1 evmP1.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset0Word
-        (Stele.EVM.storageLoad evmP1 evmP1.executionEnv.codeOwner ⟨8⟩) balance0)
+    evmP1.setStorage
+      (evmP1.storage.store ⟨8⟩ (setUint112Offset0Word (evmP1.storage.load ⟨8⟩) balance0))
   let evmR1 :=
-    Stele.EVM.storageStore evmR0 evmR0.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset14Word
-        (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
+    evmR0.setStorage
+      (evmR0.storage.store ⟨8⟩ (setUint112Offset14Word (evmR0.storage.load ⟨8⟩) balance1))
   have hstoreP0 :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨9⟩) (syncPrice0CumulativeValueAtWith evm evm reserve0 reserve1)).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc ⟨9⟩) (syncPrice0CumulativeValueAtWith evm evm reserve0 reserve1)).map evm.setStorage =
         some evmP0 := by
-    simpa [evmP0, syncPrice0CumulativeValueAtWith] using
-      storageLocStore_uint256_int_own evm ⟨9⟩
-        (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)
+    exact storageLocStore_plain
+      (storageLocStore_uint256_int evm.storage ⟨9⟩
+        (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1))
   have hstoreP1 :
-      (storageLocStore (Stele.EVM.storage evmP0) (wordLoc ⟨10⟩) (syncPrice1CumulativeValueAtWith evmP0 evm reserve0 reserve1)).map (Stele.EVM.setStorage evmP0) =
+      (storageLocStore evmP0.storage (wordLoc ⟨10⟩) (syncPrice1CumulativeValueAtWith evmP0 evm reserve0 reserve1)).map evmP0.setStorage =
         some evmP1 := by
-    simpa [evmP1, syncPrice1CumulativeValueAtWith] using
-      storageLocStore_uint256_int_own evmP0 ⟨10⟩
-        (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1)
+    exact storageLocStore_plain
+      (storageLocStore_uint256_int evmP0.storage ⟨10⟩
+        (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1))
   have hstoreR0 :
-      (storageLocStore (Stele.EVM.storage evmP1) (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0)).map (Stele.EVM.setStorage evmP1) =
+      (storageLocStore evmP1.storage (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0)).map evmP1.setStorage =
         some evmR0 := by
     simpa [evmR0] using uniswapStorageLocStore_uint112_offset0 evmP1 ⟨8⟩ balance0
   have hstoreR1 :
-      (storageLocStore (Stele.EVM.storage evmR0) (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1)).map (Stele.EVM.setStorage evmR0) =
+      (storageLocStore evmR0.storage (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1)).map evmR0.setStorage =
         some evmR1 := by
     simpa [evmR1] using uniswapStorageLocStore_uint112_offset14 evmR0 ⟨8⟩ balance1
   have hstoreTs :
-      (storageLocStore (Stele.EVM.storage evmR1) (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm)).map (Stele.EVM.setStorage evmR1) =
+      (storageLocStore evmR1.storage (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm)).map evmR1.setStorage =
         some (syncUpdateCumulativePackedReserveStateWith evm balance0 balance1 reserve0
           reserve1) := by
     rw [syncBlockTimestampValue_eq_updateTimestampWord evm]
@@ -1171,7 +1137,7 @@ theorem uniswapSyncUpdateCallReturns_conditionTrue_packed
 theorem uniswapSyncBodyReturns_conditionTrue_packed (evm evm0 evm1 : EVM.State)
     {out0 out1 : ByteArray} {balance0 balance1 : UInt256}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hguard0 : syncToken0GuardTrue evm)
     (hcall0 : typedCallViaEVM config (uniswapLockEnteredState evm)
       (EVM.address (uniswapAddressAtSlot (uniswapLockEnteredState evm) ⟨6⟩))
@@ -1339,11 +1305,10 @@ theorem uniswapUpdatePrice0CumulativeMap_accounts_eq
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I) :
     Eq (uniswapUpdatePrice0CumulativeMap σ I)
-      (Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
-        (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm))).accountMap := by
+      (evm.setStorage (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm)))).accountMap := by
   let reserve0Word : UInt256 := uniswapUpdateReserve0Word σ I
   let reserve1Word : UInt256 := uniswapUpdateReserve1Word σ I
   let elapsedWord : UInt256 := uniswapUpdateElapsedFromStorage σ I
@@ -1388,7 +1353,7 @@ theorem uniswapUpdatePrice0CumulativeMap_accounts_eq
     exact wordOfInt_ofNat_toNat price0Word
   have hs := congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨9⟩ price0Word) hAccounts
   simpa [uniswapUpdatePrice0CumulativeMap, reserve0Word, reserve1Word, elapsedWord,
-    price0Word, storageStore_accountMap, hprice0Eq] using hs
+    price0Word, setStorage_storage_store_accountMap, setStorage_store_accountMap, henv, hprice0Eq] using hs
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000000 in
@@ -1397,17 +1362,16 @@ theorem uniswapUpdatePrice1CumulativeMap_accounts_eq
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I) :
     let evmP0 :=
-      Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
-        (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm))
+      evm.setStorage
+        (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm)))
     Eq (uniswapUpdatePrice1CumulativeMap σ I)
-      (Stele.EVM.storageStore evmP0 I.codeOwner ⟨10⟩
-        (EVM.wordOfInt (syncPrice1CumulativeIntAt evmP0 evm))).accountMap := by
+      (evmP0.setStorage (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAt evmP0 evm)))).accountMap := by
   let evmP0 :=
-    Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm))
+    evm.setStorage
+      (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm)))
   let reserve0Word : UInt256 := uniswapUpdateReserve0Word σ I
   let reserve1Word : UInt256 := uniswapUpdateReserve1Word σ I
   let elapsedWord : UInt256 := uniswapUpdateElapsedFromStorage σ I
@@ -1418,7 +1382,7 @@ theorem uniswapUpdatePrice1CumulativeMap_accounts_eq
     simpa [σP0, evmP0] using
       uniswapUpdatePrice0CumulativeMap_accounts_eq hAccounts henv hslot8
   have henvP0 : evmP0.executionEnv = I := by
-    simp [evmP0, storageStore_executionEnv, henv]
+    simp [evmP0, setStorage_executionEnv, henv]
   have helapsedSource :
       elapsedWord = uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σ I) I := by
     simp [elapsedWord, uniswapUpdateElapsedFromStorage, uniswapUpdateElapsedWord,
@@ -1459,7 +1423,7 @@ theorem uniswapUpdatePrice1CumulativeMap_accounts_eq
     exact wordOfInt_ofNat_toNat price1Word
   have hs := congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨10⟩ price1Word) hP0Accounts
   simpa [uniswapUpdatePrice1CumulativeMap, σP0, reserve0Word, reserve1Word, evmP0,
-    elapsedWord, price1Word, storageStore_accountMap, hprice1Eq] using hs
+    elapsedWord, price1Word, setStorage_storage_store_accountMap, setStorage_store_accountMap, henv, hprice1Eq] using hs
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000000 in
@@ -1468,32 +1432,31 @@ theorem syncUpdateCumulativeReturnMap_accounts_eq
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I) :
     Eq (uniswapUpdateCumulativeReturnMap σ I balance0 balance1)
       (uniswapLockExitedState
         (syncUpdateCumulativePackedReserveState evm balance0 balance1)).accountMap := by
   let evmP0 :=
-    Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm))
+    evm.setStorage
+      (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm)))
   let evmP1 :=
-    Stele.EVM.storageStore evmP0 I.codeOwner ⟨10⟩
-      (EVM.wordOfInt (syncPrice1CumulativeIntAt evmP0 evm))
+    evmP0.setStorage
+      (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAt evmP0 evm)))
   let σP1 : AccountMap := uniswapUpdatePrice1CumulativeMap σ I
   let packedCumulative : UInt256 := uniswapUpdateCumulativePackedWord σ I balance0 balance1
   have hP1Accounts : Eq σP1 evmP1.accountMap := by
     simpa [σP1, evmP0, evmP1] using
       uniswapUpdatePrice1CumulativeMap_accounts_eq hAccounts henv hslot8
   have henvP0 : evmP0.executionEnv = I := by
-    simp [evmP0, storageStore_executionEnv, henv]
+    simp [evmP0, setStorage_executionEnv, henv]
   have henvP1 : evmP1.executionEnv = I := by
-    simp [evmP1, storageStore_executionEnv, henvP0]
+    simp [evmP1, setStorage_executionEnv, henvP0]
   have hslot8P1 :
-      Stele.EVM.storageLoad evmP1 evmP1.executionEnv.codeOwner ⟨8⟩ =
+      evmP1.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σP1 I := by
     have h := congrArg (fun m => solcSlotWordAt ⟨8⟩ m I) hP1Accounts
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      solcSlotWordAt, solcSlotWord, henvP1] at h ⊢
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henvP1] at h ⊢
     exact h.symm
   have hPackedAccounts :
       Eq
@@ -1506,11 +1469,11 @@ theorem syncUpdateCumulativeReturnMap_accounts_eq
         (syncUpdateCumulativePackedReserveState evm balance0 balance1).accountMap := by
     simpa [uniswapUpdateCumulativePackedMap, uniswapUpdateCumulativePackedWord,
       syncUpdateCumulativePackedReserveState, syncUpdatePackedReserveState, evmP0, evmP1,
-      σP1, packedCumulative, storageStore_executionEnv, henv, henvP0] using hPackedAccounts
+      σP1, packedCumulative, setStorage_executionEnv, henv, henvP0] using hPackedAccounts
   have hReturnAccounts :=
     congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) hPackedAccountsCumulative
   simpa [uniswapUpdateCumulativeReturnMap, uniswapLockExitedState, uniswapUnlockedState,
-    storageStore_accountMap, storageStore_executionEnv, syncUpdateCumulativePackedReserveState,
+    setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv, syncUpdateCumulativePackedReserveState,
     henv] using hReturnAccounts
 
 set_option maxHeartbeats 1000000 in
@@ -1520,27 +1483,23 @@ theorem uniswapUpdatePrice0CumulativeMapWith_accounts_eq
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I)
     (hreserve0Lt : reserve0.toNat < 2 ^ 112)
     (hreserve1Lt : reserve1.toNat < 2 ^ 112) :
     Eq (uniswapUpdatePrice0CumulativeMapWith σ I reserve0 reserve1)
-      (Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
-        (EVM.wordOfInt
-          (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1))).accountMap := by
+      (evm.setStorage (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)))).accountMap := by
   let elapsedWord : UInt256 := uniswapUpdateElapsedFromStorage σ I
   let price0Word : UInt256 :=
     uniswapUpdatePrice0CumulativeWord σ I elapsedWord reserve1 reserve0
   have hslot9 :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩ =
+      evm.storage.load ⟨9⟩ =
         solcSlotWordAt ⟨9⟩ σ I := by
     have h := congrArg (fun m => solcSlotWordAt ⟨9⟩ m I) hAccounts
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWordAt,
-      solcSlotWord,
-      henv] at h ⊢
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henv] at h ⊢
     exact h.symm
   have hslot8I :
-      Stele.EVM.storageLoad evm I.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I := by
     simpa [henv] using hslot8
   have htime :
@@ -1583,7 +1542,7 @@ theorem uniswapUpdatePrice0CumulativeMapWith_accounts_eq
     exact wordOfInt_ofNat_toNat price0Word
   have hs := congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨9⟩ price0Word) hAccounts
   simpa [uniswapUpdatePrice0CumulativeMapWith, elapsedWord, price0Word,
-    storageStore_accountMap, hprice0Eq] using hs
+    setStorage_storage_store_accountMap, setStorage_store_accountMap, henv, hprice0Eq] using hs
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000000 in
@@ -1592,20 +1551,18 @@ theorem uniswapUpdatePrice1CumulativeMapWith_accounts_eq
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I)
     (hreserve0Lt : reserve0.toNat < 2 ^ 112)
     (hreserve1Lt : reserve1.toNat < 2 ^ 112) :
     let evmP0 :=
-      Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
-        (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1))
+      evm.setStorage
+        (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)))
     Eq (uniswapUpdatePrice1CumulativeMapWith σ I reserve0 reserve1)
-      (Stele.EVM.storageStore evmP0 I.codeOwner ⟨10⟩
-        (EVM.wordOfInt
-          (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1))).accountMap := by
+      (evmP0.setStorage (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1)))).accountMap := by
   let evmP0 :=
-    Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1))
+    evm.setStorage
+      (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)))
   let elapsedWord : UInt256 := uniswapUpdateElapsedFromStorage σ I
   let σP0 : AccountMap := uniswapUpdatePrice0CumulativeMapWith σ I reserve0 reserve1
   let price1Word : UInt256 :=
@@ -1615,17 +1572,15 @@ theorem uniswapUpdatePrice1CumulativeMapWith_accounts_eq
       uniswapUpdatePrice0CumulativeMapWith_accounts_eq
         hAccounts henv hslot8 hreserve0Lt hreserve1Lt
   have henvP0 : evmP0.executionEnv = I := by
-    simp [evmP0, storageStore_executionEnv, henv]
+    simp [evmP0, setStorage_executionEnv, henv]
   have hslot10 :
-      Stele.EVM.storageLoad evmP0 evmP0.executionEnv.codeOwner ⟨10⟩ =
+      evmP0.storage.load ⟨10⟩ =
         solcSlotWordAt ⟨10⟩ σP0 I := by
     have h := congrArg (fun m => solcSlotWordAt ⟨10⟩ m I) hP0Accounts
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWordAt,
-      solcSlotWord,
-      henvP0] at h ⊢
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henvP0] at h ⊢
     exact h.symm
   have hslot8I :
-      Stele.EVM.storageLoad evm I.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I := by
     simpa [henv] using hslot8
   have htime :
@@ -1668,7 +1623,7 @@ theorem uniswapUpdatePrice1CumulativeMapWith_accounts_eq
     exact wordOfInt_ofNat_toNat price1Word
   have hs := congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨10⟩ price1Word) hP0Accounts
   simpa [uniswapUpdatePrice1CumulativeMapWith, σP0, evmP0, elapsedWord, price1Word,
-    storageStore_accountMap, hprice1Eq] using hs
+    setStorage_storage_store_accountMap, setStorage_store_accountMap, henv, hprice1Eq] using hs
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000000 in
@@ -1678,7 +1633,7 @@ theorem syncUpdateCumulativePackedMapWith_accounts_eq
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I)
     (hreserve0Lt : reserve0.toNat < 2 ^ 112)
     (hreserve1Lt : reserve1.toNat < 2 ^ 112) :
@@ -1687,11 +1642,11 @@ theorem syncUpdateCumulativePackedMapWith_accounts_eq
       (syncUpdateCumulativePackedReserveStateWith
         evm balance0 balance1 reserve0 reserve1).accountMap := by
   let evmP0 :=
-    Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1))
+    evm.setStorage
+      (evm.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)))
   let evmP1 :=
-    Stele.EVM.storageStore evmP0 I.codeOwner ⟨10⟩
-      (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1))
+    evmP0.setStorage
+      (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1)))
   let σP1 : AccountMap := uniswapUpdatePrice1CumulativeMapWith σ I reserve0 reserve1
   let packedCumulative : UInt256 :=
     uniswapUpdateCumulativePackedWordWith σ I balance0 balance1 reserve0 reserve1
@@ -1700,15 +1655,14 @@ theorem syncUpdateCumulativePackedMapWith_accounts_eq
       uniswapUpdatePrice1CumulativeMapWith_accounts_eq
         hAccounts henv hslot8 hreserve0Lt hreserve1Lt
   have henvP0 : evmP0.executionEnv = I := by
-    simp [evmP0, storageStore_executionEnv, henv]
+    simp [evmP0, setStorage_executionEnv, henv]
   have henvP1 : evmP1.executionEnv = I := by
-    simp [evmP1, storageStore_executionEnv, henvP0]
+    simp [evmP1, setStorage_executionEnv, henvP0]
   have hslot8P1 :
-      Stele.EVM.storageLoad evmP1 evmP1.executionEnv.codeOwner ⟨8⟩ =
+      evmP1.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σP1 I := by
     have h := congrArg (fun m => solcSlotWordAt ⟨8⟩ m I) hP1Accounts
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      solcSlotWordAt, solcSlotWord, henvP1] at h ⊢
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henvP1] at h ⊢
     exact h.symm
   have hPackedAccounts :
       Eq
@@ -1723,7 +1677,7 @@ theorem syncUpdateCumulativePackedMapWith_accounts_eq
           evm balance0 balance1 reserve0 reserve1).accountMap := by
     simpa [uniswapUpdateCumulativePackedMapWith, uniswapUpdateCumulativePackedWordWith,
       syncUpdateCumulativePackedReserveStateWith, syncUpdatePackedReserveState, evmP0,
-      evmP1, σP1, packedCumulative, storageStore_executionEnv, henv, henvP0] using
+      evmP1, σP1, packedCumulative, setStorage_executionEnv, henv, henvP0] using
       hPackedAccounts
   exact hPackedAccountsCumulative
 
@@ -1734,7 +1688,7 @@ theorem syncUpdateCumulativeReturnMapWith_accounts_eq
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot8 :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I)
     (hreserve0Lt : reserve0.toNat < 2 ^ 112)
     (hreserve1Lt : reserve1.toNat < 2 ^ 112) :
@@ -1748,7 +1702,7 @@ theorem syncUpdateCumulativeReturnMapWith_accounts_eq
   have hReturnAccounts :=
     congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) hPackedAccountsCumulative
   simpa [uniswapUpdateCumulativeReturnMapWith, uniswapLockExitedState, uniswapUnlockedState,
-    storageStore_accountMap, storageStore_executionEnv,
+    setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv,
     syncUpdateCumulativePackedReserveStateWith, henv] using hReturnAccounts
 
 
@@ -1773,7 +1727,7 @@ theorem uniswapSyncBodyCumulativeSuccess
     (hPostAccounts1 : σ'' = evm1S.accountMap)
     (henv1I : evm1S.executionEnv = I)
     (hslotWordSource :
-      Stele.EVM.storageLoad evm1S evm1S.executionEnv.codeOwner ⟨8⟩ =
+      evm1S.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ'' I)
     (rd7060 :
       RD uniswapV2PairBytecode I (Sat256.ofUInt256 g)
@@ -1835,7 +1789,7 @@ theorem uniswapSyncBodyCumulativeSuccess
         (uniswapLockExitedState
           (syncUpdateCumulativePackedReserveState evm1S balance0 balance1)).accountMap := by
     simpa [uniswapLockExitedState, uniswapUnlockedState, syncUpdateCumulativePackedReserveState,
-      storageStore_accountMap] using
+      setStorage_storage_store_accountMap, setStorage_store_accountMap] using
         (syncUpdateCumulativeReturnMap_accounts_eq
           (balance0 := balance0) (balance1 := balance1)
           hPostAccounts1 henv1I hslotWordSource)

@@ -56,7 +56,7 @@ theorem clipperEvalActiveLength (v : ClipperImmutables) (evm : EVM.State) (local
     (hbase : locals.get? "active" = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
       (.arrayLength .storage activeRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨11⟩).toNat)) := by
   let er : EvaledStorageRef := { base := "active", steps := [] }
   have her : evalStorageRef config
       { contract := contract, locals := locals, immutables := immStore v } evm activeRef = .ok er := by
@@ -73,12 +73,12 @@ theorem clipperEvalActiveLength (v : ClipperImmutables) (evm : EVM.State) (local
   rw [evalExpr?]
   simp only [hres, bind, EvalResult.bind]
   change (do
-    let len ← config.storageBackend.length er (.dynamicArray uint256St) (Stele.EVM.storage evm)
+    let len ← config.storageBackend.length er (.dynamicArray uint256St) evm.storage
     pure (Value.int (Int.ofNat len))) =
-    .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat))
+    .ok (.int (Int.ofNat (evm.storage.load ⟨11⟩).toNat))
   have hlength : solidityStorageLength? storageLayoutRaw { base := "active" }
-      (.dynamicArray uint256St) (Stele.EVM.storage evm) =
-        .ok (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat :=
+      (.dynamicArray uint256St) evm.storage =
+        .ok (evm.storage.load ⟨11⟩).toNat :=
     clipperActiveLength evm
   simp [config, solidityStorageBackend, storageLayout, er, hlength]
   simp only [EvalResult.bind, bind, pure]
@@ -88,7 +88,7 @@ theorem clipperCountBodyReturns (v : ClipperImmutables) (evm : EVM.State) (local
     ExecTransitionBody config contract evm locals countTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat))])) (immStore v) := by
+          (evm.storage.load ⟨11⟩).toNat))])) (immStore v) := by
   simpa [countTransition] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h
       (clipperEvalActiveLength v evm locals hbase)
@@ -269,10 +269,12 @@ theorem clipperCountBody (v : ClipperImmutables) {code : ByteArray}
         (.returned { contract := contract, locals := ∅, immutables := immStore v }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWord σ I ⟨11⟩).toNat))])) (immStore v) := by
-    simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       clipperCountBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at h
+    simpa [solcSlotWord, initState] using h
   have henc :
       returnEquiv (UInt256.toByteArray (solcSlotWord σ I ⟨11⟩))
         (some [(.int (Int.ofNat (solcSlotWord σ I ⟨11⟩).toNat))])

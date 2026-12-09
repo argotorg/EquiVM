@@ -127,8 +127,7 @@ theorem vatCanBodyCoreOk
         (.returned { contract := contract, locals := canStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (canStorageSlot I) σ I).toNat))])) := by
-    simpa [canTransition, canStorageSlot, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [canTransition, canStorageSlot, solcSlotWordAt, storage_initState_load] using
       vatUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) (canStore I)
         (ref := canRef (.var "arg0") (.var "arg1")) (er := canEvaledRef I)

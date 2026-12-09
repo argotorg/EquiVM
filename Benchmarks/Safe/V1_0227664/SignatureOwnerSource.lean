@@ -53,13 +53,13 @@ theorem evalSignatureOwnerCondition {p : SignatureInput} {f : Frame} {evm : EVM.
     rw [hcur, addressOfNat_eq_of_masked_word current, u256_land_comm current solcAddrMask]
   have hcanonical : (UInt256.land solcAddrMask current).toNat < EVM.addressModulus := by
     rw [u256_land_comm]; exact solcAddrMask_result_canonical current
-  have hload := safeEvalOwnerLink evm f.locals (.var "currentOwner")
+  have hload := safeEvalOwnerLink evm rfl f.locals (.var "currentOwner")
     (UInt256.land solcAddrMask current) hc.owners hcanonical (by rw [← hf]; exact hcur')
   have hmem := evalAddressMembership hcanonical (solcAddrMask_result_canonical _)
     hcur' (by simpa only [← hf] using hload)
   have he := evalBoolAnd hgt hmem
   simpa only [signatureOwnerCondition, signatureOwnerValid, addressMembership,
-    ownerLink_eq_at, Bool.decide_and] using he
+    ownerLinkAt, solcSlotWordAt, storage_load_eq_solcSlotWord, Bool.decide_and] using he
 
 def signatureNextFrame (f : Frame) (current : UInt256) (i : Nat) : Frame :=
   signatureSet (signatureSet f "lastOwner" (.address (AccountAddress.ofUInt256 current)))

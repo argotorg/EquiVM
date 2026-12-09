@@ -64,8 +64,7 @@ theorem flipperKicksBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (kicksWord σ I).toNat))])) := by
-    simpa [kicksTransition, kicksWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       flipperUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := kicksRef) (er := ({ base := "kicks", steps := [] } : EvaledStorageRef))
@@ -73,6 +72,8 @@ theorem flipperKicksBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [kicksRef])
         (by simp [evalStorageRef, evalStorageRefSteps, kicksRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [kicksTransition, kicksWord, solcSlotWordAt] using h
   exact flipperUint256GetterBodyCore (entry := ⟨878⟩) (returnPc := ⟨426⟩)
     (routine := ⟨5815⟩) (slot := ⟨6⟩)
     hcode (flipperDispatchKicks hsel) (flipperDecode_kicks hsz)

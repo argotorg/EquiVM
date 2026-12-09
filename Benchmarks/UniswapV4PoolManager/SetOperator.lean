@@ -14,9 +14,9 @@ def setOperatorSlot (evm : EVM.State) (operator : UInt256) : UInt256 :=
   mappingSlotWord operator (mappingSlotWord (accountWord evm.executionEnv.source) ⟨3⟩)
 
 def setOperatorPost (evm : EVM.State) (operator approved : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (setOperatorSlot evm operator)
-    (setBoolOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-      (setOperatorSlot evm operator)) approved)
+  evm.setStorage (evm.storage.store (setOperatorSlot evm operator)
+    (setBoolOffset0Word (evm.storage.load
+      (setOperatorSlot evm operator)) approved))
 
 theorem setOperatorAssign (evm : EVM.State) (locals imms : Store) (operator approved : UInt256)
     (hcanon : operator.toNat < EVM.addressModulus)
@@ -50,11 +50,11 @@ theorem setOperatorBodyReturns (evm : EVM.State) (locals imms : Store) (operator
   apply nonpayableCalldataBlock hwv hhi
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (evalLocalValue ha)
     (setOperatorAssign evm locals imms operator approved hcanon hop hbase)) ?_
-  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [setOperatorPost, storageStore_executionEnv] using hperm)
+  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [setOperatorPost, setStorage_executionEnv] using hperm)
     (vals := [.address evm.executionEnv.source, .address (AccountAddress.ofNat operator.toNat),
       wordToElem .bool approved]) ?_) ?_
   · simp only [evalExprs?, evalExpr?, calldataFrame, ha, ho, EvalResult.ofOption,
-      bind, EvalResult.bind, pure, envValue, setOperatorPost, storageStore_executionEnv]
+      bind, EvalResult.bind, pure, envValue, setOperatorPost, setStorage_executionEnv]
   · exact ExecBlock.consReturn (ExecStmt.return (by simp only [evalExprs?, evalExpr?, bind, EvalResult.bind, pure]))
 
 theorem setOperatorBodyStatic (evm : EVM.State) (locals imms : Store) (operator approved : UInt256)
@@ -211,11 +211,7 @@ theorem poolManagerSetOperatorBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolMan
               have hbody := setOperatorBodyReturns (hperm := by assumption) (initState σ σ₀ (Sat256.ofUInt256 g) A I) args
                 (immStore v) _ _ hwv hhi hcanon hop (store_get_self _ _ _) hbase
               exact hret.reEquivExecutionGen hcode hd hdec hbody
-                (storageStore_accountMap (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner
-                  (setOperatorSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (calldataWord I.calldata 4))
-                  (setBoolOffset0Word (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner
-                    (setOperatorSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (calldataWord I.calldata 4)))
-                    (calldataWord I.calldata 36))).symm
+                (by rw [setOperatorPost, setStorage_storage_store_accountMap, storage_initState_load] <;> rfl)
                 (returnEquiv_of_encode (boolReturnEncoding true))
           · have rdRevert := poolManagerBlocks.poolManager_block_8370_taken (by simp)
               (boolSubNormalize_nonzero hbool) hjump rdBool

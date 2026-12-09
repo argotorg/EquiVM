@@ -40,7 +40,7 @@ theorem SourceState.burnOwed {s0 : EVM.State} {ee : ExecutionEnv} {σ : AccountM
   let f := fun old ↦ protocolFeeUpdateWord false
     (protocolFeeUpdateWord true old (burnOwedValue key a0 a1 evm true))
     (burnOwedValue key a0 a1 evm false)
-  have hf := hs.readModifyWrite (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3) f
+  have hf := hs.slotReadModifyWrite (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3) f
   change SourceState s0 ee
     (sstoreAccountMap ee.codeOwner σ (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3)
       (f (solcSlotWordAt (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3) σ ee)))

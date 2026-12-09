@@ -37,7 +37,7 @@ theorem vaultSetMaxGuard {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     (evalExpr? config {contract := contract, locals := locals} evm vaultSetMaxGuardExpr = .ok (.bool false) ∧
       RDrev vaultBytecode g s0) := by
   have hf := vaultFactoryEval evm locals hbase
-  rw [hs.storageRead, accountAddress_ofUInt256_eq_ofNat_toNat] at hf
+  rw [SourceState.slotRead hs, accountAddress_ofUInt256_eq_ofNat_toNat] at hf
   have heval := vaultSetMaxGuardSource evm locals _ _ hadmin hf
   change evalExpr? config {contract := contract, locals := locals} evm vaultSetMaxGuardExpr =
     .ok (.bool (decide (evm.executionEnv.source = AccountAddress.ofNat admin.toNat) ||

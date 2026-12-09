@@ -88,7 +88,7 @@ theorem clipperEvalStopped (v : ClipperImmutables) (evm : EVM.State) (locals : S
     (hbase : locals.get? "stopped" = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
       (.storage stoppedRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨14⟩).toNat)) := by
   let er : EvaledStorageRef := { base := "stopped", steps := [] }
   have her : evalStorageRef config
       { contract := contract, locals := locals, immutables := immStore v } evm stoppedRef = .ok er := by
@@ -100,14 +100,14 @@ theorem clipperEvalStopped (v : ClipperImmutables) (evm : EVM.State) (locals : S
   have hloc : config.storageBackend.locate? er = some (.leaf (wordLoc ⟨14⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_uint256_own evm ⟨14⟩)
+    (storageLocLoad_uint256 evm.storage ⟨14⟩)
 
 theorem clipperStoppedBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "stopped" = none) :
     ExecTransitionBody config contract evm locals stoppedTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat))])) (immStore v) := by
+          (evm.storage.load ⟨14⟩).toNat))])) (immStore v) := by
   simpa [stoppedTransition] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h
       (clipperEvalStopped v evm locals hbase)
@@ -292,10 +292,12 @@ theorem clipperStoppedBody (v : ClipperImmutables) {code : ByteArray}
         (.returned { contract := contract, locals := ∅, immutables := immStore v }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWord σ I ⟨14⟩).toNat))])) (immStore v) := by
-    simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       clipperStoppedBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at h
+    simpa [solcSlotWord, initState] using h
   have hreach := clipperReachStoppedBody
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (v := v) hpatch hcode hwv hsz hsize hsel

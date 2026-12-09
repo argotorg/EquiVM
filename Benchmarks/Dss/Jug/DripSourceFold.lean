@@ -594,8 +594,8 @@ theorem jugDripSourceBodyVatFoldCallSucceededReturnsSplit {σ σ₀ A I} {g : UI
     let rate := dripVatIlksPrevWord out
     let foldLocals := (dripDeltaLocals I out fee jugRay rate ⟨0⟩).insert "_foldRet" .unit
     let timestamp := UInt256.ofNat evmFold.executionEnv.header.timestamp
-    let evmRho := Stele.EVM.setStorage evmFold
-      (SlotMap.store (Stele.EVM.storage evmFold) (fileDutyRhoSlotFor I) timestamp)
+    let evmRho := evmFold.setStorage
+      (evmFold.storage.store (fileDutyRhoSlotFor I) timestamp)
     (I.perm = true →
       ExecTransitionBody config contract evm0 locals dripTransition.body
       (.returned { contract := contract, locals := foldLocals } evmRho

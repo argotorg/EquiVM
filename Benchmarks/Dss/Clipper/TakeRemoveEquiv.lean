@@ -50,21 +50,19 @@ theorem clipperTakeRemoveEquiv
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (clipperTakeStore I) takeTransition.body
             (.returned finalFrame
-              (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner
-                ⟨13⟩ ⟨0⟩) none) (immStore v)) :
+              (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩)) none) (immStore v)) :
     runtimeRefinementFor config contract
       σ σ₀ g A I (immStore v) := by
   have howner : evmCont.executionEnv.codeOwner = I.codeOwner := by rw [hevmEnv]
   have hstorage (slot : UInt256) :
       solcSlotWord σCont I slot =
-        Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner slot := by
+        evmCont.storage.load slot := by
     have hslot := congrArg (fun m => solcSlotWord m I slot) hAccounts
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord,
       solcSlotWord, hevmEnv, hslot]
   apply RD.clipperTakeRemoveContinuationElim v hpatch rd8274 hidWord hmem hperm
   · intro hlen hinvalid
-    have hlenStele : Stele.EVM.storageLoad evmCont
-        evmCont.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
+    have hlenStele : evmCont.storage.load ⟨11⟩ = ⟨0⟩ := by
       rw [← hstorage]
       exact hlen
     have hremove := clipperYankRemoveEmptySourceReverts v evmCont I hlenStele
@@ -72,19 +70,18 @@ theorem clipperTakeRemoveEquiv
       (hsourceReverted hremove)
   · intro hlen hidEq hret
     let lastIndex := solcSlotWord σCont I ⟨11⟩ + UInt256.lnot ⟨0⟩
-    have hlenStele : Stele.EVM.storageLoad evmCont
-        evmCont.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+    have hlenStele : evmCont.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
       intro hzero
       exact hlen (by rw [hstorage]; exact hzero)
     have hlastIndexEq : lastIndex = UInt256.sub
-        (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+        (evmCont.storage.load ⟨11⟩) ⟨1⟩ := by
       rw [show lastIndex = solcSlotWord σCont I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
       rw [u256_add_lnot_zero_eq_sub_one, hstorage]
     have hidEqStele : clipperYankArgWord I =
-        Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        evmCont.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩)
+              (evmCont.storage.load ⟨11⟩)
               ⟨1⟩)) := by
       rw [← hlastIndexEq, ← hstorage]
       simpa [lastIndex] using hidEq
@@ -95,17 +92,17 @@ theorem clipperTakeRemoveEquiv
           exfalso
           apply hlenStele
           rw [Std.ExtTreeMap.get?_eq_getElem?] at hfind
-          simp [Stele.EVM.storageLoad, State.lookupAccount, hfind, Option.option]
+          simp [storage_load_eq_solcSlotWord, solcSlotWord, hfind, Option.option]
       | some acc => exact ⟨acc, rfl⟩
     obtain ⟨acc, hacc⟩ := hacc
     let sourceLastIndex := UInt256.sub
-      (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+      (evmCont.storage.load ⟨11⟩) ⟨1⟩
     let evmRemove := clipperYankDeleteSaleState
       (clipperYankRemovePopState evmCont sourceLastIndex) I
     let calleeFrame : Frame :=
       { contract := contract,
         locals := clipperYankRemoveMoveStore I sourceLastIndex
-          (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+          (evmCont.storage.load
             (clipperYankActiveSlot sourceLastIndex)), immutables := immStore v }
     have hremove : ExecFuncBody config
         { contract := contract, locals := clipperYankRemoveStore I, immutables := immStore v }
@@ -114,7 +111,7 @@ theorem clipperTakeRemoveEquiv
         clipperYankRemoveIdEqMoveSource (hperm := (congrArg ExecutionEnv.perm hevmEnv).trans hperm) v evmCont I hacc hlenStele hidEqStele
     obtain ⟨finalFrame, hbody⟩ := hsourceReturned hremove (by
       simpa (config := { zetaDelta := true }) only [clipperYankDeleteSaleState,
-        clipperYankRemovePopState, storageStore_executionEnv] using
+        clipperYankRemovePopState, setStorage_executionEnv] using
         (congrArg ExecutionEnv.perm hevmEnv).trans hperm)
     have hAccountsFinal :=
       clipperYankSuccessAccountMap_state_accounts_eq
@@ -132,41 +129,37 @@ theorem clipperTakeRemoveEquiv
     let lastIndex := solcSlotWord σCont I ⟨11⟩ + UInt256.lnot ⟨0⟩
     let move := solcSlotWord σCont I (clipperYankActiveSlot lastIndex)
     let idx := solcSlotWord σCont I (clipperYankSalesPosSlot I)
-    let evmIndex := Stele.EVM.storageStore evmCont
-      evmCont.executionEnv.codeOwner (clipperYankActiveSlot idx) move
-    let evmMovePos := Stele.EVM.storageStore evmIndex
-      evmIndex.executionEnv.codeOwner (clipperYankSalesMovePosSlot move) idx
-    have hlenStele : Stele.EVM.storageLoad evmCont
-        evmCont.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+    let evmIndex := evmCont.setStorage (evmCont.storage.store (clipperYankActiveSlot idx) move)
+    let evmMovePos := evmIndex.setStorage (evmIndex.storage.store (clipperYankSalesMovePosSlot move) idx)
+    have hlenStele : evmCont.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
       intro hzero
       exact hlen (by rw [hstorage]; exact hzero)
     have hlastIndexEq : lastIndex = UInt256.sub
-        (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+        (evmCont.storage.load ⟨11⟩) ⟨1⟩ := by
       rw [show lastIndex = solcSlotWord σCont I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
       rw [u256_add_lnot_zero_eq_sub_one, hstorage]
     have hidNeStele : clipperYankArgWord I ≠
-        Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        evmCont.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩)
+              (evmCont.storage.load ⟨11⟩)
               ⟨1⟩)) := by
       rw [← hlastIndexEq, ← hstorage]
       simpa [lastIndex] using hidNe
     have hidxBoundStele :
-        (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        (evmCont.storage.load
           (clipperYankSalesPosSlot I)).toNat <
-          (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩).toNat := by
+          (evmCont.storage.load ⟨11⟩).toNat := by
       rw [← hstorage, ← hstorage]
       simpa [idx] using hidxBound
     have hmoveStele :
-        Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        evmCont.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩)
+              (evmCont.storage.load ⟨11⟩)
               ⟨1⟩)) = move := by
       rw [← hlastIndexEq, ← hstorage]
-    have hidxStele : Stele.EVM.storageLoad evmCont
-        evmCont.executionEnv.codeOwner (clipperYankSalesPosSlot I) = idx := by
+    have hidxStele : evmCont.storage.load (clipperYankSalesPosSlot I) = idx := by
       rw [← hstorage]
     have hmoveAccounts : Eq
         (clipperYankMoveAccountMap σCont I idx move) evmMovePos.accountMap := by
@@ -175,15 +168,14 @@ theorem clipperTakeRemoveEquiv
           (σ := σCont) (τ := evmCont.accountMap) evmCont I idx move
           hAccounts rfl howner
     have hownerMovePos : evmMovePos.executionEnv.codeOwner = I.codeOwner := by
-      simp [evmMovePos, evmIndex, storageStore_executionEnv, howner]
+      simp [evmMovePos, evmIndex, setStorage_executionEnv, howner]
     have hstorageMove (slot : UInt256) :
         solcSlotWord (clipperYankMoveAccountMap σCont I idx move) I slot =
-          Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner slot := by
+          evmMovePos.storage.load slot := by
       have hslot := congrArg (fun m => solcSlotWord m I slot) hmoveAccounts
-      simp [-Std.ExtTreeMap.get?_eq_getElem?, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+      simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord,
         solcSlotWord, hownerMovePos, hslot]
-    have hlenAfterStele : Stele.EVM.storageLoad evmMovePos
-        evmMovePos.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
+    have hlenAfterStele : evmMovePos.storage.load ⟨11⟩ = ⟨0⟩ := by
       rw [← hstorageMove]
       simpa [lastIndex, move, idx] using hlenAfter
     have hremoveRaw := clipperYankRemoveIdNeMovePopEmptySourceReverts (hperm := (congrArg ExecutionEnv.perm hevmEnv).trans hperm)
@@ -198,40 +190,36 @@ theorem clipperTakeRemoveEquiv
     let move := solcSlotWord σCont I (clipperYankActiveSlot lastIndex)
     let idx := solcSlotWord σCont I (clipperYankSalesPosSlot I)
     let σMove := clipperYankMoveAccountMap σCont I idx move
-    let evmIndex := Stele.EVM.storageStore evmCont
-      evmCont.executionEnv.codeOwner (clipperYankActiveSlot idx) move
-    let evmMovePos := Stele.EVM.storageStore evmIndex
-      evmIndex.executionEnv.codeOwner (clipperYankSalesMovePosSlot move) idx
-    have hlenStele : Stele.EVM.storageLoad evmCont
-        evmCont.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+    let evmIndex := evmCont.setStorage (evmCont.storage.store (clipperYankActiveSlot idx) move)
+    let evmMovePos := evmIndex.setStorage (evmIndex.storage.store (clipperYankSalesMovePosSlot move) idx)
+    have hlenStele : evmCont.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
       intro hzero
       exact hlen (by rw [hstorage]; exact hzero)
     have hlastIndexEq : lastIndex = UInt256.sub
-        (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+        (evmCont.storage.load ⟨11⟩) ⟨1⟩ := by
       rw [show lastIndex = solcSlotWord σCont I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
       rw [u256_add_lnot_zero_eq_sub_one, hstorage]
     have hmoveStele :
-        Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        evmCont.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩)
+              (evmCont.storage.load ⟨11⟩)
               ⟨1⟩)) = move := by
       rw [← hlastIndexEq, ← hstorage]
-    have hidxStele : Stele.EVM.storageLoad evmCont
-        evmCont.executionEnv.codeOwner (clipperYankSalesPosSlot I) = idx := by
+    have hidxStele : evmCont.storage.load (clipperYankSalesPosSlot I) = idx := by
       rw [← hstorage]
     have hidNeStele : clipperYankArgWord I ≠
-        Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        evmCont.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩)
+              (evmCont.storage.load ⟨11⟩)
               ⟨1⟩)) := by
       rw [hmoveStele]
       simpa [lastIndex, move] using hidNe
     have hidxBoundStele :
-        (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        (evmCont.storage.load
           (clipperYankSalesPosSlot I)).toNat <
-          (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩).toNat := by
+          (evmCont.storage.load ⟨11⟩).toNat := by
       rw [hidxStele, ← hstorage]
       simpa [idx] using hidxBound
     have hmoveAccounts : Eq σMove evmMovePos.accountMap := by
@@ -240,15 +228,14 @@ theorem clipperTakeRemoveEquiv
           (σ := σCont) (τ := evmCont.accountMap) evmCont I idx move
           hAccounts rfl howner
     have hownerMovePos : evmMovePos.executionEnv.codeOwner = I.codeOwner := by
-      simp [evmMovePos, evmIndex, storageStore_executionEnv, howner]
+      simp [evmMovePos, evmIndex, setStorage_executionEnv, howner]
     have hstorageMove (slot : UInt256) :
         solcSlotWord σMove I slot =
-          Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner slot := by
+          evmMovePos.storage.load slot := by
       have hslot := congrArg (fun m => solcSlotWord m I slot) hmoveAccounts
-      simp [-Std.ExtTreeMap.get?_eq_getElem?, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+      simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord,
         solcSlotWord, hownerMovePos, σMove, hslot]
-    have hlenAfterStele : Stele.EVM.storageLoad evmMovePos
-        evmMovePos.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+    have hlenAfterStele : evmMovePos.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
       intro hzero
       apply hlenAfter
       simpa [lastIndex, move, idx, σMove] using
@@ -262,18 +249,18 @@ theorem clipperTakeRemoveEquiv
           exfalso
           apply hlenStele
           rw [Std.ExtTreeMap.get?_eq_getElem?] at hfind
-          simp [Stele.EVM.storageLoad, State.lookupAccount, hfind, Option.option]
+          simp [storage_load_eq_solcSlotWord, solcSlotWord, hfind, Option.option]
       | some acc => exact ⟨acc, rfl⟩
     obtain ⟨acc, hacc⟩ := hacc
     let popLastIndex := UInt256.sub
-      (Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+      (evmMovePos.storage.load ⟨11⟩) ⟨1⟩
     let evmRemove := clipperYankDeleteSaleState
       (clipperYankRemovePopState evmMovePos popLastIndex) I
     let calleeFrame : Frame :=
       { contract := contract,
         locals := clipperYankRemoveIndexStore I
           (UInt256.sub
-            (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)
+            (evmCont.storage.load ⟨11⟩) ⟨1⟩)
           move idx, immutables := immStore v }
     have hremoveRaw := clipperYankRemoveIdNeMoveSource (hperm := (congrArg ExecutionEnv.perm hevmEnv).trans hperm)
       v evmCont I hacc hlenStele hidNeStele hidxBoundStele
@@ -287,7 +274,7 @@ theorem clipperTakeRemoveEquiv
         evmIndex, evmMovePos] using hremoveSource
     obtain ⟨finalFrame, hbody⟩ := hsourceReturned hremove (by
       simpa (config := { zetaDelta := true }) only [clipperYankDeleteSaleState,
-        clipperYankRemovePopState, storageStore_executionEnv] using
+        clipperYankRemovePopState, setStorage_executionEnv] using
         (congrArg ExecutionEnv.perm hevmEnv).trans hperm)
     let lastIndexAfter := solcSlotWord σMove I ⟨11⟩ + UInt256.lnot ⟨0⟩
     have hlastIndexAfterEq : lastIndexAfter = popLastIndex := by
@@ -309,25 +296,24 @@ theorem clipperTakeRemoveEquiv
             rfl rfl (by native_decide)))
   · intro hlen hidNe hidxBound hinvalid
     let lastIndex := solcSlotWord σCont I ⟨11⟩ + UInt256.lnot ⟨0⟩
-    have hlenStele : Stele.EVM.storageLoad evmCont
-        evmCont.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+    have hlenStele : evmCont.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
       intro hzero
       exact hlen (by rw [hstorage]; exact hzero)
     have hlastIndexEq : lastIndex = UInt256.sub
-        (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+        (evmCont.storage.load ⟨11⟩) ⟨1⟩ := by
       rw [show lastIndex = solcSlotWord σCont I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
       rw [u256_add_lnot_zero_eq_sub_one, hstorage]
     have hidNeStele : clipperYankArgWord I ≠
-        Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        evmCont.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩)
+              (evmCont.storage.load ⟨11⟩)
               ⟨1⟩)) := by
       rw [← hlastIndexEq, ← hstorage]
       simpa [lastIndex] using hidNe
     have hidxBoundStele :
-        (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner ⟨11⟩).toNat ≤
-          (Stele.EVM.storageLoad evmCont evmCont.executionEnv.codeOwner
+        (evmCont.storage.load ⟨11⟩).toNat ≤
+          (evmCont.storage.load
             (clipperYankSalesPosSlot I)).toNat := by
       rw [← hstorage, ← hstorage]
       simpa using hidxBound

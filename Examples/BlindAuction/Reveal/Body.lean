@@ -55,11 +55,11 @@ theorem scratch_revealLoopBody_fromLoopStart {I : ExecutionEnv} {g : Sat256}
         (fun ac => ac.storage.getD (revealScratchBidsLengthSlot I) ⟨0⟩) =
         curLen := rfl
   have hlenSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen := by
     dsimp [curLen]
-    simpa [Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, revealScratchBidsLengthSlot, bidsBase,
+    rw [storage_load_eq_solcSlotWord]
+    simpa [solcSlotWord, revealScratchBidsLengthSlot, bidsBase,
       blindAuctionMappingSlot, henv, haccounts]
   have hbaseHashWord :=
     BlindAuction.scratch_revealBidsMappingBaseKeccak_any I a.mem

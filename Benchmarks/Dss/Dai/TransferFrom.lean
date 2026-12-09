@@ -782,28 +782,34 @@ theorem daiTransferFromX_logAndReturn {σ I} {g : Sat256} {s0 : State} {k C : �
       (transferFromTailBoolReturnMem_read128 I hscratch)
       (by simp only [List.length_cons, List.length_nil]; omega)
 
+/-- A read of a state's storage, for a state whose account map is `σ` and whose code owner is
+`I.codeOwner`, is the EVM-side `SLOAD`. -/
+theorem daiLoad_eq_solcSlotWord {evm : EVM.State} {σ : AccountMap} {I : ExecutionEnv}
+    (howner : evm.executionEnv.codeOwner = I.codeOwner) (hmap : evm.accountMap = σ)
+    (k : UInt256) : evm.storage.load k = solcSlotWord σ I k := by
+  rw [storage_load_eq_solcSlotWord]
+  simp only [solcSlotWord, howner, hmap]
+
 def transferFromSrcBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromSrcSlot I)
+  evm.storage.load (transferFromSrcSlot I)
 
 def transferFromDstBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromDstSlot I)
+  evm.storage.load (transferFromDstSlot I)
 
 def transferFromAllowanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromAllowanceSlot evm I)
+  evm.storage.load (transferFromAllowanceSlot evm I)
 
 theorem transferFromSrcBalanceWord_initState {σ σ₀ A I} {g : Sat256} :
     transferFromSrcBalanceWord (initState σ σ₀ g A I) I =
       transferFromEvmTailSrcBalanceWord σ I := by
-  simp [transferFromSrcBalanceWord, transferFromEvmTailSrcBalanceWord,
-    transferFromEvmSrcSlot, transferFromSrcSlot_eq_mapSlot_masked, initState,
-    Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord]
+  unfold transferFromSrcBalanceWord
+  rw [storage_initState_load, transferFromSrcSlot_eq_mapSlot_masked]
 
 theorem transferFromDstBalanceWord_initState {σ σ₀ A I} {g : Sat256} :
     transferFromDstBalanceWord (initState σ σ₀ g A I) I =
       solcSlotWord σ I (transferFromEvmDstSlot I) := by
-  simp [transferFromDstBalanceWord, transferFromEvmDstSlot,
-    transferFromDstSlot_eq_mapSlot_masked, initState, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, solcSlotWord]
+  unfold transferFromDstBalanceWord
+  rw [storage_initState_load, transferFromDstSlot_eq_mapSlot_masked]
 
 theorem transferFromAllowanceWord_initState {σ σ₀ A I} {g : Sat256} :
     transferFromAllowanceWord (initState σ σ₀ g A I) I =
@@ -814,8 +820,7 @@ theorem transferFromAllowanceWord_initState {σ σ₀ A I} {g : Sat256} :
     simpa [initState, transferFromEvmAllowanceSlot] using
       transferFromAllowanceSlot_eq_mapSlot_masked
         (initState σ σ₀ g A I) I (by simp [initState])]
-  simp [transferFromEvmAllowanceWord, initState, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, solcSlotWord]
+  rw [storage_initState_load]
 
 abbrev transferFromSrcBalanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromSrcBalanceWord evm I).toNat)
@@ -848,26 +853,30 @@ abbrev transferFromDstCreditValue (evm : EVM.State) (I : ExecutionEnv) : Value :
   .int (Int.ofNat (transferFromDstCreditNat evm I))
 
 def transferFromAfterAllowanceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (transferFromAllowanceSlot evm I)
-    (transferFromAllowanceDebitWord evm I)
+  evm.setStorage
+    (evm.storage.store (transferFromAllowanceSlot evm I)
+      (transferFromAllowanceDebitWord evm I))
 
 theorem transferFromAfterAllowance_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (transferFromAfterAllowanceState evm I).executionEnv.codeOwner =
       evm.executionEnv.codeOwner := by
-  simp [transferFromAfterAllowanceState, storageStore_executionEnv]
+  simp [transferFromAfterAllowanceState, setStorage_executionEnv]
 
 def transferFromAfterSrcDebitState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (transferFromSrcSlot I)
-    (transferFromSrcDebitWord evm I)
+  evm.setStorage
+    (evm.storage.store (transferFromSrcSlot I)
+      (transferFromSrcDebitWord evm I))
 
 theorem transferFromAfterSrcDebit_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (transferFromAfterSrcDebitState evm I).executionEnv.codeOwner =
       evm.executionEnv.codeOwner := by
-  simp [transferFromAfterSrcDebitState, storageStore_executionEnv]
+  simp [transferFromAfterSrcDebitState, setStorage_executionEnv]
 
 def transferFromPostStateFrom (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (transferFromAfterSrcDebitState evm I) evm.executionEnv.codeOwner
-    (transferFromDstSlot I) (transferFromDstCreditWord (transferFromAfterSrcDebitState evm I) I)
+  (transferFromAfterSrcDebitState evm I).setStorage
+    ((transferFromAfterSrcDebitState evm I).storage.store
+      (transferFromDstSlot I)
+      (transferFromDstCreditWord (transferFromAfterSrcDebitState evm I) I))
 
 abbrev transferFromSrcBalanceRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "balanceOf", steps := [.mindex (transferFromSrcKey I)] }
@@ -964,7 +973,7 @@ theorem evalExpr_transferFrom_src_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromSrcBalanceWord] using
-        storageLocLoad_uint256_own evm (transferFromSrcSlot I))]
+        storageLocLoad_uint256 evm.storage (transferFromSrcSlot I))]
 
 theorem evalExpr_transferFrom_dst_balance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -987,7 +996,7 @@ theorem evalExpr_transferFrom_dst_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromDstBalanceWord] using
-        storageLocLoad_uint256_own evm (transferFromDstSlot I))]
+        storageLocLoad_uint256 evm.storage (transferFromDstSlot I))]
 
 theorem evalExpr_transferFrom_allowance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -1010,7 +1019,7 @@ theorem evalExpr_transferFrom_allowance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromAllowanceWord] using
-        storageLocLoad_uint256_own evm (transferFromAllowanceSlot evm I))]
+        storageLocLoad_uint256 evm.storage (transferFromAllowanceSlot evm I))]
 
 theorem evalExpr_transferFrom_src_balance_ge_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferFromWadWord I).toNat ≤ (transferFromSrcBalanceWord evm I).toNat) :
@@ -1368,8 +1377,7 @@ theorem transferFromAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (transferFromAllowanceSlot evm I) (ElemType.int uint256Int) =
     uint256Loc (transferFromAllowanceSlot evm I) by rfl]
-  rw [storageLocStore_uint256_own]
-  rfl
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem transferFromAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := transferFromStore I } evm
@@ -1391,8 +1399,7 @@ theorem transferFromAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (transferFromSrcSlot I) (ElemType.int uint256Int) =
     uint256Loc (transferFromSrcSlot I) by rfl]
-  rw [storageLocStore_uint256_own]
-  rfl
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem transferFromAssignDst (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferFromDstCreditNat (transferFromAfterSrcDebitState evm I) I < UInt256.size) :
@@ -1416,8 +1423,7 @@ theorem transferFromAssignDst (evm : EVM.State) (I : ExecutionEnv)
   rw [← transferFromDstCreditWord_toNat (transferFromAfterSrcDebitState evm I) I hfit]
   rw [show wordLoc (transferFromDstSlot I) (ElemType.int uint256Int) =
     uint256Loc (transferFromDstSlot I) by rfl]
-  rw [storageLocStore_uint256_own]
-  simp only [transferFromPostStateFrom, transferFromAfterSrcDebit_codeOwner]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 set_option maxHeartbeats 1000000 in
 theorem daiTransferFromBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
@@ -1452,7 +1458,7 @@ theorem daiTransferFromBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
       (ExecStmt.requireTrue (evalExpr_transferFrom_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFrom_allowance_debit evm I hallowEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFrom_allowance_debit evm I hallowEnough)
         (transferFromAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   · refine ExecBlock.consNormal
@@ -1465,7 +1471,7 @@ theorem daiTransferFromBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
           hsrcDebitEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
         (evalExpr_transferFrom_src_debit (transferFromAfterAllowanceState evm I) I
           hsrcDebitEnough)
         (transferFromAssignSrc (transferFromAfterAllowanceState evm I) I)) ?_
@@ -1475,7 +1481,7 @@ theorem daiTransferFromBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
           (transferFromAfterSrcDebitState (transferFromAfterAllowanceState evm I) I) I hfit)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
         (evalExpr_transferFrom_dst_credit
           (transferFromAfterSrcDebitState (transferFromAfterAllowanceState evm I) I) I hfit)
         (transferFromAssignDst (transferFromAfterAllowanceState evm I) I hfit)) ?_
@@ -1535,14 +1541,14 @@ theorem daiTransferFromBodyReturns_skipSender (evm : EVM.State) (I : ExecutionEn
     (ExecStmt.requireTrue (evalExpr_transferFrom_src_checkedSub_true evm I hsrcEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFrom_src_debit evm I hsrcEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFrom_src_debit evm I hsrcEnough)
       (transferFromAssignSrc evm I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_transferFrom_dst_checkedAdd_true (transferFromAfterSrcDebitState evm I) I hfit)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_transferFrom_dst_credit (transferFromAfterSrcDebitState evm I) I hfit)
       (transferFromAssignDst evm I hfit)) ?_
   exact ExecBlock.consReturn
@@ -1600,14 +1606,14 @@ theorem daiTransferFromBodyReturns_skipMax (evm : EVM.State) (I : ExecutionEnv)
     (ExecStmt.requireTrue (evalExpr_transferFrom_src_checkedSub_true evm I hsrcEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFrom_src_debit evm I hsrcEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFrom_src_debit evm I hsrcEnough)
       (transferFromAssignSrc evm I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_transferFrom_dst_checkedAdd_true (transferFromAfterSrcDebitState evm I) I hfit)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_transferFrom_dst_credit (transferFromAfterSrcDebitState evm I) I hfit)
       (transferFromAssignDst evm I hfit)) ?_
   exact ExecBlock.consReturn
@@ -1703,7 +1709,7 @@ theorem daiTransferFromBodyReverts_srcDebit (evm : EVM.State) (I : ExecutionEnv)
       (ExecStmt.requireTrue (evalExpr_transferFrom_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFrom_allowance_debit evm I hallowEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFrom_allowance_debit evm I hallowEnough)
         (transferFromAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   exact ExecBlock.consRevert
@@ -1742,7 +1748,7 @@ theorem daiTransferFromBodyReverts_dstOverflow_spend (evm : EVM.State) (I : Exec
       (ExecStmt.requireTrue (evalExpr_transferFrom_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFrom_allowance_debit evm I hallowEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFrom_allowance_debit evm I hallowEnough)
         (transferFromAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   refine ExecBlock.consNormal
@@ -1755,7 +1761,7 @@ theorem daiTransferFromBodyReverts_dstOverflow_spend (evm : EVM.State) (I : Exec
         hsrcDebitEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_transferFrom_src_debit (transferFromAfterAllowanceState evm I) I
         hsrcDebitEnough)
       (transferFromAssignSrc (transferFromAfterAllowanceState evm I) I)) ?_
@@ -1789,7 +1795,7 @@ theorem daiTransferFromBodyReverts_dstOverflow_skipSender (evm : EVM.State) (I :
     (ExecStmt.requireTrue (evalExpr_transferFrom_src_checkedSub_true evm I hsrcEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFrom_src_debit evm I hsrcEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFrom_src_debit evm I hsrcEnough)
       (transferFromAssignSrc evm I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireRevert
@@ -1822,7 +1828,7 @@ theorem daiTransferFromBodyReverts_dstOverflow_skipMax (evm : EVM.State) (I : Ex
     (ExecStmt.requireTrue (evalExpr_transferFrom_src_checkedSub_true evm I hsrcEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFrom_src_debit evm I hsrcEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFrom_src_debit evm I hsrcEnough)
       (transferFromAssignSrc evm I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireRevert
@@ -1916,7 +1922,7 @@ theorem evalExpr_transferFromCall_src_balance (evm : EVM.State) (I : ExecutionEn
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromSrcBalanceWord] using
-        storageLocLoad_uint256_own evm (transferFromSrcSlot I))]
+        storageLocLoad_uint256 evm.storage (transferFromSrcSlot I))]
 
 theorem evalExpr_transferFromCall_dst_balance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromCallStore I } evm
@@ -1939,7 +1945,7 @@ theorem evalExpr_transferFromCall_dst_balance (evm : EVM.State) (I : ExecutionEn
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromDstBalanceWord] using
-        storageLocLoad_uint256_own evm (transferFromDstSlot I))]
+        storageLocLoad_uint256 evm.storage (transferFromDstSlot I))]
 
 theorem evalExpr_transferFromCall_allowance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromCallStore I } evm
@@ -1962,7 +1968,7 @@ theorem evalExpr_transferFromCall_allowance (evm : EVM.State) (I : ExecutionEnv)
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, transferFromAllowanceWord] using
-        storageLocLoad_uint256_own evm (transferFromAllowanceSlot evm I))]
+        storageLocLoad_uint256 evm.storage (transferFromAllowanceSlot evm I))]
 
 theorem evalExpr_transferFromCall_src_balance_ge_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferFromWadWord I).toNat ≤ (transferFromSrcBalanceWord evm I).toNat) :
@@ -2320,8 +2326,7 @@ theorem transferFromCallAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (transferFromAllowanceSlot evm I) (ElemType.int uint256Int) =
     uint256Loc (transferFromAllowanceSlot evm I) by rfl]
-  rw [storageLocStore_uint256_own]
-  rfl
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem transferFromCallAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := transferFromCallStore I } evm
@@ -2343,8 +2348,7 @@ theorem transferFromCallAssignSrc (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (transferFromSrcSlot I) (ElemType.int uint256Int) =
     uint256Loc (transferFromSrcSlot I) by rfl]
-  rw [storageLocStore_uint256_own]
-  rfl
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem transferFromCallAssignDst (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferFromDstCreditNat (transferFromAfterSrcDebitState evm I) I < UInt256.size) :
@@ -2368,8 +2372,7 @@ theorem transferFromCallAssignDst (evm : EVM.State) (I : ExecutionEnv)
   rw [← transferFromDstCreditWord_toNat (transferFromAfterSrcDebitState evm I) I hfit]
   rw [show wordLoc (transferFromDstSlot I) (ElemType.int uint256Int) =
     uint256Loc (transferFromDstSlot I) by rfl]
-  rw [storageLocStore_uint256_own]
-  simp only [transferFromPostStateFrom, transferFromAfterSrcDebit_codeOwner]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 set_option maxHeartbeats 1000000 in
 theorem daiTransferFromCallBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
@@ -2404,7 +2407,7 @@ theorem daiTransferFromCallBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv
       (ExecStmt.requireTrue (evalExpr_transferFromCall_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFromCall_allowance_debit evm I hallowEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFromCall_allowance_debit evm I hallowEnough)
         (transferFromCallAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   · refine ExecBlock.consNormal
@@ -2417,7 +2420,7 @@ theorem daiTransferFromCallBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv
           hsrcDebitEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
         (evalExpr_transferFromCall_src_debit (transferFromAfterAllowanceState evm I) I
           hsrcDebitEnough)
         (transferFromCallAssignSrc (transferFromAfterAllowanceState evm I) I)) ?_
@@ -2427,7 +2430,7 @@ theorem daiTransferFromCallBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv
           (transferFromAfterSrcDebitState (transferFromAfterAllowanceState evm I) I) I hfit)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
         (evalExpr_transferFromCall_dst_credit
           (transferFromAfterSrcDebitState (transferFromAfterAllowanceState evm I) I) I hfit)
         (transferFromCallAssignDst (transferFromAfterAllowanceState evm I) I hfit)) ?_
@@ -2487,14 +2490,14 @@ theorem daiTransferFromCallBodyReturns_skipSender (evm : EVM.State) (I : Executi
     (ExecStmt.requireTrue (evalExpr_transferFromCall_src_checkedSub_true evm I hsrcEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFromCall_src_debit evm I hsrcEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFromCall_src_debit evm I hsrcEnough)
       (transferFromCallAssignSrc evm I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_transferFromCall_dst_checkedAdd_true (transferFromAfterSrcDebitState evm I) I hfit)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_transferFromCall_dst_credit (transferFromAfterSrcDebitState evm I) I hfit)
       (transferFromCallAssignDst evm I hfit)) ?_
   exact ExecBlock.consReturn
@@ -2552,14 +2555,14 @@ theorem daiTransferFromCallBodyReturns_skipMax (evm : EVM.State) (I : ExecutionE
     (ExecStmt.requireTrue (evalExpr_transferFromCall_src_checkedSub_true evm I hsrcEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFromCall_src_debit evm I hsrcEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFromCall_src_debit evm I hsrcEnough)
       (transferFromCallAssignSrc evm I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_transferFromCall_dst_checkedAdd_true (transferFromAfterSrcDebitState evm I) I hfit)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_transferFromCall_dst_credit (transferFromAfterSrcDebitState evm I) I hfit)
       (transferFromCallAssignDst evm I hfit)) ?_
   exact ExecBlock.consReturn
@@ -2655,7 +2658,7 @@ theorem daiTransferFromCallBodyReverts_srcDebit (evm : EVM.State) (I : Execution
       (ExecStmt.requireTrue (evalExpr_transferFromCall_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFromCall_allowance_debit evm I hallowEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFromCall_allowance_debit evm I hallowEnough)
         (transferFromCallAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   exact ExecBlock.consRevert
@@ -2694,7 +2697,7 @@ theorem daiTransferFromCallBodyReverts_dstOverflow_spend (evm : EVM.State) (I : 
       (ExecStmt.requireTrue (evalExpr_transferFromCall_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFromCall_allowance_debit evm I hallowEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFromCall_allowance_debit evm I hallowEnough)
         (transferFromCallAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   refine ExecBlock.consNormal
@@ -2707,7 +2710,7 @@ theorem daiTransferFromCallBodyReverts_dstOverflow_spend (evm : EVM.State) (I : 
         hsrcDebitEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm))
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_transferFromCall_src_debit (transferFromAfterAllowanceState evm I) I
         hsrcDebitEnough)
       (transferFromCallAssignSrc (transferFromAfterAllowanceState evm I) I)) ?_
@@ -2741,7 +2744,7 @@ theorem daiTransferFromCallBodyReverts_dstOverflow_skipSender (evm : EVM.State) 
     (ExecStmt.requireTrue (evalExpr_transferFromCall_src_checkedSub_true evm I hsrcEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFromCall_src_debit evm I hsrcEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFromCall_src_debit evm I hsrcEnough)
       (transferFromCallAssignSrc evm I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireRevert
@@ -2774,7 +2777,7 @@ theorem daiTransferFromCallBodyReverts_dstOverflow_skipMax (evm : EVM.State) (I 
     (ExecStmt.requireTrue (evalExpr_transferFromCall_src_checkedSub_true evm I hsrcEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [transferFromAfterAllowanceState,
-        transferFromAfterSrcDebitState, storageStore_executionEnv] using hperm)) (evalExpr_transferFromCall_src_debit evm I hsrcEnough)
+        transferFromAfterSrcDebitState, setStorage_executionEnv] using hperm)) (evalExpr_transferFromCall_src_debit evm I hsrcEnough)
       (transferFromCallAssignSrc evm I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireRevert
@@ -4888,8 +4891,9 @@ theorem transferFromAfterAllowanceAccountMapEq {σ : AccountMap} {evm : EVM.Stat
       transferFromAllowanceSlot evm I = transferFromEvmAllowanceSlot I := by
     simpa [transferFromEvmAllowanceSlot] using
       transferFromAllowanceSlot_eq_mapSlot_masked evm I hsource
-  simp [transferFromEvmAfterAllowanceAccountMap, transferFromAfterAllowanceState,
-    storageStore_accountMap, howner, hslot, hallowDebitEq, hmap]
+  unfold transferFromAfterAllowanceState
+  rw [setStorage_storage_store_accountMap]
+  simp [transferFromEvmAfterAllowanceAccountMap, howner, hslot, hallowDebitEq, hmap]
 
 set_option maxHeartbeats 1000000 in
 theorem transferFromTailStelePrefixBridge {σ : AccountMap} {evm : EVM.State}
@@ -4905,9 +4909,8 @@ theorem transferFromTailStelePrefixBridge {σ : AccountMap} {evm : EVM.State}
       (transferFromAfterSrcDebitState evm I).accountMap := by
   have hsrcWord :
       transferFromEvmTailSrcBalanceWord σ I = transferFromSrcBalanceWord evm I := by
-    simpa [transferFromEvmTailSrcBalanceWord, transferFromSrcBalanceWord,
-      transferFromEvmSrcSlot, transferFromSrcSlot_eq_mapSlot_masked, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcSlotWord, howner, hmap]
+    unfold transferFromEvmTailSrcBalanceWord transferFromSrcBalanceWord
+    rw [daiLoad_eq_solcSlotWord howner hmap, transferFromSrcSlot_eq_mapSlot_masked]
   have hsrcEnoughStele :
       (transferFromWadWord I).toNat ≤ (transferFromSrcBalanceWord evm I).toNat := by
     rw [← hsrcWord]
@@ -4926,18 +4929,19 @@ theorem transferFromTailStelePrefixBridge {σ : AccountMap} {evm : EVM.State}
   have hsrcMap :
       transferFromEvmTailAfterSrcAccountMap σ I =
         (transferFromAfterSrcDebitState evm I).accountMap := by
-    simp [transferFromEvmTailAfterSrcAccountMap, transferFromAfterSrcDebitState,
-      storageStore_accountMap, transferFromEvmSrcSlot, transferFromSrcSlot_eq_mapSlot_masked,
-      howner, hsrcDebitEq, hmap]
+    unfold transferFromAfterSrcDebitState
+    rw [setStorage_storage_store_accountMap]
+    simp [transferFromEvmTailAfterSrcAccountMap, transferFromEvmSrcSlot,
+      transferFromSrcSlot_eq_mapSlot_masked, howner, hsrcDebitEq, hmap]
   have hdstWord :
       transferFromEvmTailDstBalanceWord σ I =
         transferFromDstBalanceWord (transferFromAfterSrcDebitState evm I) I := by
     have hownerAfter :
         (transferFromAfterSrcDebitState evm I).executionEnv.codeOwner = I.codeOwner := by
       simpa [transferFromAfterSrcDebit_codeOwner evm I] using howner
-    simpa [transferFromEvmTailDstBalanceWord, transferFromDstBalanceWord,
-      transferFromEvmDstSlot, transferFromDstSlot_eq_mapSlot_masked, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcSlotWord, hownerAfter, hsrcMap]
+    unfold transferFromEvmTailDstBalanceWord transferFromDstBalanceWord
+    rw [daiLoad_eq_solcSlotWord hownerAfter hsrcMap.symm,
+      transferFromDstSlot_eq_mapSlot_masked]
   have hcreditNat :
       transferFromDstCreditNat (transferFromAfterSrcDebitState evm I) I =
         (transferFromEvmTailDstBalanceWord σ I).toNat + (transferFromWadWord I).toNat := by
@@ -4960,9 +4964,8 @@ theorem transferFromTailSteleBridge {σ : AccountMap} {evm : EVM.State} {I : Exe
       (transferFromPostStateFrom evm I).accountMap := by
   have hsrcWord :
       transferFromEvmTailSrcBalanceWord σ I = transferFromSrcBalanceWord evm I := by
-    simpa [transferFromEvmTailSrcBalanceWord, transferFromSrcBalanceWord,
-      transferFromEvmSrcSlot, transferFromSrcSlot_eq_mapSlot_masked, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcSlotWord, howner, hmap]
+    unfold transferFromEvmTailSrcBalanceWord transferFromSrcBalanceWord
+    rw [daiLoad_eq_solcSlotWord howner hmap, transferFromSrcSlot_eq_mapSlot_masked]
   have hsrcEnoughStele :
       (transferFromWadWord I).toNat ≤ (transferFromSrcBalanceWord evm I).toNat := by
     rw [← hsrcWord]
@@ -4981,18 +4984,19 @@ theorem transferFromTailSteleBridge {σ : AccountMap} {evm : EVM.State} {I : Exe
   have hsrcMap :
       transferFromEvmTailAfterSrcAccountMap σ I =
         (transferFromAfterSrcDebitState evm I).accountMap := by
-    simp [transferFromEvmTailAfterSrcAccountMap, transferFromAfterSrcDebitState,
-      storageStore_accountMap, transferFromEvmSrcSlot, transferFromSrcSlot_eq_mapSlot_masked,
-      howner, hsrcDebitEq, hmap]
+    unfold transferFromAfterSrcDebitState
+    rw [setStorage_storage_store_accountMap]
+    simp [transferFromEvmTailAfterSrcAccountMap, transferFromEvmSrcSlot,
+      transferFromSrcSlot_eq_mapSlot_masked, howner, hsrcDebitEq, hmap]
   have hdstWord :
       transferFromEvmTailDstBalanceWord σ I =
         transferFromDstBalanceWord (transferFromAfterSrcDebitState evm I) I := by
     have hownerAfter :
         (transferFromAfterSrcDebitState evm I).executionEnv.codeOwner = I.codeOwner := by
       simpa [transferFromAfterSrcDebit_codeOwner evm I] using howner
-    simpa [transferFromEvmTailDstBalanceWord, transferFromDstBalanceWord,
-      transferFromEvmDstSlot, transferFromDstSlot_eq_mapSlot_masked, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcSlotWord, hownerAfter, hsrcMap]
+    unfold transferFromEvmTailDstBalanceWord transferFromDstBalanceWord
+    rw [daiLoad_eq_solcSlotWord hownerAfter hsrcMap.symm,
+      transferFromDstSlot_eq_mapSlot_masked]
   have hfitStele :
       transferFromDstCreditNat (transferFromAfterSrcDebitState evm I) I < UInt256.size := by
     unfold transferFromDstCreditNat
@@ -5009,9 +5013,13 @@ theorem transferFromTailSteleBridge {σ : AccountMap} {evm : EVM.State} {I : Exe
   have hfinal :
       transferFromEvmTailPostAccountMap σ I =
         (transferFromPostStateFrom evm I).accountMap := by
-    simp [transferFromEvmTailPostAccountMap, transferFromPostStateFrom,
-      storageStore_accountMap, transferFromEvmDstSlot, transferFromDstSlot_eq_mapSlot_masked,
-      howner, hcreditEq, hsrcMap]
+    unfold transferFromPostStateFrom
+    rw [setStorage_storage_store_accountMap]
+    have hownerAfter :
+        (transferFromAfterSrcDebitState evm I).executionEnv.codeOwner = I.codeOwner := by
+      simpa [transferFromAfterSrcDebit_codeOwner evm I] using howner
+    simp [transferFromEvmTailPostAccountMap, transferFromEvmDstSlot,
+      transferFromDstSlot_eq_mapSlot_masked, hownerAfter, hcreditEq, hsrcMap]
   exact ⟨hsrcEnoughStele, hfitStele, hfinal⟩
 
 theorem daiTransferFromBodyCoreDecodeFailed_short
@@ -5368,11 +5376,9 @@ theorem daiTransferFromInternalCallRuntimeCore
                 transferFromEvmTailSrcBalanceWord
                     (transferFromEvmAfterAllowanceAccountMap σ I) I =
                   transferFromSrcBalanceWord evmAfterAllowance I := by
-              simpa [evmAfterAllowance, transferFromEvmTailSrcBalanceWord,
-                transferFromSrcBalanceWord, transferFromEvmSrcSlot,
-                transferFromSrcSlot_eq_mapSlot_masked, Stele.EVM.storageLoad,
-                State.lookupAccount, Account.lookupStorage, solcSlotWord,
-                hownerAfterAllowance, hallowAcc]
+              unfold transferFromEvmTailSrcBalanceWord transferFromSrcBalanceWord
+              rw [daiLoad_eq_solcSlotWord hownerAfterAllowance hallowAcc.symm,
+                transferFromSrcSlot_eq_mapSlot_masked]
             have hltDebitBody :
                 (transferFromSrcBalanceWord evmAfterAllowance I).toNat <
                   (transferFromWadWord I).toNat := by
@@ -5713,11 +5719,9 @@ theorem daiTransferFromBodyCore {σ σ₀ A I} {g : UInt256}
                   transferFromEvmTailSrcBalanceWord
                       (transferFromEvmAfterAllowanceAccountMap σ I) I =
                     transferFromSrcBalanceWord evmAfterAllowance I := by
-                simpa [evmAfterAllowance, transferFromEvmTailSrcBalanceWord,
-                  transferFromSrcBalanceWord, transferFromEvmSrcSlot,
-                  transferFromSrcSlot_eq_mapSlot_masked, Stele.EVM.storageLoad,
-                  State.lookupAccount, Account.lookupStorage, solcSlotWord,
-                  hownerAfterAllowance, hallowAcc]
+                unfold transferFromEvmTailSrcBalanceWord transferFromSrcBalanceWord
+                rw [daiLoad_eq_solcSlotWord hownerAfterAllowance hallowAcc.symm,
+                  transferFromSrcSlot_eq_mapSlot_masked]
               have hltDebitBody :
                   (transferFromSrcBalanceWord evmAfterAllowance I).toNat <
                     (transferFromWadWord I).toNat := by

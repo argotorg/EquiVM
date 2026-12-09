@@ -726,7 +726,7 @@ by_cases hRmulOverflowNZero :
             simpa [evmVatS, evm, initState] using
               (dripVatCode_pos_of_codeSize_ne_zero                 (σ := σ'_stele) (σ₀ := σ₀) (A := A'_stele)
                 (I := I) (g := g) hfoldCodeSteleNe)
-          let evmFoldS :=
+          let evmFoldS : EVM.State :=
             { evmVatS with
               accountMap := σ''_stele,
               substate := A''_stele }
@@ -737,8 +737,8 @@ by_cases hRmulOverflowNZero :
                   evmVatS.executionEnv)
               jugRay (dripVatIlksPrevWord out) ⟨0⟩).insert "_foldRet" .unit
           let evmRhoS :=
-            Stele.EVM.setStorage evmFoldS
-                (SlotMap.store (Stele.EVM.storage evmFoldS) (fileDutyRhoSlotFor I)
+            evmFoldS.setStorage
+                (evmFoldS.storage.store (fileDutyRhoSlotFor I)
                   (UInt256.ofNat evmFoldS.executionEnv.header.timestamp))
           have hboth :=
               (jugDripSourceBodyVatFoldCallSucceededReturnsSplit

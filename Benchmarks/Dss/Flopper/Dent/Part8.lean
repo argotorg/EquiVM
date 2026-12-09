@@ -491,7 +491,7 @@ theorem flopperDentBodyCoreAddOverflowMoveCallerNeTicZeroKissSuccess
       2 ^ 48 ≤
         (dentNow48Word (dentAfterGuyStore evmKissStele I)).toNat +
           (dentTtlWord (dentAfterLotStore (dentAfterGuyStore evmKissStele I) I)).toNat := by
-    simpa [dentNow48Word, dentTimestampWord, dentAfterGuyStore, storageStore_executionEnv,
+    simpa [dentNow48Word, dentTimestampWord, dentAfterGuyStore, setStorage_executionEnv,
       hkissEnv, httl] using haddOverflow
   by_cases hperm : I.perm = true
   swap
@@ -769,7 +769,7 @@ theorem flopperDentBodyCoreSuccessMoveCallerNeTicZeroKissSuccess
       (dentNow48Word (dentAfterGuyStore evmKissStele I)).toNat +
           (dentTtlWord (dentAfterLotStore (dentAfterGuyStore evmKissStele I) I)).toNat <
         2 ^ 48 := by
-    simpa [dentNow48Word, dentTimestampWord, dentAfterGuyStore, storageStore_executionEnv,
+    simpa [dentNow48Word, dentTimestampWord, dentAfterGuyStore, setStorage_executionEnv,
       hkissEnv, httl] using haddFit
   by_cases hperm : I.perm = true
   swap
@@ -961,7 +961,7 @@ theorem flopperDentBodyCoreAddOverflowMoveCallerNeTicNonzero
       2 ^ 48 ≤
         (dentNow48Word (dentAfterGuyStore evmCallStele I)).toNat +
           (dentTtlWord (dentAfterLotStore (dentAfterGuyStore evmCallStele I) I)).toNat := by
-    simpa [dentNow48Word, dentTimestampWord, dentAfterGuyStore, storageStore_executionEnv,
+    simpa [dentNow48Word, dentTimestampWord, dentAfterGuyStore, setStorage_executionEnv,
       hcallEnv, httl] using haddOverflow
   by_cases hperm : I.perm = true
   swap
@@ -1141,7 +1141,7 @@ theorem flopperDentBodyCoreSuccessMoveCallerNeTicNonzero
       (dentNow48Word (dentAfterGuyStore evmCallStele I)).toNat +
           (dentTtlWord (dentAfterLotStore (dentAfterGuyStore evmCallStele I) I)).toNat <
         2 ^ 48 := by
-    simpa [dentNow48Word, dentTimestampWord, dentAfterGuyStore, storageStore_executionEnv,
+    simpa [dentNow48Word, dentTimestampWord, dentAfterGuyStore, setStorage_executionEnv,
       hcallEnv, httl] using haddFit
   by_cases hperm : I.perm = true
   swap

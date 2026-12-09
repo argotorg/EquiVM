@@ -44,7 +44,7 @@ theorem offchainSource_ok {evm : EVM.State} {locals imms : Store} {revoker : Acc
   · simpa only [offchainGuard, hz, decide_true] using evalWordEqZero (offchain_alias_read (evm := evm) (imms := imms) ha hk)
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (value := .int (Int.ofNat time.toNat))
     (by simp only [evalExpr?, htt, EvalResult.ofOption]) (offchain_alias_write (time := time) ha hk)) ?_
-  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [offchainStore, storageStore_executionEnv] using hperm) (vals := [.address revoker, wordBytes32Value word, .int (Int.ofNat time.toNat)]) ?_) ?_
+  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [offchainStore, setStorage_executionEnv] using hperm) (vals := [.address revoker, wordBytes32Value word, .int (Int.ofNat time.toNat)]) ?_) ?_
   · simp only [evalExprs?, evalExpr?, hw, hk, htt, EvalResult.ofOption, EvalResult.bind, bind, pure]
   apply ExecBlock.consReturn
   apply ExecStmt.return

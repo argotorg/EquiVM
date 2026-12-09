@@ -740,12 +740,7 @@ theorem RD.gemJoinExitSlipPostCall
         EVM.address (joinVatAddressOf
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
           AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-      apply Fin.ext
-      simp [EVM.address, EVM.uintN, joinVatAddressOf, initState, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage, solcAddressSlotWord,
-        solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat,
-        AccountAddress.ofNat]
-      rw [show EVM.twoPow 160 = AccountAddress.size by rfl, Nat.mod_mod]
+      exact (eVM_address_id _).trans (joinVatAddressOf_eq _)
     refine Reasoning.Theory.callCoincides (A_in := A_in) (g'' := g'') (callGas := callGas)
       (callPerm := true) (targetWord := solcAddressSlotWord ⟨1⟩ σ I)
       (mem := exitSlipCalldataMem I σ solcFreePtrMem) (inOff := ⟨128⟩)
@@ -1313,12 +1308,7 @@ theorem RD.gemJoinExitTransferPostCall
             { initState σ σ₀ (Sat256.ofUInt256 g) A I with
               accountMap := σcur, substate := Acur, }) =
           AccountAddress.ofUInt256 (solcAddressSlotWord ⟨3⟩ σcur I) := by
-      apply Fin.ext
-      simp [EVM.address, EVM.uintN, joinGemAddressOf, initState, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage, solcAddressSlotWord,
-        solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat,
-        AccountAddress.ofNat]
-      rw [show EVM.twoPow 160 = AccountAddress.size by rfl, Nat.mod_mod]
+      exact (eVM_address_id _).trans (joinGemAddressOf_eq _)
     refine Reasoning.Theory.callCoincides (A_in := A_in) (g'' := g'') (callGas := callGas)
       (callPerm := true) (targetWord := solcAddressSlotWord ⟨3⟩ σcur I)
       (mem := exitTransferCalldataMem I (exitSlipCalldataMem I σ solcFreePtrMem))
@@ -1751,7 +1741,7 @@ theorem evalExprs_exit_slipArgs (evm : EVM.State) (I : ExecutionEnv)
         .ok
           [.fixedBytes bytes32Width
             (EVM.Word.toBytesBE
-              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+              (evm.storage.load ⟨2⟩)),
             .address evm.executionEnv.source, exitNegWadValue I] := by
   simp [evalExprs?, evalExpr_join_ilk evm I, sender, evalExpr?, envValue,
     evalExpr_exit_neg_asInt256_wad evm I hwadOk, EvalResult.bind, bind, pure, exitStore]
@@ -1772,7 +1762,7 @@ theorem evalExpr_exit_gem_afterSlip (evm : EVM.State) (I : ExecutionEnv) :
         gemRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := by exact storageLocLoad_address_offset0_own evm ⟨3⟩)]
+    (hload := by exact storageLocLoad_address_offset0 evm.storage ⟨3⟩)]
 
 theorem evalExpr_exit_wad_afterSlip (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := exitLocalsAfterSlip I } evm (.var "wad") =
@@ -1847,7 +1837,7 @@ theorem gemJoinExitBodySuccessSplit (evm evmSlip evmTransfer : EVM.State) (I : E
       typedCallViaEVM config evm (EVM.address (joinVatAddressOf evm)) "slip" 0
         [.fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+            (evm.storage.load ⟨2⟩)),
           .address evm.executionEnv.source, exitNegWadValue I]
         (true, evmSlip, outSlip) true)
     (hgemCode :
@@ -1879,7 +1869,7 @@ theorem gemJoinExitBodySuccessSplit (evm evmSlip evmTransfer : EVM.State) (I : E
           .ok
             [.fixedBytes bytes32Width
               (EVM.Word.toBytesBE
-                (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+                (evm.storage.load ⟨2⟩)),
               .address evm.executionEnv.source, exitNegWadValue I] :=
     evalExprs_exit_slipArgs evm I hwadOk
   have hslipStmt :
@@ -1979,7 +1969,7 @@ theorem gemJoinExitBodyRevertsSlipCallFailure
       typedCallViaEVM config evm (EVM.address (joinVatAddressOf evm)) "slip" 0
         [.fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+            (evm.storage.load ⟨2⟩)),
           .address evm.executionEnv.source, exitNegWadValue I]
         (false, evmSlip, outSlip) true) :
     ExecTransitionBody config contract evm (exitStore I) exitTransition.body .reverted := by
@@ -1997,7 +1987,7 @@ theorem gemJoinExitBodyRevertsSlipCallFailure
           .ok
             [.fixedBytes bytes32Width
               (EVM.Word.toBytesBE
-                (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+                (evm.storage.load ⟨2⟩)),
               .address evm.executionEnv.source, exitNegWadValue I] :=
     evalExprs_exit_slipArgs evm I hwadOk
   have hslipStmt :
@@ -2026,7 +2016,7 @@ theorem gemJoinExitBodyRevertsGemNoCode
       typedCallViaEVM config evm (EVM.address (joinVatAddressOf evm)) "slip" 0
         [.fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+            (evm.storage.load ⟨2⟩)),
           .address evm.executionEnv.source, exitNegWadValue I]
         (true, evmSlip, outSlip) true)
     (hgemNoCode :
@@ -2048,7 +2038,7 @@ theorem gemJoinExitBodyRevertsGemNoCode
           .ok
             [.fixedBytes bytes32Width
               (EVM.Word.toBytesBE
-                (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+                (evm.storage.load ⟨2⟩)),
               .address evm.executionEnv.source, exitNegWadValue I] :=
     evalExprs_exit_slipArgs evm I hwadOk
   have hslipStmt :
@@ -2087,7 +2077,7 @@ theorem gemJoinExitBodyRevertsTransferCallFailure
       typedCallViaEVM config evm (EVM.address (joinVatAddressOf evm)) "slip" 0
         [.fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+            (evm.storage.load ⟨2⟩)),
           .address evm.executionEnv.source, exitNegWadValue I]
         (true, evmSlip, outSlip) true)
     (hgemCode :
@@ -2113,7 +2103,7 @@ theorem gemJoinExitBodyRevertsTransferCallFailure
           .ok
             [.fixedBytes bytes32Width
               (EVM.Word.toBytesBE
-                (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+                (evm.storage.load ⟨2⟩)),
               .address evm.executionEnv.source, exitNegWadValue I] :=
     evalExprs_exit_slipArgs evm I hwadOk
   have hslipStmt :
@@ -2168,7 +2158,7 @@ theorem gemJoinExitBodyRevertsTransferDecode
       typedCallViaEVM config evm (EVM.address (joinVatAddressOf evm)) "slip" 0
         [.fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+            (evm.storage.load ⟨2⟩)),
           .address evm.executionEnv.source, exitNegWadValue I]
         (true, evmSlip, outSlip) true)
     (hgemCode :
@@ -2195,7 +2185,7 @@ theorem gemJoinExitBodyRevertsTransferDecode
           .ok
             [.fixedBytes bytes32Width
               (EVM.Word.toBytesBE
-                (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+                (evm.storage.load ⟨2⟩)),
               .address evm.executionEnv.source, exitNegWadValue I] :=
     evalExprs_exit_slipArgs evm I hwadOk
   have hslipStmt :
@@ -2250,7 +2240,7 @@ theorem gemJoinExitBodyRevertsTransferFalse
       typedCallViaEVM config evm (EVM.address (joinVatAddressOf evm)) "slip" 0
         [.fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+            (evm.storage.load ⟨2⟩)),
           .address evm.executionEnv.source, exitNegWadValue I]
         (true, evmSlip, outSlip) true)
     (hgemCode :
@@ -2277,7 +2267,7 @@ theorem gemJoinExitBodyRevertsTransferFalse
           .ok
             [.fixedBytes bytes32Width
               (EVM.Word.toBytesBE
-                (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)),
+                (evm.storage.load ⟨2⟩)),
               .address evm.executionEnv.source, exitNegWadValue I] :=
     evalExprs_exit_slipArgs evm I hwadOk
   have hslipStmt :
@@ -2406,10 +2396,7 @@ theorem gemJoinExitBodyCoreVatNoCode
   have hvatAddr :
       joinVatAddressOf evmStele =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-    apply Fin.ext
-    simp [evmStele, joinVatAddressOf, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-      accountAddress_ofUInt256_eq_ofNat_toNat, AccountAddress.ofNat]
+    exact joinVatAddressOf_eq evmStele
   have hvatNoCodeStele :
       (UInt256.ofNat
         ((evmStele.lookupAccount (joinVatAddressOf evmStele)).option 0
@@ -2483,10 +2470,7 @@ theorem gemJoinExitBodyCoreSlipCallDepthLimit
   have hvatAddrStele :
       joinVatAddressOf evmStele =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-    apply Fin.ext
-    simp [evmStele, joinVatAddressOf, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-      accountAddress_ofUInt256_eq_ofNat_toNat, AccountAddress.ofNat]
+    exact joinVatAddressOf_eq evmStele
   have hvatCodeStele :
       0 < (UInt256.ofNat
         ((evmStele.lookupAccount (joinVatAddressOf evmStele)).option 0
@@ -2504,7 +2488,7 @@ theorem gemJoinExitBodyCoreSlipCallDepthLimit
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩)),
+            (evmStele.storage.load ⟨2⟩)),
           .address evmStele.executionEnv.source, exitNegWadValue I]
         (false, evmSlip, ByteArray.empty) true := by
     simpa [evmSlip, evmStele, initState] using
@@ -2513,10 +2497,12 @@ theorem gemJoinExitBodyCoreSlipCallDepthLimit
         (args :=
           [.fixedBytes bytes32Width
             (EVM.Word.toBytesBE
-              (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩)),
+              (evmStele.storage.load ⟨2⟩)),
             .address evmStele.executionEnv.source, exitNegWadValue I])
         (callPerm := true)
         (by
+          rw [show evmStele.storage.load ⟨2⟩ = solcSlotWordAt ⟨2⟩ σ I from
+            storage_initState_load σ σ₀ _ A I ⟨2⟩]
           simpa [evmStele, initState, joinSlipInSize] using
             exitSlipEncode_eq I σ solcFreePtrMem_size hwadOk)
         (by simpa [evmStele, initState] using hdepth))
@@ -2589,10 +2575,7 @@ theorem gemJoinExitBodyCoreSlipCallFailure
   have hvatAddrStele :
       joinVatAddressOf evmStele =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-    apply Fin.ext
-    simp [evmStele, joinVatAddressOf, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-      accountAddress_ofUInt256_eq_ofNat_toNat, AccountAddress.ofNat]
+    exact joinVatAddressOf_eq evmStele
   have hvatCodeStele :
       0 < (UInt256.ofNat
         ((evmStele.lookupAccount (joinVatAddressOf evmStele)).option 0
@@ -2617,9 +2600,6 @@ theorem gemJoinExitBodyCoreSlipCallFailure
   let A_slip_stele := A_slip
   have hcallSlipSteleRaw := by
     simpa [evmStele, evmEvm] using hcallSlipEvm
-  have hIlkSlot :
-      solcSlotWordAt ⟨2⟩ σ I = solcSlotWordAt ⟨2⟩ σ I :=
-    rfl
   let evmSteleSlip := { evmStele with
     accountMap := σ_slip_stele,
     substate := A_slip_stele,
@@ -2636,14 +2616,13 @@ theorem gemJoinExitBodyCoreSlipCallFailure
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
             (EVM.Word.toBytesBE
-              (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩)),
+              (evmStele.storage.load ⟨2⟩)),
           .address evmStele.executionEnv.source, exitNegWadValue I]
         (false, evmSteleSlip, outSlip) true := by
     have hIlkArg :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩ =
+        evmStele.storage.load ⟨2⟩ =
           solcSlotWordAt ⟨2⟩ σ I := by
-      simpa [evmStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hIlkSlot.symm
+      exact storage_initState_load σ σ₀ _ A I ⟨2⟩
     have hcallSlipSteleStorage := hcallSlipSteleEvmIlk
     rw [← hIlkArg] at hcallSlipSteleStorage
     simpa [evmStele, initState] using hcallSlipSteleStorage
@@ -2721,10 +2700,7 @@ theorem gemJoinExitBodyCoreGemNoCode
   have hvatAddrStele :
       joinVatAddressOf evmStele =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-    apply Fin.ext
-    simp [evmStele, joinVatAddressOf, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-      accountAddress_ofUInt256_eq_ofNat_toNat, AccountAddress.ofNat]
+    exact joinVatAddressOf_eq evmStele
   have hvatCodeStele :
       0 < (UInt256.ofNat
         ((evmStele.lookupAccount (joinVatAddressOf evmStele)).option 0
@@ -2749,9 +2725,6 @@ theorem gemJoinExitBodyCoreGemNoCode
     accountMap := σ_slip_stele,
     substate := A_slip_stele,
     }
-  have hIlkSlot :
-      solcSlotWordAt ⟨2⟩ σ I = solcSlotWordAt ⟨2⟩ σ I :=
-    rfl
   have hcallSlipSteleEvmIlk :
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
@@ -2764,14 +2737,13 @@ theorem gemJoinExitBodyCoreGemNoCode
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
             (EVM.Word.toBytesBE
-              (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩)),
+              (evmStele.storage.load ⟨2⟩)),
           .address evmStele.executionEnv.source, exitNegWadValue I]
         (true, evmSteleSlip, outSlip) true := by
     have hIlkArg :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩ =
+        evmStele.storage.load ⟨2⟩ =
           solcSlotWordAt ⟨2⟩ σ I := by
-      simpa [evmStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hIlkSlot.symm
+      exact storage_initState_load σ σ₀ _ A I ⟨2⟩
     have hcallSlipSteleStorage := hcallSlipSteleEvmIlk
     rw [← hIlkArg] at hcallSlipSteleStorage
     simpa [evmStele, initState] using hcallSlipSteleStorage
@@ -2796,11 +2768,7 @@ theorem gemJoinExitBodyCoreGemNoCode
   have hgemAddrStele :
       joinGemAddressOf evmSteleSlip =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨3⟩ σ_slip_stele I) := by
-    apply Fin.ext
-    simp [evmSteleSlip, evmStele, joinGemAddressOf, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcAddressSlotWord,
-      solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat,
-      AccountAddress.ofNat]
+    exact joinGemAddressOf_eq evmSteleSlip
   have hgemNoCodeStele :
       (UInt256.ofNat
         ((evmSteleSlip.lookupAccount (joinGemAddressOf evmSteleSlip)).option 0
@@ -2913,10 +2881,7 @@ theorem gemJoinExitBodyCoreTransferCallFailure
   have hvatAddrStele :
       joinVatAddressOf evmStele =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-    apply Fin.ext
-    simp [evmStele, joinVatAddressOf, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-      accountAddress_ofUInt256_eq_ofNat_toNat, AccountAddress.ofNat]
+    exact joinVatAddressOf_eq evmStele
   have hvatCodeStele :
       0 < (UInt256.ofNat
         ((evmStele.lookupAccount (joinVatAddressOf evmStele)).option 0
@@ -2941,9 +2906,6 @@ theorem gemJoinExitBodyCoreTransferCallFailure
     accountMap := σ_slip_stele,
     substate := A_slip_stele,
     }
-  have hIlkSlot :
-      solcSlotWordAt ⟨2⟩ σ I = solcSlotWordAt ⟨2⟩ σ I :=
-    rfl
   have hcallSlipSteleEvmIlk :
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
@@ -2956,14 +2918,13 @@ theorem gemJoinExitBodyCoreTransferCallFailure
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
             (EVM.Word.toBytesBE
-              (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩)),
+              (evmStele.storage.load ⟨2⟩)),
           .address evmStele.executionEnv.source, exitNegWadValue I]
         (true, evmSteleSlip, outSlip) true := by
     have hIlkArg :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩ =
+        evmStele.storage.load ⟨2⟩ =
           solcSlotWordAt ⟨2⟩ σ I := by
-      simpa [evmStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hIlkSlot.symm
+      exact storage_initState_load σ σ₀ _ A I ⟨2⟩
     have hcallSlipSteleStorage := hcallSlipSteleEvmIlk
     rw [← hIlkArg] at hcallSlipSteleStorage
     simpa [evmStele, initState] using hcallSlipSteleStorage
@@ -2990,11 +2951,7 @@ theorem gemJoinExitBodyCoreTransferCallFailure
   have hgemAddrStele :
       joinGemAddressOf evmSteleSlip =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨3⟩ σ_slip_stele I) := by
-    apply Fin.ext
-    simp [evmSteleSlip, evmStele, joinGemAddressOf, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcAddressSlotWord,
-      solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat,
-      AccountAddress.ofNat]
+    exact joinGemAddressOf_eq evmSteleSlip
   have hgemCodeStele :
       0 < (UInt256.ofNat
         ((evmSteleSlip.lookupAccount (joinGemAddressOf evmSteleSlip)).option 0
@@ -3181,10 +3138,7 @@ theorem gemJoinExitBodyCoreTransferDecodeShort
   have hvatAddrStele :
       joinVatAddressOf evmStele =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-    apply Fin.ext
-    simp [evmStele, joinVatAddressOf, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-      accountAddress_ofUInt256_eq_ofNat_toNat, AccountAddress.ofNat]
+    exact joinVatAddressOf_eq evmStele
   have hvatCodeStele :
       0 < (UInt256.ofNat
         ((evmStele.lookupAccount (joinVatAddressOf evmStele)).option 0
@@ -3209,9 +3163,6 @@ theorem gemJoinExitBodyCoreTransferDecodeShort
     accountMap := σ_slip_stele,
     substate := A_slip_stele,
     }
-  have hIlkSlot :
-      solcSlotWordAt ⟨2⟩ σ I = solcSlotWordAt ⟨2⟩ σ I :=
-    rfl
   have hcallSlipSteleEvmIlk :
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
@@ -3224,14 +3175,13 @@ theorem gemJoinExitBodyCoreTransferDecodeShort
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
             (EVM.Word.toBytesBE
-              (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩)),
+              (evmStele.storage.load ⟨2⟩)),
           .address evmStele.executionEnv.source, exitNegWadValue I]
         (true, evmSteleSlip, outSlip) true := by
     have hIlkArg :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩ =
+        evmStele.storage.load ⟨2⟩ =
           solcSlotWordAt ⟨2⟩ σ I := by
-      simpa [evmStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hIlkSlot.symm
+      exact storage_initState_load σ σ₀ _ A I ⟨2⟩
     have hcallSlipSteleStorage := hcallSlipSteleEvmIlk
     rw [← hIlkArg] at hcallSlipSteleStorage
     simpa [evmStele, initState] using hcallSlipSteleStorage
@@ -3258,11 +3208,7 @@ theorem gemJoinExitBodyCoreTransferDecodeShort
   have hgemAddrStele :
       joinGemAddressOf evmSteleSlip =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨3⟩ σ_slip_stele I) := by
-    apply Fin.ext
-    simp [evmSteleSlip, evmStele, joinGemAddressOf, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcAddressSlotWord,
-      solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat,
-      AccountAddress.ofNat]
+    exact joinGemAddressOf_eq evmSteleSlip
   have hgemCodeStele :
       0 < (UInt256.ofNat
         ((evmSteleSlip.lookupAccount (joinGemAddressOf evmSteleSlip)).option 0
@@ -3403,10 +3349,7 @@ theorem gemJoinExitBodyCoreTransferReturnTrueSmall
   have hvatAddrStele :
       joinVatAddressOf evmStele =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-    apply Fin.ext
-    simp [evmStele, joinVatAddressOf, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-      accountAddress_ofUInt256_eq_ofNat_toNat, AccountAddress.ofNat]
+    exact joinVatAddressOf_eq evmStele
   have hvatCodeStele :
       0 < (UInt256.ofNat
         ((evmStele.lookupAccount (joinVatAddressOf evmStele)).option 0
@@ -3431,9 +3374,6 @@ theorem gemJoinExitBodyCoreTransferReturnTrueSmall
     accountMap := σ_slip_stele,
     substate := A_slip_stele,
     }
-  have hIlkSlot :
-      solcSlotWordAt ⟨2⟩ σ I = solcSlotWordAt ⟨2⟩ σ I :=
-    rfl
   have hcallSlipSteleEvmIlk :
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
@@ -3446,14 +3386,13 @@ theorem gemJoinExitBodyCoreTransferReturnTrueSmall
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
             (EVM.Word.toBytesBE
-              (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩)),
+              (evmStele.storage.load ⟨2⟩)),
           .address evmStele.executionEnv.source, exitNegWadValue I]
         (true, evmSteleSlip, outSlip) true := by
     have hIlkArg :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩ =
+        evmStele.storage.load ⟨2⟩ =
           solcSlotWordAt ⟨2⟩ σ I := by
-      simpa [evmStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hIlkSlot.symm
+      exact storage_initState_load σ σ₀ _ A I ⟨2⟩
     simpa [hIlkArg] using hcallSlipSteleEvmIlk
   have hGemSlot :
       solcAddressSlotWord ⟨3⟩ σ_slip I =
@@ -3483,11 +3422,7 @@ theorem gemJoinExitBodyCoreTransferReturnTrueSmall
   have hgemAddrStele :
       joinGemAddressOf evmSteleSlip =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨3⟩ σ_slip_stele I) := by
-    apply Fin.ext
-    simp [evmSteleSlip, evmStele, joinGemAddressOf, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcAddressSlotWord,
-      solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat,
-      AccountAddress.ofNat]
+    exact joinGemAddressOf_eq evmSteleSlip
   have hgemCodeStele :
       0 < (UInt256.ofNat
         ((evmSteleSlip.lookupAccount (joinGemAddressOf evmSteleSlip)).option 0
@@ -3643,10 +3578,7 @@ theorem gemJoinExitBodyCoreTransferReturnFalseSmall
   have hvatAddrStele :
       joinVatAddressOf evmStele =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨1⟩ σ I) := by
-    apply Fin.ext
-    simp [evmStele, joinVatAddressOf, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-      accountAddress_ofUInt256_eq_ofNat_toNat, AccountAddress.ofNat]
+    exact joinVatAddressOf_eq evmStele
   have hvatCodeStele :
       0 < (UInt256.ofNat
         ((evmStele.lookupAccount (joinVatAddressOf evmStele)).option 0
@@ -3671,9 +3603,6 @@ theorem gemJoinExitBodyCoreTransferReturnFalseSmall
     accountMap := σ_slip_stele,
     substate := A_slip_stele,
     }
-  have hIlkSlot :
-      solcSlotWordAt ⟨2⟩ σ I = solcSlotWordAt ⟨2⟩ σ I :=
-    rfl
   have hcallSlipSteleEvmIlk :
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
@@ -3686,14 +3615,13 @@ theorem gemJoinExitBodyCoreTransferReturnFalseSmall
       typedCallViaEVM config evmStele (EVM.address (joinVatAddressOf evmStele)) "slip" 0
         [.fixedBytes bytes32Width
             (EVM.Word.toBytesBE
-              (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩)),
+              (evmStele.storage.load ⟨2⟩)),
           .address evmStele.executionEnv.source, exitNegWadValue I]
         (true, evmSteleSlip, outSlip) true := by
     have hIlkArg :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩ =
+        evmStele.storage.load ⟨2⟩ =
           solcSlotWordAt ⟨2⟩ σ I := by
-      simpa [evmStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hIlkSlot.symm
+      exact storage_initState_load σ σ₀ _ A I ⟨2⟩
     simpa [hIlkArg] using hcallSlipSteleEvmIlk
   have hGemSlot :
       solcAddressSlotWord ⟨3⟩ σ_slip I =
@@ -3723,11 +3651,7 @@ theorem gemJoinExitBodyCoreTransferReturnFalseSmall
   have hgemAddrStele :
       joinGemAddressOf evmSteleSlip =
         AccountAddress.ofUInt256 (solcAddressSlotWord ⟨3⟩ σ_slip_stele I) := by
-    apply Fin.ext
-    simp [evmSteleSlip, evmStele, joinGemAddressOf, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcAddressSlotWord,
-      solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat,
-      AccountAddress.ofNat]
+    exact joinGemAddressOf_eq evmSteleSlip
   have hgemCodeStele :
       0 < (UInt256.ofNat
         ((evmSteleSlip.lookupAccount (joinGemAddressOf evmSteleSlip)).option 0

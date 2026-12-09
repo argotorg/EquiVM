@@ -18,12 +18,13 @@ def swapOwnerFrame₁ (prev old new : UInt256) : Frame :=
 def swapOwnerFrame₂ (prev old new : UInt256) : Frame :=
   resumeAfterInternalCall (swapOwnerFrame₁ prev old new) "_canRemove" none
 
-def swapOwnerState (evm : EVM.State) (prev old new : UInt256) : EVM.State :=
-  writeOwnerLink (writeOwnerLink (writeOwnerLink evm new (ownerLink evm old)) prev new) old ⟨0⟩
+def swapOwnerLinks (s : SlotMap) (prev old new : UInt256) : SlotMap :=
+  writeOwnerLink (writeOwnerLink (writeOwnerLink s new (ownerLink s old)) prev new) old ⟨0⟩
 
-theorem safeSwapOwnerCanAdd (evm : EVM.State) (prev old new : UInt256)
+theorem safeSwapOwnerCanAdd (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s)
+    (prev old new : UInt256)
     (hc : new.toNat < EVM.addressModulus) (hv : validOwner evm.accountMap evm.executionEnv new)
-    (he : ownerLink evm new = ⟨0⟩) :
+    (he : ownerLink s new = ⟨0⟩) :
     ExecStmt config (swapOwnerFrame prev old new) evm
       (.internalCall "requireCanAddOwner" [.var "newOwner"] "_canAdd")
       (.ok (swapOwnerFrame₁ prev old new) evm) := by
@@ -34,11 +35,12 @@ theorem safeSwapOwnerCanAdd (evm : EVM.State) (prev old new : UInt256)
       EvalResult.bind, bind, pure]
   · rfl
   · rfl
-  · exact safeCanAddOwnerSource evm new hc hv he
+  · exact safeCanAddOwnerSource evm hs new hc hv he
 
-theorem safeSwapOwnerCanRemove (evm : EVM.State) (prev old new : UInt256)
+theorem safeSwapOwnerCanRemove (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s)
+    (prev old new : UInt256)
     (hp : prev.toNat < EVM.addressModulus) (ho : old.toNat < EVM.addressModulus)
-    (hv : validOwner evm.accountMap evm.executionEnv old) (hl : ownerLink evm prev = old) :
+    (hv : validOwner evm.accountMap evm.executionEnv old) (hl : ownerLink s prev = old) :
     ExecStmt config (swapOwnerFrame₁ prev old new) evm
       (.internalCall "requireCanRemoveOwner" [.var "prevOwner", .var "oldOwner"] "_canRemove")
       (.ok (swapOwnerFrame₂ prev old new) evm) := by
@@ -51,7 +53,7 @@ theorem safeSwapOwnerCanRemove (evm : EVM.State) (prev old new : UInt256)
       Std.HashMap.getElem_insert]
   · rfl
   · rfl
-  · exact safeCanRemoveOwnerSource evm prev old hp ho hv hl
+  · exact safeCanRemoveOwnerSource evm hs prev old hp ho hv hl
 
 theorem safeSwapOwnerEvalOld (evm : EVM.State) (prev old new : UInt256) :
     evalExpr? config (swapOwnerFrame₂ prev old new) evm (.var "oldOwner") =
@@ -76,59 +78,74 @@ theorem safeSwapOwnerLocals (prev old new : UInt256) :
   simp [swapOwnerFrame₂, swapOwnerFrame₁, swapOwnerFrame, swapOwnerArgs,
     resumeAfterInternalCall, Std.HashMap.getElem_insert]
 
-theorem safeSwapOwnerSource (evm : EVM.State) (prev old new : UInt256)
+theorem safeSwapOwnerSource {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (prev old new : UInt256)
     (hp : prev.toNat < EVM.addressModulus) (ho : old.toNat < EVM.addressModulus)
     (hn : new.toNat < EVM.addressModulus)
-    (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hvn : validOwner evm.accountMap evm.executionEnv new) (he : ownerLink evm new = ⟨0⟩)
-    (hvo : validOwner evm.accountMap evm.executionEnv old) (hl : ownerLink evm prev = old)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (swapOwnerArgs prev old new) swapownerTransition.body
-      (.returned (swapOwnerFrame₂ prev old new) (swapOwnerState evm prev old new) none) := by
+    (hvalue : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hauth : evm₀.executionEnv.source = evm₀.executionEnv.codeOwner)
+    (hvn : validOwner evm₀.accountMap evm₀.executionEnv new) (he : ownerLink s new = ⟨0⟩)
+    (hvo : validOwner evm₀.accountMap evm₀.executionEnv old) (hl : ownerLink s prev = old)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s)
+      (swapOwnerArgs prev old new) swapownerTransition.body
+      (.returned (swapOwnerFrame₂ prev old new)
+        (evm₀.setStorage (swapOwnerLinks s prev old new)) none) := by
   have hbase := safeSwapOwnerLocals prev old new
-  have hload := safeEvalOwnerLink evm _ _ old hbase ho (safeSwapOwnerEvalOld evm prev old new)
-  have hfirst := safeAssignOwnerLink evm _ _ new (ownerLink evm old) hbase hn
-    (solcAddrMask_result_canonical _) (safeSwapOwnerEvalNew evm prev old new)
-  have hsecond := safeAssignOwnerLink (writeOwnerLink evm new (ownerLink evm old)) _ _ prev new
+  have hload := safeEvalOwnerLink _ (storage_setStorage hex s) _ _ old hbase ho
+    (safeSwapOwnerEvalOld _ prev old new)
+  have hfirst := safeAssignOwnerLink hex s _ _ new (ownerLink s old) hbase hn
+    (solcAddrMask_result_canonical _) (safeSwapOwnerEvalNew _ prev old new)
+  have hsecond := safeAssignOwnerLink hex (writeOwnerLink s new (ownerLink s old)) _ _ prev new
     hbase hp hn (safeSwapOwnerEvalPrev _ prev old new)
-  have hthird := safeAssignOwnerLink (writeOwnerLink
-    (writeOwnerLink evm new (ownerLink evm old)) prev new) _ _ old ⟨0⟩ hbase ho (by decide)
-      (safeSwapOwnerEvalOld _ prev old new)
+  have hthird := safeAssignOwnerLink hex
+    (writeOwnerLink (writeOwnerLink s new (ownerLink s old)) prev new) _ _ old ⟨0⟩ hbase ho
+      (by decide) (safeSwapOwnerEvalOld _ prev old new)
   have hz (evm' : EVM.State) : evalExpr? config (swapOwnerFrame₂ prev old new) evm' zeroAddr =
       .ok (.address (AccountAddress.ofNat (⟨0⟩ : UInt256).toNat)) := by
     simp [zeroAddr, addrSt, evalExpr?, castValue?, EvalResult.bind, EvalResult.ofOption,
       bind, pure]
-  exact .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
-    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
-      (.consNormal (safeSwapOwnerCanAdd evm prev old new hn hvn he)
-        (.consNormal (safeSwapOwnerCanRemove evm prev old new hp ho hvo hl)
-          (.consNormal (.assign (hperm := Or.inr hperm) hload hfirst)
-            (.consNormal (.assign (hperm := Or.inr (by simpa only [writeOwnerLink, storageStore_executionEnv] using hperm)) (safeSwapOwnerEvalNew _ prev old new) hsecond)
-              (.consNormal (.assign (hperm := Or.inr (by simpa only [writeOwnerLink, storageStore_executionEnv] using hperm)) (hz _) hthird)
-                (.consNormal (.emit (hperm := by simpa only [writeOwnerLink, storageStore_executionEnv] using hperm) (evalExprs?_singleton (safeSwapOwnerEvalOld _ prev old new)))
-                  (.consNormal (.emit (hperm := by simpa only [writeOwnerLink, storageStore_executionEnv] using hperm) (evalExprs?_singleton (safeSwapOwnerEvalNew _ prev old new)))
+  have hperm' : (evm₀.setStorage s).executionEnv.perm = true := by
+    simpa only [setStorage_executionEnv] using hperm
+  exact .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true
+      (by simpa only [setStorage_executionEnv] using hvalue)))
+    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized (evm₀.setStorage s) _))
+      (.consNormal (safeSwapOwnerCanAdd _ (storage_setStorage hex s) prev old new hn
+          ((validOwner_setStorage hex s new).2 hvn) he)
+        (.consNormal (safeSwapOwnerCanRemove _ (storage_setStorage hex s) prev old new hp ho
+            ((validOwner_setStorage hex s old).2 hvo) hl)
+          (.consNormal (.assign (hperm := Or.inr hperm') hload hfirst)
+            (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) (safeSwapOwnerEvalNew _ prev old new) hsecond)
+              (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) (hz _) hthird)
+                (.consNormal (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (evalExprs?_singleton (safeSwapOwnerEvalOld _ prev old new)))
+                  (.consNormal (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (evalExprs?_singleton (safeSwapOwnerEvalNew _ prev old new)))
                     .nil)))))))))
 
-theorem safeSwapOwnerSourceStatic (evm : EVM.State) (prev old new : UInt256)
+theorem safeSwapOwnerSourceStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (prev old new : UInt256)
     (hp : prev.toNat < EVM.addressModulus) (ho : old.toNat < EVM.addressModulus)
     (hn : new.toNat < EVM.addressModulus)
-    (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hvn : validOwner evm.accountMap evm.executionEnv new) (he : ownerLink evm new = ⟨0⟩)
-    (hvo : validOwner evm.accountMap evm.executionEnv old) (hl : ownerLink evm prev = old)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (swapOwnerArgs prev old new) swapownerTransition.body
-      .staticViolation := by
+    (hvalue : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hauth : evm₀.executionEnv.source = evm₀.executionEnv.codeOwner)
+    (hvn : validOwner evm₀.accountMap evm₀.executionEnv new) (he : ownerLink s new = ⟨0⟩)
+    (hvo : validOwner evm₀.accountMap evm₀.executionEnv old) (hl : ownerLink s prev = old)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s)
+      (swapOwnerArgs prev old new) swapownerTransition.body .staticViolation := by
   have hbase := safeSwapOwnerLocals prev old new
-  have hload := safeEvalOwnerLink evm _ _ old hbase ho (safeSwapOwnerEvalOld evm prev old new)
-  have hfirst := safeAssignOwnerLink evm _ _ new (ownerLink evm old) hbase hn
-    (solcAddrMask_result_canonical _) (safeSwapOwnerEvalNew evm prev old new)
-  exact .execBlockStatic (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
-    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
-      (.consNormal (safeSwapOwnerCanAdd evm prev old new hn hvn he)
-        (.consNormal (safeSwapOwnerCanRemove evm prev old new hp ho hvo hl)
-          (.consStatic (.assignStatic hload hfirst hperm))))))
+  have hload := safeEvalOwnerLink _ (storage_setStorage hex s) _ _ old hbase ho
+    (safeSwapOwnerEvalOld _ prev old new)
+  have hfirst := safeAssignOwnerLink hex s _ _ new (ownerLink s old) hbase hn
+    (solcAddrMask_result_canonical _) (safeSwapOwnerEvalNew _ prev old new)
+  exact .execBlockStatic (.consNormal (.requireTrue (evalCallvalueEq_true
+      (by simpa only [setStorage_executionEnv] using hvalue)))
+    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized (evm₀.setStorage s) _))
+      (.consNormal (safeSwapOwnerCanAdd _ (storage_setStorage hex s) prev old new hn
+          ((validOwner_setStorage hex s new).2 hvn) he)
+        (.consNormal (safeSwapOwnerCanRemove _ (storage_setStorage hex s) prev old new hp ho
+            ((validOwner_setStorage hex s old).2 hvo) hl)
+          (.consStatic (.assignStatic hload hfirst
+            (by simpa only [setStorage_executionEnv] using hperm)))))))
 
 theorem safeSwapOwnerSourceAddRevert (evm : EVM.State) (prev old new : UInt256)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
@@ -151,11 +168,12 @@ theorem safeSwapOwnerSourceAddRevert (evm : EVM.State) (prev old new : UInt256)
     (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
       (.consRevert hcall)))
 
-theorem safeSwapOwnerSourceRemoveRevert (evm : EVM.State) (prev old new : UInt256)
+theorem safeSwapOwnerSourceRemoveRevert (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (prev old new : UInt256)
     (hn : new.toNat < EVM.addressModulus)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hvn : validOwner evm.accountMap evm.executionEnv new) (he : ownerLink evm new = ⟨0⟩)
+    (hvn : validOwner evm.accountMap evm.executionEnv new) (he : ownerLink s new = ⟨0⟩)
     (hbody : ExecFuncBody config (canRemoveOwnerFrame prev old) evm
       requireCanRemoveOwnerFunction.body .reverted) :
     ExecTransitionBody config contract evm (swapOwnerArgs prev old new) swapownerTransition.body
@@ -175,7 +193,7 @@ theorem safeSwapOwnerSourceRemoveRevert (evm : EVM.State) (prev old new : UInt25
     · exact hbody
   exact .execBlockRevert (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
     (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
-      (.consNormal (safeSwapOwnerCanAdd evm prev old new hn hvn he) (.consRevert hcall))))
+      (.consNormal (safeSwapOwnerCanAdd evm hs prev old new hn hvn he) (.consRevert hcall))))
 
 theorem safeSwapOwnerSourceUnauthorized (evm : EVM.State) (locals : Store)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)

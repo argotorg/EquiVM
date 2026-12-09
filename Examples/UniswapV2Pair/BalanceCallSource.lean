@@ -141,23 +141,21 @@ theorem uniswapFirstBalanceTypedCall_source
   let token0Clean := UInt256.land solcAddrMask token0Word
   have hPost : σLock = evmSL.accountMap := by
     simp [evmSL, evmS, σLock, uniswapLockEnteredState, uniswapUnlockedState,
-      initState, storageStore_accountMap]
+      initState, setStorage_storage_store_accountMap, setStorage_store_accountMap]
   have henv : evmSL.executionEnv = I := by
     simp [evmSL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-      storageStore_executionEnv]
+      setStorage_executionEnv]
   let target : EVM.Address := AccountAddress.ofUInt256 token0Clean
   have htarget : target = EVM.address (uniswapAddressAtSlot evmSL ⟨6⟩) := by
     have haddr : AccountAddress.ofUInt256 token0Clean = uniswapAddressAtSlot evmSL ⟨6⟩ := by
-      simp [token0Clean, token0Word, uniswapAddressAtSlot, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, hPost, henv,
-        accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
+      simp [storage_load_eq_solcSlotWord, token0Clean, token0Word, uniswapAddressAtSlot, solcSlotWordAt, solcSlotWord, hPost, henv, accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
     change AccountAddress.ofUInt256 token0Clean =
       EVM.address (uniswapAddressAtSlot evmSL ⟨6⟩)
     rw [haddr]
     exact (address_of_val (uniswapAddressAtSlot evmSL ⟨6⟩)).symm
   have hσ0 : evmSL.σ₀ = σ₀ := by
     simp [evmSL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-      storageStore_σ0]
+      setStorage_σ₀]
   have hcd : config.externalABI.encode? "balanceOf" [.address I.codeOwner] =
       some ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36) :=
     balanceOfThisCalldataMem_encode I.codeOwner
@@ -197,9 +195,8 @@ theorem uniswapSyncSecondBalanceTypedCall_source
       evm1S.σ₀ = evm0S.σ₀ := by
   let token1WordE := solcSlotWordAt ⟨7⟩ σ1 I
   let token1CleanE := UInt256.land solcAddrMask token1WordE
-  have hslot : token1WordE = Stele.EVM.storageLoad evm0S evm0S.executionEnv.codeOwner ⟨7⟩ := by
-    simpa [token1WordE, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henv, hPost]
+  have hslot : token1WordE = evm0S.storage.load ⟨7⟩ := by
+    simpa [storage_load_eq_solcSlotWord, token1WordE, solcSlotWordAt, solcSlotWord, henv, hPost]
   have htarget : AccountAddress.ofUInt256 token1CleanE =
       EVM.address (uniswapAddressAtSlot evm0S ⟨7⟩) := by
     have haddr : AccountAddress.ofUInt256 token1CleanE = uniswapAddressAtSlot evm0S ⟨7⟩ := by

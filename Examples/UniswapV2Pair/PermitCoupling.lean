@@ -1070,10 +1070,10 @@ theorem uniswapPermitEcrecoverTypedCall_source
     have hMap : permitAfterNonceAccountMap σ I = evmNonceS.accountMap := by
       simpa [evmE] using hStateAccounts
     have hOriginal : evmNonceS.σ₀ = σ₀ := by
-      simp [evmNonceS, evmS, permitAfterNonceState, storageStore_σ0,
+      simp [evmNonceS, evmS, permitAfterNonceState, setStorage_σ₀,
         initState]
     have hEnv : evmNonceS.executionEnv = I := by
-      simp [evmNonceS, evmS, permitAfterNonceState, storageStore_executionEnv,
+      simp [evmNonceS, evmS, permitAfterNonceState, setStorage_executionEnv,
         initState]
     change ({evmNonceS with
       accountMap := permitAfterNonceAccountMap σ I
@@ -1095,8 +1095,8 @@ theorem uniswapPermitEcrecoverTypedCall_source
     simpa [evmCallS] using hcallS
   · simp [evmCallS]
   · simp [evmCallS, evmNonceS, evmS, permitAfterNonceState,
-      storageStore_σ0, initState]
-  · simp [evmCallS, evmNonceS, evmS, permitAfterNonceState, storageStore_executionEnv,
+      setStorage_σ₀, initState]
+  · simp [evmCallS, evmNonceS, evmS, permitAfterNonceState, setStorage_executionEnv,
       initState]
 
 theorem uniswapPermitEcrecoverStaticcallTyped_source

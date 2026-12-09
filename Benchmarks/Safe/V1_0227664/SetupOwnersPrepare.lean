@@ -18,17 +18,17 @@ theorem safeSetupOwnersPrepare (p : SetupOwnersInput) (evm : EVM.State)
     (hm : WordArrayBuffer mem ptr p.owners)
     (hb : ptr + 32 + 32 * p.owners.length < UInt256.size) (hov : R.length + 20 ≤ 1024) :
     (RDrev safeBytecode g s0 ∧ ExecFuncBody config p.frame evm setupOwnersFunction.body .reverted) ∨
-    ∃ aw' k' C', (storedThreshold evm).toNat = 0 ∧ p.threshold.toNat ≤ p.owners.length ∧
+    ∃ aw' k' C', (storedThreshold evm.storage).toNat = 0 ∧ p.threshold.toNat ≤ p.owners.length ∧
       p.threshold.toNat ≠ 0 ∧
       RD safeBytecode I g s0 ⟨7892⟩
         (⟨0⟩ :: UInt256.ofNat p.owners.length :: ⟨1⟩ :: p.threshold ::
           UInt256.ofNat ptr :: ret :: R) mem aw' rdata σ k' C' := by
   have hs : (σ.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
-      (fun ac ↦ ac.storage.getD (UInt256.ofNat 4) (⟨0⟩ : UInt256))) = storedThreshold evm := by
-    simp only [storedThreshold, storageLoad_eq_solcSlotWord, hee, hacc]
+      (fun ac ↦ ac.storage.getD (UInt256.ofNat 4) (⟨0⟩ : UInt256))) = storedThreshold evm.storage := by
+    simp only [storedThreshold, storage_load_eq_solcSlotWord, hee, hacc]
     rfl
-  by_cases hz : (storedThreshold evm).toNat = 0
-  · have hzword : storedThreshold evm = ⟨0⟩ := u256_inj hz
+  by_cases hz : (storedThreshold evm.storage).toNat = 0
+  · have hzword : storedThreshold evm.storage = ⟨0⟩ := u256_inj hz
     obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_7810_taken_packed (by simp; omega)
       (by rw [hs, hzword]; decide) (by jump_dest) h
     have hlen := hm.lengthWord (by omega)
@@ -59,7 +59,7 @@ theorem safeSetupOwnersPrepare (p : SetupOwnersInput) (evm : EVM.State)
       have h₃ := safeRuntime_block_7845 (by simp; omega) (by jump_dest) h₂
       exact .inl ⟨safeRuntime_block_6712 (by simp; omega) h₃,
         safeSetupOwnersThresholdTooLarge p evm hz hle⟩
-  · have hw : storedThreshold evm ≠ ⟨0⟩ := fun h ↦ hz (congrArg UInt256.toNat h)
+  · have hw : storedThreshold evm.storage ≠ ⟨0⟩ := fun h ↦ hz (congrArg UInt256.toNat h)
     obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_7810_fallthrough_packed (by simp; omega)
       (by rw [hs]; exact isZero_eq_zero_of_ne hw) h
     have h₂ := safeRuntime_block_7819 (by simp; omega) (by jump_dest) h₁

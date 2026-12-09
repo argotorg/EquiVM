@@ -29,10 +29,10 @@ theorem uniswapConstructorBodyCore
     have hbody := uniswapConstructorSourceReturns (hperm := by assumption) evmS hwv
     have haL : sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨1⟩ =
         (uniswapLockExitedState evmS).accountMap := by
-      simp only [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap,
+      simp only [uniswapLockExitedState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage,
         evmS, initState]
     have heL : (uniswapLockExitedState evmS).executionEnv = I := by
-      simp only [uniswapLockExitedState, uniswapUnlockedState, storageStore_executionEnv,
+      simp only [uniswapLockExitedState, uniswapUnlockedState, setStorage_executionEnv,
         evmS, initState]
     exact RDret.constructorRefinementEmptyParams rdRet hcode rfl hbody
       (constructorStoredAccountMap_eq heL haL)

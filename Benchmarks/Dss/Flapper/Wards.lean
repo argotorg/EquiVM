@@ -100,8 +100,7 @@ theorem flapperWardsBodyCoreOk
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int
             (Int.ofNat (solcSlotWordAt (wardsMappingSlotFor I) σ I).toNat))])) := by
-    simpa [wardsTransition, wardsMappingSlotFor, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount, locals, key] using
+    have h :=
       flapperUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := wardsRef (.var "arg0")) (er := wardsMappingEvaledRef I)
@@ -113,6 +112,8 @@ theorem flapperWardsBodyCoreOk
             EvalResult.bind, pure, bind, locals])
         (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [wardsTransition, wardsMappingSlotFor, solcSlotWordAt, locals, key] using h
   obtain ⟨_, _, hdecoded⟩ := RD.solcOneAddressExternalLenOk
     (code := flapperBytecode) (sel := sel) (entry := ⟨729⟩) (ret := ⟨313⟩)
     (decoded := ⟨751⟩) hreach

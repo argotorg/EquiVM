@@ -37,7 +37,7 @@ theorem signedPresentBranch_source (evm : EVM.State) (imms : Store)
         (if borrow then -Int.ofNat (signedPresentMagnitude evm principal borrow).toNat
           else Int.ofNat (signedPresentMagnitude evm principal borrow).toNat)])) := by
   let frame := signedPresentEntry imms principal
-  let index := totalsIndexWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) borrow
+  let index := totalsIndexWord (evm.storage.load ⟨0⟩) borrow
   let mag := if borrow then negativePrincipal principal else positivePrincipal principal
   let val := signedPresentMagnitude evm principal borrow
   let f1 : Frame :=
@@ -50,7 +50,7 @@ theorem signedPresentBranch_source (evm : EVM.State) (imms : Store)
     · exact lt_trans (positivePrincipal_lt _) (by decide)
     · exact lt_trans (negativePrincipal_lt hmin) (by decide)
   have hi := totalsIndexWord_lt
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) borrow
+    (evm.storage.load ⟨0⟩) borrow
   have he : evalExpr? config frame evm (.var "principalValue_") =
       .ok (.int (signed104 principal)) := by
     simp only [evalExpr?, frame, signedPresentEntry, Std.HashMap.get?_eq_getElem?,
@@ -145,7 +145,7 @@ theorem signedPresent_source_revert (evm : EVM.State) (imms : Store) (principal 
     simp only [signedPresentPrincipalExpr, if_true, evalExpr?, hn, bind, EvalResult.bind]
   have hx : evalExpr? config frame evm (.storage ⟨totalsIndexName true, []⟩) =
       .ok (.int (totalsIndexWord
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) true).toNat) :=
+        (evm.storage.load ⟨0⟩) true).toNat) :=
     evalTotalsIndex evm frame.locals imms true (by
       simp [frame, signedPresentEntry, totalsIndexName])
   apply ExecFuncBody.execBlockRevert

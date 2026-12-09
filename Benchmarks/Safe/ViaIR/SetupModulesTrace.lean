@@ -29,9 +29,9 @@ theorem safeSetupModulesTrace (p : SetupModulesInput) (evm : EVM.State)
     safeSetupModulesPrepare p evm h hee hacc hperm (by omega)
   · exact .inl ⟨hrev, hsource⟩
   have hee₁ : (p.state evm).executionEnv = I := by
-    simpa only [SetupModulesInput.state, writeModuleLink, storageStore_executionEnv] using hee
+    simpa only [SetupModulesInput.state, writeModuleLinkOn_executionEnv] using hee
   have hw₁ : (p.state evm).σ₀ = s0.σ₀ := by
-    simpa only [SetupModulesInput.state, writeModuleLink, storageStore_σ₀] using hworld
+    simpa only [SetupModulesInput.state, writeModuleLinkOn_σ₀] using hworld
   by_cases ht : p.target = ⟨0⟩
   · simp only [if_pos ht] at h₁
     exact .inr ⟨p.frame, p.state evm, rdata, aw₁, k₁, C₁, p.target, UInt256.ofNat ptr,

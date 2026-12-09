@@ -913,7 +913,7 @@ theorem uniswapPermitBody_depthLimit
         { evmNonceS with
           substate := (evmNonceS.addAccessedAccount (AccountAddress.ofNat 1)).substate }
       have hdepthStele : evmNonceS.executionEnv.depth = 1024 := by
-        simpa [evmNonceS, evmS, permitAfterNonceState, storageStore_executionEnv, initState]
+        simpa [evmNonceS, evmS, permitAfterNonceState, setStorage_executionEnv, initState]
           using hdepth
       have hcall : typedCallViaEVM config evmNonceS (AccountAddress.ofNat 1) "ecrecover" 0
           [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]

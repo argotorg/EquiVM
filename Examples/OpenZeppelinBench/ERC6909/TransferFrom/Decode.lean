@@ -252,14 +252,14 @@ theorem transferFromAllowanceSlot_init {σ σ₀ A I} {g : Sat256} :
 
 def transferFromOperatorWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.land
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromOperatorSlot evm I))
+    (evm.storage.load (transferFromOperatorSlot evm I))
     ⟨255⟩
 
 abbrev transferFromOperatorValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   wordToElem .bool (transferFromOperatorWord evm I)
 
 def transferFromCurrentAllowanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromAllowanceSlot evm I)
+  evm.storage.load (transferFromAllowanceSlot evm I)
 
 abbrev transferFromCurrentAllowanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromCurrentAllowanceWord evm I).toNat)
@@ -271,50 +271,55 @@ def transferFromAllowanceDebitWord (evm : EVM.State) (I : ExecutionEnv) : UInt25
   UInt256.ofNat
     ((transferFromCurrentAllowanceWord evm I).toNat - (transferFromAmountWord I).toNat)
 
-def transferFromAfterAllowanceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (transferFromAllowanceSlot evm I)
+/-- The executing account's slot map after the allowance debit. -/
+def transferFromAllowanceSlots (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  evm.storage.store (transferFromAllowanceSlot evm I)
     (transferFromAllowanceDebitWord evm I)
+
+def transferFromAfterAllowanceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
+  evm.setStorage (transferFromAllowanceSlots evm I)
 
 theorem transferFromAfterAllowance_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (transferFromAfterAllowanceState evm I).executionEnv.codeOwner =
       evm.executionEnv.codeOwner := by
-  simp only [transferFromAfterAllowanceState, Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none => rfl
-  | some acc => simp only [Option.option, State.setAccount, Account.updateStorage]
+  simp [transferFromAfterAllowanceState]
 
 def transferFromSenderBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromSenderBalanceSlot I)
+  evm.storage.load (transferFromSenderBalanceSlot I)
 
 abbrev transferFromSenderBalanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromSenderBalanceWord evm I).toNat)
 
+/-- The sender balance as read after the allowance debit. -/
+@[irreducible] def transferFromAfterAllowanceSenderWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
+  (transferFromAllowanceSlots evm I).load (transferFromSenderBalanceSlot I)
+
+abbrev transferFromAfterAllowanceSenderValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
+  .int (Int.ofNat (transferFromAfterAllowanceSenderWord evm I).toNat)
+
 def transferFromStoreFromBalance (evm : EVM.State) (I : ExecutionEnv) : Store :=
   (transferFromStoreCurrentAllowance evm I).insert "fromBalance"
-    (transferFromSenderBalanceValue (transferFromAfterAllowanceState evm I) I)
+    (transferFromAfterAllowanceSenderValue evm I)
 
 def transferFromSenderDebitWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat
-    ((transferFromSenderBalanceWord (transferFromAfterAllowanceState evm I) I).toNat -
-      (transferFromAmountWord I).toNat)
+    ((transferFromAfterAllowanceSenderWord evm I).toNat - (transferFromAmountWord I).toNat)
+
+/-- The slot map after the allowance and sender debits. -/
+def transferFromSenderSlots (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  (transferFromAllowanceSlots evm I).store (transferFromSenderBalanceSlot I)
+    (transferFromSenderDebitWord evm I)
 
 def transferFromAfterSenderBalanceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (transferFromAfterAllowanceState evm I) evm.executionEnv.codeOwner
-    (transferFromSenderBalanceSlot I) (transferFromSenderDebitWord evm I)
+  evm.setStorage (transferFromSenderSlots evm I)
 
 theorem transferFromAfterSenderBalance_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (transferFromAfterSenderBalanceState evm I).executionEnv.codeOwner =
       evm.executionEnv.codeOwner := by
-  simp only [transferFromAfterSenderBalanceState, Stele.EVM.storageStore, State.lookupAccount]
-  cases (transferFromAfterAllowanceState evm I).accountMap.get? evm.executionEnv.codeOwner with
-  | none => exact transferFromAfterAllowance_codeOwner evm I
-  | some acc =>
-      simp only [Option.option, State.setAccount, Account.updateStorage,
-        transferFromAfterAllowance_codeOwner]
+  simp [transferFromAfterSenderBalanceState]
 
-def transferFromReceiverBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad (transferFromAfterSenderBalanceState evm I) evm.executionEnv.codeOwner
-    (transferFromReceiverBalanceSlot I)
+@[irreducible] def transferFromReceiverBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
+  (transferFromSenderSlots evm I).load (transferFromReceiverBalanceSlot I)
 
 abbrev transferFromReceiverBalanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromReceiverBalanceWord evm I).toNat)
@@ -331,9 +336,13 @@ def transferFromReceiverCreditWord (evm : EVM.State) (I : ExecutionEnv) : UInt25
 abbrev transferFromReceiverCreditValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromReceiverCreditNat evm I))
 
+/-- The slot map after all three writes of `transferFrom`. -/
+def transferFromPostSlots (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  (transferFromSenderSlots evm I).store (transferFromReceiverBalanceSlot I)
+    (transferFromReceiverCreditWord evm I)
+
 def transferFromPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (transferFromAfterSenderBalanceState evm I) evm.executionEnv.codeOwner
-    (transferFromReceiverBalanceSlot I) (transferFromReceiverCreditWord evm I)
+  evm.setStorage (transferFromPostSlots evm I)
 
 def transferFromTailStoreFromBalance (locals : Store) (evm : EVM.State)
     (I : ExecutionEnv) : Store :=
@@ -343,24 +352,23 @@ def transferFromTailSenderDebitWord (evm : EVM.State) (I : ExecutionEnv) : UInt2
   UInt256.ofNat
     ((transferFromSenderBalanceWord evm I).toNat - (transferFromAmountWord I).toNat)
 
+/-- The slot map after the sender debit when the allowance is skipped. -/
+def transferFromTailSenderSlots (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  evm.storage.store (transferFromSenderBalanceSlot I)
+    (transferFromTailSenderDebitWord evm I)
+
 def transferFromTailAfterSenderBalanceState (evm : EVM.State) (I : ExecutionEnv) :
     EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (transferFromSenderBalanceSlot I) (transferFromTailSenderDebitWord evm I)
+  evm.setStorage (transferFromTailSenderSlots evm I)
 
 theorem transferFromTailAfterSenderBalance_codeOwner (evm : EVM.State)
     (I : ExecutionEnv) :
     (transferFromTailAfterSenderBalanceState evm I).executionEnv.codeOwner =
       evm.executionEnv.codeOwner := by
-  simp only [transferFromTailAfterSenderBalanceState, Stele.EVM.storageStore,
-    State.lookupAccount]
-  cases evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none => rfl
-  | some acc => simp only [Option.option, State.setAccount, Account.updateStorage]
+  simp [transferFromTailAfterSenderBalanceState]
 
-def transferFromTailReceiverBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad (transferFromTailAfterSenderBalanceState evm I)
-    evm.executionEnv.codeOwner (transferFromReceiverBalanceSlot I)
+@[irreducible] def transferFromTailReceiverBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
+  (transferFromTailSenderSlots evm I).load (transferFromReceiverBalanceSlot I)
 
 abbrev transferFromTailReceiverBalanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromTailReceiverBalanceWord evm I).toNat)
@@ -379,10 +387,43 @@ def transferFromTailReceiverCreditWord (evm : EVM.State) (I : ExecutionEnv) : UI
 abbrev transferFromTailReceiverCreditValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromTailReceiverCreditNat evm I))
 
-def transferFromTailPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (transferFromTailAfterSenderBalanceState evm I)
-    evm.executionEnv.codeOwner (transferFromReceiverBalanceSlot I)
+/-- The slot map after both writes of the allowance-skipping `transferFrom` path. -/
+def transferFromTailPostSlots (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  (transferFromTailSenderSlots evm I).store (transferFromReceiverBalanceSlot I)
     (transferFromTailReceiverCreditWord evm I)
+
+def transferFromTailPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
+  evm.setStorage (transferFromTailPostSlots evm I)
+
+/-! ### EVM-side words
+
+The words the bytecode loads, read off the account map `σ`. -/
+
+def transferFromOperatorWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  UInt256.land (solcSlotWord σ I (transferFromOperatorSlotI I)) ⟨255⟩
+
+def transferFromCurrentAllowanceWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  solcSlotWord σ I (transferFromAllowanceSlotI I)
+
+def transferFromAllowanceDebitWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  UInt256.ofNat ((transferFromCurrentAllowanceWordE σ I).toNat - (transferFromAmountWord I).toNat)
+
+def transferFromSenderBalanceWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  solcSlotWord σ I (transferFromSenderBalanceSlot I)
+
+def transferFromTailSenderDebitWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  UInt256.ofNat ((transferFromSenderBalanceWordE σ I).toNat - (transferFromAmountWord I).toNat)
+
+def transferFromTailReceiverBalanceWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  solcSlotWord
+    (sstoreAccountMap I.codeOwner σ (transferFromSenderBalanceSlot I)
+      (transferFromTailSenderDebitWordE σ I)) I (transferFromReceiverBalanceSlot I)
+
+def transferFromTailReceiverCreditNatE (σ : AccountMap) (I : ExecutionEnv) : ℕ :=
+  (transferFromTailReceiverBalanceWordE σ I).toNat + (transferFromAmountWord I).toNat
+
+def transferFromTailReceiverCreditWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  UInt256.ofNat (transferFromTailReceiverCreditNatE σ I)
 
 theorem transferFromReceiverCreditWord_toNat (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferFromReceiverCreditNat evm I < UInt256.size) :
@@ -443,7 +484,7 @@ theorem transferFromStoreCurrentAllowance_amount (evm : EVM.State) (I : Executio
 
 theorem transferFromStoreFromBalance_fromBalance (evm : EVM.State) (I : ExecutionEnv) :
     (transferFromStoreFromBalance evm I).get? "fromBalance" =
-      some (transferFromSenderBalanceValue (transferFromAfterAllowanceState evm I) I) := by
+      some (transferFromAfterAllowanceSenderValue evm I) := by
   rw [transferFromStoreFromBalance, store_get_self]
 
 theorem transferFromStoreFromBalance_sender (evm : EVM.State) (I : ExecutionEnv) :
@@ -511,5 +552,160 @@ theorem erc6909Dispatch_transferFrom {cd : ByteArray}
   · rw [selectorOf, erc6909SupportsInterfaceSelectorBytes, hcd]; decide
   · rw [selectorOf, erc6909TransferSelectorBytes, hcd]; decide
 
+
+/-! ### The entry state against the account map
+
+The Stele-side words at `initState σ …` are the EVM-side words read off `σ`. -/
+
+section InitRel
+
+variable {σ σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv} {g : Sat256}
+
+theorem transferFromOperatorWord_init :
+    transferFromOperatorWord (initState σ σ₀ g A I) I = transferFromOperatorWordE σ I := by
+  unfold transferFromOperatorWord transferFromOperatorWordE
+  rw [transferFromOperatorSlot_init, storage_initState_load]
+
+theorem transferFromCurrentAllowanceWord_init :
+    transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I =
+      transferFromCurrentAllowanceWordE σ I := by
+  unfold transferFromCurrentAllowanceWord transferFromCurrentAllowanceWordE
+  rw [transferFromAllowanceSlot_init, storage_initState_load]
+
+theorem transferFromAllowanceDebitWord_init :
+    transferFromAllowanceDebitWord (initState σ σ₀ g A I) I =
+      transferFromAllowanceDebitWordE σ I := by
+  unfold transferFromAllowanceDebitWord transferFromAllowanceDebitWordE
+  rw [transferFromCurrentAllowanceWord_init]
+
+theorem transferFromSenderBalanceWord_init :
+    transferFromSenderBalanceWord (initState σ σ₀ g A I) I =
+      transferFromSenderBalanceWordE σ I := by
+  unfold transferFromSenderBalanceWord transferFromSenderBalanceWordE
+  rw [storage_initState_load]
+
+theorem transferFromTailSenderDebitWord_init :
+    transferFromTailSenderDebitWord (initState σ σ₀ g A I) I =
+      transferFromTailSenderDebitWordE σ I := by
+  unfold transferFromTailSenderDebitWord transferFromTailSenderDebitWordE
+  rw [transferFromSenderBalanceWord_init]
+
+theorem transferFromTailSenderSlots_init {acc : Account} (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromTailSenderSlots (initState σ σ₀ g A I) I =
+      SlotMap.store acc.storage (transferFromSenderBalanceSlot I)
+        (transferFromTailSenderDebitWordE σ I) := by
+  unfold transferFromTailSenderSlots
+  rw [storage_initState hacc, transferFromTailSenderDebitWord_init]
+
+theorem transferFromTailReceiverBalanceWord_init {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromTailReceiverBalanceWord (initState σ σ₀ g A I) I =
+      transferFromTailReceiverBalanceWordE σ I := by
+  unfold transferFromTailReceiverBalanceWord transferFromTailReceiverBalanceWordE
+  rw [transferFromTailSenderSlots_init hacc, sstoreAccountMap_of_get? hacc,
+    solcSlotWord_insert_storage]
+
+theorem transferFromTailReceiverCreditNat_init {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromTailReceiverCreditNat (initState σ σ₀ g A I) I =
+      transferFromTailReceiverCreditNatE σ I := by
+  unfold transferFromTailReceiverCreditNat transferFromTailReceiverCreditNatE
+  rw [transferFromTailReceiverBalanceWord_init hacc]
+
+theorem transferFromTailReceiverCreditWord_init {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromTailReceiverCreditWord (initState σ σ₀ g A I) I =
+      transferFromTailReceiverCreditWordE σ I := by
+  unfold transferFromTailReceiverCreditWord transferFromTailReceiverCreditWordE
+  rw [transferFromTailReceiverCreditNat_init hacc]
+
+theorem transferFromTailPostMap_init {acc : Account} (hacc : σ.get? I.codeOwner = some acc) :
+    (transferFromTailPostState (initState σ σ₀ g A I) I).accountMap =
+      sstoreAccountMap I.codeOwner
+        (sstoreAccountMap I.codeOwner σ (transferFromSenderBalanceSlot I)
+          (transferFromTailSenderDebitWordE σ I))
+        (transferFromReceiverBalanceSlot I) (transferFromTailReceiverCreditWordE σ I) := by
+  unfold transferFromTailPostState transferFromTailPostSlots
+  rw [setStorage_initState_accountMap hacc, transferFromTailSenderSlots_init hacc,
+    transferFromTailReceiverCreditWord_init hacc, sstoreAccountMap_of_get? hacc,
+    sstoreAccountMap_insert_storage]
+
+theorem transferFromAllowanceSlots_init {acc : Account} (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromAllowanceSlots (initState σ σ₀ g A I) I =
+      SlotMap.store acc.storage (transferFromAllowanceSlotI I)
+        (transferFromAllowanceDebitWordE σ I) := by
+  unfold transferFromAllowanceSlots
+  rw [storage_initState hacc, transferFromAllowanceSlot_init,
+    transferFromAllowanceDebitWord_init]
+
+theorem transferFromAfterAllowanceSenderWord_init {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromAfterAllowanceSenderWord (initState σ σ₀ g A I) I =
+      transferFromSenderBalanceWordE (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)) I := by
+  unfold transferFromAfterAllowanceSenderWord transferFromSenderBalanceWordE
+  rw [transferFromAllowanceSlots_init hacc, sstoreAccountMap_of_get? hacc,
+    solcSlotWord_insert_storage]
+
+theorem transferFromSenderDebitWord_init {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromSenderDebitWord (initState σ σ₀ g A I) I =
+      transferFromTailSenderDebitWordE (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)) I := by
+  unfold transferFromSenderDebitWord transferFromTailSenderDebitWordE
+  rw [transferFromAfterAllowanceSenderWord_init hacc]
+
+theorem transferFromSenderSlots_init {acc : Account} (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromSenderSlots (initState σ σ₀ g A I) I =
+      (SlotMap.store acc.storage (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)).store
+        (transferFromSenderBalanceSlot I)
+        (transferFromTailSenderDebitWordE (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)) I) := by
+  unfold transferFromSenderSlots
+  rw [transferFromAllowanceSlots_init hacc, transferFromSenderDebitWord_init hacc]
+
+theorem transferFromReceiverBalanceWord_init {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromReceiverBalanceWord (initState σ σ₀ g A I) I =
+      transferFromTailReceiverBalanceWordE (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)) I := by
+  unfold transferFromReceiverBalanceWord transferFromTailReceiverBalanceWordE
+  rw [transferFromSenderSlots_init hacc, sstoreAccountMap_of_get? hacc,
+    sstoreAccountMap_insert_storage, solcSlotWord_insert_storage]
+
+theorem transferFromReceiverCreditNat_init {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromReceiverCreditNat (initState σ σ₀ g A I) I =
+      transferFromTailReceiverCreditNatE (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)) I := by
+  unfold transferFromReceiverCreditNat transferFromTailReceiverCreditNatE
+  rw [transferFromReceiverBalanceWord_init hacc]
+
+theorem transferFromReceiverCreditWord_init {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    transferFromReceiverCreditWord (initState σ σ₀ g A I) I =
+      transferFromTailReceiverCreditWordE (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)) I := by
+  unfold transferFromReceiverCreditWord transferFromTailReceiverCreditWordE
+  rw [transferFromReceiverCreditNat_init hacc]
+
+theorem transferFromPostMap_init {acc : Account} (hacc : σ.get? I.codeOwner = some acc) :
+    (transferFromPostState (initState σ σ₀ g A I) I).accountMap =
+      sstoreAccountMap I.codeOwner
+        (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I))
+          (transferFromSenderBalanceSlot I)
+          (transferFromTailSenderDebitWordE (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)) I))
+        (transferFromReceiverBalanceSlot I)
+        (transferFromTailReceiverCreditWordE (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+          (transferFromAllowanceDebitWordE σ I)) I) := by
+  unfold transferFromPostState transferFromPostSlots
+  rw [setStorage_initState_accountMap hacc, transferFromSenderSlots_init hacc,
+    transferFromReceiverCreditWord_init hacc, sstoreAccountMap_of_get? hacc,
+    sstoreAccountMap_insert_storage, sstoreAccountMap_insert_storage]
+
+end InitRel
 
 end OpenZeppelinBench.ERC6909

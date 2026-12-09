@@ -67,10 +67,10 @@ theorem evalExpr_healSinCapitalStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "Sin" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage SinRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)) := by
+        (evm.storage.load ⟨5⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := healSinCapitalEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨5⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨5⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨5⟩)
   · exact hbase
   · simp [healSinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -684,7 +684,7 @@ theorem vowHealSourceSinDecodeRevert
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -701,7 +701,7 @@ theorem vowHealSourceSinDecodeRevert
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, healLocals])
   have hguard :
@@ -788,7 +788,7 @@ theorem vowHealSourceFreeSinUnderflow
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -800,7 +800,7 @@ theorem vowHealSourceFreeSinUnderflow
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hlt : vatSin.toNat < SinVal.toNat) :
     let locals := healLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -811,7 +811,7 @@ theorem vowHealSourceFreeSinUnderflow
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, healLocals])
   have hguard :
@@ -935,7 +935,7 @@ theorem vowHealSourceHealDebtUnderflow
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -947,11 +947,11 @@ theorem vowHealSourceHealDebtUnderflow
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hlt : freeSin.toNat < AshVal.toNat) :
     let locals := healLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -963,7 +963,7 @@ theorem vowHealSourceHealDebtUnderflow
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, healLocals])
   have hguard :
@@ -1129,7 +1129,7 @@ theorem vowHealSourceInsufficientDebt
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -1141,11 +1141,11 @@ theorem vowHealSourceInsufficientDebt
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : healDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hinsuff : healDebt.toNat < (healRad I).toNat) :
@@ -1160,7 +1160,7 @@ theorem vowHealSourceInsufficientDebt
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, healLocals])
   have hguard :
@@ -1369,7 +1369,7 @@ theorem vowHealSinDecodeShortBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -1416,7 +1416,7 @@ theorem vowHealFreeSinUnderflowBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -1429,7 +1429,7 @@ theorem vowHealFreeSinUnderflowBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ =
+      evmSin.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ acc I) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hrev := RD.vowHealFreeSinSubUnderflow rd1318 hunder
@@ -1468,7 +1468,7 @@ theorem vowHealDebtUnderflowBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -1481,12 +1481,12 @@ theorem vowHealDebtUnderflowBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ =
+      evmSin.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ acc I)
     (hfree : freeSin = UInt256.sub vatSin (solcSlotWordAt ⟨5⟩ acc I))
     (hfreeOk : (solcSlotWordAt ⟨5⟩ acc I).toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ =
+      evmSin.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ acc I) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hrev := RD.vowHealDebtSubUnderflow rd1325 hunder
@@ -1528,7 +1528,7 @@ theorem vowHealInsufficientDebtBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (healRad I).toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin :
       0 < (UInt256.ofNat
@@ -1541,12 +1541,12 @@ theorem vowHealInsufficientDebtBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ =
+      evmSin.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ acc I)
     (hfree : freeSin = UInt256.sub vatSin (solcSlotWordAt ⟨5⟩ acc I))
     (hfreeOk : (solcSlotWordAt ⟨5⟩ acc I).toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ =
+      evmSin.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ acc I)
     (hdebt : healDebt = UInt256.sub freeSin (solcSlotWordAt ⟨6⟩ acc I))
     (hdebtOk : (solcSlotWordAt ⟨6⟩ acc I).toNat ≤ freeSin.toNat) :

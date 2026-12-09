@@ -304,7 +304,7 @@ theorem evalExpr_digsDirtStorage {v : DogImmutables} {evm : EVM.State}
     (by simp [DirtRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨5⟩)
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage ⟨5⟩)
 
 theorem evalExpr_digsIlkDirtStorage {v : DogImmutables} {evm : EVM.State}
     {I : ExecutionEnv} {locals : Store}
@@ -339,19 +339,20 @@ theorem evalExpr_digsIlkDirtStorage {v : DogImmutables} {evm : EVM.State}
     (by simp [digsIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (digsDirtSlotFor I))
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (digsDirtSlotFor I))
 
 theorem assign_digsDirtStorage {v : DogImmutables} (evm : EVM.State)
     {locals : Store} (dirtNew : UInt256) (hbase : locals.get? "Dirt" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ dirtNew
+    let evm' := evm.setStorage
+      (evm.storage.store ⟨5⟩ dirtNew)
     assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm
       .storage DirtRef (.int (Int.ofNat dirtNew.toNat)) =
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
   intro evm'
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat dirtNew.toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc ⟨5⟩) (.int (Int.ofNat dirtNew.toNat))).map evm.setStorage =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ dirtNew
+    simpa [evm'] using storageLocStore_plain <| storageLocStore_uint256 evm.storage ⟨5⟩ dirtNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := ({ base := "Dirt", steps := [] } : EvaledStorageRef))
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -366,8 +367,8 @@ theorem assign_digsIlkDirtStorage {v : DogImmutables} (evm : EVM.State)
     (ilkDirtNew : UInt256)
     (hbase : locals.get? "ilks" = none)
     (hilk : locals.get? "ilk" = some (digsIlkValue I)) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (digsDirtSlotFor I) ilkDirtNew
+    let evm' := evm.setStorage
+      (evm.storage.store (digsDirtSlotFor I) ilkDirtNew)
     assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm
       .storage (ilksF (.var "ilk") "dirt") (.int (Int.ofNat ilkDirtNew.toNat)) =
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
@@ -383,9 +384,9 @@ theorem assign_digsIlkDirtStorage {v : DogImmutables} (evm : EVM.State)
     rw [hilk]
     rfl
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (digsDirtSlotFor I))
-          (.int (Int.ofNat ilkDirtNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm (digsDirtSlotFor I) ilkDirtNew
+      (storageLocStore evm.storage (wordLoc (digsDirtSlotFor I))
+          (.int (Int.ofNat ilkDirtNew.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain <| storageLocStore_uint256 evm.storage (digsDirtSlotFor I) ilkDirtNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := digsDirtEvaledRef I)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (digsDirtSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -414,10 +415,12 @@ theorem digsSuccessSourceBody {v : DogImmutables} {σ σ₀ A I} {g : UInt256}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     let dirt0 := solcSlotWordAt ⟨5⟩ σ I
     let dirtNew := UInt256.sub dirt0 (digsRad I)
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨5⟩ dirtNew
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨5⟩ dirtNew)
     let ilkDirt0 := solcSlotWordAt (digsDirtSlotFor I) evm1.accountMap evm1.executionEnv
     let ilkDirtNew := UInt256.sub ilkDirt0 (digsRad I)
-    let evm2 := Stele.EVM.storageStore evm1 I.codeOwner (digsDirtSlotFor I) ilkDirtNew
+    let evm2 := evm1.setStorage
+      (evm1.storage.store (digsDirtSlotFor I) ilkDirtNew)
     ExecTransitionBody config contract evm0 locals digsTransition.body
       (.returned
         (Frame.mk contract (digsLocalsDirtNewIlkDirtNew I dirtNew ilkDirtNew) (immStore v))
@@ -516,10 +519,9 @@ theorem digsSuccessSourceBody {v : DogImmutables} {σ σ₀ A I} {g : UInt256}
   have hIlkLe' : (digsRad I).toNat ≤ ilkDirt0.toNat := by
     have hmap : evm1.accountMap = sstoreAccountMap I.codeOwner σ ⟨5⟩ dirtNew := by
       simpa [evm1, evm0, initState] using
-        storageStore_accountMap evm0 I.codeOwner ⟨5⟩ dirtNew
+        setStorage_storage_store_accountMap evm0 ⟨5⟩ dirtNew
     have henv : evm1.executionEnv = I := by
-      simpa [evm1, evm0, initState] using
-        storageStore_executionEnv evm0 I.codeOwner ⟨5⟩ dirtNew
+      simp [evm1, evm0, initState]
     simpa [ilkDirt0, solcSlotWordAt, hmap, henv, dirtNew, dirt0] using hIlkLe
   have hcall2 :
       ExecStmt config { contract := contract, locals := digsLocalsDirtNew I dirtNew, immutables := immStore v }
@@ -557,7 +559,7 @@ theorem digsSuccessSourceBody {v : DogImmutables} {σ σ₀ A I} {g : UInt256}
           .storage (ilksF (.var "ilk") "dirt") (.int (Int.ofNat ilkDirtNew.toNat)) =
         .ok
           (Frame.mk contract (digsLocalsDirtNewIlkDirtNew I dirtNew ilkDirtNew) (immStore v), evm2) := by
-    simpa [evm2, evm1, evm0, initState, storageStore_executionEnv] using
+    simpa [evm2, evm1, evm0, initState, setStorage_executionEnv] using
       assign_digsIlkDirtStorage (v := v) evm1 (I := I)
         (locals := digsLocalsDirtNewIlkDirtNew I dirtNew ilkDirtNew) hsz68 ilkDirtNew
         (by simp [digsLocalsDirtNewIlkDirtNew, digsLocalsDirtNew, digsLocals])
@@ -570,7 +572,7 @@ theorem digsSuccessSourceBody {v : DogImmutables} {σ σ₀ A I} {g : UInt256}
           (.ok
             { contract := contract,
               locals := digsLocalsDirtNewIlkDirtNew I dirtNew ilkDirtNew, immutables := immStore v } evm2) :=
-    ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, storageStore_executionEnv, evm0, initState] using hperm)) hIlkDirtNew hassign2
+    ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, setStorage_executionEnv, evm0, initState] using hperm)) hIlkDirtNew hassign2
   have htail :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         [ .internalCall "sub" [.storage DirtRef, .var "rad"] "DirtNew",
@@ -682,7 +684,8 @@ theorem digsSecondSubUnderflowSourceBodySplit {v : DogImmutables}
   intro locals evm0
   let dirt0 := solcSlotWordAt ⟨5⟩ σ I
   let dirtNew := UInt256.sub dirt0 (digsRad I)
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨5⟩ dirtNew
+  let evm1 := evm0.setStorage
+    (evm0.storage.store ⟨5⟩ dirtNew)
   let ilkDirt0 := solcSlotWordAt (digsDirtSlotFor I) evm1.accountMap evm1.executionEnv
   have hguard := dogAuthGuardEval_true (v := v)
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
@@ -789,7 +792,7 @@ theorem digsSecondSubUnderflowSourceBodySplit {v : DogImmutables}
     have hIlkLt' : ilkDirt0.toNat < (digsRad I).toNat := by
       have hmap : evm1.accountMap = sstoreAccountMap I.codeOwner σ ⟨5⟩ dirtNew := by
         simpa [evm1, evm0, initState] using
-          storageStore_accountMap evm0 I.codeOwner ⟨5⟩ dirtNew
+          setStorage_storage_store_accountMap evm0 ⟨5⟩ dirtNew
       have henv : evm1.executionEnv = I := by
         simp [evm1, evm0, initState]
       simpa [ilkDirt0, solcSlotWordAt, hmap, henv, dirtNew, dirt0] using hIlkLt
@@ -2017,10 +2020,12 @@ theorem dogDigsBodyCore {v : DogImmutables} {code : ByteArray}
             rw [← hIlkWord]
             exact hIlkLeEvm
           let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-          let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨5⟩ dirtNewStele
+          let evm1 := evm0.setStorage
+            (evm0.storage.store ⟨5⟩ dirtNewStele)
           let ilkDirt0Stele := solcSlotWordAt sourceSlot evm1.accountMap evm1.executionEnv
           let ilkDirtNewStele := UInt256.sub ilkDirt0Stele rad
-          let evm2 := Stele.EVM.storageStore evm1 I.codeOwner sourceSlot ilkDirtNewStele
+          let evm2 := evm1.setStorage
+            (evm1.storage.store sourceSlot ilkDirtNewStele)
           have hbody :
               ExecTransitionBody config contract evm0 locals digsTransition.body
                 (.returned
@@ -2052,9 +2057,22 @@ theorem dogDigsBodyCore {v : DogImmutables} {code : ByteArray}
                 (sstoreAccountMap I.codeOwner σ1_evm actualSlot
                   (UInt256.sub (solcSlotWordAt actualSlot σ1_evm I) rad))
                 evm2.accountMap := by
-            simpa [evm2, evm1, evm0, initState, storageStore_accountMap,
-              storageStore_executionEnv, actualSlot, sourceSlot, hslotEq, hIlkWord,
-              σ1_stele, ilkDirt0Stele, ilkDirtNewStele] using haccountsBase
+            have henv1 : evm1.executionEnv = I := by simp [evm1, evm0, initState]
+            have hmap1 : evm1.accountMap = σ1_stele :=
+              setStorage_storage_store_accountMap evm0 ⟨5⟩ dirtNewStele
+            have hmap2 : evm2.accountMap =
+                sstoreAccountMap I.codeOwner σ1_stele sourceSlot ilkDirtNewStele := by
+              have h := setStorage_storage_store_accountMap evm1 sourceSlot ilkDirtNewStele
+              rw [henv1, hmap1] at h
+              exact h
+            have hi : ilkDirt0Stele = solcSlotWordAt sourceSlot σ1_stele I := by
+              simp only [ilkDirt0Stele, hmap1, henv1]
+            rw [hmap2]
+            show sstoreAccountMap I.codeOwner σ1_evm actualSlot
+                (UInt256.sub (solcSlotWordAt actualSlot σ1_evm I) rad) =
+              sstoreAccountMap I.codeOwner σ1_stele sourceSlot (UInt256.sub ilkDirt0Stele rad)
+            rw [hIlkWord, hi, hslotEq]
+            first | done | rfl
           exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody
             haccounts henc
     · have hauthStele : solcSlotWordAt callerSlot σ I ≠ ⟨1⟩ := by

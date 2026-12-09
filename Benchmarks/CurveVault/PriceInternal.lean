@@ -30,7 +30,7 @@ theorem vaultPriceRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hsEval : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "totalSupply", steps := []}) = .ok (.int (Int.ofNat supply.toNat)) := by
     have hh := vaultEvalScalar evm locals "totalSupply" (.int (.uint ⟨256, by decide⟩)) ⟨14⟩ hsupply rfl rfl
-    simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using hh
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using hh
   have hsLocal := evalExpr_varUInt256 (cfg := config) (contract := contract) (evm := evm)
     (show locals1.get? "supply" = some (.int (Int.ofNat supply.toNat)) by simp [locals1])
   by_cases hz : supply = ⟨0⟩
@@ -63,7 +63,7 @@ theorem vaultPriceRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         (.storage {base := "precision", steps := []}) = .ok (.int (Int.ofNat precision.toNat)) := by
       have hh := vaultEvalScalar evm locals1 "precision" (.int (.uint ⟨256, by decide⟩)) ⟨15⟩
         (by rw [store_get_ne _ _ (by decide +kernel)]; exact hprecision) rfl rfl
-      simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using hh
+      simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using hh
     rcases vaultTotalAssetsRoutine hs hstack (by native_decide) rd6772 with
       ⟨evm', σ', calleeLocals, a, b, c, aw', out, k', C', hcallee, hs', rd1597⟩ | ⟨hcallee, hrev⟩
     swap

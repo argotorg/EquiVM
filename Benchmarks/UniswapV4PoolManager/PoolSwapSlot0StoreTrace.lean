@@ -21,7 +21,7 @@ theorem poolSwapLiquidityStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
     (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
   have hread : (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac => ac.storage.getD (poolSlot id+UInt256.ofNat 3) ⟨0⟩)) = poolLiquidityPacked evm id :=
-    (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   have hclean : UInt256.land (UInt256.ofNat 340282366920938463463374607431768211455) liquidity = liquidity := by
     rw [u256_land_comm]
     exact u256LandMaskCleanOfToNat liquidity _ rfl hl
@@ -29,7 +29,7 @@ theorem poolSwapLiquidityStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
   rw [u256_land_comm (poolLiquidityPacked evm id)
     (UInt256.ofNat 115792089237316195423570985008687907852929702298719625575994209400481361428480)] at rd1
   refine ⟨k1, C1, ?_⟩
-  rw [poolLiquidityStore, storageStore_accountMap, hI]
+  rw [poolLiquidityStore, setStorage_storage_store_accountMap, hI]
   exact rd1
 
 theorem poolSwapSlot0StoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
@@ -60,12 +60,12 @@ theorem poolSwapSlot0StoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     exact poolSwapSlot0Word_compiled packed r hp
   have hacct : post.accountMap = sstoreAccountMap I.codeOwner evm.accountMap (poolSlot id) (poolSwapSlot0Word packed r) := by
     dsimp only [post, poolSwapSlot0Post]
-    rw [storageStore_accountMap, hI]
+    rw [setStorage_storage_store_accountMap, hI]
   have hread : UInt256.land (post.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac => ac.storage.getD (poolSlot id+UInt256.ofNat 3) ⟨0⟩))
       (UInt256.ofNat 340282366920938463463374607431768211455) = poolLiquidityWord post id :=
     congrArg (fun w => UInt256.land w (UInt256.ofNat 340282366920938463463374607431768211455))
-      (storageLoad_codeOwner_eq_solcSlotWordAt post I (poolSlot id+UInt256.ofNat 3) (by rw [hIp])).symm
+      (storage_load_eq_solcSlotWordAt post I (poolSlot id+UInt256.ofNat 3) hIp).symm
   have hclean : UInt256.land r.liquidity (UInt256.ofNat 340282366920938463463374607431768211455) = r.liquidity :=
     u256LandMaskCleanOfToNat r.liquidity _ rfl hl
   by_cases he : poolLiquidityWord post id = r.liquidity

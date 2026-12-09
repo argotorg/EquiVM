@@ -549,7 +549,7 @@ theorem potDripStele_timeGuard {σ σ₀ A I} {g : UInt256}
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         (.binary .ge (.env .timestamp) (.storage rhoRef)) = .ok (.bool true) := by
   refine evalExpr_dripNowGeRho_true _ ?_
-  rw [storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) ⟨7⟩]
+  rw [storage_initState_load]
   simpa [initState, dripRhoWord, dripNowWord, solcSlotWordAt] using hle
 
 /-- The shared `_rpow` argument evaluation on `evm0` (empty locals). -/
@@ -563,15 +563,13 @@ theorem potDripStele_rpowArgs {σ σ₀ A I} {g : UInt256}
   set evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I with hevm0
   have hdsr : evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
       (.storage dsrRef) = .ok (.int (Int.ofNat (dripDsrWord σ I).toNat)) := by
-    rw [evalExpr_potDsrOfLocals (by simp), storageLoad_initState_ofUInt256_solcSlotWordAt
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) ⟨3⟩]
+    rw [evalExpr_potDsrOfLocals (by simp), storage_initState_load]; rfl
   have htime : evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
       (.env .timestamp) = .ok (.int (Int.ofNat (dripNowWord I).toNat)) := by
     simp [evalExpr?, envValue, pure, hevm0, initState, dripNowWord]
   have hrho : evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
       (.storage rhoRef) = .ok (.int (Int.ofNat (dripRhoWord σ I).toNat)) := by
-    rw [evalExpr_dripStorageRho, storageLoad_initState_ofUInt256_solcSlotWordAt
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) ⟨7⟩]
+    rw [evalExpr_dripStorageRho, storage_initState_load]; rfl
   have hsub : evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
       (sub256 (.env .timestamp) (.storage rhoRef)) =
         .ok (.int (Int.ofNat (dripSubNowRho σ I).toNat)) :=
@@ -625,7 +623,7 @@ theorem potDripStele_rmulReturn {σ σ₀ A I} {g pow : UInt256}
   have hchi : evalExpr? config { contract := contract, locals := dripPowFrameLocals pow } evm0
       (.storage chiRef) = .ok (.int (Int.ofNat (dripChiWord σ I).toNat)) := by
     rw [evalExpr_potChiOfLocals (by simp [dripPowFrameLocals]),
-      storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) ⟨4⟩]
+      storage_initState_load]; rfl
   have hargs : evalExprs? config { contract := contract, locals := dripPowFrameLocals pow } evm0
       [.var "pow", .storage chiRef] =
         .ok [.int (Int.ofNat pow.toNat), .int (Int.ofNat (dripChiWord σ I).toNat)] := by
@@ -653,7 +651,7 @@ theorem potDripStele_rmulRevert {σ σ₀ A I} {g pow : UInt256}
   have hchi : evalExpr? config { contract := contract, locals := dripPowFrameLocals pow } evm0
       (.storage chiRef) = .ok (.int (Int.ofNat (dripChiWord σ I).toNat)) := by
     rw [evalExpr_potChiOfLocals (by simp [dripPowFrameLocals]),
-      storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) ⟨4⟩]
+      storage_initState_load]; rfl
   exact internalCallFunctionRevert
     (cfg := config) (caller := { contract := contract, locals := dripPowFrameLocals pow })
     (evm := evm0) (name := "_rmul") (retVar := "tmp") (args := [.var "pow", .storage chiRef])
@@ -678,7 +676,7 @@ theorem potDripStele_subReturn {σ σ₀ A I} {g pow : UInt256}
   have hchi : evalExpr? config { contract := contract, locals := dripTmpFrameLocals σ I pow } evm0
       (.storage chiRef) = .ok (.int (Int.ofNat (dripChiWord σ I).toNat)) := by
     rw [evalExpr_potChiOfLocals (by simp [dripTmpFrameLocals, dripPowFrameLocals]),
-      storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) ⟨4⟩]
+      storage_initState_load]; rfl
   have h := internalCallFunctionReturn
     (cfg := config) (caller := { contract := contract, locals := dripTmpFrameLocals σ I pow })
     (evm := evm0) (name := "_sub") (retVar := "chi_") (args := [.var "tmp", .storage chiRef])
@@ -704,7 +702,7 @@ theorem potDripStele_subRevert {σ σ₀ A I} {g pow : UInt256}
   have hchi : evalExpr? config { contract := contract, locals := dripTmpFrameLocals σ I pow } evm0
       (.storage chiRef) = .ok (.int (Int.ofNat (dripChiWord σ I).toNat)) := by
     rw [evalExpr_potChiOfLocals (by simp [dripTmpFrameLocals, dripPowFrameLocals]),
-      storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) ⟨4⟩]
+      storage_initState_load]; rfl
   exact internalCallFunctionRevert
     (cfg := config) (caller := { contract := contract, locals := dripTmpFrameLocals σ I pow })
     (evm := evm0) (name := "_sub") (retVar := "chi_") (args := [.var "tmp", .storage chiRef])
@@ -756,9 +754,9 @@ theorem potDripStele_assignRho {σ σ₀ A I} {g pow : UInt256}
   have hval : evalExpr? config { contract := contract, locals := dripChiDeltaFrameLocals σ I pow }
       (dripEvmChi evm0 (dripTmpVal σ I pow)) (.env .timestamp) =
         .ok (.int (Int.ofNat (dripNowWord I).toNat)) := by
-    simp [evalExpr?, envValue, pure, dripEvmChi, storageStore_executionEnv, hevm0, initState,
+    simp [evalExpr?, envValue, pure, dripEvmChi, setStorage_executionEnv, hevm0, initState,
       dripNowWord]
-  exact ExecStmt.assign (hperm := Or.inr (by simpa only [dripEvmChi, storageStore_executionEnv, hevm0, initState] using hperm)) hval
+  exact ExecStmt.assign (hperm := Or.inr (by simpa only [dripEvmChi, setStorage_executionEnv, hevm0, initState] using hperm)) hval
     (dripAssignRho (dripEvmChi evm0 (dripTmpVal σ I pow)) (dripNowWord I)
       (by simp [dripChiDeltaFrameLocals, dripTmpFrameLocals, dripPowFrameLocals]))
 
@@ -881,8 +879,8 @@ theorem potDripStele_vatLookup {σ σ₀ A I} {g v4 v7 : UInt256} :
         (dripVatAddress σ I) =
       (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ ⟨4⟩ v4) ⟨7⟩ v7).get?
         (dripVatAddress σ I) := by
-  simp only [dripEvmRho, dripEvmChi, storageStore_accountMap, storageStore_executionEnv,
-    State.lookupAccount, initState]
+  unfold State.lookupAccount
+  rw [dripEvmRho_accountMap]
 
 /-- Bridge the EVM `extcodesize(vat) ≠ 0` fact to Stele-side `vat` code positivity on `dripEvmRho`. -/
 theorem potDripStele_vatCodePos {σ σ₀ A I} {g v4 v7 : UInt256}
@@ -1093,7 +1091,7 @@ theorem potDripStele_suckArgs {σ σ₀ A I} {g pow : UInt256} :
       (I := I) (tmp := dripTmpVal σ I pow) (now := dripNowWord I) ⟨6⟩ (by decide) (by decide)]
   have hthis : evalExpr? config { contract := contract, locals := dripRadFrameLocals σ I pow }
       evmR (.env .this) = .ok (.address I.codeOwner) := by
-    simp [evalExpr?, envValue, pure, hevmR, dripEvmRho, dripEvmChi, storageStore_executionEnv,
+    simp [evalExpr?, envValue, pure, hevmR, dripEvmRho, dripEvmChi, setStorage_executionEnv,
       initState]
   have hrad : evalExpr? config { contract := contract, locals := dripRadFrameLocals σ I pow }
       evmR (.var "rad") = .ok (.int (Int.ofNat (dripRadVal σ I pow).toNat)) :=
@@ -1226,27 +1224,6 @@ theorem potDripSteleBody_static {σ σ₀ A I} {g pow : UInt256} {rpowLocals : S
       (execStmt_assign_static potDripStele_assignChiStmt (by simpa [initState] using hperm))
   exact ExecFuncBody.execBlockStatic hblock
 
-/-! ## `dripEvmRho` field-preservation (for the external-call bridge) -/
-
-
-theorem dripEvmRho_executionEnv {σ σ₀ A I} {g tmp now : UInt256} :
-    (dripEvmRho (initState σ σ₀ (Sat256.ofUInt256 g) A I) tmp now).executionEnv = I := by
-  simp only [dripEvmRho, dripEvmChi, storageStore_executionEnv, initState]
-
-theorem dripEvmRho_σ₀ {σ σ₀ A I} {g tmp now : UInt256} :
-    (dripEvmRho (initState σ σ₀ (Sat256.ofUInt256 g) A I) tmp now).σ₀ = σ₀ := by
-  simp only [dripEvmRho, dripEvmChi, storageStore_σ₀, initState]
-
-theorem dripEvmRho_substate {σ σ₀ A I} {g tmp now : UInt256} :
-    (dripEvmRho (initState σ σ₀ (Sat256.ofUInt256 g) A I) tmp now).substate = A := by
-  simp only [dripEvmRho, dripEvmChi, storageStore_substate, initState]
-
-theorem dripEvmRho_accountMap {σ σ₀ A I} {g tmp now : UInt256} :
-    (dripEvmRho (initState σ σ₀ (Sat256.ofUInt256 g) A I) tmp now).accountMap =
-      sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ ⟨4⟩ tmp) ⟨7⟩ now := by
-  simp only [dripEvmRho, dripEvmChi, storageStore_accountMap, storageStore_executionEnv, initState]
-
-
 /-- The `now ≥ rho` guard is `false` on `evm0` when `now < rho`. -/
 theorem potDripStele_timeGuardFalse {σ σ₀ A I} {g : UInt256}
     (hlt : (dripNowWord I).toNat < (dripRhoWord σ I).toNat) :
@@ -1254,7 +1231,7 @@ theorem potDripStele_timeGuardFalse {σ σ₀ A I} {g : UInt256}
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         (.binary .ge (.env .timestamp) (.storage rhoRef)) = .ok (.bool false) := by
   refine evalExpr_dripNowGeRho_false _ ?_
-  rw [storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) ⟨7⟩]
+  rw [storage_initState_load]
   simpa [initState, dripRhoWord, dripNowWord, solcSlotWordAt] using hlt
 
 /-- `L1`: `now < rho` reverts at the `require now ≥ rho` guard. -/

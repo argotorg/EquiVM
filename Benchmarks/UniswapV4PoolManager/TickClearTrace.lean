@@ -15,7 +15,7 @@ theorem tickClear_accounts {evm : State} {I : ExecutionEnv} (hI : evm.executionE
       sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner evm.accountMap (tickSlot id tick) ⟨0⟩) (tickSlot id tick+⟨1⟩) ⟨0⟩)
         (tickSlot id tick+⟨2⟩) ⟨0⟩ := by
-  simp only [tickClearPost, storageStore_accountMap, storageStore_executionEnv, hI]
+  simp only [tickClearPost, setStorage_storage_store_accountMap, setStorage_executionEnv, hI]
 
 theorem tickClear_memory {mem : ByteArray} {id tick : UInt256}
     (hm : memLoad (UInt256.ofNat 128) mem = poolSlot id) (hc : int24Canonical tick) :

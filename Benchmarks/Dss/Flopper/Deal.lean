@@ -232,23 +232,23 @@ theorem deleteStorage_dealMint_bid (evm : EVM.State) (I : ExecutionEnv) :
 
 theorem evalExpr_deal_live_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm (.storage liveRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨8⟩).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := liveRef) (er := dealLiveEvaledRef)
     (t := .int uint256Int) (loc := wordLoc ⟨8⟩)
     (value := .int (Int.ofNat
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat))
+      (evm.storage.load ⟨8⟩).toNat))
     (by simp [frame, liveRef])
     (by simp [frame, dealLiveEvaledRef, evalStorageRef, evalStorageRefSteps,
       liveRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by exact storageLocLoad_uint256_own evm ⟨8⟩)
+    (by exact storageLocLoad_uint256 evm.storage ⟨8⟩)
 
 theorem evalExpr_deal_live_one_true (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩) :
+    (hload : evm.storage.load ⟨8⟩ = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
   have hstorage :
@@ -259,13 +259,13 @@ theorem evalExpr_deal_live_one_true (evm : EVM.State) (I : ExecutionEnv)
   rfl
 
 theorem evalExpr_deal_live_one_false (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ ≠ ⟨1⟩) :
+    (hload : evm.storage.load ⟨8⟩ ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
   have hstorage := evalExpr_deal_live_storage evm I
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
+          (evm.storage.load ⟨8⟩).toNat) ≠
         Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -274,7 +274,7 @@ theorem evalExpr_deal_live_one_false (evm : EVM.State) (I : ExecutionEnv)
     exact Int.ofNat.inj hbad
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ==
+          (evm.storage.load ⟨8⟩).toNat) ==
         Value.int 1) = false :=
     beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
@@ -287,17 +287,10 @@ theorem evalExpr_deal_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dealTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm)
+      storageLocLoad evm.storage
           (uint48Loc (auctionPackedSlot (dealIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (dealTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20_own]
-    rw [u256_land_comm
-      (UInt256.div
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (auctionPackedSlot (dealIdWord I)))
-        (UInt256.ofNat (256 ^ 20)))
-      uint48Mask]
-    rfl
+    exact flopperLoad_uint48_offset20 evm _
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := bidsF (.var "id") "tic") (er := dealTicEvaledRef I)
@@ -321,17 +314,10 @@ theorem evalExpr_deal_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dealEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm)
+      storageLocLoad evm.storage
           (uint48Loc (auctionPackedSlot (dealIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (dealEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26_own]
-    rw [u256_land_comm
-      (UInt256.div
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (auctionPackedSlot (dealIdWord I)))
-        (UInt256.ofNat (256 ^ 26)))
-      uint48Mask]
-    rfl
+    exact flopperLoad_uint48_offset26 evm _
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := bidsF (.var "id") "end") (er := dealEndEvaledRef I)
@@ -370,7 +356,7 @@ theorem evalExpr_deal_guy_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [dealGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm (auctionPackedSlot (dealIdWord I)))
+        flopperLoad_address evm (auctionPackedSlot (dealIdWord I)))
 
 theorem evalExpr_deal_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm
@@ -392,7 +378,7 @@ theorem evalExpr_deal_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
     (by rfl)
     (by simpa [dealLotWord, solcSlotWordAt] using
-      storageLocLoad_uint256_own evm (auctionLotSlot (dealIdWord I)))
+      flopperLoad_uint256 evm (auctionLotSlot (dealIdWord I)))
 
 theorem evalExpr_deal_gem_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm (.storage gemRef) =
@@ -410,7 +396,7 @@ theorem evalExpr_deal_gem_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by rfl)
     (by
       simpa [dealGemWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm ⟨3⟩)
+        flopperLoad_address evm ⟨3⟩)
 
 theorem evalExprs_deal_mint_args (evm : EVM.State) (I : ExecutionEnv) :
     evalExprs? config { contract := contract, locals := dealLocals I } evm
@@ -583,7 +569,7 @@ theorem evalExpr_deal_extCodeGuard_false {evm : EVM.State} {locals : Store}
 
 theorem flopperDealBodyReverts_notLive (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ ≠ ⟨1⟩) :
+    (hlive : evm.storage.load ⟨8⟩ ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (dealLocals I) dealTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [dealTransition, nonpayable] using
@@ -608,7 +594,7 @@ theorem flopperDealBodyReverts_notLive (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flopperDealBodyReverts_ticZero (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨8⟩ = ⟨1⟩)
     (htic : dealTicWord evm I = ⟨0⟩) :
     ExecTransitionBody config contract evm (dealLocals I) dealTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
@@ -621,7 +607,7 @@ theorem flopperDealBodyReverts_ticZero (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flopperDealBodyReverts_notFinished (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨8⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hticGe : (dealTimestampWord evm).toNat ≤ (dealTicWord evm I).toNat)
     (hendGe : (dealTimestampWord evm).toNat ≤ (dealEndWord evm I).toNat) :
@@ -637,7 +623,7 @@ theorem flopperDealBodyReverts_notFinished (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flopperDealBodyReverts_mintNoCode (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨8⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -675,7 +661,7 @@ theorem flopperDealBodyReverts_mintNoCode (evm : EVM.State) (I : ExecutionEnv)
 theorem flopperDealBodyReverts_mintCallFailure
     (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨8⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -735,7 +721,7 @@ theorem flopperDealBodyReverts_mintCallFailure
 theorem flopperDealBodyReturns_mintCallSuccessSplit
     (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨8⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨

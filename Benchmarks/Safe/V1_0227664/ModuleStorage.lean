@@ -6,30 +6,38 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 namespace Benchmarks.Safe.V1_0227664
 
-def moduleLink (evm : EVM.State) (key : UInt256) : UInt256 :=
-  UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mapSlot key ⟨1⟩))
-    solcAddrMask
+def moduleLink (s : SlotMap) (key : UInt256) : UInt256 :=
+  UInt256.land (s.load (mapSlot key ⟨1⟩)) solcAddrMask
 
 def moduleLinkAt (σ : AccountMap) (I : ExecutionEnv) (key : UInt256) : UInt256 :=
   UInt256.land (solcSlotWordAt (mapSlot key ⟨1⟩) σ I) solcAddrMask
 
 theorem moduleLink_eq_at (evm : EVM.State) (key : UInt256) :
-    moduleLink evm key = moduleLinkAt evm.accountMap evm.executionEnv key := by
-  simp only [moduleLink, moduleLinkAt, storageLoad_eq_solcSlotWord]
-  rfl
+    moduleLink evm.storage key = moduleLinkAt evm.accountMap evm.executionEnv key := by
+  simp only [moduleLink, moduleLinkAt, solcSlotWordAt, storage_load_eq_solcSlotWord]
 
-def writeModuleLink (evm : EVM.State) (key value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (mapSlot key ⟨1⟩)
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mapSlot key ⟨1⟩)) value)
+theorem moduleLinkAt_of_get? {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) (key : UInt256) :
+    moduleLinkAt σ I key = moduleLink acc.storage key := by
+  simp only [moduleLink, moduleLinkAt, solcSlotWordAt, solcSlotWord_of_get? hacc]
 
-theorem safeEvalModuleLink (evm : EVM.State) (locals : Store) (expr : Expr) (key : UInt256)
+theorem moduleLinkAt_insert_storage (σ : AccountMap) (I : ExecutionEnv) (acc : Account)
+    (s : SlotMap) (key : UInt256) :
+    moduleLinkAt (σ.insert I.codeOwner { acc with storage := s }) I key = moduleLink s key := by
+  simp [moduleLinkAt, moduleLink, solcSlotWordAt]
+
+def writeModuleLink (s : SlotMap) (key value : UInt256) : SlotMap :=
+  s.store (mapSlot key ⟨1⟩)
+    (setAddressOffset0Word (s.load (mapSlot key ⟨1⟩)) value)
+
+theorem safeEvalModuleLink (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s)
+    (locals : Store) (expr : Expr) (key : UInt256)
     (hbase : locals["modules"]? = none)
     (hcanon : key.toNat < EVM.addressModulus)
     (heval : evalExpr? config { contract := contract, locals := locals } evm expr =
       .ok (.address (AccountAddress.ofNat key.toNat))) :
     evalExpr? config { contract := contract, locals := locals } evm
-      (.storage (modulesRef expr)) = .ok (.address (AccountAddress.ofNat (moduleLink evm
+      (.storage (modulesRef expr)) = .ok (.address (AccountAddress.ofNat (moduleLink s
         key).toNat)) := by
   apply evalExpr_storage_scalar_value (er := { base := "modules", steps :=
       [.mindex (.address (AccountAddress.ofNat key.toNat))] })
@@ -43,17 +51,20 @@ theorem safeEvalModuleLink (evm : EVM.State) (locals : Store) (expr : Expr) (key
       (keyValueToWord (.address (AccountAddress.ofNat key.toNat))) ⟨1⟩))) = _
     rw [keyValueToWord_address_of_canonical key hcanon]
     rfl
-  · exact storageLocLoad_address_offset0_own evm (mapSlot key ⟨1⟩)
+  · rw [hs]
+    exact storageLocLoad_address_offset0 s (mapSlot key ⟨1⟩)
 
-theorem safeAssignModuleLink (evm : EVM.State) (locals : Store)
+theorem safeAssignModuleLink {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store)
     (expr : Expr) (key value : UInt256)
     (hbase : locals["modules"]? = none)
     (hkey : key.toNat < EVM.addressModulus) (hvalue : value.toNat < EVM.addressModulus)
-    (heval : evalExpr? config { contract := contract, locals := locals } evm expr =
-      .ok (.address (AccountAddress.ofNat key.toNat))) :
-    assignStorageRef? config { contract := contract, locals := locals } evm .storage
+    (heval : evalExpr? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) expr = .ok (.address (AccountAddress.ofNat key.toNat))) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage
       (modulesRef expr) (.address (AccountAddress.ofNat value.toNat)) =
-      .ok ({ contract := contract, locals := locals }, writeModuleLink evm key value) := by
+      .ok ({ contract := contract, locals := locals }, evm₀.setStorage (writeModuleLink s key value)) := by
   apply assignStorageRef_storage_scalar_value (er := { base := "modules", steps :=
       [.mindex (.address (AccountAddress.ofNat key.toNat))] })
     (loc := addressOffset0Loc (mapSlot key ⟨1⟩))
@@ -67,7 +78,53 @@ theorem safeAssignModuleLink (evm : EVM.State) (locals : Store)
     rw [keyValueToWord_address_of_canonical key hkey]
     rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_address_offset0_own evm (mapSlot key ⟨1⟩) value hvalue
+  · exact storageLocStore_threaded hex
+      (storageLocStore_address_offset0 s (mapSlot key ⟨1⟩) value hvalue)
+
+/-- `writeModuleLink` applied to the executing account of an arbitrary state. -/
+def writeModuleLinkOn (evm : EVM.State) (key value : UInt256) : EVM.State :=
+  evm.setStorage (writeModuleLink evm.storage key value)
+
+theorem writeModuleLinkOn_accountMap (evm : EVM.State) (key value : UInt256) :
+    (writeModuleLinkOn evm key value).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap (mapSlot key ⟨1⟩)
+        (setAddressOffset0Word (solcSlotWordAt (mapSlot key ⟨1⟩)
+          evm.accountMap evm.executionEnv) value) := by
+  simp only [writeModuleLinkOn, writeModuleLink, solcSlotWordAt, ← storage_load_eq_solcSlotWord]
+  exact setStorage_storage_store_accountMap evm _ _
+
+@[simp] theorem writeModuleLinkOn_executionEnv (evm : EVM.State) (key value : UInt256) :
+    (writeModuleLinkOn evm key value).executionEnv = evm.executionEnv :=
+  setStorage_executionEnv _ _
+
+theorem writeModuleLinkOn_σ₀ (evm : EVM.State) (key value : UInt256) :
+    (writeModuleLinkOn evm key value).σ₀ = evm.σ₀ :=
+  setStorage_σ₀ _ _
+
+theorem safeAssignModuleLinkOn (evm : EVM.State) (locals : Store)
+    (expr : Expr) (key value : UInt256)
+    (hbase : locals["modules"]? = none)
+    (hkey : key.toNat < EVM.addressModulus) (hvalue : value.toNat < EVM.addressModulus)
+    (heval : evalExpr? config { contract := contract, locals := locals } evm expr =
+      .ok (.address (AccountAddress.ofNat key.toNat))) :
+    assignStorageRef? config { contract := contract, locals := locals } evm .storage
+      (modulesRef expr) (.address (AccountAddress.ofNat value.toNat)) =
+      .ok ({ contract := contract, locals := locals }, writeModuleLinkOn evm key value) := by
+  apply assignStorageRef_storage_scalar_value (er := { base := "modules", steps :=
+      [.mindex (.address (AccountAddress.ofNat key.toNat))] })
+    (loc := addressOffset0Loc (mapSlot key ⟨1⟩))
+  · exact hbase
+  · simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, modulesRef,
+      heval, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure]
+  · rfl
+  · rfl
+  · change some (StorageAddr.leaf (addrLoc (mapSlot
+      (keyValueToWord (.address (AccountAddress.ofNat key.toNat))) ⟨1⟩))) = _
+    rw [keyValueToWord_address_of_canonical key hkey]
+    rfl
+  · exact .inl ⟨_, rfl⟩
+  · exact storageLocStore_plain
+      (storageLocStore_address_offset0 evm.storage (mapSlot key ⟨1⟩) value hvalue)
 
 -- LIBRARY CANDIDATE: equality to the zero address after canonical address evaluation.
 theorem evalAddressZero {cfg : Config} {frame : Frame} {evm : EVM.State}

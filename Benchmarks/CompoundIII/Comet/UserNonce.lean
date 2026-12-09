@@ -33,7 +33,7 @@ theorem evalUserNonce (evm : EVM.State) (locals imms : Store) (addr : AccountAdd
     (harg : locals.get? "arg0" = some (.address addr)) :
     evalExpr? config { contract := contract, locals := locals, immutables := imms }
       evm (.storage ⟨"userNonce", [.mindex (.var "arg0")]⟩) =
-      .ok (.int (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userNonceSlot addr)).toNat) := by
+      .ok (.int (evm.storage.load (userNonceSlot addr)).toNat) := by
   apply evalExpr_storage_scalar_value (hbackend := rfl)
     (loc := uint256Loc (userNonceSlot addr))
     (er := ⟨"userNonce", [.mindex (.address addr)]⟩)
@@ -44,7 +44,7 @@ theorem evalUserNonce (evm : EVM.State) (locals imms : Store) (addr : AccountAdd
     rfl
   · simp only [userNonceSlot, solcMappingSlot, uint256Loc, keyValueToWord_address]
     rfl
-  · exact storageLocLoad_uint256_own evm (userNonceSlot addr)
+  · exact storageLocLoad_uint256 evm.storage (userNonceSlot addr)
 
 theorem userNonce_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
     (hvalue : I.weiValue = ⟨0⟩) (hhi : I.calldata.size < 2 ^ 255 + 4) :
@@ -64,7 +64,7 @@ theorem userNonce_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
       (by simp [addressGetterArgs])
       (by simp only [addressGetterArgs, Std.HashMap.get?_eq_getElem?,
           Std.HashMap.getElem?_insert]; rfl)
-    simpa only [storageLoad_initState_solcSlotWord, userNonceWord, solcSlotWordAt] using he)
+    simpa only [storage_initState_load, userNonceWord, solcSlotWordAt] using he)
 
 theorem userNonceX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListImmutables)
     (hcode : I.code = deployedRuntime v) (hsz : 4 ≤ I.calldata.size)

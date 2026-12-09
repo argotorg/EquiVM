@@ -10,8 +10,8 @@ def vaultInitializeStringLocals (locals : Store) (size word : UInt256) : Store :
 
 def vaultInitializeStringState (evm : State) (size word : UInt256) : State :=
   let evm1 := vaultStringState evm ⟨6⟩ (size.toNat + 16) (vaultNameData size word)
-  let evm2 := vaultStringState evm1 ⟨9⟩ (size.toNat + 2) (vaultSymbolData size word)
-  Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner ⟨5⟩ (UInt256.ofNat (UInt256.size - 1))
+  let evm2 : EVM.State := vaultStringState evm1 ⟨9⟩ (size.toNat + 2) (vaultSymbolData size word)
+  evm2.setStorage (evm2.storage.store ⟨5⟩ (UInt256.ofNat (UInt256.size - 1)))
 
 def vaultInitializeStringAccounts (I : ExecutionEnv) (σ : AccountMap) (size word : UInt256) : AccountMap :=
   sstoreAccountMap I.codeOwner
@@ -33,7 +33,7 @@ theorem vaultInitializeStringSource {I : ExecutionEnv} {s0 evm : State} {σ : Ac
   let l2 := l1.insert "symbol_word" (.fixedBytes ⟨31, by decide⟩ word.toByteArray.toList)
   let l3 := vaultInitializeStringLocals locals size word
   let evm1 := vaultStringState evm ⟨6⟩ (size.toNat + 16) (vaultNameData size word)
-  let evm2 := vaultStringState evm1 ⟨9⟩ (size.toNat + 2) (vaultSymbolData size word)
+  let evm2 : EVM.State := vaultStringState evm1 ⟨9⟩ (size.toNat + 2) (vaultSymbolData size word)
   have hs1 := vaultStringState_source hs ⟨6⟩ (size.toNat + 16) (vaultNameData size word) (by omega) (by omega)
   have hs2 := vaultStringState_source hs1 ⟨9⟩ (size.toNat + 2) (vaultSymbolData size word) (by omega) (by omega)
   have hn : l3.get? "symbol_size" = some (.int (Int.ofNat size.toNat)) := by
@@ -84,6 +84,6 @@ theorem vaultInitializeStringSource {I : ExecutionEnv} {s0 evm : State} {σ : Ac
         (hnames _ (by decide)) rfl rfl (by decide))
   refine ⟨ExecBlock.consNormal s1 (ExecBlock.consNormal s2 (ExecBlock.consNormal s3
     (ExecBlock.consNormal s4 (ExecBlock.consNormal s5 (ExecBlock.consNormal s6 ExecBlock.nil))))), ?_⟩
-  simpa only [vaultInitializeStringState, hs2.env] using hs2.storageWrite ⟨5⟩ (UInt256.ofNat (UInt256.size - 1))
+  simpa only [vaultInitializeStringState, hs2.env] using SourceState.slotWrite hs2 ⟨5⟩ (UInt256.ofNat (UInt256.size - 1))
 
 end Benchmarks.CurveVault

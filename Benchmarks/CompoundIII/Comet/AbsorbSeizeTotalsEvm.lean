@@ -28,7 +28,7 @@ theorem cometAbsorbSeizeTotals {v : CometWithExtendedAssetListImmutables}
   change RD _ _ _ _ _
     (UInt256.land (UInt256.ofNat (2^128-1)) (solcSlotWord σ ee (totalsCollateralSlot asset)) ::
       seized :: totalsCollateralSlot asset :: delta :: seized :: R) _ _ _ _ _ _ at r2
-  rw [u256_land_comm (UInt256.ofNat (2^128-1)), ← hs.storageRead] at r2
+  rw [u256_land_comm (UInt256.ofNat (2^128-1)), ← hs.slotRead] at r2
   have r3 := cometWithExtendedAssetList_block_17694 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 4 ≤ 1024; omega)
     (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2

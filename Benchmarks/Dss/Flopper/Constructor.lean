@@ -39,9 +39,9 @@ private theorem flopperCtorStateEquiv
     let evm1s := flopperCtorAfterBegState evm0s
     let evm2e := flopperCtorAfterPadState evm1e
     let evm2s := flopperCtorAfterPadState evm1s
-    let evm4e := Stele.EVM.storageStore evm2e evm2e.executionEnv.codeOwner ⟨6⟩
-      (flopperCtorDefaultsSlot6Word
-        (Stele.EVM.storageLoad evm2e evm2e.executionEnv.codeOwner ⟨6⟩))
+    let evm4e := evm2e.setStorage
+      (evm2e.storage.store ⟨6⟩
+        (flopperCtorDefaultsSlot6Word (evm2e.storage.load ⟨6⟩)))
     let evm3s := flopperCtorAfterTtlState evm2s
     let evm4s := flopperCtorAfterTauState evm3s
     let evm5e := flopperCtorAfterKicksState evm4e
@@ -59,130 +59,50 @@ private theorem flopperCtorStateEquiv
     evm6e evm6s evm7e evm7s evm8e evm8s evm9e evm9s
   have h0 : EVMStateEquiv evm0e evm0s := by
     simpa [evm0e, evm0s] using EVMStateEquiv.initState (g := g) rfl
-  have h1 : EVMStateEquiv evm1e evm1s := by
-    simpa [evm1e, evm1s, evm0e, evm0s, flopperCtorAfterBegState, initState]
-      using h0.storageStore_codeOwner ⟨4⟩ (show flopperCtorBegWord = flopperCtorBegWord by rfl)
-  have h2 : EVMStateEquiv evm2e evm2s := by
-    simpa [evm2e, evm2s, evm1e, evm1s, flopperCtorAfterPadState]
-      using h1.storageStore_codeOwner ⟨5⟩ (show flopperCtorPadWord = flopperCtorPadWord by rfl)
+  have h1 : EVMStateEquiv evm1e evm1s := h0.setStorage_slot ⟨4⟩ flopperCtorBegWord
+  have h2 : EVMStateEquiv evm2e evm2s := h1.setStorage_slot ⟨5⟩ flopperCtorPadWord
   let packedS :=
-    flopperCtorDefaultsSlot6Word
-      (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨6⟩)
+    flopperCtorDefaultsSlot6Word (evm2s.storage.load ⟨6⟩)
   let evm4sPacked :=
-    Stele.EVM.storageStore evm2s evm2s.executionEnv.codeOwner ⟨6⟩ packedS
-  have hPacked : EVMStateEquiv evm4e evm4sPacked := by
-    have hval :
-        flopperCtorDefaultsSlot6Word
-            (Stele.EVM.storageLoad evm2e evm2e.executionEnv.codeOwner ⟨6⟩) =
-          packedS := by
-      simpa [packedS] using
-        congrArg flopperCtorDefaultsSlot6Word (h2.storageLoad_codeOwner ⟨6⟩)
-    simpa [evm4e, evm4sPacked] using h2.storageStore_codeOwner ⟨6⟩ hval
-  have hPackedActual : evm4sPacked.accountMap = evm4s.accountMap := by
+    evm2s.setStorage (evm2s.storage.store ⟨6⟩ packedS)
+  have hPacked : EVMStateEquiv evm4e evm4sPacked :=
+    h2.setStorage_slot_of_eq ⟨6⟩ (congrArg flopperCtorDefaultsSlot6Word (h2.slotLoad ⟨6⟩))
+  have hPackedActual : evm4s = evm4sPacked := by
     cases hacc : evm2s.accountMap.get? evm2s.executionEnv.codeOwner with
     | none =>
-        have hPackedNoop : evm4sPacked = evm2s := by
-          simpa [evm4sPacked, packedS] using
-            storageStore_absent evm2s evm2s.executionEnv.codeOwner hacc ⟨6⟩ packedS
-        have hTtlNoop : evm3s = evm2s := by
-          simpa [evm3s, flopperCtorAfterTtlState] using
-            storageStore_absent evm2s evm2s.executionEnv.codeOwner hacc ⟨6⟩
-              (setUint48Offset0Word
-                (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨6⟩)
-                flopperCtorTtlWord)
-        have hTauNoop : evm4s = evm2s := by
-          simpa [evm4s, flopperCtorAfterTauState, hTtlNoop] using
-            storageStore_absent evm2s evm2s.executionEnv.codeOwner hacc ⟨6⟩
-              (setUint48Offset6Word
-                (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨6⟩)
-                flopperCtorTauWord)
-        simpa [hPackedNoop, hTauNoop] using (rfl : evm2s.accountMap = evm2s.accountMap)
+        simp only [evm4s, evm3s, evm4sPacked, flopperCtorAfterTauState,
+          flopperCtorAfterTtlState, setStorage_of_get?_none hacc]
     | some acc =>
-        have hTtlLoad :
-            Stele.EVM.storageLoad evm3s evm3s.executionEnv.codeOwner ⟨6⟩ =
-              setUint48Offset0Word
-                (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨6⟩)
-                flopperCtorTtlWord := by
-          simpa [evm3s, flopperCtorAfterTtlState, storageStore_executionEnv] using
-            storageLoad_storageStore_same_present evm2s evm2s.executionEnv.codeOwner hacc
-              ⟨6⟩
-              (setUint48Offset0Word
-                (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨6⟩)
-                flopperCtorTtlWord)
-        have hTauVal :
-            setUint48Offset6Word
-                (Stele.EVM.storageLoad evm3s evm3s.executionEnv.codeOwner ⟨6⟩)
-                flopperCtorTauWord =
-              packedS := by
-          rw [hTtlLoad]
-          exact (flopperCtorDefaultsSlot6Word_eq_source
-            (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨6⟩)).symm
-        have hTauVal' :
-            setUint48Offset6Word
-                (Stele.EVM.storageLoad
-                  (Stele.EVM.storageStore evm2s evm2s.executionEnv.codeOwner ⟨6⟩
-                    (setUint48Offset0Word
-                      (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨6⟩)
-                      flopperCtorTtlWord))
-                  evm2s.executionEnv.codeOwner ⟨6⟩)
-                flopperCtorTauWord =
-              packedS := by
-          simpa [evm3s, flopperCtorAfterTtlState, storageStore_executionEnv] using hTauVal
-        have hbase :=
-          sstoreAccountMap_self_update evm2s.accountMap
-            evm2s.executionEnv.codeOwner ⟨6⟩
-            (setUint48Offset0Word
-              (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨6⟩)
-              flopperCtorTtlWord)
-            packedS
-        simpa [evm4sPacked, evm4s, evm3s, flopperCtorAfterTtlState,
-          flopperCtorAfterTauState, storageStore_accountMap, storageStore_executionEnv,
-          hTauVal'] using hbase
+        have hex : CodeOwnerExists evm2s := by
+          show _ ≠ none
+          rw [hacc]
+          exact Option.some_ne_none _
+        simp only [evm4s, evm3s, evm4sPacked, packedS, flopperCtorAfterTauState,
+          flopperCtorAfterTtlState, storage_setStorage hex, setStorage_setStorage,
+          SlotMap.load_store_self, SlotMap.store_store_self,
+          flopperCtorDefaultsSlot6Word_eq_source]
   have h3 : EVMStateEquiv evm4e evm4s := by
-    refine ⟨?_, hPacked.accountMap.trans hPackedActual⟩
-    simpa [evm4sPacked, evm4s, evm3s, flopperCtorAfterTtlState,
-        flopperCtorAfterTauState, storageStore_executionEnv] using hPacked.executionEnv
-  have h4 : EVMStateEquiv evm5e evm5s := by
-    simpa [evm5e, evm5s, evm4e, evm4s, flopperCtorAfterKicksState]
-      using h3.storageStore_codeOwner ⟨7⟩ (show (⟨0⟩ : UInt256) = ⟨0⟩ by rfl)
+    rw [hPackedActual]
+    exact hPacked
+  have h4 : EVMStateEquiv evm5e evm5s := h3.setStorage_slot ⟨7⟩ ⟨0⟩
   have h5 : EVMStateEquiv evm6e evm6s := by
-    have hslotE : wardsSlot (.address evm5e.executionEnv.source) = flopperCtorCallerWardsSlot I := by
-      simpa [evm5e, evm4e, evm2e, evm1e, evm0e, flopperCtorAfterKicksState,
-        flopperCtorAfterPadState, flopperCtorAfterBegState, initState,
-        storageStore_executionEnv] using flopperCtorCallerWardsSlot_eq I
-    have hslotS : wardsSlot (.address evm5s.executionEnv.source) = flopperCtorCallerWardsSlot I := by
-      simpa [evm5s, evm4s, evm3s, evm2s, evm1s, evm0s, flopperCtorAfterKicksState,
-        flopperCtorAfterTauState, flopperCtorAfterTtlState, flopperCtorAfterPadState,
-        flopperCtorAfterBegState, initState, storageStore_executionEnv] using
-        flopperCtorCallerWardsSlot_eq I
-    simpa only [evm6e, evm6s, flopperCtorAfterWardsState, hslotE, hslotS]
-      using h4.storageStore_codeOwner (flopperCtorCallerWardsSlot I)
-        (show (⟨1⟩ : UInt256) = ⟨1⟩ by rfl)
-  have h6 : EVMStateEquiv evm7e evm7s := by
-    have hval :
-        setAddressOffset0Word
-            (Stele.EVM.storageLoad evm6e evm6e.executionEnv.codeOwner ⟨2⟩)
-            (EVM.word vat.val) =
-          setAddressOffset0Word
-            (Stele.EVM.storageLoad evm6s evm6s.executionEnv.codeOwner ⟨2⟩)
-            (EVM.word vat.val) := by
-      exact congrArg (fun old => setAddressOffset0Word old (EVM.word vat.val))
-        (h5.storageLoad_codeOwner ⟨2⟩)
-    simpa [evm7e, evm7s, flopperCtorAfterVatState] using h5.storageStore_codeOwner ⟨2⟩ hval
-  have h7 : EVMStateEquiv evm8e evm8s := by
-    have hval :
-        setAddressOffset0Word
-            (Stele.EVM.storageLoad evm7e evm7e.executionEnv.codeOwner ⟨3⟩)
-            (EVM.word gem.val) =
-          setAddressOffset0Word
-            (Stele.EVM.storageLoad evm7s evm7s.executionEnv.codeOwner ⟨3⟩)
-            (EVM.word gem.val) := by
-      exact congrArg (fun old => setAddressOffset0Word old (EVM.word gem.val))
-        (h6.storageLoad_codeOwner ⟨3⟩)
-    simpa [evm8e, evm8s, flopperCtorAfterGemState] using h6.storageStore_codeOwner ⟨3⟩ hval
-  have h8 : EVMStateEquiv evm9e evm9s := by
-    simpa [evm9e, evm9s, flopperCtorAfterLiveState]
-      using h7.storageStore_codeOwner ⟨8⟩ (show (⟨1⟩ : UInt256) = ⟨1⟩ by rfl)
+    have hslot : wardsSlot (.address evm5e.executionEnv.source) =
+        wardsSlot (.address evm5s.executionEnv.source) := by
+      rw [h4.executionEnv]
+    show EVMStateEquiv
+      (evm5e.setStorage (evm5e.storage.store
+        (wardsSlot (.address evm5e.executionEnv.source)) ⟨1⟩))
+      (evm5s.setStorage (evm5s.storage.store
+        (wardsSlot (.address evm5s.executionEnv.source)) ⟨1⟩))
+    rw [← hslot]
+    exact h4.setStorage_slot _ ⟨1⟩
+  have h6 : EVMStateEquiv evm7e evm7s :=
+    h5.setStorage_slot_of_eq ⟨2⟩
+      (congrArg (fun old => setAddressOffset0Word old (EVM.word vat.val)) (h5.slotLoad ⟨2⟩))
+  have h7 : EVMStateEquiv evm8e evm8s :=
+    h6.setStorage_slot_of_eq ⟨3⟩
+      (congrArg (fun old => setAddressOffset0Word old (EVM.word gem.val)) (h6.slotLoad ⟨3⟩))
+  have h8 : EVMStateEquiv evm9e evm9s := h7.setStorage_slot ⟨8⟩ ⟨1⟩
   exact h8
 
 set_option maxHeartbeats 2000000 in
@@ -222,9 +142,9 @@ theorem flopperConstructorCorrect :
         initState σ σ₀ (Sat256.ofUInt256 g) A I
       let evm1e := flopperCtorAfterBegState evm0e
       let evm2e := flopperCtorAfterPadState evm1e
-      let evm4e := Stele.EVM.storageStore evm2e evm2e.executionEnv.codeOwner ⟨6⟩
-        (flopperCtorDefaultsSlot6Word
-          (Stele.EVM.storageLoad evm2e evm2e.executionEnv.codeOwner ⟨6⟩))
+      let evm4e := evm2e.setStorage
+        (evm2e.storage.store ⟨6⟩
+          (flopperCtorDefaultsSlot6Word (evm2e.storage.load ⟨6⟩)))
       let evm5e := flopperCtorAfterKicksState evm4e
       let evm6e := flopperCtorAfterWardsState evm5e
       let evm7e := flopperCtorAfterVatState evm6e vat
@@ -242,20 +162,19 @@ theorem flopperConstructorCorrect :
       have hAccountsFinal :
           flopperCtorFinalMap (flopperCtorAfterKicksMap σ I) I vat gem =
             evm9s.accountMap := by
-        simpa [evm9e, evm8e, evm7e, evm6e, evm5e, evm4e, evm2e, evm1e, evm0e,
-          evm9s, evm8s, evm7s, evm6s, evm5s, evm4s, evm3s, evm2s, evm1s, evm0s,
+        rw [← hstate.accountMap]
+        simp only [evm9e, evm8e, evm7e, evm6e, evm5e, evm4e, evm2e, evm1e, evm0e,
           flopperCtorFinalMap, flopperCtorAfterGemMap, flopperCtorAfterVatMap,
           flopperCtorAfterWardsMap, flopperCtorAfterKicksMap,
           flopperCtorAfterPackedDefaultsMap, flopperCtorAfterPadMap,
           flopperCtorAfterBegMap, flopperCtorAfterLiveState, flopperCtorAfterGemState,
           flopperCtorAfterVatState, flopperCtorAfterWardsState, flopperCtorAfterKicksState,
-          flopperCtorAfterTauState, flopperCtorAfterTtlState, flopperCtorAfterPadState,
-          flopperCtorAfterBegState, initState, storageStore_accountMap,
-          storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount,
-          Account.lookupStorage, solcSlotWord, hslot] using hstate.accountMap
+          flopperCtorAfterPadState, flopperCtorAfterBegState, initState,
+          setStorage_storage_store_accountMap, setStorage_executionEnv,
+          storage_load_eq_solcSlotWord, hslot]
       refine typedConstructorRefinementFor.execution hsuccess
         (by
-          simpa [evm0s, evm1s, evm2s, evm3s, evm4s, evm5s, evm6s, evm7s, evm8s,
+          simpa only [evm0s, evm1s, evm2s, evm3s, evm4s, evm5s, evm6s, evm7s, evm8s,
             evm9s] using
             flopperSteleCtorExecSuccess (hperm := hperm)
               (σ := σ) (σ₀ := σ₀) (A := A) (I := I)

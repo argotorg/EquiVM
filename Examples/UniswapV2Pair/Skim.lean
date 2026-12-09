@@ -59,9 +59,8 @@ theorem uniswapSkimBodyAnyPerm
     · have hunlocked := not_not.mp hlocked
       let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
-          Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
-        simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          Account.lookupStorage] using hunlocked
+          evmS.storage.load ⟨12⟩ = ⟨1⟩ := by
+        simpa [storage_load_eq_solcSlotWord, evmS] using hunlocked
       exact (uniswapSkimX_lockEnteredStatic hperm hunlocked hdecoded).reEquivStaticHalt
         hcode hdispatch hdecode
         (uniswapSkimBodyStatic evmS I (by simp only [evmS, initState]; exact hwv)

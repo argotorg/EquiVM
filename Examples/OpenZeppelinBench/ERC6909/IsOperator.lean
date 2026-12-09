@@ -119,7 +119,7 @@ theorem evalExpr_isOperator_storage (evm : EVM.State) (I : ExecutionEnv) :
       (.storage (operatorApprovalRef (.var "owner") (.var "spender"))) =
         .ok (wordToElem .bool
           (UInt256.land
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (isOperatorSlot I)) ⟨255⟩)) := by
+            (evm.storage.load (isOperatorSlot I)) ⟨255⟩)) := by
   have hgowner := isOperatorStore_owner_getElem? I
   have hgspender := isOperatorStore_spender_getElem? I
   have her : evalStorageRef config { contract := contract, locals := isOperatorStore I }
@@ -149,7 +149,7 @@ theorem evalExpr_isOperator_storage (evm : EVM.State) (I : ExecutionEnv) :
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool)
     (hbase := isOperatorStore_operatorApprovals I)
     (her := her) (hty := hty) (hloc := hloc)]
-  simpa [boolLoc, boolOffset0Loc] using storageLocLoad_bool_offset0_own evm (isOperatorSlot I)
+  simpa [boolLoc, boolOffset0Loc] using storageLocLoad_bool_offset0 evm.storage (isOperatorSlot I)
 
 theorem erc6909IsOperatorBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩) :
@@ -157,7 +157,7 @@ theorem erc6909IsOperatorBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       (.returned { contract := contract, locals := isOperatorStore I } evm
         (some [(wordToElem .bool
           (UInt256.land
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (isOperatorSlot I)) ⟨255⟩))])) := by
+            (evm.storage.load (isOperatorSlot I)) ⟨255⟩))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       simpa [operatorApprovalRef] using evalExpr_isOperator_storage evm I)
@@ -759,10 +759,11 @@ theorem erc6909IsOperatorBodyCore
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                   (some [(wordToElem .bool
                     (UInt256.land (isOperatorStorageWord σ I) ⟨255⟩))])) := by
-            simpa [isOperatorStorageWord, isOperatorSlot, initState, Stele.EVM.storageLoad,
-              State.lookupAccount] using erc6909IsOperatorBodyReturns
+            have hb := erc6909IsOperatorBodyReturns
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv)
+            rw [storage_initState_load] at hb
+            exact hb
           exact (erc6909X_isOperator (g := Sat256.ofUInt256 g)
               hsz68 hsize hbig hcanonOwner hcanonSpender hreach)
             |>.reEquivExecutionTransport hcode hd hdec hbody rfl

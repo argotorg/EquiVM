@@ -381,7 +381,7 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                           substate := A' },
                         out) false := by
                   simpa [initState] using hcallEvm
-                let evmCallStele :=
+                let evmCallStele : EVM.State :=
                   { initState σ σ₀ (Sat256.ofUInt256 g) A I with
                     accountMap := σCallEvm
                     substate := A' }
@@ -447,39 +447,24 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                     let σSayEvm := sstoreAccountMap I.codeOwner σAmtEvm ⟨9⟩
                       (withoutOld + newAmt)
                     have hsayeq :
-                        Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore evmCallStele evmCallStele.executionEnv.codeOwner
-                            (loadAmtSlotFor I) newAmt)
-                          evmCallStele.executionEnv.codeOwner ⟨9⟩ =
+                        (evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩ =
                           sayAfterEvm := by
-                      simp only [evmCallStele, loadAmtSlotFor_eq I, storageStore_accountMap,
-                        Stele.EVM.storageLoad, State.lookupAccount, solcSlotWord, sayAfterEvm,
-                        σAmtEvm, Account.lookupStorage, initState, key]
+                      simp only [evmCallStele, loadAmtSlotFor_eq I, setStorage_storage_store_accountMap,
+                        storage_load_eq_solcSlotWord, setStorage_executionEnv, solcSlotWord, sayAfterEvm,
+                        σAmtEvm, initState, key]
                     have holdeq :
-                        Stele.EVM.storageLoad
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                          I.codeOwner (loadAmtSlotFor I) =
+                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I) =
                           oldAmtEvm := by
-                      simp only [loadAmtSlotFor_eq I, Stele.EVM.storageLoad, initState,
-                        State.lookupAccount, solcSlotWord, oldAmtEvm, Account.lookupStorage, key]
+                      simp only [loadAmtSlotFor_eq I, storage_load_eq_solcSlotWord, setStorage_executionEnv, initState,
+                        State.lookupAccount, solcSlotWord, oldAmtEvm, key]
                     have hsubOkStele :
-                        (Stele.EVM.storageLoad
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                          I.codeOwner (loadAmtSlotFor I)).toNat ≤
-                          (Stele.EVM.storageLoad
-                            (Stele.EVM.storageStore evmCallStele evmCallStele.executionEnv.codeOwner
-                              (loadAmtSlotFor I) newAmt)
-                            evmCallStele.executionEnv.codeOwner ⟨9⟩).toNat := by
+                        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I)).toNat ≤
+                          ((evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩).toNat := by
                       simpa [oldAmtEvm, sayAfterEvm, hsayeq, holdeq] using hsubOk
                     have haddOkStele :
                         (UInt256.sub
-                          (Stele.EVM.storageLoad
-                            (Stele.EVM.storageStore evmCallStele evmCallStele.executionEnv.codeOwner
-                              (loadAmtSlotFor I) newAmt)
-                            evmCallStele.executionEnv.codeOwner ⟨9⟩)
-                          (Stele.EVM.storageLoad
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                            I.codeOwner (loadAmtSlotFor I))).toNat + newAmt.toNat <
+                          ((evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩)
+                          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I))).toNat + newAmt.toNat <
                           UInt256.size := by
                       simpa [withoutOld, oldAmtEvm, sayAfterEvm, hsayeq, holdeq] using haddOk
                     have hstoreMemSize :
@@ -520,20 +505,16 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                         solcSlotWord σSayEvm I (solcMappingSlot ⟨7⟩ key) = ⟨0⟩
                     · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
                       let oldAmtStele :=
-                        Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)
-                      let evmAmtStele := Stele.EVM.storageStore evmCallStele
-                        evmCallStele.executionEnv.codeOwner (loadAmtSlotFor I) newAmt
+                        evm0.storage.load (loadAmtSlotFor I)
+                      let evmAmtStele := evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)
                       let sayAfterStele :=
-                        Stele.EVM.storageLoad evmAmtStele evmAmtStele.executionEnv.codeOwner ⟨9⟩
+                        evmAmtStele.storage.load ⟨9⟩
                       let withoutOldStele := UInt256.sub sayAfterStele oldAmtStele
-                      let evmSayStele := Stele.EVM.storageStore evmAmtStele
-                        evmAmtStele.executionEnv.codeOwner ⟨9⟩ (withoutOldStele + newAmt)
-                      let evmLoadedStele := Stele.EVM.storageStore evmSayStele
-                        evmSayStele.executionEnv.codeOwner (loadLoadedSlotFor I) ⟨1⟩
+                      let evmSayStele := evmAmtStele.setStorage (evmAmtStele.storage.store ⟨9⟩ (withoutOldStele + newAmt))
+                      let evmLoadedStele := evmSayStele.setStorage (evmSayStele.storage.store (loadLoadedSlotFor I) ⟨1⟩)
                       let countStele :=
-                        Stele.EVM.storageLoad evmLoadedStele evmLoadedStele.executionEnv.codeOwner ⟨8⟩
-                      let evmCountStele := Stele.EVM.storageStore evmLoadedStele
-                        evmLoadedStele.executionEnv.codeOwner ⟨8⟩ (countStele + ⟨1⟩)
+                        evmLoadedStele.storage.load ⟨8⟩
+                      let evmCountStele := evmLoadedStele.setStorage (evmLoadedStele.storage.store ⟨8⟩ (countStele + ⟨1⟩))
                       let localsSayStele : Store :=
                         (((locals.insert "oldAmt_" (.int (Int.ofNat oldAmtEvm.toNat))).insert
                           "newAmt_" (.int (Int.ofNat newAmt.toNat))).insert
@@ -541,26 +522,25 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                             "sayNew" (.int (Int.ofNat (withoutOldStele + newAmt).toNat))
                       have hwithoutSteleEq : withoutOldStele = withoutOld := by
                         have hold' :
-                            Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner
+                            evm0.storage.load
                               (loadAmtSlotFor I) = oldAmtEvm := by
                           simpa [evm0] using holdeq
                         have hsay' :
-                            Stele.EVM.storageLoad evmAmtStele evmAmtStele.executionEnv.codeOwner
+                            evmAmtStele.storage.load
                               ⟨9⟩ = sayAfterEvm := by
-                          simpa [evmAmtStele, storageStore_executionEnv] using hsayeq
+                          simpa [evmAmtStele, setStorage_executionEnv] using hsayeq
                         simp [withoutOldStele, sayAfterStele, oldAmtStele, withoutOld,
                           sayAfterEvm, oldAmtEvm, hsay', hold']
                       have hloadedStele :
-                          Stele.EVM.storageLoad evmSayStele evmSayStele.executionEnv.codeOwner
+                          evmSayStele.storage.load
                             (loadLoadedSlotFor I) = ⟨0⟩ := by
                         have hslot :
-                            Stele.EVM.storageLoad evmSayStele evmSayStele.executionEnv.codeOwner
+                            evmSayStele.storage.load
                                 (loadLoadedSlotFor I) =
                               solcSlotWord σSayEvm I (solcMappingSlot ⟨7⟩ key) := by
                           simp only [evmSayStele, evmAmtStele, evmCallStele,
-                            Stele.EVM.storageLoad, State.lookupAccount,
-                            Account.lookupStorage, solcSlotWord, loadLoadedSlotFor_eq I,
-                            storageStore_executionEnv, key, storageStore_accountMap,
+                            storage_load_eq_solcSlotWord, setStorage_executionEnv, solcSlotWord, loadLoadedSlotFor_eq I,
+                            setStorage_executionEnv, key, setStorage_storage_store_accountMap,
                             initState, σSayEvm, σAmtEvm, hwithoutSteleEq,
                             loadAmtSlotFor_eq I]
                         exact hslot.trans hloadedEvm
@@ -604,9 +584,8 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                               (sstoreAccountMap I.codeOwner σSayEvm (solcMappingSlot ⟨7⟩ key) ⟨1⟩)
                               I ⟨8⟩ := by
                         simp only [countStele, evmLoadedStele, evmSayStele, evmAmtStele, evmCallStele,
-                          Stele.EVM.storageLoad,
-                          State.lookupAccount, Account.lookupStorage, solcSlotWord,
-                          storageStore_executionEnv, storageStore_accountMap,
+                          storage_load_eq_solcSlotWord, setStorage_executionEnv, solcSlotWord,
+                          setStorage_executionEnv, setStorage_storage_store_accountMap,
                           initState, σSayEvm, σAmtEvm, hwithoutSteleEq,
                           loadAmtSlotFor_eq I, loadLoadedSlotFor_eq I, key]
                       have haccounts :
@@ -617,8 +596,8 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                                 (sstoreAccountMap I.codeOwner σSayEvm (solcMappingSlot ⟨7⟩ key) ⟨1⟩)
                                 I ⟨8⟩ + ⟨1⟩)) = evmCountStele.accountMap := by
                         simp only [evmCountStele, evmLoadedStele, evmSayStele, evmAmtStele, evmCallStele,
-                          storageStore_accountMap,
-                          storageStore_executionEnv, hcountEq, hwithoutSteleEq, key,
+                          setStorage_storage_store_accountMap,
+                          setStorage_executionEnv, hcountEq, hwithoutSteleEq, key,
                           loadAmtSlotFor_eq I, loadLoadedSlotFor_eq I, initState,
                           σSayEvm, σAmtEvm]
                       have henc : returnEquiv ByteArray.empty none loadTransition.returnType := by
@@ -628,14 +607,12 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                         haccounts henc
                     · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
                       let oldAmtStele :=
-                        Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)
-                      let evmAmtStele := Stele.EVM.storageStore evmCallStele
-                        evmCallStele.executionEnv.codeOwner (loadAmtSlotFor I) newAmt
+                        evm0.storage.load (loadAmtSlotFor I)
+                      let evmAmtStele := evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)
                       let sayAfterStele :=
-                        Stele.EVM.storageLoad evmAmtStele evmAmtStele.executionEnv.codeOwner ⟨9⟩
+                        evmAmtStele.storage.load ⟨9⟩
                       let withoutOldStele := UInt256.sub sayAfterStele oldAmtStele
-                      let evmSayStele := Stele.EVM.storageStore evmAmtStele
-                        evmAmtStele.executionEnv.codeOwner ⟨9⟩ (withoutOldStele + newAmt)
+                      let evmSayStele := evmAmtStele.setStorage (evmAmtStele.storage.store ⟨9⟩ (withoutOldStele + newAmt))
                       let localsSayStele : Store :=
                         (((locals.insert "oldAmt_" (.int (Int.ofNat oldAmtEvm.toNat))).insert
                           "newAmt_" (.int (Int.ofNat newAmt.toNat))).insert
@@ -643,28 +620,27 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                           "sayNew" (.int (Int.ofNat (withoutOldStele + newAmt).toNat))
                       have hwithoutSteleEq : withoutOldStele = withoutOld := by
                         have hold' :
-                            Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner
+                            evm0.storage.load
                               (loadAmtSlotFor I) = oldAmtEvm := by
                           simpa [evm0] using holdeq
                         have hsay' :
-                            Stele.EVM.storageLoad evmAmtStele evmAmtStele.executionEnv.codeOwner
+                            evmAmtStele.storage.load
                               ⟨9⟩ = sayAfterEvm := by
-                          simpa [evmAmtStele, storageStore_executionEnv] using hsayeq
+                          simpa [evmAmtStele, setStorage_executionEnv] using hsayeq
                         simp [withoutOldStele, sayAfterStele, oldAmtStele, withoutOld,
                           sayAfterEvm, oldAmtEvm, hsay', hold']
                       have hloadedStele :
-                          Stele.EVM.storageLoad evmSayStele evmSayStele.executionEnv.codeOwner
+                          evmSayStele.storage.load
                             (loadLoadedSlotFor I) ≠ ⟨0⟩ := by
                         intro hz
                         apply hloadedEvm
                         have hslot :
-                            Stele.EVM.storageLoad evmSayStele evmSayStele.executionEnv.codeOwner
+                            evmSayStele.storage.load
                                 (loadLoadedSlotFor I) =
                               solcSlotWord σSayEvm I (solcMappingSlot ⟨7⟩ key) := by
                           simp only [evmSayStele, evmAmtStele, evmCallStele,
-                            Stele.EVM.storageLoad, State.lookupAccount,
-                            Account.lookupStorage, solcSlotWord, loadLoadedSlotFor_eq I,
-                            storageStore_executionEnv, key, storageStore_accountMap,
+                            storage_load_eq_solcSlotWord, setStorage_executionEnv, solcSlotWord, loadLoadedSlotFor_eq I,
+                            setStorage_executionEnv, key, setStorage_storage_store_accountMap,
                             initState, σSayEvm, σAmtEvm, hwithoutSteleEq,
                             loadAmtSlotFor_eq I]
                         exact hslot.symm.trans hz
@@ -698,7 +674,7 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                         simpa [σSayEvm] using RD.stop hretPc' (by native_decide) (by simp)
                       have haccounts : σSayEvm = evmSayStele.accountMap := by
                         simp only [σSayEvm, evmSayStele, evmAmtStele, evmCallStele,
-                          storageStore_accountMap, storageStore_executionEnv, key,
+                          setStorage_storage_store_accountMap, setStorage_executionEnv, key,
                           loadAmtSlotFor_eq I, hwithoutSteleEq, initState, σAmtEvm]
                       have henc : returnEquiv ByteArray.empty none loadTransition.returnType := by
                         rw [show loadTransition.returnType = [] by rfl]
@@ -708,42 +684,26 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                   · have hoverEvm : UInt256.size ≤ withoutOld.toNat + newAmt.toNat :=
                         Nat.le_of_not_lt haddOk
                     have hsayeq :
-                        Stele.EVM.storageLoad
-                          (Stele.EVM.storageStore evmCallStele evmCallStele.executionEnv.codeOwner
-                            (loadAmtSlotFor I) newAmt)
-                          evmCallStele.executionEnv.codeOwner ⟨9⟩ =
+                        (evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩ =
                           solcSlotWord
                             (sstoreAccountMap I.codeOwner σCallEvm (solcMappingSlot ⟨6⟩ key) newAmt)
                             I ⟨9⟩ := by
-                      simp only [evmCallStele, loadAmtSlotFor_eq I, storageStore_accountMap,
-                        Stele.EVM.storageLoad, State.lookupAccount, solcSlotWord,
-                        Account.lookupStorage, initState, key]
+                      simp only [evmCallStele, loadAmtSlotFor_eq I, setStorage_storage_store_accountMap,
+                        storage_load_eq_solcSlotWord, setStorage_executionEnv, solcSlotWord, initState, key]
                     have holdeq :
-                        Stele.EVM.storageLoad
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                          I.codeOwner (loadAmtSlotFor I) =
+                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I) =
                           solcSlotWord σ I (solcMappingSlot ⟨6⟩ key) := by
-                      simp only [loadAmtSlotFor_eq I, Stele.EVM.storageLoad, initState,
-                        State.lookupAccount, solcSlotWord, Account.lookupStorage, key]
+                      simp only [loadAmtSlotFor_eq I, storage_load_eq_solcSlotWord, setStorage_executionEnv, initState,
+                        State.lookupAccount, solcSlotWord, key]
                     have hsubOkStele :
-                        (Stele.EVM.storageLoad
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                          I.codeOwner (loadAmtSlotFor I)).toNat ≤
-                          (Stele.EVM.storageLoad
-                            (Stele.EVM.storageStore evmCallStele evmCallStele.executionEnv.codeOwner
-                              (loadAmtSlotFor I) newAmt)
-                            evmCallStele.executionEnv.codeOwner ⟨9⟩).toNat := by
+                        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I)).toNat ≤
+                          ((evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩).toNat := by
                       simpa [oldAmtEvm, sayAfterEvm, hsayeq, holdeq] using hsubOk
                     have hoverStele :
                         UInt256.size ≤
                           (UInt256.sub
-                            (Stele.EVM.storageLoad
-                              (Stele.EVM.storageStore evmCallStele evmCallStele.executionEnv.codeOwner
-                                (loadAmtSlotFor I) newAmt)
-                              evmCallStele.executionEnv.codeOwner ⟨9⟩)
-                            (Stele.EVM.storageLoad
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                              I.codeOwner (loadAmtSlotFor I))).toNat + newAmt.toNat := by
+                            ((evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩)
+                            ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I))).toNat + newAmt.toNat := by
                       simpa [withoutOld, oldAmtEvm, sayAfterEvm, hsayeq, holdeq] using hoverEvm
                     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
                     have hbody :
@@ -796,31 +756,20 @@ theorem cureLoadBodyCore {σ σ₀ A I} {g : UInt256}
                       · simp
                     exact hrev.reEquivExecutionRevert hcode hdispatch hdecode hbody
                 · have hsayeq :
-                      Stele.EVM.storageLoad
-                        (Stele.EVM.storageStore evmCallStele evmCallStele.executionEnv.codeOwner
-                          (loadAmtSlotFor I) newAmt)
-                        evmCallStele.executionEnv.codeOwner ⟨9⟩ =
+                      (evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩ =
                         solcSlotWord
                           (sstoreAccountMap I.codeOwner σCallEvm (solcMappingSlot ⟨6⟩ key) newAmt)
                           I ⟨9⟩ := by
-                    simp only [evmCallStele, loadAmtSlotFor_eq I, storageStore_accountMap,
-                      Stele.EVM.storageLoad, State.lookupAccount, solcSlotWord,
-                      Account.lookupStorage, initState, key]
+                    simp only [evmCallStele, loadAmtSlotFor_eq I, setStorage_storage_store_accountMap,
+                      storage_load_eq_solcSlotWord, setStorage_executionEnv, solcSlotWord, initState, key]
                   have holdeq :
-                      Stele.EVM.storageLoad
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                        I.codeOwner (loadAmtSlotFor I) =
+                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I) =
                         solcSlotWord σ I (solcMappingSlot ⟨6⟩ key) := by
-                    simp only [loadAmtSlotFor_eq I, Stele.EVM.storageLoad, initState,
-                      State.lookupAccount, solcSlotWord, Account.lookupStorage, key]
+                    simp only [loadAmtSlotFor_eq I, storage_load_eq_solcSlotWord, setStorage_executionEnv, initState,
+                      State.lookupAccount, solcSlotWord, key]
                   have hunderStele :
-                      (Stele.EVM.storageLoad
-                        (Stele.EVM.storageStore evmCallStele evmCallStele.executionEnv.codeOwner
-                          (loadAmtSlotFor I) newAmt)
-                        evmCallStele.executionEnv.codeOwner ⟨9⟩).toNat <
-                        (Stele.EVM.storageLoad
-                          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                          I.codeOwner (loadAmtSlotFor I)).toNat := by
+                      ((evmCallStele.setStorage (evmCallStele.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩).toNat <
+                        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I)).toNat := by
                     have hlt :
                         (solcSlotWord
                           (sstoreAccountMap I.codeOwner σCallEvm (solcMappingSlot ⟨6⟩ key) newAmt)

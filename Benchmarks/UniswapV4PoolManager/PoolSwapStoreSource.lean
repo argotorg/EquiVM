@@ -79,7 +79,7 @@ theorem poolSwapStoreSource {f : Frame} {evm : State} {id packed : UInt256}
   · rw [if_neg hperm]
     exact ExecBlock.consNormal htick (ExecBlock.consNormal hprice
       (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (Bool.eq_true_of_not_eq_false hperm)) hv hw)
-        (ExecBlock.consNormal (poolSwapLiquiditySource (hperm := by simpa only [poolSwapLiquidityPost_executionEnv, poolSwapSlot0Post_executionEnv, storageStore_executionEnv] using Bool.eq_true_of_not_eq_false hperm) hs2 hr2 hl)
-          (execBlock_singleton (poolSwapGrowthStoreSource (hperm := by simpa only [poolSwapLiquidityPost_executionEnv, poolSwapSlot0Post_executionEnv, storageStore_executionEnv] using Bool.eq_true_of_not_eq_false hperm) hs2 ht2 hz2)))))
+        (ExecBlock.consNormal (poolSwapLiquiditySource (hperm := by simpa only [poolSwapLiquidityPost_executionEnv, poolSwapSlot0Post_executionEnv, setStorage_executionEnv] using Bool.eq_true_of_not_eq_false hperm) hs2 hr2 hl)
+          (execBlock_singleton (poolSwapGrowthStoreSource (hperm := by simpa only [poolSwapLiquidityPost_executionEnv, poolSwapSlot0Post_executionEnv, setStorage_executionEnv] using Bool.eq_true_of_not_eq_false hperm) hs2 ht2 hz2)))))
 
 end Benchmarks.UniswapV4PoolManager

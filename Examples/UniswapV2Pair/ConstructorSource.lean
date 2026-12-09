@@ -8,13 +8,12 @@ namespace UniswapV2Pair
 set_option maxRecDepth 2000
 
 def constructorDomainState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-    (constructorDomainHashWord (UInt256.ofNat evm.executionEnv.codeOwner.val))
+  evm.setStorage
+    (evm.storage.store ⟨3⟩ (constructorDomainHashWord (UInt256.ofNat evm.executionEnv.codeOwner.val)))
 
 def constructorFactoryState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-      (uniswapSourceWord evm.executionEnv))
+  evm.setStorage
+    (evm.storage.store ⟨5⟩ (setAddressOffset0Word (evm.storage.load ⟨5⟩) (uniswapSourceWord evm.executionEnv)))
 
 theorem constructorAssignDomain (evm : EVM.State) :
     assignStorageRef? config { contract := contract, locals := ∅ } evm .storage
@@ -28,8 +27,8 @@ theorem constructorAssignDomain (evm : EVM.State) :
   · simp only [evalStorageRef, evalStorageRefSteps, domainSeparatorRef, EvalResult.bind, bind, pure]
   · native_decide
   · rfl
-  · simpa [bytes32Loc, Reasoning.Theory.bytes32Loc] using
-      (storageLocStore_bytes32_own evm _ _ _ (valueToWord_bytes32_word _))
+  · exact storageLocStore_plain
+      (storageLocStore_bytes32 evm.storage _ _ _ (valueToWord_bytes32_word _))
 
 theorem constructorAssignFactory (evm : EVM.State) :
     assignStorageRef? config { contract := contract, locals := ∅ } evm .storage
@@ -43,7 +42,8 @@ theorem constructorAssignFactory (evm : EVM.State) :
   · native_decide
   · rfl
   · rw [← uniswapSource_ofNat evm.executionEnv]
-    exact storageLocStore_address_offset0_own evm _ _ (uniswapSourceWord_canonical _)
+    exact storageLocStore_plain
+      (storageLocStore_address_offset0 evm.storage _ _ (uniswapSourceWord_canonical _))
 
 theorem uniswapConstructorSourceReturns (evm : EVM.State) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
@@ -57,7 +57,7 @@ theorem uniswapConstructorSourceReturns (evm : EVM.State) (hwv : evm.executionEn
     (uniswapAssignUnlockedOne evm ∅
       (by simp only [Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem?_empty]))) ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true
-    (by simpa only [uniswapLockExitedState, uniswapUnlockedState, storageStore_executionEnv]
+    (by simpa only [uniswapLockExitedState, uniswapUnlockedState, setStorage_executionEnv]
       using hwv))) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
@@ -79,7 +79,7 @@ theorem uniswapConstructorSourceReverts (evm : EVM.State) (hwv : evm.executionEn
     (uniswapAssignUnlockedOne evm ∅
       (by simp only [Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem?_empty]))) ?_
   exact ExecBlock.consRevert (ExecStmt.requireFalse (evalCallvalueEq_false
-    (by simpa only [uniswapLockExitedState, uniswapUnlockedState, storageStore_executionEnv]
+    (by simpa only [uniswapLockExitedState, uniswapUnlockedState, setStorage_executionEnv]
       using hwv)))
 
 end UniswapV2Pair

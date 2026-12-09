@@ -184,8 +184,7 @@ theorem dogChopBodyCoreOk
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat
             (solcSlotWordAt (chopSlotFor I) σ I).toNat))])) (immStore v) := by
-    simpa [chopTransition, chopSlotFor, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount, locals] using
+    have h :=
       dogUint256GetterBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := ilksF (.var "ilk") "chop") (er := chopEvaledRef I)
@@ -201,6 +200,8 @@ theorem dogChopBodyCoreOk
           simp [chopArgKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
             IlkStructTy, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [chopTransition, chopSlotFor, solcSlotWordAt, initState, locals] using h
   obtain ⟨_, _, hdecoded⟩ := RD.solcOneAddressExternalLenOk
     (code := code) (sel := sel) (entry := ⟨629⟩) (ret := ⟨448⟩)
     (decoded := ⟨651⟩) hreach

@@ -48,9 +48,9 @@ theorem totalsPrincipalWriteWord_packed (old data : UInt256) (borrow : Bool) :
     rfl
 
 def storeTotalsPrincipal (evm : EVM.State) (borrow : Bool) (value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-    (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
-      value (totalsPrincipalOffset borrow).val 13)
+  evm.setStorage (evm.storage.store ⟨1⟩
+    (packedWriteWord (evm.storage.load ⟨1⟩)
+      value (totalsPrincipalOffset borrow).val 13))
 
 theorem assignTotalsPrincipal (evm : EVM.State) (locals imms : Store) (borrow : Bool)
     (value : UInt256) (hlocal : locals.get? (totalsPrincipalName borrow) = none) :
@@ -73,7 +73,7 @@ theorem sourceState_storeTotalsPrincipal {s0 I σ evm} (hs : SourceState s0 I σ
     SourceState s0 I (sstoreAccountMap I.codeOwner σ ⟨1⟩
       (totalsPrincipalWriteWord (solcSlotWordAt ⟨1⟩ σ I) value borrow))
       (storeTotalsPrincipal evm borrow value) := by
-  have hw := hs.readModifyWrite ⟨1⟩
+  have hw := hs.slotReadModifyWrite ⟨1⟩
     (fun old ↦ packedWriteWord old value (totalsPrincipalOffset borrow).val 13)
   change SourceState _ _ _ (storeTotalsPrincipal evm borrow value) at hw
   simpa only [totalsPrincipalWriteWord_packed] using hw

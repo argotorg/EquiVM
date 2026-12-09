@@ -50,9 +50,9 @@ theorem initializeReturns (v : UniswapV3PoolImmutables) (evm : EVM.State)
   apply execBlock_append_ok (initializeReadySource (hperm := hperm) v evm price hwv hzero hp hv hs)
   have hlookup := initializeReadyLookup v price (tickLogChoice (tickLogResult price) price)
     evm.executionEnv
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [oracleInitializeState, storageStore_executionEnv] using hperm)) (evalInitializeSlot0Value v _ price _ _)
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [oracleInitializeState, setStorage_executionEnv] using hperm)) (evalInitializeSlot0Value v _ price _ _)
     (assignInitializeSlot0 _ _ _ price _ hlookup.2.2.2.2 hp)) ?_
-  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [initializeSlot0State, oracleInitializeState, storageStore_executionEnv] using hperm)
+  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [initializeSlot0State, oracleInitializeState, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm)
     (vals := [.int (Int.ofNat price.toNat), .int (tickLogChoice (tickLogResult price) price)]) ?_)
     ExecBlock.nil
   change evalExprs? config

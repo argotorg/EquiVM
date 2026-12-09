@@ -52,23 +52,28 @@ theorem daiJoinCtorDeployment_shape {args : List Value} {deployedInitcode : Byte
 abbrev daiJoinCtorLocals (vat dai : AccountAddress) : Store :=
   ((∅ : Store).insert "vat_" (.address vat)).insert "dai_" (.address dai)
 
-abbrev daiJoinCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+/-! The constructor body runs on the threaded state `setStorage evm₀ s`. -/
 
-abbrev daiJoinCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ ⟨1⟩
+/-- The storage map after `wards[msg.sender] = 1`. -/
+def daiJoinCtorWardsSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (wardsSlot (.address I.source)) ⟨1⟩
 
-abbrev daiJoinCtorAfterVatState (evm : EVM.State) (vat : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
-      (EVM.word vat.val))
+/-- The storage map after `live = 1`. -/
+def daiJoinCtorLiveSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨3⟩ ⟨1⟩
 
-abbrev daiJoinCtorAfterDaiState (evm : EVM.State) (dai : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-      (EVM.word dai.val))
+/-- The storage map after `vat = vat_`. -/
+def daiJoinCtorVatSlots (s : SlotMap) (vat : AccountAddress) : SlotMap :=
+  s.store ⟨1⟩ (setAddressOffset0Word (s.load ⟨1⟩) (EVM.word vat.val))
 
+/-- The storage map after `dai = dai_`. -/
+def daiJoinCtorDaiSlots (s : SlotMap) (dai : AccountAddress) : SlotMap :=
+  s.store ⟨2⟩ (setAddressOffset0Word (s.load ⟨2⟩) (EVM.word dai.val))
+
+/-- The storage map after the whole constructor body. -/
+def daiJoinCtorSlots (s : SlotMap) (I : ExecutionEnv) (vat dai : AccountAddress) : SlotMap :=
+  daiJoinCtorDaiSlots (daiJoinCtorVatSlots (daiJoinCtorLiveSlots (daiJoinCtorWardsSlots s I)) vat)
+    dai
 
 theorem evalExpr_daiJoinCtorLocalVat {evm : EVM.State} (vat dai : AccountAddress) :
     evalExpr? config { contract := contract, locals := daiJoinCtorLocals vat dai } evm
@@ -82,77 +87,73 @@ theorem evalExpr_daiJoinCtorLocalDai {evm : EVM.State} (vat dai : AccountAddress
   simp only [evalExpr?, EvalResult.ofOption]
   rw [daiJoinCtorLocals, store_get_self]
 
-theorem assign_daiJoinCtorWardsCaller (evm : EVM.State) {locals : Store}
-    (hbase : locals.get? "wards" = none) :
-    let evm' := daiJoinCtorAfterWardsState evm
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage (wardsRef sender) (.int 1) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_daiJoinCtorWardsCaller (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {locals : Store} (hbase : locals.get? "wards" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (daiJoinCtorWardsSlots s evm₀.executionEnv)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm
-        (wardsRef sender) =
-          .ok { base := "wards", steps := [.mindex (.address evm.executionEnv.source)] } := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) (wardsRef sender) =
+          .ok { base := "wards", steps := [.mindex (.address evm₀.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [evm', daiJoinCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
-    (ty := uint256St) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by exact Or.inl ⟨_, rfl⟩)
+    (ty := uint256St) (loc := wordLoc (wardsSlot (.address evm₀.executionEnv.source)))
+    (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_uint256 s (wardsSlot (.address evm₀.executionEnv.source)) ⟨1⟩))
 
-private theorem assign_daiJoinCtorAddressStorage (evm : EVM.State) (locals : Store)
+private theorem assign_daiJoinCtorAddressStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store)
     (ref : StorageRef) (er : EvaledStorageRef) (slot : UInt256) (addrValue : AccountAddress)
     (hbase : locals.get? ref.base = none)
-    (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
+    (her : evalStorageRef config { contract := contract, locals := locals }
+      (evm₀.setStorage s) ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some (.elem .address))
     (hloc : config.storageBackend.locate? er = some (.leaf (addrLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        (EVM.word addrValue.val))
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ref (.address addrValue) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage ref (.address addrValue) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store slot
+            (setAddressOffset0Word (s.load slot) (EVM.word addrValue.val)))) := by
   have hvalue :
       (.address addrValue : Value) =
         .address (AccountAddress.ofNat (EVM.word addrValue.val).toNat) := by
     rw [accountAddress_of_word_val]
   rw [hvalue]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
-        (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
     (her := her)
     (hty := hty)
     (hloc := hloc)
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_address_offset0 s slot (EVM.word addrValue.val)
+        (word_val_addr_canonical addrValue)))
 
-private theorem assign_daiJoinCtorUint256Storage (evm : EVM.State) (locals : Store)
+private theorem assign_daiJoinCtorUint256Storage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store)
     (ref : StorageRef) (er : EvaledStorageRef) (slot value : UInt256)
     (hbase : locals.get? ref.base = none)
-    (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
+    (her : evalStorageRef config { contract := contract, locals := locals }
+      (evm₀.setStorage s) ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some uint256St)
     (hloc : config.storageBackend.locate? er = some (.leaf (wordLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot value
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ref (.int (Int.ofNat value.toNat)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage ref (.int (Int.ofNat value.toNat)) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store slot value)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := er)
@@ -161,118 +162,103 @@ private theorem assign_daiJoinCtorUint256Storage (evm : EVM.State) (locals : Sto
       (her := her)
       (hty := hty)
       (hloc := hloc)
-  simpa [evm'] using storageLocStore_uint256_own evm slot value
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s slot value)
 
-theorem assign_daiJoinCtorLiveStorage (evm : EVM.State) (locals : Store)
-    (hbase : locals.get? "live" = none) :
-    let evm' := daiJoinCtorAfterLiveState evm
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage liveRef (.int 1) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  simpa [daiJoinCtorAfterLiveState] using
-    assign_daiJoinCtorUint256Storage evm locals liveRef { base := "live", steps := [] } ⟨3⟩
-      ⟨1⟩
-      (by simpa [liveRef] using hbase)
-      (by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
-      (by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (by
-        simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+theorem assign_daiJoinCtorLiveStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (hbase : locals.get? "live" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage liveRef (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (daiJoinCtorLiveSlots s)) :=
+  assign_daiJoinCtorUint256Storage hex s locals liveRef { base := "live", steps := [] } ⟨3⟩
+    ⟨1⟩
+    (by simpa [liveRef] using hbase)
+    (by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
+    (by simp [storageTypeAt?, contract, storageDecls, uint256St])
+    (by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
 
-theorem assign_daiJoinCtorVatStorage (evm : EVM.State) (locals : Store)
-    (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
-    let evm' := daiJoinCtorAfterVatState evm vat
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage vatRef (.address vat) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  exact assign_daiJoinCtorAddressStorage evm locals vatRef { base := "vat", steps := [] } ⟨1⟩ vat
+theorem assign_daiJoinCtorVatStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage vatRef (.address vat) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (daiJoinCtorVatSlots s vat)) :=
+  assign_daiJoinCtorAddressStorage hex s locals vatRef { base := "vat", steps := [] } ⟨1⟩ vat
     (by simpa [vatRef] using hbase)
     (by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
-    (by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    (by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
 
-theorem assign_daiJoinCtorDaiStorage (evm : EVM.State) (locals : Store)
-    (dai : AccountAddress) (hbase : locals.get? "dai" = none) :
-    let evm' := daiJoinCtorAfterDaiState evm dai
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage daiRef (.address dai) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  exact assign_daiJoinCtorAddressStorage evm locals daiRef { base := "dai", steps := [] } ⟨2⟩ dai
+theorem assign_daiJoinCtorDaiStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (dai : AccountAddress) (hbase : locals.get? "dai" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage daiRef (.address dai) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (daiJoinCtorDaiSlots s dai)) :=
+  assign_daiJoinCtorAddressStorage hex s locals daiRef { base := "dai", steps := [] } ⟨2⟩ dai
     (by simpa [daiRef] using hbase)
     (by simp [daiRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
-    (by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    (by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
 
 theorem daiJoinCtorCallerWardsSlot_eq (I : ExecutionEnv) :
     wardsSlot (.address I.source) = mapSlot (UInt256.ofNat I.source.val) ⟨0⟩ := by
   unfold wardsSlot mapSlot
   rw [keyValueToWord_address]
 
-theorem daiJoinCtorBodySuccess
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat dai : AccountAddress)
+theorem daiJoinCtorBodySuccess (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I) (vat dai : AccountAddress)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
-    let locals := daiJoinCtorLocals vat dai
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := daiJoinCtorAfterWardsState evm0
-    let evm2 := daiJoinCtorAfterLiveState evm1
-    let evm3 := daiJoinCtorAfterVatState evm2 vat
-    let evm4 := daiJoinCtorAfterDaiState evm3 dai
-    ExecBlock config { contract := contract, locals := locals } evm0 constructorDecl.body
-      (.ok { contract := contract, locals := locals } evm4) := by
-  intro locals evm0 evm1 evm2 evm3 evm4
-  have hassignWards :
-      assignStorageRef? config { contract := contract, locals := locals } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [evm1, daiJoinCtorAfterWardsState] using
-      assign_daiJoinCtorWardsCaller evm0 (locals := locals) (by simp [locals, daiJoinCtorLocals])
-  have hassignLive :
-      assignStorageRef? config { contract := contract, locals := locals } evm1
-        .storage liveRef (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm2) := by
-    simpa [evm2, daiJoinCtorAfterLiveState] using
-      assign_daiJoinCtorLiveStorage evm1 locals (by simp [locals, daiJoinCtorLocals])
-  have hassignVat :
-      assignStorageRef? config { contract := contract, locals := locals } evm2
-        .storage vatRef (.address vat) =
-          .ok ({ contract := contract, locals := locals }, evm3) := by
-    simpa [evm3, daiJoinCtorAfterVatState] using
-      assign_daiJoinCtorVatStorage evm2 locals vat (by simp [locals, daiJoinCtorLocals])
-  have hassignDai :
-      assignStorageRef? config { contract := contract, locals := locals } evm3
-        .storage daiRef (.address dai) =
-          .ok ({ contract := contract, locals := locals }, evm4) := by
-    simpa [evm4, daiJoinCtorAfterDaiState] using
-      assign_daiJoinCtorDaiStorage evm3 locals dai (by simp [locals, daiJoinCtorLocals])
+    ExecBlock config { contract := contract, locals := daiJoinCtorLocals vat dai }
+      (evm₀.setStorage s) constructorDecl.body
+      (.ok { contract := contract, locals := daiJoinCtorLocals vat dai }
+        (evm₀.setStorage (daiJoinCtorSlots s I vat dai))) := by
+  subst henv
+  have hpS : ∀ s' : SlotMap, (evm₀.setStorage s').executionEnv.perm = true :=
+    fun s' => by simpa using hperm
+  have hassignWards := assign_daiJoinCtorWardsCaller hex s
+    (locals := daiJoinCtorLocals vat dai) (by simp [daiJoinCtorLocals])
+  have hassignLive := assign_daiJoinCtorLiveStorage hex
+    (daiJoinCtorWardsSlots s evm₀.executionEnv) (daiJoinCtorLocals vat dai)
+    (by simp [daiJoinCtorLocals])
+  have hassignVat := assign_daiJoinCtorVatStorage hex
+    (daiJoinCtorLiveSlots (daiJoinCtorWardsSlots s evm₀.executionEnv)) (daiJoinCtorLocals vat dai)
+    vat (by simp [daiJoinCtorLocals])
+  have hassignDai := assign_daiJoinCtorDaiStorage hex
+    (daiJoinCtorVatSlots (daiJoinCtorLiveSlots (daiJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+    (daiJoinCtorLocals vat dai) dai (by simp [daiJoinCtorLocals])
   simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm1, daiJoinCtorAfterWardsState, evm0, initState] using hperm)) (by rw [evalExpr?]; rfl) hassignLive) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm2, daiJoinCtorAfterLiveState, evm1, daiJoinCtorAfterWardsState, evm0, initState] using hperm)) ?_ hassignVat) ?_
-  · simpa [locals] using evalExpr_daiJoinCtorLocalVat (evm := evm2) vat dai
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm3, daiJoinCtorAfterVatState, evm2, daiJoinCtorAfterLiveState, evm1, daiJoinCtorAfterWardsState, evm0, initState] using hperm)) ?_ hassignDai) ExecBlock.nil
-  · simpa [locals] using evalExpr_daiJoinCtorLocalDai (evm := evm3) vat dai
+  · exact evalCallvalueEq_true (by simpa using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS s)) (by simp [evalExpr?, pure]) hassignWards) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) (by rw [evalExpr?]; rfl) hassignLive) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) (evalExpr_daiJoinCtorLocalVat vat dai)
+      hassignVat) ?_
+  exact ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) (evalExpr_daiJoinCtorLocalDai vat dai)
+      hassignDai) ExecBlock.nil
+
+end Stele
 
 theorem daiJoinSteleCtorExecSuccess
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat dai : AccountAddress)
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
+    (vat dai : AccountAddress)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
     steleCtorExec config contract [.address vat, .address dai] σ σ₀ g A I
       (.returned { contract := contract, locals := daiJoinCtorLocals vat dai }
-        (daiJoinCtorAfterDaiState
-          (daiJoinCtorAfterVatState
-            (daiJoinCtorAfterLiveState
-              (daiJoinCtorAfterWardsState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
-            vat)
-          dai)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (daiJoinCtorSlots acc.storage I vat dai))
         none) := by
+  have hbody := daiJoinCtorBodySuccess
+    (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+    acc.storage (I := I) rfl vat dai hwv hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
@@ -281,9 +267,7 @@ theorem daiJoinSteleCtorExecSuccess
   · rfl
   · rfl
   · simpa [ExecTransitionBody, contract, constructorDecl] using
-      ExecFuncBody.execBlockOK
-        (daiJoinCtorBodySuccess (hperm := by assumption)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) vat dai hwv)
+      ExecFuncBody.execBlockOK hbody
 
 theorem daiJoinSteleCtorExecReverts_nonpayable
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}

@@ -51,22 +51,22 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
   have hrevealAbsent : callargs.get? revealEndRef.base = none :=
     blindAuctionDecode_reveal_callargs_absent hdec (by decide) (by decide) (by decide)
   have hafterBody :
-      (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
+      (evmStele.storage.load ⟨1⟩).toNat <
         (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat := by
-    change (revealScratchBiddingEndWord σ I).toNat <
-      (revealScratchTimestampWord I).toNat
+    rw [show evmStele.storage.load ⟨1⟩ = revealScratchBiddingEndWord σ I from
+      storage_initState_load σ σ₀ _ A I ⟨1⟩]
     exact hafter
   have hbeforeBody :
       (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat := by
-    change (revealScratchTimestampWord I).toNat <
-      (revealScratchRevealEndWord σ I).toNat
+        (evmStele.storage.load ⟨2⟩).toNat := by
+    rw [show evmStele.storage.load ⟨2⟩ = revealScratchRevealEndWord σ I from
+      storage_initState_load σ σ₀ _ A I ⟨2⟩]
     exact hbefore
   have hlenBody :
-      Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+      evmStele.storage.load
         (bidsBase (.address evmStele.executionEnv.source)) =
-          revealScratchBidsLengthWord σ I := by
-    rfl
+          revealScratchBidsLengthWord σ I :=
+    storage_initState_load σ σ₀ _ A I _
   have hbidsHash := revealScratchBidsMappingBaseKeccak I
   have hvaluesWordZero : valuesLenWord = ⟨0⟩ := by
     rw [← hvaluesEq, hbidsZero]
@@ -102,7 +102,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
     blindAuctionDecode_reveal_callargs_empty_eq hdec hvaluesGetEmpty
       hfakesGetEmpty hsecretsGetEmpty
   have hlenZeroBody :
-      Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+      evmStele.storage.load
         (bidsBase (.address evmStele.executionEnv.source)) = ⟨0⟩ := by
     rw [hlenBody, hbidsZero]
   by_cases hdepthEq : I.depth = 1024

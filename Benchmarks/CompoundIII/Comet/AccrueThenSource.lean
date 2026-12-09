@@ -10,8 +10,8 @@ set_option maxRecDepth 2000
 theorem accrueIndicesAssign (v : CometWithExtendedAssetListImmutables)
     (initial evm : EVM.State) (elapsed time : UInt256) (borrow : Bool) :
     let frame := accrueIndicesFrame v initial elapsed time
-    let w0 := Stele.EVM.storageLoad initial initial.executionEnv.codeOwner ⟨0⟩
-    let w1 := Stele.EVM.storageLoad initial initial.executionEnv.codeOwner ⟨1⟩
+    let w0 := initial.storage.load ⟨0⟩
+    let w1 := initial.storage.load ⟨1⟩
     ExecStmt config frame evm
       (.assign .storage ⟨totalsIndexName borrow, []⟩
         (.tupleGet (.var "__c1") (if borrow then 1 else 0)))
@@ -20,8 +20,8 @@ theorem accrueIndicesAssign (v : CometWithExtendedAssetListImmutables)
        else .staticViolation) := by
   dsimp only
   apply execStmt_assign_storage (value := .int (accruedIndex v
-    (Stele.EVM.storageLoad initial initial.executionEnv.codeOwner ⟨0⟩)
-    (Stele.EVM.storageLoad initial initial.executionEnv.codeOwner ⟨1⟩) elapsed borrow).toNat)
+    (initial.storage.load ⟨0⟩)
+    (initial.storage.load ⟨1⟩) elapsed borrow).toNat)
   · cases borrow <;>
       simp only [evalExpr?, accrueIndicesFrame, Std.HashMap.get?_eq_getElem?,
         Std.HashMap.getElem?_insert, EvalResult.ofOption, bind, EvalResult.bind, tupleGetValue?,
@@ -36,8 +36,8 @@ theorem accrueThen_source (v : CometWithExtendedAssetListImmutables)
       (accrueThenOutcome v evm elapsed time) := by
   let f0 := accrueTimeFrame v elapsed time
   let f1 := accrueIndicesFrame v evm elapsed time
-  let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-  let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+  let w0 := evm.storage.load ⟨0⟩
+  let w1 := evm.storage.load ⟨1⟩
   let evmB := storeTotalsIndex evm true (accruedIndex v w0 w1 elapsed true)
   let evmI := accrueIndicesState evm v elapsed
   have he : evalExpr? config f0 evm (.var "timeElapsed") = .ok (.int elapsed.toNat) := by
@@ -53,7 +53,7 @@ theorem accrueThen_source (v : CometWithExtendedAssetListImmutables)
     · simp only [accrueThenOutcome, if_pos hv, hperm, if_true]
       apply internalBlockResult.prepend (by simpa only [hperm, if_true] using hb)
       have hpB : evmB.executionEnv.perm = true := by
-        simpa only [evmB, storeTotalsIndex, storageStore_executionEnv] using hperm
+        simpa only [evmB, storeTotalsIndex, setStorage_executionEnv] using hperm
       apply internalBlockResult.prepend (by simpa only [hpB, if_true] using hs)
       have het : evalExpr? config f1 evmI (.var "timeElapsed") = .ok (.int elapsed.toNat) := by
         simp only [evalExpr?, f1, accrueIndicesFrame, accrueTimeFrame,
@@ -64,7 +64,7 @@ theorem accrueThen_source (v : CometWithExtendedAssetListImmutables)
           Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem?_insert, EvalResult.ofOption]
         rfl
       have hr := accrueRewards_source (hperm := by
-        simpa only [evmI, accrueIndicesState, storeTotalsIndex, storageStore_executionEnv]
+        simpa only [evmI, accrueIndicesState, storeTotalsIndex, setStorage_executionEnv]
           using hperm) v f1 evmI elapsed time rfl rfl het hen
         (by intro b; cases b <;>
           simp [f1, accrueIndicesFrame, accrueTimeFrame, totalsPrincipalName])

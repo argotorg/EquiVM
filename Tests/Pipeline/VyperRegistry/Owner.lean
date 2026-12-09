@@ -21,7 +21,7 @@ theorem ownerBody_eq : ownerTransition.body =
 /-- `owner()`: the theorem `Correct.lean` routes selector 5 to. -/
 theorem registryOwnerBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (registrySelBytes 5)) :
+    (hsel : selIs I (registrySelBytes 5)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 5) rfl hsel
   obtain ⟨_, _, rd⟩ := registryReachOwnerBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
@@ -47,7 +47,7 @@ theorem registryOwnerBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
       rw [ownerBody_eq]
       refine ExecFuncBody.execBlockRet
         ((ABlock.start.requireStep (evalCallvalueEq_true (by simpa [initState] using hwv))).returns ?_)
-      rw [evalOwnerRead _ (by simp), storageLoad_initState_ofUInt256_solcSlotWordAt]
+      rw [evalOwnerRead _ (by simp), slotLoad_initState_solcSlotWordAt]
     refine rd2.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode ?_)
     rw [addressReturnEncoding]
     show some (UInt256.toByteArray (UInt256.ofNat (AccountAddress.ofNat _).val)) = _

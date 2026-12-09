@@ -39,15 +39,15 @@ def ballotPanicMem (panicCode : UInt256) (mem : ByteArray) : ByteArray :=
 
 theorem ballotProposalsLength (evm : EVM.State) :
     ballotConfig.storageBackend.length { base := "proposals" }
-      (.dynamicArray proposalStructTy) (Stele.EVM.storage evm) =
-      .ok (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat := by
+      (.dynamicArray proposalStructTy) evm.storage =
+      .ok (evm.storage.load ⟨2⟩).toNat := by
   change solidityStorageLength? ballotStorageLayout { base := "proposals" }
-    (.dynamicArray proposalStructTy) (Stele.EVM.storage evm) = _
+    (.dynamicArray proposalStructTy) evm.storage = _
   have hloc : solidityAnchorWordLoc ⟨2⟩ = wordLoc ⟨2⟩ := rfl
   simp only [solidityStorageLength?, solidityDynamicLength?, solidityLengthLoc?,
     solidityAnchor?, ballotStorageLayout, hloc, Option.map_some,
     EvalResult.ofOption, EvalResult.bind, bind]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp
 
 end Ballot

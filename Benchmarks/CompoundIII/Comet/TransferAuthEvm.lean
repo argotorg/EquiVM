@@ -26,7 +26,7 @@ theorem cometTransferAuth {v : CometWithExtendedAssetListImmutables}
     else RDrev (deployedRuntime v) g s0 := by
   have hp : pauseBitWord evm ⟨1, by decide⟩ =
       UInt256.land (UInt256.shiftRight (solcSlotWordAt ⟨1⟩ σ ee) ⟨248⟩) ⟨2⟩ := by
-    rw [pauseBitWord, pauseFlagsWord_eq_shift, hs.storageRead]
+    rw [pauseBitWord, pauseFlagsWord_eq_shift, hs.slotRead]
     rfl
   by_cases hz : (pauseBitWord evm ⟨1, by decide⟩).toNat = 0
   · have hw := uint256_toNat_eq_zero hz

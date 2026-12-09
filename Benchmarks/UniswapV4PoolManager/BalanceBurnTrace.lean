@@ -61,7 +61,7 @@ theorem balanceBurnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM
   generalize hbalance : balanceWord evm sender id = balance at ⊢
   obtain ⟨aw', k', C', hsub⟩ := balanceBurnLoadTrace v hstack hmem h
   have hread : balanceWord evm sender id = solcSlotWordAt (balanceSlot sender id) evm.accountMap I :=
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])
+    storage_load_eq_solcSlotWordAt evm I _ hI
   rw [← hread, hbalance] at hsub
   by_cases hfit : amount.toNat ≤ balance.toNat
   · rw [if_pos hfit]
@@ -75,7 +75,7 @@ theorem balanceBurnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM
       have hret := balanceBurnReturnTrace v (by omega) (Bool.eq_true_of_not_eq_false hp) hstore
       have hmap : (balanceBurnPost evm sender id amount).accountMap =
           sstoreAccountMap I.codeOwner evm.accountMap (balanceSlot sender id) (UInt256.sub balance amount) := by
-        rw [balanceBurnPost, balancePost, storageStore_accountMap, hI, hbalance]
+        rw [balanceBurnPost, balancePost, setStorage_storage_store_accountMap, hI, hbalance]
       rw [hmap]
       exact hret
   · rw [if_neg hfit]

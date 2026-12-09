@@ -56,7 +56,7 @@ theorem daiWardsBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (wardsStore I) wardsTransition.body
       (.returned { contract := contract, locals := wardsStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (wardsStorageSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -69,7 +69,7 @@ theorem daiWardsBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (t := .int uint256Int)
         (loc := wordLoc (wardsStorageSlot I) (.int uint256Int))
         (value := .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (wardsStorageSlot I)).toNat))
+          (evm.storage.load (wardsStorageSlot I)).toNat))
         (hbase := by
           simp [wardsStore, wardsRef])
         (her := by
@@ -82,7 +82,7 @@ theorem daiWardsBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256_own evm (wardsStorageSlot I))])
+            storageLocLoad_uint256 evm.storage (wardsStorageSlot I))])
 
 /-! ## EVM trace -/
 
@@ -171,11 +171,12 @@ theorem daiWardsBodyCoreOk
         (.returned { contract := contract, locals := wardsStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (wardsWord σ I).toNat))])) := by
-    simpa [wardsWord, wardsStorageSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       daiWardsBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    rw [storage_initState_load] at h
+    simpa [wardsWord, wardsStorageSlot] using h
   exact (daiX_wards_ok (g := Sat256.ofUInt256 g) hsz36 hsize hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

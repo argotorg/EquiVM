@@ -602,8 +602,8 @@ theorem dogIlksBodyReturns {v : DogImmutables} {I : ExecutionEnv}
       (by simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
         storageDecls, IlkStructTy, addrSt])
       (by rfl)
-      (by simpa [solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm (ilksClipSlotFor I))
+      (by simpa [solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
+        storageLocLoad_address_offset0 evm.storage (ilksClipSlotFor I))
   have hchop :
       evalExpr? config frame evm (.storage (ilksF (.var "arg0") "chop")) =
         .ok (.int (Int.ofNat
@@ -622,7 +622,7 @@ theorem dogIlksBodyReturns {v : DogImmutables} {I : ExecutionEnv}
       (by simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
         storageDecls, IlkStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (ilksChopSlotFor I))
+      (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (ilksChopSlotFor I))
   have hhole :
       evalExpr? config frame evm (.storage (ilksF (.var "arg0") "hole")) =
         .ok (.int (Int.ofNat
@@ -641,7 +641,7 @@ theorem dogIlksBodyReturns {v : DogImmutables} {I : ExecutionEnv}
       (by simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
         storageDecls, IlkStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (ilksHoleSlotFor I))
+      (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (ilksHoleSlotFor I))
   have hdirt :
       evalExpr? config frame evm (.storage (ilksF (.var "arg0") "dirt")) =
         .ok (.int (Int.ofNat
@@ -660,7 +660,7 @@ theorem dogIlksBodyReturns {v : DogImmutables} {I : ExecutionEnv}
       (by simp [frame, ilksArgKey, storageTypeAt?, storageTypeStep?, contract,
         storageDecls, IlkStructTy, uint256St])
       (by rfl)
-      (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (ilksDirtSlotFor I))
+      (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (ilksDirtSlotFor I))
   have hreturns :
       evalExprs? config frame evm
         [.storage (ilksF (.var "arg0") "clip"), .storage (ilksF (.var "arg0") "chop"),

@@ -35,8 +35,9 @@ def approveSlotI (I : ExecutionEnv) : UInt256 :=
   erc20AllowanceSlot (.address I.source)
     (.address (AccountAddress.ofNat (approveSpenderWord I).toNat))
 
-def approvePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (approveSlot evm I) (approveValueWord I)
+/-- The storage map after `approve`: the allowance slot holds the approved value. -/
+def approveSlots (s : SlotMap) (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  s.store (approveSlot evm I) (approveValueWord I)
 
 theorem erc20Decode_approve_ok {I : ExecutionEnv}
     (hsz68 : 68 ≤ I.calldata.size) (hbig : I.calldata.size < 2 ^ 255 + 4)
@@ -123,45 +124,58 @@ theorem evalStorageRef_approve_allowance (evm : EVM.State) (I : ExecutionEnv) :
     approveEvaledRef, approveSpenderValue, valueToKey?, EvalResult.seqList, EvalResult.bind,
     EvalResult.ofOption, bind, pure, evalExpr?]
 
-theorem approveAssign (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? erc20Config { contract := erc20Contract, locals := approveStore I } evm
+theorem approveAssign {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
+    assignStorageRef? erc20Config { contract := erc20Contract, locals := approveStore I }
+      (evm₀.setStorage s)
       .storage (allowanceRef sender (.var "spender")) (approveValueValue I) =
-        .ok ({ contract := erc20Contract, locals := approveStore I }, approvePostState evm I) := by
+        .ok ({ contract := erc20Contract, locals := approveStore I },
+          evm₀.setStorage (approveSlots s evm₀ I)) := by
   simp only [allowanceRef]
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256Storage)
       (hbase := approveStore_allowance I)
-      (her := evalStorageRef_approve_allowance evm I)
+      (her := evalStorageRef_approve_allowance (evm₀.setStorage s) I)
       (hty := by simp [storageTypeAt?, approveEvaledRef, erc20Contract, erc20StorageDecls,
                        uint256Storage, storageTypeStep?])
-      (hloc := erc20Config_storage_allowance (.address evm.executionEnv.source)
+      (hloc := erc20Config_storage_allowance
+          (.address (evm₀.setStorage s).executionEnv.source)
           (.address (AccountAddress.ofNat (approveSpenderWord I).toNat)))
-  erw [storageLocStore_uint256]
-  simp [approvePostState, approveSlot, approveEvaledRef]
+  have := storageLocStore_threaded hex (storageLocStore_uint256 s
+    (erc20AllowanceSlot (.address evm₀.executionEnv.source)
+      (.address (AccountAddress.ofNat (approveSpenderWord I).toNat))) (approveValueWord I))
+  simpa [approveSlots, approveSlot, approveEvaledRef] using this
 
-theorem erc20ApproveBodyReturns (evm : EVM.State) (I : ExecutionEnv)
-    (h : evm.executionEnv.weiValue = ⟨0⟩) (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody erc20Config erc20Contract evm (approveStore I) approveTransition.body
+theorem erc20ApproveBodyReturns {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (h : evm₀.executionEnv.weiValue = ⟨0⟩) (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody erc20Config erc20Contract (evm₀.setStorage s) (approveStore I)
+      approveTransition.body
       (.returned { contract := erc20Contract, locals := approveStore I }
-        (approvePostState evm I) (some [(.bool true)])) := by
+        (evm₀.setStorage (approveSlots s evm₀ I)) (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (Or.inr hperm) (evalExpr_approve_value evm I) (approveAssign evm I)) ?_
+    (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using h))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.emit (by simpa [approvePostState] using hperm)
-      (evalExprs_approve_event (approvePostState evm I) I)) ?_
+    (ExecStmt.assign (Or.inr (by simpa using hperm)) (evalExpr_approve_value _ I)
+      (approveAssign hex s I)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit (by simpa using hperm)
+      (evalExprs_approve_event (evm₀.setStorage (approveSlots s evm₀ I)) I)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at its storage write. -/
-theorem erc20ApproveBodyStatic (evm : EVM.State) (I : ExecutionEnv)
-    (h : evm.executionEnv.weiValue = ⟨0⟩) (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody erc20Config erc20Contract evm (approveStore I) approveTransition.body
-      .staticViolation := by
+theorem erc20ApproveBodyStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (h : evm₀.executionEnv.weiValue = ⟨0⟩) (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody erc20Config erc20Contract (evm₀.setStorage s) (approveStore I)
+      approveTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using h))) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (evalExpr_approve_value evm I) (approveAssign evm I) hperm)
+    (ExecStmt.assignStatic (evalExpr_approve_value _ I) (approveAssign hex s I)
+      (by simpa using hperm))
 
 /-! ## EVM scratch memory and slot facts for `approve(address,uint256)` -/
 
@@ -801,7 +815,8 @@ theorem erc20ApproveBodyCore
     (hsel : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD erc20Bytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨100⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor erc20Config erc20Contract
       σ σ₀ g A I := by
   have hsz4 := erc20ApproveSelector_size hsel
@@ -810,19 +825,24 @@ theorem erc20ApproveBodyCore
   · by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hcanonSpender : (approveSpenderWord I).toNat < EVM.addressModulus
       · have hdec := erc20Decode_approve_ok (I := I) hsz68 hbig hcanonSpender
-        let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+        obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+        have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+        have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
         by_cases hperm : I.perm = true
-        · have hbody := erc20ApproveBodyReturns evmS I
-            (by simp only [evmS, initState]; exact hwv) hperm
+        · have hbody := erc20ApproveBodyReturns hex acc.storage I
+            (by simp only [initState]; exact hwv) (by simpa [initState] using hperm)
+          rw [hself] at hbody
           exact (erc20X_approve (g := Sat256.ofUInt256 g)
               hsz68 hsize hbig hperm hcanonSpender hreach)
             |>.reEquivExecutionGen hcode hd hdec hbody
-              (by simp [evmS, approvePostState, approveSlot, approveSlotI, initState,
-                storageStore_accountMap])
+              (by
+                rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc]
+                rfl)
               (returnEquiv_of_encode boolTrueReturnEncoding)
         · have hpf : I.perm = false := by simpa using hperm
-          have hbody := erc20ApproveBodyStatic evmS I (by simp only [evmS, initState]; exact hwv)
-            (by simp only [evmS, initState]; exact hpf)
+          have hbody := erc20ApproveBodyStatic hex acc.storage I
+            (by simp only [initState]; exact hwv) (by simp only [initState]; exact hpf)
+          rw [hself] at hbody
           exact (permSplit_false hpf (erc20ApproveX_stored (g := Sat256.ofUInt256 g)
               hsz68 hsize hbig hcanonSpender hreach))
             |>.reEquivStaticHalt hcode hd hdec hbody

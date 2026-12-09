@@ -136,7 +136,7 @@ theorem vowHealBody {σ σ₀ A I} {g : UInt256}
         have hVatAddrSin : kissVatAddress σ_dai I = kissVatAddress σ I := by
           apply Fin.ext
           simp [kissVatAddress, solcAddressSlotWord, hVatDaiEvm]
-        let evmDaiStele :=
+        let evmDaiStele : EVM.State :=
           { initState σ σ₀ (Sat256.ofUInt256 g) A I with
               accountMap := σ_dai
               substate := A_dai
@@ -151,19 +151,17 @@ theorem vowHealBody {σ σ₀ A I} {g : UInt256}
               some [.int (Int.ofNat vatDai.toNat)] := by
           simpa [vatDai] using kissDaiDecode_ok (o := oDai) ho32
         have hvatLoadDai :
-            Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨1⟩ =
+            evmDaiStele.storage.load ⟨1⟩ =
               solcSlotWordAt ⟨1⟩ σ I := by
           have h := typedCallViaEVM_static_storage_getD_of_accounts_eq
             (cfg := config) (σ := σ)
             (slot := ⟨1⟩) (default := ⟨0⟩)
             (hAccounts := by simp [initState])
             hcallDaiStele
-          simpa [evmDaiStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-            Account.lookupStorage, solcSlotWordAt, solcSlotWord] using h
+          simpa [evmDaiStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord] using h
         have hVatDaiSteleOrig :
             solcSlotWordAt ⟨1⟩ evmDaiStele.accountMap I = solcSlotWordAt ⟨1⟩ σ I := by
-          simpa [evmDaiStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-            Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hvatLoadDai
+          simpa [evmDaiStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord] using hvatLoadDai
         have hTargetDaiSteleOrig :
             kissDaiTargetWord evmDaiStele.accountMap I = kissDaiTargetWord σ I := by
           simp [kissDaiTargetWord, hVatDaiSteleOrig]
@@ -233,7 +231,7 @@ theorem vowHealBody {σ σ₀ A I} {g : UInt256}
           simpa [evmSinEvmIn, initState] using hdepthNeI
         obtain ⟨A_sin_stele, hcallSinBase⟩ :=
           typedCallViaEVM_zero_setSubstate hcallSinEvm hdepthNeSin evmDaiStele.substate
-        let evmSinStele :=
+        let evmSinStele : EVM.State :=
           { evmDaiStele with
               accountMap := σ_sin
               substate := A_sin_stele
@@ -324,17 +322,15 @@ theorem vowHealBody {σ σ₀ A I} {g : UInt256}
                 some [.int (Int.ofNat vatSin.toNat)] := by
             simpa [vatSin] using vatSinDecode_ok (o := outSin) hoSin32
           have hSinLoad :
-              Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨5⟩ =
+              evmSinStele.storage.load ⟨5⟩ =
                 solcSlotWordAt ⟨5⟩ σ_sin I := by
-            simp [evmSinStele, evmDaiStele, initState, Stele.EVM.storageLoad,
-              State.lookupAccount, Account.lookupStorage, solcSlotWordAt, solcSlotWord]
+            simp [evmSinStele, evmDaiStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord]
           have hAshLoad :
-              Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨6⟩ =
+              evmSinStele.storage.load ⟨6⟩ =
                 solcSlotWordAt ⟨6⟩ σ_sin I := by
-            simp [evmSinStele, evmDaiStele, initState, Stele.EVM.storageLoad,
-              State.lookupAccount, Account.lookupStorage, solcSlotWordAt, solcSlotWord]
+            simp [evmSinStele, evmDaiStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord]
           have hvatLoadSin :
-              Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨1⟩ =
+              evmSinStele.storage.load ⟨1⟩ =
                 solcSlotWordAt ⟨1⟩ σ I := by
             have hstatic := typedCallViaEVM_static_storage_getD_of_accounts_eq
               (cfg := config) (σ := evmDaiStele.accountMap)
@@ -344,10 +340,8 @@ theorem vowHealBody {σ σ₀ A I} {g : UInt256}
             have hpre : ((evmDaiStele.accountMap.get? I.codeOwner).option ⟨0⟩
                 (fun acc => acc.storage.getD ⟨1⟩ ⟨0⟩)) =
                 solcSlotWordAt ⟨1⟩ σ I := by
-              simpa [evmDaiStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hvatLoadDai
-            simpa [evmSinStele, Stele.EVM.storageLoad, State.lookupAccount,
-              Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hstatic.trans hpre
+              simpa [evmDaiStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord] using hvatLoadDai
+            simpa [evmSinStele, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord] using hstatic.trans hpre
           by_cases hfreeUnder :
               vatSin.toNat < (solcSlotWordAt ⟨5⟩ σ_sin I).toNat
           · exact vowHealFreeSinUnderflowBodyCore
@@ -381,16 +375,14 @@ theorem vowHealBody {σ σ₀ A I} {g : UInt256}
           obtain ⟨_, _, rd4997⟩ := RD.vowHealDebtEnough rd4921 hdebtEnough
           have hSlotSinOrig :
               solcSlotWordAt ⟨1⟩ σ_sin I = solcSlotWordAt ⟨1⟩ σ I := by
-            simpa [evmSinStele, evmDaiStele, initState, Stele.EVM.storageLoad,
-              State.lookupAccount, Account.lookupStorage, solcSlotWordAt, solcSlotWord] using
+            simpa [evmSinStele, evmDaiStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord] using
               hvatLoadSin
           have hTargetSinSteleOrig :
               kissDaiTargetWord evmSinStele.accountMap I = kissDaiTargetWord σ I := by
             have hpost :
                 solcSlotWordAt ⟨1⟩ evmSinStele.accountMap I =
                   solcSlotWordAt ⟨1⟩ σ I := by
-              simpa [evmSinStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, solcSlotWordAt, solcSlotWord] using hvatLoadSin
+              simpa [evmSinStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord] using hvatLoadSin
             simp [kissDaiTargetWord, hpost]
           have hVatAddrHeal : kissVatAddress σ_sin I = kissVatAddress σ I := by
             apply Fin.ext

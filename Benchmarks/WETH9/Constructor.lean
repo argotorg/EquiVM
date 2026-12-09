@@ -342,73 +342,73 @@ theorem weth9WriteReconcile (cO : AccountAddress) (τ_evm τ_stele : AccountMap)
           (clearDataWordsForwardFrom cO τ (Stele.solidityBytesDataBaseSlot slot) ⟨0⟩
             (weth9OldWordsOf τ_stele cO slot)) slot (weth9StoreV len dataword)) hτ
 
-/-! ## The Stele final state's account map, unfolded to the clear/store form -/
+/-! ## The Stele final slot map, reconciled with the EVM final account map -/
 
-theorem weth9SteleNameState_map (evm : EVM.State) :
-    (weth9SteleNameState evm).accountMap =
-      sstoreAccountMap evm.executionEnv.codeOwner
-        (clearDataWordsForwardFrom evm.executionEnv.codeOwner evm.accountMap
-          (Stele.solidityBytesDataBaseSlot ⟨0⟩) ⟨0⟩ (weth9OldWordsOf evm.accountMap evm.executionEnv.codeOwner ⟨0⟩))
-        ⟨0⟩ (solidityShortBytesWord (String.toByteArray "Wrapped Ether")) := by
-  rw [weth9SteleNameState, storageStore_accountMap, clearSolidityBytesDataWordsFrom_accountMap]
-  rfl
+/-- One compact-string write on an account map whose executing account has storage `s`: the
+    EVM-side clear-then-store, in slot-map form. -/
+theorem weth9WriteMap (σ₁ σ' : AccountMap) (cO : AccountAddress) (acc : Account) (s : SlotMap)
+    (hσ' : σ' = σ₁.insert cO { acc with storage := s }) (slot : UInt256) (sw : UInt256) :
+    sstoreAccountMap cO
+        (clearDataWordsForwardFrom cO σ' (Stele.solidityBytesDataBaseSlot slot) ⟨0⟩
+          (weth9OldWordsOf σ' cO slot)) slot sw =
+      σ₁.insert cO { acc with storage := ((clearSolidityBytesDataWordsFrom s slot 0
+          (solidityBytesDataWordCount (weth9DecodeLenWord (s.load slot)).toNat)).store
+        slot sw) } := by
+  subst hσ'
+  have hold : weth9OldWordsOf (σ₁.insert cO { acc with storage := s }) cO slot =
+      solidityBytesDataWordCount (weth9DecodeLenWord (s.load slot)).toNat := by
+    unfold weth9OldWordsOf
+    rw [Std.ExtTreeMap.get?_eq_getElem?, Std.ExtTreeMap.getElem?_insert_self]
+    rfl
+  rw [hold, show (⟨0⟩ : UInt256) = UInt256.ofNat 0 from rfl,
+    clearDataWordsForwardFrom_insert_storage, sstoreAccountMap_insert_storage]
 
-theorem weth9SteleNameState_executionEnv (evm : EVM.State) :
-    (weth9SteleNameState evm).executionEnv = evm.executionEnv := by
-  rw [weth9SteleNameState, storageStore_executionEnv, setStorage_executionEnv]
-
-theorem weth9SteleSymbolState_map (evm : EVM.State) :
-    (weth9SteleSymbolState evm).accountMap =
-      sstoreAccountMap evm.executionEnv.codeOwner
-        (clearDataWordsForwardFrom evm.executionEnv.codeOwner (weth9SteleNameState evm).accountMap
-          (Stele.solidityBytesDataBaseSlot ⟨1⟩) ⟨0⟩
-          (weth9OldWordsOf (weth9SteleNameState evm).accountMap evm.executionEnv.codeOwner ⟨1⟩))
-        ⟨1⟩ (solidityShortBytesWord (String.toByteArray "WETH")) := by
-  rw [weth9SteleSymbolState, storageStore_accountMap, clearSolidityBytesDataWordsFrom_accountMap,
-    weth9SteleNameState_executionEnv]
-  rfl
-
-theorem weth9SteleSymbolState_executionEnv (evm : EVM.State) :
-    (weth9SteleSymbolState evm).executionEnv = evm.executionEnv := by
-  rw [weth9SteleSymbolState, storageStore_executionEnv, setStorage_executionEnv,
-    weth9SteleNameState_executionEnv]
-
-
-/-- The full three-write storage reconciliation between EVM and Stele final states. -/
-theorem weth9FinalReconcile (cO : AccountAddress) (evm0 : EVM.State) (σ : AccountMap)
-    (hcO : evm0.executionEnv.codeOwner = cO) (hmap : σ = evm0.accountMap) :
-    weth9EvmFinalMap σ cO = (weth9SteleFinalState evm0).accountMap := by
-  have hName : weth9EvmNameMap σ cO
-      = (weth9SteleNameState evm0).accountMap := by
-    rw [weth9SteleNameState_map, hcO]
-    exact weth9WriteReconcile cO σ evm0.accountMap ⟨0⟩ ⟨13⟩ weth9NameWord
+/-- The full three-write storage reconciliation between the EVM and Stele final states. -/
+theorem weth9FinalReconcile (cO : AccountAddress) (σ : AccountMap) (acc : Account)
+    (hacc : σ.get? cO = some acc) :
+    weth9EvmFinalMap σ cO = σ.insert cO { acc with storage := weth9CtorSlots acc.storage } := by
+  have hσ : σ = σ.insert cO { acc with storage := acc.storage } := by
+    apply Std.ExtTreeMap.ext_getElem?
+    intro k
+    by_cases hk : cO = k
+    · subst hk
+      simp only [Std.ExtTreeMap.getElem?_insert_self]
+      rw [← Std.ExtTreeMap.get?_eq_getElem?, hacc]
+    · have hcmp : compare cO k ≠ .eq := by
+        intro h; exact hk (Std.LawfulEqCmp.eq_of_compare h)
+      simp [Std.ExtTreeMap.getElem?_insert, hcmp]
+  have hName : weth9EvmNameMap σ cO =
+      σ.insert cO { acc with storage := weth9NameSlots acc.storage } := by
+    have := weth9WriteReconcile cO σ σ ⟨0⟩ ⟨13⟩ weth9NameWord
       (solidityShortBytesWord (String.toByteArray "Wrapped Ether")) (Or.inl rfl)
-      (by native_decide) hmap
-  have hSym : weth9EvmSymMap σ cO
-      = (weth9SteleSymbolState evm0).accountMap := by
-    rw [weth9SteleSymbolState_map, hcO]
-    exact weth9WriteReconcile cO (weth9EvmNameMap σ cO) (weth9SteleNameState evm0).accountMap
-      ⟨1⟩ ⟨4⟩ weth9SymWord (solidityShortBytesWord (String.toByteArray "WETH")) (Or.inr rfl)
+      (by native_decide) rfl
+    rw [weth9EvmNameMap, weth9OldWordsOf]
+    refine this.trans ?_
+    exact weth9WriteMap σ σ cO acc acc.storage hσ ⟨0⟩ _
+  have hSym : weth9EvmSymMap σ cO =
+      σ.insert cO { acc with storage := weth9SymbolSlots (weth9NameSlots acc.storage) } := by
+    have := weth9WriteReconcile cO (weth9EvmNameMap σ cO) _ ⟨1⟩ ⟨4⟩ weth9SymWord
+      (solidityShortBytesWord (String.toByteArray "WETH")) (Or.inr rfl)
       (by native_decide) hName
+    rw [weth9EvmSymMap]
+    refine this.trans ?_
+    exact weth9WriteMap σ _ cO acc _ rfl ⟨1⟩ _
+  rw [weth9EvmFinalMap, hSym, sstoreAccountMap_insert_storage]
   have hload2 :
-      ((weth9EvmSymMap σ cO).get? cO |>.option ⟨0⟩ (fun ac => ac.storage.getD ⟨2⟩ ⟨0⟩)) =
-        ((weth9SteleSymbolState evm0).accountMap.get? cO |>.option ⟨0⟩
-          (fun ac => ac.storage.getD ⟨2⟩ ⟨0⟩)) :=
-    by rw [hSym]
-  rw [weth9EvmFinalMap, weth9SteleFinalState, storageStore_accountMap,
-    weth9SteleSymbolState_executionEnv, hcO,
-    show Stele.EVM.storageLoad (weth9SteleSymbolState evm0) cO ⟨2⟩ =
-      ((weth9SteleSymbolState evm0).accountMap.get? cO |>.option ⟨0⟩
-        (fun ac => ac.storage.getD ⟨2⟩ ⟨0⟩)) from rfl,
-    ← hload2, weth9DecimalsWordComm]
-  rw [← hSym]
+      ((σ.insert cO { acc with storage := weth9SymbolSlots (weth9NameSlots acc.storage) }).get?
+        cO |>.option ⟨0⟩ (fun ac => ac.storage.getD ⟨2⟩ ⟨0⟩)) =
+        (weth9SymbolSlots (weth9NameSlots acc.storage)).load ⟨2⟩ := by
+    rw [Std.ExtTreeMap.get?_eq_getElem?, Std.ExtTreeMap.getElem?_insert_self]
+    rfl
+  rw [hload2, weth9DecimalsWordComm]
+  rfl
 
 /-! ## Final assembly -/
 
 set_option maxHeartbeats 1000000 in
 theorem weth9ConstructorCorrect :
     typedConstructorRefinement config weth9CreationBytecode contract (fun _ => weth9Bytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm hexists
   have hdeployed := emptyCtorDeployment_eq_initcode weth9_selfDeployment_eq weth9_ctor_params_nil
     hdeploy
   rw [hdeployed] at hcode
@@ -423,16 +423,17 @@ theorem weth9ConstructorCorrect :
     rcases hrd with hoog | ⟨s, hX, hacc⟩
     · exact typedConstructorRefinementFor.outOfGas (Xi_error_of_X (g := g) (by
         rw [← hcode] at hoog; simpa [Sat256.ofUInt256] using hoog))
-    · have hsuccess := Xi_success_of_X (g := g) (by
+    · obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
+      have hsuccess := Xi_success_of_X (g := g) (by
         rw [← hcode] at hX; simpa [Sat256.ofUInt256] using hX)
       have hσ' : s.accountMap = weth9EvmFinalMap σ I.codeOwner := hacc
       rw [hσ'] at hsuccess
       refine typedConstructorRefinementFor.execution hsuccess
-        (weth9SteleCtorExecSuccess (hperm := by assumption) (σ := σ) (σ₀ := σ₀)
+        (weth9SteleCtorExecSuccess (hperm := by assumption) hown (σ := σ) (σ₀ := σ₀)
           (g := g) (A := A) (I := I) hwv) ?_
       refine ctorResultEquiv.success rfl rfl ?_ rfl
-      exact weth9FinalReconcile I.codeOwner
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) σ rfl (by simp [initState])
+      rw [setStorage_initState_accountMap hown]
+      exact weth9FinalReconcile I.codeOwner σ acc hown
   · -- Revert.
     have hrd := weth9CtorInitcodeRevert (σ := σ)
       (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode hperm hwv

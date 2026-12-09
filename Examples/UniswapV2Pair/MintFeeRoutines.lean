@@ -770,8 +770,7 @@ theorem mintFeeAssignKLastZero
   · simp [evalStorageRef, evalStorageRefSteps, kLastRef, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, uint256St]
   · rfl
-  · simpa [mintFeeKLastClearedState, uniswapUint256Value, uint256Value] using
-      storageLocStore_uint256_own evm ⟨11⟩ ⟨0⟩
+  · exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨11⟩ ⟨0⟩)
 
 theorem uniswapMintFeeFunctionBody_feeOff_kLastZero
     (evm evmFee : EVM.State) (reserve0 reserve1 : UInt256) {out : ByteArray}

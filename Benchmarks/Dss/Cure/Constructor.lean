@@ -39,11 +39,13 @@ abbrev cureCtorFinalMap (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
 abbrev cureCtorWardsEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "wards", steps := [.mindex (.address I.source)] }
 
-abbrev cureCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩ ⟨1⟩
+/-- The storage map after `live = 1`. -/
+abbrev cureCtorLiveSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨1⟩ ⟨1⟩
 
-abbrev cureCtorAfterWardsState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (cureCtorWardsSlot I) ⟨1⟩
+/-- The storage map after `live = 1; wards[msg.sender] = 1`. -/
+abbrev cureCtorFinalSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  (cureCtorLiveSlots s).store (cureCtorWardsSlot I) ⟨1⟩
 
 theorem cureCtorDeployment_eq_initcode {args : List Value} {deployedInitcode : ByteArray}
     (hdeploy : config.selfDeployment cureCreationBytecode args = some deployedInitcode) :
@@ -213,16 +215,13 @@ theorem cureCtorSuccessRDret
     raw ret 0 cureBytecode (by ctor_decode) mem_cost
       (cureCtorReturnMem_read I) (by evm_ov)]
 
-theorem assign_cureCtorLiveStorage (evm : EVM.State) {locals : Store}
-    (hbase : locals.get? "live" = none) :
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage liveRef (.int 1) =
-        .ok ({ contract := contract, locals := locals }, cureCtorAfterLiveState evm) := by
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨1⟩) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some (cureCtorAfterLiveState evm) := by
-    simpa [cureCtorAfterLiveState] using storageLocStore_uint256_own evm ⟨1⟩ ⟨1⟩
-  exact assignStorageRef_storage_scalar (hbackend := rfl)
+theorem assign_cureCtorLiveStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) {locals : Store} (hbase : locals.get? "live" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage liveRef (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (cureCtorLiveSlots s)) := by
+  refine assignStorageRef_storage_scalar (hbackend := rfl)
     (er := { base := "live", steps := [] })
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨1⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -231,27 +230,25 @@ theorem assign_cureCtorLiveStorage (evm : EVM.State) {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := ?_)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨1⟩ ⟨1⟩)
 
-theorem assign_cureCtorWardsStorage (evm : EVM.State) (I : ExecutionEnv) {locals : Store}
+theorem assign_cureCtorWardsStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) {locals : Store}
     (hbase : locals.get? "wards" = none)
-    (hee : evm.executionEnv = I) :
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage (wardsRef sender) (.int 1) =
-        .ok ({ contract := contract, locals := locals }, cureCtorAfterWardsState evm I) := by
+    (hee : evm₀.executionEnv = I) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store (cureCtorWardsSlot I) ⟨1⟩)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm
-        (wardsRef sender) = .ok (cureCtorWardsEvaledRef I) := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) (wardsRef sender) = .ok (cureCtorWardsEvaledRef I) := by
     rw [← hee]
     simp [cureCtorWardsEvaledRef, wardsRef, sender, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind,
       pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (cureCtorWardsSlot I)) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some (cureCtorAfterWardsState evm I) := by
-    simpa [cureCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (cureCtorWardsSlot I) ⟨1⟩
-  exact assignStorageRef_storage_scalar (hbackend := rfl)
+  refine assignStorageRef_storage_scalar (hbackend := rfl)
     (er := cureCtorWardsEvaledRef I)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (cureCtorWardsSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -261,39 +258,38 @@ theorem assign_cureCtorWardsStorage (evm : EVM.State) (I : ExecutionEnv) {locals
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         cureCtorWardsEvaledRef, cureCtorWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord, uInt256OfByteArray_eq])
-    (hstore := hstore)
+    (hstore := ?_)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s (cureCtorWardsSlot I) ⟨1⟩)
 
 theorem cureCtorSteleExecOk
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256}
+    {g : UInt256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
     steleCtorExec config contract [] σ σ₀ g A I
       (.returned { contract := contract, locals := (∅ : Store) }
-        (cureCtorAfterWardsState
-          (cureCtorAfterLiveState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I))
-          I)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (cureCtorFinalSlots acc.storage I))
         none) := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := cureCtorAfterLiveState evm0
-  let evm2 := cureCtorAfterWardsState evm1 I
+  let evm1 := evm0.setStorage (cureCtorLiveSlots acc.storage)
+  let evm2 := evm0.setStorage (cureCtorFinalSlots acc.storage I)
+  have hex : CodeOwnerExists evm0 := codeOwnerExists_initState hacc
   have hassignLive :
       assignStorageRef? config { contract := contract, locals := (∅ : Store) } evm0
         .storage liveRef (.int 1) =
           .ok ({ contract := contract, locals := (∅ : Store) }, evm1) := by
-    simpa [evm1] using assign_cureCtorLiveStorage (locals := (∅ : Store)) evm0 (by simp)
+    have h := assign_cureCtorLiveStorage hex acc.storage (locals := (∅ : Store)) (by simp)
+    rw [setStorage_initState_self hacc] at h
+    exact h
   have hassignWards :
       assignStorageRef? config { contract := contract, locals := (∅ : Store) } evm1
         .storage (wardsRef sender) (.int 1) =
           .ok ({ contract := contract, locals := (∅ : Store) }, evm2) := by
-    have hee : evm1.executionEnv = I := by
-      change (cureCtorAfterLiveState evm0).executionEnv = I
-      unfold cureCtorAfterLiveState
-      rw [storageStore_executionEnv]
-      simp [evm0, initState]
-    simpa [evm2] using
-      assign_cureCtorWardsStorage (locals := (∅ : Store)) evm1 I (by simp) hee
+    have h := assign_cureCtorWardsStorage hex (cureCtorLiveSlots acc.storage) I
+      (locals := (∅ : Store)) (by simp) (by simp [evm0, initState])
+    exact h
   have hblock :
       ExecBlock config { contract := contract, locals := (∅ : Store) } evm0 constructorDecl.body
         (.ok { contract := contract, locals := (∅ : Store) } evm2) := by
@@ -301,7 +297,7 @@ theorem cureCtorSteleExecOk
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
     · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
     refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignLive) ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, cureCtorAfterLiveState, storageStore_executionEnv] using hperm)) (by simp [evalExpr?, pure]) hassignWards)
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, setStorage_executionEnv] using hperm)) (by simp [evalExpr?, pure]) hassignWards)
       ExecBlock.nil
   refine steleCtorExec.intro
     (evmState := evm0)
@@ -356,7 +352,8 @@ theorem cureCtorRDretXiResult
 theorem cureConstructorBodyCore :
     typedConstructorRefinement config cureCreationBytecode contract (fun _ => cureBytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
+      args deployedInitcode hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   obtain ⟨hargs, hdeployed⟩ := cureCtorDeployment_eq_initcode hdeploy
   subst args
   rw [hdeployed] at hcode
@@ -369,24 +366,14 @@ theorem cureConstructorBodyCore :
     · rcases hSuccess with ⟨g', A', hXi⟩
       have hStele := cureCtorSteleExecOk (hperm := hperm)
         (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-        (g := g) hwv
-      have hmapStele :
-          (cureCtorAfterWardsState
-              (cureCtorAfterLiveState
-                (initState σ σ₀
-                  (Sat256.ofUInt256 g) A I))
-              I).accountMap =
-            cureCtorFinalMap σ I := by
-        simp [cureCtorAfterWardsState, cureCtorAfterLiveState, cureCtorFinalMap,
-          cureCtorLiveMap, storageStore_accountMap, storageStore_executionEnv, initState]
+        (g := g) hacc hwv
       have hmap :
           cureCtorFinalMap σ I =
-            (cureCtorAfterWardsState
-              (cureCtorAfterLiveState
-                (initState σ σ₀
-                  (Sat256.ofUInt256 g) A I))
-              I).accountMap := by
-        rw [hmapStele]
+            ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+              (cureCtorFinalSlots acc.storage I)).accountMap := by
+        rw [setStorage_initState_accountMap hacc]
+        unfold cureCtorFinalMap cureCtorLiveMap
+        rw [sstoreAccountMap_of_get? hacc, sstoreAccountMap_insert_storage]
       refine typedConstructorRefinementFor.execution hXi hStele ?_
       exact ctorResultEquiv.success rfl rfl hmap rfl
   · have hrd := cureCtorNonpayableRDrev

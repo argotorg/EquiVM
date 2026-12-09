@@ -39,7 +39,7 @@ theorem transferBaseReadMemory_preserve {mem free evm src dst}
   exact hp.mono (by change _ + 160 ≤ _; omega)
 
 theorem cometTransferBaseRead {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem rdata : ByteArray}
     {aw free amount ret : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
     (src dst : AccountAddress) (hstack : R.length + 14 ≤ 1024)
     (hfree : memLoad (UInt256.ofNat 64) mem = free) (hlo : 96 ≤ free.toNat)
@@ -79,8 +79,8 @@ theorem cometTransferBaseRead {v : CometWithExtendedAssetListImmutables}
       solcSlotWordAt (solcMappingSlot (UInt256.ofNat 5) (EVM.word a.val)) σ ee =
         (withdrawBaseBasic evm a).principal := by
     change solcSlotWordAt (userBasicSlot a) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot a)
-    simpa only [hs.env] using (hs.storageRead (userBasicSlot a)).symm
+      evm.storage.load (userBasicSlot a)
+    simpa only [hs.env] using (hs.slotRead (userBasicSlot a)).symm
   rw [hread src] at hm4 r4
   change UserBasicMemory (withdrawBaseReadMemory mem free evm src) free
     (withdrawBaseBasic evm src) at hm4

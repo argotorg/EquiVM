@@ -50,9 +50,9 @@ theorem vowAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have her := vowCallerWardsEvaledRef_ok (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  have hload : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  have hload : (initState σ σ₀ g A I).storage.load
       (vowCallerWardsSlot I) = ⟨1⟩ := by
-    simpa [solcSlotWordAt] using hauth
+    rw [storage_initState_load]; exact hauth
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -64,8 +64,7 @@ theorem vowAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         vowCallerWardsEvaledRef, vowCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
   all_goals native_decide
@@ -78,11 +77,11 @@ theorem vowAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have her := vowCallerWardsEvaledRef_ok (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  let w := (initState σ σ₀ g A I).storage.load
       (vowCallerWardsSlot I)
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hauth (by simpa [w, solcSlotWordAt] using hw)
+    exact hauth ((storage_initState_load σ σ₀ g A I _).symm.trans hw)
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -94,8 +93,7 @@ theorem vowAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         vowCallerWardsEvaledRef, vowCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
     apply hload
@@ -231,7 +229,8 @@ theorem vowDenyBodyCore
       rw [← hcallerWord]
       exact hauthEvm
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (denySlotFor I) ⟨0⟩
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (denySlotFor I) ⟨0⟩)
     have hguard := vowAuthGuardEval_true
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) (locals := locals)
@@ -247,8 +246,9 @@ theorem vowDenyBodyCore
           evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
           EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
       have hstore :
-          (storageLocStore (Stele.EVM.storage evm0) (wordLoc (denySlotFor I)) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-        simpa [evm1] using storageLocStore_uint256_own evm0 (denySlotFor I) ⟨0⟩
+          (storageLocStore evm0.storage (wordLoc (denySlotFor I)) (.int 0)).map
+            evm0.setStorage = some evm1 :=
+        storageLocStore_plain (storageLocStore_uint256 evm0.storage (denySlotFor I) ⟨0⟩)
       exact assignStorageRef_storage_scalar (hbackend := rfl)
           (hleaf := Or.inl ⟨_, rfl⟩)
         (ty := .elem (.int uint256Int)) (loc := wordLoc (denySlotFor I))
@@ -319,7 +319,8 @@ theorem vowDenyBodyCore
       simpa [slot] using RD.stop hretPc' (by native_decide) (by simp)
     have haccounts :
         sstoreAccountMap I.codeOwner σ slot ⟨0⟩ = evm1.accountMap := by
-      simp [evm1, evm0, initState, storageStore_accountMap, hslot]
+      simp only [evm1, hslot]
+      exact (setStorage_storage_store_accountMap evm0 slot ⟨0⟩).symm
     have henc : returnEquiv ByteArray.empty none denyTransition.returnType := by
       rw [show denyTransition.returnType = [] by rfl]
       exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

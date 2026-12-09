@@ -9,7 +9,8 @@ namespace Benchmarks.Dss.Flopper
 /-! ## `deny(address)` -/
 
 def denyPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (relyUsrStorageSlot I) ⟨0⟩
+  evm.setStorage
+    (evm.storage.store (relyUsrStorageSlot I) ⟨0⟩)
 
 theorem flopperDecode_deny_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     config.externalABI.decodeCalldata? (denyTransition.params.map Param.name)
@@ -35,14 +36,14 @@ theorem denyAssign (evm : EVM.State) (I : ExecutionEnv) :
       (her := evalStorageRef_rely_usr evm I)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [denyPostState, wordLoc, uint256Loc] using
-    storageLocStore_uint256_own evm (relyUsrStorageSlot I) ⟨0⟩
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (relyUsrStorageSlot I) ⟨0⟩)
 
 theorem flopperDenyBodyReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩) :
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩) :
     (evm.executionEnv.perm = true → ExecTransitionBody config contract evm (relyStore I) denyTransition.body
       (.returned { contract := contract, locals := relyStore I } (denyPostState evm I) none)) ∧
       (evm.executionEnv.perm = false →
@@ -71,7 +72,7 @@ theorem flopperDenyBodyReverts (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
     (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+      evm.storage.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (relyStore I) denyTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [denyTransition, nonpayable, auth] using
@@ -400,20 +401,17 @@ theorem flopperDenyBodyCoreOk
           (denyPostState evmStele I) none)) ∧
       (I.perm = false → ExecTransitionBody config contract evmStele (relyStore I)
         denyTransition.body .staticViolation) := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      flopperDenyBodyReturnsSplit evmStele I
+    exact flopperDenyBodyReturnsSplit evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         (by simp [evmStele, initState])
-        hauthWord
+        (by rw [storage_initState_load]; exact hauthWord)
   rcases flopperX_deny_okSplit (g := Sat256.ofUInt256 g) hsz36 hsize hauth hreach with
     ⟨hperm, hret⟩ | ⟨hperm, hstatic⟩
   swap
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 hperm)
       (by
-        simp [denyPostState, evmStele, initState,
-          storageStore_accountMap, storageStore_executionEnv])
+        simp [denyPostState, evmStele, initState, setStorage_storage_store_accountMap])
       (by
         simpa [denyTransition] using
           (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -438,12 +436,10 @@ theorem flopperDenyBodyCoreUnauthorized
   have hbody :
       ExecTransitionBody config contract evmStele (relyStore I)
         denyTransition.body .reverted := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      flopperDenyBodyReverts evmStele I
+    exact flopperDenyBodyReverts evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         (by simp [evmStele, initState])
-        hauthWord
+        (by rw [storage_initState_load]; exact hauthWord)
   exact (flopperX_deny_unauthorized (g := Sat256.ofUInt256 g) hsz36 hsize hauth hreach)
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
 

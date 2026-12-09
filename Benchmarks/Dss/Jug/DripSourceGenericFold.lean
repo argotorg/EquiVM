@@ -652,8 +652,8 @@ theorem jugDripSourceBodyVatFoldCallSucceededReturnsGenericSplit
     let delta : Int := (rate.toNat : Int) - (prev.toNat : Int)
     let foldLocals := (dripDeltaLocalsInt I out fee pow rate delta).insert "_foldRet" .unit
     let timestamp := UInt256.ofNat evmFold.executionEnv.header.timestamp
-    let evmRho := Stele.EVM.setStorage evmFold
-      (SlotMap.store (Stele.EVM.storage evmFold) (fileDutyRhoSlotFor I) timestamp)
+    let evmRho := evmFold.setStorage
+      (evmFold.storage.store (fileDutyRhoSlotFor I) timestamp)
     (I.perm = true →
       ExecTransitionBody config contract evm0 locals dripTransition.body
       (.returned { contract := contract, locals := foldLocals } evmRho

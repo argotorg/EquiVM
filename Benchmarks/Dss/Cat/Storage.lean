@@ -92,9 +92,9 @@ theorem catAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have her := catCallerWardsEvaledRef_ok (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  have hload : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  have hload : (initState σ σ₀ g A I).storage.load
       (catCallerWardsSlot I) = ⟨1⟩ := by
-    simpa [solcSlotWordAt] using hauth
+    rw [storage_initState_load]; exact hauth
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -106,8 +106,7 @@ theorem catAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         catCallerWardsEvaledRef, catCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
   all_goals native_decide
@@ -120,11 +119,11 @@ theorem catAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have her := catCallerWardsEvaledRef_ok (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  let w := (initState σ σ₀ g A I).storage.load
       (catCallerWardsSlot I)
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hauth (by simpa [w, solcSlotWordAt] using hw)
+    exact hauth ((storage_initState_load σ σ₀ g A I _).symm.trans hw)
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -136,8 +135,7 @@ theorem catAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         catCallerWardsEvaledRef, catCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
     apply hload

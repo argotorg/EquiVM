@@ -22,9 +22,7 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroSecondMintTotalSupplyOverflowFr
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -176,9 +174,9 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroSecondMintTotalSupplyOverflowFr
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨11⟩ ⟨0⟩)
       hPostAccountsFee
     simpa [evmAfterFee, ← hcleared, mintFeeKLastClearedState, henvFeeI,
-      storageStore_accountMap] using hstore
+      setStorage_storage_store_accountMap, setStorage_store_accountMap] using hstore
   have henvCleared : evmAfterFee.executionEnv = I := by
-    simp [evmAfterFee, mintFeeKLastClearedState, henvFeeI, storageStore_executionEnv]
+    simp [evmAfterFee, mintFeeKLastClearedState, henvFeeI, setStorage_executionEnv]
   have htotalEq : mintFunctionTotalSupplyWord evmAfterFee = totalSupply := by
     have hword := mintFunctionTotalSupplyWord_eq_slot hPostCleared
       henvCleared
@@ -279,9 +277,7 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroSecondMintBalanceOverflowFromFa
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -444,9 +440,9 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroSecondMintBalanceOverflowFromFa
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨11⟩ ⟨0⟩)
       hPostAccountsFee
     simpa [evmAfterFee, ← hcleared, mintFeeKLastClearedState, henvFeeI,
-      storageStore_accountMap] using hstore
+      setStorage_storage_store_accountMap, setStorage_store_accountMap] using hstore
   have henvCleared : evmAfterFee.executionEnv = I := by
-    simp [evmAfterFee, mintFeeKLastClearedState, henvFeeI, storageStore_executionEnv]
+    simp [evmAfterFee, mintFeeKLastClearedState, henvFeeI, setStorage_executionEnv]
   have htotalEq : mintFunctionTotalSupplyWord evmAfterFee = totalSupply := by
     have hword := mintFunctionTotalSupplyWord_eq_slot hPostCleared
       henvCleared
@@ -548,9 +544,7 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroUpdateBoundFromFactoryCases
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -713,9 +707,9 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroUpdateBoundFromFactoryCases
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨11⟩ ⟨0⟩)
       hPostAccountsFee
     simpa [evmAfterFee, ← hcleared, mintFeeKLastClearedState, henvFeeI,
-      storageStore_accountMap] using hstore
+      setStorage_storage_store_accountMap, setStorage_store_accountMap] using hstore
   have henvCleared : evmAfterFee.executionEnv = I := by
-    simp [evmAfterFee, mintFeeKLastClearedState, henvFeeI, storageStore_executionEnv]
+    simp [evmAfterFee, mintFeeKLastClearedState, henvFeeI, setStorage_executionEnv]
   have htotalEq : mintFunctionTotalSupplyWord evmAfterFee = totalSupply := by
     have hword := mintFunctionTotalSupplyWord_eq_slot hPostCleared
       henvCleared

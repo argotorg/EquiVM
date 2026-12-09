@@ -88,8 +88,8 @@ theorem evalPositionAliasOwed (locals imms : Store) (evm : EVM.State) (bindingNa
     (resolvePositionAliasField locals imms evm bindingName (positionOwedField second) key _ hget
       (by cases second <;> rfl)) poolStorageBackend_eq (positionOwedLocate key second)]
   simp only [positionOwedLoc]
-  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by cases second <;> decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by cases second <;> decide) (by decide),
+    storage_load_eq_solcSlotWord]
   cases second <;> rfl
 
 theorem evalPositionOwed (locals imms : Store) (evm : EVM.State) (key : UInt256) (second : Bool)
@@ -100,9 +100,8 @@ theorem evalPositionOwed (locals imms : Store) (evm : EVM.State) (key : UInt256)
   exact evalPositionAliasOwed locals imms evm "position" key second hget
 
 def storePositionOwed (evm : EVM.State) (key : UInt256) (second : Bool) (value : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3)
-    (protocolFeeUpdateWord second
-      (EVM.storageLoad evm evm.executionEnv.codeOwner (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3)) value)
+  modifyStorageWord evm (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3)
+    (fun old ↦ protocolFeeUpdateWord second old value)
 
 theorem assignPositionAliasOwed (locals imms : Store) (evm : EVM.State) (bindingName : Ident)
     (key : UInt256) (second : Bool) (value : UInt256)
@@ -114,7 +113,7 @@ theorem assignPositionAliasOwed (locals imms : Store) (evm : EVM.State) (binding
   exact assignStorageRef_resolved_scalar
     (resolvePositionAliasField locals imms evm bindingName (positionOwedField second) key _ hget
       (by cases second <;> rfl)) poolStorageBackend_eq (positionOwedLocate key second)
-    (storageLocStore_uint128PairField evm _ second value)
+    (storageLocStore_plain (storageLocStore_uint128PairField _ _ second value))
 
 theorem assignPositionOwed (locals imms : Store) (evm : EVM.State) (key : UInt256) (second : Bool)
     (value : UInt256) (hget : locals.get? "position" = some (positionAlias key)) :
@@ -128,11 +127,10 @@ theorem storePositionOwed_accountMap (evm : EVM.State) (key : UInt256) (second :
       sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3)
         (protocolFeeUpdateWord second
           (solcSlotWordAt (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3) evm.accountMap evm.executionEnv) value) := by
-  rw [storePositionOwed, storageStore_accountMap,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+  rw [storePositionOwed, modifyStorageWord_accountMap]
 
 theorem storePositionOwed_executionEnv (evm : EVM.State) (key : UInt256) (second : Bool) (value : UInt256) :
     (storePositionOwed evm key second value).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  modifyStorageWord_executionEnv _ _ _
 
 end Benchmarks.UniswapV3.Pool

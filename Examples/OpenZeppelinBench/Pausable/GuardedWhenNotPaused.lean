@@ -10,7 +10,7 @@ namespace OpenZeppelinBench.Pausable
 
 theorem pausableGuardedWhenNotPausedBodyReturns (evm : EVM.State) (locals : Store)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hzero : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩)
+    (hzero : pausedStoredWord evm = ⟨0⟩)
     (hlocals : locals.get? "_paused" = none) :
     ExecTransitionBody config contract evm locals guardedWhenNotPausedTransition.body
       (.returned { contract := contract, locals := locals } evm (some [(.bool true)])) := by
@@ -21,7 +21,7 @@ theorem pausableGuardedWhenNotPausedBodyReturns (evm : EVM.State) (locals : Stor
 
 theorem pausableGuardedWhenNotPausedBodyReverts (evm : EVM.State) (locals : Store)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hnz : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩)
+    (hnz : pausedStoredWord evm ≠ ⟨0⟩)
     (hlocals : locals.get? "_paused" = none) :
     ExecTransitionBody config contract evm locals guardedWhenNotPausedTransition.body .reverted := by
   exact ExecFuncBody.execBlockRevert <|
@@ -109,7 +109,7 @@ theorem pausableGuardedWhenNotPausedBody {σ σ₀ A I}
       exact pausableGuardedWhenNotPausedBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv)
-        (by simpa [initState] using hzero)
+        (by rw [pausedStoredWord_initState]; exact hzero)
         (by simp)
     exact (pausableX_guardedWhenNotPaused_success (g := Sat256.ofUInt256 g) hreach hzero)
       |>.reEquivExecution hcode hd hdec hbody
@@ -121,7 +121,7 @@ theorem pausableGuardedWhenNotPausedBody {σ σ₀ A I}
       exact pausableGuardedWhenNotPausedBodyReverts
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv)
-        (by simpa [initState] using hzero)
+        (by rw [pausedStoredWord_initState]; exact hzero)
         (by simp)
     exact (pausableX_guardedWhenNotPaused_revert (g := Sat256.ofUInt256 g) hreach hzero)
       |>.reEquivExecutionRevert hcode hd hdec hbody

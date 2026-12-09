@@ -20,11 +20,11 @@ def swapSlotFieldState (evm : EVM.State) (tick : Bool) (value : UInt256) : EVM.S
   modifyStorageWord evm ⟨0⟩ (fun old ↦ swapSlotFieldWord old value tick)
 
 theorem storageLocStore_swapSlotField (evm : EVM.State) (tick : Bool) (value : Int) :
-    (storageLocStore (Stele.EVM.storage evm) (swapSlotFieldLoc tick) (.int value)).map (Stele.EVM.setStorage evm) =
+    (storageLocStore evm.storage (swapSlotFieldLoc tick) (.int value)).map evm.setStorage =
       some (swapSlotFieldState evm tick (EVM.wordOfInt value)) := by
-  have h := storageLocStore_packedValue evm (swapSlotFieldLoc tick) (.int value)
+  have h := storageLocStore_packedValue evm.storage (swapSlotFieldLoc tick) (.int value)
     (EVM.wordOfInt value) rfl rfl
-  cases tick <;> exact h
+  cases tick <;> exact storageLocStore_plain h
 
 theorem assignSwapSlotField (evm : EVM.State) (locals imms : Store) (tick : Bool)
     (value : Int) (hbase : locals.get? "slot0" = none) :
@@ -65,7 +65,7 @@ theorem SourceState.swapSlotField {s0 ee σ evm} (hs : SourceState s0 ee σ evm)
       (sstoreAccountMap ee.codeOwner σ ⟨0⟩ (swapSlotFieldWord (solcSlotWordAt ⟨0⟩ σ ee) value tick))
       (swapSlotFieldState evm tick value) := by
   simpa only [swapSlotFieldState, modifyStorageWord, hs.env, solcSlotWordAt] using
-    hs.readModifyWrite ⟨0⟩ (fun old ↦ swapSlotFieldWord old value tick)
+    hs.slotReadModifyWrite ⟨0⟩ (fun old ↦ swapSlotFieldWord old value tick)
 
 def swapSlotFieldsWord (old price tick index cardinality : UInt256) : UInt256 :=
   slot0ObservationWord
@@ -93,6 +93,6 @@ theorem SourceState.swapSlotFields {s0 ee σ evm} (hs : SourceState s0 ee σ evm
       (swapSlotFieldsState evm price tick index cardinality) := by
   rw [swapSlotFieldsState_eq]
   simpa only [modifyStorageWord, hs.env, solcSlotWordAt] using
-    hs.readModifyWrite ⟨0⟩ (fun old ↦ swapSlotFieldsWord old price tick index cardinality)
+    hs.slotReadModifyWrite ⟨0⟩ (fun old ↦ swapSlotFieldsWord old price tick index cardinality)
 
 end Benchmarks.UniswapV3.Pool

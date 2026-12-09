@@ -48,7 +48,7 @@ theorem settleCreateRoutineSplit {I g s0 ret R mem aw rdata σ k C evm}
         ExecBlock.nil)
     by_cases hp : pausedWord (sstoreAccountMap I.codeOwner σ ⟨101⟩ ⟨2⟩) I = ⟨0⟩
     · have hpaused := readNotPausedTrue (statusState evm ⟨2⟩) ∅ (by simp) (by
-        rw [hs2.env, ← hs2.accounts]
+        rw [pausedWordOf_source hs2]
         exact hp)
       obtain ⟨_, _, rd4086⟩ := settleCreateUnpaused rd2623 hp (by evm_ov)
       have hargs : evalExprs? auctionConfig { contract := auctionContract, locals := ∅ }
@@ -90,7 +90,7 @@ theorem settleCreateRoutineSplit {I g s0 ret R mem aw rdata σ k C evm}
       · exact Or.inr ⟨execBlock_append hprefix (ExecBlock.consNormal (ExecStmt.requireTrue hpaused)
           (ExecBlock.consRevert hsettle)), hrev⟩
     · have hpaused := readNotPausedFalse (statusState evm ⟨2⟩) ∅ (by simp) (by
-        rw [hs2.env, ← hs2.accounts]
+        rw [pausedWordOf_source hs2]
         exact hp)
       exact Or.inr ⟨execBlock_append hprefix (ExecBlock.consRevert (ExecStmt.requireFalse hpaused)),
         settleCreatePaused rd2623 hp (by evm_ov)⟩

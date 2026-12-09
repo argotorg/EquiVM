@@ -66,11 +66,11 @@ theorem hugeOwnerReturnNonempty : zeroOwnerReturnBytes hugeOwnerCount ≠ ByteAr
 
 theorem safeGetOwnersEarlyReturn (evm : EVM.State)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlen : (ownerCount evm).toNat ≤ 2 ^ 59 - 6)
-    (hcurrent : ownerLink evm ⟨1⟩ = ⟨1⟩) :
+    (hlen : (ownerCount evm.storage).toNat ≤ 2 ^ 59 - 6)
+    (hcurrent : ownerLink evm.storage ⟨1⟩ = ⟨1⟩) :
     ExecTransitionBody config contract evm ∅ getownersTransition.body
       (.returned { contract := contract, locals := getOwnersInitialLocals evm } evm
-        (some [.array ((List.replicate (ownerCount evm).toNat ⟨0⟩).map addressArrayValue)])) := by
+        (some [.array ((List.replicate (ownerCount evm.storage).toNat ⟨0⟩).map addressArrayValue)])) := by
   have hl := safeGetOwnersInitialLocals evm
   have hc := safeGetOwnersCondition evm hl (solcAddrMask_result_canonical _)
   exact ExecFuncBody.execBlockRet (safeGetOwnersPrefix evm hvalue hlen
@@ -95,13 +95,23 @@ def hugeOwnerAuditState (perm : Bool) : EVM.State :=
       calldata := ⟨#[0xa0, 0xe6, 0x7e, 0x2b]⟩, weiValue := ⟨0⟩, perm := perm }
     machineState.gasAvailable := Sat256.ofUInt256 (UInt256.ofNat (2 ^ 200)) }
 
+theorem hugeOwnerAudit_storage (perm : Bool) :
+    (hugeOwnerAuditState perm).storage = hugeOwnerAuditAccount.storage := by
+  apply storage_of_get?
+  simp [hugeOwnerAuditState, Std.ExtTreeMap.get?_eq_getElem?]
+
 theorem hugeOwnerAudit_count (perm : Bool) :
-    (ownerCount (hugeOwnerAuditState perm)).toNat = hugeOwnerCount := by
-  cases perm <;> native_decide
+    (ownerCount (hugeOwnerAuditState perm).storage).toNat = hugeOwnerCount := by
+  have hslot : mapSlot ⟨1⟩ ⟨2⟩ ≠ (⟨3⟩ : UInt256) := by native_decide
+  simp [ownerCount, hugeOwnerAudit_storage, hugeOwnerAuditAccount, SlotMap.load,
+    Std.ExtTreeMap.getElem?_insert, Std.ExtTreeMap.getD, hslot, Ne.symm hslot]
+  decide +kernel
 
 theorem hugeOwnerAudit_current (perm : Bool) :
-    ownerLink (hugeOwnerAuditState perm) ⟨1⟩ = ⟨1⟩ := by
-  cases perm <;> native_decide
+    ownerLink (hugeOwnerAuditState perm).storage ⟨1⟩ = ⟨1⟩ := by
+  simp [ownerLink, hugeOwnerAudit_storage, hugeOwnerAuditAccount, SlotMap.load,
+    Std.ExtTreeMap.getElem?_insert, Std.ExtTreeMap.getD_insert_self,
+    solcAddrMask_clean (by decide : (⟨1⟩ : UInt256).toNat < EVM.addressModulus)]
 
 theorem hugeOwnerAudit_source (perm : Bool) :
     ExecTransitionBody config contract (hugeOwnerAuditState perm) ∅

@@ -62,8 +62,7 @@ theorem safeExecTransactionGuard (initial evm : EVM.State)
   have hm : 128 ≤ mem.size := by have := hsig.available; omega
   have hload : (σ.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac ↦ ac.storage.getD guardSlot ⟨0⟩)) = execGuardWord evm := by
-    simp only [execGuardWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      hee, hacc]
+    rw [execGuardWord, storage_load_eq_solcSlotWord, hee, hacc]
   obtain ⟨_, _, h₁⟩ := safeRuntime_block_3494
     (by simp [execSignatureSaved, execTransactionDecodedStack]; omega) (by jump_dest) h
   change RD safeBytecode I g s0 ⟨3535⟩

@@ -54,8 +54,7 @@ theorem potRhoBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (rhoWord σ I).toNat))])) := by
-    simpa [rhoTransition, rhoWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       potUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := rhoRef) (er := ({ base := "rho", steps := [] } : EvaledStorageRef))
@@ -63,6 +62,8 @@ theorem potRhoBodyCore
         (by simp only [initState]; exact hwv) (by simp [rhoRef])
         (by simp [evalStorageRef, evalStorageRefSteps, rhoRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [rhoTransition, rhoWord, solcSlotWordAt] using h
   exact potUint256GetterBodyCore (entry := ⟨359⟩) (returnPc := ⟨341⟩)
     (routine := ⟨984⟩) (slot := ⟨7⟩)
     hcode hdispatch hdecode hreach

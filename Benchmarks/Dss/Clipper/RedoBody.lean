@@ -215,9 +215,9 @@ theorem clipperRedoStatusSourceRevertsOfStatus {σ σ₀ A I} {g : UInt256}
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals])
+        (by rw [storage_load_eq_solcSlotWord]; exact hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -225,19 +225,18 @@ theorem clipperRedoStatusSourceRevertsOfStatus {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock, clipperRedoLockedState] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 2)) = .ok (.bool true) := by
     apply evalExpr_clipperRedoStopped_lt_two_true
     · simp [locals]
     · simpa [evmLock, clipperRedoLockedState, evm0, initState, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, storageStore_accountMap,
-        storageStore_executionEnv] using hstopped
+        storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap,
+        setStorage_executionEnv] using hstopped
   have husrLoad : clipperRedoSalesUsrEVMWord evmLock I ≠ ⟨0⟩ := by
     simpa [clipperRedoSalesUsrEVMWord, clipperRedoSalesUsrWord, evmLock,
-      clipperRedoLockedState, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-      State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using husr
+      clipperRedoLockedState, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))
@@ -322,9 +321,9 @@ theorem clipperRedoStatusFalseSourceReverts {σ σ₀ A I} {g : UInt256}
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals])
+        (by rw [storage_load_eq_solcSlotWord]; exact hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -332,19 +331,18 @@ theorem clipperRedoStatusFalseSourceReverts {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock, clipperRedoLockedState] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 2)) = .ok (.bool true) := by
     apply evalExpr_clipperRedoStopped_lt_two_true
     · simp [locals]
     · simpa [evmLock, clipperRedoLockedState, evm0, initState, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, storageStore_accountMap,
-        storageStore_executionEnv] using hstopped
+        storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap,
+        setStorage_executionEnv] using hstopped
   have husrLoad : clipperRedoSalesUsrEVMWord evmLock I ≠ ⟨0⟩ := by
     simpa [clipperRedoSalesUsrEVMWord, clipperRedoSalesUsrWord, evmLock,
-      clipperRedoLockedState, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-      State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using husr
+      clipperRedoLockedState, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))
@@ -715,13 +713,12 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                 clipperRedoSalesTicEVMWord evmLockStele I =
                   clipperRedoSalesTicWord σLock I := by
               simp [σLock, evmLockStele, evmStele, clipperRedoLockedState, initState,
-                clipperRedoSalesTicEVMWord, clipperRedoSalesTicWord, Stele.EVM.storageLoad,
-                State.lookupAccount, Account.lookupStorage, solcSlotWord,
-                storageStore_accountMap, storageStore_executionEnv]
+                clipperRedoSalesTicEVMWord, clipperRedoSalesTicWord, storage_load_eq_solcSlotWord, solcSlotWord,
+                setStorage_storage_store_accountMap, setStorage_executionEnv]
             have htimestampStele :
                 clipperTimestampWord evmLockStele = UInt256.ofNat I.header.timestamp := by
               simp [evmLockStele, evmStele, clipperRedoLockedState, initState,
-                clipperTimestampWord, storageStore_executionEnv]
+                clipperTimestampWord, setStorage_executionEnv]
             have hlePriceStele :
                 (clipperRedoSalesTicEVMWord evmLockStele I).toNat ≤
                   (clipperTimestampWord evmLockStele).toNat := by
@@ -735,15 +732,14 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                   clipperRedoSalesTopEVMWord evmLockStele I =
                     clipperRedoSalesTopWord σLock I := by
                 simp [σLock, evmLockStele, evmStele, clipperRedoLockedState, initState,
-                  clipperRedoSalesTopEVMWord, clipperRedoSalesTopWord, Stele.EVM.storageLoad,
-                  State.lookupAccount, Account.lookupStorage, solcSlotWord,
-                  storageStore_accountMap, storageStore_executionEnv]
+                  clipperRedoSalesTopEVMWord, clipperRedoSalesTopWord, storage_load_eq_solcSlotWord, solcSlotWord,
+                  setStorage_storage_store_accountMap, setStorage_executionEnv]
               have hcalcAddrStele :
                   clipperStatusCalcAddress evmLockStele = AccountAddress.ofUInt256 calcAddr := by
                 simp [σLock, evmLockStele, evmStele, clipperRedoLockedState,
                   clipperStatusCalcAddress, clipperStatusCalcWord, calcAddr, initState,
-                  Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                  solcSlotWord, storageStore_accountMap, storageStore_executionEnv,
+                  storage_load_eq_solcSlotWord,
+                  solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv,
                   hcalcSlotStele]
               have hcalcCodeSteleNE :
                   Reasoning.Theory.extCodeSizeWord σLock calcAddr ≠ ⟨0⟩ := by
@@ -753,7 +749,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                     ((evmLockStele.lookupAccount (clipperStatusCalcAddress evmLockStele)).option 0
                       (fun acc => acc.code.size))).toNat := by
                 simpa [σLock, evmLockStele, evmStele, clipperRedoLockedState,
-                  State.lookupAccount, initState, storageStore_accountMap] using
+                  State.lookupAccount, initState, setStorage_storage_store_accountMap] using
                   extCodeSizeWord_ne_zero_lookup_code_pos
                     (σ := σLock) (target := calcAddr)
                     (addr := clipperStatusCalcAddress evmLockStele)
@@ -780,11 +776,8 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                       evmLockStele =
                         initState σLock σ₀ (Sat256.ofUInt256 g) A I := by
                     unfold evmLockStele evmStele clipperRedoLockedState σLock
-                    have hOne : ({ val := 1 } : UInt256) ≠ default := by native_decide
-                    cases hacc : σ.get? I.codeOwner <;>
-                      simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageStore, State.lookupAccount,
-                        State.setAccount, sstoreAccountMap, Account.updateStorage,
-                        Option.option, hOne, hacc]
+                    rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+                    rfl
                   have hcallPriceStele :
                       typedCallViaEVM config evmLockStele
                         (EVM.address (clipperStatusCalcAddress evmLockStele)) "price" 0
@@ -797,7 +790,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                       σLock, initState, clipperStatusCalcAddress, clipperStatusCalcWord,
                       clipperRedoSalesTopEVMWord, clipperRedoSalesTopWord,
                       clipperRedoSalesTicEVMWord, clipperRedoSalesTicWord, clipperTimestampWord,
-                      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                      storage_load_eq_solcSlotWord,
                       solcSlotWord,
                       hcalcSlotStele, hcalcAddrStele, htopSteleLoad, htopWord, hticSteleLoad,
                       hticWord, htimestampStele, hticClean, hticCleanStele, calcAddr]
@@ -844,11 +837,8 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                         evmLockStele =
                           initState σLock σ₀ (Sat256.ofUInt256 g) A I := by
                       unfold evmLockStele evmStele clipperRedoLockedState σLock
-                      have hOne : ({ val := 1 } : UInt256) ≠ default := by native_decide
-                      cases hacc : σ.get? I.codeOwner <;>
-                        simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageStore, State.lookupAccount,
-                          State.setAccount, sstoreAccountMap, Account.updateStorage,
-                          Option.option, hOne, hacc]
+                      rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+                      rfl
                     have hcallPriceStele :
                         typedCallViaEVM config evmLockStele
                           (EVM.address (clipperStatusCalcAddress evmLockStele)) "price" 0
@@ -861,7 +851,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                         σLock, initState, clipperStatusCalcAddress, clipperStatusCalcWord,
                         clipperRedoSalesTopEVMWord, clipperRedoSalesTopWord,
                         clipperRedoSalesTicEVMWord, clipperRedoSalesTicWord, clipperTimestampWord,
-                        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                        storage_load_eq_solcSlotWord,
                         solcSlotWord,
                         hcalcSlotStele, hcalcAddrStele, htopSteleLoad, htopWord, hticSteleLoad,
                         hticWord, htimestampStele, hticClean, hticCleanStele, calcAddr]
@@ -906,11 +896,8 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                         evmLockStele =
                           initState σLock σ₀ (Sat256.ofUInt256 g) A I := by
                       unfold evmLockStele evmStele clipperRedoLockedState σLock
-                      have hOne : ({ val := 1 } : UInt256) ≠ default := by native_decide
-                      cases hacc : σ.get? I.codeOwner <;>
-                        simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageStore, State.lookupAccount,
-                          State.setAccount, sstoreAccountMap, Account.updateStorage,
-                          Option.option, hOne, hacc]
+                      rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+                      rfl
                     have hcallPriceStele :
                         typedCallViaEVM config evmLockStele
                           (EVM.address (clipperStatusCalcAddress evmLockStele)) "price" 0
@@ -923,7 +910,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                         σLock, initState, clipperStatusCalcAddress, clipperStatusCalcWord,
                         clipperRedoSalesTopEVMWord, clipperRedoSalesTopWord,
                         clipperRedoSalesTicEVMWord, clipperRedoSalesTicWord, clipperTimestampWord,
-                        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                        storage_load_eq_solcSlotWord,
                         solcSlotWord,
                         hcalcSlotStele, hcalcAddrStele, htopSteleLoad, htopWord, hticSteleLoad,
                         hticWord, htimestampStele, hticClean, hticCleanStele, calcAddr]
@@ -1116,13 +1103,13 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                         obtain ⟨σIlksStele, AIlksStele, hcallIlksSteleRaw, _hIlksAccounts⟩ :=
                           Reasoning.Theory.typedCallViaEVM_sameInputs
                             (cfg := config) hcallIlks hPostTicAccounts
-                            (by simp [clipperRedoPostTicState, storageStore_σ₀,
+                            (by simp [clipperRedoPostTicState, setStorage_σ₀,
                               evmPriceStele, hlockStateStele, initState])
 
 
 
                             (by simp [clipperRedoPostTicState,
-                              storageStore_executionEnv, evmPriceStele, hlockStateStele,
+                              setStorage_executionEnv, evmPriceStele, hlockStateStele,
                               initState])
                         have hcallIlksStele :
                             typedCallViaEVM config (clipperRedoPostTicState evmPriceStele I)
@@ -1235,13 +1222,13 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                               _hIlksAccounts⟩ :=
                             Reasoning.Theory.typedCallViaEVM_sameInputs
                               (cfg := config) hcallIlks hPostTicAccounts
-                              (by simp [clipperRedoPostTicState, storageStore_σ₀,
+                              (by simp [clipperRedoPostTicState, setStorage_σ₀,
                                 evmPriceStele, hlockStateStele, initState])
 
 
 
                               (by simp [clipperRedoPostTicState,
-                                storageStore_executionEnv, evmPriceStele, hlockStateStele,
+                                setStorage_executionEnv, evmPriceStele, hlockStateStele,
                                 initState])
                           have hcallIlksStele :
                               typedCallViaEVM config
@@ -1360,13 +1347,13 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                 hIlksAccountsRaw⟩ :=
                               Reasoning.Theory.typedCallViaEVM_sameInputs
                                 (cfg := config) hcallIlks hPostTicAccounts
-                                (by simp [clipperRedoPostTicState, storageStore_σ₀,
+                                (by simp [clipperRedoPostTicState, setStorage_σ₀,
                                   evmPriceStele, hlockStateStele, initState])
 
 
 
                                 (by simp [clipperRedoPostTicState,
-                                  storageStore_executionEnv, evmPriceStele,
+                                  setStorage_executionEnv, evmPriceStele,
                                   hlockStateStele, initState])
                             have hIlksAccounts : Eq σIlks σIlksStele := by
                               simpa [initState] using hIlksAccountsRaw
@@ -1524,13 +1511,13 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                 hIlksAccountsRaw⟩ :=
                               Reasoning.Theory.typedCallViaEVM_sameInputs
                                 (cfg := config) hcallIlks hPostTicAccounts
-                                (by simp [clipperRedoPostTicState, storageStore_σ₀,
+                                (by simp [clipperRedoPostTicState, setStorage_σ₀,
                                   evmPriceStele, hlockStateStele, initState])
 
 
 
                                 (by simp [clipperRedoPostTicState,
-                                  storageStore_executionEnv, evmPriceStele,
+                                  setStorage_executionEnv, evmPriceStele,
                                   hlockStateStele, initState])
                             have hIlksAccounts : Eq σIlks σIlksStele := by
                               simpa [initState] using hIlksAccountsRaw
@@ -1591,13 +1578,13 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                   (cfg := config) (evm_stele := evmIlksStele)
                                   hcallPeek hIlksAccounts
                                   (by simp [evmIlksStele, clipperRedoPostTicState,
-                                    storageStore_σ₀, evmPriceStele, hlockStateStele,
+                                    setStorage_σ₀, evmPriceStele, hlockStateStele,
                                     initState])
 
 
 
                                   (by simp [evmIlksStele, clipperRedoPostTicState,
-                                    storageStore_executionEnv, evmPriceStele,
+                                    setStorage_executionEnv, evmPriceStele,
                                     hlockStateStele, initState])
                               have hcallPeekStele :
                                   typedCallViaEVM config evmIlksStele
@@ -1649,13 +1636,13 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                     (cfg := config) (evm_stele := evmIlksStele)
                                     hcallPeek hIlksAccounts
                                     (by simp [evmIlksStele, clipperRedoPostTicState,
-                                      storageStore_σ₀, evmPriceStele, hlockStateStele,
+                                      setStorage_σ₀, evmPriceStele, hlockStateStele,
                                       initState])
 
 
 
                                     (by simp [evmIlksStele, clipperRedoPostTicState,
-                                      storageStore_executionEnv, evmPriceStele,
+                                      setStorage_executionEnv, evmPriceStele,
                                       hlockStateStele, initState])
                                 have hcallPeekStele :
                                     typedCallViaEVM config evmIlksStele
@@ -1711,13 +1698,13 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                       (cfg := config) (evm_stele := evmIlksStele)
                                       hcallPeek hIlksAccounts
                                       (by simp [evmIlksStele, clipperRedoPostTicState,
-                                        storageStore_σ₀, evmPriceStele, hlockStateStele,
+                                        setStorage_σ₀, evmPriceStele, hlockStateStele,
                                         initState])
 
 
 
                                       (by simp [evmIlksStele, clipperRedoPostTicState,
-                                        storageStore_executionEnv, evmPriceStele,
+                                        setStorage_executionEnv, evmPriceStele,
                                         hlockStateStele, initState])
                                   have hcallPeekStele :
                                       typedCallViaEVM config evmIlksStele
@@ -1760,13 +1747,13 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                       (cfg := config) (evm_stele := evmIlksStele)
                                       hcallPeek hIlksAccounts
                                       (by simp [evmIlksStele, clipperRedoPostTicState,
-                                        storageStore_σ₀, evmPriceStele, hlockStateStele,
+                                        setStorage_σ₀, evmPriceStele, hlockStateStele,
                                         initState])
 
 
 
                                       (by simp [evmIlksStele, clipperRedoPostTicState,
-                                        storageStore_executionEnv, evmPriceStele,
+                                        setStorage_executionEnv, evmPriceStele,
                                         hlockStateStele, initState])
                                   have hPeekAccounts : Eq σPeek σPeekStele := by
                                     simpa [initState] using hPeekAccountsRaw
@@ -1908,7 +1895,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                             (clipperSpotterTarget σPeek I) := by
                                       have hPeekEnv : evmPeekStele.executionEnv = I := by
                                         unfold evmPeekStele evmIlksStele
-                                        rw [storageStore_executionEnv]
+                                        rw [setStorage_executionEnv]
                                         simp [evmPriceStele, hlockStateStele, initState]
                                       have hPeekMap : evmPeekStele.accountMap = σPeekStele := rfl
                                       simp [clipperGetFeedPriceSpotterAddress,
@@ -1952,14 +1939,14 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                           (cfg := config) (evm_stele := evmPeekStele)
                                           hcallPar hPeekAccounts
                                           (by simp [evmPeekStele, evmIlksStele,
-                                            clipperRedoPostTicState, storageStore_σ₀,
+                                            clipperRedoPostTicState, setStorage_σ₀,
                                             evmPriceStele, hlockStateStele, initState])
 
 
 
                                           (by simp [evmPeekStele, evmIlksStele,
                                             clipperRedoPostTicState,
-                                            storageStore_executionEnv, evmPriceStele,
+                                            setStorage_executionEnv, evmPriceStele,
                                             hlockStateStele, initState])
                                       have hParAccounts : Eq σPar σParStele := by
                                         simpa [initState] using hParAccountsRaw
@@ -2210,16 +2197,14 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                     List.length_nil]; omega)
                                               have hParEnv : evmParStele.executionEnv = I := by
                                                 unfold evmParStele evmPeekStele evmIlksStele
-                                                rw [storageStore_executionEnv]
+                                                rw [setStorage_executionEnv]
                                                 simp [evmPriceStele, hlockStateStele, initState]
                                               have hbufEq :
                                                   solcSlotWord σPar I ⟨5⟩ =
-                                                    Stele.EVM.storageLoad evmParStele
-                                                      evmParStele.executionEnv.codeOwner ⟨5⟩ := by
-                                                rw [hParEnv]
+                                                    evmParStele.storage.load ⟨5⟩ := by
+                                                rw [storage_load_eq_solcSlotWord, hParEnv]
                                                 have hslot := congrArg (fun m => solcSlotWord m I ⟨5⟩) hParAccounts
-                                                simpa [Stele.EVM.storageLoad, State.lookupAccount,
-                                                  Account.lookupStorage, solcSlotWord,
+                                                simpa [storage_load_eq_solcSlotWord, solcSlotWord,
                                                   evmParStele] using hslot
                                               by_cases htopMul : UInt256.size ≤
                                                   (solcSlotWord σPar I ⟨5⟩).toNat *
@@ -2251,8 +2236,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                   omega
                                                 let topNew := UInt256.div
                                                   (UInt256.mul feedPrice
-                                                    (Stele.EVM.storageLoad evmParStele
-                                                      evmParStele.executionEnv.codeOwner ⟨5⟩))
+                                                    (evmParStele.storage.load ⟨5⟩))
                                                   clipperRayWord
                                                 obtain ⟨_, _, rd7733⟩ :=
                                                   RD.clipperRedoRmulSuccess
@@ -2354,7 +2338,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                   have hTopEnv :
                                                       evmTop.executionEnv = I := by
                                                     unfold evmTop clipperRedoTopState
-                                                    rw [storageStore_executionEnv,
+                                                    rw [setStorage_executionEnv,
                                                       hParEnv]
                                                   have hTopAccounts :
                                                       Eq σTop
@@ -2417,13 +2401,12 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                           solcSlotWord σ' I (clipperRedoSalesTabSlot I) =
                                                             solcSlotWord σ' I (clipperRedoSalesTabSlot I) := rfl
                                                       rw [clipperRedoSalesTabEVMWord,
-                                                        hPriceOwner]
+                                                        storage_load_eq_solcSlotWord,
+                                                        hPriceEnv]
                                                       simpa [
                                                         clipperRedoSalesTabSlot,
                                                         clipperRedoSalesBaseSlot_eq,
-                                                        Stele.EVM.storageLoad,
-                                                        State.lookupAccount,
-                                                        Account.lookupStorage, solcSlotWord,
+                                                        storage_load_eq_solcSlotWord, solcSlotWord,
                                                         evmPriceStele] using hslot
                                                     have hlotEq :
                                                         solcSlotWord σ' I
@@ -2435,13 +2418,12 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                           solcSlotWord σ' I (clipperRedoSalesLotSlot I) =
                                                             solcSlotWord σ' I (clipperRedoSalesLotSlot I) := rfl
                                                       rw [clipperRedoSalesLotEVMWord,
-                                                        hPriceOwner]
+                                                        storage_load_eq_solcSlotWord,
+                                                        hPriceEnv]
                                                       simpa [
                                                         clipperRedoSalesLotSlot,
                                                         clipperRedoSalesBaseSlot_eq,
-                                                        Stele.EVM.storageLoad,
-                                                        State.lookupAccount,
-                                                        Account.lookupStorage, solcSlotWord,
+                                                        storage_load_eq_solcSlotWord, solcSlotWord,
                                                         evmPriceStele] using hslot
                                                     have hchostEq :
                                                         clipperRedoChostWord σTop I =
@@ -2449,9 +2431,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                       have hslot := congrArg (fun m => solcSlotWord m I ⟨9⟩) hTopAccounts
                                                       simpa [clipperRedoChostWord,
                                                         clipperRedoChostWordSource, hTopEnv,
-                                                        Stele.EVM.storageLoad,
-                                                        State.lookupAccount,
-                                                        Account.lookupStorage, solcSlotWord]
+                                                        storage_load_eq_solcSlotWord, solcSlotWord]
                                                         using hslot
                                                     by_cases htabBelow :
                                                         (solcSlotWord σ' I
@@ -2513,13 +2493,12 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                             exact htopMulOk)
                                                           htopPos htail
                                                       let evmFinal :=
-                                                        Stele.EVM.storageStore evmTop
-                                                          evmTop.executionEnv.codeOwner ⟨13⟩ ⟨0⟩
+                                                        evmTop.setStorage (evmTop.storage.store ⟨13⟩ ⟨0⟩)
                                                       exact finishAfterOk hafter hret
 
                                                         (by
                                                           simpa [evmFinal,
-                                                            storageStore_accountMap, hTopEnv]
+                                                            setStorage_storage_store_accountMap, hTopEnv]
                                                             using
                                                               (congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨13⟩ ⟨0⟩) hTopAccounts))
                                                     · have htabAtLeast :
@@ -2676,14 +2655,12 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                                 exact htopMulOk)
                                                               htopPos htail
                                                           let evmFinal :=
-                                                            Stele.EVM.storageStore evmTop
-                                                              evmTop.executionEnv.codeOwner
-                                                              ⟨13⟩ ⟨0⟩
+                                                            evmTop.setStorage (evmTop.storage.store ⟨13⟩ ⟨0⟩)
                                                           exact finishAfterOk hafter hret
 
                                                             (by
                                                               simpa [evmFinal,
-                                                                storageStore_accountMap, hTopEnv]
+                                                                setStorage_storage_store_accountMap, hTopEnv]
                                                                 using
                                                                   (congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨13⟩ ⟨0⟩) hTopAccounts))
                                                         · have hlotAtLeast :
@@ -3072,7 +3049,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                                         evmParStele, evmPeekStele,
                                                                         evmIlksStele,
                                                                         clipperRedoPostTicState,
-                                                                        storageStore_σ₀,
+                                                                        setStorage_σ₀,
                                                                         evmPriceStele,
                                                                         hlockStateStele, initState])
 
@@ -3084,7 +3061,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                                         evmParStele, evmPeekStele,
                                                                         evmIlksStele,
                                                                         clipperRedoPostTicState,
-                                                                        storageStore_executionEnv,
+                                                                        setStorage_executionEnv,
                                                                         evmPriceStele,
                                                                         hlockStateStele, initState])
                                                                 have hSuckAccounts :
@@ -3107,7 +3084,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                                       clipperRedoVowAddressSource
                                                                         evmTop := by
                                                                   unfold clipperRedoVowAddressSource
-                                                                  rw [hTopEnv]
+                                                                  rw [storage_load_eq_solcSlotWord, hTopEnv]
                                                                   change
                                                                     AccountAddress.ofNat
                                                                         (UInt256.land solcAddrMask
@@ -3279,9 +3256,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                                         exact htopMulOk)
                                                                       htopPos htail
                                                                   let evmFinal :=
-                                                                    Stele.EVM.storageStore evmSuckStele
-                                                                      evmSuckStele.executionEnv.codeOwner
-                                                                      ⟨13⟩ ⟨0⟩
+                                                                    evmSuckStele.setStorage (evmSuckStele.storage.store ⟨13⟩ ⟨0⟩)
                                                                   exact finishAfterOk hafter hret
 
                                                                     (by
@@ -3289,7 +3264,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                                           evmSuckStele.executionEnv = I := by
                                                                         simp [evmSuckStele, hTopEnv]
                                                                       simpa [evmFinal,
-                                                                        storageStore_accountMap,
+                                                                        setStorage_storage_store_accountMap,
                                                                         hSuckEnv] using
                                                                         (congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨13⟩ ⟨0⟩) hSuckAccounts))
                                                   by_cases htipZero :
@@ -3350,13 +3325,12 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                                             exact htopMulOk)
                                                           htopPos htail
                                                       let evmFinal :=
-                                                        Stele.EVM.storageStore evmTop
-                                                          evmTop.executionEnv.codeOwner ⟨13⟩ ⟨0⟩
+                                                        evmTop.setStorage (evmTop.storage.store ⟨13⟩ ⟨0⟩)
                                                       exact finishAfterOk hafter hret
 
                                                         (by
                                                           simpa [evmFinal,
-                                                            storageStore_accountMap, hTopEnv]
+                                                            setStorage_storage_store_accountMap, hTopEnv]
                                                             using
                                                               (congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨13⟩ ⟨0⟩) hTopAccounts))
                                                     · exact finishActive (Or.inr hchipZero)
@@ -3426,8 +3400,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                               (UInt256.sub (clipperTimestampWord evmPriceStele)
                                 (clipperRedoSalesTicEVMWord evmLockStele I)).toNat := by
                           simpa [evmPriceStele, clipperStatusTailWord,
-                            clipperTimestampWord, Stele.EVM.storageLoad, State.lookupAccount,
-                            Account.lookupStorage, solcSlotWord, htailSlotStele,
+                            clipperTimestampWord, storage_load_eq_solcSlotWord, solcSlotWord, htailSlotStele,
                             htimestampStele, hticSteleLoad, ← hticWord, hticClean, hpriceOwner,
                             hlockOwner]
                             using htailLt
@@ -3477,8 +3450,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                                 (clipperRedoSalesTicEVMWord evmLockStele I)).toNat ≤
                               (clipperStatusTailWord evmPriceStele).toNat := by
                           simpa [evmPriceStele, clipperStatusTailWord,
-                            clipperTimestampWord, Stele.EVM.storageLoad, State.lookupAccount,
-                            Account.lookupStorage, solcSlotWord, htailSlotStele,
+                            clipperTimestampWord, storage_load_eq_solcSlotWord, solcSlotWord, htailSlotStele,
                             htimestampStele, hticSteleLoad, ← hticWord, hticClean, hlockOwner]
                             using htailLe
                         by_cases hmul : priceWord.toNat * clipperRayWord.toNat < UInt256.size
@@ -3535,8 +3507,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                             have hcuspWordStele :
                                 cuspWord = clipperStatusCuspWord evmPriceStele := by
                               simp [cuspWord, evmPriceStele, hlockOwner, clipperStatusCuspWord,
-                                initState, Stele.EVM.storageLoad, State.lookupAccount,
-                                Account.lookupStorage, solcSlotWord]
+                                initState, storage_load_eq_solcSlotWord, solcSlotWord]
                             have hratioWordStele :
                                 ratioWord =
                                   UInt256.div (UInt256.mul priceWord clipperRayWord)
@@ -3843,7 +3814,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                     (UInt256.land (clipperRedoSalesTicWord σLock I) clipperSalesUint96Mask)
                 have hdepthInit : evmLockStele.executionEnv.depth = 1024 := by
                   simpa [evmLockStele, evmStele, clipperRedoLockedState, initState,
-                    storageStore_executionEnv] using hdepthEq
+                    setStorage_executionEnv] using hdepthEq
                 let evmPriceStele : EVM.State :=
                   { evmLockStele with
                     substate :=
@@ -3936,9 +3907,8 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                   clipperStatusCalcAddress evmLockStele = AccountAddress.ofUInt256 calcAddr := by
                 simp [σLock, evmLockStele, evmStele, clipperRedoLockedState,
                   clipperStatusCalcAddress,
-                  clipperStatusCalcWord, calcAddr, initState, Stele.EVM.storageLoad,
-                  State.lookupAccount, Account.lookupStorage, solcSlotWord,
-                  storageStore_accountMap, storageStore_executionEnv, hcalcSlotStele]
+                  clipperStatusCalcWord, calcAddr, initState, storage_load_eq_solcSlotWord, solcSlotWord,
+                  setStorage_storage_store_accountMap, setStorage_executionEnv, hcalcSlotStele]
               have hcalcZeroStele :
                   Reasoning.Theory.extCodeSizeWord σLock calcAddr = ⟨0⟩ := by
                 exact hcalcZero
@@ -3949,7 +3919,7 @@ theorem clipperRedoBody (v : ClipperImmutables) {code : ByteArray}
                 rw [hcalcAddrStele]
                 unfold Reasoning.Theory.extCodeSizeWord at hcalcZeroStele
                 simp [-Std.ExtTreeMap.get?_eq_getElem?, evmLockStele, evmStele, clipperRedoLockedState, State.lookupAccount,
-                  initState, storageStore_accountMap] at hcalcZeroStele ⊢
+                  initState, setStorage_storage_store_accountMap] at hcalcZeroStele ⊢
                 cases hacc : σLock.get? (AccountAddress.ofUInt256 calcAddr) with
                 | none =>
                     native_decide

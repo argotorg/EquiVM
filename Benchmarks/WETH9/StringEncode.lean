@@ -136,25 +136,9 @@ theorem land31_toNat_mod (H : UInt256) :
 
 /-- The keccak-data word at an arbitrary slot, as read from `initState σ`. -/
 theorem weth9LongStorageLoad {σ σ₀ A I} {g : Sat256} (slot : UInt256) :
-    EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner slot =
+    (initState σ σ₀ g A I).storage.load slot =
       weth9LongStorageWord σ I slot := by
-  simp [EVM.storageLoad, State.lookupAccount, initState, weth9LongStorageWord, Account.lookupStorage]
-
-/-- A storage load in the shared EVM state is reflexive. -/
-theorem weth9StorageLoad_bridge {σ σ₀ A I} {g : Sat256} (slot : UInt256) :
-    EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner slot =
-      EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner slot := rfl
-
-/-- The slot word is identical when both sides use the same account map. -/
-theorem weth9StringSlotWord_bridge {σ : AccountMap} {I : ExecutionEnv} (slot : UInt256) :
-    solcSlotWord σ I slot = solcSlotWord σ I slot := rfl
-
-/-- The keccak-region reads agree when both sides use the same EVM state. -/
-theorem weth9DataWords_bridge {σ σ₀ A I} {g : Sat256} (baseSlot : UInt256) (n : Nat) :
-    readSolidityBytesDataWordsFrom (Stele.EVM.storage (initState σ σ₀ g A I)) baseSlot 0 n =
-      readSolidityBytesDataWordsFrom (Stele.EVM.storage (initState σ σ₀ g A I)) baseSlot 0 n := rfl
+  rw [storage_initState_load]
+  rfl
 
 end Benchmarks.WETH9

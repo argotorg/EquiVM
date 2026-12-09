@@ -84,7 +84,7 @@ theorem easIsAttestationValidBody {σ σ₀ A I} {g : UInt256} (v : EASImmutable
             (by simp only [easEntryLocals,
                   store_get_ne _ _ (by decide : ("__calldata" == "uid") = false),
                   store_get_ne _ _ (by decide : ("$EAS.freeMemory" == "uid") = false), store_get_self])
-          exact hread
+          simpa only [dbUIDWord, storage_initState_load] using hread
         · exact returnEquiv_of_encode (wordNonzeroEncoding value)
       · have rd2 := easBlocks.eas_block_1812_taken (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]

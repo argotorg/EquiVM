@@ -120,7 +120,7 @@ theorem flipperYankBodyCore {σ σ₀ A I} {g : UInt256}
                       (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
                       some ((yankCatCallMem σ I).readWithPadding 128 36) := by
                 simpa [yankClawArgVals, yankClawArgValsOf, initState, solcSlotWordAt,
-                  solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
+                  solcSlotWord, storage_load_eq_solcSlotWord, State.lookupAccount,
                   Account.lookupStorage, bidTabWord, bidSlotOfWord, bidBaseOfWord] using
                   yankCatCallMem_encode σ I
               have hcallCat :=
@@ -182,7 +182,7 @@ theorem flipperYankBodyCore {σ σ₀ A I} {g : UInt256}
                   [Value.int (Int.ofNat (bidTabWord (yankId I) σ I).toNat)] =
                     yankClawArgVals evm0Stele := by
                 simp [yankClawArgVals, yankClawArgValsOf, evm0Stele, initState,
-                  Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                  storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
                   bidTabWord, solcSlotWordAt, solcSlotWord]
               have hcallCatStele :
                   typedCallViaEVM config evm0Stele
@@ -310,7 +310,7 @@ theorem flipperYankBodyCore {σ σ₀ A I} {g : UInt256}
                   have hfluxArgsEq :
                       yankFluxArgValsOf evmCatEvm (yankId I) =
                         yankFluxArgValsOf evmCatStele (yankId I) := by
-                    simp [yankFluxArgValsOf, Stele.EVM.storageLoad, State.lookupAccount,
+                    simp [yankFluxArgValsOf, storage_load_eq_solcSlotWord, State.lookupAccount,
                       Account.lookupStorage, hCatStateEquiv'.executionEnv,
                       hCatStateEquiv'.accountMap]
                   have hcallVatStele :
@@ -470,7 +470,7 @@ theorem flipperYankBodyCore {σ σ₀ A I} {g : UInt256}
                       have hmoveArgsEq :
                           yankMoveArgValsOf evmVatEvm (yankId I) =
                             yankMoveArgValsOf evmVatStele (yankId I) := by
-                        simp [yankMoveArgValsOf, Stele.EVM.storageLoad, State.lookupAccount,
+                        simp [yankMoveArgValsOf, storage_load_eq_solcSlotWord, State.lookupAccount,
                           Account.lookupStorage, hVatStateEquiv'.executionEnv,
                           hVatStateEquiv'.accountMap]
                       have hcallMoveStele :

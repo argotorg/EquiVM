@@ -27,14 +27,14 @@ namespace Benchmarks.Dss.DaiJoin
 theorem daiJoinCorrect :
     runtimeRefinement config daiJoinBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hcage : selIs I (daiJoinSelBytes 0)
-    · exact daiJoinCageBodyCoreAnyPerm hcode hsize hwv hcage
+    · exact daiJoinCageBodyCoreAnyPerm (hexists := hexists) hcode hsize hwv hcage
     · by_cases hdai : selIs I (daiJoinSelBytes 1)
       · exact daiJoinDaiBodyCore hcode hsize hwv hdai
       · by_cases hdeny : selIs I (daiJoinSelBytes 2)
-        · exact daiJoinDenyBodyCoreAnyPerm hcode hsize hwv hdeny
+        · exact daiJoinDenyBodyCoreAnyPerm (hexists := hexists) hcode hsize hwv hdeny
         · by_cases hexit : selIs I (daiJoinSelBytes 3)
           · exact daiJoinExitBodyCore hcode hsize hwv hexit
           · by_cases hjoin : selIs I (daiJoinSelBytes 4)
@@ -42,7 +42,7 @@ theorem daiJoinCorrect :
             · by_cases hlive : selIs I (daiJoinSelBytes 5)
               · exact daiJoinLiveBodyCore hcode hsize hwv hlive
               · by_cases hrely : selIs I (daiJoinSelBytes 6)
-                · exact daiJoinRelyBodyCoreAnyPerm hcode hsize hwv hrely
+                · exact daiJoinRelyBodyCoreAnyPerm (hexists := hexists) hcode hsize hwv hrely
                 · by_cases hvat : selIs I (daiJoinSelBytes 7)
                   · exact daiJoinVatBodyCore hcode hsize hwv hvat
                   · by_cases hwards : selIs I (daiJoinSelBytes 8)

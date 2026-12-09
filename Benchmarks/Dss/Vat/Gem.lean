@@ -162,8 +162,7 @@ theorem vatGemBodyCoreOk
         (.returned { contract := contract, locals := gemStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (gemStorageSlot I) σ I).toNat))])) := by
-    simpa [gemTransition, gemStorageSlot, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [gemTransition, gemStorageSlot, solcSlotWordAt, storage_initState_load] using
       vatUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) (gemStore I)
         (ref := gemRef (.var "arg0") (.var "arg1")) (er := gemEvaledRef I)

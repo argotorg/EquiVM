@@ -46,7 +46,7 @@ theorem tstoreStaticReach {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0
     · exact Or.inl (hX.trans h)
     · exact Or.inr (hX.trans h)
 
--- LIBRARY CANDIDATE: transient counterpart of SourceState.storageWrite.
+-- LIBRARY CANDIDATE: transient counterpart of `SourceState.slotWrite`.
 theorem sourceStateTransientWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
     (slot value : UInt256) :
     SourceState s0 I (tstoreAccountMap I.codeOwner σ slot value)
@@ -69,7 +69,7 @@ theorem vaultLockAssign (evm : State) (locals : Store) (value : UInt256) :
     (er := {base := "nonreentrant_lock", steps := []}) (loc := uint256Loc ⟨0⟩)
     (by simp [evalTransientStorageRef, evalTransientStorageRefSteps, EvalResult.bind, pure, bind])
     rfl rfl rfl (Or.inl ⟨_, rfl⟩)
-  rw [storageLocStore_uint256]; simp [vaultSetLock]
+  rw [storageLocStore_uint256]; simp [vaultSetLock, Stele.EVM.setTransient_store]
 
 theorem vaultLockSet (evm : State) (locals : Store) (value : UInt256)
     (hperm : evm.executionEnv.perm = true) :

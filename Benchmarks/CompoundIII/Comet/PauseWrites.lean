@@ -44,15 +44,15 @@ theorem pausePackedWord_eq (old flags : UInt256) :
   rfl
 
 def pauseSourceState (evm : EVM.State) (a : PauseInputs) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-    (pausePackedWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (pauseFlagWord a))
+  evm.setStorage (evm.storage.store ⟨1⟩
+    (pausePackedWord (evm.storage.load ⟨1⟩) (pauseFlagWord a)))
 
 def pauseAccounts (σ : AccountMap) (I : ExecutionEnv) (a : PauseInputs) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨1⟩ (pausePackedWord (solcSlotWordAt ⟨1⟩ σ I) (pauseFlagWord a))
 
 theorem pauseSourceState_accountMap {σ σ₀ A I} {g : Sat256} (a : PauseInputs) :
     (pauseSourceState (initState σ σ₀ g A I) a).accountMap = pauseAccounts σ I a := by
-  simp only [pauseSourceState, storageStore_accountMap, storageLoad_initState_solcSlotWord]
+  rw [pauseSourceState, setStorage_storage_store_accountMap, storage_initState_load]
   rfl
 
 theorem assignPauseFlags (evm : EVM.State) (locals imms : Store) (a : PauseInputs)

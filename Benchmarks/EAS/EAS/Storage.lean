@@ -1,4 +1,5 @@
 import Benchmarks.EAS.EAS.Common
+import Reasoning.ExternalCall
 
 /-! # EAS storage slots and source reads -/
 
@@ -10,7 +11,7 @@ set_option maxRecDepth 10000
 def nonceRef : StorageRef := {base := "_nonces", steps := [.mindex (.var "account")]}
 def nonceSlot (a : AccountAddress) : UInt256 := solcMappingSlot ⟨0⟩ (keyValueToWord (.address a))
 def nonceWord (evm : EVM.State) (a : AccountAddress) : UInt256 :=
-  EVM.storageLoad evm evm.executionEnv.codeOwner (nonceSlot a)
+  evm.storage.load (nonceSlot a)
 
 theorem nonce_read {evm : EVM.State} {locals imms : Store} {a : AccountAddress}
     (hnone : locals.get? "_nonces" = none)
@@ -20,7 +21,7 @@ theorem nonce_read {evm : EVM.State} {locals imms : Store} {a : AccountAddress}
   refine evalExpr_storage_scalar_value
     (er := {base := "_nonces", steps := [.mindex (.address a)]})
     (t := .int (.uint ⟨256, by decide⟩)) (loc := uint256Loc (nonceSlot a)) hnone ?_ ?_ rfl ?_
-    (storageLocLoad_uint256_own evm (nonceSlot a))
+    (storageLocLoad_uint256 evm.storage (nonceSlot a))
   · simp only [evalStorageRef, nonceRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, hkey, EvalResult.ofOption, valueToKey?, pure, bind, EvalResult.bind]
   · rfl
@@ -32,7 +33,7 @@ def timestampSlot (word : UInt256) : UInt256 := solcMappingSlot ⟨2⟩ word
 def easUint64Mask : UInt256 := UInt256.ofNat 18446744073709551615
 
 def timestampWord (evm : EVM.State) (word : UInt256) : UInt256 :=
-  UInt256.land (EVM.storageLoad evm evm.executionEnv.codeOwner (timestampSlot word)) easUint64Mask
+  UInt256.land (evm.storage.load (timestampSlot word)) easUint64Mask
 
 def easStorageLayout : StorageLayout := solidityLayout! [contract.structs] [contract.storage]
 
@@ -72,7 +73,7 @@ theorem timestamp_read {evm : EVM.State} {locals imms : Store} {word : UInt256}
       (.storage timestampRef) = .ok (.int (Int.ofNat (timestampWord evm word).toNat)) := by
   exact evalExpr_storage_scalar_value (t := .int (.uint ⟨64, by decide⟩)) (loc := timestampLoc word)
     hnone (timestamp_evalRef hkey) rfl easStorageBackend (timestamp_layout word)
-    (storageLocLoad_uint_offset0_own evm (timestampSlot word) 8 ⟨64, by decide⟩ rfl (by decide))
+    (storageLocLoad_uint_offset0 evm.storage (timestampSlot word) 8 ⟨64, by decide⟩ rfl (by decide))
 
 -- LIBRARY CANDIDATE: bytes32 equality is word equality.
 theorem wordBytesBE_beq (a b : UInt256) :
@@ -110,7 +111,7 @@ def dbUIDRef : StorageRef := {base := "_db", steps := [.mindex (.var "uid"), .fi
 def dbSlot (word : UInt256) : UInt256 := solcMappingSlot ⟨1⟩ word
 
 def dbUIDWord (evm : EVM.State) (word : UInt256) : UInt256 :=
-  EVM.storageLoad evm evm.executionEnv.codeOwner (dbSlot word)
+  evm.storage.load (dbSlot word)
 
 def attestationValidExpr : Expr := .binary .ne (.storage dbUIDRef)
   (.fixedBytesLit abiBytes32Width (EVM.Word.toBytesBE ⟨0⟩))
@@ -126,7 +127,7 @@ theorem dbUID_read {evm : EVM.State} {locals imms : Store} {word : UInt256}
   refine evalExpr_storage_scalar_value
     (er := {base := "_db", steps := [.mindex (.fixedBytes abiBytes32Width (EVM.Word.toBytesBE word)), .field "uid"]})
     (t := .bytes abiBytes32Width) (loc := bytes32Loc (dbSlot word)) hnone ?_ ?_ rfl ?_
-    (storageLocLoad_bytes32_own evm (dbSlot word))
+    (storageLocLoad_bytes32 evm.storage (dbSlot word))
   · simp only [evalStorageRef, dbUIDRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, hkey, EvalResult.ofOption, valueToKey?, hlen, abiBytes32Width,
       show (31 : Nat) + 1 = 32 from rfl, if_true, pure, bind, EvalResult.bind]
@@ -155,7 +156,7 @@ def offchainSlot (revoker data : UInt256) : UInt256 :=
   solcMappingSlot (solcMappingSlot ⟨3⟩ revoker) data
 
 def offchainWord (evm : EVM.State) (revoker : AccountAddress) (data : UInt256) : UInt256 :=
-  UInt256.land (EVM.storageLoad evm evm.executionEnv.codeOwner
+  UInt256.land (evm.storage.load
     (offchainSlot (keyValueToWord (.address revoker)) data)) easUint64Mask
 
 def offchainEvaledRef (revoker : AccountAddress) (word : UInt256) : EvaledStorageRef :=
@@ -198,7 +199,7 @@ theorem offchain_read {evm : EVM.State} {locals imms : Store} {revoker : Account
       (.storage offchainRef) = .ok (.int (Int.ofNat (offchainWord evm revoker word).toNat)) := by
   exact evalExpr_storage_scalar_value (t := .int (.uint ⟨64, by decide⟩)) (loc := offchainLoc revoker word)
     hnone (offchain_evalRef hwho hkey) rfl easStorageBackend (offchain_layout revoker word)
-    (storageLocLoad_uint_offset0_own evm (offchainSlot (keyValueToWord (.address revoker)) word)
+    (storageLocLoad_uint_offset0 evm.storage (offchainSlot (keyValueToWord (.address revoker)) word)
       8 ⟨64, by decide⟩ rfl (by decide))
 
 end Benchmarks.EAS.EAS

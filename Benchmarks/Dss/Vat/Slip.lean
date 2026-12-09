@@ -215,13 +215,13 @@ theorem evalExpr_slip_gem_old {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := slipStore I } evm
       (.storage (gemRef (.var "ilk") (.var "usr"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (slipStorageSlot I)).toNat)) := by
+        (evm.storage.load (slipStorageSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (hbase := slipStore_gem I)
     (her := evalStorageRef_slip_gem evm I hsz100)
     (hty := slipStorageType_gem I)
     (hloc := slipStorageLayout_gem I)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (slipStorageSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (slipStorageSlot I))
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_slip_gem_old_after_let {evm : EVM.State} {I : ExecutionEnv}
@@ -229,18 +229,18 @@ theorem evalExpr_slip_gem_old_after_let {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := slipStoreGemNew I gemNew } evm
       (.storage (gemRef (.var "ilk") (.var "usr"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (slipStorageSlot I)).toNat)) := by
+        (evm.storage.load (slipStorageSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (hbase := slipStoreGemNew_gem I gemNew)
     (her := evalStorageRef_slip_gemNew evm I gemNew hsz100)
     (hty := slipStorageType_gem I)
     (hloc := slipStorageLayout_gem I)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (slipStorageSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (slipStorageSlot I))
 
 theorem evalExpr_slip_gemNew {evm : EVM.State} {I : ExecutionEnv} {old gemNew : UInt256}
     (hsz100 : 100 ≤ I.calldata.size)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (slipStorageSlot I) = old)
+      evm.storage.load (slipStorageSlot I) = old)
     (hwrap :
       (Int.ofNat old.toNat + slipWadInt I) % (Int.ofNat EVM.wordModulus) =
         Int.ofNat gemNew.toNat) :
@@ -265,16 +265,16 @@ theorem assignStorageRef_slip_gemNew {evm evm' : EVM.State} {I : ExecutionEnv}
     {gemNew : UInt256}
     (hsz100 : 100 ≤ I.calldata.size)
     (hevm' :
-      evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner (slipStorageSlot I) gemNew) :
+      evm' = evm.setStorage (evm.storage.store (slipStorageSlot I) gemNew)) :
     assignStorageRef? config
       { contract := contract, locals := slipStoreGemNew I gemNew } evm .storage
       (gemRef (.var "ilk") (.var "usr")) (.int (Int.ofNat gemNew.toNat)) =
       .ok ({ contract := contract, locals := slipStoreGemNew I gemNew }, evm') := by
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (slipStorageSlot I)) (.int (Int.ofNat gemNew.toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (slipStorageSlot I)) (.int (Int.ofNat gemNew.toNat))).map evm.setStorage =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256_own evm (slipStorageSlot I) gemNew
+    exact storageLocStore_plain (storageLocStore_uint256 evm.storage (slipStorageSlot I) gemNew)
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := slipStoreGemNew_gem I gemNew)
     (her := evalStorageRef_slip_gemNew evm I gemNew hsz100)
@@ -413,7 +413,7 @@ theorem vatEvalExpr_or_false_right {evm : EVM.State} {locals : Store}
 
 theorem evalSlipGuardNeg_true {evm : EVM.State} {I : ExecutionEnv} {old gemNew : UInt256}
     (hsz100 : 100 ≤ I.calldata.size)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (slipStorageSlot I) = old)
+    (hload : evm.storage.load (slipStorageSlot I) = old)
     (hcond : 0 ≤ slipWadInt I ∨ gemNew.toNat ≤ old.toNat) :
     evalExpr? config { contract := contract, locals := slipStoreGemNew I gemNew } evm
       (eitherExpr (.binary .ge (.var "wad") (.intLit 0))
@@ -451,7 +451,7 @@ theorem evalSlipGuardNeg_true {evm : EVM.State} {I : ExecutionEnv} {old gemNew :
 
 theorem evalSlipGuardPos_true {evm : EVM.State} {I : ExecutionEnv} {old gemNew : UInt256}
     (hsz100 : 100 ≤ I.calldata.size)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (slipStorageSlot I) = old)
+    (hload : evm.storage.load (slipStorageSlot I) = old)
     (hcond : slipWadInt I ≤ 0 ∨ old.toNat ≤ gemNew.toNat) :
     evalExpr? config { contract := contract, locals := slipStoreGemNew I gemNew } evm
       (eitherExpr (.binary .le (.var "wad") (.intLit 0))
@@ -489,7 +489,7 @@ theorem evalSlipGuardPos_true {evm : EVM.State} {I : ExecutionEnv} {old gemNew :
 
 theorem evalSlipGuardNeg_false {evm : EVM.State} {I : ExecutionEnv} {old gemNew : UInt256}
     (hsz100 : 100 ≤ I.calldata.size)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (slipStorageSlot I) = old)
+    (hload : evm.storage.load (slipStorageSlot I) = old)
     (hcond : slipWadInt I < 0 ∧ old.toNat < gemNew.toNat) :
     evalExpr? config { contract := contract, locals := slipStoreGemNew I gemNew } evm
       (eitherExpr (.binary .ge (.var "wad") (.intLit 0))
@@ -519,7 +519,7 @@ theorem evalSlipGuardNeg_false {evm : EVM.State} {I : ExecutionEnv} {old gemNew 
 
 theorem evalSlipGuardPos_false {evm : EVM.State} {I : ExecutionEnv} {old gemNew : UInt256}
     (hsz100 : 100 ≤ I.calldata.size)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (slipStorageSlot I) = old)
+    (hload : evm.storage.load (slipStorageSlot I) = old)
     (hcond : 0 < slipWadInt I ∧ gemNew.toNat < old.toNat) :
     evalExpr? config { contract := contract, locals := slipStoreGemNew I gemNew } evm
       (eitherExpr (.binary .le (.var "wad") (.intLit 0))
@@ -1377,16 +1377,15 @@ theorem vatSlipSourceOkSplit
         .ok (.bool true) →
     (I.perm = true → ExecTransitionBody config contract evm0 (slipStore I) slipTransition.body
       (.returned { contract := contract, locals := slipStoreGemNew I gemNew }
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (slipStorageSlot I) gemNew)
+        (evm0.setStorage (evm0.storage.store (slipStorageSlot I) gemNew))
         none)) ∧
     (I.perm = false →
       ExecTransitionBody config contract evm0 (slipStore I) slipTransition.body
         .staticViolation) := by
   intro evm0 old gemNew hguardNeg hguardPos
   have hload :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (slipStorageSlot I) = old := by
-    simp [evm0, old, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (slipStorageSlot I) = old := by
+    simp [evm0, old, solcSlotWordAt, storage_initState_load]
   have hwrap :
       (Int.ofNat old.toNat + slipWadInt I) % (Int.ofNat EVM.wordModulus) =
         Int.ofNat gemNew.toNat := by
@@ -1402,7 +1401,7 @@ theorem vatSlipSourceOkSplit
         .ok (.int (Int.ofNat gemNew.toNat)) :=
     evalExpr_slip_gemNew (evm := evm0) (I := I) (old := old) (gemNew := gemNew)
       hsz100 hload hwrap
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (slipStorageSlot I) gemNew
+  let evm1 := evm0.setStorage (evm0.storage.store (slipStorageSlot I) gemNew)
   have hassign :
       assignStorageRef? config
         { contract := contract, locals := slipStoreGemNew I gemNew } evm0 .storage
@@ -1470,9 +1469,8 @@ theorem vatSlipSourceRevertGuardNeg
     ExecTransitionBody config contract evm0 (slipStore I) slipTransition.body .reverted := by
   intro evm0 old gemNew hguardNeg
   have hload :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (slipStorageSlot I) = old := by
-    simp [evm0, old, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (slipStorageSlot I) = old := by
+    simp [evm0, old, solcSlotWordAt, storage_initState_load]
   have hwrap :
       (Int.ofNat old.toNat + slipWadInt I) % (Int.ofNat EVM.wordModulus) =
         Int.ofNat gemNew.toNat := by
@@ -1534,9 +1532,8 @@ theorem vatSlipSourceRevertGuardPos
     ExecTransitionBody config contract evm0 (slipStore I) slipTransition.body .reverted := by
   intro evm0 old gemNew hguardNeg hguardPos
   have hload :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (slipStorageSlot I) = old := by
-    simp [evm0, old, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (slipStorageSlot I) = old := by
+    simp [evm0, old, solcSlotWordAt, storage_initState_load]
   have hwrap :
       (Int.ofNat old.toNat + slipWadInt I) % (Int.ofNat EVM.wordModulus) =
         Int.ofNat gemNew.toNat := by
@@ -1606,9 +1603,8 @@ theorem vatSlipBodyCore : VatBodyTheoremAnyPerm 23 := by
         simpa [callerSlot, vatCallerWardsSlot, solcSlotWordAt] using hauthEvm
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hloadS :
-          Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner slot = old := by
-        simp [evm0, old, slot, solcSlotWordAt, solcSlotWord, initState,
-          Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+          evm0.storage.load slot = old := by
+        simp [evm0, old, slot, solcSlotWordAt, storage_initState_load]
       have hslotEq := slipStorageSlot_eq I hsz100
       have holdSolc :
           solcSlotWord σ I
@@ -1699,10 +1695,10 @@ theorem vatSlipBodyCore : VatBodyTheoremAnyPerm 23 := by
             simpa [slot, gemNew, old, solcSlotWordAt, hslotEq] using
               RD.stop hretPc' (by native_decide) (by simp)
           let evm1 :=
-            Stele.EVM.storageStore evm0 I.codeOwner slot gemNew
+            evm0.setStorage (evm0.storage.store slot gemNew)
           have haccounts :
               sstoreAccountMap I.codeOwner σ slot gemNew = evm1.accountMap := by
-            simp [evm1, evm0, initState, storageStore_accountMap]
+            exact (setStorage_storage_store_accountMap evm0 _ _).symm
           have henc : returnEquiv ByteArray.empty none slipTransition.returnType := by
             rw [show slipTransition.returnType = [] by rfl]
             exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

@@ -97,7 +97,7 @@ theorem flipperDentBodyFrom4733SameCaller
         (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hfluxNeStele
     by_cases hdepthEq : I.depth = (1024 : Fin 1025)
     · let evm0Stele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmFluxStele :=
+      let evmFluxStele : EVM.State :=
         { evm0Stele with
           substate :=
             (evm0Stele.addAccessedAccount
@@ -107,7 +107,7 @@ theorem flipperDentBodyFrom4733SameCaller
           config.externalABI.encode? "flux" (dentFluxArgValsOf evm0Stele I) =
             some ((dentVatFluxCallMem memFlux σ I).readWithPadding 128 132) := by
         simpa [evm0Stele, dentFluxArgValsOf, initState, solcSlotWordAt,
-          solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+          solcSlotWord, storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
           bidUsrWord, bidLotWord, bidSlotOfWord, bidBaseOfWord, solcAddressSlotWord]
           using dentVatFluxCallMem_encode (mem := memFlux) (σ := σ) (I := I)
             hmemFluxSize
@@ -233,18 +233,16 @@ theorem flipperDentBodyFrom4733SameCaller
             (by simp [evmFluxStele, evm0Stele, initState])
             (by simp [evmFluxStele, evm0Stele, initState])).2 hperm
           exact hstatic.reEquivStaticHalt hcode hdispatch hdecode hsource
-        let evmLotEvm := Stele.EVM.storageStore evmFluxEvm evmFluxEvm.executionEnv.codeOwner
-          (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I)
-        let evmLotStele := Stele.EVM.storageStore evmFluxStele evmFluxStele.executionEnv.codeOwner
-          (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I)
+        let evmLotEvm := evmFluxEvm.setStorage (evmFluxEvm.storage.store (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I))
+        let evmLotStele := evmFluxStele.setStorage (evmFluxStele.storage.store (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I))
         have hFluxStateEquiv' : EVMStateEquiv evmFluxEvm evmFluxStele := by
           simpa [evmFluxEvm, evmFluxStele] using hFluxStateEquiv
         have hLotStateEquiv : EVMStateEquiv evmLotEvm evmLotStele := by
           simpa [evmLotEvm, evmLotStele] using
-            EVMStateEquiv.storageStore_codeOwner hFluxStateEquiv'
+            EVMStateEquiv.setStorage_slot_of_eq hFluxStateEquiv'
               (bidSlotOfWord (dentId I) ⟨1⟩) (by rfl : dentLot I = dentLot I)
         have hmapLotEvm : evmLotEvm.accountMap = dentAfterLotMap σ_flux I := by
-          simpa [evmLotEvm, evmFluxEvm, evm0Evm, dentAfterLotMap, storageStore_accountMap,
+          simpa [evmLotEvm, evmFluxEvm, evm0Evm, dentAfterLotMap, setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord,
             initState]
         have httlEq :
             tendTtlWord evmLotEvm.accountMap I = tendTtlWord evmLotStele.accountMap I := by
@@ -274,18 +272,14 @@ theorem flipperDentBodyFrom4733SameCaller
                   tendTtlWord (dentAfterLotMap σ_flux I) I := by
               rw [← httlEq, httlEvmMap]
             simpa [httlSteleMap] using hfitTicEvm
-          let evmTicEvm := Stele.EVM.storageStore evmLotEvm evmLotEvm.executionEnv.codeOwner
-            (bidPackedSlotOfWord (dentId I))
-            (setUint48Offset20Word
-              (Stele.EVM.storageLoad evmLotEvm evmLotEvm.executionEnv.codeOwner
+          let evmTicEvm := evmLotEvm.setStorage (evmLotEvm.storage.store (bidPackedSlotOfWord (dentId I)) (setUint48Offset20Word
+              (evmLotEvm.storage.load
                 (bidPackedSlotOfWord (dentId I)))
-              (tendTicNewWord evmLotEvm.accountMap I))
-          let evmTicStele := Stele.EVM.storageStore evmLotStele evmLotStele.executionEnv.codeOwner
-            (bidPackedSlotOfWord (dentId I))
-            (setUint48Offset20Word
-              (Stele.EVM.storageLoad evmLotStele evmLotStele.executionEnv.codeOwner
+              (tendTicNewWord evmLotEvm.accountMap I)))
+          let evmTicStele := evmLotStele.setStorage (evmLotStele.storage.store (bidPackedSlotOfWord (dentId I)) (setUint48Offset20Word
+              (evmLotStele.storage.load
                 (bidPackedSlotOfWord (dentId I)))
-              (tendTicNewWord evmLotStele.accountMap I))
+              (tendTicNewWord evmLotStele.accountMap I)))
           have hbody :
               ExecTransitionBody config contract evm0Stele (dentLocals I) dentTransition.body
                 (.returned
@@ -302,37 +296,37 @@ theorem flipperDentBodyFrom4733SameCaller
                 (by simp [evmFluxStele, evm0Stele, initState])
                 (by simp [evmFluxStele, evm0Stele, initState]) hfitTicStele)
           have hpackedLoadEq :
-              Stele.EVM.storageLoad evmLotEvm evmLotEvm.executionEnv.codeOwner
+              evmLotEvm.storage.load
                   (bidPackedSlotOfWord (dentId I)) =
-                Stele.EVM.storageLoad evmLotStele evmLotStele.executionEnv.codeOwner
+                evmLotStele.storage.load
                   (bidPackedSlotOfWord (dentId I)) :=
-            hLotStateEquiv.storageLoad_codeOwner (bidPackedSlotOfWord (dentId I))
+            hLotStateEquiv.slotLoad (bidPackedSlotOfWord (dentId I))
           have hticNewEq :
               tendTicNewWord evmLotEvm.accountMap I =
                 tendTicNewWord evmLotStele.accountMap I := by
             simp [tendTicNewWord, httlEq]
           have hstoredTicEq :
               setUint48Offset20Word
-                  (Stele.EVM.storageLoad evmLotEvm evmLotEvm.executionEnv.codeOwner
+                  (evmLotEvm.storage.load
                     (bidPackedSlotOfWord (dentId I)))
                   (tendTicNewWord evmLotEvm.accountMap I) =
                 setUint48Offset20Word
-                  (Stele.EVM.storageLoad evmLotStele evmLotStele.executionEnv.codeOwner
+                  (evmLotStele.storage.load
                     (bidPackedSlotOfWord (dentId I)))
                   (tendTicNewWord evmLotStele.accountMap I) := by
             rw [hpackedLoadEq, hticNewEq]
           have hTicStateEquiv : EVMStateEquiv evmTicEvm evmTicStele := by
             simpa [evmTicEvm, evmTicStele] using
-              EVMStateEquiv.storageStore_codeOwner hLotStateEquiv
+              EVMStateEquiv.setStorage_slot_of_eq hLotStateEquiv
                 (bidPackedSlotOfWord (dentId I)) hstoredTicEq
           have hAccountsRet :
               Eq (tendStoreTicMap (dentAfterLotMap σ_flux I) I)
                 evmTicEvm.accountMap := by
             have hownerLot : evmLotEvm.executionEnv.codeOwner = I.codeOwner := by
-              simp [evmLotEvm, evmFluxEvm, evm0Evm, storageStore_executionEnv, initState]
+              simp [evmLotEvm, evmFluxEvm, evm0Evm, setStorage_executionEnv, initState]
             simpa [evmTicEvm, hmapLotEvm, hownerLot, tendStoreTicMap, tendStoredTicWord,
-              solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-              Account.lookupStorage, storageStore_accountMap, dentId, tendId] using rfl
+              solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord, State.lookupAccount,
+              Account.lookupStorage, setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord, dentId, tendId] using rfl
           have henc : returnEquiv ByteArray.empty none dentTransition.returnType := by
             rw [show dentTransition.returnType = [] by rfl]
             exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

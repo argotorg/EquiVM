@@ -40,7 +40,7 @@ def weth9BytesBaseSlotAndLength?
   match layout { er with steps := er.steps ++ [.length] } with
   | some (.anchor slot) =>
       match weth9DecodeBytesLengthHeader
-          (SlotMap.load s slot) with
+          (s.load slot) with
       | .ok len => .ok (slot, len)
       | .revert => .revert
       | .error => .error
@@ -54,7 +54,7 @@ def weth9ReadBytesValue?
   match weth9BytesBaseSlotAndLength? layout er s with
   | .ok (baseSlot, len) =>
       if len < 32 then
-        let header := SlotMap.load s baseSlot
+        let header := s.load baseSlot
         .ok (.bytes (header.toByteArray.extract 0 len))
       else
         let bytes := readSolidityBytesDataWordsFrom s baseSlot 0
@@ -91,7 +91,7 @@ def weth9WriteBytesValue?
         let sClean := clearSolidityBytesDataWordsFrom s baseSlot 0
           (solidityBytesDataWordCount oldLen)
         .ok <|
-          SlotMap.store sClean baseSlot
+          sClean.store baseSlot
             (solidityShortBytesWord bytes)
       else
         let oldPacked := checkBytesPacked baseSlot s
@@ -102,7 +102,7 @@ def weth9WriteBytesValue?
           else clearSolidityBytesDataWordsFrom s baseSlot newWords (oldWords - newWords)
         let sData := writeSolidityBytesDataWordsFrom sClean baseSlot bytes 0 newWords
         .ok <|
-          SlotMap.store sData baseSlot
+          sData.store baseSlot
             (solidityBytesHeaderWord bytes.size)
   | .revert => .revert
   | .error => .error

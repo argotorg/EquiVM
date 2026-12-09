@@ -31,8 +31,8 @@ theorem evalTickAliasGross (locals imms : Store) (evm : EVM.State) (bindingName 
   rw [evalTickAliasField "liquidityGross" (.int (.uint ⟨128, by decide⟩))
     (tickClearGrossLoc tick) locals imms evm bindingName tick hget rfl rfl]
   simp only [tickClearGrossLoc]
-  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+    storage_load_eq_solcSlotWord]
   change EvalResult.ok (Value.int (Int.ofNat
     (UInt256.land (UInt256.div (solcSlotWordAt (tickClearBase tick) evm.accountMap evm.executionEnv)
       ⟨1⟩) (UInt256.ofNat (2 ^ 128 - 1))).toNat)) = _
@@ -48,7 +48,7 @@ theorem evalTickAliasNet (locals imms : Store) (evm : EVM.State) (bindingName : 
     (tickClearNetLoc tick) locals imms evm bindingName tick hget rfl rfl]
   simp only [tickClearNetLoc]
   rw [storageLocLoad_elem_offset _ _ _ _ _ (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+    storage_load_eq_solcSlotWord]
   simp only [wordToElem, normalizeSint_mask ⟨128, by decide⟩ _
     (UInt256.ofNat (256 ^ (16 : Fin 33).val - 1)) (by native_decide)]
   simp only [tickNetValue, tickSignedFieldValue, tickFieldSlot,
@@ -56,14 +56,13 @@ theorem evalTickAliasNet (locals imms : Store) (evm : EVM.State) (bindingName : 
   rfl
 
 -- GENERALIZES the uint128 pair store to signed fields and arbitrary word-valued source values.
-theorem storageLocStore_pair128Value (evm : EVM.State) (slot : UInt256) (second : Bool)
+theorem storageLocStore_pair128Value (s : SlotMap) (slot : UInt256) (second : Bool)
     (ty : ABI.ElemType) (value : Value) (word : UInt256) (hv : valueToWord value = some word) :
-    (storageLocStore (Stele.EVM.storage evm)
+    storageLocStore s
       {slot := slot, offset := if second then 16 else 0, size := 16, type := ty,
-        hbound := by cases second <;> decide} value).map (Stele.EVM.setStorage evm) =
-      some (EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (protocolFeeUpdateWord second (EVM.storageLoad evm evm.executionEnv.codeOwner slot) word)) := by
-  have h := storageLocStore_uint128PairField evm slot second word
+        hbound := by cases second <;> decide} value =
+      some (s.store slot (protocolFeeUpdateWord second (s.load slot) word)) := by
+  have h := storageLocStore_uint128PairField s slot second word
   simp only [storageLocStore]
   rw [hv]
   simpa only [storageLocStore, valueToWord, wordOfInt_ofNat_toNat, pure] using h
@@ -73,7 +72,7 @@ theorem assignTickAliasField (name : Ident) (ty : ABI.ElemType) (loc : StorageLo
     (value : Value) (hget : locals.get? bindingName = some (tickAlias tick))
     (htype : storageTypeStep? tickStorageType (.field name) = some (.elem ty))
     (hloc : storageBackend.locate? ⟨"ticks", [.mindex (.int tick), .field name]⟩ = some (.leaf loc))
-    (hstore : (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some evm') :
+    (hstore : (storageLocStore evm.storage loc value).map evm.setStorage = some evm') :
     assignStorageRef? config {contract := contract, locals := locals, immutables := imms} evm
       .storage ⟨bindingName, [.field name]⟩ value =
       .ok ({contract := contract, locals := locals, immutables := imms}, evm') :=
@@ -82,8 +81,7 @@ theorem assignTickAliasField (name : Ident) (ty : ABI.ElemType) (loc : StorageLo
     poolStorageBackend_eq hloc hstore
 
 def tickLiquidityState (evm : EVM.State) (tick : Int) (net : Bool) (word : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner (tickClearBase tick)
-    (protocolFeeUpdateWord net (EVM.storageLoad evm evm.executionEnv.codeOwner (tickClearBase tick)) word)
+  modifyStorageWord evm (tickClearBase tick) (fun old ↦ protocolFeeUpdateWord net old word)
 
 theorem assignTickLiquidity (locals imms : Store) (evm : EVM.State) (bindingName : Ident)
     (tick : Int) (net : Bool) (value : Value) (word : UInt256)
@@ -95,9 +93,9 @@ theorem assignTickLiquidity (locals imms : Store) (evm : EVM.State) (bindingName
   cases net
   · exact assignTickAliasField "liquidityGross" (.int (.uint ⟨128, by decide⟩))
       (tickClearGrossLoc tick) locals imms evm _ bindingName tick value hget rfl rfl
-      (storageLocStore_pair128Value evm (tickClearBase tick) false _ value word hv)
+      (storageLocStore_plain (storageLocStore_pair128Value _ (tickClearBase tick) false _ value word hv))
   · exact assignTickAliasField "liquidityNet" (.int (.sint ⟨128, by decide⟩))
       (tickClearNetLoc tick) locals imms evm _ bindingName tick value hget rfl rfl
-      (storageLocStore_pair128Value evm (tickClearBase tick) true _ value word hv)
+      (storageLocStore_plain (storageLocStore_pair128Value _ (tickClearBase tick) true _ value word hv))
 
 end Benchmarks.UniswapV3.Pool

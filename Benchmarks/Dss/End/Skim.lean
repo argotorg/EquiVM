@@ -336,7 +336,7 @@ abbrev endSkimStoreGapNew (σ : AccountMap) (I : ExecutionEnv)
 
 abbrev endSkimPostGapState (evm : EVM.State) (I : ExecutionEnv)
     (gapNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endSkimGapSlot I) gapNew
+  evm.setStorage (evm.storage.store (endSkimGapSlot I) gapNew)
 
 def endSkimPostGapAccountMap (σ : AccountMap) (I : ExecutionEnv) (gapNew : UInt256) :
     AccountMap :=
@@ -4370,7 +4370,7 @@ theorem evalExpr_endSkim_tag (evm : EVM.State) (I : ExecutionEnv)
     evalExpr? config { contract := contract, locals := endSkimStore I } evm
       (.storage (tagRef (.var "ilk"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (endSkimTagSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -4383,12 +4383,12 @@ theorem evalExpr_endSkim_tag (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endSkim_tag evm I hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endSkimTagSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endSkimTagSlot I))
 
 theorem evalExpr_endSkim_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (htag :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) = ⟨0⟩) :
+      evm.storage.load (endSkimTagSlot I) = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endSkimStore I } evm
       (.binary .ne (.storage (tagRef (.var "ilk"))) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
@@ -4404,14 +4404,14 @@ theorem evalExpr_endSkim_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_endSkim_tag_ne_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (htag :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) ≠ ⟨0⟩) :
+      evm.storage.load (endSkimTagSlot I) ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endSkimStore I } evm
       (.binary .ne (.storage (tagRef (.var "ilk"))) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endSkimStore I } evm
         (.storage (tagRef (.var "ilk"))) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (endSkimTagSlot I)).toNat)) :=
     evalExpr_endSkim_tag evm I hsz68
   have hzero :
@@ -4435,7 +4435,7 @@ theorem endSkimCheckedVatIlksNoCode {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endSkimStore I).get? "vat" = none := by
       simp [endSkimStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endSkimStore I) evm0 hbase
   have hcodeZero :
@@ -4476,7 +4476,7 @@ theorem endSkimCheckedVatIlksFailure {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endSkimStore I).get? "vat" = none := by
       simp [endSkimStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endSkimStore I) evm0 hbase
   have hcodePos :
@@ -4531,7 +4531,7 @@ theorem endSkimCheckedVatIlksDecodeRevert {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endSkimStore I).get? "vat" = none := by
       simp [endSkimStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endSkimStore I) evm0 hbase
   have hcodePos :
@@ -4588,7 +4588,7 @@ theorem endSkimCheckedVatIlksSuccess {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endSkimStore I).get? "vat" = none := by
       simp [endSkimStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endSkimStore I) evm0 hbase
   have hcodePos :
@@ -4697,7 +4697,7 @@ theorem endSkimVatReceiver_afterRate {σ I vatOut evm}
       (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
   have hbase : (endSkimStoreRate I vatOut).get? "vat" = none := by
     simp [endSkimStoreRate, endSkimStoreVatIlk, endSkimStore]
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat (locals := endSkimStoreRate I vatOut) evm hbase
 
@@ -5084,7 +5084,7 @@ theorem endSkimStmtOweRmulReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) =
+      evm.storage.load (endSkimTagSlot I) =
         endSkimTagWord σ I)
     (hfit :
       (endSkimOwe0Word vatOut urnOut).toNat * (endSkimTagWord σ I).toNat <
@@ -5164,7 +5164,7 @@ theorem endSkimStmtOweRmulReverts (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) =
+      evm.storage.load (endSkimTagSlot I) =
         endSkimTagWord σ I)
     (hover :
       UInt256.size ≤ (endSkimOwe0Word vatOut urnOut).toNat * (endSkimTagWord σ I).toNat) :
@@ -5367,7 +5367,7 @@ theorem endSkimStmtGapNewAddReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimGapSlot I) =
+      evm.storage.load (endSkimGapSlot I) =
         endSkimGapWord σ I)
     (hfit :
       (endSkimGapWord σ I).toNat + (endSkimDiffWord σ I vatOut urnOut).toNat <
@@ -5452,7 +5452,7 @@ theorem endSkimStmtGapNewAddReverts (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimGapSlot I) =
+      evm.storage.load (endSkimGapSlot I) =
         endSkimGapWord σ I)
     (hover :
       UInt256.size ≤
@@ -5546,8 +5546,8 @@ theorem endSkimAssignGap {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
       (her := by simpa [endSkimGapSlot, endFlowGapSlot] using href)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa only [endSkimPostGapState] using storageLocStore_uint256_own evm (endSkimGapSlot I)
-    gapNew
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (endSkimGapSlot I) gapNew)
 
 theorem endSkimStmtGapAssignSplit (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
@@ -5747,7 +5747,7 @@ theorem endSkimVatReceiver_afterGapNew {σ I vatOut urnOut evm}
     simp [endSkimStoreGapNew, endSkimStoreDiff, endSkimStoreWad, endSkimStoreOwe,
       endSkimStoreOwe0, endSkimStoreArt, endSkimStoreInk, endSkimStoreVatUrn,
       endSkimStoreRate, endSkimStoreVatIlk, endSkimStore]
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat (locals := endSkimStoreGapNew σ I vatOut urnOut) evm hbase
 
@@ -5870,7 +5870,7 @@ theorem evalExprs_endSkim_grabArgs (evm : EVM.State) (I : ExecutionEnv)
       simp [endSkimStoreGapNew, endSkimStoreDiff, endSkimStoreWad, endSkimStoreOwe,
         endSkimStoreOwe0, endSkimStoreArt, endSkimStoreInk, endSkimStoreVatUrn,
         endSkimStoreRate, endSkimStoreVatIlk, endSkimStore]
-    simpa [vowAddr, howner, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [vowAddr, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vow (locals := endSkimStoreGapNew σ I vatOut urnOut) evm hbase
   have hnegWad := evalExpr_endSkim_negWad_afterGapNew evm I σ vatOut urnOut hwadBound
@@ -6061,7 +6061,7 @@ theorem endSkimVatReceiver_afterGapNewFor {σCall σLoc I vatOut urnOut evm}
     simp [endSkimStoreGapNew, endSkimStoreDiff, endSkimStoreWad, endSkimStoreOwe,
       endSkimStoreOwe0, endSkimStoreArt, endSkimStoreInk, endSkimStoreVatUrn,
       endSkimStoreRate, endSkimStoreVatIlk, endSkimStore]
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat (locals := endSkimStoreGapNew σLoc I vatOut urnOut) evm hbase
 
@@ -6243,10 +6243,10 @@ theorem endSkimTailAfterArtReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) =
+      evm.storage.load (endSkimTagSlot I) =
         endSkimTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimGapSlot I) =
+      evm.storage.load (endSkimGapSlot I) =
         endSkimGapWord σ I)
     (hfitOwe0 :
       (endFreeUrnArtWord urnOut).toNat * (endFlowVatIlkRateWord vatOut).toNat <
@@ -6330,10 +6330,10 @@ theorem endSkimTailAfterArtReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) =
+      evm.storage.load (endSkimTagSlot I) =
         endSkimTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimGapSlot I) =
+      evm.storage.load (endSkimGapSlot I) =
         endSkimGapWord σ I)
     (hfitOwe0 :
       (endFreeUrnArtWord urnOut).toNat * (endFlowVatIlkRateWord vatOut).toNat <
@@ -6386,7 +6386,7 @@ theorem endSkimTailReverts_oweRmulOverflow (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) =
+      evm.storage.load (endSkimTagSlot I) =
         endSkimTagWord σ I)
     (hfitOwe0 :
       (endFreeUrnArtWord urnOut).toNat * (endFlowVatIlkRateWord vatOut).toNat <
@@ -6413,10 +6413,10 @@ theorem endSkimTailReverts_gapAddOverflow (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) =
+      evm.storage.load (endSkimTagSlot I) =
         endSkimTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimGapSlot I) =
+      evm.storage.load (endSkimGapSlot I) =
         endSkimGapWord σ I)
     (hfitOwe0 :
       (endFreeUrnArtWord urnOut).toNat * (endFlowVatIlkRateWord vatOut).toNat <
@@ -6451,10 +6451,10 @@ theorem endSkimTailReverts_intGuardWad (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) =
+      evm.storage.load (endSkimTagSlot I) =
         endSkimTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimGapSlot I) =
+      evm.storage.load (endSkimGapSlot I) =
         endSkimGapWord σ I)
     (hfitOwe0 :
       (endFreeUrnArtWord urnOut).toNat * (endFlowVatIlkRateWord vatOut).toNat <
@@ -6497,10 +6497,10 @@ theorem endSkimTailReverts_intGuardArt (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (vatOut urnOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimTagSlot I) =
+      evm.storage.load (endSkimTagSlot I) =
         endSkimTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkimGapSlot I) =
+      evm.storage.load (endSkimGapSlot I) =
         endSkimGapWord σ I)
     (hfitOwe0 :
       (endFreeUrnArtWord urnOut).toNat * (endFlowVatIlkRateWord vatOut).toNat <
@@ -6781,10 +6781,10 @@ theorem endSkimBodyReverts_vatIlksBlock {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endSkimStore I) skimTransition.body .reverted := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSkimTagSlot I) ≠ ⟨0⟩ := by
+      evm0.storage.load (endSkimTagSlot I) ≠ ⟨0⟩ := by
     intro hbad
     apply htag
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkimTagWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endSkimStore I } evm0
@@ -6939,10 +6939,10 @@ theorem endSkimPrefixRateSuccess {σ σ₀ A I} {g : UInt256}
       (.ok { contract := contract, locals := endSkimStoreRate I out } evmVat) := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSkimTagSlot I) ≠ ⟨0⟩ := by
+      evm0.storage.load (endSkimTagSlot I) ≠ ⟨0⟩ := by
     intro hbad
     apply htag
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkimTagWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endSkimStore I } evm0
@@ -7028,8 +7028,8 @@ theorem endSkimBodyReverts_tagZero {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endSkimStore I) skimTransition.body .reverted := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSkimTagSlot I) = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load (endSkimTagSlot I) = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkimTagWord, solcSlotWordAt, solcSlotWord] using htag
   have hguard :
       evalExpr? config { contract := contract, locals := endSkimStore I } evm0
@@ -7418,7 +7418,7 @@ theorem endSkimBody {σ σ₀ A I} {g : UInt256}
                     exact endSkimBodyReverts_afterRateUrnsBlock hprefix hurnsBlock
                   exact (endSkimX_urnsCallFailed rd7012 hurnOutSize)
                     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
-                · let evmUrnsStele :=
+                · let evmUrnsStele : EVM.State :=
                     { evmVatStele with
                       accountMap := σ_urns_stele
                       substate := A_urns_stele
@@ -7515,15 +7515,15 @@ theorem endSkimBody {σ σ₀ A I} {g : UInt256}
                     have hGapCoupleUrns :
                         endSkimGapWord σ_urns I = endSkimGapWord σ_urns_stele I := rfl
                     have hTagLoadStele :
-                        Stele.EVM.storageLoad evmUrnsStele evmUrnsStele.executionEnv.codeOwner
+                        evmUrnsStele.storage.load
                           (endSkimTagSlot I) = endSkimTagWord σ_urns_stele I := by
-                      simp [evmUrnsStele, Stele.EVM.storageLoad, State.lookupAccount,
+                      simp [evmUrnsStele, storage_load_eq_solcSlotWord, State.lookupAccount,
                         evmVatStele, evmStele, initState, endSkimTagWord, solcSlotWordAt,
                         solcSlotWord, Account.lookupStorage]
                     have hGapLoadStele :
-                        Stele.EVM.storageLoad evmUrnsStele evmUrnsStele.executionEnv.codeOwner
+                        evmUrnsStele.storage.load
                           (endSkimGapSlot I) = endSkimGapWord σ_urns_stele I := by
-                      simp [evmUrnsStele, Stele.EVM.storageLoad, State.lookupAccount,
+                      simp [evmUrnsStele, storage_load_eq_solcSlotWord, State.lookupAccount,
                         evmVatStele, evmStele, initState, endSkimGapWord, solcSlotWordAt,
                         solcSlotWord, Account.lookupStorage]
                     obtain ⟨_, _, rdOwe0Entry⟩ :=
@@ -7804,12 +7804,12 @@ theorem endSkimBody {σ σ₀ A I} {g : UInt256}
                               have hmapPostStele : evmPostStele.accountMap = σ_post_stele := by
                                 simp [evmPostStele, evmPostEvm, σ_post_stele, σ_post,
                                   endSkimPostGapState, endSkimPostGapAccountMap,
-                                  storageStore_accountMap, evmUrnsEvm, evmUrnsStele,
+                                  setStorage_storage_store_accountMap, evmUrnsEvm, evmUrnsStele,
                                   evmVatEvm, evmVatStele, evmStele, initState]
                               have hownerPostStele :
                                   evmPostStele.executionEnv.codeOwner = I.codeOwner := by
                                 simp [evmPostStele, evmPostEvm, endSkimPostGapState,
-                                  storageStore_executionEnv, evmUrnsEvm, evmUrnsStele,
+                                  setStorage_executionEnv, evmUrnsEvm, evmUrnsStele,
                                   evmVatEvm, evmVatStele, evmStele, initState]
                               by_cases hgrabCode :
                                   Reasoning.Theory.extCodeSizeWord σ_post
@@ -7843,7 +7843,7 @@ theorem endSkimBody {σ σ₀ A I} {g : UInt256}
                                     intro hbad
                                     have hbadI : I.depth = 1024 := by
                                       simpa [evmPostStele, evmPostEvm, endSkimPostGapState,
-                                        storageStore_executionEnv,
+                                        setStorage_executionEnv,
                                         evmUrnsEvm, evmUrnsStele, evmVatEvm, evmVatStele,
                                         evmStele, initState] using hbad
                                     have hbadVal : I.depth.val = 1024 := congrArg Fin.val hbadI
@@ -7893,8 +7893,8 @@ theorem endSkimBody {σ σ₀ A I} {g : UInt256}
                                           hsz68 hloVat hwadLimitStele hartLimit)
                                         (by simpa [evmPostStele, evmPostEvm, σ_post,
                                           endSkimPostGapState, endSkimPostGapAccountMap,
-                                          storageStore_accountMap, storageStore_executionEnv,
-                                          storageStore_σ₀,
+                                          setStorage_storage_store_accountMap, setStorage_executionEnv,
+                                          setStorage_σ₀,
                                           evmUrnsEvm, evmUrnsStele, evmVatEvm, evmVatStele,
                                           evmStele, initState, hperm] using hΘGrabEq))
                                   cases zGrab
@@ -7982,7 +7982,7 @@ theorem endSkimBody {σ σ₀ A I} {g : UInt256}
                                         (endSkimGrabEncodeFor_eq σ_post σ_urns I vatOut urnOut
                                           hsz68 hloVat hwadLimitStele hartLimit)
                                         (by simpa [evmPostStele, evmPostEvm, endSkimPostGapState,
-                                          storageStore_executionEnv,
+                                          setStorage_executionEnv,
                                           evmUrnsStele, evmVatStele, evmStele, initState]
                                           using hgrabDepthEq))
                                   have hgrab := endSkimGrabTailReverts_callFailedFor

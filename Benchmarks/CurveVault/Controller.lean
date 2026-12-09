@@ -18,8 +18,8 @@ theorem vaultControllerBodyCore {σ σ₀ A I} {g : UInt256}
   have heval := vaultControllerEval (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ (by simp)
   change evalExpr? config {contract := contract, locals := ∅}
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) _ =
-    .ok (.address (AccountAddress.ofNat (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨3⟩).toNat)) at heval
-  rw [codeOwnerStorageWord_initState] at heval
+    .ok (.address (AccountAddress.ofNat ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨3⟩).toNat)) at heval
+  rw [storage_initState_load] at heval
   apply vaultNullaryReturn (t := controllerTransition)
     (pc := UInt256.ofNat 134)
     hcode hsize hsz hd rfl rfl heval

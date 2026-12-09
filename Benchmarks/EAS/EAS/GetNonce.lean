@@ -79,7 +79,7 @@ theorem easGetNonceBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
               (by simp only [easEntryLocals,
                     store_get_ne _ _ (by decide : ("__calldata" == "account") = false),
                     store_get_ne _ _ (by decide : ("$EAS.freeMemory" == "account") = false), store_get_self])
-            simpa only [nonceWord, hslot] using hread
+            simpa only [nonceWord, storage_initState_load, hslot] using hread
           · exact returnEquiv_of_encode (uint256ReturnEncoding _)
         · have hr := easDecodeAddressEVM_revert v (by simp) hc rd3
           exact RDrev.reEquivDecodingFailed hcode hr hd

@@ -64,7 +64,7 @@ theorem clipperTakeOweLeTabEquiv
     (hmax : price.toNat ≤ (clipperTakeMaxWord I).toNat)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config (Frame.mk contract (clipperTakeLocalsTic evmLock I) (immStore v))
         evmLock (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
         (.ok (Frame.mk contract (clipperTakeLocalsSt evmLock I false price) (immStore v)) evmPrice))
@@ -81,9 +81,7 @@ theorem clipperTakeOweLeTabEquiv
   · intro hge hrd
     obtain ⟨_, _, rd4223⟩ := hrd
     have hite := clipperTakeOweEqTabIte v
-      (Stele.EVM.storageStore
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨13⟩ ⟨1⟩)
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
       evmPrice I price slice
       (by simpa [htab, u256_mul_comm] using howeLe)
       (by simpa [htab, u256_mul_comm] using hge)
@@ -118,9 +116,7 @@ theorem clipperTakeOweLeTabEquiv
       rw [hsliceEq]
       exact u256_sub_self lot
     have hite := clipperTakeOweLtTabSliceGeLotIte v
-      (Stele.EVM.storageStore
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨13⟩ ⟨1⟩)
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
       evmPrice I price slice
       (by simpa [htab, u256_mul_comm] using howeLe)
       (by simpa [htab, u256_mul_comm] using hlt)
@@ -179,11 +175,11 @@ theorem clipperTakeOweLeTabEquiv
       hdepth hperm
   · intro hlt hsliceLt hremainingLt htabLeChost hrev
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+    let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
     have hchostEq :
-        Stele.EVM.storageLoad evmPrice evmPrice.executionEnv.codeOwner ⟨9⟩ =
+        evmPrice.storage.load ⟨9⟩ =
           solcSlotWord σPost I ⟨9⟩ := by
-      simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+      simp [storage_load_eq_solcSlotWord,
         solcSlotWord, hevmPriceEnv, hAccountsPost]
     have hpref := clipperTakeOwe0MulSuccessBlock v evmLock evmPrice I price slice
       (by simpa [Nat.mul_comm] using hmul)

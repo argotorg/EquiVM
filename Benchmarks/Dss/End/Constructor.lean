@@ -74,106 +74,100 @@ theorem endCtorReturnMem_read (I : ExecutionEnv) :
 
 /-! ## Stele constructor source semantics -/
 
-def endCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+/-- The storage map after `wards[msg.sender] = 1`. -/
+def endCtorWardsSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (wardsSlot (.address I.source)) ⟨1⟩
 
-def endCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨1⟩
+/-- The storage map after `wards[msg.sender] = 1; live = 1`. -/
+def endCtorSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  (endCtorWardsSlots s I).store ⟨8⟩ ⟨1⟩
 
-theorem assign_endCtorWardsCaller (evm : EVM.State) {locals : Store}
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_endCtorWardsCaller (hex : CodeOwnerExists evm₀) (s : SlotMap) {locals : Store}
     (hbase : locals.get? "wards" = none) :
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage (wardsRef sender) (.int 1) =
-        .ok ({ contract := contract, locals := locals }, endCtorAfterWardsState evm) := by
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (endCtorWardsSlots s evm₀.executionEnv)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm
-        (wardsRef sender) =
-          .ok { base := "wards", steps := [.mindex (.address evm.executionEnv.source)] } := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) (wardsRef sender) =
+          .ok { base := "wards", steps := [.mindex (.address evm₀.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some (endCtorAfterWardsState evm) := by
-    simpa [endCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
-    (ty := .elem (.int uint256Int))
-    (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm₀.executionEnv.source)))
+    (hleaf := Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_uint256 s (wardsSlot (.address evm₀.executionEnv.source)) ⟨1⟩))
 
-theorem assign_endCtorLive (evm : EVM.State) {locals : Store}
+theorem assign_endCtorLive (hex : CodeOwnerExists evm₀) (s : SlotMap) {locals : Store}
     (hbase : locals.get? "live" = none) :
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage liveRef (.int 1) =
-        .ok ({ contract := contract, locals := locals }, endCtorAfterLiveState evm) := by
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage liveRef (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨8⟩ ⟨1⟩)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm liveRef =
-        .ok { base := "live", steps := [] } := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) liveRef =
+          .ok { base := "live", steps := [] } := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, pure, bind, EvalResult.bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨8⟩) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some (endCtorAfterLiveState evm) := by
-    simpa [endCtorAfterLiveState] using storageLocStore_uint256_own evm ⟨8⟩ ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int))
-    (loc := wordLoc ⟨8⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (loc := wordLoc ⟨8⟩) (hleaf := Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [liveRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex (storageLocStore_uint256 s ⟨8⟩ ⟨1⟩))
 
-theorem endCtorBodySuccess
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256}
+theorem endCtorBodySuccess (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := endCtorAfterWardsState evm0
-    let evm2 := endCtorAfterLiveState evm1
-    ExecBlock config { contract := contract, locals := ∅ } evm0 constructorDecl.body
-      (.ok { contract := contract, locals := ∅ } evm2) := by
-  intro evm0 evm1 evm2
-  have hassignWards :
-      assignStorageRef? config { contract := contract, locals := ∅ } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := ∅ }, evm1) := by
-    simpa [evm1, endCtorAfterWardsState] using
-      assign_endCtorWardsCaller evm0 (locals := ∅) (by simp)
-  have hassignLive :
-      assignStorageRef? config { contract := contract, locals := ∅ } evm1
-        .storage liveRef (.int 1) =
-          .ok ({ contract := contract, locals := ∅ }, evm2) := by
-    simpa [evm2, endCtorAfterLiveState] using
-      assign_endCtorLive evm1 (locals := ∅) (by simp)
+    ExecBlock config { contract := contract, locals := ∅ }
+      (evm₀.setStorage s) constructorDecl.body
+      (.ok { contract := contract, locals := ∅ }
+        (evm₀.setStorage (endCtorSlots s I))) := by
+  have hassignWards := assign_endCtorWardsCaller hex s (locals := ∅) (by simp)
+  rw [henv] at hassignWards
+  have hassignLive := assign_endCtorLive hex (endCtorWardsSlots s I) (locals := ∅) (by simp)
   simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm1, endCtorAfterWardsState, evm0, initState] using hperm)) (by simp [evalExpr?, pure]) hassignLive)
-    ExecBlock.nil
+  · exact evalCallvalueEq_true (by simpa [henv] using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by simp [evalExpr?, pure]) hassignWards) ?_
+  exact ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by simp [evalExpr?, pure]) hassignLive) ExecBlock.nil
+
+end Stele
 
 theorem endSteleCtorExecSuccess
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256}
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
     steleCtorExec config contract []
       σ σ₀ g A I
       (.returned { contract := contract, locals := ∅ }
-        (endCtorAfterLiveState
-          (endCtorAfterWardsState
-            (initState σ σ₀
-              (Sat256.ofUInt256 g) A I)))
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (endCtorSlots acc.storage I))
         none) := by
+  have hbody := endCtorBodySuccess
+    (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+    acc.storage (I := I) rfl hwv hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
@@ -182,9 +176,7 @@ theorem endSteleCtorExecSuccess
   · rfl
   · rfl
   · simpa [ExecTransitionBody, contract, constructorDecl] using
-      ExecFuncBody.execBlockOK
-        (endCtorBodySuccess (hperm := hperm)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv)
+      ExecFuncBody.execBlockOK hbody
 
 theorem endSteleCtorExecReverts_nonpayable
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
@@ -334,7 +326,8 @@ set_option maxHeartbeats 1200000 in
 theorem endConstructorCorrect :
     typedConstructorRefinement config endCreationBytecode contract (fun _ => endBytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
+      args deployedInitcode hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
   have hdeployed := emptyCtorDeployment_eq_initcode end_selfDeployment_eq
     end_ctor_params_nil hdeploy
   rw [hdeployed] at hcode
@@ -356,23 +349,21 @@ theorem endConstructorCorrect :
         rw [← hcode] at hX
         simpa [Sat256.ofUInt256] using hX)
       rw [hacc] at hsuccess
-      let evm0s :=
-        initState σ σ₀
-          (Sat256.ofUInt256 g) A I
-      let evm1s := endCtorAfterWardsState evm0s
-      let evm2s := endCtorAfterLiveState evm1s
-      refine typedConstructorRefinementFor.execution hsuccess
-        (by
-          simpa [evm0s, evm1s, evm2s] using
-            endSteleCtorExecSuccess (hperm := hperm)
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-              (g := g) hwv)
-        ?_
-      refine ctorResultEquiv.success rfl rfl ?_ rfl
       have hslot : wardsSlot (.address I.source) = endCtorCallerWardsSlot I :=
         endCtorCallerWardsSlot_eq I
-      simp [evm2s, evm1s, evm0s, endCtorAfterLiveState, endCtorAfterWardsState,
-        storageStore_accountMap, storageStore_executionEnv, initState, hslot]
+      have hMap :
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (endCtorSlots acc.storage I)).accountMap =
+            sstoreAccountMap I.codeOwner
+              (sstoreAccountMap I.codeOwner σ (endCtorCallerWardsSlot I) ⟨1⟩) ⟨8⟩ ⟨1⟩ := by
+        rw [setStorage_initState_accountMap hown, sstoreAccountMap_of_get? hown,
+          sstoreAccountMap_insert_storage, ← hslot]
+        rfl
+      refine typedConstructorRefinementFor.execution hsuccess
+        (endSteleCtorExecSuccess (hperm := hperm) (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+          (g := g) hown hwv)
+        ?_
+      exact ctorResultEquiv.success rfl rfl hMap.symm rfl
   · have hrd := endCtorInitcodeRevert
       (σ := σ)
       (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode hwv

@@ -32,8 +32,8 @@ theorem evalPositionUIntField (name : Ident) (slotDelta : Nat) (offset : Fin 32)
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, evalExpr?, hkey,
       valueToKey?, hkeylen, EvalResult.bind, bind, pure, EvalResult.ofOption])
     htype poolStorageBackend_eq hloc
-  rw [storageLocLoad_uint_offset_own _ _ _ _ _ hwidth hoff hsize,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+  rw [storageLocLoad_uint_offset _ _ _ _ _ hwidth hoff hsize,
+    storage_load_eq_solcSlotWord]
   rfl
 
 theorem evalPositionLiquidity (locals imms : Store) (evm : EVM.State) (key : UInt256)

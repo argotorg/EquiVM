@@ -20,40 +20,23 @@ def removeOwnerLinkAccounts (σ : AccountMap) (I : ExecutionEnv) (prev key : UIn
   sstoreAccountMap I.codeOwner σ₁ (mapSlot key ⟨2⟩)
     (setAddressOffset0Word (solcSlotWordAt (mapSlot key ⟨2⟩) σ₁ I) ⟨0⟩)
 
-theorem safeRemoveOwnerCountAccounts (evm : EVM.State) :
-    (removeOwnerCountState evm).accountMap =
-      removeOwnerCountAccounts evm.accountMap evm.executionEnv := by
-  simp only [removeOwnerCountState, ownerCount, storageStore_accountMap,
-    storageLoad_eq_solcSlotWord]
-  rfl
+theorem safeRemoveOwnerCountAccounts {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    removeOwnerCountAccounts σ I =
+      σ.insert I.codeOwner { acc with storage := removeOwnerCountSlots acc.storage } := by
+  simp only [removeOwnerCountAccounts, removeOwnerCountSlots, ownerCount, solcSlotWordAt,
+    solcSlotWord_of_get? hacc, sstoreAccountMap_of_get? hacc]
 
-theorem safeRemoveOwnerCountEnv (evm : EVM.State) :
-    (removeOwnerCountState evm).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+theorem safeRemoveOwnerCountValue (s : SlotMap) :
+    ownerCount (removeOwnerCountSlots s) = UInt256.sub (ownerCount s) ⟨1⟩ := by
+  simp [ownerCount, removeOwnerCountSlots]
 
-theorem safeRemoveOwnerCountValue (evm : EVM.State) (hnz : ownerCount evm ≠ ⟨0⟩) :
-    ownerCount (removeOwnerCountState evm) = UInt256.sub (ownerCount evm) ⟨1⟩ := by
-  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none =>
-      simp only [Std.ExtTreeMap.get?_eq_getElem?] at hacc
-      have hz : ownerCount evm = ⟨0⟩ := by
-        simp [ownerCount, Stele.EVM.storageLoad, State.lookupAccount, hacc, Option.option]
-      exact False.elim (hnz hz)
-  | some acc =>
-      simpa only [ownerCount, removeOwnerCountState, storageStore_executionEnv] using
-        storageLoad_storageStore_same_present evm evm.executionEnv.codeOwner hacc ⟨3⟩
-          (UInt256.sub (ownerCount evm) ⟨1⟩)
-
-theorem safeRemoveOwnerLinkAccounts (evm : EVM.State) (prev key : UInt256) :
-    (removeOwnerLinks evm prev key).accountMap =
-      removeOwnerLinkAccounts evm.accountMap evm.executionEnv prev key := by
-  simp only [removeOwnerLinks, writeOwnerLink, ownerLink, storageStore_executionEnv,
-    storageLoad_eq_solcSlotWord, storageStore_accountMap]
-  rfl
-
-theorem safeRemoveOwnerLinksEnv (evm : EVM.State) (prev key : UInt256) :
-    (removeOwnerLinks evm prev key).executionEnv = evm.executionEnv := by
-  simp only [removeOwnerLinks, writeOwnerLink, storageStore_executionEnv]
+theorem safeRemoveOwnerLinkAccounts (σ : AccountMap) (I : ExecutionEnv) (acc : Account)
+    (s : SlotMap) (prev key : UInt256) :
+    removeOwnerLinkAccounts (σ.insert I.codeOwner { acc with storage := s }) I prev key =
+      σ.insert I.codeOwner { acc with storage := removeOwnerLinks s prev key } := by
+  simp only [removeOwnerLinkAccounts, removeOwnerLinks, writeOwnerLink, ownerLink, ownerLinkAt,
+    solcSlotWordAt, solcSlotWord_insert_storage, sstoreAccountMap_insert_storage]
 
 theorem safeRemoveOwnerCountReach {I g s0 σ k C aw mem rdata} {threshold : UInt256}
     {R : List UInt256}

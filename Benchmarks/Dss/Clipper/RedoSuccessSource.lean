@@ -43,16 +43,16 @@ abbrev clipperRedoLocalsTopNew (evmLoc evmRead : EVM.State) (I : ExecutionEnv)
     (.int (Int.ofNat topNew.toNat))
 
 def clipperRedoTopState (evm : EVM.State) (I : ExecutionEnv) (topNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (clipperRedoSalesTopSlot I) topNew
+  evm.setStorage (evm.storage.store (clipperRedoSalesTopSlot I) topNew)
 
 abbrev clipperRedoTipSteleWord (evm : EVM.State) : UInt256 :=
   UInt256.land
-    (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+    (UInt256.div (evm.storage.load ⟨8⟩)
       (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨64⟩))
     (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨192⟩) ⟨1⟩)
 
 abbrev clipperRedoChipSteleWord (evm : EVM.State) : UInt256 :=
-  UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+  UInt256.land (evm.storage.load ⟨8⟩)
     (UInt256.ofNat (2 ^ 64 - 1))
 
 abbrev clipperRedoLocalsTip (evmLoc evmRead evmVals : EVM.State) (I : ExecutionEnv)
@@ -81,7 +81,7 @@ theorem clipperEvalRedoRmulArgs (v : ClipperImmutables)
       evm [.var "feedPrice", .storage bufRef] =
       .ok [.int (Int.ofNat feedPrice.toNat),
         .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)] := by
+          (evm.storage.load ⟨5⟩).toNat)] := by
   have hfeed :
       evalExpr? config
         { contract := contract,
@@ -98,10 +98,10 @@ theorem clipperRedoRmulCallReturns (v : ClipperImmutables)
     (evmLoc evmRead evm : EVM.State) (I : ExecutionEnv)
     (price feedPrice : UInt256)
     (hmul : feedPrice.toNat *
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat < UInt256.size) :
+      (evm.storage.load ⟨5⟩).toNat < UInt256.size) :
     let topNew := UInt256.div
       (UInt256.mul feedPrice
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)) clipperRayWord
+        (evm.storage.load ⟨5⟩)) clipperRayWord
     ExecStmt config
       { contract := contract,
         locals := clipperRedoLocalsFeedPrice evmLoc evmRead I price feedPrice, immutables := immStore v }
@@ -120,28 +120,28 @@ theorem clipperRedoRmulCallReturns (v : ClipperImmutables)
       (args := [.var "feedPrice", .storage bufRef])
       (argVals := [.int (Int.ofNat feedPrice.toNat),
         .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)])
+          (evm.storage.load ⟨5⟩).toNat)])
       (callee := rmulFunction)
       (locals := clipperUintBinaryLocals feedPrice
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩))
+        (evm.storage.load ⟨5⟩))
       (calleeStele := Frame.mk contract (clipperWmulReturnLocals feedPrice
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
+          (evm.storage.load ⟨5⟩)
           (UInt256.mul feedPrice
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩))) (immStore v))
+            (evm.storage.load ⟨5⟩))) (immStore v))
       (value := some [.int (Int.ofNat topNew.toNat)])
       (clipperEvalRedoRmulArgs v evmLoc evmRead evm I price feedPrice)
       (clipperLookupRmulFunction)
       (clipperBindParamsRmul feedPrice
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩))
+        (evm.storage.load ⟨5⟩))
       (by
         exact clipperRmulFunctionReturns v evm feedPrice
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩) hmul))
+          (evm.storage.load ⟨5⟩) hmul))
 
 theorem clipperRedoRmulCallReverts (v : ClipperImmutables)
     (evmLoc evmRead evm : EVM.State) (I : ExecutionEnv)
     (price feedPrice : UInt256)
     (hover : UInt256.size ≤ feedPrice.toNat *
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat) :
+      (evm.storage.load ⟨5⟩).toNat) :
     ExecStmt config
       { contract := contract,
         locals := clipperRedoLocalsFeedPrice evmLoc evmRead I price feedPrice, immutables := immStore v }
@@ -153,16 +153,16 @@ theorem clipperRedoRmulCallReverts (v : ClipperImmutables)
     (args := [.var "feedPrice", .storage bufRef])
     (argVals := [.int (Int.ofNat feedPrice.toNat),
       .int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)])
+        (evm.storage.load ⟨5⟩).toNat)])
     (callee := rmulFunction)
     (locals := clipperUintBinaryLocals feedPrice
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩))
+      (evm.storage.load ⟨5⟩))
     (clipperEvalRedoRmulArgs v evmLoc evmRead evm I price feedPrice)
     (clipperLookupRmulFunction)
     (clipperBindParamsRmul feedPrice
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩))
+      (evm.storage.load ⟨5⟩))
     (clipperRmulFunctionReverts v evm feedPrice
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩) hover)
+      (evm.storage.load ⟨5⟩) hover)
 
 theorem clipperEvalRedoTopNewPositive (v : ClipperImmutables)
     (evmLoc evmRead evm : EVM.State) (I : ExecutionEnv)
@@ -232,7 +232,7 @@ theorem clipperRedoAssignSalesTop (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperRedoTopState, clipperRedoSalesTopSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256_own evm (clipperRedoSalesTopSlot I) topNew
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (clipperRedoSalesTopSlot I) topNew)
 
 theorem clipperRedoAfterTicSuccessPrefix
     (v : ClipperImmutables) (evmLoc evmRead evmStart evmFeed : EVM.State)
@@ -247,16 +247,16 @@ theorem clipperRedoAfterTicSuccessPrefix
             locals := clipperRedoLocalsFeedPrice evmLoc evmRead I price feedPrice, immutables := immStore v }
           evmFeed))
     (hmul : feedPrice.toNat *
-      (Stele.EVM.storageLoad evmFeed evmFeed.executionEnv.codeOwner ⟨5⟩).toNat <
+      (evmFeed.storage.load ⟨5⟩).toNat <
         UInt256.size)
     (htop : 0 < (UInt256.div
       (UInt256.mul feedPrice
-        (Stele.EVM.storageLoad evmFeed evmFeed.executionEnv.codeOwner ⟨5⟩))
+        (evmFeed.storage.load ⟨5⟩))
       clipperRayWord).toNat)
     (hafter :
       let topNew := UInt256.div
         (UInt256.mul feedPrice
-          (Stele.EVM.storageLoad evmFeed evmFeed.executionEnv.codeOwner ⟨5⟩))
+          (evmFeed.storage.load ⟨5⟩))
         clipperRayWord
       let evmTop := clipperRedoTopState evmFeed I topNew
       ExecBlock config
@@ -285,7 +285,7 @@ theorem clipperRedoAfterTicSuccessPrefix
     ExecBlock config
       { contract := contract, locals := clipperRedoLocalsLot evmLoc evmRead I price, immutables := immStore v }
       evmStart (clipperRedoAfterTicBody) result := by
-  let buf := Stele.EVM.storageLoad evmFeed evmFeed.executionEnv.codeOwner ⟨5⟩
+  let buf := evmFeed.storage.load ⟨5⟩
   let topNew := UInt256.div (UInt256.mul feedPrice buf) clipperRayWord
   let topFrame : Frame :=
     { contract := contract,
@@ -396,9 +396,9 @@ theorem clipperRedoUnlock
     ExecStmt config { contract := contract, locals := locals, immutables := immStore v } evm
       (.assign .storage lockedRef (.intLit 0))
       (.ok { contract := contract, locals := locals, immutables := immStore v }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evm.setStorage (evm.storage.store ⟨13⟩ ⟨0⟩))) := by
   exact ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure])
-    (assign_clipperLocked v evm locals hlocked ⟨0⟩)
+    (assign_clipperLockedPlain v evm locals hlocked ⟨0⟩)
 
 theorem clipperEvalRedoVarTip
     (v : ClipperImmutables) (evmLoc evmRead evmVals evm : EVM.State)
@@ -524,7 +524,7 @@ theorem clipperRedoIncentiveInactiveTail
           [],
         .assign .storage lockedRef (.intLit 0) ]
       (.ok { contract := contract, locals := locals, immutables := immStore v }
-        (Stele.EVM.storageStore evmTop evmTop.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmTop.setStorage (evmTop.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro locals
   have hite :
       ExecStmt config { contract := contract, locals := locals, immutables := immStore v } evmTop
@@ -578,12 +578,12 @@ theorem clipperRedoIncentiveTailOk
       [ .ite clipperRedoIncentiveCond (clipperRedoIncentiveBody) [],
         .assign .storage lockedRef (.intLit 0) ]
       (.ok { contract := contract, locals := afterLocals, immutables := immStore v }
-        (Stele.EVM.storageStore evmAfter evmAfter.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmAfter.setStorage (evmAfter.storage.store ⟨13⟩ ⟨0⟩))) := by
   exact ExecBlock.consNormal (ExecStmt.iteTrue hcond hbody) <|
     ExecBlock.consNormal (clipperRedoUnlock (hperm := by assumption) v evmAfter afterLocals hlocked) ExecBlock.nil
 
 abbrev clipperRedoChostWordSource (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩
+  evm.storage.load ⟨9⟩
 
 abbrev clipperRedoLocalsChost (evmLoc evmRead evmVals : EVM.State) (I : ExecutionEnv)
     (price feedPrice topNew : UInt256) : Store :=
@@ -1568,7 +1568,7 @@ theorem clipperRedoAfterWmulAddOverflow
 
 abbrev clipperRedoVowAddressSource (evm : EVM.State) : AccountAddress :=
   AccountAddress.ofNat
-    (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
+    (UInt256.land (evm.storage.load ⟨2⟩)
       solcAddrMask).toNat
 
 abbrev clipperRedoLocalsSuckRet (evmLoc evmRead evmVals : EVM.State)

@@ -70,8 +70,7 @@ theorem flopperVatBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (vatWord σ I).toNat))])) := by
-    simpa [vatTransition, vatWord, solcAddressSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       flopperAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vatRef) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))
@@ -79,6 +78,8 @@ theorem flopperVatBodyCore
         (by simp only [initState]; exact hwv) (by simp [vatRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vatRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vatTransition, vatWord, solcAddressSlotWord, initState] using h
   exact flopperAddressGetterBodyCore (entry := ⟨371⟩) (returnPc := ⟨379⟩)
     (routine := ⟨1537⟩) (slot := ⟨2⟩)
     hcode hdispatch hdecode hreach

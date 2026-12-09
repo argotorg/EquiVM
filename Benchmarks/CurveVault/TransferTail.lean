@@ -16,7 +16,7 @@ theorem vaultTransferMemory_frame (mem : ByteArray) (sender recipient value : UI
       (wordMemoryRange_write _ value 160 192 UInt256.size
         (lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 160 (by omega))) (Or.inr (by omega))))
 
-theorem vaultTransferTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem vaultTransferTail {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap}
     {k C : Nat} {sender recipient value returnPc : UInt256} {R : List UInt256} {locals : Store}
     (hs : SourceState s0 I σ evm) (hsize : 160 ≤ mem.size)
@@ -56,7 +56,7 @@ theorem vaultTransferTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hread : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "balanceOf", steps := [.mindex (.var "_from")]}) =
       .ok (.int (Int.ofNat old.toNat)) := by
-    simpa only [hs.storageRead] using vaultBalanceEval evm locals "_from" _ hbase hf
+    simpa only [SourceState.slotRead hs] using vaultBalanceEval evm locals "_from" _ hbase hf
   have hvEval (state : State) := evalExpr_varUInt256 (cfg := config) (contract := contract) (evm := state) hv
   have hcondition : UInt256.gt
       (UInt256.sub (codeOwnerStorageWord I σ
@@ -90,8 +90,8 @@ theorem vaultTransferTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     (wordAt0Mem ⟨13⟩ (wordAt32Mem (memLoad (UInt256.ofNat 64) mem) mem)) aw0 rdata σ k0 C0 at rd8190
   rw [hmf, hhash0, hv0] at rd8190
   let σ1 := sstoreAccountMap I.codeOwner σ slotFrom debit
-  let evm1 := Stele.EVM.storageStore evm I.codeOwner slotFrom debit
-  have hs1 : SourceState s0 I σ1 evm1 := hs.storageWrite _ _
+  let evm1 := evm.setStorage (evm.storage.store slotFrom debit)
+  have hs1 : SourceState s0 I σ1 evm1 := SourceState.slotWrite hs _ _
   have hdebit : ExecStmt config {contract := contract, locals := locals} evm
       vaultTransferFunction.body[1]!
       (.ok {contract := contract, locals := locals} evm1) := by
@@ -101,7 +101,7 @@ theorem vaultTransferTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hreadTo : evalExpr? config {contract := contract, locals := locals} evm1
       (.storage {base := "balanceOf", steps := [.mindex (.var "_to")]}) =
       .ok (.int (Int.ofNat oldTo.toNat)) := by
-    simpa only [hs1.storageRead] using vaultBalanceEval evm1 locals "_to" _ hbase ht
+    simpa only [SourceState.slotRead hs1] using vaultBalanceEval evm1 locals "_to" _ hbase ht
   have hcondition1 : UInt256.lt
       (codeOwnerStorageWord I σ1
         (keccakWord ⟨0⟩ (UInt256.ofNat 64) (wordAt0Mem ⟨13⟩ (wordAt32Mem (memLoad (UInt256.ofNat 96) mem0) mem0))) +
@@ -137,8 +137,8 @@ theorem vaultTransferTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   change RD vaultBytecode I g s0 returnPc R ((memLoad (UInt256.ofNat 128) mem1).toByteArray.write 0 mem1 160 32)
     aw2 rdata (sstoreAccountMap I.codeOwner σ1 slotTo (oldTo + value)) k2 C2 at rdReturn
   rw [hv1] at rdReturn
-  let evm2 := Stele.EVM.storageStore evm1 I.codeOwner slotTo (oldTo + value)
-  have hs2 : SourceState s0 I (sstoreAccountMap I.codeOwner σ1 slotTo (oldTo + value)) evm2 := hs1.storageWrite _ _
+  let evm2 := evm1.setStorage (evm1.storage.store slotTo (oldTo + value))
+  have hs2 : SourceState s0 I (sstoreAccountMap I.codeOwner σ1 slotTo (oldTo + value)) evm2 := SourceState.slotWrite hs1 _ _
   refine Or.inl ⟨evm2, _, aw2, k2, C2, ?_, hs2, rdReturn⟩
   apply ExecBlock.consNormal hdebit
   have hcredit : ExecStmt config {contract := contract, locals := locals} evm1

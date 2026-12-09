@@ -7,7 +7,7 @@ namespace Benchmarks.CompoundIII.Comet
 
 def permissionBool (evm : EVM.State) (owner manager : AccountAddress) : Bool :=
   decide (owner = manager) || decide ((UInt256.land
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (isAllowedSlot owner manager))
+    (evm.storage.load (isAllowedSlot owner manager))
       ⟨255⟩).toNat ≠ 0)
 
 def permissionLocals (owner manager : AccountAddress) : Store :=

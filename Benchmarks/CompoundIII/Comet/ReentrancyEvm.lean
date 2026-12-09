@@ -43,7 +43,7 @@ theorem cometReentrancyBefore {v : CometWithExtendedAssetListImmutables}
         (UInt256.ofNat 18514).toNat mem (UInt256.ofNat 0).toNat (UInt256.ofNat 32).toNat) =
       reentrancySlot := reentrancyCopyMemory_word v mem
   have hread : solcSlotWordAt reentrancySlot σ ee = reentrancyWord evm := by
-    simpa only [reentrancyWord, hs.env] using (hs.storageRead reentrancySlot).symm
+    simpa only [reentrancyWord, hs.env] using (hs.slotRead reentrancySlot).symm
   have hcond : UInt256.eq (solcSlotWordAt reentrancySlot σ ee) (UInt256.ofNat 1) =
       UInt256.fromBool (decide ((reentrancyWord evm).toNat = 1)) := by
     rw [hread]

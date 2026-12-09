@@ -67,8 +67,7 @@ theorem flapperGemBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (gemWord σ I).toNat))])) := by
-    simpa [gemTransition, gemWord, solcAddressSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       flapperAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := gemRef) (er := ({ base := "gem", steps := [] } : EvaledStorageRef))
@@ -76,6 +75,8 @@ theorem flapperGemBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [gemRef])
         (by simp [evalStorageRef, evalStorageRefSteps, gemRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [gemTransition, gemWord, solcAddressSlotWord] using h
   exact flapperAddressGetterBodyCore (entry := ⟨638⟩) (returnPc := ⟨405⟩)
     (routine := ⟨2960⟩) (slot := ⟨3⟩)
     hcode (flapperDispatchGem hsel) (flapperDecode_gem hsz)

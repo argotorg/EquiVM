@@ -68,13 +68,14 @@ theorem catBoxBody {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt ⟨5⟩ σ I).toNat))])) := by
-    simpa [boxTransition, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      solcSlotWord] using
+    have h :=
       catUint256GetterBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := boxRef) (er := ({ base := "box", steps := [] } : EvaledStorageRef)) (slot := ⟨5⟩)
         (by simp only [initState]; exact hwv) (by simp [boxRef])
         (by simp [evalStorageRef, evalStorageRefSteps, boxRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [boxTransition, solcSlotWordAt, initState] using h
   exact catUint256GetterBodyCore (entry := ⟨491⟩) (routine := ⟨2929⟩) (slot := ⟨5⟩)
     hcode (catDispatch_box hsel) (catDecode_box hsz)
     (catReachBoxBody (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hsel)

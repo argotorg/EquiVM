@@ -74,7 +74,7 @@ theorem cometCollateralBalanceRead {v : CometWithExtendedAssetListImmutables}
       (calldataWord out 32) = userCollateralSlot account
         (AccountAddress.ofNat (calldataWord out 32).toNat) := by
     rw [userCollateralSlot, addressWord_eq_ofNat_address hc.2.1]
-  have hword := hs.storageRead (userCollateralSlot account
+  have hword := hs.slotRead (userCollateralSlot account
     (AccountAddress.ofNat (calldataWord out 32).toNat))
   change RD _ _ _ _ _
     (UInt256.land _ (solcSlotWord σ ee

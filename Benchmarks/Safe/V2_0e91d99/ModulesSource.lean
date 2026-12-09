@@ -10,11 +10,11 @@ def modulesArgs (start pageSize : UInt256) : Store :=
 
 def modulesInitialLocals (evm : EVM.State) (start pageSize : UInt256) : Store :=
   (((modulesArgs start pageSize).insert "moduleCount" (.int 0)).insert
-    "next" (addressArrayValue (moduleLink evm start))).insert "last" (addressArrayValue ⟨0⟩)
+    "next" (addressArrayValue (moduleLink evm.storage start))).insert "last" (addressArrayValue ⟨0⟩)
 
 theorem safeModulesInitialLocals (evm : EVM.State) (start pageSize : UInt256) :
     ModulesCountLocals (modulesInitialLocals evm start pageSize) start pageSize 0
-      (moduleLink evm start) ⟨0⟩ := by
+      (moduleLink evm.storage start) ⟨0⟩ := by
   constructor <;> simp [modulesInitialLocals, modulesArgs, addressArrayValue,
     Std.HashMap.getElem_insert]
 
@@ -22,17 +22,17 @@ theorem safeModulesStartGuard (evm : EVM.State) (start pageSize : UInt256)
     (hc : start.toNat < EVM.addressModulus) :
     evalExpr? config { contract := contract, locals := modulesArgs start pageSize } evm
       (orE (eqE (.var "start") sentinelAddr) (moduleEnabledExpr (.var "start"))) =
-      .ok (.bool (decide (start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩))) := by
+      .ok (.bool (decide (start = ⟨1⟩ ∨ moduleLink evm.storage start ≠ ⟨0⟩))) := by
   have he : evalExpr? config { contract := contract, locals := modulesArgs start pageSize } evm
       (.var "start") = .ok (addressArrayValue start) := by
     apply evalLocalValue
     simp [modulesArgs, Std.HashMap.getElem_insert]
   have heq := evalAddressEq hc (by decide) he (safeEvalModuleSentinel evm _)
   have hm := evalAddressMembership hc (solcAddrMask_result_canonical _) he
-    (safeEvalModuleLink evm _ _ start (by simp [modulesArgs]) hc he)
+    (safeEvalModuleLink evm rfl _ _ start (by simp [modulesArgs]) hc he)
   have h := evalBoolOr heq hm
   change evalExpr? _ _ _ _ = .ok (.bool
-    (decide (start = ⟨1⟩) || decide (moduleLink evm start ≠ ⟨0⟩ ∧ start ≠ ⟨1⟩))) at h
+    (decide (start = ⟨1⟩) || decide (moduleLink evm.storage start ≠ ⟨0⟩ ∧ start ≠ ⟨1⟩))) at h
   by_cases hs : start = ⟨1⟩ <;> simpa [orE, moduleEnabledExpr, hs] using h
 
 theorem safeModulesSizeGuard (evm : EVM.State) (start pageSize : UInt256) :
@@ -72,7 +72,7 @@ def modulesFillSuffix : List Stmt :=
 
 theorem safeModulesPrefix (evm : EVM.State) (start pageSize : UInt256) {result : ExecResult}
     (hc : start.toNat < EVM.addressModulus) (hv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hs : start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩) (hz : pageSize ≠ ⟨0⟩)
+    (hs : start = ⟨1⟩ ∨ moduleLink evm.storage start ≠ ⟨0⟩) (hz : pageSize ≠ ⟨0⟩)
     (hn : pageSize.toNat ≤ 2 ^ 64 - 1)
     (htail : ExecBlock config
       { contract := contract, locals := modulesInitialLocals evm start pageSize } evm
@@ -88,7 +88,7 @@ theorem safeModulesPrefix (evm : EVM.State) (start pageSize : UInt256) {result :
         (.consNormal (.requireTrue (by simpa only [hn, decide_true] using hbound))
           (.consNormal (.letDecl (by simp [evalExpr?, pure]))
             (.consNormal (.letDecl ?_) (.consNormal (.letDecl ?_) htail))))))
-  · apply safeEvalModuleLink evm _ _ start (by simp [modulesArgs]) hc
+  · apply safeEvalModuleLink evm rfl _ _ start (by simp [modulesArgs]) hc
     apply evalLocalValue
     simp [modulesArgs, Std.HashMap.getElem_insert, addressArrayValue]
   · simp [zeroAddr, addrSt, evalExpr?, castValue?, EvalResult.bind, bind, pure,
@@ -136,7 +136,7 @@ theorem safeModulesSelectNext (evm : EVM.State) {locals start pageSize index cur
 
 theorem safeModulesFillSuffix (evm : EVM.State) {locals start pageSize words next last fuel current}
     (hl : ModulesCountLocals locals start pageSize words.length next last)
-    (hp : LinkedPage (moduleLink evm) fuel (moduleLink evm start) words current)
+    (hp : LinkedPage (moduleLink evm.storage) fuel (moduleLink evm.storage start) words current)
     (hc : start.toNat < EVM.addressModulus) (hfit : words.length < UInt256.size) :
     ∃ locals', ExecBlock config { contract := contract, locals := locals } evm modulesFillSuffix
       (.returned { contract := contract, locals := locals' } evm
@@ -144,9 +144,9 @@ theorem safeModulesFillSuffix (evm : EVM.State) {locals start pageSize words nex
   let ls₁ := locals.insert "array"
     (.array ((List.replicate words.length (⟨0⟩ : UInt256)).map addressArrayValue))
   let ls₂ := ls₁.insert "fill" (.int 0)
-  let ls₃ := ls₂.insert "current" (addressArrayValue (moduleLink evm start))
+  let ls₃ := ls₂.insert "current" (addressArrayValue (moduleLink evm.storage start))
   have hf : ModulesFillLocals ls₃ (List.replicate words.length ⟨0⟩) 0 words.length
-      (moduleLink evm start) next := by
+      (moduleLink evm.storage start) next := by
     constructor
     · simp [ls₃, ls₂, ls₁, Std.HashMap.getElem_insert]
     · simp [ls₃, ls₂, Std.HashMap.getElem_insert]
@@ -161,7 +161,7 @@ theorem safeModulesFillSuffix (evm : EVM.State) {locals start pageSize words nex
       .ok (.array ((List.replicate words.length (⟨0⟩ : UInt256)).map addressArrayValue)) := by
     rw [evalExpr?, evalLocalValue hl.count]
     simp [EvalResult.bind, bind, pure, defaultValue?, addrSt, addressArrayValue]
-  have hcurrent := safeEvalModuleLink evm ls₂ (.var "start") start
+  have hcurrent := safeEvalModuleLink evm rfl ls₂ (.var "start") start
     (by simpa [ls₂, ls₁, Std.HashMap.getElem?_insert] using hl.modules) hc
     (evalLocalValue (by simpa [ls₂, ls₁, Std.HashMap.getElem?_insert] using hl.start))
   refine ⟨locals', .consNormal (.letDecl hnew)
@@ -175,9 +175,9 @@ def modulesPageNext (words : List UInt256) (next : UInt256) : UInt256 :=
 
 theorem safeModulesSourceSuccess (evm : EVM.State) (start pageSize : UInt256) {words next}
     (hc : start.toNat < EVM.addressModulus) (hv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hs : start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩) (hz : pageSize ≠ ⟨0⟩)
+    (hs : start = ⟨1⟩ ∨ moduleLink evm.storage start ≠ ⟨0⟩) (hz : pageSize ≠ ⟨0⟩)
     (hn : pageSize.toNat ≤ 2 ^ 64 - 1)
-    (hp : LinkedPage (moduleLink evm) pageSize.toNat (moduleLink evm start) words next)
+    (hp : LinkedPage (moduleLink evm.storage) pageSize.toNat (moduleLink evm.storage start) words next)
     (hg : next = ⟨1⟩ ∨ 0 < words.length) :
     ∃ locals', ExecTransitionBody config contract evm (modulesArgs start pageSize)
       getmodulespaginatedTransition.body
@@ -199,9 +199,9 @@ theorem safeModulesSourceSuccess (evm : EVM.State) (start pageSize : UInt256) {w
 
 theorem safeModulesSourceEmpty (evm : EVM.State) (start pageSize : UInt256) {next}
     (hc : start.toNat < EVM.addressModulus) (hv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hs : start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩) (hz : pageSize ≠ ⟨0⟩)
+    (hs : start = ⟨1⟩ ∨ moduleLink evm.storage start ≠ ⟨0⟩) (hz : pageSize ≠ ⟨0⟩)
     (hn : pageSize.toNat ≤ 2 ^ 64 - 1)
-    (hp : LinkedPage (moduleLink evm) pageSize.toNat (moduleLink evm start) [] next)
+    (hp : LinkedPage (moduleLink evm.storage) pageSize.toNat (moduleLink evm.storage start) [] next)
     (hg : next ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (modulesArgs start pageSize)
       getmodulespaginatedTransition.body .reverted := by
@@ -217,7 +217,7 @@ theorem safeModulesSourceEmpty (evm : EVM.State) (start pageSize : UInt256) {nex
 
 theorem safeModulesSourceInvalid (evm : EVM.State) (start pageSize : UInt256)
     (hc : start.toNat < EVM.addressModulus) (hv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hs : ¬(start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩)) :
+    (hs : ¬(start = ⟨1⟩ ∨ moduleLink evm.storage start ≠ ⟨0⟩)) :
     ExecTransitionBody config contract evm (modulesArgs start pageSize)
       getmodulespaginatedTransition.body .reverted := by
   have he := safeModulesStartGuard evm start pageSize hc
@@ -226,7 +226,7 @@ theorem safeModulesSourceInvalid (evm : EVM.State) (start pageSize : UInt256)
 
 theorem safeModulesSourceZero (evm : EVM.State) (start pageSize : UInt256)
     (hc : start.toNat < EVM.addressModulus) (hv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hs : start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩) (hz : pageSize = ⟨0⟩) :
+    (hs : start = ⟨1⟩ ∨ moduleLink evm.storage start ≠ ⟨0⟩) (hz : pageSize = ⟨0⟩) :
     ExecTransitionBody config contract evm (modulesArgs start pageSize)
       getmodulespaginatedTransition.body .reverted := by
   have he := safeModulesStartGuard evm start pageSize hc
@@ -237,7 +237,7 @@ theorem safeModulesSourceZero (evm : EVM.State) (start pageSize : UInt256)
 
 theorem safeModulesSourceLarge (evm : EVM.State) (start pageSize : UInt256)
     (hc : start.toNat < EVM.addressModulus) (hv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hs : start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩) (hz : pageSize ≠ ⟨0⟩)
+    (hs : start = ⟨1⟩ ∨ moduleLink evm.storage start ≠ ⟨0⟩) (hz : pageSize ≠ ⟨0⟩)
     (hn : ¬pageSize.toNat ≤ 2 ^ 64 - 1) :
     ExecTransitionBody config contract evm (modulesArgs start pageSize)
       getmodulespaginatedTransition.body .reverted := by

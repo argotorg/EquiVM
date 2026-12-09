@@ -10,7 +10,7 @@ namespace VyperERC20
 
 theorem erc20X_transferFromAllowanceStoreAfterInnerLoad {σ σ₀ A I} {g : Sat256}
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨465⟩
-      [transferFromAllowanceDebitWord (initState σ σ₀ g A I) I, transferFromSelectorWord]
+      [transferFromAllowanceDebitWord σ I, transferFromSelectorWord]
       (transferFromFromBalanceHashMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)
         (transferFromCurrentAllowanceRaw σ I))
@@ -18,7 +18,7 @@ theorem erc20X_transferFromAllowanceStoreAfterInnerLoad {σ σ₀ A I} {g : Sat2
       σ k C) :
     ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨470⟩
       [transferFromFromWord I, ⟨1⟩,
-        transferFromAllowanceDebitWord (initState σ σ₀ g A I) I,
+        transferFromAllowanceDebitWord σ I,
         transferFromSelectorWord]
       (transferFromFromBalanceHashMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)

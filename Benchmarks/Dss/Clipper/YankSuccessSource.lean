@@ -73,7 +73,7 @@ theorem clipperEvalYankRemoveSalesPos_moveStore (v : ClipperImmutables)
       { contract := contract, locals := clipperYankRemoveMoveStore I lastIndex move, immutables := immStore v } evm
       (.storage (salesF (.var "id") "pos")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (clipperYankSalesPosSlot I)).toNat)) := by
   let frame : Frame :=
     { contract := contract, locals := clipperYankRemoveMoveStore I lastIndex move, immutables := immStore v }
@@ -99,7 +99,7 @@ theorem clipperEvalYankRemoveSalesPos_moveStore (v : ClipperImmutables)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := salesF (.var "id") "pos") (er := clipperYankSalesPosRef I)
     (t := .int uint256Int) (loc := wordLoc (clipperYankSalesPosSlot I))
-    (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (value := .int (Int.ofNat (evm.storage.load
       (clipperYankSalesPosSlot I)).toNat))
     (by simp [frame, salesF, clipperYankRemoveMoveStore, clipperYankRemoveLastIndexStore,
       clipperYankRemoveStore])
@@ -111,7 +111,7 @@ theorem clipperEvalYankRemoveSalesPos_moveStore (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperYankSalesPosSlot, clipperYankSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256_own evm (clipperYankSalesPosSlot I))
+      storageLocLoad_uint256 evm.storage (clipperYankSalesPosSlot I))
 
 theorem clipperEvalYankRemoveMove_indexStore (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv) (lastIndex move idx : UInt256) :
@@ -140,27 +140,27 @@ theorem clipperEvalYankRemoveIndex_indexStore (v : ClipperImmutables)
 theorem clipperYankRemoveAssignActiveRevert (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) (lastIndex move idx : UInt256)
     (hbound :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat ≤ idx.toNat) :
+      (evm.storage.load ⟨11⟩).toNat ≤ idx.toNat) :
     assignStorageRef? config
       { contract := contract, locals := clipperYankRemoveIndexStore I lastIndex move idx, immutables := immStore v } evm
       .storage (activeElemRef (.var "_index")) (.int (Int.ofNat move.toNat)) =
       .revert := by
   have hnot :
       ¬ idx.toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat :=
+        (evm.storage.load ⟨11⟩).toNat :=
     Nat.not_lt_of_ge hbound
   have hidxEval :=
     clipperEvalYankRemoveIndex_indexStore v evm I lastIndex move idx
   unfold assignStorageRef? resolveStorageRef? evalStorageRef evalStorageRefSteps evalStorageRefStep
   simp only [hidxEval, EvalResult.ofOption, EvalResult.bind, bind, pure, valueToKey?, activeElemRef]
   simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, storageTypeAt?, contract,
-    storageDecls, storageLocLoad_uint256_own, hnot]
+    storageDecls, storageLocLoad_uint256, hnot]
   simp [clipperActiveLength, hnot, EvalResult.bind, bind]
 
 theorem clipperYankRemovePopActiveRevert (v : ClipperImmutables) (evm : EVM.State)
     (locals : Store)
     (hactive : locals.get? "active" = none)
-    (hlen : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩) :
+    (hlen : evm.storage.load ⟨11⟩ = ⟨0⟩) :
     popArray? config { contract := contract, locals := locals, immutables := immStore v } evm activeRef =
       .revert := by
   have hresolve :
@@ -179,64 +179,62 @@ theorem clipperYankRemovePopActiveRevert (v : ClipperImmutables) (evm : EVM.Stat
         uint256St.dynamicArray)
     rfl
   have hlenLoad :
-      storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨11⟩) = .int 0 := by
-    simpa [hlen] using storageLocLoad_uint256_own evm ⟨11⟩
+      storageLocLoad evm.storage (wordLoc ⟨11⟩) = .int 0 := by
+    simpa [hlen] using storageLocLoad_uint256 evm.storage ⟨11⟩
   unfold popArray?
   rw [hresolve]
   change (do
     let s' ← solidityPopStorage? storageLayoutRaw
-      { base := "active", steps := [] } (.dynamicArray uint256St) (Stele.EVM.storage evm)
-    pure (Stele.EVM.setStorage evm s')) = _
+      { base := "active", steps := [] } (.dynamicArray uint256St) evm.storage
+    pure (evm.setStorage s')) = _
   simp [solidityPopStorage?, clipperActiveDynamicLength, hlen, EvalResult.bind, bind]
 
 set_option maxHeartbeats 1000000 in
 theorem clipperYankRemoveIdNeMoveSource (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv)
     {acc : Account} (hacc : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
-    (hlen : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩)
+    (hlen : evm.storage.load ⟨11⟩ ≠ ⟨0⟩)
     (hne :
       clipperYankArgWord I ≠
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        evm.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)))
+              (evm.storage.load ⟨11⟩) ⟨1⟩)))
     (hidxBound :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperYankSalesPosSlot I)).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)
+      (evm.storage.load (clipperYankSalesPosSlot I)).toNat <
+        (evm.storage.load ⟨11⟩).toNat)
     (hperm : evm.executionEnv.perm = true) :
     let lastIndex :=
-      UInt256.sub (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+      UInt256.sub (evm.storage.load ⟨11⟩) ⟨1⟩
     let move :=
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperYankActiveSlot lastIndex)
-    let idx := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperYankSalesPosSlot I)
-    let evmIndex := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (clipperYankActiveSlot idx) move
-    let evmMovePos := Stele.EVM.storageStore evmIndex evmIndex.executionEnv.codeOwner
-      (clipperYankSalesMovePosSlot move) idx
+      evm.storage.load (clipperYankActiveSlot lastIndex)
+    let idx := evm.storage.load (clipperYankSalesPosSlot I)
+    let evmIndex := evm.setStorage (evm.storage.store (clipperYankActiveSlot idx) move)
+    let evmMovePos := evmIndex.setStorage (evmIndex.storage.store (clipperYankSalesMovePosSlot move) idx)
     let popLastIndex :=
-      UInt256.sub (Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
-    Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ →
+      UInt256.sub (evmMovePos.storage.load ⟨11⟩) ⟨1⟩
+    evmMovePos.storage.load ⟨11⟩ ≠ ⟨0⟩ →
     ExecFuncBody config
       { contract := contract, locals := clipperYankRemoveStore I, immutables := immStore v } evm removeFunction.body
       (.returned { contract := contract, locals := clipperYankRemoveIndexStore I lastIndex move idx, immutables := immStore v }
         (clipperYankDeleteSaleState (clipperYankRemovePopState evmMovePos popLastIndex) I)
         none) := by
   intro lastIndex move idx evmIndex evmMovePos popLastIndex hlenAfter
-  have hpos : 0 < (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
+  have hpos : 0 < (evm.storage.load ⟨11⟩).toNat := by
     by_contra hnot
     have hzeroNat :
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat = 0 := by omega
+        (evm.storage.load ⟨11⟩).toNat = 0 := by omega
     exact hlen (uint256_toNat_eq_zero hzeroNat)
   have hlastNat :
       lastIndex.toNat =
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat - 1 := by
+        (evm.storage.load ⟨11⟩).toNat - 1 := by
     unfold lastIndex
     rw [usub_toNat]
     · rw [show (⟨1⟩ : UInt256).toNat = 1 from by native_decide]
     · simpa using hpos
   have hlastBound :
       lastIndex.toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
+        (evm.storage.load ⟨11⟩).toNat := by
     rw [hlastNat]
     omega
   have hlastStmt :
@@ -295,7 +293,7 @@ theorem clipperYankRemoveIdNeMoveSource (v : ClipperImmutables) (evm : EVM.State
         (.assign .storage (salesF (.var "_move") "pos") (.var "_index"))
         (.ok { contract := contract, locals := clipperYankRemoveIndexStore I lastIndex move idx, immutables := immStore v }
           evmMovePos) := by
-    exact ExecStmt.assign (hperm := Or.inr (by simpa only [evmIndex, storageStore_executionEnv] using hperm)) hindexEval
+    exact ExecStmt.assign (hperm := Or.inr (by simpa only [evmIndex, setStorage_executionEnv] using hperm)) hindexEval
       (by
         simpa [evmMovePos] using
           clipperYankRemoveAssignMovePos v evmIndex I lastIndex move idx)
@@ -339,17 +337,17 @@ theorem clipperYankRemoveIdNeMoveSource (v : ClipperImmutables) (evm : EVM.State
         (.pop activeRef)
         (.ok { contract := contract, locals := clipperYankRemoveIndexStore I lastIndex move idx, immutables := immStore v }
           (clipperYankRemovePopState evmMovePos popLastIndex)) := by
-    exact ExecStmt.pop (hperm := by simpa only [evmMovePos, evmIndex, storageStore_executionEnv] using hperm) hpopArray
+    exact ExecStmt.pop (hperm := by simpa only [evmMovePos, evmIndex, setStorage_executionEnv] using hperm) hpopArray
   have haccPop :
       ∃ accPop,
         (clipperYankRemovePopState evmMovePos popLastIndex).accountMap.get?
             (clipperYankRemovePopState evmMovePos popLastIndex).executionEnv.codeOwner =
           some accPop := by
-    have haccElem := hacc
-    rw [Std.ExtTreeMap.get?_eq_getElem?] at haccElem
-    simp [clipperYankRemovePopState, evmMovePos, evmIndex, storageStore_accountMap,
-      storageStore_executionEnv, sstoreAccountMap, haccElem, Option.option,
-      Std.ExtTreeMap.getElem?_insert_self]
+    have hex : CodeOwnerExists evm := by
+      unfold CodeOwnerExists; rw [hacc]; exact Option.some_ne_none _
+    exact Option.ne_none_iff_exists'.1
+      (CodeOwnerExists.setStorage (CodeOwnerExists.setStorage (evm := evmMovePos)
+        (CodeOwnerExists.setStorage (evm := evmIndex) (CodeOwnerExists.setStorage hex _) _) _) _)
   obtain ⟨accPop, haccPop⟩ := haccPop
   have hdelete :
       ExecStmt config
@@ -358,7 +356,7 @@ theorem clipperYankRemoveIdNeMoveSource (v : ClipperImmutables) (evm : EVM.State
         (.delete (saleRef (.var "id")))
         (.ok { contract := contract, locals := clipperYankRemoveIndexStore I lastIndex move idx, immutables := immStore v }
           (clipperYankDeleteSaleState (clipperYankRemovePopState evmMovePos popLastIndex) I)) := by
-    exact ExecStmt.delete (hperm := by simpa only [clipperYankRemovePopState, evmMovePos, evmIndex, storageStore_executionEnv] using hperm)
+    exact ExecStmt.delete (hperm := by simpa only [clipperYankRemovePopState, evmMovePos, evmIndex, setStorage_executionEnv] using hperm)
       (clipperYankDeleteSale v (clipperYankRemovePopState evmMovePos popLastIndex) I
         (clipperYankRemoveIndexStore I lastIndex move idx) haccPop
         (clipperYankRemoveIndexStore_get_sales I lastIndex move idx)
@@ -374,39 +372,39 @@ theorem clipperYankRemoveIdNeMoveSource (v : ClipperImmutables) (evm : EVM.State
 set_option maxHeartbeats 1000000 in
 theorem clipperYankRemoveIdNeMoveIndexOobSourceReverts (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
-    (hlen : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩)
+    (hlen : evm.storage.load ⟨11⟩ ≠ ⟨0⟩)
     (hne :
       clipperYankArgWord I ≠
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        evm.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)))
+              (evm.storage.load ⟨11⟩) ⟨1⟩)))
     (hidxBound :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperYankSalesPosSlot I)).toNat) :
+      (evm.storage.load ⟨11⟩).toNat ≤
+        (evm.storage.load (clipperYankSalesPosSlot I)).toNat) :
     ExecFuncBody config
       { contract := contract, locals := clipperYankRemoveStore I, immutables := immStore v } evm removeFunction.body
       .reverted := by
   let lastIndex :=
-    UInt256.sub (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+    UInt256.sub (evm.storage.load ⟨11⟩) ⟨1⟩
   let move :=
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperYankActiveSlot lastIndex)
-  let idx := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperYankSalesPosSlot I)
-  have hpos : 0 < (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
+    evm.storage.load (clipperYankActiveSlot lastIndex)
+  let idx := evm.storage.load (clipperYankSalesPosSlot I)
+  have hpos : 0 < (evm.storage.load ⟨11⟩).toNat := by
     by_contra hnot
     have hzeroNat :
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat = 0 := by omega
+        (evm.storage.load ⟨11⟩).toNat = 0 := by omega
     exact hlen (uint256_toNat_eq_zero hzeroNat)
   have hlastNat :
       lastIndex.toNat =
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat - 1 := by
+        (evm.storage.load ⟨11⟩).toNat - 1 := by
     unfold lastIndex
     rw [usub_toNat]
     · rw [show (⟨1⟩ : UInt256).toNat = 1 from by native_decide]
     · simpa using hpos
   have hlastBound :
       lastIndex.toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
+        (evm.storage.load ⟨11⟩).toNat := by
     rw [hlastNat]
     omega
   have hlastStmt :
@@ -479,47 +477,45 @@ theorem clipperYankRemoveIdNeMoveIndexOobSourceReverts (v : ClipperImmutables)
 set_option maxHeartbeats 1000000 in
 theorem clipperYankRemoveIdNeMovePopEmptySourceReverts (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
-    (hlen : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩)
+    (hlen : evm.storage.load ⟨11⟩ ≠ ⟨0⟩)
     (hne :
       clipperYankArgWord I ≠
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        evm.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)))
+              (evm.storage.load ⟨11⟩) ⟨1⟩)))
     (hidxBound :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (evm.storage.load
         (clipperYankSalesPosSlot I)).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)
+        (evm.storage.load ⟨11⟩).toNat)
     (hperm : evm.executionEnv.perm = true) :
     let lastIndex :=
-      UInt256.sub (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+      UInt256.sub (evm.storage.load ⟨11⟩) ⟨1⟩
     let move :=
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperYankActiveSlot lastIndex)
-    let idx := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperYankSalesPosSlot I)
-    let evmIndex := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (clipperYankActiveSlot idx) move
-    let evmMovePos := Stele.EVM.storageStore evmIndex evmIndex.executionEnv.codeOwner
-      (clipperYankSalesMovePosSlot move) idx
-    Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ →
+      evm.storage.load (clipperYankActiveSlot lastIndex)
+    let idx := evm.storage.load (clipperYankSalesPosSlot I)
+    let evmIndex := evm.setStorage (evm.storage.store (clipperYankActiveSlot idx) move)
+    let evmMovePos := evmIndex.setStorage (evmIndex.storage.store (clipperYankSalesMovePosSlot move) idx)
+    evmMovePos.storage.load ⟨11⟩ = ⟨0⟩ →
     ExecFuncBody config
       { contract := contract, locals := clipperYankRemoveStore I, immutables := immStore v } evm removeFunction.body
       .reverted := by
   intro lastIndex move idx evmIndex evmMovePos hlenAfter
-  have hpos : 0 < (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
+  have hpos : 0 < (evm.storage.load ⟨11⟩).toNat := by
     by_contra hnot
     have hzeroNat :
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat = 0 := by omega
+        (evm.storage.load ⟨11⟩).toNat = 0 := by omega
     exact hlen (uint256_toNat_eq_zero hzeroNat)
   have hlastNat :
       lastIndex.toNat =
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat - 1 := by
+        (evm.storage.load ⟨11⟩).toNat - 1 := by
     unfold lastIndex
     rw [usub_toNat]
     · rw [show (⟨1⟩ : UInt256).toNat = 1 from by native_decide]
     · simpa using hpos
   have hlastBound :
       lastIndex.toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
+        (evm.storage.load ⟨11⟩).toNat := by
     rw [hlastNat]
     omega
   have hlastStmt :
@@ -578,7 +574,7 @@ theorem clipperYankRemoveIdNeMovePopEmptySourceReverts (v : ClipperImmutables)
         (.assign .storage (salesF (.var "_move") "pos") (.var "_index"))
         (.ok { contract := contract, locals := clipperYankRemoveIndexStore I lastIndex move idx, immutables := immStore v }
           evmMovePos) := by
-    exact ExecStmt.assign (hperm := Or.inr (by simpa only [evmIndex, storageStore_executionEnv] using hperm)) hindexEval
+    exact ExecStmt.assign (hperm := Or.inr (by simpa only [evmIndex, setStorage_executionEnv] using hperm)) hindexEval
       (by
         simpa [evmMovePos] using
           clipperYankRemoveAssignMovePos v evmIndex I lastIndex move idx)
@@ -625,18 +621,18 @@ theorem clipperYankRemoveIdNeMovePopEmptySourceReverts (v : ClipperImmutables)
 theorem clipperYankAfterVatRemoveIdEqMoveSourceOk (v : ClipperImmutables)
     (evmVat : EVM.State) (I : ExecutionEnv)
     {acc : Account} (hacc : evmVat.accountMap.get? evmVat.executionEnv.codeOwner = some acc)
-    (hlen : Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩)
+    (hlen : evmVat.storage.load ⟨11⟩ ≠ ⟨0⟩)
     (heq :
       clipperYankArgWord I =
-        Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner
+        evmVat.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)))
+              (evmVat.storage.load ⟨11⟩) ⟨1⟩)))
     (hperm : evmVat.executionEnv.perm = true) :
     let lastIndex :=
-      UInt256.sub (Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+      UInt256.sub (evmVat.storage.load ⟨11⟩) ⟨1⟩
     let move :=
-      Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner
+      evmVat.storage.load
         (clipperYankActiveSlot lastIndex)
     let evmRemove := clipperYankDeleteSaleState (clipperYankRemovePopState evmVat lastIndex) I
     let frameRemoveRet : Frame :=
@@ -646,7 +642,7 @@ theorem clipperYankAfterVatRemoveIdEqMoveSourceOk (v : ClipperImmutables)
       [.internalCall "_remove" [.var "id"] "_removeRet",
         .assign .storage lockedRef (.intLit 0)]
       (.ok frameRemoveRet
-        (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro lastIndex move evmRemove frameRemoveRet
   have hremoveBody :
       ExecFuncBody config
@@ -689,9 +685,9 @@ theorem clipperYankAfterVatRemoveIdEqMoveSourceOk (v : ClipperImmutables)
         frameRemoveRet evmRemove
         .storage lockedRef (.int 0) =
         .ok (frameRemoveRet,
-          Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩) := by
+          evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩)) := by
     simpa [frameRemoveRet] using
-      assign_clipperLocked v evmRemove
+      assign_clipperLockedPlain v evmRemove
         ((clipperYankFluxRetStore I).insert "_removeRet" .unit)
         (clipperYankFluxRetStore_removeRet_locked I) ⟨0⟩
   have hunlock :
@@ -699,40 +695,38 @@ theorem clipperYankAfterVatRemoveIdEqMoveSourceOk (v : ClipperImmutables)
         frameRemoveRet evmRemove
         (.assign .storage lockedRef (.intLit 0))
         (.ok frameRemoveRet
-          (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
-    exact ExecStmt.assign (hperm := Or.inr (by simpa only [evmRemove, clipperYankDeleteSaleState, clipperYankRemovePopState, storageStore_executionEnv] using hperm)) hzero hassign
+          (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
+    exact ExecStmt.assign (hperm := Or.inr (by simpa only [evmRemove, clipperYankDeleteSaleState, clipperYankRemovePopState, setStorage_executionEnv] using hperm)) hzero hassign
   exact ExecBlock.consNormal hremove (ExecBlock.consNormal hunlock ExecBlock.nil)
 
 set_option linter.unusedVariables false in
 theorem clipperYankAfterVatRemoveIdNeMoveSourceOk (v : ClipperImmutables)
     (evmVat : EVM.State) (I : ExecutionEnv)
     {acc : Account} (hacc : evmVat.accountMap.get? evmVat.executionEnv.codeOwner = some acc)
-    (hlen : Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩)
+    (hlen : evmVat.storage.load ⟨11⟩ ≠ ⟨0⟩)
     (hne :
       clipperYankArgWord I ≠
-        Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner
+        evmVat.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)))
+              (evmVat.storage.load ⟨11⟩) ⟨1⟩)))
     (hidxBound :
-      (Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner
+      (evmVat.storage.load
         (clipperYankSalesPosSlot I)).toNat <
-        (Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner ⟨11⟩).toNat)
+        (evmVat.storage.load ⟨11⟩).toNat)
     (hperm : evmVat.executionEnv.perm = true) :
     let lastIndex :=
-      UInt256.sub (Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+      UInt256.sub (evmVat.storage.load ⟨11⟩) ⟨1⟩
     let move :=
-      Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner
+      evmVat.storage.load
         (clipperYankActiveSlot lastIndex)
     let idx :=
-      Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner (clipperYankSalesPosSlot I)
-    let evmIndex := Stele.EVM.storageStore evmVat evmVat.executionEnv.codeOwner
-      (clipperYankActiveSlot idx) move
-    let evmMovePos := Stele.EVM.storageStore evmIndex evmIndex.executionEnv.codeOwner
-      (clipperYankSalesMovePosSlot move) idx
+      evmVat.storage.load (clipperYankSalesPosSlot I)
+    let evmIndex := evmVat.setStorage (evmVat.storage.store (clipperYankActiveSlot idx) move)
+    let evmMovePos := evmIndex.setStorage (evmIndex.storage.store (clipperYankSalesMovePosSlot move) idx)
     let popLastIndex :=
-      UInt256.sub (Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
-    Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ →
+      UInt256.sub (evmMovePos.storage.load ⟨11⟩) ⟨1⟩
+    evmMovePos.storage.load ⟨11⟩ ≠ ⟨0⟩ →
     let evmRemove :=
       clipperYankDeleteSaleState (clipperYankRemovePopState evmMovePos popLastIndex) I
     let frameRemoveRet : Frame :=
@@ -742,7 +736,7 @@ theorem clipperYankAfterVatRemoveIdNeMoveSourceOk (v : ClipperImmutables)
       [.internalCall "_remove" [.var "id"] "_removeRet",
         .assign .storage lockedRef (.intLit 0)]
       (.ok frameRemoveRet
-        (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro lastIndex move idx evmIndex evmMovePos popLastIndex hlenAfter evmRemove frameRemoveRet
   let calleeFrame : Frame :=
     { contract := contract, locals := clipperYankRemoveIndexStore I lastIndex move idx, immutables := immStore v }
@@ -785,9 +779,9 @@ theorem clipperYankAfterVatRemoveIdNeMoveSourceOk (v : ClipperImmutables)
         frameRemoveRet evmRemove
         .storage lockedRef (.int 0) =
         .ok (frameRemoveRet,
-          Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩) := by
+          evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩)) := by
     simpa [frameRemoveRet] using
-      assign_clipperLocked v evmRemove
+      assign_clipperLockedPlain v evmRemove
         ((clipperYankFluxRetStore I).insert "_removeRet" .unit)
         (clipperYankFluxRetStore_removeRet_locked I) ⟨0⟩
   have hunlock :
@@ -795,8 +789,8 @@ theorem clipperYankAfterVatRemoveIdNeMoveSourceOk (v : ClipperImmutables)
         frameRemoveRet evmRemove
         (.assign .storage lockedRef (.intLit 0))
         (.ok frameRemoveRet
-          (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
-    exact ExecStmt.assign (hperm := Or.inr (by simpa only [evmRemove, clipperYankDeleteSaleState, clipperYankRemovePopState, evmMovePos, evmIndex, storageStore_executionEnv] using hperm)) hzero hassign
+          (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
+    exact ExecStmt.assign (hperm := Or.inr (by simpa only [evmRemove, clipperYankDeleteSaleState, clipperYankRemovePopState, evmMovePos, evmIndex, setStorage_executionEnv] using hperm)) hzero hassign
   exact ExecBlock.consNormal hremove (ExecBlock.consNormal hunlock ExecBlock.nil)
 
 theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
@@ -808,19 +802,13 @@ theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
       clipperYankSalesUsrWord (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I ≠ ⟨0⟩)
     (hdogCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-          ⟨13⟩ ⟨1⟩).lookupAccount
+        ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩)).lookupAccount
             (AccountAddress.ofUInt256
               (clipperYankDogTarget (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I))).option
             0 (fun acc => acc.code.size))).toNat)
     (hcallDog :
       typedCallViaEVM config
-        (Stele.EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-          ⟨13⟩ ⟨1⟩)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
         (EVM.address (AccountAddress.ofUInt256
           (clipperYankDogTarget (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I)))
         "digs" 0
@@ -835,7 +823,7 @@ theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
       typedCallViaEVM config evmDog (EVM.address v.vat) "flux" 0
         [v.ilk, .address evmDog.executionEnv.codeOwner, .address evmDog.executionEnv.source,
           .int (Int.ofNat
-            (Stele.EVM.storageLoad evmDog evmDog.executionEnv.codeOwner
+            (evmDog.storage.load
               (clipperYankSalesLotSlot I)).toNat)]
         (true, evmVat, outVat) true)
     (hafter :
@@ -849,20 +837,20 @@ theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
     ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
       yankTransition.body result := by
   intro locals evm0
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
       evalExpr_clipperAuth_true v evm0 I locals (by simp [evm0, initState])
-        (by simp [locals]) hauth
+        (by simp [locals]) (by simpa [evm0, clipperRelyAuthWord, storage_initState_load] using hauth)
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       evalExpr_clipperLocked_zero_true v evm0 locals
-        (by simp [locals]) hlocked
+        (by simp [locals]) (by simpa [evm0, storage_initState_load] using hlocked)
+    simpa [locals, evm0, solcSlotWord, initState] using h
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -871,15 +859,14 @@ theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm0
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
-    simpa [locals, evmLock] using assign_clipperLocked v evm0 locals
+    simpa [locals, evmLock] using assign_clipperLockedPlain v evm0 locals
       (by simp [locals]) ⟨1⟩
   have husrLoad :
       UInt256.land
-        (Stele.EVM.storageLoad evmLock evmLock.executionEnv.codeOwner
+        (evmLock.storage.load
           (clipperYankSalesUsrSlot I)) solcAddrMask ≠ ⟨0⟩ := by
     simpa [evmLock, evm0, initState, clipperYankSalesUsrWord, solcSlotWord,
-      storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-      State.lookupAccount] using husr
+      setStorage_storage_store_accountMap, setStorage_executionEnv, storage_load_eq_solcSlotWord] using husr
   have husrEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         (.binary .ne (.storage (salesF (.var "id") "usr")) zeroAddr) = .ok (.bool true) := by
@@ -889,8 +876,8 @@ theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
         (.binary .gt (.extCodeSize (.storage dogRef)) (.intLit 0)) = .ok (.bool true) := by
     exact clipperEvalYankDogCodeGuard_true v evmLock locals (by simp [locals])
       (by
-        simpa [evmLock, evm0, initState, storageStore_accountMap,
-          storageStore_executionEnv, State.lookupAccount] using hdogCode)
+        simpa [evmLock, evm0, initState, setStorage_storage_store_accountMap,
+          setStorage_executionEnv, State.lookupAccount] using hdogCode)
   have hdogArgs :
       evalExprs? config { contract := contract, locals := locals, immutables := immStore v } evmLock
           [ilkExpr, .storage (salesF (.var "id") "tab")] =
@@ -899,13 +886,11 @@ theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
             .int (Int.ofNat
               (clipperYankSalesTabWord (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I).toNat)] := by
     have htabLoad :
-        Stele.EVM.storageLoad evmLock evmLock.executionEnv.codeOwner
+        evmLock.storage.load
             (clipperYankSalesTabSlot I) =
           clipperYankSalesTabWord (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I := by
       simp [evmLock, evm0, initState, clipperYankSalesTabWord, solcSlotWord,
-        storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-        State.lookupAccount]
-      cases (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩).get? I.codeOwner <;> rfl
+        setStorage_storage_store_accountMap, setStorage_executionEnv, storage_load_eq_solcSlotWord]
     simpa [locals, htabLoad] using clipperEvalYankDogDigsArgs v evmLock I
   have hcallDog' :
       typedCallViaEVM config evmLock
@@ -916,8 +901,8 @@ theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
           .int (Int.ofNat
             (clipperYankSalesTabWord (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I).toNat)]
         (true, evmDog, outDog) true := by
-    simpa [evmLock, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv] using hcallDog
+    simpa [evmLock, evm0, initState, setStorage_storage_store_accountMap,
+      setStorage_executionEnv] using hcallDog
   have hvatEval :
       evalExpr? config
         { contract := contract, locals := clipperYankDogRetStore I, immutables := immStore v } evmDog
@@ -931,7 +916,7 @@ theorem clipperYankAfterVatSourceBlock {σ σ₀ A I} {g : UInt256}
       .ok
         [v.ilk, .address evmDog.executionEnv.codeOwner, .address evmDog.executionEnv.source,
           .int (Int.ofNat
-            (Stele.EVM.storageLoad evmDog evmDog.executionEnv.codeOwner
+            (evmDog.storage.load
               (clipperYankSalesLotSlot I)).toNat)] :=
     clipperEvalYankVatFluxArgsAfterDog v evmDog I
   simpa [yankTransition, nonpayable, auth, lockPrefix, checkedExternalCallStmts,
@@ -967,19 +952,13 @@ theorem clipperYankAfterVatSourceOk {σ σ₀ A I} {g : UInt256}
       clipperYankSalesUsrWord (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I ≠ ⟨0⟩)
     (hdogCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-          ⟨13⟩ ⟨1⟩).lookupAccount
+        ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩)).lookupAccount
             (AccountAddress.ofUInt256
               (clipperYankDogTarget (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I))).option
             0 (fun acc => acc.code.size))).toNat)
     (hcallDog :
       typedCallViaEVM config
-        (Stele.EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-          ⟨13⟩ ⟨1⟩)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
         (EVM.address (AccountAddress.ofUInt256
           (clipperYankDogTarget (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I)))
         "digs" 0
@@ -994,7 +973,7 @@ theorem clipperYankAfterVatSourceOk {σ σ₀ A I} {g : UInt256}
       typedCallViaEVM config evmDog (EVM.address v.vat) "flux" 0
         [v.ilk, .address evmDog.executionEnv.codeOwner, .address evmDog.executionEnv.source,
           .int (Int.ofNat
-            (Stele.EVM.storageLoad evmDog evmDog.executionEnv.codeOwner
+            (evmDog.storage.load
               (clipperYankSalesLotSlot I)).toNat)]
         (true, evmVat, outVat) true)
     (hafter :
@@ -1026,19 +1005,13 @@ theorem clipperYankAfterVatSourceReverts {σ σ₀ A I} {g : UInt256}
       clipperYankSalesUsrWord (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I ≠ ⟨0⟩)
     (hdogCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-          ⟨13⟩ ⟨1⟩).lookupAccount
+        ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩)).lookupAccount
             (AccountAddress.ofUInt256
               (clipperYankDogTarget (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I))).option
             0 (fun acc => acc.code.size))).toNat)
     (hcallDog :
       typedCallViaEVM config
-        (Stele.EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-          ⟨13⟩ ⟨1⟩)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
         (EVM.address (AccountAddress.ofUInt256
           (clipperYankDogTarget (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I)))
         "digs" 0
@@ -1053,7 +1026,7 @@ theorem clipperYankAfterVatSourceReverts {σ σ₀ A I} {g : UInt256}
       typedCallViaEVM config evmDog (EVM.address v.vat) "flux" 0
         [v.ilk, .address evmDog.executionEnv.codeOwner, .address evmDog.executionEnv.source,
           .int (Int.ofNat
-            (Stele.EVM.storageLoad evmDog evmDog.executionEnv.codeOwner
+            (evmDog.storage.load
               (clipperYankSalesLotSlot I)).toNat)]
         (true, evmVat, outVat) true)
     (hafter :

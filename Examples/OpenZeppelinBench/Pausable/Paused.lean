@@ -17,7 +17,7 @@ theorem pausablePausedBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals pausedTransition.body
       (.returned { contract := contract, locals := locals } evm
         (some [(wordToElem .bool
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) ⟨255⟩))])) := by
+          (pausedStoredWord evm))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       have her : evalStorageRef config { contract := contract, locals := locals } evm pausedRef =
@@ -27,7 +27,7 @@ theorem pausablePausedBodyReturns (evm : EVM.State) (locals : Store)
           ({ base := "_paused", steps := [] } : EvaledStorageRef) = some (.elem .bool) := by
         decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := hlocals) (her := her)
-        (hty := hty) (hloc := by rfl), storageLocLoad_bool_offset0_own])
+        (hty := hty) (hloc := by rfl), storageLocLoad_bool_offset0 evm.storage ⟨0⟩])
 
 theorem pausableX_paused {σ σ₀ A I} {g : Sat256}
     (hreach : ∃ k C, RD pausableBenchBytecode I g
@@ -126,10 +126,10 @@ theorem pausablePausedBody {σ σ₀ A I}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(wordToElem .bool (pausedWord σ I))])) := by
-    simpa [pausedRawWord, pausedWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      pausablePausedBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
-        (by simp only [initState]; exact hwv) (by simp)
+    have h := pausablePausedBodyReturns
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+      (by simp only [initState]; exact hwv) (by simp)
+    rwa [pausedStoredWord_initState] at h
   have henc :
       returnEquiv (UInt256.toByteArray (pausedReturnWord σ I))
         (some [wordToElem .bool (pausedWord σ I)]) pausedTransition.returnType := by

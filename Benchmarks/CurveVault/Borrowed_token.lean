@@ -10,7 +10,7 @@ theorem vaultBorrowed_tokenEval (evm : EVM.State) (locals : Store)
     (hlocals : locals.get? "_borrowed_token" = none) :
     evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "_borrowed_token", steps := []}) =
-      .ok (.address (AccountAddress.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat)) := by
+      .ok (.address (AccountAddress.ofNat (evm.storage.load ⟨0⟩).toNat)) := by
   simpa only [wordToElem] using
     vaultEvalScalar evm locals "_borrowed_token" .address
       ⟨0⟩ hlocals rfl rfl
@@ -27,8 +27,8 @@ theorem vaultBorrowed_tokenBodyCore {σ σ₀ A I} {g : UInt256}
   have heval := vaultBorrowed_tokenEval (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ (by simp)
   change evalExpr? config {contract := contract, locals := ∅}
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) _ =
-    .ok (.address (AccountAddress.ofNat (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩).toNat)) at heval
-  rw [codeOwnerStorageWord_initState] at heval
+    .ok (.address (AccountAddress.ofNat ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨0⟩).toNat)) at heval
+  rw [storage_initState_load] at heval
   apply vaultNullaryReturn (t := borrowed_tokenTransition)
     (pc := UInt256.ofNat 99)
     hcode hsize hsz hd rfl rfl heval

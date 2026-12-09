@@ -55,7 +55,7 @@ theorem daiBalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (balanceOfStore I) balanceOfTransition.body
       (.returned { contract := contract, locals := balanceOfStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (balanceOfStorageSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -68,7 +68,7 @@ theorem daiBalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (t := .int uint256Int)
         (loc := wordLoc (balanceOfStorageSlot I) (.int uint256Int))
         (value := .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (balanceOfStorageSlot I)).toNat))
         (hbase := by
           simp [balanceOfStore, balanceOfRef])
@@ -82,7 +82,7 @@ theorem daiBalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256_own evm (balanceOfStorageSlot I))])
+            storageLocLoad_uint256 evm.storage (balanceOfStorageSlot I))])
 
 /-! ## EVM trace -/
 
@@ -171,11 +171,12 @@ theorem daiBalanceOfBodyCoreOk
         (.returned { contract := contract, locals := balanceOfStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (balanceOfWord σ I).toNat))])) := by
-    simpa [balanceOfWord, balanceOfStorageSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       daiBalanceOfBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    rw [storage_initState_load] at h
+    simpa [balanceOfWord, balanceOfStorageSlot] using h
   exact (daiX_balanceOf_ok (g := Sat256.ofUInt256 g) hsz36 hsize hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

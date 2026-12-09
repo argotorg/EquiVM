@@ -201,8 +201,7 @@ theorem dogVowBodyCore {v : DogImmutables} {code : ByteArray}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat
             (solcAddressSlotWord ⟨2⟩ σ I).toNat))])) (immStore v) := by
-    simpa [vowTransition, solcAddressSlotWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       dogAddressGetterBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vowRef) (er := ({ base := "vow", steps := [] } : EvaledStorageRef))
@@ -210,6 +209,8 @@ theorem dogVowBodyCore {v : DogImmutables} {code : ByteArray}
         (by simp only [initState]; exact _hwv) (by simp [vowRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vowRef, EvalResult.bind, pure, bind])
         (by simp [storageTypeAt?, contract, storageDecls, addrSt]) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vowTransition, solcAddressSlotWord, solcSlotWordAt, initState] using h
   exact dogAddressGetterBodyCore (entry := ⟨386⟩) (returnPc := ⟨358⟩)
     (routine := ⟨1439⟩) (slot := ⟨2⟩)
     _hcode (dogDispatchVow _hsel) (dogDecode_vow hsz)

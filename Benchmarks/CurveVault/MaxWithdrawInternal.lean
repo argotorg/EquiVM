@@ -32,7 +32,7 @@ theorem vaultMaxWithdrawRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hbalance : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "balanceOf", steps := [.mindex (.var "_owner")]}) =
       .ok (.int (Int.ofNat balance.toNat)) := by
-    simpa only [hs.storageRead] using vaultBalanceEval evm locals "_owner" _ hbase harg
+    simpa only [SourceState.slotRead hs] using vaultBalanceEval evm locals "_owner" _ hbase harg
   let args : List Expr := [.storage {base := "balanceOf", steps := [.mindex (.var "_owner")]},
     .boolLit true, .intLit (2 ^ 256 - 1)]
   have hargs : evalExprs? config {contract := contract, locals := locals} evm args =

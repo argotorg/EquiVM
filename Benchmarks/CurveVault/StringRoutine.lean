@@ -12,7 +12,7 @@ theorem vaultStringOffsetMemory (mem : ByteArray) (hmem : mem.size ≤ 64) :
     omega
   · exact toByteArray_write_eq _ _ _ hmem (lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 64 (by omega)))
 
-theorem vaultStringRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem vaultStringRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap}
     {k C : Nat} {R : List UInt256} (isName : Bool)
     (hs : SourceState s0 I σ evm) (hpaid : memoryPaidByGas s0)
@@ -25,8 +25,8 @@ theorem vaultStringRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       encodeReturnValue? .string (.bytes bytes) = some out ∧ RDret vaultBytecode g s0 σ out) ∨
     (ExecTransitionBody config contract evm ∅ (vaultStringBody isName) .reverted ∧ RDrev vaultBytecode g s0) := by
   let length := codeOwnerStorageWord I σ (vaultStringSlot isName)
-  have hstorage : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (vaultStringSlot isName) = length :=
-    hs.storageRead _
+  have hstorage : evm.storage.load (vaultStringSlot isName) = length :=
+    SourceState.slotRead hs _
   have hvalueS : evm.executionEnv.weiValue = ⟨0⟩ := by rw [hs.env]; exact hvalue
   obtain ⟨front, hfront, hoff⟩ := vaultStringOffsetMemory mem hmem
   change (⟨32⟩ : UInt256).toByteArray.write 0 mem 64 32 = front ++ (UInt256.ofNat 32).toByteArray at hoff
@@ -41,10 +41,10 @@ theorem vaultStringRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     rw [hcount, hoff,
       vaultStringCopyMemory_header hs _ _ _ hhead hn, hstorage] at rdEnd
     have hret := vaultStringFinish isName (by omega) rdEnd
-    have hdata : (vyperReadDataWords (Stele.EVM.storage evm) (vaultStringSlot isName) 0 ((length.toNat + 31) / 32)).size =
+    have hdata : (vyperReadDataWords evm.storage (vaultStringSlot isName) 0 ((length.toNat + 31) / 32)).size =
         ABI.paddedSize length.toNat := by rw [vyperReadDataWords_size]; rfl
     have hencode := vaultStringOutputNormal I front
-      (vyperReadDataWords (Stele.EVM.storage evm) (vaultStringSlot isName) 0 ((length.toNat + 31) / 32)) length
+      (vyperReadDataWords evm.storage (vaultStringSlot isName) 0 ((length.toNat + 31) / 32)) length
       hcd hfront hnormal hdata
     have hsource := vaultStringSourceReturns evm isName hvalueS (by rw [hstorage]; exact hnormal)
     simp only [vaultStringBytes, hstorage] at hsource

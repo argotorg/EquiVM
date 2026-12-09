@@ -80,16 +80,17 @@ theorem observationWriteLocate (index : UInt256) (field : ObservationWriteField)
     simp only [keyValueToWord_uint256, Nat.div_one, u256_ofNat_toNat, ObservationWriteField.loc,
       observationSlot, show UInt256.ofNat 8 = (⟨8⟩ : UInt256) from rfl, u256_add_comm]
 
-def observationFieldState (evm : EVM.State) (index : UInt256) (field : ObservationWriteField)
-    (obs : OracleObservation) : EVM.State :=
-  modifyStorageWord evm (observationSlot index)
-    (fun old ↦ packedFieldUpdate old (field.word obs) field.bits.1 field.bits.2)
+def observationFieldSlots (s : SlotMap) (index : UInt256) (field : ObservationWriteField)
+    (obs : OracleObservation) : SlotMap :=
+  s.store (observationSlot index)
+    (packedFieldUpdate (s.load (observationSlot index)) (field.word obs)
+      field.bits.1 field.bits.2)
 
-theorem observationWriteFieldStore (evm : EVM.State) (index : UInt256)
+theorem observationWriteFieldStore (s : SlotMap) (index : UInt256)
     (field : ObservationWriteField) (obs : OracleObservation) :
-    (storageLocStore (Stele.EVM.storage evm) (field.loc index) (field.value obs)).map (Stele.EVM.setStorage evm) =
-      some (observationFieldState evm index field obs) := by
-  have h := storageLocStore_packedValue evm (field.loc index) (field.value obs) (field.word obs)
+    storageLocStore s (field.loc index) (field.value obs) =
+      some (observationFieldSlots s index field obs) := by
+  have h := storageLocStore_packedValue s (field.loc index) (field.value obs) (field.word obs)
     (field.wordValue obs) (by cases field <;> rfl)
   cases field <;> exact h
 

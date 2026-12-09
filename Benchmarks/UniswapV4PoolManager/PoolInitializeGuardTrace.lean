@@ -24,7 +24,7 @@ theorem poolInitializeGuardTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     rw [hid]
     exact mappingMemory_slot_any id ⟨6⟩ mem
   have hword : solcSlotWordAt (poolSlot id) evm.accountMap I = poolSlot0Word evm id :=
-    (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   have hcond : UInt256.land (UInt256.ofNat 1461501637330902918203684832716283019655932542975)
       (solcSlotWordAt (keccakWord ⟨0⟩ (UInt256.ofNat 64)
         (twoWordHashMem (keccakWord keyPtr (UInt256.ofNat 160) mem) ⟨6⟩ mem)) evm.accountMap I) =

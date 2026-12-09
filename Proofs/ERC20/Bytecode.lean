@@ -29,23 +29,26 @@ contract's address, so it is restated on those. -/
 
 /-- `Inv` for the account map `σ`: `totalSupply = Σ balances` in the storage of `owner`. -/
 def InvAt (σ : AccountMap) (owner : AccountAddress) : Prop :=
-  Inv { (default : EVM.State) with accountMap := σ, executionEnv.codeOwner := owner }
+  Inv (EVM.State.storage
+    { (default : EVM.State) with accountMap := σ, executionEnv.codeOwner := owner })
 
 /-- `balanceOf[a]` in the storage of `owner`, for the account map `σ`. -/
 def balOfAt (σ : AccountMap) (owner a : AccountAddress) : ℕ :=
-  balOf { (default : EVM.State) with accountMap := σ, executionEnv.codeOwner := owner } a
+  balOf (EVM.State.storage
+    { (default : EVM.State) with accountMap := σ, executionEnv.codeOwner := owner }) a
 
 theorem inv_iff_invAt (evm : EVM.State) :
-    Inv evm ↔ InvAt evm.accountMap evm.executionEnv.codeOwner :=
+    Inv evm.storage ↔ InvAt evm.accountMap evm.executionEnv.codeOwner :=
   Iff.rfl
 
 /-- The state `Ξ` starts from satisfies `Inv` iff its account map does. -/
 theorem inv_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) :
-    Inv (initState σ σ₀ g A I) ↔ InvAt σ I.codeOwner :=
+    Inv (initState σ σ₀ g A I).storage ↔ InvAt σ I.codeOwner :=
   Iff.rfl
 
 theorem balOf_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv)
-    (a : AccountAddress) : balOf (initState σ σ₀ g A I) a = balOfAt σ I.codeOwner a :=
+    (a : AccountAddress) :
+    balOf (initState σ σ₀ g A I).storage a = balOfAt σ I.codeOwner a :=
   rfl
 
 /-! ## Runtime -/
@@ -70,7 +73,7 @@ theorem erc20_bytecode_preserves_inv
       cases h1
       subst h2 h3
       obtain ⟨henv, hInv'⟩ :=
-        erc20_steleExec_preserves_inv hclean ((inv_initState σ σ₀ _ A I).mpr hInv) hstele
+        erc20_steleExec_preserves_inv hclean hacc ((inv_initState σ σ₀ _ A I).mpr hInv) hstele
       rw [inv_iff_invAt, henv] at hInv'
       exact hInv'
     | revert h1 _ => cases h1
@@ -104,7 +107,7 @@ theorem erc20_initcode_establishes_inv (hsup : SupplyClean)
     | success h1 h2 h3 h4 | successVoidReturn h1 h2 h3 h4 =>
       cases h1
       subst h2 h3
-      obtain ⟨henv, hInv⟩ := erc20_deployment_establishes_inv hsup hcd hdeploy
+      obtain ⟨henv, hInv⟩ := erc20_deployment_establishes_inv hsup hcd hacc hdeploy
         (fun a => (balOf_initState σ σ₀ _ A I a).trans (hzero a)) hstele
       rw [inv_iff_invAt, henv] at hInv
       exact ⟨hInv, h4⟩

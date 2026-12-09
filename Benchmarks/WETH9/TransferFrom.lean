@@ -227,8 +227,9 @@ theorem weth9TFDecodeFailRev {σ σ₀ A I} {g : Sat256}
 
 theorem weth9TransferFromBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = weth9Bytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (weth9SelBytes 3)) :
+    (hsel : selIs I (weth9SelBytes 3)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (weth9SelBytes 3) (by native_decide) hsel
   have hdisp := weth9SelectorDispatchTransferFrom hsel
@@ -254,10 +255,10 @@ theorem weth9TransferFromBodyCore {σ σ₀ A I} {g : UInt256}
           swap
           · exact weth9ReEquivExecStatic hcode hstatic hdisp (tfDecode_ok hsz100)
               ((weth9TFSteleSkipSenderSplit (g := Sat256.ofUInt256 g)
-                hwv hsrcAddr hbal).2 hperm)
+                hacc hwv hsrcAddr hbal).2 hperm)
           obtain ⟨evmPost, cs, hbody, hmap⟩ :=
             weth9TFSteleSkipSender (hperm := by assumption) (σ := σ) (σ₀ := σ₀)
-              (A := A) (I := I) (g := Sat256.ofUInt256 g) hwv hsrcAddr hbal
+              (A := A) (I := I) (g := Sat256.ofUInt256 g) hacc hwv hsrcAddr hbal
           exact weth9TFConnect hcode hsel hsz100 hX hbody hmap
         · -- src ≠ caller: load the allowance
           have hne : solcSourceWord I ≠ tfSrcMasked I := fun h =>
@@ -276,10 +277,10 @@ theorem weth9TransferFromBodyCore {σ σ₀ A I} {g : UInt256}
             swap
             · exact weth9ReEquivExecStatic hcode hstatic hdisp (tfDecode_ok hsz100)
                 ((weth9TFSteleSkipMaxSplit (g := Sat256.ofUInt256 g)
-                  hwv hsrcAddr hmax hbal).2 hperm)
+                  hacc hwv hsrcAddr hmax hbal).2 hperm)
             obtain ⟨evmPost, cs, hbody, hmap⟩ :=
               weth9TFSteleSkipMax (hperm := by assumption) (σ := σ) (σ₀ := σ₀)
-                (A := A) (I := I) (g := Sat256.ofUInt256 g) hwv hsrcAddr hmax
+                (A := A) (I := I) (g := Sat256.ofUInt256 g) hacc hwv hsrcAddr hmax
                 hbal
             exact weth9TFConnect hcode hsel hsz100 hX hbody hmap
           · by_cases hallow : (tfWadWord I).toNat ≤ (tfAllowWord I σ).toNat
@@ -292,7 +293,7 @@ theorem weth9TransferFromBodyCore {σ σ₀ A I} {g : UInt256}
               swap
               · exact weth9ReEquivExecStatic hcode hstatic hdisp (tfDecode_ok hsz100)
                   ((weth9TFSteleSpendSplit (g := Sat256.ofUInt256 g)
-                    hwv hsrcAddr hmax hallow hbal).2 hperm)
+                    hacc hwv hsrcAddr hmax hallow hbal).2 hperm)
               have hspendbase : (solcNestedMappingCallerHashMem ⟨4⟩ (tfSrcMasked I) I
                   (wtfAllowHashMem I (tfSrcMasked I))).size = 96 :=
                 nestedHashMem_size ⟨4⟩ (tfSrcMasked I) I _ (wtfAllowHashMem_size I (tfSrcMasked I))
@@ -304,7 +305,7 @@ theorem weth9TransferFromBodyCore {σ σ₀ A I} {g : UInt256}
                 (by simp only [List.length_cons, List.length_nil]; omega)
               obtain ⟨evmPost, cs, hbody, hmap⟩ :=
                 weth9TFSteleSpend (hperm := by assumption) (σ := σ) (σ₀ := σ₀)
-                  (A := A) (I := I) (g := Sat256.ofUInt256 g) hwv hsrcAddr
+                  (A := A) (I := I) (g := Sat256.ofUInt256 g) hacc hwv hsrcAddr
                   hmax hallow
                   hbal
               exact weth9TFConnect hcode hsel hsz100 hX hbody hmap

@@ -8,19 +8,13 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace Auction
 
 def pauseState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨51⟩
-    (pauseWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨51⟩))
+  evm.setStorage (pauseSlots evm.storage)
 
 theorem SourceState.pause {s0 I σ evm} (hs : SourceState s0 I σ evm) :
     SourceState s0 I
       (sstoreAccountMap I.codeOwner σ ⟨51⟩ (pauseWord (solcSlotWord σ I ⟨51⟩))) (pauseState evm) :=
         by
-  have hw : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨51⟩ =
-      solcSlotWord σ I ⟨51⟩ := by
-    exact hs.storageRead _
-  unfold pauseState
-  rw [hw, hs.env]
-  exact hs.storageWrite _ _
+  exact hs.slotReadModifyWrite ⟨51⟩ pauseWord
 
 theorem createCatchRoutine {I g s0 ret R mem aw ptr out σ k C evm locals}
     (h : RD auctionBytecode I g s0 ⟨3116⟩ (ret :: R) mem aw out σ k C)
@@ -47,15 +41,15 @@ theorem createCatchRoutine {I g s0 ret R mem aw ptr out σ k C evm locals}
       · by_cases hpaused : pausedWord σ I = ⟨0⟩
         · obtain ⟨_, _, rd2850⟩ := pauseRoutineOk rd3655 hpaused hperm
             (by jump_dest) (by evm_ov)
-          have hsp : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩ := by
-            rw [hs.env, ← hs.accounts]
+          have hsp : pausedWordOf evm.storage = ⟨0⟩ := by
+            rw [pausedWordOf_source hs]
             exact hpaused
           refine Or.inl ⟨pauseState evm, _, locals', _, _, _, _, ?_, (SourceState.pause hs),
             evm_run rd2850 with [jumpdest, pop, jump hret]⟩
           exact ExecBlock.consNormal (ExecStmt.iteTrue hse
-            (execBlock_append hdecode (pauseBlock evm locals' hpause' hsp (by rw [hs.env]; exact hperm)))) ExecBlock.nil
-        · have hsp : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩ := by
-            rw [hs.env, ← hs.accounts]
+            (execBlock_append hdecode (pauseBlockPlain evm locals' hpause' hsp (by rw [hs.env]; exact hperm)))) ExecBlock.nil
+        · have hsp : pausedWordOf evm.storage ≠ ⟨0⟩ := by
+            rw [pausedWordOf_source hs]
             exact hpaused
           exact Or.inr ⟨ExecBlock.consRevert (ExecStmt.iteTrue hse
             (execBlock_append hdecode (pauseBlockReverts evm locals' hpause' hsp))),

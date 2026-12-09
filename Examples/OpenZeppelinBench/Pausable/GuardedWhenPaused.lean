@@ -11,7 +11,7 @@ namespace OpenZeppelinBench.Pausable
 theorem pausableGuardedWhenPausedBodyReturns (evm : EVM.State) (locals : Store)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hlocals : locals.get? "_paused" = none)
-    (hnz : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩) :
+    (hnz : pausedStoredWord evm ≠ ⟨0⟩) :
     ExecTransitionBody config contract evm locals guardedWhenPausedTransition.body
       (.returned { contract := contract, locals := locals } evm (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
@@ -23,7 +23,7 @@ theorem pausableGuardedWhenPausedBodyReturns (evm : EVM.State) (locals : Store)
 
 theorem pausableGuardedWhenPausedBodyReverts (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hzero : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩) :
+    (hzero : pausedStoredWord evm = ⟨0⟩) :
     ExecTransitionBody config contract evm ∅ guardedWhenPausedTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   unfold guardedWhenPausedTransition
@@ -118,7 +118,7 @@ theorem pausableGuardedWhenPausedBody {σ σ₀ A I}
           guardedWhenPausedTransition.body .reverted := by
       exact pausableGuardedWhenPausedBodyReverts
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (by simp only [initState]; exact hwv) (by simpa [initState] using hzero)
+        (by simp only [initState]; exact hwv) (by rw [pausedStoredWord_initState]; exact hzero)
     exact (pausableX_guardedWhenPaused_revert (g := Sat256.ofUInt256 g) hreach hzero)
       |>.reEquivExecutionRevert hcode hd hdec hbody
   · have hbody :
@@ -130,7 +130,7 @@ theorem pausableGuardedWhenPausedBody {σ σ₀ A I}
             (some [(.bool true)])) := by
       exact pausableGuardedWhenPausedBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
-        (by simp only [initState]; exact hwv) (by simp) (by simpa [initState] using hzero)
+        (by simp only [initState]; exact hwv) (by simp) (by rw [pausedStoredWord_initState]; exact hzero)
     exact (pausableX_guardedWhenPaused (g := Sat256.ofUInt256 g) hreach hzero)
       |>.reEquivExecution hcode hd hdec hbody
         (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))

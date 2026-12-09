@@ -33,9 +33,8 @@ theorem uniswapMintBodyCoreRevert_locked
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hlockedStele :
-      Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩ := by
-    simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage] using hlocked
+      evmS.storage.load ⟨12⟩ ≠ ⟨1⟩ := by
+    simpa [storage_load_eq_solcSlotWord, evmS] using hlocked
   have hbody :
       ExecTransitionBody config contract evmS (mintStore I) mintTransition.body .reverted := by
     exact uniswapMintBodyReverts_locked evmS I

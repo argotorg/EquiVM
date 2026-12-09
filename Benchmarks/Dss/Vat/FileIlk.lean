@@ -256,8 +256,7 @@ theorem evalStorageRef_fileIlkField {evm : EVM.State} {I : ExecutionEnv} {field 
 
 theorem assign_fileIlkSpotStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz100 : 100 ≤ I.calldata.size) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (fileIlkSpotSlotFor I) (fileIlkData I)
+    let evm' := evm.setStorage (evm.storage.store (fileIlkSpotSlotFor I) (fileIlkData I))
     assignStorageRef? config { contract := contract, locals := fileIlkLocals I } evm
       .storage (ilksF (.var "ilk") "spot") (.int (Int.ofNat (fileIlkData I).toNat)) =
         .ok ({ contract := contract, locals := fileIlkLocals I }, evm') := by
@@ -272,12 +271,11 @@ theorem assign_fileIlkSpotStorage (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkSpotSlotFor I) (fileIlkData I)
+  simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (fileIlkSpotSlotFor I) (fileIlkData I))
 
 theorem assign_fileIlkLineStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz100 : 100 ≤ I.calldata.size) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (fileIlkLineSlotFor I) (fileIlkData I)
+    let evm' := evm.setStorage (evm.storage.store (fileIlkLineSlotFor I) (fileIlkData I))
     assignStorageRef? config { contract := contract, locals := fileIlkLocals I } evm
       .storage (ilksF (.var "ilk") "line") (.int (Int.ofNat (fileIlkData I).toNat)) =
         .ok ({ contract := contract, locals := fileIlkLocals I }, evm') := by
@@ -292,12 +290,11 @@ theorem assign_fileIlkLineStorage (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkLineSlotFor I) (fileIlkData I)
+  simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (fileIlkLineSlotFor I) (fileIlkData I))
 
 theorem assign_fileIlkDustStorage (evm : EVM.State) (I : ExecutionEnv)
     (hsz100 : 100 ≤ I.calldata.size) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (fileIlkDustSlotFor I) (fileIlkData I)
+    let evm' := evm.setStorage (evm.storage.store (fileIlkDustSlotFor I) (fileIlkData I))
     assignStorageRef? config { contract := contract, locals := fileIlkLocals I } evm
       .storage (ilksF (.var "ilk") "dust") (.int (Int.ofNat (fileIlkData I).toNat)) =
         .ok ({ contract := contract, locals := fileIlkLocals I }, evm') := by
@@ -312,7 +309,7 @@ theorem assign_fileIlkDustStorage (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm (fileIlkDustSlotFor I) (fileIlkData I)
+  simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (fileIlkDustSlotFor I) (fileIlkData I))
 
 private theorem fileIlkLine_ne_spot : fileIlkLineBytes ≠ fileIlkSpotBytes := by
   native_decide
@@ -331,7 +328,7 @@ theorem vatFileIlkSourceBodySpotSplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileIlkWhat I = fileIlkSpotBytes) :
     let locals := fileIlkLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileIlkSpotSlotFor I) (fileIlkData I)
+    let evm1 := evm0.setStorage (evm0.storage.store (fileIlkSpotSlotFor I) (fileIlkData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileIlkTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -385,7 +382,7 @@ theorem vatFileIlkSourceBodyLineSplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileIlkWhat I = fileIlkLineBytes) :
     let locals := fileIlkLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileIlkLineSlotFor I) (fileIlkData I)
+    let evm1 := evm0.setStorage (evm0.storage.store (fileIlkLineSlotFor I) (fileIlkData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileIlkTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -447,7 +444,7 @@ theorem vatFileIlkSourceBodyDustSplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileIlkWhat I = fileIlkDustBytes) :
     let locals := fileIlkLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileIlkDustSlotFor I) (fileIlkData I)
+    let evm1 := evm0.setStorage (evm0.storage.store (fileIlkDustSlotFor I) (fileIlkData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileIlkTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -1115,7 +1112,7 @@ theorem vatFileIlkBodyCoreOkSpot
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let locals := fileIlkLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileIlkSpotSlotFor I) (fileIlkData I)
+  let evm1 := evm0.setStorage (evm0.storage.store (fileIlkSpotSlotFor I) (fileIlkData I))
   have hboth := vatFileIlkSourceBodySpotSplit (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hsz100 hauth hlive hwhat
   have hbody (hperm : I.perm = true) :
@@ -1164,7 +1161,7 @@ theorem vatFileIlkBodyCoreOkSpot
   have haccounts :
       sstoreAccountMap I.codeOwner σ (fileIlkSpotSlotFor I) (fileIlkData I) =
         evm1.accountMap := by
-    simp [evm1, evm0, initState, storageStore_accountMap]
+    exact (setStorage_storage_store_accountMap evm0 _ _).symm
   have henc : returnEquiv ByteArray.empty none fileIlkTransition.returnType := by
     rw [show fileIlkTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
@@ -1190,7 +1187,7 @@ theorem vatFileIlkBodyCoreOkLine
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let locals := fileIlkLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileIlkLineSlotFor I) (fileIlkData I)
+  let evm1 := evm0.setStorage (evm0.storage.store (fileIlkLineSlotFor I) (fileIlkData I))
   have hspotNe : fileIlkWhat I ≠ fileIlkSpotBytes := by
     intro hbad; exact fileIlkLine_ne_spot (by rw [← hwhat, hbad])
   have hboth := vatFileIlkSourceBodyLineSplit (σ := σ)
@@ -1248,7 +1245,7 @@ theorem vatFileIlkBodyCoreOkLine
   have haccounts :
       sstoreAccountMap I.codeOwner σ (fileIlkLineSlotFor I) (fileIlkData I) =
         evm1.accountMap := by
-    simp [evm1, evm0, initState, storageStore_accountMap]
+    exact (setStorage_storage_store_accountMap evm0 _ _).symm
   have henc : returnEquiv ByteArray.empty none fileIlkTransition.returnType := by
     rw [show fileIlkTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
@@ -1274,7 +1271,7 @@ theorem vatFileIlkBodyCoreOkDust
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let locals := fileIlkLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fileIlkDustSlotFor I) (fileIlkData I)
+  let evm1 := evm0.setStorage (evm0.storage.store (fileIlkDustSlotFor I) (fileIlkData I))
   have hspotNe : fileIlkWhat I ≠ fileIlkSpotBytes := by
     intro hbad; exact fileIlkDust_ne_spot (by rw [← hwhat, hbad])
   have hlineNe : fileIlkWhat I ≠ fileIlkLineBytes := by
@@ -1341,7 +1338,7 @@ theorem vatFileIlkBodyCoreOkDust
   have haccounts :
       sstoreAccountMap I.codeOwner σ (fileIlkDustSlotFor I) (fileIlkData I) =
         evm1.accountMap := by
-    simp [evm1, evm0, initState, storageStore_accountMap]
+    exact (setStorage_storage_store_accountMap evm0 _ _).symm
   have henc : returnEquiv ByteArray.empty none fileIlkTransition.returnType := by
     rw [show fileIlkTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

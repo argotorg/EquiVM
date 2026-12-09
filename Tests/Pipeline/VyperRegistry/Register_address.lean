@@ -141,8 +141,8 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
   have howner : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .caller) (.storage ownerRef)) =
       .ok (.bool (decide (UInt256.ofNat I.source.val = solcSlotWordAt ⟨0⟩ σ I))) := by
-    rw [evalCallerEqOwner _ (by simp) (by rw [storageLoad_initState_ofUInt256_solcSlotWordAt]; exact hwf.1),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+    rw [evalCallerEqOwner _ (by simp) (by rw [slotLoad_initState_solcSlotWordAt]; exact hwf.1),
+      slotLoad_initState_solcSlotWordAt]
     rfl
   by_cases hown : UInt256.ofNat I.source.val = solcSlotWordAt ⟨0⟩ σ I
   swap
@@ -190,7 +190,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
         (hbase := by rw [hL1def, store_get_ne _ _ (by decide), hL1])
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
   set L2 : Store := L1.insert "id" (uint256Value nid) with hL2def
   have hid : ∀ evm, evalExpr? config (frame L2) evm (.var "id") = .ok (uint256Value nid) := fun evm =>
     evalVar _ _ "id" _ (by rw [hL2def, store_get_self])
@@ -232,8 +232,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     (by rw [ulit_toNat' 1 (by decide)]; exact hfit1)
   have hassign1 : assignStorageRef? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage nextIdRef
       (uint256Value (nid + UInt256.ofNat 1)) =
-      .ok (frame L2, Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 19)
-        (nid + UInt256.ofNat 1)) := by
+      .ok (frame L2, storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 19) (nid + UInt256.ofNat 1)) := by
     apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "nextId", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 19))
@@ -252,14 +251,13 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     exact ExecBlock.consNormal hcheck (ExecBlock.consNormal (ExecStmt.requireTrue hgt')
       (ExecBlock.consNormal (ExecStmt.letDecl hidRead)
         (ExecBlock.consStatic (ExecStmt.assignStatic hadd1 hassign1 (by show I.perm = false; exact hpf)))))
-  set evm1 := Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 19) (nid + UInt256.ofNat 1)
+  set evm1 := storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 19) (nid + UInt256.ofNat 1)
     with hevm1
-  have hs1 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (rσ1 σ I) evm1 := SourceState.init.storageWrite _ _
+  have hs1 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (rσ1 σ I) evm1 := SourceState.init.slotWrite _ _
   have hlit := evalEntryLit L2 evm1 (AccountAddress.ofNat (argWord I).toNat) wgt
     (by rw [hL2def, store_get_ne _ _ (by decide), hL1def, store_get_ne _ _ (by decide), hLacc])
     (by rw [hL2def, store_get_ne _ _ (by decide), hL1def, store_get_ne _ _ (by decide), hLw])
-  set evm4 := Stele.EVM.storageStore (Stele.EVM.storageStore (Stele.EVM.storageStore evm1 I.codeOwner (entrySlot nid) (argWord I))
-    I.codeOwner (entrySlot nid + UInt256.ofNat 1) wgt) I.codeOwner (entrySlot nid + UInt256.ofNat 2) (UInt256.ofNat 1) with hevm4
+  set evm4 := storeSlot (storeSlot (storeSlot evm1 (entrySlot nid) (argWord I)) (entrySlot nid + UInt256.ofNat 1) wgt) (entrySlot nid + UInt256.ofNat 2) (UInt256.ofNat 1) with hevm4
   have hassign2 : assignStorageRef? config (frame L2) evm1 .storage entryIdRef
       (.struct "Entry" [("account", .address (AccountAddress.ofNat (argWord I).toNat)), ("weight", uint256Value wgt),
         ("active", .bool true)]) = .ok (frame L2, evm4) := by
@@ -267,7 +265,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     simp only [hs1.env, word_roundtrip hcanon] at h2
     exact h2
   have hs4 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (rσ4 σ I wgt) evm4 :=
-    ((hs1.storageWrite _ _).storageWrite _ _).storageWrite _ _
+    ((hs1.slotWrite _ _).slotWrite _ _).slotWrite _ _
   -- pc 967: the capacity check on the length word as it is after the entry stores (both sides
   -- read it raw, so the entry slots may even alias it)
   obtain ⟨hm256, hm288, hm320⟩ := rM3_load m hm wgt I nid
@@ -292,7 +290,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
                 (elem := .elem (.int (.uint ⟨256, by decide⟩)))
                 (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
                 (hty := by show storageTypeAt? contract.storage _ = _; decide) (hnotrans := rfl)
-                (by rw [hs4.storageRead]; show 16 ≤ (rLen σ I wgt).toNat; omega))))))))
+                (by rw [hs4.slotRead]; show 16 ≤ (rLen σ I wgt).toNat; omega))))))))
   have hlen16 : (rLen σ I wgt).toNat ≤ 16 := by omega
   obtain ⟨_, _, rd6⟩ := registryBlocks.registry_block_967_fallthrough (by simp) hperm
     (by
@@ -307,24 +305,20 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     have h := u256_ofNat_toNat_add_eq_add_of_lt (rLen σ I wgt) (UInt256.ofNat 1)
       (by rw [ulit_toNat' 1 (by decide)]; exact lt_size_of_lt_sign (by omega))
     rwa [ulit_toNat' 1 (by decide)] at h
-  set evm6 := Stele.EVM.storageStore (Stele.EVM.storageStore evm4 I.codeOwner (UInt256.ofNat 3 + rLen σ I wgt) nid)
-    I.codeOwner (UInt256.ofNat 2) (rLen σ I wgt + UInt256.ofNat 1) with hevm6
+  set evm6 := storeSlot (storeSlot evm4 (UInt256.ofNat 3 + rLen σ I wgt) nid) (UInt256.ofNat 2) (rLen σ I wgt + UInt256.ofNat 1) with hevm6
   have hpush : pushArray? config (frame L2) evm4 idsRef0 (some (uint256Value nid)) = .ok evm6 := by
-    have h := pushIds L2 evm4 nid hnone2.2.2.1 (by rw [hs4.storageRead]; show (rLen σ I wgt).toNat < 16; omega)
-    rw [hs4.storageRead] at h
-    simp only [storageStore_executionEnv, hs4.env] at h
+    have h := pushIds L2 evm4 nid hnone2.2.2.1 (by rw [hs4.slotRead]; show (rLen σ I wgt).toNat < 16; omega)
+    rw [hs4.slotRead] at h
     rw [h]
-    show EvalResult.ok (Stele.EVM.storageStore (Stele.EVM.storageStore evm4 I.codeOwner
-      (UInt256.ofNat 2 + UInt256.ofNat 1 + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat (rLen σ I wgt).toNat))).toNat * 1)) nid)
-      I.codeOwner (UInt256.ofNat 2) (UInt256.ofNat ((rLen σ I wgt).toNat + 1))) = _
+    show EvalResult.ok (storeSlot (storeSlot evm4 (UInt256.ofNat 2 + UInt256.ofNat 1 + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat (rLen σ I wgt).toNat))).toNat * 1)) nid) (UInt256.ofNat 2) (UInt256.ofNat ((rLen σ I wgt).toNat + 1))) = _
     rw [idsSlot_eq, hofnat]
   have hs6 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (rσ6 σ I wgt) evm6 :=
-    (hs4.storageWrite _ _).storageWrite _ _
+    (hs4.slotWrite _ _).slotWrite _ _
   have htw : evalExpr? config (frame L2) evm6 (.storage twRef') = .ok (uint256Value (rTw σ I wgt)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "totalWeight", steps := [] }) (physicalSlot := UInt256.ofNat 20) (hbase := hnone2.2.2.2)
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
-        (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl), hs6.storageRead]
+        (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl), hs6.slotRead]
     rfl
   -- pc 1021
   by_cases hfit2 : (rTw σ I wgt).toNat + wgt.toNat < UInt256.size
@@ -355,20 +349,21 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     rM3_return m hm wgt I nid wgt] at rd8
   have hadd3 := evalExpr_uint256_add htw (hw2 _) hfit2
   have hassign3 : assignStorageRef? config (frame L2) evm6 .storage twRef' (uint256Value (rTw σ I wgt + wgt)) =
-      .ok (frame L2, Stele.EVM.storageStore evm6 I.codeOwner (UInt256.ofNat 20) (rTw σ I wgt + wgt)) := by
+      .ok (frame L2, storeSlot evm6 (UInt256.ofNat 20) (rTw σ I wgt + wgt)) := by
     apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "totalWeight", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 20))
       (hbase := hnone2.2.2.2) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-    erw [storageLocStore_uint256, hs6.env]
-  have hemit : evalExprs? config (frame L2) (Stele.EVM.storageStore evm6 I.codeOwner (UInt256.ofNat 20) (rTw σ I wgt + wgt))
+    apply storageLocStore_plain
+    erw [storageLocStore_uint256]
+  have hemit : evalExprs? config (frame L2) (storeSlot evm6 (UInt256.ofNat 20) (rTw σ I wgt + wgt))
       [.var "id", .var "account", .var "weight"] =
       .ok [uint256Value nid, .address (AccountAddress.ofNat (argWord I).toNat), uint256Value wgt] := by
     rw [evalExprs?, hid, evalExprs?, hacc2, evalExprs?, hw2, evalExprs?]
     rfl
   have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) callargs t.body
-      (.returned (frame L2) (Stele.EVM.storageStore evm6 I.codeOwner (UInt256.ofNat 20) (rTw σ I wgt + wgt))
+      (.returned (frame L2) (storeSlot evm6 (UInt256.ofNat 20) (rTw σ I wgt + wgt))
         (some [uint256Value nid])) :=
     ExecFuncBody.execBlockRet (hprefix _
       (ExecBlock.consNormal hcheck (ExecBlock.consNormal (ExecStmt.requireTrue hgt')
@@ -377,9 +372,9 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
             (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs1.env] using hperm)) hlit hassign2)
               (ExecBlock.consNormal (ExecStmt.pushVal (hperm := by simpa only [hs4.env] using hperm) (hid _) hpush)
                 (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs6.env] using hperm)) hadd3 hassign3)
-                  (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv, hs6.env] using hperm) hemit)
+                  (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [setStorage_executionEnv, hs6.env] using hperm) hemit)
                     (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton (hid _)))))))))))))
-  exact rd8.reEquivExecutionGen hcode hd hdec hbody ((hs6.storageWrite _ _).accounts)
+  exact rd8.reEquivExecutionGen hcode hd hdec hbody ((hs6.slotWrite _ _).accounts)
     (by rw [hret]; exact returnEquiv_of_encode (uint256ReturnEncoding _))
 
 /-! ### The two selectors -/
@@ -412,7 +407,7 @@ theorem raDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
 /-- `register(address)`: the theorem `Correct.lean` routes selector 2 to. -/
 theorem registryRegister_addressBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (registrySelBytes 2)) :
+    (hsel : selIs I (registrySelBytes 2)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 2) rfl hsel
   obtain ⟨_, _, rd⟩ := registryReachRegister_addressBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel

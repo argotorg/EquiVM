@@ -38,7 +38,7 @@ theorem cometTrackingSupplyBranch {v : CometWithExtendedAssetListImmutables}
   rw [hfield] at r2
   by_cases hen : TrackingEnabled v false evm
   · have hle : v.baseMinForRewards.toNat ≤ total.toNat := by
-      simpa only [TrackingEnabled, hs.storageRead] using hen
+      simpa only [TrackingEnabled, hs.slotRead] using hen
     have r3 := cometWithExtendedAssetList_block_8044_taken (immWords := wordsOf (immStore v))
       (by omega)
       (by rw [wordsOf_immStore_baseMinForRewards, wordOfInt_ofNat_toNat, hclean,
@@ -47,10 +47,10 @@ theorem cometTrackingSupplyBranch {v : CometWithExtendedAssetListImmutables}
     simp only [cometWithExtendedAssetList_block_8044_taken_stack,
       wordsOf_immStore_baseMinForRewards, wordOfInt_ofNat_toNat, hclean] at r3
     have hu := cometTrackingSupplyUpdate (v := v) (by simpa using hstack) hperm hs r3
-    simpa only [TrackingBranchValid, trackingBranchState, if_pos hen, hs.storageRead] using hu
+    simpa only [TrackingBranchValid, trackingBranchState, if_pos hen, hs.slotRead] using hu
   · have hlt : total.toNat < v.baseMinForRewards.toNat := by
       have hn : ¬ v.baseMinForRewards.toNat ≤ total.toNat := by
-        simpa only [TrackingEnabled, hs.storageRead] using hen
+        simpa only [TrackingEnabled, hs.slotRead] using hen
       omega
     have r3 := cometWithExtendedAssetList_block_8044_fallthrough
       (immWords := wordsOf (immStore v)) (by omega)
@@ -101,15 +101,15 @@ theorem cometTrackingBorrowBranch {v : CometWithExtendedAssetListImmutables}
   rw [hclean] at r4
   by_cases hen : TrackingEnabled v true evm
   · have hle : v.baseMinForRewards.toNat ≤ total.toNat := by
-      simpa only [TrackingEnabled, hs.storageRead] using hen
+      simpa only [TrackingEnabled, hs.slotRead] using hen
     have r5 := cometWithExtendedAssetList_block_8117_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [ult_zero hle]; decide)
       (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
     have hu := cometTrackingBorrowUpdate (v := v) hstack hperm hs r5
-    simpa only [TrackingBranchValid, trackingBranchState, if_pos hen, hs.storageRead] using hu
+    simpa only [TrackingBranchValid, trackingBranchState, if_pos hen, hs.slotRead] using hu
   · have hlt : total.toNat < v.baseMinForRewards.toNat := by
       have hn : ¬ v.baseMinForRewards.toNat ≤ total.toNat := by
-        simpa only [TrackingEnabled, hs.storageRead] using hen
+        simpa only [TrackingEnabled, hs.slotRead] using hen
       omega
     have r5 := cometWithExtendedAssetList_block_8117_fallthrough
       (immWords := wordsOf (immStore v)) (by omega) (by rw [ult_one hlt]; decide) r4

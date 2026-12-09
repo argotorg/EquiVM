@@ -90,7 +90,7 @@ theorem evalLiquidatorField (evm : EVM.State) (locals imms : Store)
     evalExpr? config { contract := contract, locals := locals, immutables := imms }
       evm (liquidatorFieldExpr i) =
       .ok (.int (liquidatorFieldWord
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (liquidatorSlot addr)) i).toNat) := by
+        (evm.storage.load (liquidatorSlot addr)) i).toNat) := by
   have hbound : (liquidatorFieldOffset i).val + (liquidatorFieldSize i).val - 1 < 32 := by
     rcases i with ⟨i, hi⟩; interval_cases i <;> dsimp only [liquidatorFieldSize, liquidatorFieldOffset] <;> decide
   apply evalExpr_storage_scalar_value (hbackend := rfl)
@@ -143,7 +143,7 @@ theorem liquidatorPoints_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
       (by simp [frame, calldataLocalFrame, addressGetterArgs])
       (by simp only [frame, calldataLocalFrame, addressGetterArgs, Std.HashMap.get?_eq_getElem?,
           Std.HashMap.getElem?_insert]; rfl)
-    simpa only [storageLoad_initState_solcSlotWord, liquidatorWord, solcSlotWordAt] using h
+    simpa only [storage_initState_load, liquidatorWord, solcSlotWordAt] using h
   change evalExprs? config frame (initState σ σ₀ g A I)
     [liquidatorFieldExpr 0, liquidatorFieldExpr 1, liquidatorFieldExpr 2, liquidatorFieldExpr 3] = _
   simp only [evalExprs?, he, pure, bind, EvalResult.bind]

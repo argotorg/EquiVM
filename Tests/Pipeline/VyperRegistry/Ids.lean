@@ -36,7 +36,7 @@ theorem idsDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort
 /-- `ids(uint256)`: the theorem `Correct.lean` routes selector 11 to. -/
 theorem registryIdsBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (registrySelBytes 11)) :
+    (hsel : selIs I (registrySelBytes 11)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 11) rfl hsel
   obtain ⟨_, _, rd⟩ := registryReachIdsBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
@@ -89,9 +89,9 @@ theorem registryIdsBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
           (her := evalStorageRef_aindex_ok hidx (by show storageTypeAt? contract.storage _ = _; decide) ⟨_, rfl⟩ hlen hlt)
           (hty := rfl)
           (hcheck := vyperCheckRef_aindex_ok (hbounds := rfl) (hanchor := rfl)
-            (by rw [storageLoad_initState_ofUInt256_solcSlotWordAt]; exact hlt))
+            (by rw [slotLoad_initState_solcSlotWordAt]; exact hlt))
           (hloc := rfl),
-        storageLoad_initState_ofUInt256_solcSlotWordAt, idsSlot_eq]
+        slotLoad_initState_solcSlotWordAt, idsSlot_eq]
     exact rd3.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
   · obtain ⟨_, _, rd2⟩ := registryBlocks.registry_block_1508_taken (by simp)
       (by rw [slotWord_eq, ult_zero (by show (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat ≤ (argWord I).toNat; omega)]; decide)

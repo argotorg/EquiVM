@@ -37,7 +37,8 @@ theorem stringStoreLiteSetNewLongRuntime
         (I.calldata.readBytes
           ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32) ≠ ⟨0⟩)
     (hnewShort :
-      ¬ (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)).toNat < 32) :
+      ¬ (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)).toNat < 32)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor stringStoreLiteConfig stringStoreLiteContract
       σ σ₀ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
@@ -72,11 +73,15 @@ theorem stringStoreLiteSetNewLongRuntime
   have hvalueSizeLong : ¬ (setDecodedValueBytes I).size < 32 := by
     rw [setDecodedValueBytes_size hpayload]
     exact hnewShort
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex : CodeOwnerExists evmStele0 := codeOwnerExists_initState hacc
+  have hself : evmStele0.setStorage acc.storage = evmStele0 :=
+    setStorage_initState_self hacc
+  have hloadAcc : SlotMap.load acc.storage ⟨0⟩ = currentLengthHeaderWord σ I :=
+    (solcSlotWord_of_get? hacc ⟨0⟩).symm
   have hload :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
+      evmStele0.storage.load ⟨0⟩ = currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   let len : UInt256 :=
     uInt256OfByteArray
       (I.calldata.readBytes
@@ -137,264 +142,36 @@ theorem stringStoreLiteSetNewLongRuntime
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩)
           ⟨32⟩) ≠ ⟨0⟩
-    · by_cases haccStele0 :
-          ∃ acc, evmStele0.accountMap.get? evmStele0.executionEnv.codeOwner = some acc
-      · obtain ⟨accStele0, haccStele0⟩ := haccStele0
-        let evmStele1 : EVM.State :=
-          Stele.EVM.storageStore
-            (evmWriteDataWords evmStele0
-              ⟨0⟩ (setDecodedValueBytes I) 0 (((setDecodedValueBytes I).size + 31) / 32))
-            (evmWriteDataWords evmStele0
-              ⟨0⟩ (setDecodedValueBytes I) 0
-              (((setDecodedValueBytes I).size + 31) / 32)).executionEnv.codeOwner
-            ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size)
-        have hdataWrite :
-            Stele.EVM.storageStore
-              (evmWriteDataWords
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                ⟨0⟩ (setDecodedValueBytes I) 0 (((setDecodedValueBytes I).size + 31) / 32))
-              (evmWriteDataWords
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                ⟨0⟩ (setDecodedValueBytes I) 0
-                (((setDecodedValueBytes I).size + 31) / 32)).executionEnv.codeOwner
-              ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size) =
-                evmStele1 := by
-          simp [evmStele1, evmStele0, initState]
-        have hsplit :=
-          stringStoreLiteX_setLongValueShortValidPresentResidual hcode hsize hwv hsel
-            hsz36 hhi hoffMax hlenWord hsizeSign hlenMax hpayload
-            hvalueNonempty hnewShort hflag hvalid accStele0 haccStele0
-            evmStele1 hdataWrite
-        let oldLen : UInt256 :=
-          UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
-        have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
-          checkBytesPacked_of_storageLoad_land_one_zero
-          (by rw [Stele.EVM.storage_load]; exact hload) hflag
-        have hwrite₀ :=
-          writeCurrentLongPacked (evm := evmStele0)
-            (header := currentLengthHeaderWord σ I) (len := oldLen)
-            (value := setDecodedValueBytes I)
-            hvalueSizeLong hload hpacked hflag rfl (by simpa [oldLen] using hvalid)
-        have hwrite :
-            stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
-          simpa [evmStele1, evmStele0, initState] using hwrite₀
-        by_cases hperm : I.perm = true
-        swap
-        · have hpf : I.perm = false := by simpa using hperm
-          exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
-        obtain ⟨evmEvm1, hState, hret⟩ := permSplit_true hperm hsplit
-        exact setRuntimeOfWriteEVMStateEq (hperm := by assumption) hcode hwv hret hd hdec hwrite
-          rfl hState.accountMap henc
-      · have hmissingStele0 :
-            evmStele0.accountMap.get? evmStele0.executionEnv.codeOwner = none := by
-          cases hfind : evmStele0.accountMap.get? evmStele0.executionEnv.codeOwner with
-          | none => rfl
-          | some acc => exact False.elim (haccStele0 ⟨acc, hfind⟩)
-        have hmissingSteleI : σ.get? I.codeOwner = none := by
-          simpa [evmStele0, initState] using hmissingStele0
-        have hmissingEvmI : σ.get? I.codeOwner = none :=
-          hmissingSteleI
-        have hmissingEvm0 :
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I).accountMap.get?
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
-              none := by
-          simpa [initState] using hmissingEvmI
-        let oldLen : UInt256 :=
-          UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
-        have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
-          checkBytesPacked_of_storageLoad_land_one_zero
-          (by rw [Stele.EVM.storage_load]; exact hload) hflag
-        have hwrite :
-            stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) = .ok evmStele0 :=
-          writeCurrentLongPackedAbsent (evm := evmStele0)
-            (header := currentLengthHeaderWord σ I) (len := oldLen)
-            (value := setDecodedValueBytes I)
-            hvalueSizeLong hload hpacked hflag rfl (by simpa [oldLen] using hvalid)
-            hmissingStele0
-        have hsizeDecoded : (setDecodedValueBytes I).size = len.toNat := by
-          rw [setDecodedValueBytes_size hpayload, hlenAbi]
-        have hretWord :
-            UInt256.ofNat (setDecodedValueBytes I).size = len := by
-          rw [hsizeDecoded]
-          exact u256_ofNat_toNat len
-        have hlong : ¬ len.toNat < 32 := by
-          simpa [hlenAbi] using hnewShort
-        obtain ⟨_, _, rd1405⟩ :=
-          stringStoreLiteX_setShortValidWriteLongReach1405
-            (payloadStart := payloadStart) (len := len) (oldLen := oldLen)
-            hnz hlenMaxLen hsrc rd1350 hflag rfl (by simpa [oldLen] using hvalid)
-        by_cases hmod : len.toNat % 32 = 0
-        · have hsplit :=
-            stringStoreLiteX_setWriteLongFrom1405NoTail
-              (payloadStart := payloadStart) (len := len) (oldLen := oldLen)
-              (aw := setHelperEntryAw len) (mem := setPaddedMem I.calldata len payloadStart)
-              (rdata := ByteArray.empty)
-              hlong hmod rd1405
-              (longDataWordsLoopMloadCost_setHelper_zero (len := len) hlenMaxLen)
-          by_cases hperm : I.perm = true
-          swap
-          · have hpf : I.perm = false := by simpa using hperm
-            exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
-          obtain ⟨k261, C261, rd261₀⟩ := permSplit_true hperm hsplit
-          have hawLoop :
-              longDataWordsLoopAw (clearCurrentHashAw (setHelperEntryAw len)) ⟨128⟩ ⟨32⟩
-                (len.toNat / 32) =
-              clearCurrentHashAw (setHelperEntryAw len) :=
-            longDataWordsLoopAw_setHelper_eq (len := len) hlenMaxLen (len.toNat / 32) (by omega)
-          have hreach261 :
-              ∃ k C, RD stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨261⟩
-                [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
-                (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                (clearCurrentHashAw (setHelperEntryAw len)) ByteArray.empty
-                (sstoreAccountMap I.codeOwner
-                  (longDataWordsForwardFrom I.codeOwner σ clearCurrentBaseWord ⟨32⟩ ⟨128⟩
-                    (clearCurrentHashAw (setHelperEntryAw len))
-                    (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                    (len.toNat / 32))
-                  ⟨0⟩ (len * (⟨2⟩ : UInt256) + ⟨1⟩)) k C := by
-            refine ⟨k261, C261, ?_⟩
-            simpa [hawLoop] using rd261₀
-          have hret := stringStoreLiteX_setLongReturnFromWriteAfterClearBase
-            (σ := σ) (σ₀ := σ₀) (A := A)
-            (I := I) (g := Sat256.ofUInt256 g) (len := len) (payloadStart := payloadStart)
-            hnz hlong hlenMaxLen hsrc hreach261
-          let evmPostMap :=
-            sstoreAccountMap I.codeOwner
-              (longDataWordsForwardFrom I.codeOwner σ clearCurrentBaseWord ⟨32⟩ ⟨128⟩
-                (clearCurrentHashAw (setHelperEntryAw len))
-                (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                (len.toNat / 32))
-              ⟨0⟩ (len * (⟨2⟩ : UInt256) + ⟨1⟩)
-          have hforwardEvm :
-              longDataWordsForwardFrom I.codeOwner σ clearCurrentBaseWord ⟨32⟩ ⟨128⟩
-                (clearCurrentHashAw (setHelperEntryAw len))
-                (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                (len.toNat / 32) = σ :=
-            longDataWordsForwardFrom_absent_same
-              (owner := I.codeOwner) (τ := σ) (slot := clearCurrentBaseWord)
-              (stride := (⟨32⟩ : UInt256)) (ptr := (⟨128⟩ : UInt256))
-              (aw := clearCurrentHashAw (setHelperEntryAw len))
-              (mem := clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-              (fuel := len.toNat / 32) hmissingEvmI
-          have hpostMap : evmPostMap = σ := by
-            dsimp [evmPostMap]
-            rw [hforwardEvm]
-            exact sstoreAccountMap_absent_same hmissingEvmI
-          let evmEvm1 : EVM.State := { evmStele0 with accountMap := evmPostMap }
-          have hState : EVMStateEquiv evmEvm1 evmStele0 := by
-            refine ⟨?_, ?_⟩
-            · simp [evmEvm1]
-            · simpa [evmEvm1, evmStele0, initState, hpostMap]
-          have hret' :
-              RDret stringStoreLiteBytecode (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                evmEvm1.accountMap
-                (UInt256.toByteArray (UInt256.ofNat (setDecodedValueBytes I).size)) := by
-            simpa [evmEvm1, evmPostMap, hpostMap, hretWord] using hret
-          exact setRuntimeOfWriteEVMStateEq (hperm := by assumption) hcode hwv hret' hd hdec hwrite
-            rfl hState.accountMap henc
-        · let wordTail : UInt256 :=
-            UInt256.ofNat (fromBytesBigEndian
-              (((setDecodedValueBytes I).toList.drop (32 * (len.toNat / 32))) ++
-                List.replicate
-                  (32 - ((setDecodedValueBytes I).toList.drop (32 * (len.toNat / 32))).length)
-                  0))
-          have hwordTail :
-              longDataWordsLoopWord
-                (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                ⟨128⟩
-                (UInt256.ofNat (32 * (len.toNat / 32 + 1))) 0 = wordTail := by
-            dsimp [wordTail]
-            exact longDataWordsLoopWord_setHelper_decoded_tail_word
-              (I := I) (len := len) (payloadStart := payloadStart)
-              hnz hlenMaxLen hsrc hmod hlenAbi rfl hoffMax
-          have hmloadTail :
-              (if (⟨128⟩ + longDataWordsLoopStride ⟨32⟩ (len.toNat / 32)).toNat ≥
-                    (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart)).size then
-                  ⟨0⟩
-               else UInt256.ofNat (fromByteArrayBigEndian
-                ((clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart)).readWithPadding
-                  (⟨128⟩ + longDataWordsLoopStride ⟨32⟩ (len.toNat / 32)).toNat 32))) = wordTail := by
-            dsimp [wordTail]
-            exact longDataWordsLoopMload_setHelper_decoded_tail_word
-              (I := I) (len := len) (payloadStart := payloadStart)
-              hnz hlenMaxLen hsrc hmod hlenAbi rfl hoffMax
-          have hsplit :=
-            stringStoreLiteX_setWriteLongFrom1405Tail
-              (payloadStart := payloadStart) (len := len) (oldLen := oldLen)
-              (wordTail := wordTail) (awTail := clearCurrentHashAw (setHelperEntryAw len))
-              (aw := setHelperEntryAw len) (mem := setPaddedMem I.calldata len payloadStart)
-              (rdata := ByteArray.empty)
-              hlong hmod rd1405
-              (longDataWordsLoopMloadCost_setHelper_zero (len := len) hlenMaxLen)
-              (longDataWordsLoopTailMloadCost_setHelper_zero (len := len) hlenMaxLen hmod)
-              hmloadTail
-              (longDataWordsLoopAw_setHelper_tail_mload_eq (len := len) hlenMaxLen hmod)
-          by_cases hperm : I.perm = true
-          swap
-          · have hpf : I.perm = false := by simpa using hperm
-            exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
-          obtain ⟨k261, C261, rd261₀⟩ := permSplit_true hperm hsplit
-          have hreach261 :
-              ∃ k C, RD stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨261⟩
-                [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
-                (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                (clearCurrentHashAw (setHelperEntryAw len)) ByteArray.empty
-                (sstoreAccountMap I.codeOwner
-                  (sstoreAccountMap I.codeOwner
-                    (longDataWordsForwardFrom I.codeOwner σ clearCurrentBaseWord ⟨32⟩ ⟨128⟩
-                      (clearCurrentHashAw (setHelperEntryAw len))
-                      (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                      (len.toNat / 32))
-                  (longDataWordsLoopSlot clearCurrentBaseWord (len.toNat / 32))
-                  (longDataTailMaskedWord wordTail len))
-                  ⟨0⟩ (len * (⟨2⟩ : UInt256) + ⟨1⟩)) k C := by
-            exact ⟨k261, C261, rd261₀⟩
-          have hret := stringStoreLiteX_setLongReturnFromWriteAfterClearBase
-            (σ := σ) (σ₀ := σ₀) (A := A)
-            (I := I) (g := Sat256.ofUInt256 g) (len := len) (payloadStart := payloadStart)
-            hnz hlong hlenMaxLen hsrc hreach261
-          let evmPostMap :=
-            sstoreAccountMap I.codeOwner
-              (sstoreAccountMap I.codeOwner
-                (longDataWordsForwardFrom I.codeOwner σ clearCurrentBaseWord ⟨32⟩ ⟨128⟩
-                  (clearCurrentHashAw (setHelperEntryAw len))
-                  (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                  (len.toNat / 32))
-                (longDataWordsLoopSlot clearCurrentBaseWord (len.toNat / 32))
-                (longDataTailMaskedWord wordTail len))
-              ⟨0⟩ (len * (⟨2⟩ : UInt256) + ⟨1⟩)
-          have hforwardEvm :
-              longDataWordsForwardFrom I.codeOwner σ clearCurrentBaseWord ⟨32⟩ ⟨128⟩
-                (clearCurrentHashAw (setHelperEntryAw len))
-                (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-                (len.toNat / 32) = σ :=
-            longDataWordsForwardFrom_absent_same
-              (owner := I.codeOwner) (τ := σ) (slot := clearCurrentBaseWord)
-              (stride := (⟨32⟩ : UInt256)) (ptr := (⟨128⟩ : UInt256))
-              (aw := clearCurrentHashAw (setHelperEntryAw len))
-              (mem := clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
-              (fuel := len.toNat / 32) hmissingEvmI
-          have hpostMap : evmPostMap = σ := by
-            dsimp [evmPostMap]
-            rw [hforwardEvm]
-            rw [sstoreAccountMap_absent_same hmissingEvmI]
-            exact sstoreAccountMap_absent_same hmissingEvmI
-          let evmEvm1 : EVM.State := { evmStele0 with accountMap := evmPostMap }
-          have hState : EVMStateEquiv evmEvm1 evmStele0 := by
-            refine ⟨?_, ?_⟩
-            · simp [evmEvm1]
-            · simpa [evmEvm1, evmStele0, initState, hpostMap]
-          have hret' :
-              RDret stringStoreLiteBytecode (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                evmEvm1.accountMap
-                (UInt256.toByteArray (UInt256.ofNat (setDecodedValueBytes I).size)) := by
-            simpa [evmEvm1, evmPostMap, hpostMap, hretWord] using hret
-          exact setRuntimeOfWriteEVMStateEq (hperm := by assumption) hcode hwv hret' hd hdec hwrite
-            rfl hState.accountMap henc
+    · let oldLen : UInt256 :=
+        UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
+      let evmStele1 : EVM.State :=
+        evmStele0.setStorage
+          ((writeSolidityBytesDataWordsFrom acc.storage ⟨0⟩ (setDecodedValueBytes I) 0
+              (((setDecodedValueBytes I).size + 31) / 32)).store
+            ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size))
+      have hsplit :=
+        stringStoreLiteX_setLongValueShortValidPresentResidual hcode hsize hwv hsel
+          hsz36 hhi hoffMax hlenWord hsizeSign hlenMax hpayload
+          hvalueNonempty hnewShort hflag hvalid acc hacc
+          evmStele1 rfl
+      have hpacked : checkBytesPacked ⟨0⟩ acc.storage = true :=
+        checkBytesPacked_of_load_land_one_zero hloadAcc hflag
+      have hwrite :
+          stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
+            .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
+        have hwrite₀ := writeCurrentLongPacked hex acc.storage
+          (header := currentLengthHeaderWord σ I) (len := oldLen)
+          (value := setDecodedValueBytes I)
+          hvalueSizeLong hloadAcc hpacked hflag rfl (by simpa [oldLen] using hvalid)
+        rw [hself] at hwrite₀
+        exact hwrite₀
+      by_cases hperm : I.perm = true
+      swap
+      · have hpf : I.perm = false := by simpa using hperm
+        exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
+      obtain ⟨evmEvm1, hState, hret⟩ := permSplit_true hperm hsplit
+      exact setRuntimeOfWriteEVMStateEq (hperm := by assumption) hcode hwv hret hd hdec hwrite
+        rfl hState.accountMap henc
     · have hbad :
           UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
             (UInt256.lt
@@ -429,73 +206,29 @@ theorem stringStoreLiteSetNewLongRuntime
         (by simp [evmStele0, initState]; exact hwv) hwrite
       exact hrev.reEquivExecutionRevert hcode hd hdec hbody
     · let oldLen : UInt256 := UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩
-      have haccStele0 :
-          ∃ acc, evmStele0.accountMap.get? evmStele0.executionEnv.codeOwner = some acc := by
-        cases hacc : evmStele0.accountMap.get? evmStele0.executionEnv.codeOwner with
-        | some acc => exact ⟨acc, rfl⟩
-        | none =>
-            have hloadZero :
-                Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-                  ⟨0⟩ := by
-              simp [-Std.ExtTreeMap.get?_eq_getElem?, Stele.EVM.storageLoad,
-                State.lookupAccount, Option.option, hacc]
-            have hheaderZero : currentLengthHeaderWord σ I = ⟨0⟩ := by
-              exact hload.symm.trans hloadZero
-            exact False.elim (hflag (by rw [hheaderZero]; native_decide))
-      obtain ⟨accStele0, haccStele0⟩ := haccStele0
       let evmStele1 : EVM.State :=
-        Stele.EVM.storageStore
-          (evmWriteDataWords
-            (evmClearDataWords evmStele0
-              ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-              (solidityBytesDataWordCount oldLen.toNat -
-                solidityBytesDataWordCount (setDecodedValueBytes I).size))
-            ⟨0⟩ (setDecodedValueBytes I) 0
-            (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-          (evmWriteDataWords
-            (evmClearDataWords evmStele0
-              ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-              (solidityBytesDataWordCount oldLen.toNat -
-                solidityBytesDataWordCount (setDecodedValueBytes I).size))
-            ⟨0⟩ (setDecodedValueBytes I) 0
-            (solidityBytesDataWordCount (setDecodedValueBytes I).size)).executionEnv.codeOwner
-          ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size)
-      have hdataWrite :
-          Stele.EVM.storageStore
-            (evmWriteDataWords
-              (evmClearDataWords
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        evmStele0.setStorage
+          ((writeSolidityBytesDataWordsFrom
+              (clearSolidityBytesDataWordsFrom acc.storage
                 ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-                (solidityBytesDataWordCount
-                  (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
+                (solidityBytesDataWordCount oldLen.toNat -
                   solidityBytesDataWordCount (setDecodedValueBytes I).size))
               ⟨0⟩ (setDecodedValueBytes I) 0
-              (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-            (evmWriteDataWords
-              (evmClearDataWords
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-                (solidityBytesDataWordCount
-                  (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
-                  solidityBytesDataWordCount (setDecodedValueBytes I).size))
-              ⟨0⟩ (setDecodedValueBytes I) 0
-              (solidityBytesDataWordCount (setDecodedValueBytes I).size)).executionEnv.codeOwner
-            ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size) =
-              evmStele1 := by
-        simp [evmStele1, evmStele0, oldLen, initState]
+              (solidityBytesDataWordCount (setDecodedValueBytes I).size)).store
+            ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size))
       have hsplit :=
         stringStoreLiteX_setLongValueLongValidResidual hcode hsize hwv hsel
           hsz36 hhi hoffMax hlenWord hsizeSign hlenMax hpayload hvalueNonempty
-          hnewShort hflag hbadLong accStele0 haccStele0 evmStele1
-          (by simpa [oldLen] using hdataWrite)
-      have hwrite₀ :=
-        writeCurrentLongFromLongPrepared (evm := evmStele0)
+          hnewShort hflag hbadLong acc hacc evmStele1 rfl
+      have hwrite :
+          stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
+            .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
+        have hwrite₀ := writeCurrentLongFromLongPrepared hex acc.storage
           (header := currentLengthHeaderWord σ I) (len := oldLen)
           (value := setDecodedValueBytes I)
-          hvalueSizeLong hload hflag rfl (by simpa [oldLen] using hbadLong)
-      have hwrite :
-          stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] } .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
-        simpa [evmStele1, evmStele0, oldLen, initState] using hwrite₀
+          hvalueSizeLong hloadAcc hflag rfl (by simpa [oldLen] using hbadLong)
+        rw [hself] at hwrite₀
+        exact hwrite₀
       by_cases hperm : I.perm = true
       swap
       · have hpf : I.perm = false := by simpa using hperm

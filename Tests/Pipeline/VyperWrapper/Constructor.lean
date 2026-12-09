@@ -100,7 +100,7 @@ theorem ctorOutput (t : AccountAddress) :
 
 theorem wrapperConstructorCorrect :
     typedConstructorRefinement config wrapperCreationBytecode contract (immutableLayout.deployed wrapperBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm hexists
   have hdeploy' : genSolidityConstructorDeployment contract.ctor.params wrapperCreationBytecode args = some deployedInitcode :=
     hdeploy
   obtain ⟨t, hargs, hinit⟩ := ctorDeploy hdeploy'

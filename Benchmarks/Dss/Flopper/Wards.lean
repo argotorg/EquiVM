@@ -241,8 +241,7 @@ theorem flopperWardsBodyCoreOk
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int
             (Int.ofNat (solcSlotWordAt (wardsMappingSlotFor I) σ I).toNat))])) := by
-    simpa [wardsTransition, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount, locals] using
+    have h :=
       flopperUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := wardsRef (.var "arg0")) (er := wardsMappingEvaledRef I)
@@ -255,6 +254,8 @@ theorem flopperWardsBodyCoreOk
         (by simp [wardsMappingEvaledRef, storageTypeAt?, storageTypeStep?, contract,
           storageDecls, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [wardsTransition, solcSlotWordAt, initState, locals] using h
   have hdecoded := wardsReachDecoded hreach hsz36 hsize
   obtain ⟨_, _, hroutine⟩ := wardsReachRoutine hdecoded
   obtain ⟨_, _, hretPc⟩ := RD.solcZeroSlotMappingGetter

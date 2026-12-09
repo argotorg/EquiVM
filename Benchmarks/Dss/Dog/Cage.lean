@@ -6,7 +6,7 @@ open Benchmarks.Dss.Dog.Immutables
 namespace Benchmarks.Dss.Dog
 
 def dogCagePostState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ ⟨0⟩
+  evm.setStorage (evm.storage.store ⟨3⟩ ⟨0⟩)
 
 abbrev dogCageLogTopic : UInt256 :=
   ⟨0x2308ed18a14e800c39b86eb6ea43270105955ca385b603b64eca89f98ae8fbda⟩
@@ -29,7 +29,7 @@ theorem dogCageAssignLive {v : DogImmutables} (evm : EVM.State) :
       (her := by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [dogCagePostState] using storageLocStore_uint256_own evm ⟨3⟩ ⟨0⟩
+  exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨3⟩ ⟨0⟩)
 
 theorem dogReachCageBody {v : DogImmutables} {code : ByteArray}
     {σ σ₀ A I} {g : Sat256}
@@ -339,7 +339,7 @@ theorem dogCageBodyCoreOk {v : DogImmutables} {code : ByteArray}
   have haccounts :
       Eq (sstoreAccountMap I.codeOwner σ ⟨3⟩ ⟨0⟩)
         evm1.accountMap := by
-    simp [evm1, evm0, dogCagePostState, initState, storageStore_accountMap]
+    exact (setStorage_storage_store_accountMap evm0 ⟨3⟩ ⟨0⟩).symm
   have henc : returnEquiv ByteArray.empty none cageTransition.returnType := by
     rw [show cageTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

@@ -13,34 +13,34 @@ def poolDonateDelta (amount0 amount1 : UInt256) : UInt256 :=
 def poolDonateGrowth (amount liquidity : UInt256) : UInt256 :=
   simpleMulDiv amount (UInt256.ofNat (2^128)) liquidity
 
-def poolDonateStep (evm : State) (id : UInt256) (second : Bool) (amount liquidity : UInt256) : State :=
+def poolDonateStep (evm : EVM.State) (id : UInt256) (second : Bool) (amount liquidity : UInt256) : State :=
   if amount = ⟨0⟩ then evm else
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner (poolFeeGrowthSlot id second)
-      (poolFeeGrowthWord evm id second + poolDonateGrowth amount liquidity)
+    evm.setStorage (evm.storage.store (poolFeeGrowthSlot id second)
+      (poolFeeGrowthWord evm id second + poolDonateGrowth amount liquidity))
 
-def poolDonatePost (evm : State) (id amount0 amount1 : UInt256) : State :=
+def poolDonatePost (evm : EVM.State) (id amount0 amount1 : UInt256) : State :=
   poolDonateStep (poolDonateStep evm id false amount0 (poolLiquidityWord evm id))
     id true amount1 (poolLiquidityWord evm id)
 
-theorem poolDonateStep_executionEnv (evm : State) (id : UInt256) (second : Bool) (amount liquidity : UInt256) :
+theorem poolDonateStep_executionEnv (evm : EVM.State) (id : UInt256) (second : Bool) (amount liquidity : UInt256) :
     (poolDonateStep evm id second amount liquidity).executionEnv = evm.executionEnv := by
   unfold poolDonateStep
   split
   · rfl
-  · exact storageStore_executionEnv ..
+  · exact setStorage_executionEnv ..
 
-theorem poolDonateStep_σ₀ (evm : State) (id : UInt256) (second : Bool) (amount liquidity : UInt256) :
+theorem poolDonateStep_σ₀ (evm : EVM.State) (id : UInt256) (second : Bool) (amount liquidity : UInt256) :
     (poolDonateStep evm id second amount liquidity).σ₀ = evm.σ₀ := by
   unfold poolDonateStep
   split
   · rfl
-  · exact storageStore_σ₀ ..
+  · exact setStorage_σ₀ ..
 
-theorem poolDonatePost_executionEnv (evm : State) (id amount0 amount1 : UInt256) :
+theorem poolDonatePost_executionEnv (evm : EVM.State) (id amount0 amount1 : UInt256) :
     (poolDonatePost evm id amount0 amount1).executionEnv = evm.executionEnv := by
   rw [poolDonatePost, poolDonateStep_executionEnv, poolDonateStep_executionEnv]
 
-theorem poolDonatePost_σ₀ (evm : State) (id amount0 amount1 : UInt256) :
+theorem poolDonatePost_σ₀ (evm : EVM.State) (id amount0 amount1 : UInt256) :
     (poolDonatePost evm id amount0 amount1).σ₀ = evm.σ₀ := by
   rw [poolDonatePost, poolDonateStep_σ₀, poolDonateStep_σ₀]
 

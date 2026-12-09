@@ -49,38 +49,39 @@ def mintAuthWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   σ.get? I.codeOwner |>.option ⟨0⟩
     (fun acc => acc.storage.getD (mintAuthStorageSlot I) ⟨0⟩)
 
-def mintUsrBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintUsrStorageSlot I)
+def mintUsrBalanceWord (s : SlotMap) (I : ExecutionEnv) : UInt256 :=
+  s.load (mintUsrStorageSlot I)
 
-def mintTotalSupplyWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner mintTotalSupplySlot
+def mintTotalSupplyWord (s : SlotMap) : UInt256 :=
+  s.load mintTotalSupplySlot
 
-def mintUsrCreditNat (evm : EVM.State) (I : ExecutionEnv) : ℕ :=
-  (mintUsrBalanceWord evm I).toNat + (mintWadWord I).toNat
+def mintUsrCreditNat (s : SlotMap) (I : ExecutionEnv) : ℕ :=
+  (mintUsrBalanceWord s I).toNat + (mintWadWord I).toNat
 
-def mintUsrCreditWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  UInt256.ofNat (mintUsrCreditNat evm I)
+def mintUsrCreditWord (s : SlotMap) (I : ExecutionEnv) : UInt256 :=
+  UInt256.ofNat (mintUsrCreditNat s I)
 
-abbrev mintUsrCreditValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
-  .int (Int.ofNat (mintUsrCreditNat evm I))
+abbrev mintUsrCreditValue (s : SlotMap) (I : ExecutionEnv) : Value :=
+  .int (Int.ofNat (mintUsrCreditNat s I))
 
-def mintAfterUsrCreditState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (mintUsrStorageSlot I)
-    (mintUsrCreditWord evm I)
+/-- The storage map after `balanceOf[usr] += wad`. -/
+def mintAfterUsrCreditSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (mintUsrStorageSlot I) (mintUsrCreditWord s I)
 
-def mintSupplyCreditNat (evm : EVM.State) (I : ExecutionEnv) : ℕ :=
-  (mintTotalSupplyWord evm).toNat + (mintWadWord I).toNat
+/-- The supply credit is computed from the storage map after the user credit. -/
+def mintSupplyCreditNat (s : SlotMap) (I : ExecutionEnv) : ℕ :=
+  (mintTotalSupplyWord s).toNat + (mintWadWord I).toNat
 
-def mintSupplyCreditWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  UInt256.ofNat (mintSupplyCreditNat evm I)
+def mintSupplyCreditWord (s : SlotMap) (I : ExecutionEnv) : UInt256 :=
+  UInt256.ofNat (mintSupplyCreditNat s I)
 
-abbrev mintSupplyCreditValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
-  .int (Int.ofNat (mintSupplyCreditNat evm I))
+abbrev mintSupplyCreditValue (s : SlotMap) (I : ExecutionEnv) : Value :=
+  .int (Int.ofNat (mintSupplyCreditNat s I))
 
-def mintPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (mintAfterUsrCreditState evm I)
-    (mintAfterUsrCreditState evm I).executionEnv.codeOwner mintTotalSupplySlot
-    (mintSupplyCreditWord (mintAfterUsrCreditState evm I) I)
+/-- The storage map after `balanceOf[usr] += wad; totalSupply += wad`. -/
+def mintSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  (mintAfterUsrCreditSlots s I).store mintTotalSupplySlot
+    (mintSupplyCreditWord (mintAfterUsrCreditSlots s I) I)
 
 abbrev mintUsrBalanceRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "balanceOf", steps := [.mindex (mintUsrKey I)] }
@@ -181,14 +182,18 @@ theorem evalStorageRef_mint_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
       totalSupplyRef = .ok mintTotalSupplyEvaledRef := by
   simp [evalStorageRef, totalSupplyRef, EvalResult.bind, bind, pure]
 
-theorem evalExpr_mint_auth_true (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem evalExpr_mint_auth_true (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintAuthStorageSlot I) = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+      s.load (mintAuthStorageSlot I) = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have hstorage :
-      evalExpr? config { contract := contract, locals := mintStore I } evm
+      evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
         (.storage (wardsRef sender)) = .ok (.int 1) := by
     rw [evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
@@ -200,28 +205,28 @@ theorem evalExpr_mint_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (value := .int 1)
       (hbase := by
         simp [mintStore, wardsRef])
-      (her := evalStorageRef_mint_auth evm I hsrc)
+      (her := evalStorageRef_mint_auth _ I (by simpa using hsrc))
       (hty := by
         simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, mintAuthKey, uint256St])
       (hloc := by rfl)
       (hload := by
+        rw [storage_setStorage hex]
         simpa [wordLoc, uint256Loc, uint256Int, hload] using
-          storageLocLoad_uint256_own evm (mintAuthStorageSlot I))]
+          storageLocLoad_uint256 s (mintAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
-theorem evalExpr_mint_auth_false (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
+theorem evalExpr_mint_auth_false (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hsrc : evm₀.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintAuthStorageSlot I) ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+      s.load (mintAuthStorageSlot I) ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have hstorage :
-      evalExpr? config { contract := contract, locals := mintStore I } evm
+      evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
         (.storage (wardsRef sender)) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (mintAuthStorageSlot I)).toNat)) := by
+            (s.load (mintAuthStorageSlot I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := mintStore I })
@@ -231,38 +236,37 @@ theorem evalExpr_mint_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (loc := wordLoc (mintAuthStorageSlot I) (.int uint256Int))
       (hbase := by
         simp [mintStore, wardsRef])
-      (her := evalStorageRef_mint_auth evm I hsrc)
+      (her := evalStorageRef_mint_auth _ I (by simpa using hsrc))
       (hty := by
         simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, mintAuthKey, uint256St])
       (hloc := by rfl)
       (hload := by
+        rw [storage_setStorage hex]
         simpa [wordLoc, uint256Loc, uint256Int] using
-          storageLocLoad_uint256_own evm (mintAuthStorageSlot I))
+          storageLocLoad_uint256 s (mintAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (mintAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
+          (s.load (mintAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     apply hload
     exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (mintAuthStorageSlot I)).toNat) == Value.int 1) = false := by
+          (s.load (mintAuthStorageSlot I)).toNat) == Value.int 1) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintAuthStorageSlot I)).toNat))
+        (s.load (mintAuthStorageSlot I)).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
 
-theorem evalExpr_mint_usr_balance (evm : EVM.State) (I : ExecutionEnv) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_usr_balance (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.storage (balanceOfRef (.var "usr"))) =
-        .ok (.int (Int.ofNat (mintUsrBalanceWord evm I).toNat)) := by
+        .ok (.int (Int.ofNat (mintUsrBalanceWord s I).toNat)) := by
   rw [evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := mintStore I })
@@ -270,21 +274,22 @@ theorem evalExpr_mint_usr_balance (evm : EVM.State) (I : ExecutionEnv) :
     (er := mintUsrBalanceRef I)
     (t := .int uint256Int)
     (loc := wordLoc (mintUsrStorageSlot I) (.int uint256Int))
-    (value := .int (Int.ofNat (mintUsrBalanceWord evm I).toNat))
+    (value := .int (Int.ofNat (mintUsrBalanceWord s I).toNat))
     (hbase := by
       simpa [balanceOfRef] using mintStore_balanceOf I)
-    (her := evalStorageRef_mint_usr_balance evm I)
+    (her := evalStorageRef_mint_usr_balance _ I)
     (hty := by
       simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, mintUsrKey, uint256St])
     (hloc := by rfl)
     (hload := by
+      rw [storage_setStorage hex]
       simpa [wordLoc, uint256Loc, uint256Int, mintUsrBalanceWord] using
-        storageLocLoad_uint256_own evm (mintUsrStorageSlot I))]
+        storageLocLoad_uint256 s (mintUsrStorageSlot I))]
 
-theorem evalExpr_mint_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_totalSupply (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.storage totalSupplyRef) =
-        .ok (.int (Int.ofNat (mintTotalSupplyWord evm).toNat)) := by
+        .ok (.int (Int.ofNat (mintTotalSupplyWord s).toNat)) := by
   rw [evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := mintStore I })
@@ -292,161 +297,163 @@ theorem evalExpr_mint_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
     (er := mintTotalSupplyEvaledRef)
     (t := .int uint256Int)
     (loc := wordLoc mintTotalSupplySlot (.int uint256Int))
-    (value := .int (Int.ofNat (mintTotalSupplyWord evm).toNat))
+    (value := .int (Int.ofNat (mintTotalSupplyWord s).toNat))
     (hbase := by
       simpa [totalSupplyRef] using mintStore_totalSupply I)
-    (her := evalStorageRef_mint_totalSupply evm I)
+    (her := evalStorageRef_mint_totalSupply _ I)
     (hty := by
       simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
     (hload := by
+      rw [storage_setStorage hex]
       simpa [wordLoc, uint256Loc, uint256Int, mintTotalSupplyWord, mintTotalSupplySlot] using
-        storageLocLoad_uint256_own evm mintTotalSupplySlot)]
+        storageLocLoad_uint256 s mintTotalSupplySlot)]
 
-theorem evalExpr_mint_usr_add_raw (evm : EVM.State) (I : ExecutionEnv) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_usr_add_raw (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.binary .add (.storage (balanceOfRef (.var "usr"))) (.var "wad")) =
-        .ok (.int (Int.ofNat (mintUsrBalanceWord evm I).toNat +
+        .ok (.int (Int.ofNat (mintUsrBalanceWord s I).toNat +
           Int.ofNat (mintWadWord I).toNat)) := by
   conv_lhs => unfold evalExpr?
-  rw [evalExpr_mint_usr_balance, evalExpr_mint_wad]
+  rw [evalExpr_mint_usr_balance hex s I, evalExpr_mint_wad]
   simp [EvalResult.bind, bind, evalBinaryOp?, mintWadValue]
 
 set_option maxHeartbeats 1000000 in
-theorem evalExpr_mint_usr_credit (evm : EVM.State) (I : ExecutionEnv)
-    (hfit : mintUsrCreditNat evm I < UInt256.size) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_usr_credit (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hfit : mintUsrCreditNat s I < UInt256.size) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (add256 (.storage (balanceOfRef (.var "usr"))) (.var "wad")) =
-        .ok (mintUsrCreditValue evm I) := by
-  have hlt : ¬ Int.ofNat (mintUsrCreditNat evm I) ≥ (2 : Int) ^ 256 := by
+        .ok (mintUsrCreditValue s I) := by
+  have hlt : ¬ Int.ofNat (mintUsrCreditNat s I) ≥ (2 : Int) ^ 256 := by
     exact not_le.mpr (Int.ofNat_lt.mpr (by simpa [UInt256.size] using hfit))
   conv_lhs =>
     unfold add256
     unfold u256
     unfold evalExpr?
-  rw [evalExpr_mint_usr_add_raw]
+  rw [evalExpr_mint_usr_add_raw hex s I]
   simp [EvalResult.bind, bind, pure, evalBinaryOp?, mintUsrCreditValue, mintUsrCreditNat,
     mintWadValue, uint256Int, hlt]
   constructor
   · omega
   · have hfitNat :
-        (mintUsrBalanceWord evm I).toNat + (mintWadWord I).toNat < 2 ^ 256 := by
+        (mintUsrBalanceWord s I).toNat + (mintWadWord I).toNat < 2 ^ 256 := by
       simpa [mintUsrCreditNat, UInt256.size] using hfit
     omega
 
 set_option maxHeartbeats 1000000 in
-theorem evalExpr_mint_usr_checkedAdd_true (evm : EVM.State) (I : ExecutionEnv)
-    (hfit : mintUsrCreditNat evm I < UInt256.size) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_usr_checkedAdd_true (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hfit : mintUsrCreditNat s I < UInt256.size) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.binary .ge (add256 (.storage (balanceOfRef (.var "usr"))) (.var "wad"))
         (.storage (balanceOfRef (.var "usr")))) = .ok (.bool true) := by
   conv_lhs => unfold evalExpr?
-  rw [evalExpr_mint_usr_credit evm I hfit, evalExpr_mint_usr_balance]
+  rw [evalExpr_mint_usr_credit hex s I hfit, evalExpr_mint_usr_balance hex s I]
   simp [EvalResult.bind, bind, evalBinaryOp?, mintUsrCreditValue, mintUsrCreditNat]
 
 set_option maxHeartbeats 1000000 in
-theorem evalExpr_mint_usr_credit_revert (evm : EVM.State) (I : ExecutionEnv)
-    (hover : UInt256.size ≤ mintUsrCreditNat evm I) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_usr_credit_revert (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hover : UInt256.size ≤ mintUsrCreditNat s I) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (add256 (.storage (balanceOfRef (.var "usr"))) (.var "wad")) = .revert := by
-  have hge : (2 : Int) ^ 256 ≤ Int.ofNat (mintUsrCreditNat evm I) := by
+  have hge : (2 : Int) ^ 256 ≤ Int.ofNat (mintUsrCreditNat s I) := by
     exact Int.ofNat_le.mpr (by simpa [UInt256.size] using hover)
-  have hnotNeg : ¬ Int.ofNat (mintUsrCreditNat evm I) < 0 := by
+  have hnotNeg : ¬ Int.ofNat (mintUsrCreditNat s I) < 0 := by
     exact not_lt_of_ge (Int.natCast_nonneg _)
   conv_lhs =>
     unfold add256
     unfold u256
     unfold evalExpr?
-  rw [evalExpr_mint_usr_add_raw]
+  rw [evalExpr_mint_usr_add_raw hex s I]
   simp [EvalResult.bind, bind, pure, evalBinaryOp?, mintUsrCreditNat, mintWadValue,
     uint256Int, hnotNeg, hge]
   intro _
   simpa [mintUsrCreditNat] using hge
 
-theorem evalExpr_mint_usr_checkedAdd_revert (evm : EVM.State) (I : ExecutionEnv)
-    (hover : UInt256.size ≤ mintUsrCreditNat evm I) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_usr_checkedAdd_revert (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hover : UInt256.size ≤ mintUsrCreditNat s I) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.binary .ge (add256 (.storage (balanceOfRef (.var "usr"))) (.var "wad"))
         (.storage (balanceOfRef (.var "usr")))) = .revert := by
   conv_lhs => unfold evalExpr?
-  rw [evalExpr_mint_usr_credit_revert evm I hover]
+  rw [evalExpr_mint_usr_credit_revert hex s I hover]
   simp [EvalResult.bind, bind]
 
-theorem evalExpr_mint_supply_add_raw (evm : EVM.State) (I : ExecutionEnv) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_supply_add_raw (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.binary .add (.storage totalSupplyRef) (.var "wad")) =
-        .ok (.int (Int.ofNat (mintTotalSupplyWord evm).toNat +
+        .ok (.int (Int.ofNat (mintTotalSupplyWord s).toNat +
           Int.ofNat (mintWadWord I).toNat)) := by
   conv_lhs => unfold evalExpr?
-  rw [evalExpr_mint_totalSupply, evalExpr_mint_wad]
+  rw [evalExpr_mint_totalSupply hex s I, evalExpr_mint_wad]
   simp [EvalResult.bind, bind, evalBinaryOp?, mintWadValue]
 
 set_option maxHeartbeats 1000000 in
-theorem evalExpr_mint_supply_credit (evm : EVM.State) (I : ExecutionEnv)
-    (hfit : mintSupplyCreditNat evm I < UInt256.size) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_supply_credit (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hfit : mintSupplyCreditNat s I < UInt256.size) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (add256 (.storage totalSupplyRef) (.var "wad")) =
-        .ok (mintSupplyCreditValue evm I) := by
-  have hlt : ¬ Int.ofNat (mintSupplyCreditNat evm I) ≥ (2 : Int) ^ 256 := by
+        .ok (mintSupplyCreditValue s I) := by
+  have hlt : ¬ Int.ofNat (mintSupplyCreditNat s I) ≥ (2 : Int) ^ 256 := by
     exact not_le.mpr (Int.ofNat_lt.mpr (by simpa [UInt256.size] using hfit))
   conv_lhs =>
     unfold add256
     unfold u256
     unfold evalExpr?
-  rw [evalExpr_mint_supply_add_raw]
+  rw [evalExpr_mint_supply_add_raw hex s I]
   simp [EvalResult.bind, bind, pure, evalBinaryOp?, mintSupplyCreditValue,
     mintSupplyCreditNat, mintWadValue, uint256Int, hlt]
   constructor
   · omega
   · have hfitNat :
-        (mintTotalSupplyWord evm).toNat + (mintWadWord I).toNat < 2 ^ 256 := by
+        (mintTotalSupplyWord s).toNat + (mintWadWord I).toNat < 2 ^ 256 := by
       simpa [mintSupplyCreditNat, UInt256.size] using hfit
     omega
 
 set_option maxHeartbeats 1000000 in
-theorem evalExpr_mint_supply_checkedAdd_true (evm : EVM.State) (I : ExecutionEnv)
-    (hfit : mintSupplyCreditNat evm I < UInt256.size) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_supply_checkedAdd_true (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hfit : mintSupplyCreditNat s I < UInt256.size) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.binary .ge (add256 (.storage totalSupplyRef) (.var "wad"))
         (.storage totalSupplyRef)) = .ok (.bool true) := by
   conv_lhs => unfold evalExpr?
-  rw [evalExpr_mint_supply_credit evm I hfit, evalExpr_mint_totalSupply]
+  rw [evalExpr_mint_supply_credit hex s I hfit, evalExpr_mint_totalSupply hex s I]
   simp [EvalResult.bind, bind, evalBinaryOp?, mintSupplyCreditValue, mintSupplyCreditNat]
 
 set_option maxHeartbeats 1000000 in
-theorem evalExpr_mint_supply_credit_revert (evm : EVM.State) (I : ExecutionEnv)
-    (hover : UInt256.size ≤ mintSupplyCreditNat evm I) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_supply_credit_revert (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hover : UInt256.size ≤ mintSupplyCreditNat s I) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (add256 (.storage totalSupplyRef) (.var "wad")) = .revert := by
-  have hge : (2 : Int) ^ 256 ≤ Int.ofNat (mintSupplyCreditNat evm I) := by
+  have hge : (2 : Int) ^ 256 ≤ Int.ofNat (mintSupplyCreditNat s I) := by
     exact Int.ofNat_le.mpr (by simpa [UInt256.size] using hover)
-  have hnotNeg : ¬ Int.ofNat (mintSupplyCreditNat evm I) < 0 := by
+  have hnotNeg : ¬ Int.ofNat (mintSupplyCreditNat s I) < 0 := by
     exact not_lt_of_ge (Int.natCast_nonneg _)
   conv_lhs =>
     unfold add256
     unfold u256
     unfold evalExpr?
-  rw [evalExpr_mint_supply_add_raw]
+  rw [evalExpr_mint_supply_add_raw hex s I]
   simp [EvalResult.bind, bind, pure, evalBinaryOp?, mintSupplyCreditNat, mintWadValue,
     uint256Int, hnotNeg, hge]
   intro _
   simpa [mintSupplyCreditNat] using hge
 
-theorem evalExpr_mint_supply_checkedAdd_revert (evm : EVM.State) (I : ExecutionEnv)
-    (hover : UInt256.size ≤ mintSupplyCreditNat evm I) :
-    evalExpr? config { contract := contract, locals := mintStore I } evm
+theorem evalExpr_mint_supply_checkedAdd_revert (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hover : UInt256.size ≤ mintSupplyCreditNat s I) :
+    evalExpr? config { contract := contract, locals := mintStore I } (evm₀.setStorage s)
       (.binary .ge (add256 (.storage totalSupplyRef) (.var "wad"))
         (.storage totalSupplyRef)) = .revert := by
   conv_lhs => unfold evalExpr?
-  rw [evalExpr_mint_supply_credit_revert evm I hover]
+  rw [evalExpr_mint_supply_credit_revert hex s I hover]
   simp [EvalResult.bind, bind]
 
-theorem mintAssignUsr (evm : EVM.State) (I : ExecutionEnv)
-    (hfit : mintUsrCreditNat evm I < UInt256.size) :
-    assignStorageRef? config { contract := contract, locals := mintStore I } evm
-      .storage (balanceOfRef (.var "usr")) (mintUsrCreditValue evm I) =
+theorem mintAssignUsr (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hfit : mintUsrCreditNat s I < UInt256.size) :
+    assignStorageRef? config { contract := contract, locals := mintStore I }
+      (evm₀.setStorage s) .storage (balanceOfRef (.var "usr"))
+      (mintUsrCreditValue s I) =
         .ok ({ contract := contract, locals := mintStore I },
-          mintAfterUsrCreditState evm I) := by
+          evm₀.setStorage (mintAfterUsrCreditSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (slot := balanceOfRef (.var "usr"))
       (er := mintUsrBalanceRef I)
@@ -454,26 +461,26 @@ theorem mintAssignUsr (evm : EVM.State) (I : ExecutionEnv)
       (loc := wordLoc (mintUsrStorageSlot I) (.int uint256Int)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
       (hbase := by
         simpa [balanceOfRef] using mintStore_balanceOf I)
-      (her := evalStorageRef_mint_usr_balance evm I)
+      (her := evalStorageRef_mint_usr_balance _ I)
       (hty := by
         simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, mintUsrKey, uint256St])
       (hloc := by rfl)
-  have htoNat : (mintUsrCreditWord evm I).toNat = mintUsrCreditNat evm I := by
+  have htoNat : (mintUsrCreditWord s I).toNat = mintUsrCreditNat s I := by
     unfold mintUsrCreditWord
     exact ulit_toNat' _ hfit
   rw [← htoNat]
   rw [show wordLoc (mintUsrStorageSlot I) (ElemType.int uint256Int) =
     uint256Loc (mintUsrStorageSlot I) by rfl]
-  rw [storageLocStore_uint256_own]
-  rfl
+  exact storageLocStore_threaded hex
+    (storageLocStore_uint256 s (mintUsrStorageSlot I) (mintUsrCreditWord s I))
 
-theorem mintAssignSupply (evm : EVM.State) (I : ExecutionEnv)
-    (hfit : mintSupplyCreditNat evm I < UInt256.size) :
-    assignStorageRef? config { contract := contract, locals := mintStore I } evm
-      .storage totalSupplyRef (mintSupplyCreditValue evm I) =
+theorem mintAssignSupply (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hfit : mintSupplyCreditNat s I < UInt256.size) :
+    assignStorageRef? config { contract := contract, locals := mintStore I }
+      (evm₀.setStorage s) .storage totalSupplyRef (mintSupplyCreditValue s I) =
         .ok ({ contract := contract, locals := mintStore I },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner mintTotalSupplySlot
-            (mintSupplyCreditWord evm I)) := by
+          evm₀.setStorage (s.store mintTotalSupplySlot
+            (mintSupplyCreditWord s I))) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (slot := totalSupplyRef)
       (er := mintTotalSupplyEvaledRef)
@@ -481,128 +488,133 @@ theorem mintAssignSupply (evm : EVM.State) (I : ExecutionEnv)
       (loc := wordLoc mintTotalSupplySlot (.int uint256Int)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
       (hbase := by
         simpa [totalSupplyRef] using mintStore_totalSupply I)
-      (her := evalStorageRef_mint_totalSupply evm I)
+      (her := evalStorageRef_mint_totalSupply _ I)
       (hty := by
         simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  have htoNat : (mintSupplyCreditWord evm I).toNat = mintSupplyCreditNat evm I := by
+  have htoNat : (mintSupplyCreditWord s I).toNat = mintSupplyCreditNat s I := by
     unfold mintSupplyCreditWord
     exact ulit_toNat' _ hfit
   rw [← htoNat]
   rw [show wordLoc mintTotalSupplySlot (ElemType.int uint256Int) =
     uint256Loc mintTotalSupplySlot by rfl]
-  rw [storageLocStore_uint256_own]
+  exact storageLocStore_threaded hex
+    (storageLocStore_uint256 s mintTotalSupplySlot (mintSupplyCreditWord s I))
 
 set_option maxHeartbeats 1000000 in
-theorem daiMintBodyReturns (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintAuthStorageSlot I) = ⟨1⟩)
-    (hfitUsr : mintUsrCreditNat evm I < UInt256.size)
-    (hfitSupply : mintSupplyCreditNat (mintAfterUsrCreditState evm I) I < UInt256.size)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (mintStore I) mintTransition.body
+theorem daiMintBodyReturns (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (mintAuthStorageSlot I) = ⟨1⟩)
+    (hfitUsr : mintUsrCreditNat s I < UInt256.size)
+    (hfitSupply : mintSupplyCreditNat (mintAfterUsrCreditSlots s I) I < UInt256.size)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (mintStore I)
+      mintTransition.body
       (.returned { contract := contract, locals := mintStore I }
-        (mintPostState evm I) none) := by
+        (evm₀.setStorage (mintSlots s I)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   simp only [mintTransition, nonpayable, auth, creditBalance, checkedAdd, List.append_assoc,
     List.nil_append, List.singleton_append]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_mint_auth_true evm I hsrc hauth)) ?_
+    (ExecStmt.requireTrue (evalExpr_mint_auth_true hex s I hsrc hauth)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_mint_usr_checkedAdd_true evm I hfitUsr)) ?_
+    (ExecStmt.requireTrue (evalExpr_mint_usr_checkedAdd_true hex s I hfitUsr)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr hperm) (evalExpr_mint_usr_credit evm I hfitUsr)
-      (mintAssignUsr evm I hfitUsr)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_mint_usr_credit hex s I hfitUsr)
+      (mintAssignUsr hex s I hfitUsr)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
-      (evalExpr_mint_supply_checkedAdd_true (mintAfterUsrCreditState evm I) I
+      (evalExpr_mint_supply_checkedAdd_true hex (mintAfterUsrCreditSlots s I) I
         hfitSupply)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa only [mintAfterUsrCreditState, storageStore_executionEnv] using hperm))
-      (evalExpr_mint_supply_credit (mintAfterUsrCreditState evm I) I hfitSupply)
-      (by simpa [mintPostState] using
-        mintAssignSupply (mintAfterUsrCreditState evm I) I hfitSupply)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_mint_supply_credit hex (mintAfterUsrCreditSlots s I) I hfitSupply)
+      (mintAssignSupply hex (mintAfterUsrCreditSlots s I) I hfitSupply)) ?_
   exact ExecBlock.nil
 
-theorem daiMintBodyStatic (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintAuthStorageSlot I) = ⟨1⟩)
-    (hfitUsr : mintUsrCreditNat evm I < UInt256.size)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (mintStore I) mintTransition.body
-      .staticViolation := by
+theorem daiMintBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (mintAuthStorageSlot I) = ⟨1⟩)
+    (hfitUsr : mintUsrCreditNat s I < UInt256.size)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (mintStore I)
+      mintTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
   simp only [mintTransition, nonpayable, auth, creditBalance, checkedAdd, List.append_assoc,
     List.singleton_append]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_mint_auth_true evm I hsrc hauth)) ?_
+    (ExecStmt.requireTrue (evalExpr_mint_auth_true hex s I hsrc hauth)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_mint_usr_checkedAdd_true evm I hfitUsr)) ?_
+    (ExecStmt.requireTrue (evalExpr_mint_usr_checkedAdd_true hex s I hfitUsr)) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (evalExpr_mint_usr_credit evm I hfitUsr)
-      (mintAssignUsr evm I hfitUsr) hperm)
+    (ExecStmt.assignStatic (evalExpr_mint_usr_credit hex s I hfitUsr)
+      (mintAssignUsr hex s I hfitUsr) (by simpa using hperm))
 
 set_option maxHeartbeats 1000000 in
-theorem daiMintBodyReverts_auth (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintAuthStorageSlot I) ≠ ⟨1⟩) :
-    ExecTransitionBody config contract evm (mintStore I) mintTransition.body .reverted := by
+theorem daiMintBodyReverts_auth (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (mintAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (mintStore I)
+      mintTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simp only [mintTransition, nonpayable, auth, creditBalance, checkedAdd, List.append_assoc,
     List.nil_append, List.singleton_append]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   exact ExecBlock.consRevert
-    (ExecStmt.requireFalse (evalExpr_mint_auth_false evm I hsrc hauth))
+    (ExecStmt.requireFalse (evalExpr_mint_auth_false hex s I hsrc hauth))
 
 set_option maxHeartbeats 1000000 in
-theorem daiMintBodyReverts_usrOverflow (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintAuthStorageSlot I) = ⟨1⟩)
-    (hover : UInt256.size ≤ mintUsrCreditNat evm I) :
-    ExecTransitionBody config contract evm (mintStore I) mintTransition.body .reverted := by
+theorem daiMintBodyReverts_usrOverflow (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (mintAuthStorageSlot I) = ⟨1⟩)
+    (hover : UInt256.size ≤ mintUsrCreditNat s I) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (mintStore I)
+      mintTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simp only [mintTransition, nonpayable, auth, creditBalance, checkedAdd, List.append_assoc,
     List.nil_append, List.singleton_append]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_mint_auth_true evm I hsrc hauth)) ?_
+    (ExecStmt.requireTrue (evalExpr_mint_auth_true hex s I hsrc hauth)) ?_
   exact ExecBlock.consRevert
-    (ExecStmt.requireRevert (evalExpr_mint_usr_checkedAdd_revert evm I hover))
+    (ExecStmt.requireRevert (evalExpr_mint_usr_checkedAdd_revert hex s I hover))
 
 set_option maxHeartbeats 1000000 in
-theorem daiMintBodyReverts_supplyOverflow (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mintAuthStorageSlot I) = ⟨1⟩)
-    (hfitUsr : mintUsrCreditNat evm I < UInt256.size)
-    (hover : UInt256.size ≤ mintSupplyCreditNat (mintAfterUsrCreditState evm I) I)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (mintStore I) mintTransition.body .reverted := by
+theorem daiMintBodyReverts_supplyOverflow (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (mintAuthStorageSlot I) = ⟨1⟩)
+    (hfitUsr : mintUsrCreditNat s I < UInt256.size)
+    (hover : UInt256.size ≤ mintSupplyCreditNat (mintAfterUsrCreditSlots s I) I)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (mintStore I)
+      mintTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simp only [mintTransition, nonpayable, auth, creditBalance, checkedAdd, List.append_assoc,
     List.nil_append, List.singleton_append]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_mint_auth_true evm I hsrc hauth)) ?_
+    (ExecStmt.requireTrue (evalExpr_mint_auth_true hex s I hsrc hauth)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_mint_usr_checkedAdd_true evm I hfitUsr)) ?_
+    (ExecStmt.requireTrue (evalExpr_mint_usr_checkedAdd_true hex s I hfitUsr)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr hperm) (evalExpr_mint_usr_credit evm I hfitUsr)
-      (mintAssignUsr evm I hfitUsr)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (evalExpr_mint_usr_credit hex s I hfitUsr)
+      (mintAssignUsr hex s I hfitUsr)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireRevert
-      (evalExpr_mint_supply_checkedAdd_revert (mintAfterUsrCreditState evm I) I hover))
+      (evalExpr_mint_supply_checkedAdd_revert hex (mintAfterUsrCreditSlots s I) I hover))
+
+end Stele
 
 /-! ## EVM trace -/
 
@@ -1269,33 +1281,30 @@ theorem daiMintX_success {σ I} {g : Sat256} {s0 : State} {k C : ℕ}
   have rd687 := rd686.jumpdest (by native_decide) (by evm_ov)
   exact RD.stop rd687 (by native_decide) (by evm_ov)
 
-theorem mintAfterUsrCredit_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
-    (mintAfterUsrCreditState evm I).executionEnv.codeOwner =
-      evm.executionEnv.codeOwner := by
-  simp [mintAfterUsrCreditState, storageStore_executionEnv]
+theorem mintEvmUsrBalanceWord_eq {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    mintEvmUsrBalanceWord σ I = mintUsrBalanceWord acc.storage I := by
+  rw [mintEvmUsrBalanceWord, solcSlotWord_of_get? hacc, mintEvmUsrSlot,
+    ← mintUsrStorageSlot_eq_mapSlot_masked]
+  rfl
 
 set_option maxHeartbeats 1000000 in
-theorem mintSteleAfterUsrBridge {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv}
-    (howner : evm.executionEnv.codeOwner = I.codeOwner)
-    (hmap : evm.accountMap = σ)
+theorem mintSteleAfterUsrBridge {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hfitUsr :
       (mintEvmUsrBalanceWord σ I).toNat + (mintWadWord I).toNat < UInt256.size) :
-    mintUsrCreditNat evm I < UInt256.size ∧
+    mintUsrCreditNat acc.storage I < UInt256.size ∧
     mintEvmAfterUsrAccountMap σ I =
-      (mintAfterUsrCreditState evm I).accountMap ∧
-    mintSupplyCreditNat (mintAfterUsrCreditState evm I) I =
+      σ.insert I.codeOwner { acc with storage := mintAfterUsrCreditSlots acc.storage I } ∧
+    mintSupplyCreditNat (mintAfterUsrCreditSlots acc.storage I) I =
       (mintEvmTotalSupplyWord σ I).toNat + (mintWadWord I).toNat := by
-  have husrWord :
-      mintEvmUsrBalanceWord σ I = mintUsrBalanceWord evm I := by
-    simpa [mintEvmUsrBalanceWord, mintUsrBalanceWord, mintEvmUsrSlot,
-      mintUsrStorageSlot_eq_mapSlot_masked, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcSlotWord, howner, hmap]
-  have hfitUsrStele : mintUsrCreditNat evm I < UInt256.size := by
+  have husrWord := mintEvmUsrBalanceWord_eq hacc
+  have hfitUsrStele : mintUsrCreditNat acc.storage I < UInt256.size := by
     unfold mintUsrCreditNat
     rw [← husrWord]
     exact hfitUsr
   have hcreditEq :
-      mintEvmUsrCreditWord σ I = mintUsrCreditWord evm I := by
+      mintEvmUsrCreditWord σ I = mintUsrCreditWord acc.storage I := by
     apply u256_inj
     unfold mintEvmUsrCreditWord mintUsrCreditWord
     rw [uadd_toNat, Nat.mod_eq_of_lt hfitUsr]
@@ -1304,64 +1313,59 @@ theorem mintSteleAfterUsrBridge {σ : AccountMap} {evm : EVM.State} {I : Executi
     rw [← husrWord]
   have hafterMap :
       mintEvmAfterUsrAccountMap σ I =
-        (mintAfterUsrCreditState evm I).accountMap := by
-    simp [mintEvmAfterUsrAccountMap, mintAfterUsrCreditState, storageStore_accountMap,
-      mintEvmUsrSlot, mintUsrStorageSlot_eq_mapSlot_masked, howner, hcreditEq, hmap]
+        σ.insert I.codeOwner { acc with storage := mintAfterUsrCreditSlots acc.storage I } := by
+    rw [mintEvmAfterUsrAccountMap, sstoreAccountMap_of_get? hacc, mintAfterUsrCreditSlots,
+      mintEvmUsrSlot, ← mintUsrStorageSlot_eq_mapSlot_masked, hcreditEq]
   have hsupplyWord :
       mintEvmTotalSupplyWord σ I =
-        mintTotalSupplyWord (mintAfterUsrCreditState evm I) := by
-    have hownerAfter :
-        (mintAfterUsrCreditState evm I).executionEnv.codeOwner = I.codeOwner := by
-      simpa [mintAfterUsrCredit_codeOwner evm I] using howner
-    simpa [mintEvmTotalSupplyWord, mintTotalSupplyWord, mintTotalSupplySlot,
-      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord,
-      hownerAfter, hafterMap]
+        mintTotalSupplyWord (mintAfterUsrCreditSlots acc.storage I) := by
+    rw [mintEvmTotalSupplyWord, hafterMap, solcSlotWord_insert_storage]
+    rfl
   have hsupplyNat :
-      mintSupplyCreditNat (mintAfterUsrCreditState evm I) I =
+      mintSupplyCreditNat (mintAfterUsrCreditSlots acc.storage I) I =
         (mintEvmTotalSupplyWord σ I).toNat + (mintWadWord I).toNat := by
     unfold mintSupplyCreditNat
     rw [← hsupplyWord]
   exact ⟨hfitUsrStele, hafterMap, hsupplyNat⟩
 
 set_option maxHeartbeats 1000000 in
-theorem mintSteleBridge {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv}
-    (howner : evm.executionEnv.codeOwner = I.codeOwner)
-    (hmap : evm.accountMap = σ)
+theorem mintSteleBridge {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hfitUsr :
       (mintEvmUsrBalanceWord σ I).toNat + (mintWadWord I).toNat < UInt256.size)
     (hfitSupply :
       (mintEvmTotalSupplyWord σ I).toNat + (mintWadWord I).toNat < UInt256.size) :
-    mintUsrCreditNat evm I < UInt256.size ∧
-    mintSupplyCreditNat (mintAfterUsrCreditState evm I) I < UInt256.size ∧
-    mintEvmPostAccountMap σ I = (mintPostState evm I).accountMap := by
-  rcases mintSteleAfterUsrBridge howner hmap hfitUsr with
+    mintUsrCreditNat acc.storage I < UInt256.size ∧
+    mintSupplyCreditNat (mintAfterUsrCreditSlots acc.storage I) I < UInt256.size ∧
+    mintEvmPostAccountMap σ I =
+      σ.insert I.codeOwner { acc with storage := mintSlots acc.storage I } := by
+  rcases mintSteleAfterUsrBridge hacc hfitUsr with
     ⟨hfitUsrStele, hafterMap, hsupplyNat⟩
   have hfitSupplyStele :
-      mintSupplyCreditNat (mintAfterUsrCreditState evm I) I < UInt256.size := by
+      mintSupplyCreditNat (mintAfterUsrCreditSlots acc.storage I) I < UInt256.size := by
     rw [hsupplyNat]
     exact hfitSupply
   have hsupplyCreditEq :
       mintEvmSupplyCreditWord σ I =
-        mintSupplyCreditWord (mintAfterUsrCreditState evm I) I := by
+        mintSupplyCreditWord (mintAfterUsrCreditSlots acc.storage I) I := by
     apply u256_inj
     unfold mintEvmSupplyCreditWord mintSupplyCreditWord
     rw [uadd_toNat, Nat.mod_eq_of_lt hfitSupply]
     rw [ulit_toNat' _ hfitSupplyStele]
     exact hsupplyNat.symm
-  have hownerAfter :
-      (mintAfterUsrCreditState evm I).executionEnv.codeOwner = I.codeOwner := by
-    simpa [mintAfterUsrCredit_codeOwner evm I] using howner
   have hfinal :
-      mintEvmPostAccountMap σ I = (mintPostState evm I).accountMap := by
-    simp [mintEvmPostAccountMap, mintPostState, storageStore_accountMap,
-      mintTotalSupplySlot, hownerAfter, hsupplyCreditEq, hafterMap]
+      mintEvmPostAccountMap σ I =
+        σ.insert I.codeOwner { acc with storage := mintSlots acc.storage I } := by
+    rw [mintEvmPostAccountMap, hafterMap, sstoreAccountMap_insert_storage, mintSlots,
+      hsupplyCreditEq]
   exact ⟨hfitUsrStele, hfitSupplyStele, hfinal⟩
 
 /-- `mint(address,uint256)` body refines its Stele transition. -/
 theorem daiMintBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = daiBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (daiSelBytes 7)) :
+    (hsel : selIs I (daiSelBytes 7))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (daiSelBytes 7) (by native_decide) hsel
@@ -1374,68 +1378,42 @@ theorem daiMintBodyCore {σ σ₀ A I} {g : UInt256}
   · have hdecode := daiDecode_mint_ok (I := I) hsz68
     obtain ⟨_, _, rd2011⟩ :=
       daiMintX_decoded (g := Sat256.ofUInt256 g) hsz68 hsize hreach
-    let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    have hownerStele : evmStele.executionEnv.codeOwner = I.codeOwner := by
-      simp [evmStele, initState]
-    have hsourceStele : evmStele.executionEnv.source = I.source := by
-      simp [evmStele, initState]
-    have hauthLoadEq :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
-            (mintAuthStorageSlot I) =
-          mintAuthWord σ I := by
-      simp [evmStele, initState, mintAuthWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
-    have hUsrCreditNat :
-        mintUsrCreditNat evmStele I =
-          (mintEvmUsrBalanceWord σ I).toNat + (mintWadWord I).toNat := by
-      have hword :
-          mintEvmUsrBalanceWord σ I = mintUsrBalanceWord evmStele I := by
-        simpa [mintEvmUsrBalanceWord, mintUsrBalanceWord, mintEvmUsrSlot,
-          mintUsrStorageSlot_eq_mapSlot_masked, Stele.EVM.storageLoad, State.lookupAccount,
-          Account.lookupStorage, solcSlotWord, hownerStele, evmStele, initState]
-      unfold mintUsrCreditNat
-      rw [← hword]
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hsourceStele :
+        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.source = I.source := rfl
+    have hwvStele :
+        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.weiValue = ⟨0⟩ := hwv
     by_cases hauth : mintAuthWord σ I = ⟨1⟩
     · obtain ⟨_, _, rd2100⟩ := daiMintX_authorized (I := I) hauth rd2011
       have hauthBody :
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
-              (mintAuthStorageSlot I) = ⟨1⟩ := by
-        rw [hauthLoadEq]
-        exact hauth
+          SlotMap.load acc.storage (mintAuthStorageSlot I) = ⟨1⟩ :=
+        (solcSlotWord_of_get? hacc (mintAuthStorageSlot I)).symm.trans hauth
       by_cases hfitUsr :
           (mintEvmUsrBalanceWord σ I).toNat + (mintWadWord I).toNat <
             UInt256.size
-      · rcases mintSteleAfterUsrBridge hownerStele (by simp [evmStele, initState]) hfitUsr with
+      · rcases mintSteleAfterUsrBridge hacc hfitUsr with
           ⟨hfitUsrBody, _hafterMap, hsupplyNat⟩
         by_cases hperm : I.perm = true
         swap
         · have hstatic : I.perm = false := by simpa using hperm
-          have hbody := daiMintBodyStatic evmStele I
-            (by simpa [evmStele, initState] using hwv) hsourceStele hauthBody hfitUsrBody
-            (by simpa [evmStele, initState] using hstatic)
+          have hbody := daiMintBodyStatic hex acc.storage I hwvStele hsourceStele hauthBody
+            hfitUsrBody (by simpa [initState] using hstatic)
+          rw [hself] at hbody
           exact (permSplit_false hstatic (daiMintX_storeUsr_successSplit hfitUsr rd2100))
             |>.reEquivStaticHalt hcode hdispatch hdecode hbody
         by_cases hfitSupply :
             (mintEvmTotalSupplyWord σ I).toNat + (mintWadWord I).toNat <
               UInt256.size
-        · rcases mintSteleBridge hownerStele (by simp [evmStele, initState])
-            hfitUsr hfitSupply with
+        · rcases mintSteleBridge hacc hfitUsr hfitSupply with
             ⟨hfitUsrBody', hfitSupplyBody, hfinal⟩
-          have hbody :
-              ExecTransitionBody config contract evmStele (mintStore I)
-                mintTransition.body
-                (.returned { contract := contract, locals := mintStore I }
-                  (mintPostState evmStele I) none) := by
-            simpa [evmStele] using
-              daiMintBodyReturns (hperm := hperm) evmStele I
-                (by simp only [evmStele, initState]; exact hwv)
-                hsourceStele
-                hauthBody
-                hfitUsrBody'
-                hfitSupplyBody
+          have hbody := daiMintBodyReturns hex acc.storage I hwvStele hsourceStele hauthBody
+            hfitUsrBody' hfitSupplyBody (by simpa [initState] using hperm)
+          rw [hself] at hbody
           exact (daiMintX_success (g := Sat256.ofUInt256 g) hperm hfitUsr hfitSupply rd2100)
             |>.reEquivExecutionGen hcode hdispatch hdecode hbody
-              hfinal
+              (by rw [setStorage_initState_accountMap hacc, hfinal])
               (by
                 simpa [mintTransition] using
                   (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -1445,19 +1423,12 @@ theorem daiMintBodyCore {σ σ₀ A I} {g : UInt256}
                 (mintEvmTotalSupplyWord σ I).toNat + (mintWadWord I).toNat := by
             omega
           have hoverBody :
-              UInt256.size ≤ mintSupplyCreditNat (mintAfterUsrCreditState evmStele I) I := by
+              UInt256.size ≤ mintSupplyCreditNat (mintAfterUsrCreditSlots acc.storage I) I := by
             rw [hsupplyNat]
             exact hover
-          have hbody :
-              ExecTransitionBody config contract evmStele (mintStore I)
-                mintTransition.body .reverted := by
-            simpa [evmStele] using
-              daiMintBodyReverts_supplyOverflow (hperm := hperm) evmStele I
-                (by simp only [evmStele, initState]; exact hwv)
-                hsourceStele
-                hauthBody
-                hfitUsrBody
-                hoverBody
+          have hbody := daiMintBodyReverts_supplyOverflow hex acc.storage I hwvStele
+            hsourceStele hauthBody hfitUsrBody hoverBody (by simpa [initState] using hperm)
+          rw [hself] at hbody
           obtain ⟨_, _, rd2161⟩ :=
             daiMintX_storeUsr_success (I := I) (sel := daiSelWord I)
               hperm hfitUsr rd2100
@@ -1468,34 +1439,22 @@ theorem daiMintBodyCore {σ σ₀ A I} {g : UInt256}
             UInt256.size ≤
               (mintEvmUsrBalanceWord σ I).toNat + (mintWadWord I).toNat := by
           omega
-        have hoverBody : UInt256.size ≤ mintUsrCreditNat evmStele I := by
-          rw [hUsrCreditNat]
+        have hoverBody : UInt256.size ≤ mintUsrCreditNat acc.storage I := by
+          unfold mintUsrCreditNat
+          rw [← mintEvmUsrBalanceWord_eq hacc]
           exact hover
-        have hbody :
-            ExecTransitionBody config contract evmStele (mintStore I)
-              mintTransition.body .reverted := by
-          simpa [evmStele] using
-            daiMintBodyReverts_usrOverflow evmStele I
-              (by simp only [evmStele, initState]; exact hwv)
-              hsourceStele
-              hauthBody
-              hoverBody
+        have hbody := daiMintBodyReverts_usrOverflow hex acc.storage I hwvStele hsourceStele
+          hauthBody hoverBody
+        rw [hself] at hbody
         exact (daiMintX_usrOverflowRevert (I := I) (sel := daiSelWord I)
             hover rd2100)
           |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
     · have hauthBody :
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
-              (mintAuthStorageSlot I) ≠ ⟨1⟩ := by
-        rw [hauthLoadEq]
+          SlotMap.load acc.storage (mintAuthStorageSlot I) ≠ ⟨1⟩ := by
+        rw [← solcSlotWord_of_get? hacc]
         exact hauth
-      have hbody :
-          ExecTransitionBody config contract evmStele (mintStore I)
-            mintTransition.body .reverted := by
-        simpa [evmStele] using
-          daiMintBodyReverts_auth evmStele I
-            (by simp only [evmStele, initState]; exact hwv)
-            hsourceStele
-            hauthBody
+      have hbody := daiMintBodyReverts_auth hex acc.storage I hwvStele hsourceStele hauthBody
+      rw [hself] at hbody
       exact (daiMintX_unauthorized (I := I) hauth rd2011)
         |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
   · have hdec := daiDecode_mint_none_short (I := I) hsz4 (by omega)

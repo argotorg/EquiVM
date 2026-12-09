@@ -31,9 +31,7 @@ def setupModulesAccounts (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
 
 theorem setupModulesState_accounts (p : SetupModulesInput) (evm : EVM.State) :
     (p.state evm).accountMap = setupModulesAccounts evm.accountMap evm.executionEnv := by
-  simp only [SetupModulesInput.state, writeModuleLink, setupModulesAccounts,
-    storageStore_accountMap, storageLoad_eq_solcSlotWord]
-  rfl
+  simp only [SetupModulesInput.state, writeModuleLinkOn_accountMap, setupModulesAccounts]
 
 set_option maxRecDepth 100000 in
 theorem safeSetupModulesInitStore (p : SetupModulesInput) (evm : EVM.State)
@@ -78,13 +76,13 @@ theorem safeSetupModulesPrepare (p : SetupModulesInput) (evm : EVM.State)
     (hov : R.length + 20 ≤ 1024) :
     (RDrev safeBytecode g s0 ∧
       ExecFuncBody config p.frame evm setupModulesFunction.body .reverted) ∨
-    ∃ aw' k' C', moduleLink evm ⟨1⟩ = ⟨0⟩ ∧
+    ∃ aw' k' C', moduleLink evm.storage ⟨1⟩ = ⟨0⟩ ∧
       RD safeBytecode I g s0 (if p.target = ⟨0⟩ then ⟨1936⟩ else ⟨8305⟩)
         (ptr :: p.target :: ret :: R) (setupModulesMemory mem) aw' rdata
         (p.state evm).accountMap k' C' := by
-  have hs : moduleLinkAt σ I ⟨1⟩ = moduleLink evm ⟨1⟩ := by
+  have hs : moduleLinkAt σ I ⟨1⟩ = moduleLink evm.storage ⟨1⟩ := by
     rw [moduleLink_eq_at, hee, hacc]
-  by_cases he : moduleLink evm ⟨1⟩ = ⟨0⟩
+  by_cases he : moduleLink evm.storage ⟨1⟩ = ⟨0⟩
   · obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_8154_taken_packed (by simp; omega)
       (by
         rw [safeAddressMask, ← safeModuleSentinelSlot, u256_land_comm]

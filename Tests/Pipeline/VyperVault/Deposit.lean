@@ -131,13 +131,13 @@ theorem evalPausedRead {σ σ₀ A I} {g : UInt256} (imms : Store) :
   rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .bool)
       (loc := vyperWordLoc (UInt256.ofNat 4) .bool) (hbase := by simp)
       (her := her) (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-    storageLocLoad_vyperWord, storageLoad_initState_ofUInt256_solcSlotWordAt]
+    storageLocLoad_vyperWord, slotLoad_initState_solcSlotWordAt]
 
 /-- `deposit()`: the theorem `Correct.lean` routes selector 8 to. -/
 theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (vyperVaultSelBytes 8)) :
+    (hsel : selIs I (vyperVaultSelBytes 8)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 8) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -247,7 +247,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
         (physicalSlot := balSlot I) (hbase := by simp) (her := her1)
         (hty := by simp [storageTypeAt?, storageTypeStep?, contract, Syntax.contractSyntax])
         (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
   have hcredVar : ∀ evm, evalExpr? config (frame imms (depositLocals I.weiValue)) evm
       (.var "credited") = .ok (uint256Value (depositCredited I.weiValue)) := fun evm =>
     evalVar imms _ _ "credited" _ (store_get_self _ _ _)
@@ -286,34 +286,41 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
     vyperVaultBlocks.vyperVault_block_330_fallthrough_memory,
     show (⟨0⟩ : UInt256).toNat = 0 from rfl, ulit_toNat' 32 (by decide), ulit_toNat' 96 (by decide)] at rd5
   rw [hkec, hm96, slotWord_eq] at rd5
+  -- The entry account and the slot maps after each store.
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (g := Sat256.ofUInt256 g) (A := A) (σ₀ := σ₀) hacc
+  have hS0 : (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage = acc.storage := storage_initState hacc
+  obtain ⟨S1, hS1⟩ : ∃ S : SlotMap, S = (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store (balSlot I)
+      (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue) := ⟨_, rfl⟩
+  have hσ1 : σ1 σ I = σ.insert I.codeOwner { acc with storage := S1 } := by
+    show sstoreAccountMap _ _ _ _ = _
+    rw [sstoreAccountMap_of_get? hacc, hS1, hS0]
+  have hr1 : ∀ k, solcSlotWordAt k (σ1 σ I) I = S1.load k := fun k => by
+    rw [hσ1]; exact solcSlotWord_insert_storage σ I acc S1 k
   -- Stele: the first assignment
   have hadd1 := evalExpr_uint256_add hbalRead (hcredVar _) hfit2
   have hassign1 : assignStorageRef? config (frame imms (depositLocals I.weiValue))
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage balRef
       (uint256Value (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue)) =
-      .ok (frame imms (depositLocals I.weiValue),
-        Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-          (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue)) := by
+      .ok (frame imms (depositLocals I.weiValue), (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S1) := by
     apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "balances", steps := [.mindex (.address I.source)] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (balSlot I))
       (hbase := by simp) (her := her1)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, Syntax.contractSyntax]) (hloc := rfl)
+    apply storageLocStore_plain
+    rw [hS1]
     erw [storageLocStore_uint256]
   -- the state after the first store, and the `totalDeposits` read from it
   have htd : evalExpr? config (frame imms (depositLocals I.weiValue))
-      (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-        (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S1)
       (.storage tdRef) = .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "totalDeposits", steps := [] })
         (physicalSlot := UInt256.ofNat 2) (hbase := by simp)
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-      storageLoad_eq_slotWord, storageStore_executionEnv, storageStore_accountMap]
-    rfl
+      storage_setStorage hex, hr1]
   by_cases hperm : I.perm = true
   swap
   · -- static mode: the first `SSTORE` (pc 367) halts
@@ -359,7 +366,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
       (ExecBlock.consNormal (ExecStmt.requireTrue hgt)
         (ExecBlock.consNormal (ExecStmt.letDecl hfeeEval)
           (ExecBlock.consNormal (ExecStmt.letDecl hcredEval)
-            (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd1 hassign1)
+            (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hadd1 hassign1)
               (ExecBlock.consRevert (ExecStmt.assignExprRevert
                 (evalExpr_uint256_add_overflow htd (hcredVar _) (by omega)))))))))
   obtain ⟨_, _, rd6⟩ := vyperVaultBlocks.vyperVault_block_362_fallthrough (by simp) hperm
@@ -371,44 +378,40 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
         rw [uadd_toNat, Nat.mod_eq_of_lt hfit3]; omega)) rd5
   simp only [vyperVaultBlocks.vyperVault_block_362_fallthrough_stack] at rd6
   rw [hm96, slotWord_eq] at rd6
+  obtain ⟨S2, hS2⟩ : ∃ S : SlotMap, S = S1.store (UInt256.ofNat 2)
+      (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue) := ⟨_, rfl⟩
+  have hσ2 : σ2 σ I = σ.insert I.codeOwner { acc with storage := S2 } := by
+    have h := sstoreAccountMap_insert_storage σ I.codeOwner acc S1 (UInt256.ofNat 2)
+      (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue)
+    rw [← hσ1] at h
+    rw [hS2]; exact h
+  have hr2 : ∀ k, solcSlotWordAt k (σ2 σ I) I = S2.load k := fun k => by
+    rw [hσ2]; exact solcSlotWord_insert_storage σ I acc S2 k
+  have hex1 := hex.setStorage S1
   -- Stele: the second assignment
   have hadd2 := evalExpr_uint256_add htd (hcredVar _) hfit3
   have hassign2 : assignStorageRef? config (frame imms (depositLocals I.weiValue))
-      (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-        (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S1)
       .storage tdRef (uint256Value (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue)) =
-      .ok (frame imms (depositLocals I.weiValue),
-        Stele.EVM.storageStore
-          (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-            (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
-          I.codeOwner (UInt256.ofNat 2)
-          (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue)) := by
+      .ok (frame imms (depositLocals I.weiValue), (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S2) := by
     apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "totalDeposits", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 2))
       (hbase := by simp) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-    erw [storageLocStore_uint256, storageStore_executionEnv]
-    rfl
+    apply storageLocStore_threaded hex
+    rw [hS2]
+    erw [storageLocStore_uint256]
   -- the `feesCollected` read after two stores
   have hfc : evalExpr? config (frame imms (depositLocals I.weiValue))
-      (Stele.EVM.storageStore
-        (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-          (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
-        I.codeOwner (UInt256.ofNat 2)
-        (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue))
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S2)
       (.storage fcRef) = .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "feesCollected", steps := [] })
         (physicalSlot := UInt256.ofNat 3) (hbase := by simp)
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-      storageLoad_eq_slotWord, storageStore_executionEnv, storageStore_executionEnv,
-      storageStore_accountMap, storageStore_accountMap]
-    rfl
+      storage_setStorage hex, hr2]
   -- pc 385: store `totalDeposits`, read `feesCollected`, check the addition
   by_cases hfit4 : (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I).toNat + (depositFee I.weiValue).toNat < UInt256.size
   swap
@@ -425,8 +428,8 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
       (ExecBlock.consNormal (ExecStmt.requireTrue hgt)
         (ExecBlock.consNormal (ExecStmt.letDecl hfeeEval)
           (ExecBlock.consNormal (ExecStmt.letDecl hcredEval)
-            (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd1 hassign1)
-              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd2 hassign2)
+            (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hadd1 hassign1)
+              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hadd2 hassign2)
                 (ExecBlock.consRevert (ExecStmt.assignExprRevert
                   (evalExpr_uint256_add_overflow hfc (hfeeVar _) (by omega))))))))))
   obtain ⟨_, _, rd7⟩ := vyperVaultBlocks.vyperVault_block_385_fallthrough (by simp) hperm
@@ -440,71 +443,50 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
   rw [hm64, slotWord_eq] at rd7
   -- pc 408: store `feesCollected`, log, stop
   have rd8 := vyperVaultBlocks.vyperVault_block_408 (by simp) hperm rd7
+  obtain ⟨S3, hS3⟩ : ∃ S : SlotMap, S = S2.store (UInt256.ofNat 3)
+      (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I + depositFee I.weiValue) := ⟨_, rfl⟩
+  have hex2 := hex.setStorage S2
   -- Stele: the third assignment and the log
   have hadd3 := evalExpr_uint256_add hfc (hfeeVar _) hfit4
   have hassign3 : assignStorageRef? config (frame imms (depositLocals I.weiValue))
-      (Stele.EVM.storageStore
-        (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-          (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
-        I.codeOwner (UInt256.ofNat 2)
-        (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue))
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S2)
       .storage fcRef (uint256Value (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I + depositFee I.weiValue)) =
-      .ok (frame imms (depositLocals I.weiValue),
-        Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-              (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
-            I.codeOwner (UInt256.ofNat 2)
-            (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue))
-          I.codeOwner (UInt256.ofNat 3)
-          (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I + depositFee I.weiValue)) := by
+      .ok (frame imms (depositLocals I.weiValue), (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S3) := by
     apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "feesCollected", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 3))
       (hbase := by simp) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-    erw [storageLocStore_uint256, storageStore_executionEnv, storageStore_executionEnv]
-    rfl
+    apply storageLocStore_threaded hex
+    rw [hS3]
+    erw [storageLocStore_uint256]
   have hemit : evalExprs? config (frame imms (depositLocals I.weiValue))
-      (Stele.EVM.storageStore
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-            (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
-          I.codeOwner (UInt256.ofNat 2)
-          (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue))
-        I.codeOwner (UInt256.ofNat 3)
-        (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I + depositFee I.weiValue))
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S3)
       [.env .caller, .var "credited"] = .ok [.address I.source, uint256Value (depositCredited I.weiValue)] := by
     rw [evalExprs?, evalExpr_caller, evalExprs?, evalVar imms _ _ "credited" _ (store_get_self _ _ _), evalExprs?]
-    simp only [storageStore_executionEnv, EvalResult.bind, bind, pure]
+    simp only [setStorage_executionEnv, EvalResult.bind, bind, pure]
     rfl
   have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
       depositTransition.body
       (.returned (frame imms (depositLocals I.weiValue))
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-              (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
-            I.codeOwner (UInt256.ofNat 2)
-            (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue))
-          I.codeOwner (UInt256.ofNat 3)
-          (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I + depositFee I.weiValue)) none)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage S3) none)
       (restrictImmutables contract imms) := by
     rw [depositBody_eq]
     exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hnot)
       (ExecBlock.consNormal (ExecStmt.requireTrue hgt)
         (ExecBlock.consNormal (ExecStmt.letDecl hfeeEval)
           (ExecBlock.consNormal (ExecStmt.letDecl hcredEval)
-            (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd1 hassign1)
-              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd2 hassign2)
-                (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd3 hassign3)
-                  (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv, initState] using hperm) hemit) ExecBlock.nil))))))))
+            (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hadd1 hassign1)
+              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hadd2 hassign2)
+                (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hadd3 hassign3)
+                  (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa [initState] using hperm) hemit) ExecBlock.nil))))))))
   exact rd8.reEquivExecutionGen hcode' hd hdec hbody
-    (by rw [storageStore_accountMap, storageStore_accountMap, storageStore_accountMap]; rfl)
+    (by
+      rw [setStorage_initState_accountMap hacc]
+      have h := sstoreAccountMap_insert_storage σ I.codeOwner acc S2 (UInt256.ofNat 3)
+        (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I + depositFee I.weiValue)
+      rw [← hσ2] at h
+      rw [hS3]; exact h)
     (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 end Tests.Pipeline.VyperVault

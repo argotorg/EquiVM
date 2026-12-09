@@ -459,8 +459,7 @@ private theorem evalExpr_flipperCtorLocalIlk {evm : EVM.State}
 
 theorem assign_flipperCtorBegStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "beg" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩
-      (⟨1050000000000000000⟩ : UInt256)
+    let evm' := evm.setStorage (evm.storage.store ⟨4⟩ (⟨1050000000000000000⟩ : UInt256))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage begRef (.int defaultBeg) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -470,9 +469,9 @@ theorem assign_flipperCtorBegStorage (evm : EVM.State) {locals : Store}
         .ok { base := "beg", steps := [] } := by
     simp [begRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨4⟩) (.int defaultBeg)).map (Stele.EVM.setStorage evm) = some evm' := by
+      (storageLocStore evm.storage (wordLoc ⟨4⟩) (.int defaultBeg)).map evm.setStorage = some evm' := by
     simpa [evm', wordLoc, defaultBeg, uint256Int] using
-      storageLocStore_uint256_own evm ⟨4⟩ (⟨1050000000000000000⟩ : UInt256)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨4⟩ (⟨1050000000000000000⟩ : UInt256))
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [begRef] using hbase)
@@ -484,9 +483,8 @@ theorem assign_flipperCtorBegStorage (evm : EVM.State) {locals : Store}
 
 theorem assign_flipperCtorTtlStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "ttl" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
-      (setUint48Offset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-        (⟨10800⟩ : UInt256))
+    let evm' := evm.setStorage (evm.storage.store ⟨5⟩ (setUint48Offset0Word (evm.storage.load ⟨5⟩)
+        (⟨10800⟩ : UInt256)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage ttlRef (.int defaultTtl) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -496,11 +494,10 @@ theorem assign_flipperCtorTtlStorage (evm : EVM.State) {locals : Store}
         .ok { base := "ttl", steps := [] } := by
     simp [ttlRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide))
-        (.int defaultTtl)).map (Stele.EVM.setStorage evm) = some evm' := by
+      (storageLocStore evm.storage (uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide))
+        (.int defaultTtl)).map evm.setStorage = some evm' := by
     simpa [evm', defaultTtl] using
-      flipperStorageLocStore_uint48_offset0 evm ⟨5⟩ (⟨10800⟩ : UInt256)
-        (by native_decide)
+      storageLocStore_plain (flipperStorageLocStore_uint48_offset0 evm.storage ⟨5⟩ (⟨10800⟩ : UInt256) (by native_decide))
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint48Int)) (loc := uint48Loc ⟨5⟩ ⟨0, by decide⟩ (by decide)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [ttlRef] using hbase)
@@ -512,9 +509,8 @@ theorem assign_flipperCtorTtlStorage (evm : EVM.State) {locals : Store}
 
 theorem assign_flipperCtorTauStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "tau" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
-      (setUint48Offset6Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-        (⟨172800⟩ : UInt256))
+    let evm' := evm.setStorage (evm.storage.store ⟨5⟩ (setUint48Offset6Word (evm.storage.load ⟨5⟩)
+        (⟨172800⟩ : UInt256)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage tauRef (.int defaultTau) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -524,11 +520,10 @@ theorem assign_flipperCtorTauStorage (evm : EVM.State) {locals : Store}
         .ok { base := "tau", steps := [] } := by
     simp [tauRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide))
-        (.int defaultTau)).map (Stele.EVM.setStorage evm) = some evm' := by
+      (storageLocStore evm.storage (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide))
+        (.int defaultTau)).map evm.setStorage = some evm' := by
     simpa [evm', defaultTau] using
-      flipperStorageLocStore_uint48_offset6 evm ⟨5⟩ (⟨172800⟩ : UInt256)
-        (by native_decide)
+      storageLocStore_plain (flipperStorageLocStore_uint48_offset6 evm.storage ⟨5⟩ (⟨172800⟩ : UInt256) (by native_decide))
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint48Int)) (loc := uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [tauRef] using hbase)
@@ -540,7 +535,7 @@ theorem assign_flipperCtorTauStorage (evm : EVM.State) {locals : Store}
 
 theorem assign_flipperCtorKicksStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "kicks" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨6⟩ (⟨0⟩ : UInt256)
+    let evm' := evm.setStorage (evm.storage.store ⟨6⟩ (⟨0⟩ : UInt256))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage kicksRef (.int 0) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -549,9 +544,9 @@ theorem assign_flipperCtorKicksStorage (evm : EVM.State) {locals : Store}
       evalStorageRef config { contract := contract, locals := locals } evm kicksRef =
         .ok { base := "kicks", steps := [] } := by
     simp [kicksRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  have hstore : (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨6⟩) (.int 0)).map (Stele.EVM.setStorage evm) = some evm' := by
+  have hstore : (storageLocStore evm.storage (wordLoc ⟨6⟩) (.int 0)).map evm.setStorage = some evm' := by
     simpa [evm', wordLoc, uint256Int] using
-      storageLocStore_uint256_own evm ⟨6⟩ (⟨0⟩ : UInt256)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨6⟩ (⟨0⟩ : UInt256))
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨6⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [kicksRef] using hbase)
@@ -567,9 +562,8 @@ private theorem assign_flipperCtorAddressStorage (evm : EVM.State) (locals : Sto
     (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some (.elem .address))
     (hloc : config.storageBackend.locate? er = some (.leaf (addrLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        (EVM.word addrValue.val))
+    let evm' := evm.setStorage (evm.storage.store slot (setAddressOffset0Word (evm.storage.load slot)
+        (EVM.word addrValue.val)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage ref (.address addrValue) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -580,12 +574,11 @@ private theorem assign_flipperCtorAddressStorage (evm : EVM.State) (locals : Sto
     rw [accountAddress_of_word_val]
   rw [hvalue]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc slot)
+          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map evm.setStorage =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
-        (word_val_addr_canonical addrValue)
+      storageLocStore_plain (storageLocStore_address_offset0 evm.storage slot (EVM.word addrValue.val) (word_val_addr_canonical addrValue))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
@@ -597,9 +590,8 @@ private theorem assign_flipperCtorAddressStorage (evm : EVM.State) (locals : Sto
 
 theorem assign_flipperCtorVatStorage (evm : EVM.State) (locals : Store)
     (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-        (EVM.word vat.val))
+    let evm' := evm.setStorage (evm.storage.store ⟨2⟩ (setAddressOffset0Word (evm.storage.load ⟨2⟩)
+        (EVM.word vat.val)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage vatRef (.address vat) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -612,9 +604,8 @@ theorem assign_flipperCtorVatStorage (evm : EVM.State) (locals : Store)
 
 theorem assign_flipperCtorCatStorage (evm : EVM.State) (locals : Store)
     (cat : AccountAddress) (hbase : locals.get? "cat" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨7⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩)
-        (EVM.word cat.val))
+    let evm' := evm.setStorage (evm.storage.store ⟨7⟩ (setAddressOffset0Word (evm.storage.load ⟨7⟩)
+        (EVM.word cat.val)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage catRef (.address cat) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -633,7 +624,7 @@ theorem valueToWord_flipperIlk (ilk : List UInt8) (hilk : ilk.length = 32) :
 
 theorem assign_flipperCtorIlkStorage (evm : EVM.State) {locals : Store}
     (ilk : List UInt8) (hilk : ilk.length = 32) (hbase : locals.get? "ilk" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ (flipperIlkWord ilk)
+    let evm' := evm.setStorage (evm.storage.store ⟨3⟩ (flipperIlkWord ilk))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage ilkRef (.fixedBytes bytes32Width ilk) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -643,10 +634,9 @@ theorem assign_flipperCtorIlkStorage (evm : EVM.State) {locals : Store}
         .ok { base := "ilk", steps := [] } := by
     simp [ilkRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (bytes32Loc ⟨3⟩) (.fixedBytes bytes32Width ilk)).map (Stele.EVM.setStorage evm) = some evm' := by
+      (storageLocStore evm.storage (bytes32Loc ⟨3⟩) (.fixedBytes bytes32Width ilk)).map evm.setStorage = some evm' := by
     simpa [evm', bytes32Loc, Reasoning.Theory.bytes32Loc, bytes32Width] using
-      storageLocStore_bytes32_own evm ⟨3⟩ (flipperIlkWord ilk)
-        (.fixedBytes bytes32Width ilk) (valueToWord_flipperIlk ilk hilk)
+      storageLocStore_plain (storageLocStore_bytes32 evm.storage ⟨3⟩ (flipperIlkWord ilk) (.fixedBytes bytes32Width ilk) (valueToWord_flipperIlk ilk hilk))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem (.bytes bytes32Width)) (loc := bytes32Loc ⟨3⟩) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [ilkRef] using hbase)
@@ -659,8 +649,7 @@ theorem assign_flipperCtorIlkStorage (evm : EVM.State) {locals : Store}
 
 theorem assign_flipperCtorWardsCaller (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "wards" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+    let evm' := evm.setStorage (evm.storage.store (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (wardsRef sender) (.int 1) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -672,10 +661,9 @@ theorem assign_flipperCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map evm.setStorage =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm
-      (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
@@ -686,38 +674,86 @@ theorem assign_flipperCtorWardsCaller (evm : EVM.State) {locals : Store}
     (hstore := hstore)
 
 abbrev flipperCtorAfterBegState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩
-    (⟨1050000000000000000⟩ : UInt256)
+  evm.setStorage (evm.storage.store ⟨4⟩ (⟨1050000000000000000⟩ : UInt256))
 
 abbrev flipperCtorAfterTtlState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
-    (setUint48Offset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-      (⟨10800⟩ : UInt256))
+  evm.setStorage (evm.storage.store ⟨5⟩ (setUint48Offset0Word (evm.storage.load ⟨5⟩)
+      (⟨10800⟩ : UInt256)))
 
 abbrev flipperCtorAfterTauState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
-    (setUint48Offset6Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-      (⟨172800⟩ : UInt256))
+  evm.setStorage (evm.storage.store ⟨5⟩ (setUint48Offset6Word (evm.storage.load ⟨5⟩)
+      (⟨172800⟩ : UInt256)))
 
 abbrev flipperCtorAfterKicksState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨6⟩ (⟨0⟩ : UInt256)
+  evm.setStorage (evm.storage.store ⟨6⟩ (⟨0⟩ : UInt256))
 
 abbrev flipperCtorAfterVatState (evm : EVM.State) (vat : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-      (EVM.word vat.val))
+  evm.setStorage (evm.storage.store ⟨2⟩ (setAddressOffset0Word (evm.storage.load ⟨2⟩)
+      (EVM.word vat.val)))
 
 abbrev flipperCtorAfterCatState (evm : EVM.State) (cat : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨7⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩)
-      (EVM.word cat.val))
+  evm.setStorage (evm.storage.store ⟨7⟩ (setAddressOffset0Word (evm.storage.load ⟨7⟩)
+      (EVM.word cat.val)))
 
 abbrev flipperCtorAfterIlkState (evm : EVM.State) (ilk : List UInt8) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ (flipperIlkWord ilk)
+  evm.setStorage (evm.storage.store ⟨3⟩ (flipperIlkWord ilk))
 
 abbrev flipperCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+  evm.setStorage (evm.storage.store (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
+
+theorem flipperCtorAfterBegState_accountMap (evm : EVM.State) :
+    (flipperCtorAfterBegState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨4⟩
+        (⟨1050000000000000000⟩ : UInt256) :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem flipperCtorAfterTtlState_accountMap (evm : EVM.State) :
+    (flipperCtorAfterTtlState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨5⟩
+        (setUint48Offset0Word (solcSlotWord evm.accountMap evm.executionEnv ⟨5⟩)
+          (⟨10800⟩ : UInt256)) := by
+  unfold flipperCtorAfterTtlState
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem flipperCtorAfterTauState_accountMap (evm : EVM.State) :
+    (flipperCtorAfterTauState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨5⟩
+        (setUint48Offset6Word (solcSlotWord evm.accountMap evm.executionEnv ⟨5⟩)
+          (⟨172800⟩ : UInt256)) := by
+  unfold flipperCtorAfterTauState
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem flipperCtorAfterKicksState_accountMap (evm : EVM.State) :
+    (flipperCtorAfterKicksState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨6⟩ (⟨0⟩ : UInt256) :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem flipperCtorAfterVatState_accountMap (evm : EVM.State) (vat : AccountAddress) :
+    (flipperCtorAfterVatState evm vat).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨2⟩
+        (setAddressOffset0Word (solcSlotWord evm.accountMap evm.executionEnv ⟨2⟩)
+          (EVM.word vat.val)) := by
+  unfold flipperCtorAfterVatState
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem flipperCtorAfterCatState_accountMap (evm : EVM.State) (cat : AccountAddress) :
+    (flipperCtorAfterCatState evm cat).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨7⟩
+        (setAddressOffset0Word (solcSlotWord evm.accountMap evm.executionEnv ⟨7⟩)
+          (EVM.word cat.val)) := by
+  unfold flipperCtorAfterCatState
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem flipperCtorAfterIlkState_accountMap (evm : EVM.State) (ilk : List UInt8) :
+    (flipperCtorAfterIlkState evm ilk).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨3⟩ (flipperIlkWord ilk) :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem flipperCtorAfterWardsState_accountMap (evm : EVM.State) :
+    (flipperCtorAfterWardsState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap
+        (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩ :=
+  setStorage_storage_store_accountMap _ _ _
 
 theorem flipperCtorSteleExecSuccess
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
@@ -978,13 +1014,12 @@ theorem flipperCtorPacked_accountMap_eq {σBeg : AccountMap} {evm1s : EVM.State}
         evm1s.accountMap.get? evm1s.executionEnv.codeOwner = none := by
       rw [hExec]
       exact hmissingStele
-    have hevm2 : evm2s = evm1s := by
-      simp [-Std.ExtTreeMap.get?_eq_getElem?, evm2s,
-        flipperCtorAfterTtlState, storageStore_absent, hmissingSteleOwner]
+    have hevm2 : evm2s = evm1s :=
+      setStorage_of_get?_none hmissingSteleOwner _
     have hevm3 : evm3s = evm1s := by
-      simp [-Std.ExtTreeMap.get?_eq_getElem?, evm3s, flipperCtorAfterTauState,
-        hevm2, storageStore_absent,
-        hmissingSteleOwner]
+      show evm2s.setStorage _ = evm1s
+      rw [hevm2]
+      exact setStorage_of_get?_none hmissingSteleOwner _
     simpa [σPacked, sstoreAccountMap_absent_same hmissing, hevm3] using hAccountsBeg
   · cases hfind : σBeg.get? I.codeOwner with
     | none => exact False.elim (hmissing hfind)
@@ -997,24 +1032,25 @@ theorem flipperCtorPacked_accountMap_eq {σBeg : AccountMap} {evm1s : EVM.State}
           rw [hExec]
           exact hfindStele
         have hOld5 :
-            slot5Old = Stele.EVM.storageLoad evm1s evm1s.executionEnv.codeOwner ⟨5⟩ := by
-          simpa [slot5Old, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-            Account.lookupStorage, hExec, hAccountsBeg]
+            slot5Old = evm1s.storage.load ⟨5⟩ := by
+          rw [storage_load_eq_solcSlotWord, ← hAccountsBeg, hExec]
         let ttlWord :=
           setUint48Offset0Word
-            (Stele.EVM.storageLoad evm1s evm1s.executionEnv.codeOwner ⟨5⟩)
+            (evm1s.storage.load ⟨5⟩)
             (⟨10800⟩ : UInt256)
         have hTtlLoad :
-            Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨5⟩ =
+            evm2s.storage.load ⟨5⟩ =
               setUint48Offset0Word slot5Old (⟨10800⟩ : UInt256) := by
-          have hload := storageLoad_storageStore_same_present evm1s
-            evm1s.executionEnv.codeOwner hfindSteleOwner ⟨5⟩ ttlWord
-          simpa [evm2s, flipperCtorAfterTtlState, ttlWord, hOld5,
-            storageStore_executionEnv] using hload
+          have hex1 : CodeOwnerExists evm1s := by
+            unfold CodeOwnerExists
+            rw [hfindSteleOwner]
+            exact Option.some_ne_none _
+          show (evm1s.setStorage _).storage.load ⟨5⟩ = _
+          rw [storage_setStorage hex1, SlotMap.load_store_self, hOld5]
         have hPackedVal :
             slot5New =
               setUint48Offset6Word
-                (Stele.EVM.storageLoad evm2s evm2s.executionEnv.codeOwner ⟨5⟩)
+                (evm2s.storage.load ⟨5⟩)
                 (⟨172800⟩ : UInt256) := by
           rw [hTtlLoad]
           exact flipperCtorPackedWord_eq slot5Old
@@ -1025,9 +1061,22 @@ theorem flipperCtorPacked_accountMap_eq {σBeg : AccountMap} {evm1s : EVM.State}
           sstoreAccountMap_self_update evm1s.accountMap I.codeOwner ⟨5⟩
             ttlWord slot5New
         have hpacked := Eq.trans hbase hself
-        simpa [σPacked, evm2s, evm3s, flipperCtorAfterTtlState,
-          flipperCtorAfterTauState, ttlWord, hPackedVal, hExec, storageStore_accountMap,
-          storageStore_executionEnv] using hpacked
+        have he2 : evm2s.executionEnv = I := by
+          simp [evm2s, flipperCtorAfterTtlState, hExec]
+        have hv : slot5New =
+            setUint48Offset6Word (solcSlotWord evm2s.accountMap I ⟨5⟩)
+              (⟨172800⟩ : UInt256) := by
+          have h := hPackedVal
+          rw [storage_load_eq_solcSlotWord, he2] at h
+          exact h
+        have hm2 : evm2s.accountMap =
+            sstoreAccountMap I.codeOwner evm1s.accountMap ⟨5⟩ ttlWord := by
+          show (flipperCtorAfterTtlState evm1s).accountMap = _
+          rw [flipperCtorAfterTtlState_accountMap, hExec]
+          simp only [ttlWord, storage_load_eq_solcSlotWord, hExec]
+        show σPacked = (flipperCtorAfterTauState evm2s).accountMap
+        rw [flipperCtorAfterTauState_accountMap, he2, ← hv, hm2]
+        exact hpacked
 
 set_option maxHeartbeats 1000000 in
 theorem flipperCtorInitReach
@@ -1707,81 +1756,61 @@ theorem flipperConstructorCorrect :
       let evm8s := flipperCtorAfterWardsState evm7s
       have hAccountsBeg : Eq σBeg evm1s.accountMap := by
         simp [σBeg, evm1s, evm0s, flipperCtorAfterBegState, initState,
-          storageStore_accountMap, storageStore_executionEnv]
+          flipperCtorAfterBegState_accountMap, flipperCtorAfterTtlState_accountMap, flipperCtorAfterTauState_accountMap, flipperCtorAfterKicksState_accountMap, flipperCtorAfterVatState_accountMap, flipperCtorAfterCatState_accountMap, flipperCtorAfterIlkState_accountMap, flipperCtorAfterWardsState_accountMap, setStorage_executionEnv]
       have hEvm1Exec : evm1s.executionEnv = I := by
-        simp [evm1s, evm0s, flipperCtorAfterBegState, initState, storageStore_executionEnv]
+        simp [evm1s, evm0s, flipperCtorAfterBegState, initState, setStorage_executionEnv]
       have hEvm2Exec : evm2s.executionEnv = I := by
-        simpa [evm2s, flipperCtorAfterTtlState, storageStore_executionEnv] using hEvm1Exec
+        simpa [evm2s, flipperCtorAfterTtlState, setStorage_executionEnv] using hEvm1Exec
       have hAccountsPacked : Eq σPacked evm3s.accountMap := by
         have hpacked :=
           flipperCtorPacked_accountMap_eq
             (σBeg := σBeg) (evm1s := evm1s) (I := I) hAccountsBeg hEvm1Exec
         simpa [slot5Old, slot5New, σPacked, evm2s, evm3s] using hpacked
       have hEvm3Exec : evm3s.executionEnv = I := by
-        simpa [evm3s, flipperCtorAfterTauState, storageStore_executionEnv] using hEvm2Exec
+        simpa [evm3s, flipperCtorAfterTauState, setStorage_executionEnv] using hEvm2Exec
       have hAccountsKicks : Eq σKicks evm4s.accountMap := by
-        have hbase := congrArg
-          (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨6⟩ (⟨0⟩ : UInt256))
-          hAccountsPacked
-        simpa [σKicks, evm4s, evm3s, flipperCtorAfterKicksState,
-          storageStore_accountMap, storageStore_executionEnv, hEvm2Exec, hEvm3Exec] using hbase
+        show σKicks = (flipperCtorAfterKicksState evm3s).accountMap
+        rw [flipperCtorAfterKicksState_accountMap, hEvm3Exec, ← hAccountsPacked]
+        all_goals rfl
       have hEvm4Exec : evm4s.executionEnv = I := by
-        simpa [evm4s, flipperCtorAfterKicksState, storageStore_executionEnv] using hEvm3Exec
+        simpa [evm4s, flipperCtorAfterKicksState, setStorage_executionEnv] using hEvm3Exec
       have hOldVat :
           solcSlotWord σKicks I ⟨2⟩ =
-            Stele.EVM.storageLoad evm4s evm4s.executionEnv.codeOwner ⟨2⟩ := by
-        simpa [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord,
-          hEvm4Exec, hAccountsKicks]
+            evm4s.storage.load ⟨2⟩ := by
+        rw [storage_load_eq_solcSlotWord, hEvm4Exec, ← hAccountsKicks]
       have hAccountsVat : Eq σVat evm5s.accountMap := by
-        have hbase := congrArg
-          (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨2⟩
-            (setAddressOffset0Word
-              (Stele.EVM.storageLoad evm4s evm4s.executionEnv.codeOwner ⟨2⟩)
-              (EVM.word vat.val)))
-          hAccountsKicks
-        simpa [σVat, vatStored, evm5s, evm4s, flipperCtorAfterVatState,
-          storageStore_accountMap, storageStore_executionEnv, hEvm3Exec, hEvm4Exec, hOldVat]
-          using hbase
+        show σVat = (flipperCtorAfterVatState evm4s vat).accountMap
+        rw [flipperCtorAfterVatState_accountMap, hEvm4Exec, ← hAccountsKicks]
+        all_goals rfl
       have hEvm5Exec : evm5s.executionEnv = I := by
-        simpa [evm5s, flipperCtorAfterVatState, storageStore_executionEnv] using hEvm4Exec
+        simpa [evm5s, flipperCtorAfterVatState, setStorage_executionEnv] using hEvm4Exec
       have hOldCat :
           solcSlotWord σVat I ⟨7⟩ =
-            Stele.EVM.storageLoad evm5s evm5s.executionEnv.codeOwner ⟨7⟩ := by
-        simpa [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord,
-          hEvm5Exec, hAccountsVat]
+            evm5s.storage.load ⟨7⟩ := by
+        rw [storage_load_eq_solcSlotWord, hEvm5Exec, ← hAccountsVat]
       have hAccountsCat : Eq σCat evm6s.accountMap := by
-        have hbase := congrArg
-          (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨7⟩
-            (setAddressOffset0Word
-              (Stele.EVM.storageLoad evm5s evm5s.executionEnv.codeOwner ⟨7⟩)
-              (EVM.word cat.val)))
-          hAccountsVat
-        simpa [σCat, catStored, evm6s, evm5s, flipperCtorAfterCatState,
-          storageStore_accountMap, storageStore_executionEnv, hEvm4Exec, hEvm5Exec, hOldCat]
-          using hbase
+        show σCat = (flipperCtorAfterCatState evm5s cat).accountMap
+        rw [flipperCtorAfterCatState_accountMap, hEvm5Exec, ← hAccountsVat]
+        all_goals rfl
       have hEvm6Exec : evm6s.executionEnv = I := by
-        simpa [evm6s, flipperCtorAfterCatState, storageStore_executionEnv] using hEvm5Exec
+        simpa [evm6s, flipperCtorAfterCatState, setStorage_executionEnv] using hEvm5Exec
       have hAccountsIlk : Eq σIlk evm7s.accountMap := by
-        have hbase := congrArg
-          (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨3⟩ (flipperIlkWord ilk))
-          hAccountsCat
-        simpa [σIlk, evm7s, evm6s, flipperCtorAfterIlkState, storageStore_accountMap,
-          storageStore_executionEnv, hEvm5Exec, hEvm6Exec] using hbase
+        show σIlk = (flipperCtorAfterIlkState evm6s ilk).accountMap
+        rw [flipperCtorAfterIlkState_accountMap, hEvm6Exec, ← hAccountsCat]
+        all_goals rfl
       have hEvm7Exec : evm7s.executionEnv = I := by
-        simpa [evm7s, flipperCtorAfterIlkState, storageStore_executionEnv] using hEvm6Exec
+        simpa [evm7s, flipperCtorAfterIlkState, setStorage_executionEnv] using hEvm6Exec
       have hslot : wardsSlot (.address I.source) = flipperCtorCallerWardsSlot I :=
         flipperCtorCallerWardsSlot_eq I
       have hAccountsWards : Eq σWards evm8s.accountMap := by
-        have hbase := congrArg
-          (fun accounts => sstoreAccountMap I.codeOwner accounts
-            (flipperCtorCallerWardsSlot I) ⟨1⟩)
-          hAccountsIlk
-        simpa [σWards, evm8s, evm7s, flipperCtorAfterWardsState, storageStore_accountMap,
-          storageStore_executionEnv, hEvm6Exec, hEvm7Exec, hslot] using hbase
+        show σWards = (flipperCtorAfterWardsState evm7s).accountMap
+        rw [flipperCtorAfterWardsState_accountMap, hEvm7Exec, ← hAccountsIlk, hslot]
+        all_goals rfl
       refine typedConstructorRefinementFor.execution
         (by simpa [Sat256.ofUInt256] using hsuccess)
         (by
-          simpa [evm0s, evm1s, evm2s, evm3s, evm4s, evm5s, evm6s, evm7s, evm8s]
+          simpa [evm0s, evm1s, evm2s, evm3s, evm4s, evm5s, evm6s, evm7s, evm8s,
+              -setStorage_setStorage]
             using flipperCtorSteleExecSuccess (hperm := hperm)
               (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
               (g := g) vat cat ilk hilk hwv)

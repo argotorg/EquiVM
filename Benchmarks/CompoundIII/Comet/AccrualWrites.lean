@@ -92,15 +92,15 @@ theorem trackingIndexWord_eq (w : UInt256) (borrow : Bool) :
     exact (Nat.div_lt_iff_lt_mul (by decide)).mpr w.val.isLt
 
 def storeTrackingIndex (evm : EVM.State) (borrow : Bool) (value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      value (trackingIndexOffset borrow).val 8)
+  evm.setStorage (evm.storage.store ⟨0⟩
+    (packedWriteWord (evm.storage.load ⟨0⟩)
+      value (trackingIndexOffset borrow).val 8))
 
 theorem evalTrackingIndex (evm : EVM.State) (locals imms : Store) (borrow : Bool)
     (hlocal : locals.get? (trackingIndexName borrow) = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := imms }
       evm (.storage ⟨trackingIndexName borrow, []⟩) =
-      .ok (.int (trackingIndexWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
+      .ok (.int (trackingIndexWord (evm.storage.load ⟨0⟩)
         borrow).toNat) := by
   apply evalExpr_storage_scalar_value (hbackend := rfl)
     (loc := { slot := ⟨0⟩, offset := trackingIndexOffset borrow, size := 8,
@@ -132,7 +132,7 @@ theorem sourceState_storeTotalsIndex {s0 I σ evm} (hs : SourceState s0 I σ evm
     SourceState s0 I (sstoreAccountMap I.codeOwner σ ⟨0⟩
       (uint64FieldWrite (solcSlotWordAt ⟨0⟩ σ I) value (if borrow then 1 else 0)))
       (storeTotalsIndex evm borrow value) := by
-  have hw := hs.readModifyWrite ⟨0⟩
+  have hw := hs.slotReadModifyWrite ⟨0⟩
     (fun old ↦ packedWriteWord old value (totalsIndexOffset borrow).val 8)
   change SourceState _ _ _ (storeTotalsIndex evm borrow value) at hw
   have he : (totalsIndexOffset borrow).val =
@@ -145,7 +145,7 @@ theorem sourceState_storeTrackingIndex {s0 I σ evm} (hs : SourceState s0 I σ e
     SourceState s0 I (sstoreAccountMap I.codeOwner σ ⟨0⟩
       (uint64FieldWrite (solcSlotWordAt ⟨0⟩ σ I) value (if borrow then 3 else 2)))
       (storeTrackingIndex evm borrow value) := by
-  have hw := hs.readModifyWrite ⟨0⟩
+  have hw := hs.slotReadModifyWrite ⟨0⟩
     (fun old ↦ packedWriteWord old value (trackingIndexOffset borrow).val 8)
   change SourceState _ _ _ (storeTrackingIndex evm borrow value) at hw
   have he : (trackingIndexOffset borrow).val =
@@ -157,7 +157,7 @@ theorem sourceState_storeLastAccrual {s0 I σ evm} (hs : SourceState s0 I σ evm
     (value : UInt256) :
     SourceState s0 I (sstoreAccountMap I.codeOwner σ ⟨1⟩
       (initializeTimeWord (solcSlotWordAt ⟨1⟩ σ I) value)) (storeLastAccrual evm value) := by
-  have hw := hs.readModifyWrite ⟨1⟩ (fun old ↦ packedWriteWord old value 26 5)
+  have hw := hs.slotReadModifyWrite ⟨1⟩ (fun old ↦ packedWriteWord old value 26 5)
   change SourceState _ _ _ (storeLastAccrual evm value) at hw
   simpa only [initializeTimeWord_packed] using hw
 

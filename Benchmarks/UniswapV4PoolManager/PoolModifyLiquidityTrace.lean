@@ -26,7 +26,7 @@ theorem poolModifyLiquidityExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : 
     rw [hm]; rfl
   have hread : (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac => ac.storage.getD (poolLiquiditySlot id) ⟨0⟩)) = poolLiquidityPacked evm id :=
-    (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   have hs : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt delta) = EVM.wordOfInt delta :=
     signextend128_wordOfInt hd.1 hd.2
   obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_6461 (by omega)
@@ -55,10 +55,10 @@ theorem poolModifyLiquidityExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : 
       have haccts : (poolLiquidityStore evm id (liquidityAddResultWord (poolLiquidityWord evm id) delta)).accountMap =
           sstoreAccountMap I.codeOwner evm.accountMap (poolLiquiditySlot id)
             (wordLowSet (poolLiquidityPacked evm id) (liquidityAddResultWord (poolLiquidityWord evm id) delta) 128) := by
-        rw [poolLiquidityStore, storageStore_accountMap, hI]
+        rw [poolLiquidityStore, setStorage_storage_store_accountMap, hI]
       refine ⟨?_, ?_, k3, C3, ?_⟩
-      · exact (storageStore_executionEnv _ _ _ _).trans hI
-      · exact storageStore_σ₀ _ _ _ _
+      · exact (setStorage_executionEnv _ _).trans hI
+      · exact setStorage_σ₀ _ _
       · rw [haccts]
         exact rd3
   · rw [poolModifyLiquidityResult, if_neg hf]

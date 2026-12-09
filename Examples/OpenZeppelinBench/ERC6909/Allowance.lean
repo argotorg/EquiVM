@@ -123,7 +123,7 @@ theorem evalExpr_allowance_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := allowanceStore I } evm
       (.storage (allowanceRef (.var "owner") (.var "spender") (.var "id"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (allowanceSlotOf I)).toNat)) := by
+          (evm.storage.load (allowanceSlotOf I)).toNat)) := by
   have hgowner := allowanceStore_owner_getElem? I
   have hgspender := allowanceStore_spender_getElem? I
   have hgid := allowanceStore_id_getElem? I
@@ -158,14 +158,14 @@ theorem evalExpr_allowance_storage (evm : EVM.State) (I : ExecutionEnv) :
       simp)
     (her := her) (hty := hty) (hloc := hloc)]
   congr 1
-  exact storageLocLoad_uint256_own evm (allowanceSlotOf I)
+  exact storageLocLoad_uint256 evm.storage (allowanceSlotOf I)
 
 theorem erc6909AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩) :
     ExecTransitionBody config contract evm (allowanceStore I) allowanceTransition.body
       (.returned { contract := contract, locals := allowanceStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (allowanceSlotOf I)).toNat))])) := by
+          (evm.storage.load (allowanceSlotOf I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       simpa [allowanceRef] using evalExpr_allowance_storage evm I)
@@ -947,10 +947,11 @@ theorem erc6909AllowanceBodyCore
                 (.returned { contract := contract, locals := allowanceStore I }
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                   (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
-            simpa [allowanceWord, initState, Stele.EVM.storageLoad,
-              State.lookupAccount] using erc6909AllowanceBodyReturns
+            have hb := erc6909AllowanceBodyReturns
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv)
+            rw [storage_initState_load] at hb
+            exact hb
           exact (erc6909X_allowance (g := Sat256.ofUInt256 g)
               hsz100 hsize hbig hcanonOwner hcanonSpender hreach)
             |>.reEquivExecutionTransport hcode hd hdec hbody rfl

@@ -12,54 +12,64 @@ namespace Auction
 def minBidWord (old value : UInt256) : UInt256 :=
   UInt256.lor (UInt256.land old (UInt256.lnot ⟨255⟩)) value
 
-theorem setMinBidBodySplit (evm : EVM.State) (value : UInt256)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
+/-- The storage map after `_minBidIncrementPercentage = value`. -/
+def minBidSlots (s : SlotMap) (value : UInt256) : SlotMap :=
+  s.store ⟨205⟩ (minBidWord (s.load ⟨205⟩) value)
+
+theorem setMinBidBodySplit {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (ho : solcSourceWord evm₀.executionEnv = ownerWordOf s)
     (hc : value.toNat < 256) :
-    (evm.executionEnv.perm = true → ExecTransitionBody auctionConfig auctionContract evm
+    (evm₀.executionEnv.perm = true → ExecTransitionBody auctionConfig auctionContract
+      (evm₀.setStorage s)
       ((∅ : Store).insert "_minBidIncrementPercentage" (.int (Int.ofNat value.toNat)))
       setMinBidIncTransition.body
       (.returned
         { contract := auctionContract
           locals := (∅ : Store).insert "_minBidIncrementPercentage" (.int (Int.ofNat value.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨205⟩
-          (minBidWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨205⟩) value))
-        none)) ∧
-      (evm.executionEnv.perm = false → ExecTransitionBody auctionConfig auctionContract evm
+        (evm₀.setStorage (minBidSlots s value)) none)) ∧
+      (evm₀.executionEnv.perm = false → ExecTransitionBody auctionConfig auctionContract
+      (evm₀.setStorage s)
       ((∅ : Store).insert "_minBidIncrementPercentage" (.int (Int.ofNat value.toNat)))
       setMinBidIncTransition.body .staticViolation) := by
   let locals := (∅ : Store).insert "_minBidIncrementPercentage" (.int (Int.ofNat value.toNat))
-  have howner := evalOwnerEq_true evm locals (by simp [locals]) ho
+  have hwv' : (evm₀.setStorage s).executionEnv.weiValue = ⟨0⟩ := by
+    simpa only [setStorage_executionEnv] using hwv
+  have howner := evalOwnerEq_true (evm₀.setStorage s) locals (by simp [locals])
+    (by rw [storage_setStorage hex, setStorage_executionEnv]; exact ho)
   have hvalue : evalExpr? auctionConfig { contract := auctionContract, locals := locals }
-      evm (.var "_minBidIncrementPercentage") = .ok (.int (Int.ofNat value.toNat)) := by
+      (evm₀.setStorage s) (.var "_minBidIncrementPercentage") =
+        .ok (.int (Int.ofNat value.toNat)) := by
     simp [locals, evalExpr?, EvalResult.ofOption]
-  have hassign := scalarWrite evm _ locals "minBidIncrementPercentage"
+  have hassign := scalarWrite (evm₀.setStorage s) _ locals "minBidIncrementPercentage"
     (.elem (.int (.uint ⟨8, by decide⟩))) (auctionUint8LocAt ⟨205⟩ 0) _
     (by simp [locals]) (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-    (storageLocStore_uint8_own evm ⟨205⟩ value hc)
+    (storageLocStore_threaded hex (storageLocStore_uint8 s ⟨205⟩ value hc))
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK
-      (nonpayableRequireAssignStorageBlock hwv howner hvalue hassign hperm)
+      (nonpayableRequireAssignStorageBlock hwv' howner hvalue hassign
+        (by simpa only [setStorage_executionEnv] using hperm))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
-      (nonpayableRequireAssignStorageBlockStatic hwv howner hvalue hassign hperm)
+      (nonpayableRequireAssignStorageBlockStatic hwv' howner hvalue hassign
+        (by simpa only [setStorage_executionEnv] using hperm))
 
-theorem setMinBidBody (evm : EVM.State) (value : UInt256)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
+theorem setMinBidBody {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (ho : solcSourceWord evm₀.executionEnv = ownerWordOf s)
     (hc : value.toNat < 256)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody auctionConfig auctionContract evm
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody auctionConfig auctionContract (evm₀.setStorage s)
       ((∅ : Store).insert "_minBidIncrementPercentage" (.int (Int.ofNat value.toNat)))
       setMinBidIncTransition.body
       (.returned
         { contract := auctionContract
           locals := (∅ : Store).insert "_minBidIncrementPercentage" (.int (Int.ofNat value.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨205⟩
-          (minBidWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨205⟩) value))
-        none) :=
-  (setMinBidBodySplit evm value hwv ho hc).1 hperm
+        (evm₀.setStorage (minBidSlots s value)) none) :=
+  (setMinBidBodySplit hex s value hwv ho hc).1 hperm
 
 theorem setMinBidStoreSplit {I g s0 value ret R rdata σ k C}
     (h : RD auctionBytecode I g s0 ⟨1003⟩ (value :: ret :: R)
@@ -113,9 +123,13 @@ theorem setMinBidStore {I g s0 value ret R rdata σ k C}
 theorem setMinBidIncrementPercentageBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = auctionBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (entryBytes 2))
-    (hreach : EntryReached 2 σ σ₀ A I g) :
+    (hreach : EntryReached 2 σ σ₀ A I g)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor auctionConfig auctionContract
       σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · have hd := dispatchEntry 2 hsel
     have hsz := calldata_size_ge_of_selIs I (entryBytes 2) (entryBytes_size 2) hsel
@@ -138,21 +152,24 @@ theorem setMinBidIncrementPercentageBodyCore {σ σ₀ A I} {g : UInt256}
             (by jump_dest) (by evm_ov)
           have rd952 := evm_run rd408 with [jumpdest, push2 ⟨952⟩, jump (by jump_dest)]
           by_cases ho : solcSourceWord I = ownerWord σ I
-          · obtain ⟨_, _, rd1003⟩ := ownerAllowed 0 rd952 ho (by evm_ov)
+          · have hoS : solcSourceWord I = ownerWordOf acc.storage := by
+              rw [← ownerWord_of_get? hacc]; exact ho
+            obtain ⟨_, _, rd1003⟩ := ownerAllowed 0 rd952 ho (by evm_ov)
             rcases setMinBidStoreSplit rd1003 hc
               (by jump_dest) (by evm_ov) with
               ⟨_hperm, _, _, rd413⟩ | ⟨hperm, hstatic⟩
             swap
-            · exact hstatic.reEquivStaticHalt hcode hd hdec
-                ((setMinBidBodySplit
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  (calldataWord I.calldata 4) hwv ho hc).2 hperm)
-            have hbody := setMinBidBody (hperm := _hperm)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              (calldataWord I.calldata 4) hwv ho hc
+            · have hs := (setMinBidBodySplit hex acc.storage (calldataWord I.calldata 4) hwv
+                hoS hc).2 hperm
+              rw [hself] at hs
+              exact hstatic.reEquivStaticHalt hcode hd hdec hs
+            have hbody := setMinBidBody (hperm := _hperm) hex acc.storage
+              (calldataWord I.calldata 4) hwv hoS hc
+            rw [hself] at hbody
             exact (auctionStop rd413 (by evm_ov)).reEquivExecutionGen
-              hcode hd hdec hbody (by simp [storageStore_accountMap, initState, solcSlotWord, Stele.EVM.storageLoad,
-                State.lookupAccount, Account.lookupStorage])
+              hcode hd hdec hbody
+              (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc,
+                solcSlotWord_of_get? hacc]; rfl)
               (.fallthrough rfl rfl (by native_decide))
           · have hbody : ExecTransitionBody auctionConfig auctionContract
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -160,7 +177,7 @@ theorem setMinBidIncrementPercentageBodyCore {σ σ₀ A I} {g : UInt256}
                   (.int (Int.ofNat (calldataWord I.calldata 4).toNat)))
                 setMinBidIncTransition.body .reverted := by
               apply ownerBodyReverts _ _ _ hwv
-              · exact ho
+              · rw [ownerWordOf_initState]; exact ho
               · simp
             exact (ownerDenied 0 rd952 ho (by evm_ov)).reEquivExecutionRevert
               hcode hd hdec hbody

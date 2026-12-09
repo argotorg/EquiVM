@@ -70,14 +70,15 @@ theorem catLitterBody {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt ⟨6⟩ σ I).toNat))])) := by
-    simpa [litterTransition, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      solcSlotWord] using
+    have h :=
       catUint256GetterBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := litterRef) (er := ({ base := "litter", steps := [] } : EvaledStorageRef))
         (slot := ⟨6⟩)
         (by simp only [initState]; exact hwv) (by simp [litterRef])
         (by simp [evalStorageRef, evalStorageRefSteps, litterRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [litterTransition, solcSlotWordAt, initState] using h
   exact catUint256GetterBodyCore (entry := ⟨545⟩) (routine := ⟨3056⟩) (slot := ⟨6⟩)
     hcode (catDispatch_litter hsel) (catDecode_litter hsz)
     (catReachLitterBody (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hsel)

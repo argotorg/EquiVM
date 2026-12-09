@@ -121,20 +121,16 @@ theorem evalExpr_srcsStorage_inBounds {σ σ₀ A I} {g : Sat256}
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := srcsEvaledRef I) (t := .address) (loc := addrLoc (srcsSlotFor I))]
   · rw [show addrLoc (srcsSlotFor I) = addressOffset0Loc (srcsSlotFor I) by rfl]
-    rw [storageLocLoad_address_offset0_own]
-    simp [srcsAddressValue, srcsRawWord, solcSlotWordAt, solcSlotWord, initState,
-      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    rw [storageLocLoad_address_offset0]
+    simp [srcsAddressValue, srcsRawWord, solcSlotWordAt, storage_initState_load]
   · simp [locals, srcElemRef]
   · have hlenLoad :
-        storageLocLoad (Stele.EVM.storage (initState σ σ₀ g A I)) (wordLoc ⟨2⟩) =
+        storageLocLoad (initState σ σ₀ g A I).storage (wordLoc ⟨2⟩) =
           .int (Int.ofNat (srcsLenWord σ I).toNat) := by
-      erw [storageLocLoad_uint256_own]
-      simp [srcsLenWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
-    have hlength : Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner ⟨2⟩ = srcsLenWord σ I := by
-      simp [srcsLenWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      erw [storageLocLoad_uint256]
+      simp [srcsLenWord, solcSlotWordAt, storage_initState_load]
+    have hlength : (initState σ σ₀ g A I).storage.load ⟨2⟩ =
+        srcsLenWord σ I := storage_initState_load σ σ₀ g A I ⟨2⟩
     simp [srcsEvaledRef, srcElemRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, EvalResult.ofOption, EvalResult.bind, pure, bind,
       valueToKey?, locals, arrayIndexInBounds?, config, storageLayout, solidityStorageBackend,
@@ -181,19 +177,16 @@ theorem evalExpr_srcsStorage_oob {σ σ₀ A I} {g : Sat256}
         .revert := by
   intro locals
   have hlenLoad :
-      storageLocLoad (Stele.EVM.storage (initState σ σ₀ g A I)) (wordLoc ⟨2⟩) =
+      storageLocLoad (initState σ σ₀ g A I).storage (wordLoc ⟨2⟩) =
         .int (Int.ofNat (srcsLenWord σ I).toNat) := by
-    erw [storageLocLoad_uint256_own]
-    simp [srcsLenWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+    erw [storageLocLoad_uint256]
+    simp [srcsLenWord, solcSlotWordAt, storage_initState_load]
   simp only [wordLoc] at hlenLoad
   have her :
       evalStorageRef config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) (srcElemRef (.var "arg0")) = .revert := by
-    have hlength : Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner ⟨2⟩ = srcsLenWord σ I := by
-      simp [srcsLenWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+    have hlength : (initState σ σ₀ g A I).storage.load ⟨2⟩ =
+        srcsLenWord σ I := storage_initState_load σ σ₀ g A I ⟨2⟩
     simp [srcElemRef, evalStorageRef, evalStorageRefSteps, evalStorageRefStep, evalExpr?,
       EvalResult.ofOption, EvalResult.bind, pure, bind, valueToKey?, locals,
       arrayIndexInBounds?, config, storageLayout, solidityStorageBackend, storageLayoutRaw,
@@ -204,7 +197,7 @@ theorem evalExpr_srcsStorage_oob {σ σ₀ A I} {g : Sat256}
   change (do
       let __discr ← resolveStorageRef? config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) (srcElemRef (.var "arg0"))
-      solidityReadStorage? storageLayoutRaw (Stele.EVM.storage (initState σ σ₀ g A I)) __discr.1 __discr.2) =
+      solidityReadStorage? storageLayoutRaw (initState σ σ₀ g A I).storage __discr.1 __discr.2) =
     EvalResult.revert
   have hresolve :
       resolveStorageRef? config { contract := contract, locals := locals }

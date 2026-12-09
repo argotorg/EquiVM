@@ -20,9 +20,9 @@ theorem uint256GetterBodyReturns {cfg : Config} {c : ContractDecl} {layout : Sto
       [.require (.binary .eq (.env .callvalue) (.intLit 0)), .return [.storage ref]]
       (.returned { contract := c, locals := locals, immutables := imms } evm
         (some [.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat)])) imms := by
+          (evm.storage.load slot).toNat)])) imms := by
   apply nonpayableReturnExprBodyReturns h
   exact evalExpr_storage_scalar_value hbase her hty hbackend hloc
-    (storageLocLoad_uint256_own evm slot)
+    (storageLocLoad_uint256 evm.storage slot)
 
 end Benchmarks.Safe.V1_0227664

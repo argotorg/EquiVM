@@ -42,8 +42,8 @@ theorem tickBitmapExactResultTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Sta
       exact hr
     · rw [if_neg hp] at hr ⊢
       refine ⟨?_, ?_, hr⟩
-      · rw [tickBitmapPost, storageStore_executionEnv, hI]
-      · rw [tickBitmapPost, storageStore_σ₀]
+      · rw [tickBitmapPost, setStorage_executionEnv, hI]
+      · rw [tickBitmapPost, setStorage_σ₀]
   · rw [if_neg ha] at hr ⊢
     exact hr
 

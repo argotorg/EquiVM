@@ -65,10 +65,10 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
           rw [← typedCallViaEVM_executionEnv_eq hcall, henv]
           exact hperm) evm evmFee reserve0 reserve1 feeTo
           hguard hcall hdec hfeeTo hkLastNat, ?_, ?_, rdRet, hmem, hmem64, ?_, rfl⟩
-      · simpa only [mintFeeKLastClearedState, storageStore_accountMap, henv] using
+      · simpa only [mintFeeKLastClearedState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, henv] using
           congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨11⟩ ⟨0⟩) hAccounts
-      · simpa only [mintFeeKLastClearedState, storageStore_executionEnv] using henv
-      · simp only [mintFeeKLastClearedState, storageStore_σ0]
+      · simpa only [mintFeeKLastClearedState, setStorage_executionEnv] using henv
+      · simp only [mintFeeKLastClearedState, setStorage_σ₀]
   · have hfeeTo : feeTo ≠ AccountAddress.ofNat 0 := by
       rw [hrecipient]
       exact accountAddress_ofNat_ne_zero_of_land_solcAddrMask_ne_zero

@@ -58,7 +58,7 @@ theorem permissionBool_init {σ σ₀ A I} {g : Sat256} {owner manager : UInt256
       owner = manager := by
     simpa only [accountAddress_ofUInt256_eq_ofNat_toNat] using
       accountAddress_ofUInt256_eq_iff_of_canonical ho hm
-  simp only [permissionBool, storageLoad_initState_solcSlotWord, heq, isAllowedSlot,
+  simp only [permissionBool, storage_initState_load, heq, isAllowedSlot,
     addressWord_eq_ofNat_address ho, addressWord_eq_ofNat_address hm, permissionRuntimeWord]
   by_cases h : owner = manager <;> simp [h, solcSlotWordAt, UInt256.toNat]
   decide

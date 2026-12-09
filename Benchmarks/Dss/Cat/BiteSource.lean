@@ -100,7 +100,7 @@ theorem biteVatRead {evm : EVM.State} {locals : Store}
     (by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [vatRef, storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_address_offset0_own evm ⟨3⟩)
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_address_offset0 evm.storage ⟨3⟩)
 
 /-- `vow` address read (`addrLoc ⟨4⟩`). -/
 theorem biteVowRead {evm : EVM.State} {locals : Store}
@@ -119,7 +119,7 @@ theorem biteVowRead {evm : EVM.State} {locals : Store}
     (by simp [vowRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [vowRef, storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_address_offset0_own evm ⟨4⟩)
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_address_offset0 evm.storage ⟨4⟩)
 
 /-- `live` uint256 read (`wordLoc ⟨2⟩`). -/
 theorem biteLiveRead {evm : EVM.State} {locals : Store}
@@ -135,7 +135,7 @@ theorem biteLiveRead {evm : EVM.State} {locals : Store}
     (by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [liveRef, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨2⟩)
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage ⟨2⟩)
 
 /-- `box` uint256 read (`wordLoc ⟨5⟩`). -/
 theorem biteBoxRead {evm : EVM.State} {locals : Store}
@@ -151,7 +151,7 @@ theorem biteBoxRead {evm : EVM.State} {locals : Store}
     (by simp [boxRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [boxRef, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨5⟩)
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage ⟨5⟩)
 
 /-- `litter` uint256 read (`wordLoc ⟨6⟩`). -/
 theorem biteLitterRead {evm : EVM.State} {locals : Store}
@@ -167,7 +167,7 @@ theorem biteLitterRead {evm : EVM.State} {locals : Store}
     (by simp [litterRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [litterRef, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨6⟩)
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage ⟨6⟩)
 
 /-- `ilks[ilk].flip` address read. -/
 theorem biteFlipRead {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
@@ -202,7 +202,7 @@ theorem biteFlipRead {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
       simp [biteIlkKey, storageTypeAt?, storageTypeStep?, contract,
         storageDecls, IlkStructTy, addrSt, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_address_offset0_own evm (biteFlipSlot I))
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_address_offset0 evm.storage (biteFlipSlot I))
 
 /-- `ilks[ilk].chop` uint256 read. -/
 theorem biteChopRead {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
@@ -234,7 +234,7 @@ theorem biteChopRead {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
       simp [biteIlkKey, storageTypeAt?, storageTypeStep?, contract,
         storageDecls, IlkStructTy, addrSt, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (biteChopSlot I))
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (biteChopSlot I))
 
 /-- `ilks[ilk].dunk` uint256 read. -/
 theorem biteDunkRead {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
@@ -266,7 +266,7 @@ theorem biteDunkRead {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
       simp [biteIlkKey, storageTypeAt?, storageTypeStep?, contract,
         storageDecls, IlkStructTy, addrSt, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (biteDunkSlot I))
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (biteDunkSlot I))
 
 /-! ## Decoded locals and their lookups -/
 
@@ -1489,8 +1489,8 @@ theorem catBiteSourceTail {I : ExecutionEnv}
         [bw (biteDartRateV I evmUrn r art)] (true, evmFess, fessOut) true)
     (hFessDec : config.externalABI.decode? "fess" fessOut = some [])
     (hLitStore :
-      (storageLocStore (Stele.EVM.storage evmFess) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess r art).toNat))).map (Stele.EVM.setStorage evmFess) = some evmLit)
+      (storageLocStore evmFess.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess r art).toNat))).map evmFess.setStorage = some evmLit)
     (hflipCode :
       0 < (UInt256.ofNat
         ((evmLit.lookupAccount (biteFlipAddrV I evmUrn)).option 0 (fun acc => acc.code.size))).toNat)
@@ -1697,8 +1697,8 @@ theorem catBiteSourceSuccess
         [bw (biteDartRateV I evmUrn iRate art)] (true, evmFess, fessOut) true)
     (hFessDec : config.externalABI.decode? "fess" fessOut = some [])
     (hLitStore :
-      (storageLocStore (Stele.EVM.storage evmFess) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map (Stele.EVM.setStorage evmFess) = some evmLit)
+      (storageLocStore evmFess.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map evmFess.setStorage = some evmLit)
     (hflipCode :
       0 < (UInt256.ofNat
         ((evmLit.lookupAccount (biteFlipAddrV I evmUrn)).option 0 (fun acc => acc.code.size))).toNat)
@@ -2573,8 +2573,8 @@ theorem catBiteSourceKickFailRevert
         [bw (biteDartRateV I evmUrn iRate art)] (true, evmFess, fessOut) true)
     (hFessDec : config.externalABI.decode? "fess" fessOut = some [])
     (hLitStore :
-      (storageLocStore (Stele.EVM.storage evmFess) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map (Stele.EVM.setStorage evmFess) = some evmLit)
+      (storageLocStore evmFess.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map evmFess.setStorage = some evmLit)
     (hflipCode :
       0 < (UInt256.ofNat
         ((evmLit.lookupAccount (biteFlipAddrV I evmUrn)).option 0 (fun acc => acc.code.size))).toNat)
@@ -2664,8 +2664,8 @@ theorem catBiteSourceKickDecodeRevert
         [bw (biteDartRateV I evmUrn iRate art)] (true, evmFess, fessOut) true)
     (hFessDec : config.externalABI.decode? "fess" fessOut = some [])
     (hLitStore :
-      (storageLocStore (Stele.EVM.storage evmFess) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map (Stele.EVM.setStorage evmFess) = some evmLit)
+      (storageLocStore evmFess.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map evmFess.setStorage = some evmLit)
     (hflipCode :
       0 < (UInt256.ofNat
         ((evmLit.lookupAccount (biteFlipAddrV I evmUrn)).option 0 (fun acc => acc.code.size))).toNat)
@@ -2792,8 +2792,8 @@ theorem catBiteSourceKickNoCodeRevertSplit
         [bw (biteDartRateV I evmUrn iRate art)] (true, evmFess, fessOut) true)
     (hFessDec : config.externalABI.decode? "fess" fessOut = some [])
     (hLitStore :
-      (storageLocStore (Stele.EVM.storage evmFess) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map (Stele.EVM.setStorage evmFess) = some evmLit) :
+      (storageLocStore evmFess.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map evmFess.setStorage = some evmLit) :
     (evmFess.executionEnv.perm = true → (UInt256.ofNat
         ((evmLit.lookupAccount (biteFlipAddrV I evmUrn)).option 0
           (fun acc ↦ acc.code.size))).toNat = 0 →
@@ -2937,8 +2937,8 @@ theorem catBiteSourceKickNoCodeRevert
         [bw (biteDartRateV I evmUrn iRate art)] (true, evmFess, fessOut) true)
     (hFessDec : config.externalABI.decode? "fess" fessOut = some [])
     (hLitStore :
-      (storageLocStore (Stele.EVM.storage evmFess) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map (Stele.EVM.setStorage evmFess) = some evmLit)
+      (storageLocStore evmFess.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat (biteLitterNewV I evmUrn evmFess iRate art).toNat))).map evmFess.setStorage = some evmLit)
     (hflipCode0 :
       (UInt256.ofNat
         ((evmLit.lookupAccount (biteFlipAddrV I evmUrn)).option 0

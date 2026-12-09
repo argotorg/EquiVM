@@ -37,9 +37,8 @@ theorem uniswapMintBody
         hperm hunlocked hdecoded
       let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
-          Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
-        simpa [evmS, initState, Stele.EVM.storageLoad, Ethereum.State.lookupAccount,
-          Ethereum.Account.lookupStorage] using hunlocked
+          evmS.storage.load ⟨12⟩ = ⟨1⟩ := by
+        simpa [storage_load_eq_solcSlotWord, evmS] using hunlocked
       by_cases htoken0NoCode :
         extCodeSizeWord (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           (UInt256.land solcAddrMask
@@ -81,7 +80,7 @@ theorem uniswapMintBody
                     [.address (uniswapLockEnteredState evmS).executionEnv.codeOwner]
                     (false, evm0S, o) false := by
                   simpa [evmS, hz, initState, uniswapLockEnteredState,
-                    uniswapUnlockedState, storageStore_executionEnv] using hcallAll
+                    uniswapUnlockedState, setStorage_executionEnv] using hcallAll
                 exact uniswapMintBodyReverts_firstCallFailure (hperm := by assumption) evmS evm0S I
                   (by simp only [evmS, initState]; exact hwv)
                   hunlockedStele hguard0 hcall0)
@@ -93,7 +92,7 @@ theorem uniswapMintBody
                   [.address (uniswapLockEnteredState evmS).executionEnv.codeOwner]
                   (true, evm0S, o) false := by
                 simpa [evmS, hzTrue, initState, uniswapLockEnteredState,
-                  uniswapUnlockedState, storageStore_executionEnv] using hcallAll
+                  uniswapUnlockedState, setStorage_executionEnv] using hcallAll
               have hdec0 : config.externalABI.decode? "balanceOf" o = none := by
                 change uniswapExternalABI.decode? "balanceOf" o = none
                 simpa [uniswapExternalABI, uint256, uint256Int, abiUInt256] using
@@ -112,14 +111,14 @@ theorem uniswapMintBody
               let balance0 := UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32))
               have henv0I : evm0S.executionEnv = I := by
                 simpa [evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-                  storageStore_executionEnv] using henv0
+                  setStorage_executionEnv] using henv0
               have hcall0 : typedCallViaEVM config (uniswapLockEnteredState evmS)
                   (EVM.address (uniswapAddressAtSlot (uniswapLockEnteredState evmS) ⟨6⟩))
                   "balanceOf" 0
                   [.address (uniswapLockEnteredState evmS).executionEnv.codeOwner]
                   (true, evm0S, o) false := by
                 simpa [evmS, hzTrue, initState, uniswapLockEnteredState,
-                  uniswapUnlockedState, storageStore_executionEnv] using hcallAll
+                  uniswapUnlockedState, setStorage_executionEnv] using hcallAll
               have hdec0 :
                   config.externalABI.decode? "balanceOf" o =
                     some [uniswapUint256Value balance0] := by
@@ -462,7 +461,7 @@ theorem uniswapMintBody
               (g := Sat256.ofUInt256 g) htoken0NoCode
           have hdepthStele : evmL.executionEnv.depth = 1024 := by
             simpa [evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-              storageStore_executionEnv] using hdepth1024
+              setStorage_executionEnv] using hdepth1024
           have hcall0 : typedCallViaEVM config evmL target "balanceOf" 0
               [.address evmL.executionEnv.codeOwner]
               (false, { evmL with substate := (evmL.addAccessedAccount target).substate },
@@ -523,9 +522,8 @@ theorem uniswapMintBodyAnyPerm
         uniswapReachMintBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
       let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
-          Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
-        simpa [evmS, initState, Stele.EVM.storageLoad, Ethereum.State.lookupAccount,
-          Ethereum.Account.lookupStorage] using hunlocked
+          evmS.storage.load ⟨12⟩ = ⟨1⟩ := by
+        simpa [storage_load_eq_solcSlotWord, evmS] using hunlocked
       exact (uniswapMintX_lockEnteredStatic (g := Sat256.ofUInt256 g) hperm hunlocked
           (uniswapMintX_decoded_masked (g := Sat256.ofUInt256 g) hsz36 hsize hreach))
         |>.reEquivStaticHalt hcode hdispatch (uniswapDecode_mint_ok hsz36)

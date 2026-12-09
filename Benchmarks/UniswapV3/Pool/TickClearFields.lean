@@ -40,26 +40,17 @@ def tickClearInitializedLoc (tick : Int) : StorageLoc :=
   {slot := tickFieldSlot tick 3, offset := 31, size := 1, hbound := by decide,
     type := .bool}
 
-theorem tickClearFields (tick : Int) (evm e0 e1 e2 e3 e4 e5 e6 e7 : EVM.State)
-    (h0 : (storageLocStore (Stele.EVM.storage evm) (tickClearGrossLoc tick) (.int 0)).map (Stele.EVM.setStorage evm) = some e0)
-    (h1 : (storageLocStore (Stele.EVM.storage e0) (tickClearNetLoc tick) (.int 0)).map (Stele.EVM.setStorage e0) = some e1)
-    (h2 : (storageLocStore (Stele.EVM.storage e1) (tickClearFee0Loc tick) (.int 0)).map (Stele.EVM.setStorage e1) = some e2)
-    (h3 : (storageLocStore (Stele.EVM.storage e2) (tickClearFee1Loc tick) (.int 0)).map (Stele.EVM.setStorage e2) = some e3)
-    (h4 : (storageLocStore (Stele.EVM.storage e3) (tickClearCumulativeLoc tick) (.int 0)).map (Stele.EVM.setStorage e3) = some e4)
-    (h5 : (storageLocStore (Stele.EVM.storage e4) (tickClearSecondsPerLiquidityLoc tick) (.int 0)).map (Stele.EVM.setStorage e4) = some e5)
-    (h6 : (storageLocStore (Stele.EVM.storage e5) (tickClearSecondsLoc tick) (.int 0)).map (Stele.EVM.setStorage e5) = some e6)
-    (h7 : (storageLocStore (Stele.EVM.storage e6) (tickClearInitializedLoc tick) (.int 0)).map (Stele.EVM.setStorage e6) = some e7)
-    : ∃ s, solidityClearStorage? storageBackend.locate? (Stele.EVM.storage evm)
-      (tickReference tick) tickStorageType = .ok s ∧ Stele.EVM.setStorage evm s = e7 := by
-  obtain ⟨s0, hs0, r0⟩ := (StorageRel.base evm).step h0
-  obtain ⟨s1, hs1, r1⟩ := r0.step h1
-  obtain ⟨s2, hs2, r2⟩ := r1.step h2
-  obtain ⟨s3, hs3, r3⟩ := r2.step h3
-  obtain ⟨s4, hs4, r4⟩ := r3.step h4
-  obtain ⟨s5, hs5, r5⟩ := r4.step h5
-  obtain ⟨s6, hs6, r6⟩ := r5.step h6
-  obtain ⟨s7, hs7, r7⟩ := r6.step h7
-  refine ⟨s7, ?_, r7.1.symm⟩
+theorem tickClearFields (tick : Int) (s s0 s1 s2 s3 s4 s5 s6 s7 : SlotMap)
+    (h0 : storageLocStore s (tickClearGrossLoc tick) (.int 0) = some s0)
+    (h1 : storageLocStore s0 (tickClearNetLoc tick) (.int 0) = some s1)
+    (h2 : storageLocStore s1 (tickClearFee0Loc tick) (.int 0) = some s2)
+    (h3 : storageLocStore s2 (tickClearFee1Loc tick) (.int 0) = some s3)
+    (h4 : storageLocStore s3 (tickClearCumulativeLoc tick) (.int 0) = some s4)
+    (h5 : storageLocStore s4 (tickClearSecondsPerLiquidityLoc tick) (.int 0) = some s5)
+    (h6 : storageLocStore s5 (tickClearSecondsLoc tick) (.int 0) = some s6)
+    (h7 : storageLocStore s6 (tickClearInitializedLoc tick) (.int 0) = some s7) :
+    solidityClearStorage? storageBackend.locate? s
+      (tickReference tick) tickStorageType = .ok s7 := by
   have hl0 : storageBackend.locate? ⟨"ticks", [.mindex (.int tick), .field "liquidityGross"]⟩ =
       some (.leaf (tickClearGrossLoc tick)) := rfl
   have hl1 : storageBackend.locate? ⟨"ticks", [.mindex (.int tick), .field "liquidityNet"]⟩ =
@@ -82,13 +73,16 @@ theorem tickClearFields (tick : Int) (evm e0 e1 e2 e3 e4 e5 e6 e7 : EVM.State)
     solidityLeafLoc?_of_leaf hl2, solidityLeafLoc?_of_leaf hl3,
     solidityLeafLoc?_of_leaf hl4, solidityLeafLoc?_of_leaf hl5,
     solidityLeafLoc?_of_leaf hl6, solidityLeafLoc?_of_leaf hl7,
-    hs0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, EvalResult.ofOption, bind, EvalResult.bind]
+    h0, h1, h2, h3, h4, h5, h6, h7, EvalResult.ofOption, bind, EvalResult.bind]
+
+def tickClearSlots (s : SlotMap) (tick : Int) : SlotMap :=
+  let s0 := s.store (tickClearBase tick) ⟨0⟩
+  let s1 := s0.store (tickFieldSlot tick 1) ⟨0⟩
+  let s2 := s1.store (tickFieldSlot tick 2) ⟨0⟩
+  s2.store (tickFieldSlot tick 3) ⟨0⟩
 
 def tickClearState (evm : EVM.State) (tick : Int) : EVM.State :=
-  let e0 := EVM.storageStore evm evm.executionEnv.codeOwner (tickClearBase tick) ⟨0⟩
-  let e1 := EVM.storageStore e0 evm.executionEnv.codeOwner (tickFieldSlot tick 1) ⟨0⟩
-  let e2 := EVM.storageStore e1 evm.executionEnv.codeOwner (tickFieldSlot tick 2) ⟨0⟩
-  EVM.storageStore e2 evm.executionEnv.codeOwner (tickFieldSlot tick 3) ⟨0⟩
+  evm.setStorage (tickClearSlots evm.storage tick)
 
 def tickClearMap (σ : AccountMap) (ee : ExecutionEnv) (tick : Int) : AccountMap :=
   let σ0 := sstoreAccountMap ee.codeOwner σ (tickClearBase tick) ⟨0⟩
@@ -98,15 +92,18 @@ def tickClearMap (σ : AccountMap) (ee : ExecutionEnv) (tick : Int) : AccountMap
 
 theorem tickClearState_executionEnv (evm : EVM.State) (tick : Int) :
     (tickClearState evm tick).executionEnv = evm.executionEnv := by
-  simp only [tickClearState, storageStore_executionEnv]
+  simp only [tickClearState, setStorage_executionEnv]
 
 theorem SourceState.tickClear {s0 : EVM.State} {ee : ExecutionEnv} {σ : AccountMap}
     {evm : EVM.State} (hs : SourceState s0 ee σ evm) (tick : Int) :
     SourceState s0 ee (tickClearMap σ ee tick) (tickClearState evm tick) := by
-  have h0 := hs.storageWrite (tickClearBase tick) ⟨0⟩
-  have h1 := h0.storageWrite (tickFieldSlot tick 1) ⟨0⟩
-  have h2 := h1.storageWrite (tickFieldSlot tick 2) ⟨0⟩
-  have h3 := h2.storageWrite (tickFieldSlot tick 3) ⟨0⟩
-  simpa only [tickClearState, tickClearMap, hs.env] using h3
+  have h0 := hs.slotWrite (tickClearBase tick) ⟨0⟩
+  have h1 := h0.slotWrite (tickFieldSlot tick 1) ⟨0⟩
+  rw [setStorage_store_setStorage] at h1
+  have h2 := h1.slotWrite (tickFieldSlot tick 2) ⟨0⟩
+  rw [setStorage_store_setStorage] at h2
+  have h3 := h2.slotWrite (tickFieldSlot tick 3) ⟨0⟩
+  rw [setStorage_store_setStorage] at h3
+  exact h3
 
 end Benchmarks.UniswapV3.Pool

@@ -43,7 +43,8 @@ abbrev fcL (σ : AccountMap) (I : ExecutionEnv) : UInt256 := solcSlotWordAt (UIn
 abbrev σF (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
   sstoreAccountMap I.codeOwner (σL σ I) (UInt256.ofNat 3) ⟨0⟩
 abbrev evmF (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (evmL σ σ₀ g A I) I.codeOwner (UInt256.ofNat 3) ⟨0⟩
+  (evmL σ σ₀ g A I).setStorage
+    ((evmL σ σ₀ g A I).storage.store (UInt256.ofNat 3) ⟨0⟩)
 
 /-- The callee's locals before and after the call. -/
 abbrev cfLocals (σ : AccountMap) (I : ExecutionEnv) (a : AccountAddress) : Store :=
@@ -77,7 +78,7 @@ theorem mem628_read64 (σ : AccountMap) (I : ExecutionEnv) (a : AccountAddress)
 theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (vyperVaultSelBytes 7)) :
+    (hsel : selIs I (vyperVaultSelBytes 7)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 7) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -113,7 +114,7 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
         (er := { base := "nonreentrant_lock", steps := [] }) (physicalSlot := ⟨0⟩) (hbase := by simp)
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
   have hlit2 : evalExpr? config (frame imms ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.intLit 2) =
       .ok (uint256Value (UInt256.ofNat 2)) := evalExpr_intLit_word _ 2 (by decide)
   by_cases hlock : solcSlotWordAt ⟨0⟩ σ I = UInt256.ofNat 2
@@ -165,7 +166,7 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
   have hargs : ∀ evm, evalExprs? config (frame imms ∅) evm [] = .ok [] := fun _ => rfl
   have hcaller : evalExpr? config (frame imms ∅) (evmL σ σ₀ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .caller) (.immutable "OWNER")) = .ok (.bool (decide (I.source = a))) := by
-    rw [evalCallerEqOwner' hget ∅ _, storageStore_executionEnv]
+    rw [evalCallerEqOwner' hget ∅ _, setStorage_executionEnv]
     rfl
   by_cases hown : I.source = a
   swap
@@ -179,7 +180,7 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
     rw [decide_eq_false hown] at hcaller
     exact ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consNormal (ExecStmt.requireTrue hne)
-        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit2 hassignL)
+        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit2 hassignL)
           (ExecBlock.consRevert (ExecStmt.internalCallRevert (callee := collectFeesCallee) (hargs _)
             collectFeesCallee_lookup rfl
             (ExecFuncBody.execBlockRevert (ExecBlock.consRevert (ExecStmt.requireFalse hcaller))))))))
@@ -201,7 +202,8 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
         (er := { base := "feesCollected", steps := [] }) (physicalSlot := UInt256.ofNat 3) (hbase := by simp)
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-      storageLoad_eq_slotWord, storageStore_executionEnv, storageStore_accountMap]
+      storage_load_eq_solcSlotWord]
+    simp only [setStorage_executionEnv, setStorage_storage_store_accountMap]
     rfl
   have hlit0 : evalExpr? config (frame imms ((∅ : Store).insert "amount" (uint256Value (fcL σ I))))
       (evmL σ σ₀ (Sat256.ofUInt256 g) A I) (.intLit 0) = .ok (uint256Value ⟨0⟩) := evalExpr_intLit_word _ 0 (by decide)
@@ -213,13 +215,13 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 3))
       (hbase := by simp) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-    erw [storageLocStore_uint256, storageStore_executionEnv]
-    rfl
+    apply storageLocStore_plain
+    erw [storageLocStore_uint256]
   have ha0 : evalExpr? config (frame imms ((∅ : Store).insert "amount" (uint256Value (fcL σ I))))
       (evmF σ σ₀ (Sat256.ofUInt256 g) A I) (.immutable "OWNER") = .ok (.address a) := evalImmutable_OWNER hget _ _
   -- the `CALL` (pc 656)
   have hs : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (σF σ I) (evmF σ σ₀ (Sat256.ofUInt256 g) A I) :=
-    (SourceState.init.storageWrite ⟨0⟩ (UInt256.ofNat 2)).storageWrite (UInt256.ofNat 3) ⟨0⟩
+    (SourceState.init.slotWrite ⟨0⟩ (UInt256.ofNat 2)).slotWrite (UInt256.ofNat 3) ⟨0⟩
   obtain ⟨evm', σ', z, out, _, _, hcall, hs', rd5, _⟩ := callBridge rd4 hs hperm
     (by append_decode(vyperVaultBytecode, (immutableLayout.suffixWords (wordsOf imms)), (⟨656⟩ : UInt256), .CALL, none))
     (show (mem628 σ I a).readWithPadding 0 0 = ByteArray.empty from byteArray_readWithPadding_zero _ _)
@@ -246,12 +248,12 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
     rw [collectFeesBody_eq]
     exact ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consNormal (ExecStmt.requireTrue hne)
-        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit2 hassignL)
+        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit2 hassignL)
           (ExecBlock.consRevert (ExecStmt.internalCallRevert (callee := collectFeesCallee) (hargs _)
             collectFeesCallee_lookup rfl
             (ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hcaller)
               (ExecBlock.consNormal (ExecStmt.letDecl hfcRead)
-                (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit0 hassignF)
+                (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit0 hassignF)
                   (ExecBlock.consNormal (ExecStmt.letDecl ha0)
                     (ExecBlock.consNormal hcallStmt
                       (ExecBlock.consRevert (ExecStmt.requireFalse
@@ -272,27 +274,28 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
     have hassign3 : assignStorageRef? config (frame imms ((∅ : Store).insert "__r" (uint256Value (fcL σ I)))) evm'
         .storage lockRef (uint256Value (UInt256.ofNat 3)) =
         .ok (frame imms ((∅ : Store).insert "__r" (uint256Value (fcL σ I))),
-          Stele.EVM.storageStore evm' I.codeOwner ⟨0⟩ (UInt256.ofNat 3)) := by
+          evm'.setStorage (evm'.storage.store ⟨0⟩ (UInt256.ofNat 3))) := by
       apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "nonreentrant_lock", steps := [] })
         (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc ⟨0⟩)
         (hbase := by simp) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-      erw [storageLocStore_uint256, hs'.env]
+      apply storageLocStore_plain
+      erw [storageLocStore_uint256]
     have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         collectFeesTransition.body
         (.returned (frame imms ((∅ : Store).insert "__r" (uint256Value (fcL σ I))))
-          (Stele.EVM.storageStore evm' I.codeOwner ⟨0⟩ (UInt256.ofNat 3)) (some [uint256Value (fcL σ I)]))
+          (evm'.setStorage (evm'.storage.store ⟨0⟩ (UInt256.ofNat 3))) (some [uint256Value (fcL σ I)]))
         (restrictImmutables contract imms) := by
       rw [collectFeesBody_eq]
       exact ExecFuncBody.execBlockRet (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
         (ExecBlock.consNormal (ExecStmt.requireTrue hne)
-          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit2 hassignL)
+          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit2 hassignL)
             (ExecBlock.consNormal (ExecStmt.internalCallReturn (callee := collectFeesCallee) (hargs _)
               collectFeesCallee_lookup rfl
               (ExecFuncBody.execBlockRet (ExecBlock.consNormal (ExecStmt.requireTrue hcaller)
                 (ExecBlock.consNormal (ExecStmt.letDecl hfcRead)
-                  (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit0 hassignF)
+                  (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit0 hassignF)
                     (ExecBlock.consNormal (ExecStmt.letDecl ha0)
                       (ExecBlock.consNormal hcallStmt
                         (ExecBlock.consNormal (ExecStmt.requireTrue hok)
@@ -300,7 +303,7 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
               (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs'.env] using hperm)) hlit3 hassign3)
                 (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton
                   (evalVar imms _ _ "__r" _ (store_get_self _ _ _))))))))))
-    exact rd8.reEquivExecutionGen hcode' hd hdec hbody ((hs'.storageWrite ⟨0⟩ (UInt256.ofNat 3)).accounts)
+    exact rd8.reEquivExecutionGen hcode' hd hdec hbody ((hs'.slotWrite ⟨0⟩ (UInt256.ofNat 3)).accounts)
       (returnEquiv_of_encode (uint256ReturnEncoding _))
 
 end Tests.Pipeline.VyperVault

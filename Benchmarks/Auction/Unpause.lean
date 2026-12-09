@@ -30,9 +30,10 @@ theorem unpauseBodyCore {σ σ₀ A I} {g : UInt256}
     · obtain ⟨_, _, rd1118⟩ := ownerAllowed 1 rd1076 ho (by evm_ov)
       have rd2853 := evm_run rd1118 with [jumpdest, push2 ⟨1126⟩, push2 ⟨2853⟩,
         jump (by jump_dest)]
-      have howner := evalOwnerEq_true evm0 ∅ (by simp) ho
+      have howner := evalOwnerEq_true evm0 ∅ (by simp)
+        (by rw [ownerWordOf_source hs0, hs0.env]; exact ho)
       by_cases hp : pausedWord σ I = ⟨0⟩
-      · have hpaused := readPausedFalse evm0 ∅ (by simp) hp
+      · have hpaused := readPausedFalse evm0 ∅ (by simp) (by rw [pausedWordOf_source hs0]; exact hp)
         have hbody : ExecTransitionBody auctionConfig auctionContract evm0 ∅
             unpauseTransition.body .reverted :=
           ExecFuncBody.execBlockRevert (ExecBlock.consNormal
@@ -41,7 +42,7 @@ theorem unpauseBodyCore {σ σ₀ A I} {g : UInt256}
               (ExecBlock.consRevert (ExecStmt.requireFalse hpaused))))
         exact (unpauseRoutineRevert rd2853 hp (by evm_ov)).reEquivExecutionRevert
           hcode hd hdec hbody
-      · have hpaused := readPausedTrue evm0 ∅ (by simp) hp
+      · have hpaused := readPausedTrue evm0 ∅ (by simp) (by rw [pausedWordOf_source hs0]; exact hp)
         have hstoreSplit := unpauseStoreSourceSplit (evm := evm0) (locals := ∅) (by simp)
         have hprefix {result : ExecResult}
             (hwrite : ExecBlock auctionConfig { contract := auctionContract, locals := ∅ }
@@ -82,7 +83,7 @@ theorem unpauseBodyCore {σ σ₀ A I} {g : UInt256}
     · have hbody : ExecTransitionBody auctionConfig auctionContract evm0 ∅
           unpauseTransition.body .reverted := by
         apply ownerBodyReverts _ _ _ hwv
-        · exact ho
+        · rw [ownerWordOf_source hs0, hs0.env]; exact ho
         · simp
       exact (ownerDenied 1 rd1076 ho (by evm_ov)).reEquivExecutionRevert hcode hd hdec hbody
   · exact entryNonpayableRevert 3 (by decide) hcode hsel hreach hwv

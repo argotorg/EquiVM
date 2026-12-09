@@ -13,7 +13,7 @@ theorem erc20X_transferFromBeforeFromStore {σ σ₀ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hbalanceDebit : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord
-        (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I).toNat)
+        (transferFromAllowanceMap σ I) I).toNat)
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨493⟩
       [transferFromSelectorWord]
       (transferFromAllowanceScratchMem
@@ -21,11 +21,11 @@ theorem erc20X_transferFromBeforeFromStore {σ σ₀ A I} {g : Sat256}
         (transferFromCurrentAllowanceRaw σ I))
       (UInt256.ofNat 5) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
-        (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I)) k C) :
+        (transferFromAllowanceDebitWord σ I)) k C) :
     ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨526⟩
       [transferFromFromSlot I,
         transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I,
+          (transferFromAllowanceMap σ I) I,
         transferFromFromSlot I, transferFromSelectorWord]
       (transferFromAfterFromLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty

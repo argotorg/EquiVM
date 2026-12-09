@@ -5,8 +5,7 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace Benchmarks.UniswapV3.Pool
 
 def storePoolLiquidity (evm : EVM.State) (word : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩
-    (protocolFeeUpdateWord false (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩) word)
+  modifyStorageWord evm ⟨4⟩ (fun old ↦ protocolFeeUpdateWord false old word)
 
 theorem assignPoolLiquidity (locals imms : Store) (evm : EVM.State) (value : Int)
     (hbase : locals.get? "liquidity" = none) :
@@ -19,6 +18,7 @@ theorem assignPoolLiquidity (locals imms : Store) (evm : EVM.State) (value : Int
     (loc := {slot := ⟨4⟩, offset := 0, size := 16, type := .int (.uint ⟨128, by decide⟩), hbound := by decide}) hbase
     (by simp only [evalStorageRef, evalStorageRefSteps, bind, EvalResult.bind, pure])
     rfl poolStorageBackend_eq rfl (Or.inl ⟨_, rfl⟩)
-  exact storageLocStore_pair128Value evm ⟨4⟩ false _ (.int value) (EVM.wordOfInt value) rfl
+  exact storageLocStore_plain
+    (storageLocStore_pair128Value _ ⟨4⟩ false _ (.int value) (EVM.wordOfInt value) rfl)
 
 end Benchmarks.UniswapV3.Pool

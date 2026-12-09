@@ -24,7 +24,7 @@ theorem blindAuctionHighestBidderBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody blindAuctionConfig blindAuctionContract evm locals highestBidderGetter.body
       (.returned { contract := blindAuctionContract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
+          (UInt256.land (evm.storage.load ⟨5⟩)
             solcAddrMask).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -38,7 +38,7 @@ theorem blindAuctionHighestBidderBodyReturns (evm : EVM.State) (locals : Store)
         decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := blindAuctionConfig_storage_highestBidder),
-        storageLocLoad_address_offset0_own])
+        storageLocLoad_address_offset0])
 
 theorem blindAuctionX_highestBidder {σ σ₀ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -150,10 +150,11 @@ theorem blindAuctionHighestBidderBodyCore {σ σ₀ A I}
           (.returned { contract := blindAuctionContract, locals := ∅ }
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (some [(.address (AccountAddress.ofNat (highestBidderReturnWord σ I).toNat))])) := by
-      simpa [highestBidderWord, highestBidderReturnWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using blindAuctionHighestBidderBodyReturns
+      have h := blindAuctionHighestBidderBodyReturns
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
           (by simp only [initState]; exact hwv) (by simp)
+      rw [storage_initState_load] at h
+      simpa [highestBidderWord, highestBidderReturnWord] using h
     exact (blindAuctionX_highestBidder (g := Sat256.ofUInt256 g) hwv hreach)
       |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
         (returnEquiv_of_encode (solcAddressReturnEncoding (addrTy := addr) rfl (highestBidderWord σ I)))

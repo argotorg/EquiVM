@@ -41,7 +41,7 @@ def transferFromAllowanceSlot (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   allowanceSlot (transferFromFromKey I) (.address evm.executionEnv.source)
 
 def transferFromCurrentAllowanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromAllowanceSlot evm I)
+  evm.storage.load (transferFromAllowanceSlot evm I)
 
 abbrev transferFromCurrentAllowanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromCurrentAllowanceWord evm I).toNat)
@@ -54,16 +54,17 @@ def transferFromAllowanceDebitWord (evm : EVM.State) (I : ExecutionEnv) : UInt25
     ((transferFromCurrentAllowanceWord evm I).toNat - (transferFromValueWord I).toNat)
 
 def transferFromAfterAllowanceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (transferFromAllowanceSlot evm I)
-    (transferFromAllowanceDebitWord evm I)
+  evm.setStorage
+    (evm.storage.store (transferFromAllowanceSlot evm I) (transferFromAllowanceDebitWord evm I))
+
+@[simp] theorem transferFromAfterAllowanceState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromAfterAllowanceState evm I).executionEnv = evm.executionEnv := by
+  simp only [transferFromAfterAllowanceState, setStorage_executionEnv]
 
 theorem transferFromAfterAllowance_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (transferFromAfterAllowanceState evm I).executionEnv.codeOwner =
       evm.executionEnv.codeOwner := by
-  simp only [transferFromAfterAllowanceState, Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none => rfl
-  | some acc => simp only [Option.option, State.setAccount, Account.updateStorage]
+  simp only [transferFromAfterAllowanceState, setStorage_executionEnv]
 
 theorem transferFromAllowanceSlot_eq_mapSlot (evm : EVM.State) (I : ExecutionEnv)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus) :
@@ -284,7 +285,7 @@ def transferFromFromSlot (I : ExecutionEnv) : UInt256 :=
   balanceOfSlot (transferFromFromKey I)
 
 def transferFromFromBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromFromSlot I)
+  evm.storage.load (transferFromFromSlot I)
 
 def transferFromBalanceDebitWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat
@@ -338,20 +339,15 @@ theorem uniswapTransferFromX_allowanceFiniteAfterDebit {σ σ₀ A I} {g : Sat25
   have hstateMap :
       (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
         σAllowance := by
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
-    rfl
-  have hcodeOwner :
-      (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).executionEnv.codeOwner =
-        I.codeOwner := by
-    rw [transferFromAfterAllowance_codeOwner]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hallowanceSlot]
     rfl
   have hbalanceWord :
       uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromWord I) ⟨1⟩) =
         transferFromFromBalanceWord (transferFromAfterAllowanceState
           (initState σ σ₀ g A I) I) I := by
-    unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord Stele.EVM.storageLoad
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount, Account.lookupStorage,
-      hstateMap, hfromSlot, hcodeOwner]
+    unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord,
+      hstateMap, hfromSlot]
   have hbalanceEvm : (transferFromValueWord I).toNat ≤
       (uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromWord I) ⟨1⟩)).toNat := by
     rw [hbalanceWord]
@@ -533,7 +529,7 @@ theorem evalExpr_transferFrom_currentAllowance (evm : EVM.State) (I : ExecutionE
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromAllowanceSlot,
     transferFromCurrentAllowanceWord,
-    storageLocLoad_uint256_own]
+    storageLocLoad_uint256]
 
 theorem evalExpr_transferFrom_currentAllowance_ne_max_true (evm : EVM.State) (I : ExecutionEnv)
     (hnotMax : (transferFromCurrentAllowanceWord evm I).toNat ≠ UInt256.size - 1) :
@@ -638,8 +634,7 @@ theorem transferFromAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
         simp [storageTypeAt?, transferFromAllowanceEvaledRef, contract, storageDecls, uint256St,
           storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256_own]
-  rfl
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem transferFromFromBalanceWord_initState_eq_uniswapCodeOwnerStorageWord
     {σ σ₀ A I} {g : Sat256}
@@ -658,17 +653,17 @@ abbrev transferFromStoreFromBalance (evm : EVM.State) (I : ExecutionEnv) : Store
     (transferFromFromBalanceValue (transferFromAfterAllowanceState evm I) I)
 
 def transferFromAfterBalanceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (transferFromAfterAllowanceState evm I) evm.executionEnv.codeOwner
-    (transferFromFromSlot I) (transferFromBalanceDebitWord evm I)
+  (transferFromAfterAllowanceState evm I).setStorage ((transferFromAfterAllowanceState evm I).storage.store (transferFromFromSlot I) (transferFromBalanceDebitWord evm I))
+
+@[simp] theorem transferFromAfterBalanceState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromAfterBalanceState evm I).executionEnv = evm.executionEnv := by
+  simp only [transferFromAfterBalanceState, setStorage_executionEnv,
+    transferFromAfterAllowanceState_executionEnv]
 
 theorem transferFromAfterBalance_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (transferFromAfterBalanceState evm I).executionEnv.codeOwner = evm.executionEnv.codeOwner := by
-  simp only [transferFromAfterBalanceState, Stele.EVM.storageStore, State.lookupAccount]
-  cases (transferFromAfterAllowanceState evm I).accountMap.get? evm.executionEnv.codeOwner with
-  | none => exact transferFromAfterAllowance_codeOwner evm I
-  | some acc =>
-      simp only [Option.option, State.setAccount, Account.updateStorage,
-        transferFromAfterAllowance_codeOwner]
+  simp only [transferFromAfterBalanceState, setStorage_executionEnv,
+    transferFromAfterAllowance_codeOwner]
 
 abbrev transferFromToKey (I : ExecutionEnv) : KeyValue :=
   .address (AccountAddress.ofNat (transferFromToWord I).toNat)
@@ -677,7 +672,7 @@ def transferFromToSlot (I : ExecutionEnv) : UInt256 :=
   balanceOfSlot (transferFromToKey I)
 
 def transferFromToBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad (transferFromAfterBalanceState evm I) evm.executionEnv.codeOwner
+  (transferFromAfterBalanceState evm I).storage.load
     (transferFromToSlot I)
 
 abbrev transferFromToBalanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
@@ -696,23 +691,19 @@ abbrev transferFromNewToValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromNewToNat evm I))
 
 def transferFromPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (transferFromAfterBalanceState evm I) evm.executionEnv.codeOwner
-    (transferFromToSlot I) (transferFromNewToWord evm I)
+  (transferFromAfterBalanceState evm I).setStorage ((transferFromAfterBalanceState evm I).storage.store (transferFromToSlot I) (transferFromNewToWord evm I))
 
 def transferFromBalanceDebitWordMax (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat ((transferFromFromBalanceWord evm I).toNat - (transferFromValueWord I).toNat)
 
 def transferFromAfterBalanceStateMax (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (transferFromFromSlot I)
-    (transferFromBalanceDebitWordMax evm I)
+  evm.setStorage
+    (evm.storage.store (transferFromFromSlot I) (transferFromBalanceDebitWordMax evm I))
 
 theorem transferFromAfterBalanceMax_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (transferFromAfterBalanceStateMax evm I).executionEnv.codeOwner =
       evm.executionEnv.codeOwner := by
-  simp only [transferFromAfterBalanceStateMax, Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none => rfl
-  | some acc => simp only [Option.option, State.setAccount, Account.updateStorage]
+  simp only [transferFromAfterBalanceStateMax, setStorage_executionEnv]
 
 theorem uniswapTransferFromX_allowanceMaxAfterDebit {σ σ₀ A I} {g : Sat256}
     {sel : UInt256}
@@ -807,7 +798,7 @@ theorem uniswapTransferFromX_allowanceMaxAfterSenderStore {σ σ₀ A I} {g : Sa
   exact ⟨_, _, rd7582⟩
 
 def transferFromToBalanceWordMax (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad (transferFromAfterBalanceStateMax evm I) evm.executionEnv.codeOwner
+  (transferFromAfterBalanceStateMax evm I).storage.load
     (transferFromToSlot I)
 
 abbrev transferFromToBalanceValueMax (evm : EVM.State) (I : ExecutionEnv) : Value :=
@@ -823,8 +814,7 @@ abbrev transferFromNewToValueMax (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromNewToNatMax evm I))
 
 def transferFromPostStateMax (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (transferFromAfterBalanceStateMax evm I) evm.executionEnv.codeOwner
-    (transferFromToSlot I) (transferFromNewToWordMax evm I)
+  (transferFromAfterBalanceStateMax evm I).setStorage ((transferFromAfterBalanceStateMax evm I).storage.store (transferFromToSlot I) (transferFromNewToWordMax evm I))
 
 theorem transferFromNewToWord_toNat (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferFromNewToNat evm I < UInt256.size) :
@@ -897,23 +887,21 @@ theorem uniswapTransferFromX_allowanceFiniteAfterCreditCalc {σ σ₀ A I} {g : 
   have hallowanceMap :
       (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
         σAllowance := by
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hallowanceSlot]
     rfl
   have hbalanceMap :
       (transferFromAfterBalanceState (initState σ σ₀ g A I) I).accountMap =
         σDebit := by
-    simp only [transferFromAfterBalanceState, storageStore_accountMap, hfromSlot]
-    rw [hallowanceMap]
+    simp only [transferFromAfterBalanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hfromSlot]
+    rw [hallowanceMap, transferFromAfterAllowanceState_executionEnv]
     rfl
   have hinitCodeOwner : (initState σ σ₀ g A I).executionEnv.codeOwner =
       I.codeOwner := rfl
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩) =
         transferFromToBalanceWord (initState σ σ₀ g A I) I := by
-    unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord Stele.EVM.storageLoad
-    rw [hinitCodeOwner]
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
-      Account.lookupStorage, hbalanceMap, htoSlot]
+    unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord, hbalanceMap, htoSlot]
   have hfitWord :
       (uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩)).toNat +
         (transferFromValueWord I).toNat < UInt256.size := by
@@ -986,10 +974,7 @@ theorem uniswapTransferFromX_allowanceMaxAfterCreditCalc {σ σ₀ A I} {g : Sat
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩) =
         transferFromToBalanceWordMax (initState σ σ₀ g A I) I := by
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord,
-      transferFromToBalanceWordMax,
-      transferFromAfterBalanceStateMax, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, storageStore_accountMap, hfromSlot, htoSlot]
+    simp [storage_load_eq_solcSlotWord, -Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord, transferFromToBalanceWordMax, transferFromAfterBalanceStateMax, setStorage_storage_store_accountMap, setStorage_store_accountMap, hfromSlot, htoSlot]
   have hfitWord :
       (uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩)).toNat +
         (transferFromValueWord I).toNat < UInt256.size := by
@@ -1316,7 +1301,7 @@ theorem evalExpr_transferFrom_from_balance (evm : EVM.State) (I : ExecutionEnv) 
       uint256St, storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromFromSlot, transferFromFromBalanceWord,
-    storageLocLoad_uint256_own, transferFromAfterAllowance_codeOwner]
+    storageLocLoad_uint256, transferFromAfterAllowance_codeOwner]
 
 theorem evalExpr_transferFrom_from_balance_max (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStoreCurrentAllowance evm I }
@@ -1330,7 +1315,7 @@ theorem evalExpr_transferFrom_from_balance_max (evm : EVM.State) (I : ExecutionE
       uint256St, storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromFromSlot, transferFromFromBalanceWord,
-    storageLocLoad_uint256_own]
+    storageLocLoad_uint256]
 
 theorem evalExpr_transferFrom_require_from_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferFromValueWord I).toNat ≤
@@ -1441,8 +1426,7 @@ theorem transferFromAssignFrom (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, transferFromFromBalanceEvaledRef, contract, storageDecls,
         uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256_own]
-  simp [transferFromAfterBalanceState, transferFromFromSlot, transferFromAfterAllowance_codeOwner]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem transferFromAssignFromMax (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config
@@ -1459,8 +1443,7 @@ theorem transferFromAssignFromMax (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, transferFromFromBalanceEvaledRef, contract, storageDecls,
         uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256_own]
-  simp [transferFromAfterBalanceStateMax, transferFromFromSlot]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 def transferFromToEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "balanceOf", steps := [.mindex (transferFromToKey I)] }
@@ -1538,7 +1521,7 @@ theorem evalExpr_transferFrom_to_balance (evm : EVM.State) (I : ExecutionEnv) :
       storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromToSlot, transferFromToBalanceWord,
-    storageLocLoad_uint256_own, transferFromAfterBalance_codeOwner]
+    storageLocLoad_uint256, transferFromAfterBalance_codeOwner]
 
 theorem evalExpr_transferFrom_to_balance_max (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferFromStoreFromBalanceMax evm I }
@@ -1553,7 +1536,7 @@ theorem evalExpr_transferFrom_to_balance_max (evm : EVM.State) (I : ExecutionEnv
       storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromToSlot, transferFromToBalanceWordMax,
-    storageLocLoad_uint256_own,
+    storageLocLoad_uint256,
     transferFromAfterBalanceMax_codeOwner]
 
 set_option maxHeartbeats 1000000 in
@@ -1641,8 +1624,7 @@ theorem transferFromAssignTo (evm : EVM.State) (I : ExecutionEnv)
         storageTypeStep?])
       (hloc := by rfl)
   rw [← transferFromNewToWord_toNat evm I hfit]
-  erw [storageLocStore_uint256_own]
-  simp [transferFromPostState, transferFromToSlot, transferFromAfterBalance_codeOwner]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem transferFromAssignToMax (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferFromNewToNatMax evm I < UInt256.size) :
@@ -1661,8 +1643,7 @@ theorem transferFromAssignToMax (evm : EVM.State) (I : ExecutionEnv)
         storageTypeStep?])
       (hloc := by rfl)
   rw [← transferFromNewToWordMax_toNat evm I hfit]
-  erw [storageLocStore_uint256_own]
-  simp [transferFromPostStateMax, transferFromToSlot, transferFromAfterBalanceMax_codeOwner]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 abbrev transferFromAllowancePrefixBody : List Stmt :=
   nonpayable ++

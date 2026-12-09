@@ -28,7 +28,7 @@ theorem SourceState.tickFeeOutside {s0 : EVM.State} {ee : ExecutionEnv} {σ : Ac
       (sstoreAccountMap ee.codeOwner σ (tickFieldSlot tick (if second then 2 else 1)) word)
       (tickFeeOutsideState evm tick second word) := by
   simpa only [tickFeeOutsideState, hs.env] using
-    hs.storageWrite (tickFieldSlot tick (if second then 2 else 1)) word
+    hs.slotWrite (tickFieldSlot tick (if second then 2 else 1)) word
 
 theorem SourceState.tickUpdateOutside {s0 : EVM.State} {ee : ExecutionEnv} {σ : AccountMap}
     {evm : EVM.State} (hs : SourceState s0 ee σ evm) (a : TickUpdateArgs) :
@@ -36,7 +36,7 @@ theorem SourceState.tickUpdateOutside {s0 : EVM.State} {ee : ExecutionEnv} {σ :
   rw [tickUpdateOutsideState_eq]
   have h0 := SourceState.tickFeeOutside hs a.tick false a.global0
   have h1 := SourceState.tickFeeOutside h0 a.tick true a.global1
-  exact h1.readModifyWrite (tickFieldSlot a.tick 3) (tickUpdateOutsideWord a)
+  exact h1.slotReadModifyWrite (tickFieldSlot a.tick 3) (tickUpdateOutsideWord a)
 
 def tickLiquidityMap (σ : AccountMap) (ee : ExecutionEnv) (tick : Int) (net : Bool)
     (word : UInt256) : AccountMap :=
@@ -46,6 +46,6 @@ def tickLiquidityMap (σ : AccountMap) (ee : ExecutionEnv) (tick : Int) (net : B
 theorem SourceState.tickLiquidity {s0 : EVM.State} {ee : ExecutionEnv} {σ : AccountMap}
     {evm : EVM.State} (hs : SourceState s0 ee σ evm) (tick : Int) (net : Bool) (word : UInt256) :
     SourceState s0 ee (tickLiquidityMap σ ee tick net word) (tickLiquidityState evm tick net word) :=
-  hs.readModifyWrite (tickClearBase tick) (fun old ↦ protocolFeeUpdateWord net old word)
+  hs.slotReadModifyWrite (tickClearBase tick) (fun old ↦ protocolFeeUpdateWord net old word)
 
 end Benchmarks.UniswapV3.Pool

@@ -14,7 +14,7 @@ theorem uniswapMintAfterMintFeeInitialRootUnderflowReverts_of_call
     {out0 out1 : ByteArray} {balance0 balance1 : UInt256}
     (rootLiquidity : Int)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hguard0 :
       evalExpr? config
         { contract := contract, locals := mintReserveStore (uniswapLockEnteredState evm) I }
@@ -101,7 +101,7 @@ theorem uniswapMintAfterMintFeeInitialFeeOffReturn_of_call
     {out0 out1 : ByteArray} {balance0 balance1 reserve0 reserve1 liquidity : UInt256}
     (rootLiquidity : Int) (recipient : AccountAddress)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hguard0 :
       evalExpr? config
         { contract := contract, locals := mintReserveStore (uniswapLockEnteredState evm) I }
@@ -291,7 +291,7 @@ theorem uniswapMintAfterMintFeeInitialFeeOnReturn_of_call
     {out0 out1 : ByteArray} {balance0 balance1 reserve0 reserve1 liquidity : UInt256}
     (rootLiquidity : Int) (recipient : AccountAddress)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hguard0 :
       evalExpr? config
         { contract := contract, locals := mintReserveStore (uniswapLockEnteredState evm) I }
@@ -504,7 +504,7 @@ theorem uniswapMintInitialFeeOffReturn_kLastZero
     {out0 out1 outFee : ByteArray} {balance0 balance1 liquidity : UInt256}
     (feeTo : AccountAddress) (rootLiquidity : Int)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hguard0 :
       evalExpr? config
         { contract := contract, locals := mintReserveStore (uniswapLockEnteredState evm) I }
@@ -656,7 +656,7 @@ theorem uniswapMintInitialFeeOnReturn_kLastZero
     {out0 out1 outFee : ByteArray} {balance0 balance1 liquidity : UInt256}
     (feeTo : AccountAddress) (rootLiquidity : Int)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hguard0 :
       evalExpr? config
         { contract := contract, locals := mintReserveStore (uniswapLockEnteredState evm) I }
@@ -835,9 +835,7 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -1120,7 +1118,7 @@ theorem uniswapMintFinishInitialFeeOff
         hfitSupplyMinSource hfitBalanceMinSource
   have henvMinimum : evmMinimum.executionEnv = I := by
     simp [evmMinimum, mintFunctionPostState, mintFunctionAfterTotalSupplyState, henvAfter,
-      storageStore_executionEnv]
+      setStorage_executionEnv]
   have hminimumMemSize : minimumMem.size = 164 := by
     simpa [minimumMem, hmem] using
       uniswapInternalMintSuccessMem_size_of_ge160 ⟨0⟩ (⟨1000⟩ : UInt256)
@@ -1134,13 +1132,12 @@ theorem uniswapMintFinishInitialFeeOff
         hfitSupplySource hfitBalanceSource
   have henvMint : postMint.executionEnv = I := by
     simp [postMint, evmMinimum, mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-      henvAfter, storageStore_executionEnv]
+      henvAfter, setStorage_executionEnv]
   have hslot8 :
-      Stele.EVM.storageLoad postMint postMint.executionEnv.codeOwner ⟨8⟩ =
+      postMint.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σAfterMint I := by
     rw [hMintAccounts]
-    simp [solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henvMint]
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henvMint]
   have hPackedAccounts : Eq σPacked syncState.accountMap := by
     exact syncUpdatePackedReserveState_accountMap_eq hMintAccounts henvMint hslot8 rfl
   have hAccountsRet :
@@ -1150,8 +1147,8 @@ theorem uniswapMintFinishInitialFeeOff
     have hs := congrArg
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨12⟩ ⟨1⟩)
       hPackedAccounts
-    simpa [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap,
-      storageStore_executionEnv, syncState, postMint, syncUpdatePackedReserveState,
+    simpa [uniswapLockExitedState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap,
+      setStorage_executionEnv, syncState, postMint, syncUpdatePackedReserveState,
       henvMint] using hs
   have rdRet :
       RDret uniswapV2PairBytecode (Sat256.ofUInt256 g)
@@ -1370,7 +1367,7 @@ theorem uniswapMintFinishInitialFeeOn
         hfitSupplyMinSource hfitBalanceMinSource
   have henvMinimum : evmMinimum.executionEnv = I := by
     simp [evmMinimum, mintFunctionPostState, mintFunctionAfterTotalSupplyState, henvAfter,
-      storageStore_executionEnv]
+      setStorage_executionEnv]
   have hminimumMemSize : minimumMem.size = 164 := by
     simpa [minimumMem, hmem] using
       uniswapInternalMintSuccessMem_size_of_ge160 ⟨0⟩ (⟨1000⟩ : UInt256)
@@ -1384,24 +1381,22 @@ theorem uniswapMintFinishInitialFeeOn
         hfitSupplySource hfitBalanceSource
   have henvMint : postMint.executionEnv = I := by
     simp [postMint, evmMinimum, mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-      henvAfter, storageStore_executionEnv]
+      henvAfter, setStorage_executionEnv]
   have hslot8 :
-      Stele.EVM.storageLoad postMint postMint.executionEnv.codeOwner ⟨8⟩ =
+      postMint.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σAfterMint I := by
     rw [hMintAccounts]
-    simp [solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henvMint]
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henvMint]
   have hPackedAccounts : Eq σPacked syncState.accountMap := by
     exact syncUpdatePackedReserveState_accountMap_eq hMintAccounts henvMint hslot8 rfl
   have henvSync : syncState.executionEnv = I := by
     simp [syncState, postMint, syncUpdatePackedReserveState, henvMint,
-      storageStore_executionEnv]
+      setStorage_executionEnv]
   have hslot8Sync :
-      Stele.EVM.storageLoad syncState syncState.executionEnv.codeOwner ⟨8⟩ =
+      syncState.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σPacked I := by
     rw [hPackedAccounts]
-    simp [solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henvSync]
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henvSync]
   have hsyncReserve0 :
       uniswapReserve0Word syncState =
         UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask := by
@@ -1425,7 +1420,7 @@ theorem uniswapMintFinishInitialFeeOn
     have hs := congrArg
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨11⟩ kLastWord)
       hPackedAccounts
-    simpa [mintKLastUpdatedState, storageStore_accountMap, henvSync, hkLastValue] using hs
+    simpa [mintKLastUpdatedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, henvSync, hkLastValue] using hs
   have hAccountsRet :
       Eq
         (sstoreAccountMap I.codeOwner
@@ -1434,8 +1429,8 @@ theorem uniswapMintFinishInitialFeeOn
     have hs := congrArg
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨12⟩ ⟨1⟩)
       hKLastAccounts
-    simpa [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap,
-      storageStore_executionEnv, mintKLastUpdatedState, henvSync] using hs
+    simpa [uniswapLockExitedState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap,
+      setStorage_executionEnv, mintKLastUpdatedState, henvSync] using hs
   have rdRet :
       RDret uniswapV2PairBytecode (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)

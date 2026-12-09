@@ -231,10 +231,7 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
       AccountAddress.ofUInt256 factoryClean = EVM.address (uniswapAddressAtSlot evm1S ⟨5⟩) := by
     have haddr :
         AccountAddress.ofUInt256 factoryClean = uniswapAddressAtSlot evm1S ⟨5⟩ := by
-      simp [factoryClean, factoryWord, hslot, henv, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage, uniswapAddressAtSlot, solcSlotWordAt,
-          solcSlotWord,
-        accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
+      simp [storage_load_eq_solcSlotWord, factoryClean, factoryWord, hslot, henv, uniswapAddressAtSlot, solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
     change AccountAddress.ofUInt256 factoryClean =
       EVM.address (uniswapAddressAtSlot evm1S ⟨5⟩)
     rw [haddr]
@@ -472,9 +469,7 @@ theorem mintFeeFactoryGuardFalse_of_noCode {σ : AccountMap}
         extCodeSizeWord evm.accountMap (UInt256.land factoryWordE solcAddrMask) =
           ⟨0⟩ := by
       simpa [u256_land_comm] using hcodeEvm
-    simpa [State.lookupAccount, Stele.EVM.storageLoad, Account.lookupStorage,
-      uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, factoryWordE,
-      accountAddress_ofUInt256_eq_ofNat_toNat] using hcodeEvmRight
+    simpa [storage_load_eq_solcSlotWord, State.lookupAccount, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, factoryWordE, accountAddress_ofUInt256_eq_ofNat_toNat] using hcodeEvmRight
   have hcodeSourceWord :
       EVM.Word.ofNat
           ((evm.lookupAccount (uniswapAddressAtSlot evm ⟨5⟩)).option 0
@@ -527,9 +522,7 @@ theorem mintFeeFactoryGuardTrue_of_code {σ : AccountMap}
       simpa [u256_land_comm] using hcodeEvm
     intro hzero
     apply hcodeEvmRight
-    simpa [State.lookupAccount, Stele.EVM.storageLoad, Account.lookupStorage,
-      uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, factoryWordE,
-      accountAddress_ofUInt256_eq_ofNat_toNat] using hzero
+    simpa [storage_load_eq_solcSlotWord, State.lookupAccount, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, factoryWordE, accountAddress_ofUInt256_eq_ofNat_toNat] using hzero
   have hcodeSourceWord :
       EVM.Word.ofNat
           ((evm.lookupAccount (uniswapAddressAtSlot evm ⟨5⟩)).option 0
@@ -576,15 +569,13 @@ theorem mintFeeKLastWord_eq_slot
     {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv}
     (hPost : Eq σ evm.accountMap) (henv : evm.executionEnv = I) :
     mintFeeKLastWord evm = mintFeeKLastSlotWord σ I := by
-  simpa [mintFeeKLastWord, mintFeeKLastSlotWord, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, henv, hPost]
+  simpa [storage_load_eq_solcSlotWord, mintFeeKLastWord, mintFeeKLastSlotWord, solcSlotWordAt, solcSlotWord, henv, hPost]
 
 theorem mintFunctionTotalSupplyWord_eq_slot
     {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv}
     (hPost : Eq σ evm.accountMap) (henv : evm.executionEnv = I) :
     mintFunctionTotalSupplyWord evm = solcSlotWordAt ⟨0⟩ σ I := by
-  simpa [mintFunctionTotalSupplyWord, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, henv, hPost]
+  simpa [storage_load_eq_solcSlotWord, mintFunctionTotalSupplyWord, solcSlotWordAt, solcSlotWord, henv, hPost]
 
 
 /-! ## EVM wrapper prefix -/
@@ -683,7 +674,7 @@ theorem uniswapMintX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt25
 
 theorem uniswapMintBodyReverts_locked (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩) :
+    (hlocked : evm.storage.load ⟨12⟩ ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (mintStore I) mintTransition.body .reverted := by
   have hlock :=
     uniswapLockEnterLockedRevert evm (mintStore I) hwv (by simp [mintStore]) hlocked
@@ -693,7 +684,7 @@ theorem uniswapMintBodyReverts_locked (evm : EVM.State) (I : ExecutionEnv)
 
 theorem uniswapMintBodyStatic (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody config contract evm (mintStore I) mintTransition.body
       .staticViolation := by
@@ -704,7 +695,7 @@ theorem uniswapMintBodyStatic (evm : EVM.State) (I : ExecutionEnv)
 
 theorem uniswapMintLockEnterPrefix (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config { contract := contract, locals := mintStore I } evm lockEnter
       (.ok { contract := contract, locals := mintStore I } (uniswapLockEnteredState evm)) := by
@@ -803,11 +794,7 @@ theorem mintToken0GuardTrue_initState_of_code
       simpa [u256_land_comm] using hcodeStele
     intro hzero
     apply hcodeSteleRight
-    simpa [evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-      storageStore_accountMap, storageStore_executionEnv, State.lookupAccount, Stele.EVM.storageLoad,
-      Account.lookupStorage, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord,
-        σLockS,
-      token0WordS, accountAddress_ofUInt256_eq_ofNat_toNat] using hzero
+    simpa [storage_load_eq_solcSlotWord, State.lookupAccount, evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, σLockS, token0WordS, accountAddress_ofUInt256_eq_ofNat_toNat] using hzero
   have hcodeSourceWord :
       EVM.Word.ofNat
           ((evmL.lookupAccount (uniswapAddressAtSlot evmL ⟨6⟩)).option 0
@@ -873,9 +860,7 @@ theorem mintToken1GuardFalse_of_noCode {σ : AccountMap}
         extCodeSizeWord evm0.accountMap (UInt256.land token1WordE solcAddrMask) =
           ⟨0⟩ := by
       simpa [u256_land_comm] using hcodeEvm
-    simpa [State.lookupAccount, Stele.EVM.storageLoad, Account.lookupStorage,
-      uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, token1WordE,
-      accountAddress_ofUInt256_eq_ofNat_toNat] using hcodeEvmRight
+    simpa [storage_load_eq_solcSlotWord, State.lookupAccount, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, token1WordE, accountAddress_ofUInt256_eq_ofNat_toNat] using hcodeEvmRight
   have hcodeSourceWord :
       EVM.Word.ofNat
           ((evm0.lookupAccount (uniswapAddressAtSlot evm0 ⟨7⟩)).option 0
@@ -935,9 +920,7 @@ theorem mintToken1GuardTrue_of_code {σ : AccountMap}
       simpa [u256_land_comm] using hcodeEvm
     intro hzero
     apply hcodeEvmRight
-    simpa [State.lookupAccount, Stele.EVM.storageLoad, Account.lookupStorage,
-      uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, token1WordE,
-      accountAddress_ofUInt256_eq_ofNat_toNat] using hzero
+    simpa [storage_load_eq_solcSlotWord, State.lookupAccount, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, token1WordE, accountAddress_ofUInt256_eq_ofNat_toNat] using hzero
   have hcodeSourceWord :
       EVM.Word.ofNat
           ((evm0.lookupAccount (uniswapAddressAtSlot evm0 ⟨7⟩)).option 0
@@ -971,10 +954,7 @@ theorem mintReserve0Word_initState_eq_evm
         (uniswapLockEnteredState (initState σ σ₀ g A I)) =
       reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I := by
   let σLockS := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
-  simpa [σLockS, uniswapReserve0Word, reserve0Word, getReservesSlotWord, solcSlotWordAt,
-    solcSlotWord,
-    uniswapLockEnteredState, uniswapUnlockedState, initState, storageStore_accountMap,
-    storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+  simpa [storage_load_eq_solcSlotWord, σLockS, uniswapReserve0Word, reserve0Word, getReservesSlotWord, solcSlotWordAt, solcSlotWord, uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv]
     using (rfl : UInt256.land
       (σLockS.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨8⟩ ⟨0⟩))
       reserve112Mask = _)
@@ -985,17 +965,14 @@ theorem mintReserve1Word_initState_eq_evm
         (uniswapLockEnteredState (initState σ σ₀ g A I)) =
       reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I := by
   let σLockS := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
-  simpa [σLockS, uniswapReserve1Word, reserve1Word, getReservesSlotWord, solcSlotWordAt,
-    solcSlotWord,
-    uniswapLockEnteredState, uniswapUnlockedState, initState, storageStore_accountMap,
-    storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+  simpa [storage_load_eq_solcSlotWord, σLockS, uniswapReserve1Word, reserve1Word, getReservesSlotWord, solcSlotWordAt, solcSlotWord, uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv]
     using (rfl : UInt256.land (UInt256.div
       (σLockS.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨8⟩ ⟨0⟩))
       reserve112Shift) reserve112Mask = _)
 
 theorem uniswapMintReservePrefix (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config { contract := contract, locals := mintStore I } evm
       (lockEnter ++
@@ -1364,7 +1341,7 @@ theorem evalExpr_mint_totalSupply_of_get
     (her := evalStorageRef_mint_totalSupply_of_get evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm ⟨0⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage ⟨0⟩)
 
 theorem uniswapMintTotalSupplyLet
     (evm : EVM.State) (locals : Store)

@@ -25,8 +25,7 @@ theorem deleteTick (imms : Store) (evm : EVM.State) (tick : Int) :
   change resolveStorageRef? config (tickClearFrame imms tick) evm _ = _ at hr
   simp only [deleteStorage?, usesTransientStorage_of_resolveStorageRef hr,
     Bool.false_eq_true, if_false, hr, EvalResult.bind, bind]
-  obtain ⟨s, hc, hs⟩ := tickClearStorage evm tick
-  simp only [poolStorageBackend_eq, solidityStorageBackend, hc, hs, pure]
+  simp only [poolStorageBackend_eq, solidityStorageBackend, tickClearStorage, tickClearState, pure]
 
 theorem tickClearReturns (imms : Store) (evm : EVM.State) (tick : Int)
     (hperm : evm.executionEnv.perm = true) :

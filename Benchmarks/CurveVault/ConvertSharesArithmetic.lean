@@ -40,12 +40,12 @@ theorem vaultSharesArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hpEval : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "precision", steps := []}) = .ok (.int (Int.ofNat p.toNat)) := by
     have hh := vaultEvalScalar evm locals "precision" (.int (.uint ⟨256, by decide⟩)) ⟨15⟩ hp rfl rfl
-    simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using hh
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using hh
   have hsEval : evalExpr? config {contract := contract, locals := locals1} evm
       (.storage {base := "totalSupply", steps := []}) = .ok (.int (Int.ofNat s.toNat)) := by
     have hh := vaultEvalScalar evm locals1 "totalSupply" (.int (.uint ⟨256, by decide⟩)) ⟨14⟩
       (by rw [store_get_ne _ _ (by decide +kernel)]; exact hsupply) rfl rfl
-    simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using hh
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using hh
   have haEval : evalExpr? config {contract := contract, locals := locals1} evm (.var "_assets") =
       .ok (.int (Int.ofNat assets.toNat)) :=
     evalExpr_varUInt256 (by rw [store_get_ne _ _ (by decide +kernel)]; exact ha)

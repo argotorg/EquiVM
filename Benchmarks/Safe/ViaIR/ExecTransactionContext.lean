@@ -33,13 +33,13 @@ theorem ExecTransactionLocals.withNonce {p locals} (h : ExecTransactionLocals p 
     h.tx.gasPrice, h.tx.gasToken, h.tx.refundReceiver⟩
 
 def execNonce (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩
+  evm.storage.load ⟨5⟩
 
 def execNonceFrame (p : ExecTransactionInput) (evm : EVM.State) : Frame :=
   { contract := contract, locals := p.args.insert "nonceBefore" (uint256Value (execNonce evm)) }
 
 def execNonceState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ (execNonce evm + ⟨1⟩)
+  evm.setStorage (evm.storage.store ⟨5⟩ (execNonce evm + ⟨1⟩))
 
 def execTransactionHash (p : ExecTransactionInput) (evm : EVM.State) : UInt256 :=
   transactionWord evm.executionEnv { p.tx with nonce := execNonce evm }

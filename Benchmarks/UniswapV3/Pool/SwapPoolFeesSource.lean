@@ -32,7 +32,7 @@ theorem SourceState.swapPoolFees {s0 ee σ evm} (hsource : SourceState s0 ee σ 
       (sstoreAccountMap ee.codeOwner σ (feeGrowthSlot second) s.feeGrowth)
       (storeFeeGrowth evm second s.feeGrowth) := by
     simpa only [storeFeeGrowth, hsource.env] using
-      hsource.storageWrite (feeGrowthSlot second) s.feeGrowth
+      hsource.slotWrite (feeGrowthSlot second) s.feeGrowth
   exact SourceState.flashProtocolState hstore second s.protocolFee
 
 theorem swapPoolProtocolSource {frame : Frame} (evm : EVM.State) (second : Bool)
@@ -87,7 +87,7 @@ theorem swapPoolFeesBranchSource {frame : Frame} (evm : EVM.State) (second : Boo
     (ExecStmt.assign (hperm := Or.inr hperm)
       (evalExpr_structField (name := "feeGrowthGlobalX128") (evalExpr_var_get hs) rfl) hass)
     (ExecBlock.consNormal
-      (swapPoolProtocolSource (hperm := by simpa only [storeFeeGrowth, storageStore_executionEnv] using hperm) (storeFeeGrowth evm second s.feeGrowth) second s hf hs hp hfit) .nil)
+      (swapPoolProtocolSource (hperm := by simpa only [storeFeeGrowth, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm) (storeFeeGrowth evm second s.feeGrowth) second s hf hs hp hfit) .nil)
 
 theorem swapPoolFeesSource {frame : Frame} (evm : EVM.State) (zeroForOne : Bool)
     (s : SwapStateData) (hf : frame.contract = contract)

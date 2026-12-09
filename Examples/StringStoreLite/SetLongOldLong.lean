@@ -45,33 +45,20 @@ theorem stringStoreLiteX_setLongValueLongValidNoClearResidual
         (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩)
         (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)) = ⟨0⟩)
     (accStele0 : Account)
-    (_haccStele0 :
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I).accountMap.get?
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
-        some accStele0)
+    (haccStele0 : σ.get? I.codeOwner = some accStele0)
     (evmStele1 : EVM.State)
     (hdataWrite :
-      Stele.EVM.storageStore
-        (evmWriteDataWords
-          (evmClearDataWords
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-            (solidityBytesDataWordCount
-              (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
-              solidityBytesDataWordCount (setDecodedValueBytes I).size))
-          ⟨0⟩ (setDecodedValueBytes I) 0
-          (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-        (evmWriteDataWords
-          (evmClearDataWords
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-            (solidityBytesDataWordCount
-              (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
-              solidityBytesDataWordCount (setDecodedValueBytes I).size))
-          ⟨0⟩ (setDecodedValueBytes I) 0
-          (solidityBytesDataWordCount (setDecodedValueBytes I).size)).executionEnv.codeOwner
-        ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size) =
-          evmStele1) :
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+        ((writeSolidityBytesDataWordsFrom
+            (clearSolidityBytesDataWordsFrom accStele0.storage
+              ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
+              (solidityBytesDataWordCount
+                (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
+                solidityBytesDataWordCount (setDecodedValueBytes I).size))
+            ⟨0⟩ (setDecodedValueBytes I) 0
+            (solidityBytesDataWordCount (setDecodedValueBytes I).size)).store
+          ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size)) =
+        evmStele1) :
     (I.perm = true ∧ ∃ evmEvm1,
       EVMStateEquiv evmEvm1 evmStele1 ∧
       RDret stringStoreLiteBytecode (Sat256.ofUInt256 g)
@@ -174,15 +161,20 @@ theorem stringStoreLiteX_setLongValueLongValidNoClearResidual
               (bytesLikeDataBase ⟨0⟩) (UInt256.ofNat clearFuel) (oldFuel - clearFuel))
             ⟨0⟩ (setDecodedValueBytes I) 0 clearFuel)
           ⟨0⟩ header := by
-    rw [← hdataWrite]
-    simp [header, oldLen, oldFuel, clearFuel, solidityBytesDataWordCount,
-      evmWriteDataWords_accountMap, evmClearDataWords_accountMap,
-      evmWriteDataWords_executionEnv, evmClearDataWords_executionEnv,
-      storageStore_accountMap, initState, bytesLikeDataBase, solidityBytesDataBaseSlot]
+    have hclear :
+        clearDataWordsForwardFrom I.codeOwner σ
+            (bytesLikeDataBase ⟨0⟩) (UInt256.ofNat clearFuel) (oldFuel - clearFuel) =
+          σ.insert I.codeOwner
+            { accStele0 with
+              storage := clearSolidityBytesDataWordsFrom accStele0.storage ⟨0⟩ clearFuel
+                (oldFuel - clearFuel) } :=
+      clearDataWordsForwardFrom_of_get? haccStele0 ⟨0⟩ clearFuel (oldFuel - clearFuel)
+    rw [← hdataWrite, setStorage_initState_accountMap haccStele0, hclear,
+      solidityDataWordsForwardFrom_insert_storage, sstoreAccountMap_insert_storage]
+    rfl
   have hsteleEnv : evmStele1.executionEnv = I := by
     rw [← hdataWrite]
-    simp [evmWriteDataWords_executionEnv,
-      evmClearDataWords_executionEnv, storageStore_executionEnv, initState]
+    simp [initState]
   have holdLenLe : oldLen.toNat ≤ len.toNat :=
     ugt_eq_zero_to_le hgtOldNew'
   by_cases hmod : len.toNat % 32 = 0
@@ -423,33 +415,20 @@ theorem stringStoreLiteX_setLongValueLongValidClearResidual
         (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩)
         (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)) = ⟨1⟩)
     (accStele0 : Account)
-    (_haccStele0 :
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I).accountMap.get?
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
-        some accStele0)
+    (haccStele0 : σ.get? I.codeOwner = some accStele0)
     (evmStele1 : EVM.State)
     (hdataWrite :
-      Stele.EVM.storageStore
-        (evmWriteDataWords
-          (evmClearDataWords
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-            (solidityBytesDataWordCount
-              (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
-              solidityBytesDataWordCount (setDecodedValueBytes I).size))
-          ⟨0⟩ (setDecodedValueBytes I) 0
-          (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-        (evmWriteDataWords
-          (evmClearDataWords
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-            (solidityBytesDataWordCount
-              (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
-              solidityBytesDataWordCount (setDecodedValueBytes I).size))
-          ⟨0⟩ (setDecodedValueBytes I) 0
-          (solidityBytesDataWordCount (setDecodedValueBytes I).size)).executionEnv.codeOwner
-        ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size) =
-          evmStele1) :
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+        ((writeSolidityBytesDataWordsFrom
+            (clearSolidityBytesDataWordsFrom accStele0.storage
+              ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
+              (solidityBytesDataWordCount
+                (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
+                solidityBytesDataWordCount (setDecodedValueBytes I).size))
+            ⟨0⟩ (setDecodedValueBytes I) 0
+            (solidityBytesDataWordCount (setDecodedValueBytes I).size)).store
+          ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size)) =
+        evmStele1) :
     (I.perm = true ∧ ∃ evmEvm1,
       EVMStateEquiv evmEvm1 evmStele1 ∧
       RDret stringStoreLiteBytecode (Sat256.ofUInt256 g)
@@ -553,15 +532,20 @@ theorem stringStoreLiteX_setLongValueLongValidClearResidual
               (bytesLikeDataBase ⟨0⟩) (UInt256.ofNat clearFuel) (oldFuel - clearFuel))
             ⟨0⟩ (setDecodedValueBytes I) 0 clearFuel)
           ⟨0⟩ header := by
-    rw [← hdataWrite]
-    simp [header, oldLen, oldFuel, clearFuel, solidityBytesDataWordCount,
-      evmWriteDataWords_accountMap, evmClearDataWords_accountMap,
-      evmWriteDataWords_executionEnv, evmClearDataWords_executionEnv,
-      storageStore_accountMap, initState, bytesLikeDataBase, solidityBytesDataBaseSlot]
+    have hclear :
+        clearDataWordsForwardFrom I.codeOwner σ
+            (bytesLikeDataBase ⟨0⟩) (UInt256.ofNat clearFuel) (oldFuel - clearFuel) =
+          σ.insert I.codeOwner
+            { accStele0 with
+              storage := clearSolidityBytesDataWordsFrom accStele0.storage ⟨0⟩ clearFuel
+                (oldFuel - clearFuel) } :=
+      clearDataWordsForwardFrom_of_get? haccStele0 ⟨0⟩ clearFuel (oldFuel - clearFuel)
+    rw [← hdataWrite, setStorage_initState_accountMap haccStele0, hclear,
+      solidityDataWordsForwardFrom_insert_storage, sstoreAccountMap_insert_storage]
+    rfl
   have hsteleEnv : evmStele1.executionEnv = I := by
     rw [← hdataWrite]
-    simp [evmWriteDataWords_executionEnv,
-      evmClearDataWords_executionEnv, storageStore_executionEnv, initState]
+    simp [initState]
   have holdGtNat : len.toNat < oldLen.toNat :=
     ugt_eq_one_toNat_lt hgtOldNew'
   have hclearFuelCeil : clearFuel = (len.toNat + 31) / 32 := by
@@ -921,33 +905,20 @@ theorem stringStoreLiteX_setLongValueLongValidResidual
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) ≠
         ⟨0⟩)
     (accStele0 : Account)
-    (haccStele0 :
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I).accountMap.get?
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
-        some accStele0)
+    (haccStele0 : σ.get? I.codeOwner = some accStele0)
     (evmStele1 : EVM.State)
     (hdataWrite :
-      Stele.EVM.storageStore
-        (evmWriteDataWords
-          (evmClearDataWords
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-            (solidityBytesDataWordCount
-              (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
-              solidityBytesDataWordCount (setDecodedValueBytes I).size))
-          ⟨0⟩ (setDecodedValueBytes I) 0
-          (solidityBytesDataWordCount (setDecodedValueBytes I).size))
-        (evmWriteDataWords
-          (evmClearDataWords
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
-            (solidityBytesDataWordCount
-              (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
-              solidityBytesDataWordCount (setDecodedValueBytes I).size))
-          ⟨0⟩ (setDecodedValueBytes I) 0
-          (solidityBytesDataWordCount (setDecodedValueBytes I).size)).executionEnv.codeOwner
-        ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size) =
-          evmStele1) :
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+        ((writeSolidityBytesDataWordsFrom
+            (clearSolidityBytesDataWordsFrom accStele0.storage
+              ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
+              (solidityBytesDataWordCount
+                (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
+                solidityBytesDataWordCount (setDecodedValueBytes I).size))
+            ⟨0⟩ (setDecodedValueBytes I) 0
+            (solidityBytesDataWordCount (setDecodedValueBytes I).size)).store
+          ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size)) =
+        evmStele1) :
     (I.perm = true ∧ ∃ evmEvm1,
       EVMStateEquiv evmEvm1 evmStele1 ∧
       RDret stringStoreLiteBytecode (Sat256.ofUInt256 g)

@@ -42,7 +42,7 @@ def grantRoleAdminSlot (I : ExecutionEnv) : UInt256 :=
   roleAdminSlot (grantRoleRoleKey I)
 
 def grantRoleAdminWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleAdminSlot I)
+  evm.storage.load (grantRoleAdminSlot I)
 
 def grantRoleAdminValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .fixedBytes bytes32Width (EVM.Word.toBytesBE (grantRoleAdminWord evm I))
@@ -66,9 +66,9 @@ def grantRoleSetTrueWord (w : UInt256) : UInt256 :=
   UInt256.lor (UInt256.land w (UInt256.lnot ⟨255⟩)) ⟨1⟩
 
 def grantRolePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)
-    (grantRoleSetTrueWord
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)))
+  evm.setStorage
+    (evm.storage.store (grantRoleTargetSlot I)
+      (grantRoleSetTrueWord (evm.storage.load (grantRoleTargetSlot I))))
 
 def grantRoleAdminEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "_roles", steps := [.mindex (grantRoleRoleKey I), .field "adminRole"] }
@@ -180,7 +180,7 @@ theorem evalStorageRef_grantRole_adminHasRole (evm : EVM.State) (I : ExecutionEn
 
 theorem evalExpr_grantRole_adminHasRole_true (evm : EVM.State) (I : ExecutionEnv)
     (hnz : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleAdminHasRoleSlot evm I))
+      (evm.storage.load (grantRoleAdminHasRoleSlot evm I))
         ⟨255⟩ ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := grantRoleStoreWithAdmin evm I } evm
       (.storage (roleHasRoleRef (.var "adminRole") sender)) = .ok (.bool true) := by
@@ -193,11 +193,11 @@ theorem evalExpr_grantRole_adminHasRole_true (evm : EVM.State) (I : ExecutionEnv
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_true_own evm _ hnz]
+  erw [storageLocLoad_bool_offset0_true evm.storage _ hnz]
 
 theorem evalExpr_grantRole_adminHasRole_false (evm : EVM.State) (I : ExecutionEnv)
     (hzero : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleAdminHasRoleSlot evm I))
+      (evm.storage.load (grantRoleAdminHasRoleSlot evm I))
         ⟨255⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := grantRoleStoreWithAdmin evm I } evm
       (.storage (roleHasRoleRef (.var "adminRole") sender)) = .ok (.bool false) := by
@@ -210,7 +210,7 @@ theorem evalExpr_grantRole_adminHasRole_false (evm : EVM.State) (I : ExecutionEn
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_false_own evm _ hzero]
+  erw [storageLocLoad_bool_offset0_false evm.storage _ hzero]
 
 theorem evalStorageRef_grantRole_target (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size) :
@@ -233,7 +233,7 @@ theorem evalStorageRef_grantRole_target (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_grantRole_target_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hnz : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)) ⟨255⟩ ≠
+      (evm.storage.load (grantRoleTargetSlot I)) ⟨255⟩ ≠
         ⟨0⟩) :
     evalExpr? config { contract := contract, locals := grantRoleStoreWithAdmin evm I } evm
       (.storage (roleHasRoleRef (.var "role") (.var "account"))) = .ok (.bool true) := by
@@ -246,12 +246,12 @@ theorem evalExpr_grantRole_target_true (evm : EVM.State) (I : ExecutionEnv)
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_true_own evm _ hnz]
+  erw [storageLocLoad_bool_offset0_true evm.storage _ hnz]
 
 theorem evalExpr_grantRole_target_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hzero : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)) ⟨255⟩ =
+      (evm.storage.load (grantRoleTargetSlot I)) ⟨255⟩ =
         ⟨0⟩) :
     evalExpr? config { contract := contract, locals := grantRoleStoreWithAdmin evm I } evm
       (.storage (roleHasRoleRef (.var "role") (.var "account"))) = .ok (.bool false) := by
@@ -264,12 +264,12 @@ theorem evalExpr_grantRole_target_false (evm : EVM.State) (I : ExecutionEnv)
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_false_own evm _ hzero]
+  erw [storageLocLoad_bool_offset0_false evm.storage _ hzero]
 
 theorem evalExpr_grantRole_target_not_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hzero : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)) ⟨255⟩ =
+      (evm.storage.load (grantRoleTargetSlot I)) ⟨255⟩ =
         ⟨0⟩) :
     evalExpr? config { contract := contract, locals := grantRoleStoreWithAdmin evm I } evm
       (.unary .not (.storage (roleHasRoleRef (.var "role") (.var "account")))) =
@@ -280,7 +280,7 @@ theorem evalExpr_grantRole_target_not_true (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_grantRole_target_not_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hnz : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)) ⟨255⟩ ≠
+      (evm.storage.load (grantRoleTargetSlot I)) ⟨255⟩ ≠
         ⟨0⟩) :
     evalExpr? config { contract := contract, locals := grantRoleStoreWithAdmin evm I } evm
       (.unary .not (.storage (roleHasRoleRef (.var "role") (.var "account")))) =
@@ -309,17 +309,18 @@ theorem grantRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
           storageLayout_hasRole (grantRoleRoleKey I) (grantRoleAccountKey I))
       (hleaf := Or.inl ⟨_, rfl⟩)
       (hstore := by
-        simpa [boolLoc, boolOffset0Loc, grantRoleSetTrueWord] using
-          storageLocStore_bool_true_offset0_own evm (grantRoleTargetSlot I))
+        simpa [boolLoc, boolOffset0Loc, grantRoleSetTrueWord, grantRolePostState] using
+          storageLocStore_plain (evm := evm)
+            (storageLocStore_bool_true_offset0 evm.storage (grantRoleTargetSlot I)))
 
 theorem accessControlGrantRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hadmin : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleAdminHasRoleSlot evm I))
+      (evm.storage.load (grantRoleAdminHasRoleSlot evm I))
         ⟨255⟩ ≠ ⟨0⟩)
     (htarget : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)) ⟨255⟩ =
+      (evm.storage.load (grantRoleTargetSlot I)) ⟨255⟩ =
         ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (grantRoleStore I) grantRoleTransition.body
@@ -347,10 +348,10 @@ theorem accessControlGrantRoleBodyStatic (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hadmin : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleAdminHasRoleSlot evm I))
+      (evm.storage.load (grantRoleAdminHasRoleSlot evm I))
         ⟨255⟩ ≠ ⟨0⟩)
     (htarget : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)) ⟨255⟩ =
+      (evm.storage.load (grantRoleTargetSlot I)) ⟨255⟩ =
         ⟨0⟩)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody config contract evm (grantRoleStore I) grantRoleTransition.body
@@ -369,10 +370,10 @@ theorem accessControlGrantRoleBodyReturns_noop (evm : EVM.State) (I : ExecutionE
     (hsz68 : 68 ≤ I.calldata.size)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hadmin : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleAdminHasRoleSlot evm I))
+      (evm.storage.load (grantRoleAdminHasRoleSlot evm I))
         ⟨255⟩ ≠ ⟨0⟩)
     (htarget : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)) ⟨255⟩ ≠
+      (evm.storage.load (grantRoleTargetSlot I)) ⟨255⟩ ≠
         ⟨0⟩) :
     ExecTransitionBody config contract evm (grantRoleStore I) grantRoleTransition.body
       (.returned { contract := contract, locals := grantRoleStoreWithAdmin evm I } evm none) := by
@@ -392,7 +393,7 @@ theorem accessControlGrantRoleBodyReverts_admin (evm : EVM.State) (I : Execution
     (hsz68 : 68 ≤ I.calldata.size)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hadmin : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleAdminHasRoleSlot evm I))
+      (evm.storage.load (grantRoleAdminHasRoleSlot evm I))
         ⟨255⟩ = ⟨0⟩) :
     ExecTransitionBody config contract evm (grantRoleStore I) grantRoleTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
@@ -1225,9 +1226,9 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
             UInt256.land (grantRoleAdminHasRoleStorageWord σ I) ⟨255⟩ = ⟨0⟩
         · have hadminStele :
               UInt256.land
-                (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
+                (evmS.storage.load
                   (grantRoleAdminHasRoleSlot evmS I)) ⟨255⟩ = ⟨0⟩ := by
-            simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
+            simpa [evmS, storage_initState_load, initState_executionEnv_eq, solcSlotWord,
               grantRoleAdminHasRoleStorageWord, grantRoleStorageWordAt,
               revokeRoleStorageWordAt, grantRoleAdminHasRoleSlotFromWord,
               grantRoleAdminHasRoleSlot, grantRoleAdminKey, grantRoleAdminWord,
@@ -1243,9 +1244,9 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
             hadminNonzero rd527
           have hadminStele :
               UInt256.land
-                (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
+                (evmS.storage.load
                   (grantRoleAdminHasRoleSlot evmS I)) ⟨255⟩ ≠ ⟨0⟩ := by
-            simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
+            simpa [evmS, storage_initState_load, initState_executionEnv_eq, solcSlotWord,
               grantRoleAdminHasRoleStorageWord, grantRoleStorageWordAt,
               revokeRoleStorageWordAt, grantRoleAdminHasRoleSlotFromWord,
               grantRoleAdminHasRoleSlot, grantRoleAdminKey, grantRoleAdminWord,
@@ -1254,9 +1255,9 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
               UInt256.land (grantRoleTargetStorageWord σ I) ⟨255⟩ = ⟨0⟩
           · have htargetStele :
                 UInt256.land
-                  (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
+                  (evmS.storage.load
                     (grantRoleTargetSlot I)) ⟨255⟩ = ⟨0⟩ := by
-              simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
+              simpa [evmS, storage_initState_load, initState_executionEnv_eq, solcSlotWord,
                 grantRoleTargetStorageWord, grantRoleStorageWordAt, revokeRoleStorageWordAt] using
                   htarget
             by_cases hperm : I.perm = true
@@ -1266,11 +1267,9 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
                   (g := Sat256.ofUInt256 g) hsz68 hcanonAccount htarget rd379))
                 |>.reEquivExecutionGen hcode hd hdec hbody
                   (by
-                    simp [grantRolePostState, grantRolePostMap, evmS, initState,
-                      storageStore_accountMap,
-                      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                      grantRoleTargetStorageWord, grantRoleStorageWordAt,
-                      revokeRoleStorageWordAt])
+                    simp only [grantRolePostState, evmS]
+                    rw [setStorage_storage_store_accountMap, storage_initState_load]
+                    rfl)
                   (returnEquiv.fallthrough rfl rfl (by native_decide))
             · have hpf : I.perm = false := by simpa using hperm
               have hbody := accessControlGrantRoleBodyStatic evmS I hsz68
@@ -1283,9 +1282,9 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
                 UInt256.land (grantRoleTargetStorageWord σ I) ⟨255⟩ ≠ ⟨0⟩ := htarget
             have htargetStele :
                 UInt256.land
-                  (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
+                  (evmS.storage.load
                     (grantRoleTargetSlot I)) ⟨255⟩ ≠ ⟨0⟩ := by
-              simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
+              simpa [evmS, storage_initState_load, initState_executionEnv_eq, solcSlotWord,
                 grantRoleTargetStorageWord, grantRoleStorageWordAt, revokeRoleStorageWordAt] using
                   htargetNonzero
             have hbody := accessControlGrantRoleBodyReturns_noop evmS I hsz68

@@ -28,7 +28,7 @@ def TickField.slot (base : UInt256) : TickField → UInt256
 def tickFieldRef (id : UInt256) (tick : Int) (field : TickField) : EvaledStorageRef :=
   {base := "_pools", steps := (tickRef id tick).steps ++ [.field field.name]}
 def tickFieldWord (evm : EVM.State) (id : UInt256) (tick : Int) (field : TickField) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (field.slot (tickSlot id tick))
+  evm.storage.load (field.slot (tickSlot id tick))
 
 theorem tickField_type (field : TickField) : storageTypeStep? tickInfoType (.field field.name) =
     some (.elem (.int (.uint ⟨256, by decide⟩))) := by cases field <;> rfl
@@ -57,14 +57,13 @@ theorem tickField_read {f : Frame} {evm : EVM.State} {name : Ident} {id : UInt25
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasField hs (tickField_type field)) rfl
     (tickField_loc id tick field)
-  simpa only [storageLocLoad_uint256_own] using hr
+  simpa only [storageLocLoad_uint256] using hr
 
 theorem tickField_write {f : Frame} {evm : EVM.State} {name : Ident} {id : UInt256} {tick : Int}
     (hs : f.locals.get? name = some (tickRefValue id tick)) (field : TickField) (word : UInt256) :
     assignStorageRef? config f evm .storage {base := name, steps := [.field field.name]}
-      (.int (Int.ofNat word.toNat)) = .ok (f, Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-        (field.slot (tickSlot id tick)) word) :=
+      (.int (Int.ofNat word.toNat)) = .ok (f, evm.setStorage (evm.storage.store (field.slot (tickSlot id tick)) word)) :=
   assignResolvedStorageScalar (resolveStorageAliasField hs (tickField_type field)) rfl
-    (tickField_loc id tick field) (storageLocStore_uint256_own evm _ word)
+    (tickField_loc id tick field) (storageLocStore_plain (storageLocStore_uint256 _ _ word))
 
 end Benchmarks.UniswapV4PoolManager

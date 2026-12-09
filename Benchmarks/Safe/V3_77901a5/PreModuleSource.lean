@@ -24,7 +24,7 @@ def preModuleLocals (target : EVM.Address) (value : UInt256) (payload : ByteArra
       "guardHash" (.fixedBytes bytes32Width (EVM.Word.toBytesBE hash))
 
 def preModuleGuardWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner moduleGuardSlot
+  evm.storage.load moduleGuardSlot
 
 def preModuleCheck : Stmt :=
   .ite (neE (.var "guard") zeroAddr)
@@ -34,31 +34,30 @@ def preModuleCheck : Stmt :=
 
 def preModuleAuthorized (evm : EVM.State) : Prop :=
   UInt256.ofNat evm.executionEnv.source.val ≠ ⟨1⟩ ∧
-    moduleLink evm (UInt256.ofNat evm.executionEnv.source.val) ≠ ⟨0⟩
+    moduleLink evm.storage (UInt256.ofNat evm.executionEnv.source.val) ≠ ⟨0⟩
 
 instance (evm : EVM.State) : Decidable (preModuleAuthorized evm) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
--- GENERALIZES storageLocLoad_address_offset0_own to assembly's full-slot address loads.
-theorem storageLocLoad_address_word (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm)
+-- GENERALIZES storageLocLoad_address_offset0 to assembly's full-slot address loads.
+theorem storageLocLoad_address_word (s : SlotMap) (slot : UInt256) :
+    storageLocLoad s
       { slot := slot, offset := 0, size := 32, hbound := by decide, type := .address } =
       .address (AccountAddress.ofUInt256
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)) := by
+        (s.load slot)) := by
   have ht : (EVM.Word.toBytesLEWithSizeProof
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract 0 32 =
+      (s.load slot)).1.extract 0 32 =
       (EVM.Word.toBytesLEWithSizeProof
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1 := by
+        (s.load slot)).1 := by
     rw [List.extract_eq_take_drop, List.drop_zero]
     exact List.take_of_length_le (le_of_eq
       (EVM.Word.toBytesLEWithSizeProof
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2)
+        (s.load slot)).2)
   unfold storageLocLoad wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
-  rw [Stele.EVM.storage_load]
   change Value.address (AccountAddress.ofNat (fromBytes'
     ((EVM.Word.toBytesLEWithSizeProof
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract 0 32))) = _
+      (s.load slot)).1.extract 0 32))) = _
   rw [ht, fromBytes'_toBytesLEWithSizeProof, accountAddress_ofUInt256_eq_ofNat_toNat]
 
 theorem safePreModuleLoadGuard (evm : EVM.State) (locals : Store)
@@ -72,7 +71,7 @@ theorem safePreModuleLoadGuard (evm : EVM.State) (locals : Store)
   · rfl
   · rfl
   · rfl
-  · exact storageLocLoad_address_word evm moduleGuardSlot
+  · exact storageLocLoad_address_word evm.storage moduleGuardSlot
 
 theorem safePreModulePrefix (evm : EVM.State) (target : EVM.Address) (value : UInt256)
     (payload : ByteArray) (operation : UInt256) {result : ExecResult}
@@ -102,7 +101,7 @@ theorem safePreModuleAuthorization (evm : EVM.State) (locals : Store)
     exact (Fin.ext (Nat.mod_eq_of_lt evm.executionEnv.source.isLt)).symm
   have hsent := evalAddressNe (sourceWord_canonical evm.executionEnv) (by decide)
     he (safeEvalModuleSentinel evm locals)
-  have hlink := safeEvalModuleLink evm locals sender _ hb
+  have hlink := safeEvalModuleLink evm rfl locals sender _ hb
     (sourceWord_canonical evm.executionEnv) he
   have hnonzero := evalAddressNe (solcAddrMask_result_canonical _) (by decide) hlink
     (show evalExpr? config { contract := contract, locals := locals } evm zeroAddr =

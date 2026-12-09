@@ -44,8 +44,9 @@ theorem safeSetupOwnersTrace (p : SetupOwnersInput) (evm : EVM.State)
     .execBlockOK (safeSetupOwnersPrefix p evm hz hle hnz
       (.consNormal hloop (safeSetupOwnersFinishSource (hperm := by simpa only [hee₂] using hperm) evm₂ hl₂ hc₂ (by omega)))), ?_, ?_,
     h₃, ?_, ?_⟩
-  · simpa only [setupOwnersFinishState, writeOwnerLink, storageStore_executionEnv] using hee₂
-  · simpa only [setupOwnersFinishState, writeOwnerLink, storageStore_σ₀] using hw₂
+  · simpa only [setupOwnersFinishState, setStorage_executionEnv,
+    writeOwnerLinkOn_executionEnv] using hee₂
+  · simpa only [setupOwnersFinishState, setStorage_σ₀, writeOwnerLinkOn_σ₀] using hw₂
   · rw [twoWordHashMem_size_of_ge64 _ _ (by have := hm.size; omega), hsize₂]
   · intro off count hlo hin
     rw [twoWordHashRead _ _ _ _ _ (by omega) hlo, hr₂ off count hlo hin]

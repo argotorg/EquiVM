@@ -93,7 +93,7 @@ theorem scratch_revealLoopBody_refundOverflow_from1247_pair {I} {g : Sat256}
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hrefund : L.get? "refund" = some (.int (Int.ofNat refund.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundBids : i.toNat < curLen.toNat)
     (hboundValues : i.toNat < values.length)
@@ -107,10 +107,10 @@ theorem scratch_revealLoopBody_refundOverflow_from1247_pair {I} {g : Sat256}
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hdeposit :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidDepositSlot evm i) = deposit)
     (hhash :
       evalExpr? blindAuctionConfig
@@ -759,7 +759,7 @@ theorem scratch_revealLoopBody_hashMatch_noPlace_fromPacked_pair {I} {g : Sat256
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hrefund : L.get? "refund" = some (.int (Int.ofNat refund.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundBids : i.toNat < curLen.toNat)
     (hboundValues : i.toNat < values.length)
@@ -773,10 +773,10 @@ theorem scratch_revealLoopBody_hashMatch_noPlace_fromPacked_pair {I} {g : Sat256
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hdeposit :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidDepositSlot evm i) = deposit)
     (hfakeWord : fakeWord = if fake then (⟨1⟩ : UInt256) else ⟨0⟩)
     (hfit : refund.toNat + deposit.toNat < UInt256.size)
@@ -1081,7 +1081,7 @@ theorem scratch_revealLoopAdvance_refundAdded_zeroBlinded {I} {g : Sat256}
       sstoreAccountMap I.codeOwner a.acc slot ⟨0⟩ =
         (scratch_revealZeroBlindedState evm a.idx).accountMap := by
     unfold scratch_revealZeroBlindedState
-    rw [storageStore_accountMap, ← haccounts]
+    rw [setStorage_storage_store_accountMap, ← haccounts]
     simp [scratch_revealBidBlindedSlot, hslot, henv, EVM.Word.ofNat, UInt256.ofNat, Id.run]
   have hInvNext :
       RevealLoopInv loopLen values fakes secrets I σ₀ A v nextCursor L2
@@ -1124,13 +1124,9 @@ theorem scratch_revealLoopAdvance_refundAdded_zeroBlinded {I} {g : Sat256}
     · have hadd : (a.idx + ⟨1⟩ : UInt256).toNat = a.idx.toNat + 1 := add1_toNat hidxFit
       simp [nextCursor, nextIdx, hadd]
       omega
-    · simpa [scratch_revealZeroBlindedState, storageStore_executionEnv, henv] using henv
-    · unfold scratch_revealZeroBlindedState Stele.EVM.storageStore State.lookupAccount
-      cases h : evm.accountMap.get? evm.executionEnv.codeOwner <;>
-        simp [Option.option, State.setAccount, Account.updateStorage, h, hσ0]
-    · unfold scratch_revealZeroBlindedState Stele.EVM.storageStore State.lookupAccount
-      cases h : evm.accountMap.get? evm.executionEnv.codeOwner <;>
-        simp [Option.option, State.setAccount, Account.updateStorage, h, hsub]
+    · simpa [scratch_revealZeroBlindedState, setStorage_executionEnv, henv] using henv
+    · simp [scratch_revealZeroBlindedState, setStorage_σ₀, hσ0]
+    · simp [scratch_revealZeroBlindedState, setStorage_substate, hsub]
     · simpa [nextCursor] using haccountsNext
   exact
       ⟨nextCursor, L1, scratch_revealZeroBlindedState evm a.idx, L2,
@@ -1392,7 +1388,7 @@ theorem scratch_revealLoopAdvance_refundAddedOk_zeroBlinded {I} {g : Sat256}
       sstoreAccountMap I.codeOwner a.acc slot ⟨0⟩ =
         (scratch_revealZeroBlindedState evm a.idx).accountMap := by
     unfold scratch_revealZeroBlindedState
-    rw [storageStore_accountMap, ← haccounts]
+    rw [setStorage_storage_store_accountMap, ← haccounts]
     simp [scratch_revealBidBlindedSlot, hslot, henv, EVM.Word.ofNat, UInt256.ofNat, Id.run]
   exact
     scratch_revealLoopAdvance_of_get
@@ -1407,15 +1403,11 @@ theorem scratch_revealLoopAdvance_refundAddedOk_zeroBlinded {I} {g : Sat256}
       (accNext := sstoreAccountMap I.codeOwner a.acc slot ⟨0⟩)
       hInvOrig (by simpa [L1] using hbodyOk) rdNext hiL1 hlenL1 hrefundL1 hbidsL1
       hvaluesL1 hfakesL1 hsecretsL1
-      (by simpa [scratch_revealZeroBlindedState, storageStore_executionEnv, henv] using henv)
+      (by simpa [scratch_revealZeroBlindedState, setStorage_executionEnv, henv] using henv)
       (by
-        unfold scratch_revealZeroBlindedState Stele.EVM.storageStore State.lookupAccount
-        cases h : evm.accountMap.get? evm.executionEnv.codeOwner <;>
-          simp [Option.option, State.setAccount, Account.updateStorage, h, hσ0])
+        simp [scratch_revealZeroBlindedState, setStorage_σ₀, hσ0])
       (by
-        unfold scratch_revealZeroBlindedState Stele.EVM.storageStore State.lookupAccount
-        cases h : evm.accountMap.get? evm.executionEnv.codeOwner <;>
-          simp [Option.option, State.setAccount, Account.updateStorage, h, hsub])
+        simp [scratch_revealZeroBlindedState, setStorage_substate, hsub])
       haccountsNext hawNext hawNextSmall hfpNext hreadNext hmemNext96 hmemNextLe
       hgapNext hnextFpNat
 
@@ -1596,31 +1588,30 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidZero {I} {g :
       scratch_placeBidStoreHighMap a.acc I value =
         (scratch_placeBidAfterHigh evm value).accountMap := by
     unfold scratch_placeBidStoreHighMap scratch_placeBidAfterHigh
-    rw [storageStore_accountMap, ← haccounts]
+    rw [setStorage_storage_store_accountMap, ← haccounts]
     simp [henv]
   have hwordEq :
       scratch_placeBidHighestBidderWord (scratch_placeBidStoreHighMap a.acc I value) I =
-        Stele.EVM.storageLoad (scratch_placeBidAfterHigh evm value)
-          (scratch_placeBidAfterHigh evm value).executionEnv.codeOwner ⟨5⟩ := by
+        (scratch_placeBidAfterHigh evm value).storage.load ⟨5⟩ := by
+    rw [storage_load_eq_solcSlotWord]
     unfold scratch_placeBidHighestBidderWord
     rw [hhighAccounts]
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      scratch_placeBidAfterHigh, storageStore_executionEnv, henv]
+    simp [solcSlotWord, scratch_placeBidAfterHigh, setStorage_executionEnv, henv]
   have hpbAccounts :
       scratch_placeBidStoreBidderMap (scratch_placeBidStoreHighMap a.acc I value) I
           (UInt256.ofNat I.source.val) = evmPB.accountMap := by
     unfold evmPB scratch_placeBidStoreBidderMap scratch_placeBidAfterBidder
-    rw [storageStore_accountMap, ← hwordEq, ← hhighAccounts]
-    simp [scratch_placeBidAfterHigh, storageStore_executionEnv, henv]
+    rw [setStorage_storage_store_accountMap, ← hwordEq, ← hhighAccounts]
+    simp [scratch_placeBidAfterHigh, setStorage_executionEnv, henv]
   have haccountsNext :
       sstoreAccountMap I.codeOwner
           (scratch_placeBidStoreBidderMap (scratch_placeBidStoreHighMap a.acc I value) I
             (UInt256.ofNat I.source.val)) slot ⟨0⟩ =
         (scratch_revealZeroBlindedState evmPB a.idx).accountMap := by
     unfold scratch_revealZeroBlindedState
-    rw [storageStore_accountMap, ← hpbAccounts]
+    rw [setStorage_storage_store_accountMap, ← hpbAccounts]
     simp [evmPB, scratch_revealBidBlindedSlot, hslot, scratch_placeBidAfterBidder,
-      scratch_placeBidAfterHigh, storageStore_executionEnv, henv, EVM.Word.ofNat, UInt256.ofNat, Id.run]
+      scratch_placeBidAfterHigh, setStorage_executionEnv, henv, EVM.Word.ofNat, UInt256.ofNat, Id.run]
   exact
     scratch_revealLoopAdvance_refundPlaced_of_get
       (I := I) (g := g) (s0 := s0) (σ₀ := σ₀) (A := A)
@@ -1641,11 +1632,11 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidZero {I} {g :
             _hvariant, _hidxLe, henv, hσ0, hsub, haccounts⟩)
       (by simpa [evmPB] using hbodyOk) rdNext hfit hdepositGe
       (by simpa [evmPB, scratch_revealZeroBlindedState, scratch_placeBidAfterBidder,
-          scratch_placeBidAfterHigh, storageStore_executionEnv, henv] using henv)
+          scratch_placeBidAfterHigh, setStorage_executionEnv, henv] using henv)
       (by simpa [evmPB, scratch_revealZeroBlindedState, scratch_placeBidAfterBidder,
-          scratch_placeBidAfterHigh, storageStore_σ0] using hσ0)
+          scratch_placeBidAfterHigh, setStorage_σ₀] using hσ0)
       (by simpa [evmPB, scratch_revealZeroBlindedState, scratch_placeBidAfterBidder,
-          scratch_placeBidAfterHigh, storageStore_substate'] using hsub)
+          scratch_placeBidAfterHigh, setStorage_substate] using hsub)
       haccountsNext hawNext hawNextSmall hfpNext hreadNext hmemNext96 hmemNextLe
       hgapNext hnextFpNat
 
@@ -1742,7 +1733,7 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero {I} {
           (scratch_placeBidHighestBidWord a.acc I + scratch_placeBidPendingWord a.acc I) =
         evmPending.accountMap := by
     unfold evmPending scratch_placeBidStorePendingMap scratch_placeBidAfterPending
-    rw [storageStore_accountMap, ← haccounts]
+    rw [setStorage_storage_store_accountMap, ← haccounts]
     simp [hpendingSlot, hsumWord, henv]
   have hhighAccounts :
       scratch_placeBidStoreHighMap
@@ -1751,22 +1742,21 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero {I} {
           I value =
         (scratch_placeBidAfterHigh evmPending value).accountMap := by
     have henvPending : evmPending.executionEnv = I := by
-      simp [evmPending, scratch_placeBidAfterPending, storageStore_executionEnv, henv]
+      simp [evmPending, scratch_placeBidAfterPending, setStorage_executionEnv, henv]
     unfold scratch_placeBidStoreHighMap scratch_placeBidAfterHigh
-    rw [storageStore_accountMap, ← hpendingAccounts]
-    simp [evmPending, scratch_placeBidAfterPending, storageStore_executionEnv, henv]
+    rw [setStorage_storage_store_accountMap, ← hpendingAccounts]
+    simp [evmPending, scratch_placeBidAfterPending, setStorage_executionEnv, henv]
   have hwordEq :
       scratch_placeBidHighestBidderWord
           (scratch_placeBidStoreHighMap
             (scratch_placeBidStorePendingMap a.acc I
               (scratch_placeBidHighestBidWord a.acc I + scratch_placeBidPendingWord a.acc I))
             I value) I =
-        Stele.EVM.storageLoad (scratch_placeBidAfterHigh evmPending value)
-          (scratch_placeBidAfterHigh evmPending value).executionEnv.codeOwner ⟨5⟩ := by
+        (scratch_placeBidAfterHigh evmPending value).storage.load ⟨5⟩ := by
+    rw [storage_load_eq_solcSlotWord]
     unfold scratch_placeBidHighestBidderWord
     rw [hhighAccounts]
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      scratch_placeBidAfterHigh, storageStore_executionEnv, evmPending,
+    simp [solcSlotWord, scratch_placeBidAfterHigh, setStorage_executionEnv, evmPending,
       scratch_placeBidAfterPending, henv]
   have hpbAccounts :
       scratch_placeBidStoreBidderMap
@@ -1775,9 +1765,9 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero {I} {
               (scratch_placeBidHighestBidWord a.acc I + scratch_placeBidPendingWord a.acc I))
             I value) I (UInt256.ofNat I.source.val) = evmPB.accountMap := by
     unfold evmPB scratch_placeBidStoreBidderMap scratch_placeBidAfterBidder
-    rw [storageStore_accountMap, ← hwordEq, ← hhighAccounts]
+    rw [setStorage_storage_store_accountMap, ← hwordEq, ← hhighAccounts]
     simp [scratch_placeBidAfterHigh, evmPending, scratch_placeBidAfterPending,
-      storageStore_executionEnv, henv]
+      setStorage_executionEnv, henv]
   have haccountsNext :
       sstoreAccountMap I.codeOwner
           (scratch_placeBidStoreBidderMap
@@ -1788,10 +1778,10 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero {I} {
             I (UInt256.ofNat I.source.val)) slot ⟨0⟩ =
         (scratch_revealZeroBlindedState evmPB a.idx).accountMap := by
     unfold scratch_revealZeroBlindedState
-    rw [storageStore_accountMap, ← hpbAccounts]
+    rw [setStorage_storage_store_accountMap, ← hpbAccounts]
     simp [evmPB, evmPending, scratch_revealBidBlindedSlot, hslot,
       scratch_placeBidAfterBidder, scratch_placeBidAfterHigh, scratch_placeBidAfterPending,
-      storageStore_executionEnv, henv, EVM.Word.ofNat, UInt256.ofNat, Id.run]
+      setStorage_executionEnv, henv, EVM.Word.ofNat, UInt256.ofNat, Id.run]
   exact
     scratch_revealLoopAdvance_refundPlaced_of_get
       (I := I) (g := g) (s0 := s0) (σ₀ := σ₀) (A := A)
@@ -1817,13 +1807,13 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero {I} {
       (by simpa [evmPB, evmPending] using hbodyOk) rdNext hfit hdepositGe
       (by simpa [evmPB, evmPending, scratch_revealZeroBlindedState,
           scratch_placeBidAfterBidder, scratch_placeBidAfterHigh, scratch_placeBidAfterPending,
-          storageStore_executionEnv, henv] using henv)
+          setStorage_executionEnv, henv] using henv)
       (by simpa [evmPB, evmPending, scratch_revealZeroBlindedState,
           scratch_placeBidAfterBidder, scratch_placeBidAfterHigh, scratch_placeBidAfterPending,
-          storageStore_σ0] using hσ0)
+          setStorage_σ₀] using hσ0)
       (by simpa [evmPB, evmPending, scratch_revealZeroBlindedState,
           scratch_placeBidAfterBidder, scratch_placeBidAfterHigh, scratch_placeBidAfterPending,
-          storageStore_substate'] using hsub)
+          setStorage_substate] using hsub)
       haccountsNext hawNext hawNextSmall hfpNext hreadNext hmemNext96 hmemNextLe
       hgapNext hnextFpNat
 
@@ -1884,7 +1874,7 @@ theorem scratch_revealLoopBody_hashMatch_placeBidFalse_fromPacked_pair {I} {g : 
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hrefund : L.get? "refund" = some (.int (Int.ofNat refund.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundBids : i.toNat < curLen.toNat)
     (hboundValues : i.toNat < values.length)
@@ -1898,12 +1888,12 @@ theorem scratch_revealLoopBody_hashMatch_placeBidFalse_fromPacked_pair {I} {g : 
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hdeposit :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidDepositSlot evm i) = deposit)
-    (hhigh : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩ = high)
+    (hhigh : evm.storage.load ⟨6⟩ = high)
     (hfakeWord : fakeWord = (⟨0⟩ : UInt256))
     (hfit : refund.toNat + deposit.toNat < UInt256.size)
     (hdepositGe : value.toNat ≤ deposit.toNat)
@@ -2074,7 +2064,7 @@ theorem scratch_revealLoopBody_hashMatch_placeBidTrueZero_fromPacked_pair {I}
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hrefund : L.get? "refund" = some (.int (Int.ofNat refund.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundBids : i.toNat < curLen.toNat)
     (hboundValues : i.toNat < values.length)
@@ -2088,13 +2078,13 @@ theorem scratch_revealLoopBody_hashMatch_placeBidTrueZero_fromPacked_pair {I}
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hdeposit :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidDepositSlot evm i) = deposit)
-    (hhigh : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩ = high)
-    (hold : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩ = old)
+    (hhigh : evm.storage.load ⟨6⟩ = high)
+    (hold : evm.storage.load ⟨5⟩ = old)
     (hfakeWord : fakeWord = (⟨0⟩ : UInt256))
     (hfit : refund.toNat + deposit.toNat < UInt256.size)
     (hdepositGe : value.toNat ≤ deposit.toNat)
@@ -2280,7 +2270,7 @@ theorem scratch_revealLoopBody_hashMatch_placeBidTrueNonzero_fromPacked_pair {I}
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hrefund : L.get? "refund" = some (.int (Int.ofNat refund.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundBids : i.toNat < curLen.toNat)
     (hboundValues : i.toNat < values.length)
@@ -2294,16 +2284,16 @@ theorem scratch_revealLoopBody_hashMatch_placeBidTrueNonzero_fromPacked_pair {I}
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hdeposit :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidDepositSlot evm i) = deposit)
-    (hhigh : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩ = high)
-    (hold : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩ = old)
+    (hhigh : evm.storage.load ⟨6⟩ = high)
+    (hold : evm.storage.load ⟨5⟩ = old)
     (holdAddr : oldAddr = AccountAddress.ofNat (UInt256.land old solcAddrMask).toNat)
     (hpending :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (pendingReturnsSlot (.address oldAddr)) = pending)
     (hfakeWord : fakeWord = (⟨0⟩ : UInt256))
     (hfit : refund.toNat + deposit.toNat < UInt256.size)

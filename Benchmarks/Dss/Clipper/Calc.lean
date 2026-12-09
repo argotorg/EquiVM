@@ -51,7 +51,7 @@ theorem clipperEvalCalc (v : ClipperImmutables) (evm : EVM.State) (locals : Stor
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
       (.storage calcRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩)
+        (UInt256.land (evm.storage.load ⟨4⟩)
           solcAddrMask).toNat)) := by
   let er : EvaledStorageRef := { base := "calc", steps := [] }
   have her : evalStorageRef config
@@ -64,14 +64,14 @@ theorem clipperEvalCalc (v : ClipperImmutables) (evm : EVM.State) (locals : Stor
   have hloc : config.storageBackend.locate? er = some (.leaf (addrLoc ⟨4⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_address_offset0_own evm ⟨4⟩)
+    (storageLocLoad_address_offset0 evm.storage ⟨4⟩)
 
 theorem clipperCalcBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "calc" = none) :
     ExecTransitionBody config contract evm locals calcTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩)
+          (UInt256.land (evm.storage.load ⟨4⟩)
             solcAddrMask).toNat))])) (immStore v) := by
   simpa [calcTransition] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h
@@ -281,10 +281,12 @@ theorem clipperCalcBody (v : ClipperImmutables) {code : ByteArray}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat
             (UInt256.land (solcSlotWord σ I ⟨4⟩) solcAddrMask).toNat))])) (immStore v) := by
-    simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       clipperCalcBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at h
+    simpa [solcSlotWord, initState] using h
   have hreach := clipperReachCalcBody
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (v := v) hpatch hcode hwv hsz hsize hsel

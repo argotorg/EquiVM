@@ -74,13 +74,13 @@ abbrev suckDebtSlot : UInt256 :=
 
 abbrev suckPostState (evm : EVM.State) (I : ExecutionEnv)
     (sinNew daiNew viceNew debtNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore
-      (Stele.EVM.storageStore
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew)
-        evm.executionEnv.codeOwner (suckDaiSlot I) daiNew)
-      evm.executionEnv.codeOwner suckViceSlot viceNew)
-    evm.executionEnv.codeOwner suckDebtSlot debtNew
+  let evmSin := evm.setStorage
+    (evm.storage.store (suckSinSlot I) sinNew)
+  let evmDai := evmSin.setStorage
+    (evmSin.storage.store (suckDaiSlot I) daiNew)
+  let evmVice := evmDai.setStorage
+    (evmDai.storage.store suckViceSlot viceNew)
+  evmVice.setStorage (evmVice.storage.store suckDebtSlot debtNew)
 
 theorem suckSinSlot_eq (I : ExecutionEnv) :
     suckSinSlot I = solcMappingSlot ⟨6⟩ (suckUMaskedWord I) := by
@@ -259,7 +259,7 @@ theorem evalExpr_suck_sin_u_old (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := suckStore I } evm
         (.storage (sinRef (.var "u"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)).toNat)) := by
+        (evm.storage.load (suckSinSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := suckStore_sin I)
     (her := evalStorageRef_suck_sin_u evm I (suckStore I) (suckStore_get_u I))
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract,
@@ -268,14 +268,14 @@ theorem evalExpr_suck_sin_u_old (evm : EVM.State) (I : ExecutionEnv) :
       change storageLayoutRaw (suckSinEvaledRef I) =
         some (.leaf (wordLoc (suckSinSlot I)))
       simp [storageLayoutRaw, suckSinEvaledRef, suckSinSlot])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (suckSinSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (suckSinSlot I))
 
 theorem evalExpr_suck_sin_u (evm : EVM.State) (I : ExecutionEnv) (locals : Store)
     (hu : locals.get? "u" = some (suckUValue I)) (hbase : locals.get? "sin" = none) :
     evalExpr? config { contract := contract, locals := locals } evm
         (.storage (sinRef (.var "u"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)).toNat)) := by
+        (evm.storage.load (suckSinSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_suck_sin_u evm I locals hu)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract,
@@ -284,7 +284,7 @@ theorem evalExpr_suck_sin_u (evm : EVM.State) (I : ExecutionEnv) (locals : Store
       change storageLayoutRaw (suckSinEvaledRef I) =
         some (.leaf (wordLoc (suckSinSlot I)))
       simp [storageLayoutRaw, suckSinEvaledRef, suckSinSlot])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (suckSinSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (suckSinSlot I))
 
 set_option linter.unusedSimpArgs false in
 theorem evalStorageRef_suck_dai_v (evm : EVM.State) (I : ExecutionEnv) (locals : Store)
@@ -300,7 +300,7 @@ theorem evalExpr_suck_dai_v (evm : EVM.State) (I : ExecutionEnv) (locals : Store
     evalExpr? config { contract := contract, locals := locals } evm
         (.storage (daiRef (.var "v"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckDaiSlot I)).toNat)) := by
+        (evm.storage.load (suckDaiSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_suck_dai_v evm I locals hv)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract,
@@ -309,7 +309,7 @@ theorem evalExpr_suck_dai_v (evm : EVM.State) (I : ExecutionEnv) (locals : Store
       change storageLayoutRaw (suckDaiEvaledRef I) =
         some (.leaf (wordLoc (suckDaiSlot I)))
       simp [storageLayoutRaw, suckDaiEvaledRef, suckDaiSlot])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (suckDaiSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (suckDaiSlot I))
 
 theorem evalStorageRef_suck_vice (evm : EVM.State) (locals : Store) :
     evalStorageRef config { contract := contract, locals := locals } evm viceRef =
@@ -327,23 +327,23 @@ theorem evalExpr_suck_vice (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "vice" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage viceRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner suckViceSlot).toNat)) := by
+        (evm.storage.load suckViceSlot).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_suck_vice evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm suckViceSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage suckViceSlot)
 
 theorem evalExpr_suck_debt (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "debt" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage debtRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner suckDebtSlot).toNat)) := by
+        (evm.storage.load suckDebtSlot).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_suck_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm suckDebtSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage suckDebtSlot)
 
 theorem suckEvalExpr_add256_ok {evm : EVM.State} {locals : Store}
     {x y : Expr} {a b sum : UInt256}
@@ -396,7 +396,7 @@ theorem suckEvalExpr_ge_uint256_true {evm : EVM.State} {locals : Store}
 theorem assign_suck_sin_u (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (sinNew : UInt256)
     (hu : locals.get? "u" = some (suckUValue I)) (hbase : locals.get? "sin" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew
+    let evm' := evm.setStorage (evm.storage.store (suckSinSlot I) sinNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (sinRef (.var "u")) (.int (Int.ofNat sinNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -409,12 +409,12 @@ theorem assign_suck_sin_u (evm : EVM.State) (I : ExecutionEnv)
     (hloc := by
       change storageLayoutRaw (suckSinEvaledRef I) = some (.leaf (wordLoc (suckSinSlot I)))
       simp [storageLayoutRaw, suckSinEvaledRef, suckSinSlot])
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (suckSinSlot I) sinNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (suckSinSlot I) sinNew))
 
 theorem assign_suck_dai_v (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (daiNew : UInt256)
     (hv : locals.get? "v" = some (suckVValue I)) (hbase : locals.get? "dai" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckDaiSlot I) daiNew
+    let evm' := evm.setStorage (evm.storage.store (suckDaiSlot I) daiNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (daiRef (.var "v")) (.int (Int.ofNat daiNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -427,11 +427,11 @@ theorem assign_suck_dai_v (evm : EVM.State) (I : ExecutionEnv)
     (hloc := by
       change storageLayoutRaw (suckDaiEvaledRef I) = some (.leaf (wordLoc (suckDaiSlot I)))
       simp [storageLayoutRaw, suckDaiEvaledRef, suckDaiSlot])
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (suckDaiSlot I) daiNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (suckDaiSlot I) daiNew))
 
 theorem assign_suck_vice (evm : EVM.State) (locals : Store) (viceNew : UInt256)
     (hbase : locals.get? "vice" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner suckViceSlot viceNew
+    let evm' := evm.setStorage (evm.storage.store suckViceSlot viceNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage viceRef (.int (Int.ofNat viceNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -442,11 +442,11 @@ theorem assign_suck_vice (evm : EVM.State) (locals : Store) (viceNew : UInt256)
     (her := evalStorageRef_suck_vice evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm suckViceSlot viceNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage suckViceSlot viceNew))
 
 theorem assign_suck_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (hbase : locals.get? "debt" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner suckDebtSlot debtNew
+    let evm' := evm.setStorage (evm.storage.store suckDebtSlot debtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage debtRef (.int (Int.ofNat debtNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -457,12 +457,12 @@ theorem assign_suck_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (her := evalStorageRef_suck_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm suckDebtSlot debtNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage suckDebtSlot debtNew))
 
 theorem vatSuckSinAddBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinVal sinNew : UInt256}
     (hsinLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I) = sinVal)
+      evm.storage.load (suckSinSlot I) = sinVal)
     (hsinNew : sinNew = sinVal + suckRadWord I)
     (hsinFit : sinVal.toNat + (suckRadWord I).toNat < UInt256.size) :
     ExecBlock config { contract := contract, locals := suckStore I } evm
@@ -512,7 +512,7 @@ theorem vatSuckAssignSinStmt (evm : EVM.State) (I : ExecutionEnv)
     ExecStmt config { contract := contract, locals := suckStoreSinNew I sinNew } evm
       (.assign .storage (sinRef (.var "u")) (.var "sinNew"))
       (if evm.executionEnv.perm then .ok { contract := contract, locals := suckStoreSinNew I sinNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew) else .staticViolation) := by
+        (evm.setStorage (evm.storage.store (suckSinSlot I) sinNew)) else .staticViolation) := by
   have hsinNewEval :
       evalExpr? config { contract := contract, locals := suckStoreSinNew I sinNew } evm
           (.var "sinNew") =
@@ -523,7 +523,7 @@ theorem vatSuckAssignSinStmt (evm : EVM.State) (I : ExecutionEnv)
       assignStorageRef? config { contract := contract, locals := suckStoreSinNew I sinNew }
           evm .storage (sinRef (.var "u")) (.int (Int.ofNat sinNew.toNat)) =
         .ok ({ contract := contract, locals := suckStoreSinNew I sinNew },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew) := by
+          evm.setStorage (evm.storage.store (suckSinSlot I) sinNew)) := by
     simpa using assign_suck_sin_u evm I (suckStoreSinNew I sinNew) sinNew
       (suckStoreSinNew_get_u I sinNew) (suckStoreSinNew_sin I sinNew)
   exact execStmt_assign_storage hsinNewEval hassign
@@ -534,14 +534,14 @@ theorem vatSuckAssignSinOk (evm : EVM.State) (I : ExecutionEnv)
     ExecBlock config { contract := contract, locals := suckStoreSinNew I sinNew } evm
       [ .assign .storage (sinRef (.var "u")) (.var "sinNew") ]
       (.ok { contract := contract, locals := suckStoreSinNew I sinNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew)) := by
+        (evm.setStorage (evm.storage.store (suckSinSlot I) sinNew))) := by
   exact execBlock_singleton (by
     simpa only [hperm, if_true] using vatSuckAssignSinStmt evm I)
 
 theorem vatSuckDaiAddBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiVal daiNew : UInt256}
     (hdaiLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckDaiSlot I) = daiVal)
+      evm.storage.load (suckDaiSlot I) = daiVal)
     (hdaiNew : daiNew = daiVal + suckRadWord I)
     (hdaiFit : daiVal.toNat + (suckRadWord I).toNat < UInt256.size) :
     ExecBlock config { contract := contract, locals := suckStoreSinNew I sinNew } evm
@@ -592,7 +592,7 @@ theorem vatSuckDaiAddBlockOk (evm : EVM.State) (I : ExecutionEnv)
 theorem vatSuckDaiAddBlockRevert (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiVal : UInt256}
     (hdaiLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckDaiSlot I) = daiVal)
+      evm.storage.load (suckDaiSlot I) = daiVal)
     (hdaiOverflow : UInt256.size ≤ daiVal.toNat + (suckRadWord I).toNat) :
     ExecBlock config { contract := contract, locals := suckStoreSinNew I sinNew } evm
       (checkedAddUintInto "daiNew" (.storage (daiRef (.var "v"))) (.var "rad"))
@@ -622,7 +622,7 @@ theorem vatSuckAssignDaiOk (evm : EVM.State) (I : ExecutionEnv)
     ExecBlock config { contract := contract, locals := suckStoreDaiNew I sinNew daiNew } evm
       [ .assign .storage (daiRef (.var "v")) (.var "daiNew") ]
       (.ok { contract := contract, locals := suckStoreDaiNew I sinNew daiNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckDaiSlot I) daiNew)) := by
+        (evm.setStorage (evm.storage.store (suckDaiSlot I) daiNew))) := by
   have hdaiNewEval :
       evalExpr? config { contract := contract, locals := suckStoreDaiNew I sinNew daiNew } evm
           (.var "daiNew") =
@@ -633,7 +633,7 @@ theorem vatSuckAssignDaiOk (evm : EVM.State) (I : ExecutionEnv)
       assignStorageRef? config { contract := contract, locals := suckStoreDaiNew I sinNew daiNew }
           evm .storage (daiRef (.var "v")) (.int (Int.ofNat daiNew.toNat)) =
         .ok ({ contract := contract, locals := suckStoreDaiNew I sinNew daiNew },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckDaiSlot I) daiNew) := by
+          evm.setStorage (evm.storage.store (suckDaiSlot I) daiNew)) := by
     simpa using assign_suck_dai_v evm I (suckStoreDaiNew I sinNew daiNew) daiNew
       (suckStoreDaiNew_get_v I sinNew daiNew) (suckStoreDaiNew_dai I sinNew daiNew)
   exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdaiNewEval hassign) ExecBlock.nil
@@ -641,7 +641,7 @@ theorem vatSuckAssignDaiOk (evm : EVM.State) (I : ExecutionEnv)
 theorem vatSuckViceAddBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiNew viceVal viceNew : UInt256}
     (hviceLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner suckViceSlot = viceVal)
+      evm.storage.load suckViceSlot = viceVal)
     (hviceNew : viceNew = viceVal + suckRadWord I)
     (hviceFit : viceVal.toNat + (suckRadWord I).toNat < UInt256.size) :
     ExecBlock config { contract := contract, locals := suckStoreDaiNew I sinNew daiNew } evm
@@ -696,7 +696,7 @@ theorem vatSuckViceAddBlockOk (evm : EVM.State) (I : ExecutionEnv)
 theorem vatSuckViceAddBlockRevert (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiNew viceVal : UInt256}
     (hviceLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner suckViceSlot = viceVal)
+      evm.storage.load suckViceSlot = viceVal)
     (hviceOverflow : UInt256.size ≤ viceVal.toNat + (suckRadWord I).toNat) :
     ExecBlock config { contract := contract, locals := suckStoreDaiNew I sinNew daiNew } evm
       (checkedAddUintInto "viceNew" (.storage viceRef) (.var "rad"))
@@ -727,7 +727,7 @@ theorem vatSuckAssignViceOk (evm : EVM.State) (I : ExecutionEnv)
       { contract := contract, locals := suckStoreViceNew I sinNew daiNew viceNew } evm
       [ .assign .storage viceRef (.var "viceNew") ]
       (.ok { contract := contract, locals := suckStoreViceNew I sinNew daiNew viceNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner suckViceSlot viceNew)) := by
+        (evm.setStorage (evm.storage.store suckViceSlot viceNew))) := by
   have hviceNewEval :
       evalExpr? config
           { contract := contract, locals := suckStoreViceNew I sinNew daiNew viceNew } evm
@@ -741,7 +741,7 @@ theorem vatSuckAssignViceOk (evm : EVM.State) (I : ExecutionEnv)
           { contract := contract, locals := suckStoreViceNew I sinNew daiNew viceNew }
           evm .storage viceRef (.int (Int.ofNat viceNew.toNat)) =
         .ok ({ contract := contract, locals := suckStoreViceNew I sinNew daiNew viceNew },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner suckViceSlot viceNew) := by
+          evm.setStorage (evm.storage.store suckViceSlot viceNew)) := by
     simpa using assign_suck_vice evm (suckStoreViceNew I sinNew daiNew viceNew) viceNew
       (suckStoreViceNew_vice I sinNew daiNew viceNew)
   exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hviceNewEval hassign) ExecBlock.nil
@@ -749,7 +749,7 @@ theorem vatSuckAssignViceOk (evm : EVM.State) (I : ExecutionEnv)
 theorem vatSuckDebtAddBlockOk (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiNew viceNew debtVal debtNew : UInt256}
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner suckDebtSlot = debtVal)
+      evm.storage.load suckDebtSlot = debtVal)
     (hdebtNew : debtNew = debtVal + suckRadWord I)
     (hdebtFit : debtVal.toNat + (suckRadWord I).toNat < UInt256.size) :
     ExecBlock config
@@ -810,7 +810,7 @@ theorem vatSuckDebtAddBlockOk (evm : EVM.State) (I : ExecutionEnv)
 theorem vatSuckDebtAddBlockRevert (evm : EVM.State) (I : ExecutionEnv)
     {sinNew daiNew viceNew debtVal : UInt256}
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner suckDebtSlot = debtVal)
+      evm.storage.load suckDebtSlot = debtVal)
     (hdebtOverflow : UInt256.size ≤ debtVal.toNat + (suckRadWord I).toNat) :
     ExecBlock config
       { contract := contract, locals := suckStoreViceNew I sinNew daiNew viceNew } evm
@@ -846,7 +846,7 @@ theorem vatSuckAssignDebtOk (evm : EVM.State) (I : ExecutionEnv)
       { contract := contract, locals := suckStoreDebtNew I sinNew daiNew viceNew debtNew } evm
       [ .assign .storage debtRef (.var "debtNew") ]
       (.ok { contract := contract, locals := suckStoreDebtNew I sinNew daiNew viceNew debtNew }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner suckDebtSlot debtNew)) := by
+        (evm.setStorage (evm.storage.store suckDebtSlot debtNew))) := by
   have hdebtNewEval :
       evalExpr? config
           { contract := contract, locals := suckStoreDebtNew I sinNew daiNew viceNew debtNew }
@@ -860,7 +860,7 @@ theorem vatSuckAssignDebtOk (evm : EVM.State) (I : ExecutionEnv)
           { contract := contract, locals := suckStoreDebtNew I sinNew daiNew viceNew debtNew }
           evm .storage debtRef (.int (Int.ofNat debtNew.toNat)) =
         .ok ({ contract := contract, locals := suckStoreDebtNew I sinNew daiNew viceNew debtNew },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner suckDebtSlot debtNew) := by
+          evm.setStorage (evm.storage.store suckDebtSlot debtNew)) := by
     simpa using assign_suck_debt evm (suckStoreDebtNew I sinNew daiNew viceNew debtNew) debtNew
       (suckStoreDebtNew_debt I sinNew daiNew viceNew debtNew)
   exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdebtNewEval hassign) ExecBlock.nil
@@ -871,19 +871,19 @@ theorem vatSuckSourceSuccess (evm : EVM.State) (I : ExecutionEnv)
       evalExpr? config { contract := contract, locals := suckStore I } evm
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true))
     (hsinFit :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)).toNat +
+      (evm.storage.load (suckSinSlot I)).toNat +
         (suckRadWord I).toNat < UInt256.size)
     (hperm : evm.executionEnv.perm = true) :
-    let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)
+    let sinVal := evm.storage.load (suckSinSlot I)
     let sinNew := sinVal + suckRadWord I
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew
-    let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I)
+    let evmSin := evm.setStorage (evm.storage.store (suckSinSlot I) sinNew)
+    let daiVal := evmSin.storage.load (suckDaiSlot I)
     let daiNew := daiVal + suckRadWord I
-    let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) daiNew
-    let viceVal := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner suckViceSlot
+    let evmDai := evmSin.setStorage (evmSin.storage.store (suckDaiSlot I) daiNew)
+    let viceVal := evmDai.storage.load suckViceSlot
     let viceNew := viceVal + suckRadWord I
-    let evmVice := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner suckViceSlot viceNew
-    let debtVal := Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner suckDebtSlot
+    let evmVice := evmDai.setStorage (evmDai.storage.store suckViceSlot viceNew)
+    let debtVal := evmVice.storage.load suckDebtSlot
     let debtNew := debtVal + suckRadWord I
     daiVal.toNat + (suckRadWord I).toNat < UInt256.size →
     viceVal.toNat + (suckRadWord I).toNat < UInt256.size →
@@ -894,13 +894,13 @@ theorem vatSuckSourceSuccess (evm : EVM.State) (I : ExecutionEnv)
   intro sinVal sinNew evmSin daiVal daiNew evmDai viceVal viceNew evmVice debtVal debtNew
     hdaiFit hviceFit hdebtFit
   have hsinLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I) = sinVal := rfl
+      evm.storage.load (suckSinSlot I) = sinVal := rfl
   have hdaiLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) = daiVal := rfl
+      evmSin.storage.load (suckDaiSlot I) = daiVal := rfl
   have hviceLoad :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner suckViceSlot = viceVal := rfl
+      evmDai.storage.load suckViceSlot = viceVal := rfl
   have hdebtLoad :
-      Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner suckDebtSlot = debtVal := rfl
+      evmVice.storage.load suckDebtSlot = debtVal := rfl
   have hprefix :
       ExecBlock config { contract := contract, locals := suckStore I } evm
         [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
@@ -912,23 +912,23 @@ theorem vatSuckSourceSuccess (evm : EVM.State) (I : ExecutionEnv)
   have hsinAdd :=
     vatSuckSinAddBlockOk evm I (sinVal := sinVal) (sinNew := sinNew)
       hsinLoad (by rfl) hsinFit
-  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evm I (sinNew := sinNew)
+  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evm I (sinNew := sinNew)
   have hdaiAdd :=
     vatSuckDaiAddBlockOk evmSin I (sinNew := sinNew) (daiVal := daiVal)
       (daiNew := daiNew) hdaiLoad (by rfl) hdaiFit
-  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
+  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
   have hviceAdd :=
     vatSuckViceAddBlockOk evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceVal := viceVal) (viceNew := viceNew) hviceLoad (by rfl) hviceFit
   have hviceAssign :=
-    vatSuckAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evmDai I (sinNew := sinNew) (daiNew := daiNew)
+    vatSuckAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceNew := viceNew)
   have hdebtAdd :=
     vatSuckDebtAddBlockOk evmVice I (sinNew := sinNew) (daiNew := daiNew)
       (viceNew := viceNew) (debtVal := debtVal) (debtNew := debtNew)
       hdebtLoad (by rfl) hdebtFit
   have hdebtAssign :=
-    vatSuckAssignDebtOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evmVice I (sinNew := sinNew) (daiNew := daiNew)
+    vatSuckAssignDebtOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evmVice I (sinNew := sinNew) (daiNew := daiNew)
       (viceNew := viceNew) (debtNew := debtNew)
   have h01 := execBlock_append hprefix hsinAdd
   have h02 := execBlock_append h01 hsinAssign
@@ -939,7 +939,7 @@ theorem vatSuckSourceSuccess (evm : EVM.State) (I : ExecutionEnv)
   have h07 := execBlock_append h06 hdebtAdd
   have hblock := execBlock_append h07 hdebtAssign
   simpa [ExecTransitionBody, suckTransition, nonpayable, auth, checkedAddUintInto,
-    List.append_assoc, suckPostState, evmSin, evmDai, evmVice, storageStore_executionEnv] using
+    List.append_assoc, suckPostState, evmSin, evmDai, evmVice, setStorage_executionEnv] using
     ExecFuncBody.execBlockOK hblock
 
 theorem vatSuckSourceRevertDaiOverflow (evm : EVM.State) (I : ExecutionEnv)
@@ -948,20 +948,20 @@ theorem vatSuckSourceRevertDaiOverflow (evm : EVM.State) (I : ExecutionEnv)
       evalExpr? config { contract := contract, locals := suckStore I } evm
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true))
     (hsinFit :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)).toNat +
+      (evm.storage.load (suckSinSlot I)).toNat +
         (suckRadWord I).toNat < UInt256.size)
     (hperm : evm.executionEnv.perm = true) :
-    let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)
+    let sinVal := evm.storage.load (suckSinSlot I)
     let sinNew := sinVal + suckRadWord I
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew
-    let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I)
+    let evmSin := evm.setStorage (evm.storage.store (suckSinSlot I) sinNew)
+    let daiVal := evmSin.storage.load (suckDaiSlot I)
     UInt256.size ≤ daiVal.toNat + (suckRadWord I).toNat →
     ExecTransitionBody config contract evm (suckStore I) suckTransition.body .reverted := by
   intro sinVal sinNew evmSin daiVal hdaiOverflow
   have hsinLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I) = sinVal := rfl
+      evm.storage.load (suckSinSlot I) = sinVal := rfl
   have hdaiLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) = daiVal := rfl
+      evmSin.storage.load (suckDaiSlot I) = daiVal := rfl
   have hprefix :
       ExecBlock config { contract := contract, locals := suckStore I } evm
         [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
@@ -973,7 +973,7 @@ theorem vatSuckSourceRevertDaiOverflow (evm : EVM.State) (I : ExecutionEnv)
   have hsinAdd :=
     vatSuckSinAddBlockOk evm I (sinVal := sinVal) (sinNew := sinNew)
       hsinLoad (by rfl) hsinFit
-  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evmSin, storageStore_executionEnv, initState] using hperm) evm I (sinNew := sinNew)
+  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evmSin, setStorage_executionEnv, initState] using hperm) evm I (sinNew := sinNew)
   have hdaiRevert :=
     vatSuckDaiAddBlockRevert evmSin I (sinNew := sinNew) (daiVal := daiVal)
       hdaiLoad hdaiOverflow
@@ -997,12 +997,12 @@ theorem vatSuckSourceStatic (evm : EVM.State) (I : ExecutionEnv)
       evalExpr? config { contract := contract, locals := suckStore I } evm
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true))
     (hsinFit :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)).toNat +
+      (evm.storage.load (suckSinSlot I)).toNat +
         (suckRadWord I).toNat < UInt256.size)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody config contract evm (suckStore I) suckTransition.body
       .staticViolation := by
-  let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)
+  let sinVal := evm.storage.load (suckSinSlot I)
   let sinNew := sinVal + suckRadWord I
   have hprefix :
       ExecBlock config { contract := contract, locals := suckStore I } evm
@@ -1053,27 +1053,22 @@ theorem vatSuckSourceRevertDaiOverflowVat
     (locals := suckStore I) (suckStore_wards I) hauth
   let sinVal := solcSlotWordAt (suckSinSlot I) σ I
   let sinNew := sinVal + suckRadWord I
-  let evmSin := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I) sinNew
-  let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I)
+  let evmSin := evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew)
+  let daiVal := evmSin.storage.load (suckDaiSlot I)
   have hsinLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (suckSinSlot I) = sinVal := by
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, sinVal, evm0, initState, Stele.EVM.storageLoad, solcSlotWordAt,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (suckSinSlot I) = sinVal := by
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, sinVal, evm0, solcSlotWordAt, storage_initState_load]
   have hsinFitLoad : sinVal.toNat + (suckRadWord I).toNat < UInt256.size := by
     simpa [sinVal] using hsinFit
   have hdaiLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) = daiVal := rfl
+      evmSin.storage.load (suckDaiSlot I) = daiVal := rfl
   have hdaiOverflowLoad :
       UInt256.size ≤ daiVal.toNat + (suckRadWord I).toNat := by
     have hload :
         daiVal =
           solcSlotWordAt (suckDaiSlot I)
             (sstoreAccountMap I.codeOwner σ (suckSinSlot I) sinNew) I := by
-      simpa [daiVal, evmSin, evm0, sinNew, initState, storageStore_executionEnv] using
-        (storageLoad_after_initState_store
-          (σ := σ) (σ₀ := σ₀)
-          (A := A) (I := I) (g := Sat256.ofUInt256 g)
-          (writeSlot := suckSinSlot I) (readSlot := suckDaiSlot I) (val := sinNew))
+      exact ((EvmAt.init σ σ₀ _ A I).store _ _).load _
     rw [hload]
     simpa [sinNew, sinVal] using hdaiOverflow
   have hprefix :
@@ -1087,7 +1082,7 @@ theorem vatSuckSourceRevertDaiOverflowVat
   have hsinAdd :=
     vatSuckSinAddBlockOk evm0 I (sinVal := sinVal) (sinNew := sinNew)
       hsinLoad (by rfl) hsinFitLoad
-  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evm0, evmSin, storageStore_executionEnv, initState] using hperm) evm0 I (sinNew := sinNew)
+  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evm0, evmSin, setStorage_executionEnv, initState] using hperm) evm0 I (sinNew := sinNew)
   have hdaiRevert :=
     vatSuckDaiAddBlockRevert evmSin I (sinNew := sinNew) (daiVal := daiVal)
       hdaiLoad hdaiOverflowLoad
@@ -1111,26 +1106,26 @@ theorem vatSuckSourceRevertViceOverflow (evm : EVM.State) (I : ExecutionEnv)
       evalExpr? config { contract := contract, locals := suckStore I } evm
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true))
     (hsinFit :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)).toNat +
+      (evm.storage.load (suckSinSlot I)).toNat +
         (suckRadWord I).toNat < UInt256.size)
     (hperm : evm.executionEnv.perm = true) :
-    let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)
+    let sinVal := evm.storage.load (suckSinSlot I)
     let sinNew := sinVal + suckRadWord I
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew
-    let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I)
+    let evmSin := evm.setStorage (evm.storage.store (suckSinSlot I) sinNew)
+    let daiVal := evmSin.storage.load (suckDaiSlot I)
     let daiNew := daiVal + suckRadWord I
-    let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) daiNew
-    let viceVal := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner suckViceSlot
+    let evmDai := evmSin.setStorage (evmSin.storage.store (suckDaiSlot I) daiNew)
+    let viceVal := evmDai.storage.load suckViceSlot
     daiVal.toNat + (suckRadWord I).toNat < UInt256.size →
     UInt256.size ≤ viceVal.toNat + (suckRadWord I).toNat →
     ExecTransitionBody config contract evm (suckStore I) suckTransition.body .reverted := by
   intro sinVal sinNew evmSin daiVal daiNew evmDai viceVal hdaiFit hviceOverflow
   have hsinLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I) = sinVal := rfl
+      evm.storage.load (suckSinSlot I) = sinVal := rfl
   have hdaiLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) = daiVal := rfl
+      evmSin.storage.load (suckDaiSlot I) = daiVal := rfl
   have hviceLoad :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner suckViceSlot = viceVal := rfl
+      evmDai.storage.load suckViceSlot = viceVal := rfl
   have hprefix :
       ExecBlock config { contract := contract, locals := suckStore I } evm
         [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
@@ -1142,11 +1137,11 @@ theorem vatSuckSourceRevertViceOverflow (evm : EVM.State) (I : ExecutionEnv)
   have hsinAdd :=
     vatSuckSinAddBlockOk evm I (sinVal := sinVal) (sinNew := sinNew)
       hsinLoad (by rfl) hsinFit
-  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evmSin, evmDai, storageStore_executionEnv, initState] using hperm) evm I (sinNew := sinNew)
+  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evmSin, evmDai, setStorage_executionEnv, initState] using hperm) evm I (sinNew := sinNew)
   have hdaiAdd :=
     vatSuckDaiAddBlockOk evmSin I (sinNew := sinNew) (daiVal := daiVal)
       (daiNew := daiNew) hdaiLoad (by rfl) hdaiFit
-  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evmSin, evmDai, storageStore_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
+  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evmSin, evmDai, setStorage_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
   have hviceRevert :=
     vatSuckViceAddBlockRevert evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceVal := viceVal) hviceLoad hviceOverflow
@@ -1186,44 +1181,17 @@ theorem vatSuckSourceRevertViceOverflowVat
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (locals := suckStore I) (suckStore_wards I) hauth
   have hsinLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (suckSinSlot I) =
+      evm0.storage.load (suckSinSlot I) =
         solcSlotWordAt (suckSinSlot I) σ I := by
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, evm0, initState, Stele.EVM.storageLoad, solcSlotWordAt,
-      State.lookupAccount, Account.lookupStorage]
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, evm0, solcSlotWordAt, storage_initState_load]
   have hdaiLoad :
-      Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I)
-            sinNew)
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I)
-            sinNew).executionEnv.codeOwner
-          (suckDaiSlot I) =
+      (evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew)).storage.load (suckDaiSlot I) =
         solcSlotWordAt (suckDaiSlot I) σSinStele I := by
-    simpa [evm0, sinNew, σSinStele, initState, storageStore_executionEnv] using
-      (storageLoad_after_initState_store
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (writeSlot := suckSinSlot I) (readSlot := suckDaiSlot I) (val := sinNew))
+    exact ((EvmAt.init σ σ₀ _ A I).store _ _).load _
   have hviceLoad :
-      Stele.EVM.storageLoad
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I)
-              sinNew)
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I)
-              sinNew).executionEnv.codeOwner (suckDaiSlot I) daiNew)
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I)
-              sinNew)
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I)
-              sinNew).executionEnv.codeOwner (suckDaiSlot I) daiNew).executionEnv.codeOwner
-          suckViceSlot =
+      ((evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew)).setStorage ((evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew)).storage.store (suckDaiSlot I) daiNew)).storage.load suckViceSlot =
         solcSlotWordAt suckViceSlot σDaiStele I := by
-    simpa [evm0, sinNew, σSinStele, daiNew, σDaiStele, initState,
-      storageStore_executionEnv] using
-      (storageLoad_after_initState_store₂
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (slot₁ := suckSinSlot I) (slot₂ := suckDaiSlot I) (readSlot := suckViceSlot)
-        (val₁ := sinNew) (val₂ := daiNew))
+    exact (((EvmAt.init σ σ₀ _ A I).store _ _).store _ _).load _
   have hprefix :
       ExecBlock config { contract := contract, locals := suckStore I } evm0
         [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
@@ -1236,22 +1204,19 @@ theorem vatSuckSourceRevertViceOverflowVat
     vatSuckSinAddBlockOk evm0 I
       (sinVal := solcSlotWordAt (suckSinSlot I) σ I) (sinNew := sinNew)
       hsinLoad (by rfl) hsinFit
-  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evm0, storageStore_executionEnv, initState] using hperm) evm0 I (sinNew := sinNew)
+  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evm0, setStorage_executionEnv, initState] using hperm) evm0 I (sinNew := sinNew)
   have hdaiAdd :=
     vatSuckDaiAddBlockOk
-      (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I) sinNew)
+      (evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew))
       I (sinNew := sinNew) (daiVal := solcSlotWordAt (suckDaiSlot I) σSinStele I)
       (daiNew := daiNew) hdaiLoad (by rfl) hdaiFit
   have hdaiAssign :=
-    vatSuckAssignDaiOk (hperm := by simpa only [evm0, storageStore_executionEnv, initState] using hperm)
-      (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I) sinNew)
+    vatSuckAssignDaiOk (hperm := by simpa only [evm0, setStorage_executionEnv, initState] using hperm)
+      (evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew))
       I (sinNew := sinNew) (daiNew := daiNew)
   have hviceRevert :=
     vatSuckViceAddBlockRevert
-      (Stele.EVM.storageStore
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I) sinNew)
-        (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (suckSinSlot I)
-          sinNew).executionEnv.codeOwner (suckDaiSlot I) daiNew)
+      ((evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew)).setStorage ((evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew)).storage.store (suckDaiSlot I) daiNew))
       I (sinNew := sinNew) (daiNew := daiNew)
       (viceVal := solcSlotWordAt suckViceSlot σDaiStele I) hviceLoad hviceOverflow
   have h01 := execBlock_append hprefix hsinAdd
@@ -1274,19 +1239,19 @@ theorem vatSuckSourceRevertDebtOverflow (evm : EVM.State) (I : ExecutionEnv)
       evalExpr? config { contract := contract, locals := suckStore I } evm
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true))
     (hsinFit :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)).toNat +
+      (evm.storage.load (suckSinSlot I)).toNat +
         (suckRadWord I).toNat < UInt256.size)
     (hperm : evm.executionEnv.perm = true) :
-    let sinVal := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I)
+    let sinVal := evm.storage.load (suckSinSlot I)
     let sinNew := sinVal + suckRadWord I
-    let evmSin := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (suckSinSlot I) sinNew
-    let daiVal := Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I)
+    let evmSin := evm.setStorage (evm.storage.store (suckSinSlot I) sinNew)
+    let daiVal := evmSin.storage.load (suckDaiSlot I)
     let daiNew := daiVal + suckRadWord I
-    let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) daiNew
-    let viceVal := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner suckViceSlot
+    let evmDai := evmSin.setStorage (evmSin.storage.store (suckDaiSlot I) daiNew)
+    let viceVal := evmDai.storage.load suckViceSlot
     let viceNew := viceVal + suckRadWord I
-    let evmVice := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner suckViceSlot viceNew
-    let debtVal := Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner suckDebtSlot
+    let evmVice := evmDai.setStorage (evmDai.storage.store suckViceSlot viceNew)
+    let debtVal := evmVice.storage.load suckDebtSlot
     daiVal.toNat + (suckRadWord I).toNat < UInt256.size →
     viceVal.toNat + (suckRadWord I).toNat < UInt256.size →
     UInt256.size ≤ debtVal.toNat + (suckRadWord I).toNat →
@@ -1294,13 +1259,13 @@ theorem vatSuckSourceRevertDebtOverflow (evm : EVM.State) (I : ExecutionEnv)
   intro sinVal sinNew evmSin daiVal daiNew evmDai viceVal viceNew evmVice debtVal
     hdaiFit hviceFit hdebtOverflow
   have hsinLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (suckSinSlot I) = sinVal := rfl
+      evm.storage.load (suckSinSlot I) = sinVal := rfl
   have hdaiLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) = daiVal := rfl
+      evmSin.storage.load (suckDaiSlot I) = daiVal := rfl
   have hviceLoad :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner suckViceSlot = viceVal := rfl
+      evmDai.storage.load suckViceSlot = viceVal := rfl
   have hdebtLoad :
-      Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner suckDebtSlot = debtVal := rfl
+      evmVice.storage.load suckDebtSlot = debtVal := rfl
   have hprefix :
       ExecBlock config { contract := contract, locals := suckStore I } evm
         [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
@@ -1312,16 +1277,16 @@ theorem vatSuckSourceRevertDebtOverflow (evm : EVM.State) (I : ExecutionEnv)
   have hsinAdd :=
     vatSuckSinAddBlockOk evm I (sinVal := sinVal) (sinNew := sinNew)
       hsinLoad (by rfl) hsinFit
-  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evm I (sinNew := sinNew)
+  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evm I (sinNew := sinNew)
   have hdaiAdd :=
     vatSuckDaiAddBlockOk evmSin I (sinNew := sinNew) (daiVal := daiVal)
       (daiNew := daiNew) hdaiLoad (by rfl) hdaiFit
-  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
+  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
   have hviceAdd :=
     vatSuckViceAddBlockOk evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceVal := viceVal) (viceNew := viceNew) hviceLoad (by rfl) hviceFit
   have hviceAssign :=
-    vatSuckAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evmDai I (sinNew := sinNew) (daiNew := daiNew)
+    vatSuckAssignViceOk (hperm := by simpa only [evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceNew := viceNew)
   have hdebtRevert :=
     vatSuckDebtAddBlockRevert evmVice I (sinNew := sinNew) (daiNew := daiNew)
@@ -1366,45 +1331,24 @@ theorem vatSuckSourceRevertDebtOverflowVat
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (locals := suckStore I) (suckStore_wards I) hauth
   have hsinLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (suckSinSlot I) =
+      evm0.storage.load (suckSinSlot I) =
         solcSlotWordAt (suckSinSlot I) σ I := by
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, evm0, initState, Stele.EVM.storageLoad, solcSlotWordAt,
-      State.lookupAccount, Account.lookupStorage]
-  let evmSin := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (suckSinSlot I) sinNew
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, evm0, solcSlotWordAt, storage_initState_load]
+  let evmSin := evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew)
   have hdaiLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) =
+      evmSin.storage.load (suckDaiSlot I) =
         solcSlotWordAt (suckDaiSlot I) σSinStele I := by
-    simpa [evmSin, evm0, sinNew, σSinStele, initState, storageStore_executionEnv] using
-      (storageLoad_after_initState_store
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (writeSlot := suckSinSlot I) (readSlot := suckDaiSlot I) (val := sinNew))
-  let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner
-    (suckDaiSlot I) daiNew
+    exact ((EvmAt.init σ σ₀ _ A I).store _ _).load _
+  let evmDai := evmSin.setStorage (evmSin.storage.store (suckDaiSlot I) daiNew)
   have hviceLoad :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner suckViceSlot =
+      evmDai.storage.load suckViceSlot =
         solcSlotWordAt suckViceSlot σDaiStele I := by
-    simpa [evmDai, evmSin, evm0, sinNew, σSinStele, daiNew, σDaiStele, initState,
-      storageStore_executionEnv] using
-      (storageLoad_after_initState_store₂
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (slot₁ := suckSinSlot I) (slot₂ := suckDaiSlot I) (readSlot := suckViceSlot)
-        (val₁ := sinNew) (val₂ := daiNew))
-  let evmVice := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner
-    suckViceSlot viceNew
+    exact (((EvmAt.init σ σ₀ _ A I).store _ _).store _ _).load _
+  let evmVice := evmDai.setStorage (evmDai.storage.store suckViceSlot viceNew)
   have hdebtLoad :
-      Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner suckDebtSlot =
+      evmVice.storage.load suckDebtSlot =
         solcSlotWordAt suckDebtSlot σViceStele I := by
-    simpa [evmVice, evmDai, evmSin, evm0, sinNew, σSinStele, daiNew, σDaiStele,
-      viceNew, σViceStele, initState, storageStore_executionEnv] using
-      (storageLoad_after_initState_store₃
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (slot₁ := suckSinSlot I) (slot₂ := suckDaiSlot I) (slot₃ := suckViceSlot)
-        (readSlot := suckDebtSlot) (val₁ := sinNew) (val₂ := daiNew)
-        (val₃ := viceNew))
+    exact ((((EvmAt.init σ σ₀ _ A I).store _ _).store _ _).store _ _).load _
   have hprefix :
       ExecBlock config { contract := contract, locals := suckStore I } evm0
         [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
@@ -1417,18 +1361,18 @@ theorem vatSuckSourceRevertDebtOverflowVat
     vatSuckSinAddBlockOk evm0 I
       (sinVal := solcSlotWordAt (suckSinSlot I) σ I) (sinNew := sinNew)
       hsinLoad (by rfl) hsinFit
-  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evm0 I (sinNew := sinNew)
+  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evm0 I (sinNew := sinNew)
   have hdaiAdd :=
     vatSuckDaiAddBlockOk evmSin I (sinNew := sinNew)
       (daiVal := solcSlotWordAt (suckDaiSlot I) σSinStele I)
       (daiNew := daiNew) hdaiLoad (by rfl) hdaiFit
-  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
+  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
   have hviceAdd :=
     vatSuckViceAddBlockOk evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceVal := solcSlotWordAt suckViceSlot σDaiStele I) (viceNew := viceNew)
       hviceLoad (by rfl) hviceFit
   have hviceAssign :=
-    vatSuckAssignViceOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, storageStore_executionEnv, initState] using hperm) evmDai I (sinNew := sinNew) (daiNew := daiNew)
+    vatSuckAssignViceOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, setStorage_executionEnv, initState] using hperm) evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceNew := viceNew)
   have hdebtRevert :=
     vatSuckDebtAddBlockRevert evmVice I (sinNew := sinNew) (daiNew := daiNew)
@@ -1478,47 +1422,25 @@ theorem vatSuckSourceSuccessVat
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (locals := suckStore I) (suckStore_wards I) hauth
   have hsinLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (suckSinSlot I) =
+      evm0.storage.load (suckSinSlot I) =
         solcSlotWordAt (suckSinSlot I) σ I := by
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, evm0, initState, Stele.EVM.storageLoad, solcSlotWordAt,
-      State.lookupAccount, Account.lookupStorage]
-  let evmSin := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (suckSinSlot I) sinNew
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, evm0, solcSlotWordAt, storage_initState_load]
+  let evmSin := evm0.setStorage (evm0.storage.store (suckSinSlot I) sinNew)
   have hdaiLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner (suckDaiSlot I) =
+      evmSin.storage.load (suckDaiSlot I) =
         solcSlotWordAt (suckDaiSlot I) σSinStele I := by
-    simpa [evmSin, evm0, sinNew, σSinStele, initState, storageStore_executionEnv] using
-      (storageLoad_after_initState_store
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (writeSlot := suckSinSlot I) (readSlot := suckDaiSlot I) (val := sinNew))
-  let evmDai := Stele.EVM.storageStore evmSin evmSin.executionEnv.codeOwner
-    (suckDaiSlot I) daiNew
+    exact ((EvmAt.init σ σ₀ _ A I).store _ _).load _
+  let evmDai := evmSin.setStorage (evmSin.storage.store (suckDaiSlot I) daiNew)
   have hviceLoad :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner suckViceSlot =
+      evmDai.storage.load suckViceSlot =
         solcSlotWordAt suckViceSlot σDaiStele I := by
-    simpa [evmDai, evmSin, evm0, sinNew, σSinStele, daiNew, σDaiStele, initState,
-      storageStore_executionEnv] using
-      (storageLoad_after_initState_store₂
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (slot₁ := suckSinSlot I) (slot₂ := suckDaiSlot I) (readSlot := suckViceSlot)
-        (val₁ := sinNew) (val₂ := daiNew))
-  let evmVice := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner
-    suckViceSlot viceNew
+    exact (((EvmAt.init σ σ₀ _ A I).store _ _).store _ _).load _
+  let evmVice := evmDai.setStorage (evmDai.storage.store suckViceSlot viceNew)
   have hdebtLoad :
-      Stele.EVM.storageLoad evmVice evmVice.executionEnv.codeOwner suckDebtSlot =
+      evmVice.storage.load suckDebtSlot =
         solcSlotWordAt suckDebtSlot σViceStele I := by
-    simpa [evmVice, evmDai, evmSin, evm0, sinNew, σSinStele, daiNew, σDaiStele,
-      viceNew, σViceStele, initState, storageStore_executionEnv] using
-      (storageLoad_after_initState_store₃
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (slot₁ := suckSinSlot I) (slot₂ := suckDaiSlot I) (slot₃ := suckViceSlot)
-        (readSlot := suckDebtSlot) (val₁ := sinNew) (val₂ := daiNew)
-        (val₃ := viceNew))
-  let evmDebt := Stele.EVM.storageStore evmVice evmVice.executionEnv.codeOwner
-    suckDebtSlot debtNew
+    exact ((((EvmAt.init σ σ₀ _ A I).store _ _).store _ _).store _ _).load _
+  let evmDebt := evmVice.setStorage (evmVice.storage.store suckDebtSlot debtNew)
   have hprefix :
       ExecBlock config { contract := contract, locals := suckStore I } evm0
         [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
@@ -1531,25 +1453,25 @@ theorem vatSuckSourceSuccessVat
     vatSuckSinAddBlockOk evm0 I
       (sinVal := solcSlotWordAt (suckSinSlot I) σ I) (sinNew := sinNew)
       hsinLoad (by rfl) hsinFit
-  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, evmDebt, storageStore_executionEnv, initState] using hperm) evm0 I (sinNew := sinNew)
+  have hsinAssign := vatSuckAssignSinOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, evmDebt, setStorage_executionEnv, initState] using hperm) evm0 I (sinNew := sinNew)
   have hdaiAdd :=
     vatSuckDaiAddBlockOk evmSin I (sinNew := sinNew)
       (daiVal := solcSlotWordAt (suckDaiSlot I) σSinStele I)
       (daiNew := daiNew) hdaiLoad (by rfl) hdaiFit
-  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, evmDebt, storageStore_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
+  have hdaiAssign := vatSuckAssignDaiOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, evmDebt, setStorage_executionEnv, initState] using hperm) evmSin I (sinNew := sinNew) (daiNew := daiNew)
   have hviceAdd :=
     vatSuckViceAddBlockOk evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceVal := solcSlotWordAt suckViceSlot σDaiStele I) (viceNew := viceNew)
       hviceLoad (by rfl) hviceFit
   have hviceAssign :=
-    vatSuckAssignViceOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, evmDebt, storageStore_executionEnv, initState] using hperm) evmDai I (sinNew := sinNew) (daiNew := daiNew)
+    vatSuckAssignViceOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, evmDebt, setStorage_executionEnv, initState] using hperm) evmDai I (sinNew := sinNew) (daiNew := daiNew)
       (viceNew := viceNew)
   have hdebtAdd :=
     vatSuckDebtAddBlockOk evmVice I (sinNew := sinNew) (daiNew := daiNew)
       (viceNew := viceNew) (debtVal := solcSlotWordAt suckDebtSlot σViceStele I)
       (debtNew := debtNew) hdebtLoad (by rfl) hdebtFit
   have hdebtAssign :=
-    vatSuckAssignDebtOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, evmDebt, storageStore_executionEnv, initState] using hperm) evmVice I (sinNew := sinNew) (daiNew := daiNew)
+    vatSuckAssignDebtOk (hperm := by simpa only [evm0, evmSin, evmDai, evmVice, evmDebt, setStorage_executionEnv, initState] using hperm) evmVice I (sinNew := sinNew) (daiNew := daiNew)
       (viceNew := viceNew) (debtNew := debtNew)
   have h01 := execBlock_append hprefix hsinAdd
   have h02 := execBlock_append h01 hsinAssign
@@ -1561,7 +1483,7 @@ theorem vatSuckSourceSuccessVat
   have hblock := execBlock_append h07 hdebtAssign
   simpa [ExecTransitionBody, suckTransition, nonpayable, auth, checkedAddUintInto,
     List.append_assoc, suckPostState, evmSin, evmDai, evmVice, evmDebt,
-    storageStore_executionEnv] using ExecFuncBody.execBlockOK hblock
+    setStorage_executionEnv] using ExecFuncBody.execBlockOK hblock
 
 theorem vatSuckSourceSuccessVatEq
     {σ σ₀ A I} {g : UInt256}
@@ -1636,10 +1558,9 @@ theorem vatSuckSourceRevertSinOverflow
     ExecTransitionBody config contract evm0 (suckStore I) suckTransition.body .reverted := by
   intro evm0
   have hsinLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (suckSinSlot I) =
+      evm0.storage.load (suckSinSlot I) =
         solcSlotWordAt (suckSinSlot I) σ I := by
-    simp [evm0, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+    simp [evm0, solcSlotWordAt, storage_initState_load]
   have hrad :
       evalExpr? config { contract := contract, locals := suckStore I } evm0 (.var "rad") =
         .ok (.int (Int.ofNat (suckRadWord I).toNat)) :=
@@ -2489,7 +2410,7 @@ theorem vatSuckFinishSuccess
           suckDebtSlot debtNew)
         (suckPostState (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           I sinNew daiNew viceNew debtNew).accountMap := by
-    simp [suckPostState, initState, storageStore_accountMap]
+    exact ((((EvmAt.init σ σ₀ _ A I).store _ _).store _ _).store _ _).store _ _ |>.accountMap.symm
   have henc : returnEquiv ByteArray.empty none suckTransition.returnType := by
     rw [show suckTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
@@ -2823,9 +2744,7 @@ theorem vatSuckBodyCore : VatBodyTheoremAnyPerm 24 := by
                 (g := Sat256.ofUInt256 g) (locals := suckStore I) (suckStore_wards I)
                 (by simpa [callerSlot] using hauthStele))
               (by
-                simpa [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageLoad,
-                  solcSlotWordAt, solcSlotWord, State.lookupAccount, Account.lookupStorage,
-                  sinSlot] using hsinFit)
+                simpa [-Std.ExtTreeMap.get?_eq_getElem?, solcSlotWordAt, sinSlot, storage_initState_load] using hsinFit)
               (by simpa [initState] using hpf))
         let σSinEvm := sstoreAccountMap I.codeOwner σ (suckSinSlot I) sinNew
         let memAfterSin := twoWordHashMem (suckUMaskedWord I) ⟨6⟩ memSin

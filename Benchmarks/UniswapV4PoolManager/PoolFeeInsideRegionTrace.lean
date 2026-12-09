@@ -28,7 +28,7 @@ def poolFeeInsideRegionActiveWords (aw : UInt256) : FeeGrowthRegion → UInt256
   | _ => aw
 
 open poolManagerBlocks in
-theorem poolFeeInsideRegionExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem poolFeeInsideRegionExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem rdata : ByteArray} {aw id lower upper cur x0 x1 x2 x3 x4 x5 delta x9 x10 : UInt256}
     {k C : Nat} {R : List UInt256} (region : FeeGrowthRegion)
     (v : PoolManagerImmutables) (hstack : R.length+18 ≤ 1024) (hI : evm.executionEnv = I)
@@ -43,8 +43,8 @@ theorem poolFeeInsideRegionExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : 
       mem (poolFeeInsideRegionActiveWords aw region) rdata evm.accountMap k' C' := by
   have hread (slot : UInt256) :
       (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD slot ⟨0⟩)) =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot :=
-    (storageLoad_codeOwner_eq_solcSlotWordAt evm I slot (by rw [hI])).symm
+      evm.storage.load slot :=
+    (storage_load_eq_solcSlotWordAt evm I slot hI).symm
   cases region
   · obtain ⟨k1, C1, rd1⟩ := poolManager_block_5777 hstack h
     simp only [poolManager_block_5777_stack, hread] at rd1
@@ -58,7 +58,7 @@ theorem poolFeeInsideRegionExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : 
     simp only [poolManager_block_6901_stack, hm, hread, memoryWords_idem] at rd1
     exact ⟨k1, C1, rd1⟩
 
-theorem poolFeeInsideRegionTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem poolFeeInsideRegionTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem rdata : ByteArray} {aw id lower upper cur x0 x1 x2 x3 x4 x5 delta x9 x10 : UInt256}
     {k C : Nat} {R : List UInt256} (region : FeeGrowthRegion)
     (v : PoolManagerImmutables) (hstack : R.length+18 ≤ 1024) (hI : evm.executionEnv = I)

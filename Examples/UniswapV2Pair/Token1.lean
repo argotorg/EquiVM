@@ -22,7 +22,7 @@ theorem uniswapToken1BodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals token1Transition.body
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩)
+          (UInt256.land (evm.storage.load ⟨7⟩)
             solcAddrMask).toNat))])) := by
   simpa [token1Transition] using
     uniswapAddressGetterBodyReturns (slot := ⟨7⟩) (ref := token1Ref)
@@ -66,10 +66,12 @@ theorem uniswapToken1BodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (token1ReturnWord σ I).toNat))])) := by
-    simpa [token1Word, token1ReturnWord, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using uniswapToken1BodyReturns
+    have hb :=
+      uniswapToken1BodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at hb
+    simpa [token1Word, token1ReturnWord, initState] using hb
   exact uniswapAddressGetterBodyCore (entry := ⟨1332⟩) (routine := ⟨5458⟩) (slot := ⟨7⟩)
     hcode hdispatch hdecode hreach uniswap_address_getter_entry_wf
     uniswap_address_slot_getter_wf (by jump_dest) (by rfl)

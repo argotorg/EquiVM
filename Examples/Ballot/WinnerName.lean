@@ -24,7 +24,7 @@ def winnerNameStoreAfterWinningProposal (w : UInt256) : Store :=
   (∅ : Store).insert "w" (.int (Int.ofNat w.toNat))
 
 def winnerNameNameCurrent (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+  evm.storage.load
     (winnerNameNameSlot (winningProposalResultCurrent evm))
 
 def winnerNameNameWord (sigma : AccountMap) (I : ExecutionEnv) : UInt256 :=
@@ -36,7 +36,7 @@ theorem winnerNameNameCurrent_init {σ σ₀ A I} {g : Sat256} :
       winnerNameNameWord σ I := by
   rw [winnerNameNameCurrent, winnerNameNameWord]
   rw [winningProposalResultCurrent_init]
-  rfl
+  exact storage_initState_load σ σ₀ g A I _
 
 theorem winnerNameNameSlot_spec (w : UInt256) :
     winnerNameNameSlot w = proposalElemSlot (.int (Int.ofNat w.toNat)) := by
@@ -47,24 +47,21 @@ theorem winnerNameNameSlot_spec (w : UInt256) :
 
 theorem winnerNameArrayIndexInBounds_ok (evm : EVM.State) (w : UInt256)
     (hbound : w.toNat < (winningProposalLengthCurrent evm).toNat) :
-    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
+    arrayIndexInBounds? ballotConfig.storageBackend evm.storage ballotContract.storage "proposals" []
       (.int (Int.ofNat w.toNat)) = .ok () :=
   winningProposalArrayIndexInBounds_ok evm w hbound
 
 theorem winnerNameArrayIndexInBounds_revert (evm : EVM.State) (w : UInt256)
     (hbound : ¬ w.toNat < (winningProposalLengthCurrent evm).toNat) :
-    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
+    arrayIndexInBounds? ballotConfig.storageBackend evm.storage ballotContract.storage "proposals" []
       (.int (Int.ofNat w.toNat)) = .revert := by
   have hboundStorage :
       ¬ w.toNat <
-        UInt256.toNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) := by
-    simpa [winningProposalLengthCurrent] using hbound
-  have hleStorage :
-      UInt256.toNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) ≤ w.toNat :=
-    Nat.le_of_not_gt hboundStorage
+        UInt256.toNat (evm.storage.load ⟨2⟩) := by
+    exact hbound
   simp [arrayIndexInBounds?, storageTypeAt?, ballotContract, ballotStorageDecls]
   rw [ballotProposalsLength]
-  simp [hleStorage]
+  simp only [if_neg hboundStorage]
 
 theorem winnerNameEvalName (evm : EVM.State) (locals : Store) (w : UInt256)
     (hbaseProposals : locals.get? "proposals" = none)
@@ -74,7 +71,7 @@ theorem winnerNameEvalName (evm : EVM.State) (locals : Store) (w : UInt256)
       (.storage (proposalF (.var "w") "name")) =
         .ok (.fixedBytes ⟨31, by decide⟩
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (winnerNameNameSlot w)))) := by
+            (evm.storage.load (winnerNameNameSlot w)))) := by
   have hbase : locals.get? (proposalF (.var "w") "name").base = none := by
     simpa [proposalF] using hbaseProposals
   have hwEval :
@@ -82,7 +79,7 @@ theorem winnerNameEvalName (evm : EVM.State) (locals : Store) (w : UInt256)
         (.var "w") = .ok (.int (Int.ofNat w.toNat)) :=
     winningProposalEvalVar evm locals "w" w hw
   have hboundsOk :
-      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
+      arrayIndexInBounds? ballotConfig.storageBackend evm.storage ballotContract.storage "proposals" []
         (.int (Int.ofNat w.toNat)) = .ok () :=
     winnerNameArrayIndexInBounds_ok evm w hbound
   have her :
@@ -104,11 +101,11 @@ theorem winnerNameEvalName (evm : EVM.State) (locals : Store) (w : UInt256)
     simp [winnerNameNameEvaledRef, winnerNameNameLoc, ballotConfig,
       winnerNameNameSlot_spec]
   have hload :
-      storageLocLoad (Stele.EVM.storage evm) (winnerNameNameLoc w) =
+      storageLocLoad evm.storage (winnerNameNameLoc w) =
         .fixedBytes ⟨31, by decide⟩
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (winnerNameNameSlot w))) := by
-    simpa [winnerNameNameLoc] using (storageLocLoad_bytes32_own evm (winnerNameNameSlot w))
+            (evm.storage.load (winnerNameNameSlot w))) := by
+    simpa [winnerNameNameLoc] using (storageLocLoad_bytes32 evm.storage (winnerNameNameSlot w))
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bytes ⟨31, by decide⟩) (hbase := hbase)
     (her := her) (hty := hty) (hloc := hloc)]
   rw [hload]
@@ -128,7 +125,7 @@ theorem winnerNameEvalName_revert (evm : EVM.State) (locals : Store) (w : UInt25
         (.var "w") = .ok (.int (Int.ofNat w.toNat)) :=
     winningProposalEvalVar evm locals "w" w hw
   have hboundsRevert :
-      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
+      arrayIndexInBounds? ballotConfig.storageBackend evm.storage ballotContract.storage "proposals" []
         (.int (Int.ofNat w.toNat)) = .revert :=
     winnerNameArrayIndexInBounds_revert evm w hbound
   have herNameRevert :
@@ -395,8 +392,9 @@ theorem ballotWinnerNameBodyCore
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)).toNat <
           (winningProposalLengthCurrent
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)).toNat := by
-      simpa [winningProposalResultCurrent_init,
-        winningProposalLengthWord_eq_current_init] using hbound
+      rw [winningProposalResultCurrent_init,
+        ← winningProposalLengthWord_eq_current_init (σ₀ := σ₀) (A := A)]
+      exact hbound
     obtain ⟨locals', hbody⟩ := ballotWinnerNameBodyReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (by simp only [initState]; exact hwv) hboundCurrent
@@ -417,8 +415,9 @@ theorem ballotWinnerNameBodyCore
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)).toNat <
           (winningProposalLengthCurrent
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)).toNat := by
-      simpa [winningProposalResultCurrent_init,
-        winningProposalLengthWord_eq_current_init] using hbound
+      rw [winningProposalResultCurrent_init,
+        ← winningProposalLengthWord_eq_current_init (σ₀ := σ₀) (A := A)]
+      exact hbound
     have hbody := ballotWinnerNameBodyReverts_oob
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (by simp only [initState]; exact hwv) hboundCurrent

@@ -34,8 +34,9 @@ def approveSlotI (I : ExecutionEnv) : UInt256 :=
   erc20AllowanceSlot (.address I.source)
     (.address (AccountAddress.ofNat (approveSpenderWord I).toNat))
 
-def approvePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (approveSlot evm I) (approveValueWord I)
+/-- The storage map after `approve`: the allowance slot holds the approved value. -/
+def approveSlots (s : SlotMap) (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  s.store (approveSlot evm I) (approveValueWord I)
 
 def approveSelectorWord : UInt256 :=
   ⟨0x095ea7b3⟩
@@ -105,22 +106,28 @@ theorem evalStorageRef_approve_allowance (evm : EVM.State) (I : ExecutionEnv) :
     ERC20.sender, approveEvaledRef, approveSpenderValue, valueToKey?, EvalResult.seqList,
     EvalResult.bind, EvalResult.ofOption, bind, pure, evalExpr?]
 
-theorem approveAssign (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? vyperERC20Config { contract := erc20Contract, locals := approveStore I } evm
+theorem approveAssign {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
+    assignStorageRef? vyperERC20Config { contract := erc20Contract, locals := approveStore I }
+      (evm₀.setStorage s)
       .storage (allowanceRef sender (.var "spender")) (approveValueValue I) =
-        .ok ({ contract := erc20Contract, locals := approveStore I }, approvePostState evm I) := by
+        .ok ({ contract := erc20Contract, locals := approveStore I },
+          evm₀.setStorage (approveSlots s evm₀ I)) := by
   simp only [allowanceRef]
   apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256Storage)
       (hbase := approveStore_allowance I)
-      (her := evalStorageRef_approve_allowance evm I)
+      (her := evalStorageRef_approve_allowance (evm₀.setStorage s) I)
       (hty := by simp [storageTypeAt?, approveEvaledRef, erc20Contract,
                        ERC20.erc20StorageDecls, uint256Storage, ERC20.uint256Storage,
                        storageTypeStep?])
-      (hloc := vyperERC20Config_storage_allowance (.address evm.executionEnv.source)
+      (hloc := vyperERC20Config_storage_allowance
+          (.address (evm₀.setStorage s).executionEnv.source)
           (.address (AccountAddress.ofNat (approveSpenderWord I).toNat)))
-  erw [storageLocStore_uint256_own]
-  simp [approvePostState, approveSlot, approveEvaledRef]
+  have hst := storageLocStore_threaded hex (storageLocStore_uint256 s
+    (erc20AllowanceSlot (.address evm₀.executionEnv.source)
+      (.address (AccountAddress.ofNat (approveSpenderWord I).toNat))) (approveValueWord I))
+  simpa [approveSlots, approveSlot, approveEvaledRef] using hst
 
 theorem erc20Decode_approve_ok {I : ExecutionEnv}
     (hsz68 : 68 ≤ I.calldata.size)
@@ -152,30 +159,36 @@ theorem erc20Decode_approve_none_noncanon {I : ExecutionEnv}
     using decodeCalldataWithMode_vyper_addr_uint256_none_noncanon
       (cd := I.calldata) (x := "spender") (y := "value") hsz68 hnc
 
-theorem erc20ApproveBodyReturns (evm : EVM.State) (I : ExecutionEnv)
-    (h : evm.executionEnv.weiValue = ⟨0⟩) (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody vyperERC20Config erc20Contract evm (approveStore I) ERC20.approveTransition.body
+theorem erc20ApproveBodyReturns {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (h : evm₀.executionEnv.weiValue = ⟨0⟩) (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody vyperERC20Config erc20Contract (evm₀.setStorage s)
+      (approveStore I) ERC20.approveTransition.body
       (.returned { contract := erc20Contract, locals := approveStore I }
-        (approvePostState evm I) (some [(.bool true)])) := by
+        (evm₀.setStorage (approveSlots s evm₀ I)) (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using h))) ?_
   refine ExecBlock.consNormal (ExecStmt.assign
-    (hperm := Or.inr hperm)
-    (evalExpr_approve_value evm I) (approveAssign evm I)) ?_
+    (hperm := Or.inr (by simpa using hperm))
+    (evalExpr_approve_value _ I) (approveAssign hex s I)) ?_
   refine ExecBlock.consNormal (ExecStmt.emit
-    (hperm := by simpa [approvePostState] using hperm)
-    (evalExprs_approve_event (approvePostState evm I) I)) ?_
+    (hperm := by simpa using hperm)
+    (evalExprs_approve_event (evm₀.setStorage (approveSlots s evm₀ I)) I)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at the allowance write. -/
-theorem erc20ApproveBodyStatic (evm : EVM.State) (I : ExecutionEnv)
-    (h : evm.executionEnv.weiValue = ⟨0⟩) (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody vyperERC20Config erc20Contract evm (approveStore I)
-      ERC20.approveTransition.body .staticViolation := by
+theorem erc20ApproveBodyStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (h : evm₀.executionEnv.weiValue = ⟨0⟩) (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody vyperERC20Config erc20Contract (evm₀.setStorage s)
+      (approveStore I) ERC20.approveTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using h))) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (evalExpr_approve_value evm I) (approveAssign evm I) hperm)
+    (ExecStmt.assignStatic (evalExpr_approve_value _ I) (approveAssign hex s I)
+      (by simpa using hperm))
 
 def approveDispatchMem : ByteArray :=
   vyperERC20Bytecode.write 807 ByteArray.empty 30 2
@@ -644,11 +657,14 @@ theorem erc20ApproveBodyCore
     (hreach : ∃ k C, RD vyperERC20Bytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨206⟩
       [approveSelectorWord] approveDispatchMem (UInt256.ofNat 1) ByteArray.empty
-      σ k C) :
+      σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor vyperERC20Config erc20Contract
       σ σ₀ g A I := by
   have hd := erc20Dispatch_approve (cd := I.calldata) hsel
-  let evm := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   have hsz4 := erc20ApproveSelector_size hsel
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hcanonSpender : (approveSpenderWord I).toNat < EVM.addressModulus
@@ -660,20 +676,23 @@ theorem erc20ApproveBodyCore
               some (approveStore I) := by
         simpa [vyperERC20Config] using hdec0
       by_cases hperm : I.perm = true
-      · have hbody := erc20ApproveBodyReturns evm I
-          (by simp only [evm, initState]; exact hwv) hperm
+      · have hbody := erc20ApproveBodyReturns hex acc.storage I
+          (by simp only [initState]; exact hwv) (by simpa [initState] using hperm)
+        rw [hself] at hbody
         exact (permSplit_true hperm (erc20X_approveFromEntry (g := Sat256.ofUInt256 g)
             hwv hsz68 hsize hcanonSpender hreach))
           |>.reEquivExecutionGen hcode hd hdec hbody
-            (by simp [evm, approvePostState, approveSlot, approveSlotI, initState,
-              storageStore_accountMap])
+            (by
+              rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc]
+              rfl)
             (returnEquiv_of_encode Reasoning.Theory.boolTrueReturnEncoding)
       · have hpf : I.perm = false := by simpa using hperm
+        have hbody := erc20ApproveBodyStatic hex acc.storage I
+          (by simp only [initState]; exact hwv) (by simp only [initState]; exact hpf)
+        rw [hself] at hbody
         exact (permSplit_false hpf (erc20X_approveFromEntry (g := Sat256.ofUInt256 g)
             hwv hsz68 hsize hcanonSpender hreach))
-          |>.reEquivStaticHalt hcode hd hdec
-            (erc20ApproveBodyStatic evm I (by simp only [evm, initState]; exact hwv)
-              (by simp only [evm, initState]; exact hpf))
+          |>.reEquivStaticHalt hcode hd hdec hbody
     · have hdec0 := erc20Decode_approve_none_noncanon (I := I) hsz68 hcanonSpender
       have hdec :
           vyperERC20Config.externalABI.decodeCalldata?
@@ -697,11 +716,12 @@ theorem erc20ApproveRuntimeSuccess
     {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
-    (hsel : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
+    (hsel : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor vyperERC20Config erc20Contract
       σ σ₀ g A I := by
   exact erc20ApproveBodyCore hcode hwv hsize hsel
     (erc20X_approveReach (σ := σ)
-      (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
+      (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsel) hexists
 
 end VyperERC20

@@ -60,7 +60,7 @@ theorem oracleInitializeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (sstoreAccountMap ee.codeOwner σ ⟨8⟩ (oracleInitializeWord (oracleInitializeTime time)))
       (oracleInitializeState evm (oracleInitializeTime time)) := by
     simpa only [oracleInitializeState, hs.env] using
-      hs.storageWrite ⟨8⟩ (oracleInitializeWord (oracleInitializeTime time))
+      hs.slotWrite ⟨8⟩ (oracleInitializeWord (oracleInitializeTime time))
   rw [hs'.accounts] at rout
   exact ⟨k', C', _, ⟨hs'.world, hs'.env, rfl⟩, rout⟩
 

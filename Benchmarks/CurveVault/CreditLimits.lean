@@ -37,7 +37,7 @@ theorem vaultCreditLimits (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} {s0
       .ok (.int (Int.ofNat (UInt256.ofNat 10000).toNat)) := by rw [evalExpr?]; rfl
   have hlimit : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "maxSupply", steps := []}) = .ok (.int (Int.ofNat limit.toNat)) := by
-    simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using
       vaultEvalScalar evm locals "maxSupply" (.int (.uint ⟨256, by decide⟩)) ⟨5⟩ hb rfl rfl
   have htEval1 := evalExpr_varUInt256 (cfg := config) (contract := contract) (evm := evm)
     (show locals1.get? "total_assets" = _ from by rw [store_get_ne _ _ (by decide +kernel), ht])

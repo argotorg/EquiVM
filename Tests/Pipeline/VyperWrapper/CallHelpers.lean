@@ -269,9 +269,9 @@ theorem evalExpr_and_true {cfg : Config} {stele : Frame} {evm : EVM.State} {lhs 
 
 /-- `hook != address(0)` on a canonical hook word. -/
 theorem evalHookNeZero (imms L : Store) (evm : EVM.State) (hL : L.get? "hook" = none)
-    (hcanon : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat < EVM.addressModulus) :
+    (hcanon : (evm.storage.load ⟨0⟩).toNat < EVM.addressModulus) :
     evalExpr? config (frame imms L) evm (.binary .ne (.storage hookRef) (.cast (.intLit 0) (.elem .address))) =
-      .ok (.bool (!decide (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = ⟨0⟩))) := by
+      .ok (.bool (!decide (evm.storage.load ⟨0⟩ = ⟨0⟩))) := by
   rw [evalExpr_binary_nonshort (by decide) (by decide), evalHookRead imms L evm hL, evalAddrZero]
   simp only [EvalResult.bind, bind, evalBinaryOp?, value_address_beq, addrZero_iff_word hcanon]
 

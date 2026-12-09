@@ -19,8 +19,8 @@ theorem vaultFactoryBodyCore {σ σ₀ A I} {g : UInt256}
   rw [accountAddress_ofUInt256_eq_ofNat_toNat] at heval
   change evalExpr? config {contract := contract, locals := ∅}
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) _ =
-    .ok (.address (AccountAddress.ofNat (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨4⟩).toNat)) at heval
-  rw [codeOwnerStorageWord_initState] at heval
+    .ok (.address (AccountAddress.ofNat ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨4⟩).toNat)) at heval
+  rw [storage_initState_load] at heval
   apply vaultNullaryReturn (t := factoryTransition)
     (pc := UInt256.ofNat 146)
     hcode hsize hsz hd rfl rfl heval

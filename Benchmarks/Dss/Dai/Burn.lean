@@ -45,13 +45,13 @@ abbrev burnTotalSupplySlot : UInt256 :=
   ⟨1⟩
 
 def burnUsrBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (burnUsrSlot I)
+  evm.storage.load (burnUsrSlot I)
 
 def burnAllowanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (burnAllowanceSlot evm I)
+  evm.storage.load (burnAllowanceSlot evm I)
 
 def burnTotalSupplyWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner burnTotalSupplySlot
+  evm.storage.load burnTotalSupplySlot
 
 def burnAllowanceDebitWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat ((burnAllowanceWord evm I).toNat - (burnWadWord I).toNat)
@@ -63,29 +63,30 @@ def burnSupplyDebitWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat ((burnTotalSupplyWord evm).toNat - (burnWadWord I).toNat)
 
 def burnAfterAllowanceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (burnAllowanceSlot evm I)
-    (burnAllowanceDebitWord evm I)
+  evm.setStorage
+    (evm.storage.store (burnAllowanceSlot evm I)
+      (burnAllowanceDebitWord evm I))
 
 theorem burnAfterAllowance_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (burnAfterAllowanceState evm I).executionEnv.codeOwner = evm.executionEnv.codeOwner := by
-  simp [burnAfterAllowanceState, storageStore_executionEnv]
+  simp [burnAfterAllowanceState, setStorage_executionEnv]
 
 theorem burnAfterAllowance_source (evm : EVM.State) (I : ExecutionEnv) :
     (burnAfterAllowanceState evm I).executionEnv.source = evm.executionEnv.source := by
-  simp [burnAfterAllowanceState, storageStore_executionEnv]
+  simp [burnAfterAllowanceState, setStorage_executionEnv]
 
 def burnAfterUsrDebitState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (burnUsrSlot I)
-    (burnUsrDebitWord evm I)
+  evm.setStorage
+    (evm.storage.store (burnUsrSlot I) (burnUsrDebitWord evm I))
 
 theorem burnAfterUsrDebit_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
     (burnAfterUsrDebitState evm I).executionEnv.codeOwner = evm.executionEnv.codeOwner := by
-  simp [burnAfterUsrDebitState, storageStore_executionEnv]
+  simp [burnAfterUsrDebitState, setStorage_executionEnv]
 
 def burnPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (burnAfterUsrDebitState evm I)
-    (burnAfterUsrDebitState evm I).executionEnv.codeOwner burnTotalSupplySlot
-    (burnSupplyDebitWord (burnAfterUsrDebitState evm I) I)
+  (burnAfterUsrDebitState evm I).setStorage
+    ((burnAfterUsrDebitState evm I).storage.store burnTotalSupplySlot
+      (burnSupplyDebitWord (burnAfterUsrDebitState evm I) I))
 
 abbrev burnUsrBalanceRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "balanceOf", steps := [.mindex (burnUsrKey I)] }
@@ -2052,7 +2053,7 @@ theorem evalExpr_burn_usr_balance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, burnUsrBalanceWord] using
-        storageLocLoad_uint256_own evm (burnUsrSlot I))]
+        storageLocLoad_uint256 evm.storage (burnUsrSlot I))]
 
 theorem evalExpr_burn_allowance (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := burnStore I } evm
@@ -2075,7 +2076,7 @@ theorem evalExpr_burn_allowance (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, burnAllowanceWord] using
-        storageLocLoad_uint256_own evm (burnAllowanceSlot evm I))]
+        storageLocLoad_uint256 evm.storage (burnAllowanceSlot evm I))]
 
 theorem evalExpr_burn_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := burnStore I } evm
@@ -2096,7 +2097,7 @@ theorem evalExpr_burn_totalSupply (evm : EVM.State) (I : ExecutionEnv) :
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int, burnTotalSupplyWord, burnTotalSupplySlot] using
-        storageLocLoad_uint256_own evm burnTotalSupplySlot)]
+        storageLocLoad_uint256 evm.storage burnTotalSupplySlot)]
 
 theorem evalExpr_burn_usr_balance_ge_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (burnWadWord I).toNat ≤ (burnUsrBalanceWord evm I).toNat) :
@@ -2470,8 +2471,7 @@ theorem burnAssignAllowance (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (burnAllowanceSlot evm I) (ElemType.int uint256Int) =
     uint256Loc (burnAllowanceSlot evm I) by rfl]
-  rw [storageLocStore_uint256_own]
-  rfl
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem burnAssignUsr (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := burnStore I } evm
@@ -2490,15 +2490,15 @@ theorem burnAssignUsr (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc (burnUsrSlot I) (ElemType.int uint256Int) =
     uint256Loc (burnUsrSlot I) by rfl]
-  rw [storageLocStore_uint256_own]
-  rfl
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem burnAssignSupply (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := burnStore I } evm
       .storage totalSupplyRef (burnSupplyDebitValue evm I) =
         .ok ({ contract := contract, locals := burnStore I },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner burnTotalSupplySlot
-            (burnSupplyDebitWord evm I)) := by
+          evm.setStorage
+            (evm.storage.store burnTotalSupplySlot
+              (burnSupplyDebitWord evm I))) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (slot := totalSupplyRef)
       (er := burnTotalSupplyRef)
@@ -2512,7 +2512,7 @@ theorem burnAssignSupply (evm : EVM.State) (I : ExecutionEnv) :
       (hloc := by rfl)
   rw [show wordLoc burnTotalSupplySlot (ElemType.int uint256Int) =
     uint256Loc burnTotalSupplySlot by rfl]
-  rw [storageLocStore_uint256_own]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 set_option maxHeartbeats 1000000 in
 theorem daiBurnBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
@@ -2548,7 +2548,7 @@ theorem daiBurnBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
       (ExecStmt.requireTrue (evalExpr_burn_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm)) (evalExpr_burn_allowance_debit evm I hallowEnough)
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm)) (evalExpr_burn_allowance_debit evm I hallowEnough)
         (burnAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   · refine ExecBlock.consNormal
@@ -2561,7 +2561,7 @@ theorem daiBurnBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
           husrDebitEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm))
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm))
         (evalExpr_burn_usr_debit (burnAfterAllowanceState evm I) I husrDebitEnough)
         (burnAssignUsr (burnAfterAllowanceState evm I) I)) ?_
     refine ExecBlock.consNormal
@@ -2570,7 +2570,7 @@ theorem daiBurnBodyReturns_spend (evm : EVM.State) (I : ExecutionEnv)
           (burnAfterUsrDebitState (burnAfterAllowanceState evm I) I) I hsupplyEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm))
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm))
         (evalExpr_burn_supply_debit
           (burnAfterUsrDebitState (burnAfterAllowanceState evm I) I) I hsupplyEnough)
         (by
@@ -2629,14 +2629,14 @@ theorem daiBurnBodyReturns_skipSender (evm : EVM.State) (I : ExecutionEnv)
     (ExecStmt.requireTrue (evalExpr_burn_usr_checkedSub_true evm I husrEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm)) (evalExpr_burn_usr_debit evm I husrEnough) (burnAssignUsr evm I)) ?_
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm)) (evalExpr_burn_usr_debit evm I husrEnough) (burnAssignUsr evm I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_burn_supply_checkedSub_true (burnAfterUsrDebitState evm I) I
         hsupplyEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm))
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_burn_supply_debit (burnAfterUsrDebitState evm I) I hsupplyEnough)
       (by simpa [burnPostState] using burnAssignSupply (burnAfterUsrDebitState evm I) I)) ?_
   exact ExecBlock.nil
@@ -2693,14 +2693,14 @@ theorem daiBurnBodyReturns_skipMax (evm : EVM.State) (I : ExecutionEnv)
     (ExecStmt.requireTrue (evalExpr_burn_usr_checkedSub_true evm I husrEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm)) (evalExpr_burn_usr_debit evm I husrEnough) (burnAssignUsr evm I)) ?_
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm)) (evalExpr_burn_usr_debit evm I husrEnough) (burnAssignUsr evm I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_burn_supply_checkedSub_true (burnAfterUsrDebitState evm I) I
         hsupplyEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm))
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_burn_supply_debit (burnAfterUsrDebitState evm I) I hsupplyEnough)
       (by simpa [burnPostState] using burnAssignSupply (burnAfterUsrDebitState evm I) I)) ?_
   exact ExecBlock.nil
@@ -2791,7 +2791,7 @@ theorem daiBurnBodyReverts_usrDebit (evm : EVM.State) (I : ExecutionEnv)
       (ExecStmt.requireTrue (evalExpr_burn_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm)) (evalExpr_burn_allowance_debit evm I hallowEnough)
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm)) (evalExpr_burn_allowance_debit evm I hallowEnough)
         (burnAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   exact ExecBlock.consRevert
@@ -2830,7 +2830,7 @@ theorem daiBurnBodyReverts_supply_spend (evm : EVM.State) (I : ExecutionEnv)
       (ExecStmt.requireTrue (evalExpr_burn_allowance_checkedSub_true evm I hallowEnough)) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm)) (evalExpr_burn_allowance_debit evm I hallowEnough)
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm)) (evalExpr_burn_allowance_debit evm I hallowEnough)
         (burnAssignAllowance evm I)) ?_
     exact ExecBlock.nil
   refine ExecBlock.consNormal
@@ -2843,7 +2843,7 @@ theorem daiBurnBodyReverts_supply_spend (evm : EVM.State) (I : ExecutionEnv)
         husrDebitEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm))
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm))
       (evalExpr_burn_usr_debit (burnAfterAllowanceState evm I) I husrDebitEnough)
       (burnAssignUsr (burnAfterAllowanceState evm I) I)) ?_
   exact ExecBlock.consRevert
@@ -2876,7 +2876,7 @@ theorem daiBurnBodyReverts_supply_skipSender (evm : EVM.State) (I : ExecutionEnv
     (ExecStmt.requireTrue (evalExpr_burn_usr_checkedSub_true evm I husrEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm)) (evalExpr_burn_usr_debit evm I husrEnough) (burnAssignUsr evm I)) ?_
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm)) (evalExpr_burn_usr_debit evm I husrEnough) (burnAssignUsr evm I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireRevert
       (evalExpr_burn_supply_checkedSub_revert (burnAfterUsrDebitState evm I) I hltSupply))
@@ -2907,7 +2907,7 @@ theorem daiBurnBodyReverts_supply_skipMax (evm : EVM.State) (I : ExecutionEnv)
     (ExecStmt.requireTrue (evalExpr_burn_usr_checkedSub_true evm I husrEnough)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (hperm := Or.inr (by simpa only [burnAfterAllowanceState,
-        burnAfterUsrDebitState, storageStore_executionEnv] using hperm)) (evalExpr_burn_usr_debit evm I husrEnough) (burnAssignUsr evm I)) ?_
+        burnAfterUsrDebitState, setStorage_executionEnv] using hperm)) (evalExpr_burn_usr_debit evm I husrEnough) (burnAssignUsr evm I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireRevert
       (evalExpr_burn_supply_checkedSub_revert (burnAfterUsrDebitState evm I) I hltSupply))
@@ -2917,9 +2917,8 @@ theorem burnUsrBalanceWordEq {σ : AccountMap} {evm : EVM.State}
     (howner : evm.executionEnv.codeOwner = I.codeOwner)
     (hmap : evm.accountMap = σ) :
     burnEvmTailUsrBalanceWord σ I = burnUsrBalanceWord evm I := by
-  simpa [burnEvmTailUsrBalanceWord, burnUsrBalanceWord, burnEvmUsrSlot,
-    burnUsrSlot_eq_mapSlot_masked, Stele.EVM.storageLoad, State.lookupAccount,
-    Account.lookupStorage, solcSlotWord, howner, hmap]
+  unfold burnEvmTailUsrBalanceWord burnUsrBalanceWord
+  rw [daiLoad_eq_solcSlotWord howner hmap, burnUsrSlot_eq_mapSlot_masked]
 
 theorem burnAllowanceWordEq {σ : AccountMap} {evm : EVM.State}
     {I : ExecutionEnv}
@@ -2931,8 +2930,8 @@ theorem burnAllowanceWordEq {σ : AccountMap} {evm : EVM.State}
   rw [show burnAllowanceSlot evm I = burnEvmAllowanceSlot I by
     simpa [burnEvmAllowanceSlot] using
       burnAllowanceSlot_eq_mapSlot_masked evm I hsource]
-  simpa [burnEvmAllowanceWord, Stele.EVM.storageLoad, State.lookupAccount,
-    Account.lookupStorage, solcSlotWord, howner, hmap]
+  unfold burnEvmAllowanceWord
+  rw [daiLoad_eq_solcSlotWord howner hmap]
 
 theorem burnAfterAllowanceAccountMapEq {σ : AccountMap} {evm : EVM.State}
     {I : ExecutionEnv}
@@ -2962,8 +2961,9 @@ theorem burnAfterAllowanceAccountMapEq {σ : AccountMap} {evm : EVM.State}
       burnAllowanceSlot evm I = burnEvmAllowanceSlot I := by
     simpa [burnEvmAllowanceSlot] using
       burnAllowanceSlot_eq_mapSlot_masked evm I hsource
-  simp [burnEvmAfterAllowanceAccountMap, burnAfterAllowanceState, storageStore_accountMap,
-    howner, hslot, hallowDebitEq, hmap]
+  unfold burnAfterAllowanceState
+  rw [setStorage_storage_store_accountMap]
+  simp [burnEvmAfterAllowanceAccountMap, howner, hslot, hallowDebitEq, hmap]
 
 set_option maxHeartbeats 1000000 in
 theorem burnTailStelePrefixBridge {σ : AccountMap} {evm : EVM.State}
@@ -2996,15 +2996,17 @@ theorem burnTailStelePrefixBridge {σ : AccountMap} {evm : EVM.State}
   have husrMap :
       burnEvmTailAfterUsrAccountMap σ I =
         (burnAfterUsrDebitState evm I).accountMap := by
-    simp [burnEvmTailAfterUsrAccountMap, burnAfterUsrDebitState, storageStore_accountMap,
-      burnEvmUsrSlot, burnUsrSlot_eq_mapSlot_masked, howner, husrDebitEq, hmap]
+    unfold burnAfterUsrDebitState
+    rw [setStorage_storage_store_accountMap]
+    simp [burnEvmTailAfterUsrAccountMap, burnEvmUsrSlot, burnUsrSlot_eq_mapSlot_masked,
+      howner, husrDebitEq, hmap]
   have hsupplyWord :
       burnEvmTailSupplyWord σ I = burnTotalSupplyWord (burnAfterUsrDebitState evm I) := by
     have hownerAfter :
         (burnAfterUsrDebitState evm I).executionEnv.codeOwner = I.codeOwner := by
       simpa [burnAfterUsrDebit_codeOwner evm I] using howner
-    simpa [burnEvmTailSupplyWord, burnTotalSupplyWord, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcSlotWord, hownerAfter, husrMap]
+    unfold burnEvmTailSupplyWord burnTotalSupplyWord
+    rw [daiLoad_eq_solcSlotWord hownerAfter husrMap.symm]
   exact ⟨husrEnoughStele, by rw [← hsupplyWord], husrMap⟩
 
 set_option maxHeartbeats 1000000 in
@@ -3044,8 +3046,9 @@ theorem burnTailSteleBridge {σ : AccountMap} {evm : EVM.State} {I : ExecutionEn
     simpa [burnAfterUsrDebit_codeOwner evm I] using howner
   have hfinal :
       burnEvmTailPostAccountMap σ I = (burnPostState evm I).accountMap := by
-    simp [burnEvmTailPostAccountMap, burnPostState, storageStore_accountMap,
-      hownerAfter, hsupplyDebitEq, husrMap]
+    unfold burnPostState
+    rw [setStorage_storage_store_accountMap]
+    simp [burnEvmTailPostAccountMap, hownerAfter, hsupplyDebitEq, husrMap]
   exact ⟨husrEnoughStele, hsupplyEnoughStele, hfinal⟩
 
 /-- `burn(address,uint256)` body refines its Stele transition. -/
@@ -3322,15 +3325,9 @@ theorem daiBurnBodyCore {σ σ₀ A I} {g : UInt256}
                   burnEvmTailUsrBalanceWord
                       (burnEvmAfterAllowanceAccountMap σ I) I =
                     burnUsrBalanceWord evmAfterAllowance I := by
-                have hread :
-                    solcSlotWord (burnEvmAfterAllowanceAccountMap σ I) I
-                        (burnEvmUsrSlot I) =
-                      solcSlotWord evmAfterAllowance.accountMap I (burnEvmUsrSlot I) := by
-                  unfold solcSlotWord
-                  rw [hallowAcc]
-                simpa [burnEvmTailUsrBalanceWord, burnUsrBalanceWord, burnEvmUsrSlot,
-                  burnUsrSlot_eq_mapSlot_masked, Stele.EVM.storageLoad, State.lookupAccount,
-                  Account.lookupStorage, solcSlotWord, hownerAfterAllowance] using hread
+                unfold burnEvmTailUsrBalanceWord burnUsrBalanceWord
+                rw [daiLoad_eq_solcSlotWord hownerAfterAllowance hallowAcc.symm,
+                  burnUsrSlot_eq_mapSlot_masked]
               have hltDebitBody :
                   (burnUsrBalanceWord evmAfterAllowance I).toNat <
                     (burnWadWord I).toNat := by

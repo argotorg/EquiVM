@@ -25,14 +25,14 @@ theorem positionChangeState_env (evm : State) (id key liquidity : UInt256) (delt
   unfold positionChangeState
   split
   · rfl
-  · exact storageStore_executionEnv _ _ _ _
+  · exact setStorage_executionEnv _ _
 
 theorem positionChangeState_original (evm : State) (id key liquidity : UInt256) (delta : Int) :
     (positionChangeState evm id key liquidity delta).σ₀ = evm.σ₀ := by
   unfold positionChangeState
   split
   · rfl
-  · exact storageStore_σ₀ _ _ _ _
+  · exact setStorage_σ₀ _ _
 
 theorem positionLiquidityTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     {mem rdata : ByteArray} {aw id key fee0 upper x0 x1 x2 x3 x4 x5 lower x9 fee1 : UInt256} {delta : Int}
@@ -99,12 +99,12 @@ theorem positionLiquidityTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
           (UInt256.ofNat 340282366920938463463374607431768211455) = _ at hclean
         have hread : (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
             (fun ac => ac.storage.getD (positionSlot id key) ⟨0⟩)) = positionPackedWord evm id key :=
-          (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+          (storage_load_eq_solcSlotWordAt evm I _ hI).symm
         have haccts : (positionChangeState evm id key (positionLiquidityWord evm id key) delta).accountMap =
             sstoreAccountMap I.codeOwner evm.accountMap (positionSlot id key)
               (wordLowSet (positionPackedWord evm id key)
                 (liquidityAddResultWord (positionLiquidityWord evm id key) delta) 128) := by
-          rw [positionChangeState, if_neg hz, positionLiquidityStore, storageStore_accountMap, hI]
+          rw [positionChangeState, if_neg hz, positionLiquidityStore, setStorage_storage_store_accountMap, hI]
         simp only [poolManagerBlocks.poolManager_block_6818_stack, hread] at rd4
         rw [hclean, u256_land_comm] at rd4
         rw [haccts]

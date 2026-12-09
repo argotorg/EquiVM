@@ -44,7 +44,7 @@ namespace Benchmarks.Dss.End
 theorem endCorrect :
     runtimeRefinement config endBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hwards : selIs I (selectorOf wardsTransition)
     · exact endWardsBody hcode hsize hwv hwards
@@ -83,19 +83,19 @@ theorem endCorrect :
                                     · by_cases hout : selIs I (selectorOf outTransition)
                                       · exact endOutBody hcode hsize hwv hout
                                       · by_cases hrely : selIs I (selectorOf relyTransition)
-                                        · exact endRelyBody hcode hsize hwv hrely
+                                        · exact endRelyBody (hexists := hexists) hcode hsize hwv hrely
                                         · by_cases hdeny : selIs I (selectorOf denyTransition)
-                                          · exact endDenyBody hcode hsize hwv hdeny
+                                          · exact endDenyBody (hexists := hexists) hcode hsize hwv hdeny
                                           · by_cases hfileAddress :
                                                 selIs I (selectorOf fileAddressTransition)
-                                            · exact endFileAddressBody hcode hsize hwv
+                                            · exact endFileAddressBody (hexists := hexists) hcode hsize hwv
                                                 hfileAddress
                                             · by_cases hfileUint :
                                                   selIs I (selectorOf fileUintTransition)
-                                              · exact endFileUintBody hcode hsize hwv
+                                              · exact endFileUintBody (hexists := hexists) hcode hsize hwv
                                                   hfileUint
                                               · by_cases hcage : selIs I (selectorOf cageTransition)
-                                                · exact endCageBody hcode hsize hwv
+                                                · exact endCageBody (hexists := hexists) hcode hsize hwv
                                                     hcage
                                                 · by_cases hcageIlk :
                                                       selIs I (selectorOf cageIlkTransition)

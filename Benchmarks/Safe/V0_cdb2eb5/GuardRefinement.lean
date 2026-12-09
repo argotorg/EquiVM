@@ -35,7 +35,7 @@ theorem guardFinish {kind : GuardKind} {σ σ₀ σ' : AccountMap} {g : UInt256}
       have hbody := safeGuardSourceSuccess (hperm := by simpa only [hee] using hp) hc hv ha hg hb hcheck
       refine reEquivReturnElim hcode (hret hp) fun _ _ hsuccess ↦ ?_
       refine reEquivSelectorExecution hd hdec hbody
-        (.success hsuccess rfl (by simp only [storageStore_accountMap, hee, hacc]) ?_)
+        (.success hsuccess rfl (by rw [setStorage_storage_store_accountMap, hee, hacc]) ?_)
       have hty : (guardTransition kind).returnType = [] := by cases kind <;> rfl
       rw [hty]
       exact .abi (.fallthrough rfl rfl encodeReturnValues_nil)

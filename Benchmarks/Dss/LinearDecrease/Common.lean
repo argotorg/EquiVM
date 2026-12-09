@@ -50,11 +50,11 @@ theorem stairstepUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) := by
+          (evm.storage.load slot).toNat))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem stairstepUint256GetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

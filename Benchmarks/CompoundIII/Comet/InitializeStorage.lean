@@ -40,9 +40,8 @@ theorem cometWithExtendedAssetListInitializeStorageBody {σ σ₀ A I} {g : UInt
           (timestampWord I).toNat < 2^40
       · unfold InitializeResult at hX
         rw [if_pos ⟨hv, hhi, hvalid⟩] at hX
-        have hz : lastAccrualWord (Stele.EVM.storageLoad
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨1⟩) = ⟨0⟩ := by
-          simpa only [storageLoad_initState_solcSlotWord, solcSlotWordAt] using hvalid.1
+        have hz : lastAccrualWord ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨1⟩) = ⟨0⟩ := by
+          simpa only [storage_initState_load, solcSlotWordAt] using hvalid.1
         by_cases hp : I.perm = true
         · rw [if_pos hp] at hX
           exact selectorStateReturn_refines hcode hX hd hdec
@@ -55,7 +54,7 @@ theorem cometWithExtendedAssetListInitializeStorageBody {σ σ₀ A I} {g : UInt
       · simp only [InitializeResult, hvalid, and_false, if_false] at hX
         apply selectorRevert_refines hcode hX hd hdec
         apply initializeStorage_reverts _ (immStore v) hv hhi
-        simpa only [storageLoad_initState_solcSlotWord, solcSlotWordAt] using hvalid
+        simpa only [storage_initState_load, solcSlotWordAt] using hvalid
     · simp only [InitializeResult, hhi, false_and, and_false, if_false] at hX
       apply selectorRevert_refines hcode hX hd hdec
       rw [initializeStorage_body]

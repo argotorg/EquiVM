@@ -85,8 +85,7 @@ theorem vowBumpBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (bumpWord σ I).toNat))])) := by
-    simpa [bumpTransition, bumpWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [bumpTransition, bumpWord, solcSlotWordAt, storage_initState_load] using
       vowUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := bumpRef) (er := ({ base := "bump", steps := [] } : EvaledStorageRef))

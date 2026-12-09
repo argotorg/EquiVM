@@ -53,6 +53,7 @@ theorem poolManagerExtsload_bytes32_uint256Body {σ σ₀ A I} {g : UInt256} (v 
           decodeCalldata_bytes32_uint256_ok hlen hhi
         obtain ⟨frame, hbody⟩ := wordRangeSource (initState σ σ₀ (Sat256.ofUInt256 g) A I) (immStore v)
           (calldataWord I.calldata 4) (calldataWord I.calldata 36).toNat hwv hhi
+        rw [wordRangeValue_initState] at hbody
         apply htrace.reEquivExecution hcode hd hdec hbody
         apply returnEquiv_of_encode
         simpa only [u256_ofNat_toNat] using wordArrayReturn_encoding

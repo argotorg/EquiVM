@@ -10,10 +10,10 @@ open Benchmarks.CompoundIII.Comet.Immutables
 namespace Benchmarks.CompoundIII.Comet
 
 def withdrawCollateralBalance (evm : EVM.State) (src asset : AccountAddress) : UInt256 :=
-  low128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userCollateralSlot src asset))
+  low128 (evm.storage.load (userCollateralSlot src asset))
 
 def withdrawCollateralTotal (evm : EVM.State) (asset : AccountAddress) : UInt256 :=
-  low128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset))
+  low128 (evm.storage.load (totalsCollateralSlot asset))
 
 def withdrawCollateralState (evm : EVM.State) (src asset : AccountAddress)
     (amount : UInt256) : EVM.State :=

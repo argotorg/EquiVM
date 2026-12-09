@@ -36,20 +36,20 @@ namespace Benchmarks.Dss.Flapper
 theorem flapperCorrect :
     runtimeRefinement config flapperBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hbeg : selIs I (flapperSelBytes 0)
     · exact flapperBegBodyCore hcode hsize hwv hbeg
     · by_cases hbids : selIs I (flapperSelBytes 1)
       · exact flapperBidsBodyCore hcode hsize hwv hbids
       · by_cases hcage : selIs I (flapperSelBytes 2)
-        · exact flapperCageBodyCore hcode hsize hwv hcage
+        · exact flapperCageBodyCore hcode hsize hwv hcage hexists
         · by_cases hdeal : selIs I (flapperSelBytes 3)
           · exact flapperDealBodyCore hcode hsize hwv hdeal
           · by_cases hdeny : selIs I (flapperSelBytes 4)
-            · exact flapperDenyBodyCore hcode hsize hwv hdeny
+            · exact flapperDenyBodyCore hcode hsize hwv hdeny hexists
             · by_cases hfile : selIs I (flapperSelBytes 5)
-              · exact flapperFileBodyCore hcode hsize hwv hfile
+              · exact flapperFileBodyCore hcode hsize hwv hfile hexists
               · by_cases hfill : selIs I (flapperSelBytes 6)
                 · exact flapperFillBodyCore hcode hsize hwv hfill
                 · by_cases hgem : selIs I (flapperSelBytes 7)
@@ -63,7 +63,7 @@ theorem flapperCorrect :
                         · by_cases hlive : selIs I (flapperSelBytes 11)
                           · exact flapperLiveBodyCore hcode hsize hwv hlive
                           · by_cases hrely : selIs I (flapperSelBytes 12)
-                            · exact flapperRelyBodyCore hcode hsize hwv hrely
+                            · exact flapperRelyBodyCore hcode hsize hwv hrely hexists
                             · by_cases htau : selIs I (flapperSelBytes 13)
                               · exact flapperTauBodyCore hcode hsize hwv htau
                               · by_cases htend : selIs I (flapperSelBytes 14)

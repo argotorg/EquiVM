@@ -5,7 +5,7 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace Auction
 
 def statusState (evm : EVM.State) (word : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨101⟩ word
+  evm.setStorage (evm.storage.store ⟨101⟩ word)
 
 theorem statusRead {s0 I σ evm locals} (hs : SourceState s0 I σ evm)
     (hl : locals.get? "_status" = none) :
@@ -13,10 +13,7 @@ theorem statusRead {s0 I σ evm locals} (hs : SourceState s0 I σ evm)
       (.storage statusRef) = .ok (.int (Int.ofNat (solcSlotWord σ I ⟨101⟩).toNat)) := by
   rw [statusRef, scalarRead evm locals "_status" (.int uint256Int) (auctionUint256Loc ⟨101⟩)
     hl (by native_decide) rfl, loadUint256]
-  have hw : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨101⟩ =
-      solcSlotWord σ I ⟨101⟩ := by
-    exact hs.storageRead _
-  rw [hw]
+  rw [hs.slotRead]
 
 theorem statusGuardSource {s0 I σ evm locals} (hs : SourceState s0 I σ evm)
     (hl : locals.get? "_status" = none) :
@@ -50,7 +47,7 @@ theorem statusStoreSourceSplit {evm locals e word}
         (.assign .storage statusRef e) .staticViolation) := by
   have hassign := scalarWrite evm _ locals "_status" (.elem (.int uint256Int))
     (auctionUint256Loc ⟨101⟩) _ hl (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-    (storageLocStore_uint256_own evm ⟨101⟩ word)
+    (storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨101⟩ word))
   exact ⟨fun hperm ↦ ExecStmt.assign (hperm := Or.inr hperm) he hassign, fun hperm ↦ ExecStmt.assignStatic he hassign hperm⟩
 
 theorem statusStoreSource {evm locals e word}
@@ -65,8 +62,6 @@ theorem statusStoreSource {evm locals e word}
 
 theorem SourceState.status {s0 I σ evm} (hs : SourceState s0 I σ evm) (word : UInt256) :
     SourceState s0 I (sstoreAccountMap I.codeOwner σ ⟨101⟩ word) (statusState evm word) := by
-  unfold statusState
-  rw [hs.env]
-  exact hs.storageWrite _ _
+  exact hs.slotWrite ⟨101⟩ word
 
 end Auction

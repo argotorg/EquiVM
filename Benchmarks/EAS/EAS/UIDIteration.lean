@@ -47,7 +47,7 @@ theorem uidIterationRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g : S
     obtain ⟨old,hu⟩ := hf.uid
     have hcompute := uidComputeSource hf.heap hu hcall
     have hbranch := easUIDAvailable v site (by cases site <;> simp only [uidSaved,List.length_cons] <;> omega) rd1
-    have heq : dbUIDWord evm word = solcSlotWord σ ee (dbSlot word) := hs.storageRead _
+    have heq : dbUIDWord evm word = solcSlotWord σ ee (dbSlot word) := hs.slotRead _
     by_cases hz : dbUIDWord evm word = ⟨0⟩
     · have hz' : solcSlotWord σ ee (dbSlot word) = ⟨0⟩ := heq.symm.trans hz
       rw [if_pos hz'] at hbranch

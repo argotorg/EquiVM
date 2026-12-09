@@ -91,7 +91,7 @@ theorem fifFlipRead {I : ExecutionEnv} (hsz100 : 100 ≤ I.calldata.size)
       simp [fileIlkFlipIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
         IlkStructTy, addrSt, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_address_offset0_own evm (ilksBase (fileIlkFlipIlkKey I)))
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_address_offset0 evm.storage (ilksBase (fileIlkFlipIlkKey I)))
 
 theorem fifWhatFlipTrue {I : ExecutionEnv} {evm : EVM.State} {locals : Store} {bs : List UInt8}
     (hget : locals.get? "what" = some (.fixedBytes bytes32Width (fileIlkFlipWhat I)))
@@ -129,9 +129,6 @@ theorem fifNopeDecode (out : ByteArray) : config.externalABI.decode? "nope" out 
 theorem fifHopeDecode (out : ByteArray) : config.externalABI.decode? "hope" out = some [] := by
   simp [config, externalABI, decodeVoid?]
 
-/-! ### `Stele.EVM.storageStore` field-preservation + zero-value substate swap (local copies) -/
-
-
 /-! ### `EVM.address` on a canonical address is the identity (call-target bridge) -/
 
 
@@ -141,9 +138,10 @@ theorem assign_fileIlkFlipStorage (evm : EVM.State) {I : ExecutionEnv} {locals :
     (hsz100 : 100 ≤ I.calldata.size) (data : UInt256)
     (hbase : locals.get? "ilks" = none)
     (hilk : locals.get? "ilk" = some (.fixedBytes bytes32Width (fileIlkFlipIlk I))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (ilksBase (fileIlkFlipIlkKey I))
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (ilksBase (fileIlkFlipIlkKey I))) (UInt256.land solcAddrMask data))
+    let evm' := evm.setStorage
+      (evm.storage.store (ilksBase (fileIlkFlipIlkKey I))
+        (setAddressOffset0Word (evm.storage.load
+          (ilksBase (fileIlkFlipIlkKey I))) (UInt256.land solcAddrMask data)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (ilksF (.var "ilk") "flip") (.address (AccountAddress.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -167,14 +165,15 @@ theorem assign_fileIlkFlipStorage (evm : EVM.State) {I : ExecutionEnv} {locals :
     simp [fileIlkFlipIlkKey, evalStorageRef, evalStorageRefSteps, evalStorageRefStep, ilksF,
       hvar, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind, hkeyLen]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc (ilksBase (fileIlkFlipIlkKey I)))
-          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm (ilksBase (fileIlkFlipIlkKey I))
-        (UInt256.land solcAddrMask data) (by
-          rw [u256_land_comm solcAddrMask data]
-          exact solcAddrMask_result_canonical data)
+      (storageLocStore evm.storage (addrLoc (ilksBase (fileIlkFlipIlkKey I)))
+          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map
+        evm.setStorage = some evm' :=
+    storageLocStore_plain (by
+      simpa [addrLoc] using
+        storageLocStore_address_offset0 evm.storage (ilksBase (fileIlkFlipIlkKey I))
+          (UInt256.land solcAddrMask data) (by
+            rw [u256_land_comm solcAddrMask data]
+            exact solcAddrMask_result_canonical data))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc (ilksBase (fileIlkFlipIlkKey I))) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
@@ -424,10 +423,10 @@ theorem fileIlkFlipSourceSuccessSplit {σ σ₀ A I} {g : UInt256}
           (solcSlotWordAt (ilksBase (fileIlkFlipIlkKey I)) σ I) solcAddrMask).toNat)]
         (true, evmNope, outNope) true)
     (hdecNope : config.externalABI.decode? "nope" outNope = some [])
-    (hStore : evmStore = Stele.EVM.storageStore evmNope evmNope.executionEnv.codeOwner
-      (ilksBase (fileIlkFlipIlkKey I))
-      (setAddressOffset0Word (Stele.EVM.storageLoad evmNope evmNope.executionEnv.codeOwner
-        (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I))) :
+    (hStore : evmStore = evmNope.setStorage
+      (evmNope.storage.store (ilksBase (fileIlkFlipIlkKey I))
+        (setAddressOffset0Word (evmNope.storage.load
+          (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I)))) :
     (I.perm = true → ∀ {evmHope : EVM.State} {outHope : ByteArray}
       (_hvatCodeHope :
         0 < (UInt256.ofNat ((evmStore.lookupAccount (biteVatAddr evmStore)).option 0
@@ -570,10 +569,10 @@ theorem fileIlkFlipSourceSuccess {σ σ₀ A I} {g : UInt256}
           (solcSlotWordAt (ilksBase (fileIlkFlipIlkKey I)) σ I) solcAddrMask).toNat)]
         (true, evmNope, outNope) true)
     (hdecNope : config.externalABI.decode? "nope" outNope = some [])
-    (hStore : evmStore = Stele.EVM.storageStore evmNope evmNope.executionEnv.codeOwner
-      (ilksBase (fileIlkFlipIlkKey I))
-      (setAddressOffset0Word (Stele.EVM.storageLoad evmNope evmNope.executionEnv.codeOwner
-        (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I)))
+    (hStore : evmStore = evmNope.setStorage
+      (evmNope.storage.store (ilksBase (fileIlkFlipIlkKey I))
+        (setAddressOffset0Word (evmNope.storage.load
+          (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I))))
     (hvatCodeHope :
       0 < (UInt256.ofNat ((evmStore.lookupAccount (biteVatAddr evmStore)).option 0
         (fun acc => acc.code.size))).toNat)
@@ -703,10 +702,10 @@ theorem fileIlkFlipHopeNoCodeSource {σ σ₀ A I} {g : UInt256}
           (solcSlotWordAt (ilksBase (fileIlkFlipIlkKey I)) σ I) solcAddrMask).toNat)]
         (true, evmNope, outNope) true)
     (hdecNope : config.externalABI.decode? "nope" outNope = some [])
-    (hStore : evmStore = Stele.EVM.storageStore evmNope evmNope.executionEnv.codeOwner
-      (ilksBase (fileIlkFlipIlkKey I))
-      (setAddressOffset0Word (Stele.EVM.storageLoad evmNope evmNope.executionEnv.codeOwner
-        (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I)))
+    (hStore : evmStore = evmNope.setStorage
+      (evmNope.storage.store (ilksBase (fileIlkFlipIlkKey I))
+        (setAddressOffset0Word (evmNope.storage.load
+          (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I))))
     (hvatCodeHopeZero :
       (UInt256.ofNat ((evmStore.lookupAccount (biteVatAddr evmStore)).option 0
         (fun acc => acc.code.size))).toNat = 0)
@@ -798,10 +797,10 @@ theorem fileIlkFlipHopeCallFailSource {σ σ₀ A I} {g : UInt256}
           (solcSlotWordAt (ilksBase (fileIlkFlipIlkKey I)) σ I) solcAddrMask).toNat)]
         (true, evmNope, outNope) true)
     (hdecNope : config.externalABI.decode? "nope" outNope = some [])
-    (hStore : evmStore = Stele.EVM.storageStore evmNope evmNope.executionEnv.codeOwner
-      (ilksBase (fileIlkFlipIlkKey I))
-      (setAddressOffset0Word (Stele.EVM.storageLoad evmNope evmNope.executionEnv.codeOwner
-        (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I)))
+    (hStore : evmStore = evmNope.setStorage
+      (evmNope.storage.store (ilksBase (fileIlkFlipIlkKey I))
+        (setAddressOffset0Word (evmNope.storage.load
+          (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I))))
     (hvatCodeHope :
       0 < (UInt256.ofNat ((evmStore.lookupAccount (biteVatAddr evmStore)).option 0
         (fun acc => acc.code.size))).toNat)
@@ -1014,34 +1013,19 @@ theorem catFileIlkFlipBody {σ σ₀ A I} {g : UInt256}
                 (by rw [fifNopeCdMem_size]; omega) (fifNopeCdMem_read64 I (fifNopeArg σ I))
             obtain ⟨_, _, rd3679⟩ := RD.catFileIlkFlipHopeEncode rd3626 hStoreMem164 hStoreRead64
             -- transport the nope call to the Stele side, mirror the store
-            set evmNopeStele := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
+            set evmNopeStele : EVM.State := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
                 accountMap := σ', substate := A' } with hevmNopeStele
-            set evmStoreStele := Stele.EVM.storageStore evmNopeStele evmNopeStele.executionEnv.codeOwner
-              (ilksBase (fileIlkFlipIlkKey I))
-              (setAddressOffset0Word (Stele.EVM.storageLoad evmNopeStele
-                evmNopeStele.executionEnv.codeOwner (ilksBase (fileIlkFlipIlkKey I)))
-                (fileIlkFlipFlipKey I)) with hevmStoreStele
-            have hσStoreEq :
-                (Stele.EVM.storageStore
-                  { initState σ σ₀ (Sat256.ofUInt256 g) A I with
-                    accountMap := σ', substate := A' }
-                  { initState σ σ₀ (Sat256.ofUInt256 g) A I with
-                    accountMap := σ', substate := A' }.executionEnv.codeOwner (ilksBase (fileIlkFlipIlkKey I))
-                  (setAddressOffset0Word (Stele.EVM.storageLoad
-                    { initState σ σ₀ (Sat256.ofUInt256 g) A I with
-                      accountMap := σ', substate := A' }
-                    { initState σ σ₀ (Sat256.ofUInt256 g) A I with
-                      accountMap := σ', substate := A' }.executionEnv.codeOwner
-                    (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I))).accountMap = σStore := by
-              rw [hσStore, hIlksKey]
-              simp [storageStore_accountMap, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, solcSlotWord, initState]
+            set evmStoreStele := evmNopeStele.setStorage
+              (evmNopeStele.storage.store (ilksBase (fileIlkFlipIlkKey I))
+                (setAddressOffset0Word (evmNopeStele.storage.load
+                  (ilksBase (fileIlkFlipIlkKey I))) (fileIlkFlipFlipKey I))) with hevmStoreStele
             have hAccountsStore : σStore = evmStoreStele.accountMap := by
-              simpa [evmStoreStele, hevmStoreStele, evmNopeStele, hevmNopeStele,
-                initState, storageStore_accountMap] using hσStoreEq.symm
+              rw [hevmStoreStele, setStorage_storage_store_accountMap,
+                storage_load_eq_solcSlotWord, hσStore, hIlksKey]
+              rfl
             have hEEStore : evmStoreStele.executionEnv = I := by
               rw [hevmStoreStele]
-              simp [storageStore_executionEnv, hevmNopeStele, initState]
+              simp [setStorage_executionEnv, hevmNopeStele, initState]
             have hVat3Store :
                 solcSlotWord σStore I ⟨3⟩ = solcSlotWord evmStoreStele.accountMap I ⟨3⟩ := by
               rw [hAccountsStore]
@@ -1105,12 +1089,12 @@ theorem catFileIlkFlipBody {σ σ₀ A I} {g : UInt256}
                   evmStoreSteleBase.executionEnv =
                     ({ initState σ σ₀ (Sat256.ofUInt256 g) A I with
                       accountMap := σStore } : EVM.State).executionEnv := by
-                simp [hevmStoreSteleBase, hevmStoreStele, hevmNopeStele, storageStore_executionEnv,
+                simp [hevmStoreSteleBase, hevmStoreStele, hevmNopeStele, setStorage_executionEnv,
                   initState]
               obtain ⟨σ_hope_stele, A_hope_stele0, hcallHopeSteleBase, hAccountsHope⟩ :=
                 typedCallViaEVM_sameInputs (evm_stele := evmStoreSteleBase) hcallHope_evm
                   hAccountsStore
-                  (by simp [hevmStoreSteleBase, hevmStoreStele, hevmNopeStele, storageStore_σ₀, initState])
+                  (by simp [hevmStoreSteleBase, hevmStoreStele, hevmNopeStele, setStorage_σ₀, initState])
                   hcallEnv.symm
               have hdepthNeBase : evmStoreSteleBase.executionEnv.depth ≠ 1024 := by
                 rw [hcallEnv]; simpa [initState] using hdepthNeI

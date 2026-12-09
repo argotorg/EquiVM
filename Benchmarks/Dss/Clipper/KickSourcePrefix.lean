@@ -31,11 +31,10 @@ theorem clipperKickSourcePrefix
     (v : ClipperImmutables) (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩)
-    (hstopped : (Stele.EVM.storageLoad (clipperKickLockedState evm)
-      (clipperKickLockedState evm).executionEnv.codeOwner ⟨14⟩).toNat < 1)
+    (hlocked : evm.storage.load ⟨13⟩ = ⟨0⟩)
+    (hstopped : ((clipperKickLockedState evm).storage.load ⟨14⟩).toNat < 1)
     (htab : 0 < (clipperKickTabWord I).toNat)
     (hlot : 0 < (clipperKickLotWord I).toNat)
     (husr : clipperKickUsrMaskedWord I ≠ ⟨0⟩)
@@ -55,7 +54,7 @@ theorem clipperKickSourcePrefix
       evm kickTransition.body result := by
   let evmLock := clipperKickLockedState evm
   have hpLock : evmLock.executionEnv.perm = true := by
-    simpa only [evmLock, clipperKickLockedState, storageStore_executionEnv] using hperm
+    simpa only [evmLock, clipperKickLockedState, setStorage_executionEnv] using hperm
   let startFrame : Frame := { contract := contract, locals := clipperKickStore I, immutables := immStore v }
   let idFrame : Frame :=
     { contract := contract, locals := clipperKickLocalsId evmLock I, immutables := immStore v }
@@ -78,7 +77,7 @@ theorem clipperKickSourcePrefix
         .ok (.int 1) := by simp [startFrame, evalExpr?, pure]
     apply ExecStmt.assign (hperm := Or.inr hperm) hone
     simpa [startFrame, evmLock, clipperKickLockedState] using
-      assign_clipperLocked v evm (clipperKickStore I)
+      assign_clipperLockedPlain v evm (clipperKickStore I)
         (clipperKickStore_get_locked I) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
@@ -112,7 +111,7 @@ theorem clipperKickSourcePrefix
       simp only [idFrame, evalExpr?, clipperKickLocalsId, store_get_self,
         EvalResult.ofOption]
     apply ExecStmt.pushVal (hperm := by
-      simpa only [clipperKickSourceIdState, storageStore_executionEnv] using hpLock) hidValue
+      simpa only [clipperKickSourceIdState, setStorage_executionEnv] using hpLock) hidValue
     · simpa [idFrame] using clipperKickPushActive v evmLock I hlen
   have hposLet :
       ExecStmt config idFrame (clipperKickSourceActiveState evmLock)

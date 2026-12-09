@@ -96,7 +96,7 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
     evalVar imms _ _ "minted" _ hLm
   have hsh2 : evalExpr? config (frame imms L) evm2 (.storage shRef) =
       .ok (uint256Value (solcSlotWordAt (sharesSlot I.source) σ2 I)) := by
-    rw [evalSharesCallerRead imms _ _ hLsh, hs2.storageRead, hs2.env]; rfl
+    rw [evalSharesCallerRead imms _ _ hLsh, hs2.slotRead, hs2.env]; rfl
   obtain ⟨sh2, hsh2eq⟩ : ∃ x, solcSlotWordAt (sharesSlot I.source) σ2 I = x := ⟨_, rfl⟩
   rw [hsh2eq] at hsh2
   -- pc 730: `shares[msg.sender] + minted`
@@ -120,7 +120,7 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
   rw [hkec, slotWord_eq, hload96, hsh2eq] at rd1
   have hadd1 := evalExpr_uint256_add hsh2 (hmv _) hfit1
   have hassign1 : assignStorageRef? config (frame imms L) evm2 .storage shRef (uint256Value (sh2 + minted)) =
-      .ok (frame imms L, Stele.EVM.storageStore evm2 I.codeOwner (sharesSlot I.source) (sh2 + minted)) := by
+      .ok (frame imms L, storeSlot evm2 (sharesSlot I.source) (sh2 + minted)) := by
     rw [assignSharesCaller imms _ _ _ hLsh, hs2.env]
   by_cases hperm : I.perm = true
   swap
@@ -140,12 +140,12 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
       (by append_decode(wrapperBytecode, (immutableLayout.suffixWords (wordsOf imms)), (⟨763⟩ : UInt256), .SSTORE, none)) (by evm_ov)
     exact RDstatic.reEquivStaticHalt hcode' rs hd hdec (ExecFuncBody.execBlockStatic (hprefix _
       (ExecBlock.consStatic (ExecStmt.assignStatic hadd1 hassign1 (by rw [hs2.env]; exact hpf)))))
-  set evm3 := Stele.EVM.storageStore evm2 I.codeOwner (sharesSlot I.source) (sh2 + minted) with hevm3
+  set evm3 := storeSlot evm2 (sharesSlot I.source) (sh2 + minted) with hevm3
   have hs3 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
-      (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted)) evm3 := hs2.storageWrite _ _
+      (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted)) evm3 := hs2.slotWrite _ _
   have hts3 : evalExpr? config (frame imms L) evm3 (.storage tsRef) =
       .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 2) (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted)) I)) := by
-    rw [evalTsRead imms _ _ hLts, hs3.storageRead]; rfl
+    rw [evalTsRead imms _ _ hLts, hs3.slotRead]; rfl
   obtain ⟨ts3, hts3eq⟩ : ∃ x, solcSlotWordAt (UInt256.ofNat 2) (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted)) I = x := ⟨_, rfl⟩
   rw [hts3eq] at hts3
   -- pc 758: the `shares` store, `totalShares + minted`
@@ -166,12 +166,12 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
   rw [slotWord_eq, hload96, hts3eq] at rd2
   have hadd2 := evalExpr_uint256_add hts3 (hmv _) hfit2
   have hassign2 : assignStorageRef? config (frame imms L) evm3 .storage tsRef (uint256Value (ts3 + minted)) =
-      .ok (frame imms L, Stele.EVM.storageStore evm3 I.codeOwner (UInt256.ofNat 2) (ts3 + minted)) := by
-    rw [assignTs imms _ _ _ hLts, hs3.env]
-  set evm4 := Stele.EVM.storageStore evm3 I.codeOwner (UInt256.ofNat 2) (ts3 + minted) with hevm4
+      .ok (frame imms L, storeSlot evm3 (UInt256.ofNat 2) (ts3 + minted)) := by
+    rw [assignTs imms _ _ _ hLts]
+  set evm4 := storeSlot evm3 (UInt256.ofNat 2) (ts3 + minted) with hevm4
   have hs4 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
       (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted))
-        (UInt256.ofNat 2) (ts3 + minted)) evm4 := hs3.storageWrite _ _
+        (UInt256.ofNat 2) (ts3 + minted)) evm4 := hs3.slotWrite _ _
   -- pc 781: the `totalShares` store, then `hook != empty(address)`
   have hhook4 : solcSlotWordAt ⟨0⟩ (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted))
       (UInt256.ofNat 2) (ts3 + minted)) I = solcSlotWordAt ⟨0⟩ σ2 I := by
@@ -179,8 +179,8 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
   obtain ⟨hk, hhk⟩ : ∃ x, solcSlotWordAt ⟨0⟩ (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted))
       (UInt256.ofNat 2) (ts3 + minted)) I = x := ⟨_, rfl⟩
   have hcanon4 : hk.toNat < EVM.addressModulus := by rw [← hhk, hhook4]; exact hcanon2
-  have hk_read : Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner ⟨0⟩ = hk := by
-    rw [hs4.storageRead]; exact hhk
+  have hk_read : evm4.storage.load ⟨0⟩ = hk := by
+    rw [hs4.slotRead]; exact hhk
   have hhookRead : evalExpr? config (frame imms L) evm4 (.storage hookRef) = .ok (.address (AccountAddress.ofNat hk.toNat)) := by
     rw [evalHookRead imms _ _ hLhook, hk_read]
   have hne : evalExpr? config (frame imms L) evm4 (.binary .ne (.storage hookRef) (.cast (.intLit 0) (.elem .address))) =
@@ -304,7 +304,7 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
 theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (wrapperSelBytes 6)) :
+    (hsel : selIs I (wrapperSelBytes 6)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 6) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -597,7 +597,7 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
   have hL5ts : L5.get? "totalShares" = none := by simp [hL5, hL4, hL3, hL2, hL1]
   have hL5hook : L5.get? "hook" = none := by simp [hL5, hL4, hL3, hL2, hL1]
   have hts2 : evalExpr? config (frame imms L5) evm2 (.storage tsRef) = .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 2) σ2 I)) := by
-    rw [evalTsRead imms _ _ hL5ts, hs2.storageRead]; rfl
+    rw [evalTsRead imms _ _ hL5ts, hs2.slotRead]; rfl
   obtain ⟨ts2, hts2eq⟩ : ∃ x, solcSlotWordAt (UInt256.ofNat 2) σ2 I = x := ⟨_, rfl⟩
   rw [hts2eq] at hts2
   have hgtts := evalExpr_gt_zero hts2

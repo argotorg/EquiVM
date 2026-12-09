@@ -127,8 +127,8 @@ theorem clipperEvalGetFeedPriceSpotterTarget (v : ClipperImmutables) (evm : EVM.
   have hloc : config.storageBackend.locate? er = some (.leaf (addrLoc ⟨3⟩)) := by
     rfl
   have hload := evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_address_offset0_own evm ⟨3⟩)
-  simpa [clipperGetFeedPriceSpotterAddress, clipperSpotterTarget,
+    (storageLocLoad_address_offset0 evm.storage ⟨3⟩)
+  simpa [clipperGetFeedPriceSpotterAddress, clipperSpotterTarget, storage_load_eq_solcSlotWord,
     accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm] using hload
 
 theorem clipperEvalGetFeedPriceSpotterCodeGuard_false

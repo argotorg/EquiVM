@@ -17,8 +17,12 @@ variable {σ σ₀ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv}
 theorem safeSwapownerBodyCore
     (hcode : I.code = safeBytecode)
     (hsize : I.calldata.size < UInt256.size)
-    (hdispatch : selectorDispatchMsg contract I.calldata = some swapownerTransition) :
+    (hdispatch : selectorDispatchMsg contract I.calldata = some swapownerTransition)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   obtain ⟨hlong, hword⟩ := selectorDispatchFacts 0xe3 0x18 0xb5 0x2b ⟨0xe318b52b⟩
     hdispatch swapownerSelectorBytes (by decide)
   obtain ⟨k, C, h1470⟩ := safeReachEntry (σ := σ) (σ₀ := σ₀) (A := A)
@@ -49,6 +53,11 @@ theorem safeSwapownerBodyCore
               by_cases hauth : I.source = I.codeOwner
               · obtain ⟨_, _, h6256⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by jump_dest)
                 let evm := initState σ σ₀ (.ofUInt256 g) A I
+                have hex' : CodeOwnerExists evm := hex
+                have hself' : evm.setStorage acc.storage = evm := hself
+                have hmap : ∀ s, (evm.setStorage s).accountMap =
+                    σ.insert I.codeOwner { acc with storage := s } :=
+                  fun s ↦ setStorage_initState_accountMap hacc s
                 let prev := calldataWord I.calldata 4
                 let old := calldataWord I.calldata 36
                 let new := calldataWord I.calldata 68
@@ -56,46 +65,53 @@ theorem safeSwapownerBodyCore
                   [new, old, prev, ⟨664⟩, selWord I] _ _ _ σ _ _ at h6256
                 by_cases hvn : validOwner σ I new
                 · by_cases he : ownerLinkAt σ I new = ⟨0⟩
-                  · have he' : ownerLink evm new = ⟨0⟩ := by rw [ownerLink_eq_at]; exact he
+                  · have he' : ownerLink acc.storage new = ⟨0⟩ := by
+                      rw [← ownerLinkAt_of_get? hacc]; exact he
                     obtain ⟨mem₁, aw₁, k₁, C₁, hm₁, h64₁, h6265⟩ := safeSwapCanAddOwnerTrace h6256
                       (by simp) hc2 solcFreePtrMem_size solcFreePtrMem_read64 hvn he
                     by_cases hvo : validOwner σ I old
                     · by_cases hl : ownerLinkAt σ I prev = old
-                      · have hl' : ownerLink evm prev = old := by rw [ownerLink_eq_at]; exact hl
+                      · have hl' : ownerLink acc.storage prev = old := by
+                            rw [← ownerLinkAt_of_get? hacc]; exact hl
                         obtain ⟨mem₂, aw₂, k₂, C₂, hm₂, _, h6275⟩ :=
                           safeSwapCanRemoveOwnerTrace h6265 (by simp) hc0 hc1 hm₁ h64₁ hvo hl
                         cases hperm : I.perm with
                         | false =>
                             have hstatic := safeSwapOwnerTraceStatic h6275 (by simp) hperm
-                            have hbody := safeSwapOwnerSourceStatic evm prev old new hc0 hc1 hc2
-                              hvalue hauth hvn he' hvo hl' hperm
+                            have hbody := safeSwapOwnerSourceStatic hex' acc.storage prev old new
+                              hc0 hc1 hc2 hvalue hauth hvn he' hvo hl' hperm
+                            rw [hself'] at hbody
                             exact RDstatic.reEquivElim hcode hstatic fun hΞ ↦
                               reEquivSelectorExecution hdispatch hdec hbody (.staticHalt hΞ rfl)
                         | true =>
                             have hret := safeSwapOwnerTrace h6275 (by simp) hm₂ hc0 hc1 hc2 hperm
-                            have hbody := safeSwapOwnerSource (hperm := hperm) evm prev old new hc0 hc1 hc2
-                              hvalue hauth hvn he' hvo hl'
+                            have hbody := safeSwapOwnerSource (hperm := hperm) hex' acc.storage prev
+                              old new hc0 hc1 hc2 hvalue hauth hvn he' hvo hl'
+                            rw [hself'] at hbody
                             refine reEquivReturnElim hcode hret fun _ _ hsuccess ↦ ?_
                             exact reEquivSelectorExecution hdispatch hdec hbody
-                              (.success hsuccess rfl (safeSwapOwnerAccounts evm prev old new).symm
+                              (.success hsuccess rfl
+                                (by rw [hmap]; exact safeSwapOwnerAccounts hacc prev old new)
                                 (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
                       · have hrev := safeSwapCanRemoveOwnerTraceUnlinked h6265 (by simp)
                           hc0 hc1 hm₁ hvo hl
-                        have hbody := safeSwapOwnerSourceRemoveRevert evm prev old new hc2 hvalue
-                          hauth hvn he' (safeCanRemoveOwnerSourceUnlinked evm prev old hc0 hc1
-                            hvo (by rwa [ownerLink_eq_at]))
+                        have hbody := safeSwapOwnerSourceRemoveRevert evm (storage_initState hacc) prev old new
+                          hc2 hvalue hauth hvn he'
+                          (safeCanRemoveOwnerSourceUnlinked evm (storage_initState hacc) prev old hc0
+                            hc1 hvo (by rwa [← ownerLinkAt_of_get? hacc]))
                         exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                           reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
                     · have hrev := safeSwapCanRemoveOwnerTraceInvalid h6265 (by simp) hc1
                         (by omega) hvo
-                      have hbody := safeSwapOwnerSourceRemoveRevert evm prev old new hc2 hvalue
-                        hauth hvn he' (safeCanRemoveOwnerSourceInvalid evm prev old hc1 hvo)
+                      have hbody := safeSwapOwnerSourceRemoveRevert evm (storage_initState hacc) prev old new
+                        hc2 hvalue hauth hvn he' (safeCanRemoveOwnerSourceInvalid evm prev old hc1 hvo)
                       exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                         reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
                   · have hrev := safeSwapCanAddOwnerTraceExisting h6256 (by simp) hc2
                       (by native_decide) hvn he
                     have hbody := safeSwapOwnerSourceAddRevert evm prev old new hvalue hauth
-                      (safeCanAddOwnerSourceExisting evm new hc2 hvn (by rwa [ownerLink_eq_at]))
+                      (safeCanAddOwnerSourceExisting evm (storage_initState hacc) new hc2 hvn
+                        (by rwa [← ownerLinkAt_of_get? hacc]))
                     exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                       reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
                 · have hrev := safeInvalidSwapNewOwnerTrace h6256 (by simp) hc2
@@ -140,8 +156,12 @@ theorem safeSwapownerBodyCore
 theorem safeSwapownerRefines
     (hcode : I.code = safeBytecode)
     (hsize : I.calldata.size < UInt256.size)
-    (hdispatch : selectorDispatchMsg contract I.calldata = some swapownerTransition) :
+    (hdispatch : selectorDispatchMsg contract I.calldata = some swapownerTransition)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  exact safeSwapownerBodyCore hcode hsize hdispatch
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  exact safeSwapownerBodyCore hcode hsize hdispatch hexists
 
 end Benchmarks.Safe.V1_0227664

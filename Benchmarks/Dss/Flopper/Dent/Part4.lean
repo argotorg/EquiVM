@@ -255,7 +255,7 @@ theorem flopperDentBodyReturns_success_moveCallerNe_ticZero_kissSuccessSplit
             (ExecStmt.requireTrue
               (evalExpr_dent_tic_guard_true_kissRetLocals evm evmGuy I outAsh haddFit)) <|
           ExecBlock.consNormal
-            (ExecStmt.assign (hperm := Or.inr (by simpa only [dentAfterLotStore_executionEnv, evmGuy, dentAfterGuyStore, storageStore_executionEnv, typedCallViaEVM_executionEnv_eq hkissCall, typedCallViaEVM_executionEnv_eq hashCall, typedCallViaEVM_executionEnv_eq hcall] using hperm))
+            (ExecStmt.assign (hperm := Or.inr (by simpa only [dentAfterLotStore_executionEnv, evmGuy, dentAfterGuyStore, setStorage_executionEnv, typedCallViaEVM_executionEnv_eq hkissCall, typedCallViaEVM_executionEnv_eq hashCall, typedCallViaEVM_executionEnv_eq hcall] using hperm))
               (evalExpr_dent_tic_var_kissRetTicLocals evm evmGuy I outAsh)
               (assign_dentTicStorage_value_of_locals evmGuy I
                 (dentKissRetTicLocals_get_id evm evmGuy I outAsh)
@@ -556,7 +556,7 @@ theorem flopperDentBodyReturns_success_moveCallerNe_ticNonzeroSplit
             (ExecStmt.requireTrue
               (evalExpr_dent_tic_guard_true_moveLocals evm evmGuy I haddFit)) <|
           ExecBlock.consNormal
-            (ExecStmt.assign (hperm := Or.inr (by simpa only [dentAfterLotStore_executionEnv, evmGuy, dentAfterGuyStore, storageStore_executionEnv, typedCallViaEVM_executionEnv_eq hcall] using hperm)) (evalExpr_dent_tic_var_moveTicLocals evm evmGuy I)
+            (ExecStmt.assign (hperm := Or.inr (by simpa only [dentAfterLotStore_executionEnv, evmGuy, dentAfterGuyStore, setStorage_executionEnv, typedCallViaEVM_executionEnv_eq hcall] using hperm)) (evalExpr_dent_tic_var_moveTicLocals evm evmGuy I)
               (assign_dentTicStorage_value_of_locals evmGuy I
                 (dentMoveTicLocals_get_id evm evmGuy I)
                 (dentMoveTicLocals_get_bids evm evmGuy I) haddFit))
@@ -906,7 +906,7 @@ theorem dentRuntimeAfterLotMap_source_eq
       (dentAfterLotStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         I).accountMap := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  simp [evmStele, dentRuntimeAfterLotMap, dentAfterLotStore, storageStore_accountMap,
+  simp [evmStele, dentRuntimeAfterLotMap, dentAfterLotStore, -setStorage_setStorage, setStorage_storage_store_accountMap,
     initState]
 
 theorem dentRuntimeTtlWord_source_eq
@@ -967,9 +967,9 @@ theorem dentRuntimeTailSuccessAccountMap_eq_postState
     simpa [EVM.twoPow] using haddFitStele
   have hold :
       runtimeOld =
-        Stele.EVM.storageLoad (dentAfterLotStore evmStele I)
-          (dentAfterLotStore evmStele I).executionEnv.codeOwner packedSlot := by
+        (dentAfterLotStore evmStele I).storage.load packedSlot := by
     have hslot := congrArg (fun accounts => solcSlotWordAt packedSlot accounts I) hAfter
+    rw [storage_load_eq_solcSlotWord]
     simpa [runtimeOld, packedSlot, solcSlotWordAt, solcSlotWord, evmStele,
       initState, dentAfterLotStore_executionEnv] using hslot
   have hstored :
@@ -981,17 +981,15 @@ theorem dentRuntimeTailSuccessAccountMap_eq_postState
       runtimeOld.toNat % 2 ^ 160 +
             (UInt256.land runtimeAdd uint48Mask).toNat * 2 ^ 160 +
           runtimeOld.toNat / 2 ^ 208 * 2 ^ 208 =
-        (Stele.EVM.storageLoad (dentAfterLotStore evmStele I)
-              (dentAfterLotStore evmStele I).executionEnv.codeOwner packedSlot).toNat %
+        ((dentAfterLotStore evmStele I).storage.load packedSlot).toNat %
             2 ^ 160 +
           (UInt256.land (dentTicPostWord evmStele I) uint48Mask).toNat *
             2 ^ 160 +
-        (Stele.EVM.storageLoad (dentAfterLotStore evmStele I)
-              (dentAfterLotStore evmStele I).executionEnv.codeOwner packedSlot).toNat /
+        ((dentAfterLotStore evmStele I).storage.load packedSlot).toNat /
             2 ^ 208 *
           2 ^ 208
     rw [hold, hmaskedRuntime, hsourceClean]
-  simpa [evmStele, initState, storageStore_accountMap, dentAfterLotStore_executionEnv,
+  simpa [evmStele, initState, -setStorage_setStorage, setStorage_storage_store_accountMap, dentAfterLotStore_executionEnv,
     packedSlot, runtimeOld, runtimeAdd, dentRuntimeTailSuccessAccountMap, dentAfterTicStore,
     dentPostState, hstored] using
     congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts packedSlot
@@ -1006,20 +1004,21 @@ theorem dentRuntimeAfterGuyMap_eq_afterGuyStore
   let packedSlot := auctionPackedSlot (dentIdWord I)
   have hold :
       solcSlotWord σ I packedSlot =
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner packedSlot := by
+        evmStele.storage.load packedSlot := by
     have hword := congrArg (fun accounts => solcSlotWordAt packedSlot accounts I) hAccounts
+    rw [storage_load_eq_solcSlotWord]
     simpa [solcSlotWordAt, solcSlotWord, hEnv] using hword
   have hstored :
       setAddressOffset0Word (solcSlotWord σ I packedSlot) (UInt256.ofNat I.source.val) =
         setAddressOffset0Word
-          (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner packedSlot)
+          (evmStele.storage.load packedSlot)
           (UInt256.ofNat evmStele.executionEnv.source.val) := by
     simp [hold, hEnv]
-  simpa [dentRuntimeAfterGuyMap, dentAfterGuyStore, storageStore_accountMap, hEnv,
+  simpa [dentRuntimeAfterGuyMap, dentAfterGuyStore, -setStorage_setStorage, setStorage_storage_store_accountMap, hEnv,
     packedSlot, hstored] using
     congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts packedSlot
       (setAddressOffset0Word
-        (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner packedSlot)
+        (evmStele.storage.load packedSlot)
         (UInt256.ofNat evmStele.executionEnv.source.val))) hAccounts
 
 theorem dentRuntimeTtlWord_afterGuy_eq
@@ -1034,13 +1033,13 @@ theorem dentRuntimeTtlWord_afterGuy_eq
       Eq
         (dentRuntimeAfterLotMap I.codeOwner (dentRuntimeAfterGuyMap I.codeOwner σ I) I)
         (dentAfterLotStore (dentAfterGuyStore evmStele I) I).accountMap := by
-    simpa [dentRuntimeAfterLotMap, dentAfterLotStore, storageStore_accountMap,
-      dentAfterGuyStore, storageStore_executionEnv, hEnv] using
+    simpa [dentRuntimeAfterLotMap, dentAfterLotStore, -setStorage_setStorage, setStorage_storage_store_accountMap,
+      dentAfterGuyStore, setStorage_executionEnv, hEnv] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (auctionLotSlot (dentIdWord I)) (dentLotWord I)) hAfterGuy
   have h := congrArg (fun accounts => uint48Offset0Word ⟨6⟩ accounts I) hAfterLot
   simpa [dentRuntimeTtlWord, dentTtlWord, dentAfterLotStore_executionEnv,
-    dentAfterGuyStore, storageStore_executionEnv, hEnv] using h
+    dentAfterGuyStore, setStorage_executionEnv, hEnv] using h
 
 theorem dentRuntimeTailSuccessAccountMap_afterGuy_eq_postState
     {σ : AccountMap} {evmStele : EVM.State} {I : ExecutionEnv}
@@ -1065,7 +1064,7 @@ theorem dentRuntimeTailSuccessAccountMap_afterGuy_eq_postState
       Eq (dentRuntimeAfterLotMap I.codeOwner σGuy I)
         (dentAfterLotStore evmGuy I).accountMap := by
     simpa [σGuy, evmGuy, dentRuntimeAfterLotMap, dentAfterLotStore,
-      storageStore_accountMap, dentAfterGuyStore, storageStore_executionEnv, hEnv] using
+      -setStorage_setStorage, setStorage_storage_store_accountMap, dentAfterGuyStore, setStorage_executionEnv, hEnv] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (auctionLotSlot (dentIdWord I)) (dentLotWord I)) hAfterGuy
   have httl :
@@ -1077,7 +1076,7 @@ theorem dentRuntimeTailSuccessAccountMap_afterGuy_eq_postState
       (dentNow48Word evmGuy).toNat +
           (dentTtlWord (dentAfterLotStore evmGuy I)).toNat < 2 ^ 48 := by
     simpa [σGuy, evmGuy, dentNow48Word, dentTimestampWord, dentAfterGuyStore,
-      storageStore_executionEnv, hEnv, httl] using haddFit
+      setStorage_executionEnv, hEnv, httl] using haddFit
   have hmaskedRuntime :
       UInt256.land runtimeAdd uint48Mask = dentTicPostWord evmGuy I := by
     apply u256_inj
@@ -1089,7 +1088,7 @@ theorem dentRuntimeTailSuccessAccountMap_afterGuy_eq_postState
       (dentRuntimeTtlWord I.codeOwner σGuy I) haddFit]
     rw [dentTicPostWord_toNat evmGuy I haddFitStele]
     simpa [σGuy, evmGuy, dentNow48Word, dentTimestampWord, dentAfterGuyStore,
-      storageStore_executionEnv, hEnv, httl]
+      setStorage_executionEnv, hEnv, httl]
   have hsourceClean :
       UInt256.land (dentTicPostWord evmGuy I) uint48Mask =
         dentTicPostWord evmGuy I := by
@@ -1099,11 +1098,11 @@ theorem dentRuntimeTailSuccessAccountMap_afterGuy_eq_postState
     simpa [EVM.twoPow] using haddFitStele
   have hold :
       runtimeOld =
-        Stele.EVM.storageLoad (dentAfterLotStore evmGuy I)
-          (dentAfterLotStore evmGuy I).executionEnv.codeOwner packedSlot := by
+        (dentAfterLotStore evmGuy I).storage.load packedSlot := by
     have hslot := congrArg (fun accounts => solcSlotWordAt packedSlot accounts I) hAfterLot
+    rw [storage_load_eq_solcSlotWord]
     simpa [runtimeOld, packedSlot, solcSlotWordAt, solcSlotWord,
-      dentAfterLotStore_executionEnv, evmGuy, dentAfterGuyStore, storageStore_executionEnv,
+      dentAfterLotStore_executionEnv, evmGuy, dentAfterGuyStore, setStorage_executionEnv,
       hEnv] using hslot
   have hstored :
       dentRuntimeTicStoredWord I.codeOwner σGuy I = dentTicStoredWord evmGuy I := by
@@ -1114,18 +1113,16 @@ theorem dentRuntimeTailSuccessAccountMap_afterGuy_eq_postState
       runtimeOld.toNat % 2 ^ 160 +
             (UInt256.land runtimeAdd uint48Mask).toNat * 2 ^ 160 +
           runtimeOld.toNat / 2 ^ 208 * 2 ^ 208 =
-        (Stele.EVM.storageLoad (dentAfterLotStore evmGuy I)
-              (dentAfterLotStore evmGuy I).executionEnv.codeOwner packedSlot).toNat %
+        ((dentAfterLotStore evmGuy I).storage.load packedSlot).toNat %
             2 ^ 160 +
           (UInt256.land (dentTicPostWord evmGuy I) uint48Mask).toNat *
             2 ^ 160 +
-        (Stele.EVM.storageLoad (dentAfterLotStore evmGuy I)
-              (dentAfterLotStore evmGuy I).executionEnv.codeOwner packedSlot).toNat /
+        ((dentAfterLotStore evmGuy I).storage.load packedSlot).toNat /
             2 ^ 208 *
           2 ^ 208
     rw [hold, hmaskedRuntime, hsourceClean]
-  simpa [σGuy, evmGuy, storageStore_accountMap, dentAfterLotStore_executionEnv,
-    dentAfterGuyStore, storageStore_executionEnv, hEnv, packedSlot, runtimeOld, runtimeAdd,
+  simpa [σGuy, evmGuy, -setStorage_setStorage, setStorage_storage_store_accountMap, dentAfterLotStore_executionEnv,
+    dentAfterGuyStore, setStorage_executionEnv, hEnv, packedSlot, runtimeOld, runtimeAdd,
     dentRuntimeTailSuccessAccountMap, dentAfterTicStore, dentPostState, hstored] using
     congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts packedSlot
       (dentTicStoredWord evmGuy I)) hAfterLot

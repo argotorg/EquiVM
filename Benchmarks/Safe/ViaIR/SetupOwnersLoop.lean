@@ -63,16 +63,16 @@ theorem safeSetupOwnersLoop (fuel : Nat) (p : SetupOwnersInput) (evm : EVM.State
       · exact .inl ⟨hrev, .whileRevert hcond hbody⟩
       have hm₂ : WordArrayBuffer mem₂ ptr p.owners := hm.preserved (by omega)
         (fun off count hlo hin ↦ hr₂ off count (by omega) (hin.trans hm.size))
-      have hee₂ : (writeOwnerLink evm current p.owners[i]).executionEnv = I := by
-        simpa only [writeOwnerLink, storageStore_executionEnv] using hee
+      have hee₂ : (writeOwnerLinkOn evm current p.owners[i]).executionEnv = I := by
+        simpa only [writeOwnerLinkOn_executionEnv] using hee
       obtain ⟨hrev, htail⟩ | ⟨locals', evm', current', mem', aw', k', C', htail, hl', hc',
           hee', hw', h₃, hsize', hr'⟩ :=
-        ih (writeOwnerLink evm current p.owners[i]) h₂ (hl.next p.owners[i]) (by omega)
+        ih (writeOwnerLinkOn evm current p.owners[i]) h₂ (hl.next p.owners[i]) (by omega)
           hee₂ hm₂ (ho i hi)
       · exact .inl ⟨hrev, .whileTrue hcond hbody htail⟩
       refine .inr ⟨locals', evm', current', mem', aw', k', C',
         .whileTrue hcond hbody htail, hl', hc', hee', ?_, h₃, hsize'.trans hsize₂, ?_⟩
-      · simpa only [writeOwnerLink, storageStore_σ₀] using hw'
+      · simpa only [writeOwnerLinkOn_σ₀] using hw'
       · intro off count hlo hin
         rw [hr' off count hlo (by omega), hr₂ off count hlo hin]
 

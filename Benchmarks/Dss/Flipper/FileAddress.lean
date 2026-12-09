@@ -158,14 +158,18 @@ theorem evalExpr_fileAddressWhatEq_false {evm : EVM.State} {I : ExecutionEnv}
   simp [evalExpr?, evalBinaryOp?, hwhat]
   all_goals decide
 
-theorem assign_fileAddressCatStorage (evm : EVM.State) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨7⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩)
-        (fileAddressDataKey I))
-    assignStorageRef? config { contract := contract, locals := fileAddressLocals I } evm
+/-- The storage map after `cat = data`. -/
+def fileAddressCatSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store ⟨7⟩
+    (setAddressOffset0Word (s.load ⟨7⟩) (fileAddressDataKey I))
+
+theorem assign_fileAddressCatStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileAddressLocals I }
+      (evm₀.setStorage s)
       .storage catRef (.address (fileAddressData I)) =
-        .ok ({ contract := contract, locals := fileAddressLocals I }, evm') := by
-  intro evm'
+        .ok ({ contract := contract, locals := fileAddressLocals I },
+          evm₀.setStorage (fileAddressCatSlots s I)) := by
   rw [fileAddressData_value_masked I]
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := addrSt)
@@ -175,20 +179,18 @@ theorem assign_fileAddressCatStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [catRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
       (hloc := by rfl)
-
-  simpa [addrLoc, evm'] using
-    storageLocStore_address_offset0_own evm ⟨7⟩ (fileAddressDataKey I)
-      (fileAddressDataKey_canonical I)
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 s ⟨7⟩ (fileAddressDataKey I)
+      (fileAddressDataKey_canonical I))
 
 theorem flipperFileAddressSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
     (hauth : solcSlotWordAt (flipperCallerWardsSlot I) σ I = ⟨1⟩)
-    (hwhat : fileAddressWhat I = fileAddressCatBytes) :
+    (hwhat : fileAddressWhat I = fileAddressCatBytes)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     let locals := fileAddressLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨7⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨7⟩)
-        (fileAddressDataKey I))
+    let evm1 := evm0.setStorage (fileAddressCatSlots evm0.storage I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -217,7 +219,12 @@ theorem flipperFileAddressSourceBodySplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage catRef (.address (fileAddressData I)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1, evm0, initState] using assign_fileAddressCatStorage evm0 I
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have h := assign_fileAddressCatStorage hex acc.storage I
+    rw [hself] at h
+    simpa [locals, evm1, evm0, storage_initState hacc] using h
   have hprefix {result : ExecResult}
       (hwrite : ExecBlock config { contract := contract, locals := locals } evm0
         [.assign .storage catRef (.var "data")] result) :
@@ -589,22 +596,22 @@ theorem flipperFileAddressBodyCoreOk
           some (fileAddressLocals I))
     (hreach : ∃ k C, RD flipperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨886⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let data := fileAddressDataKey I
   let locals := fileAddressLocals I
   let stored := setAddressOffset0Word (solcSlotWord σ I ⟨7⟩) data
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨7⟩ stored
+  let evm1 := evm0.setStorage (fileAddressCatSlots evm0.storage I)
   have hbodySplit :
       (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
         (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
         fileAddressTransition.body .staticViolation) := by
-    simpa [evm0, evm1, locals, stored, data, solcSlotWord, initState,
-      Stele.EVM.storageLoad] using
+    simpa only [evm0, evm1, locals] using
       (flipperFileAddressSourceBodySplit (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauth hwhat)
+        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauth hwhat hexists)
   obtain ⟨_, _, hdecoded⟩ := flipperFileAddressX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := flipperFileAddressX_authorized (I := I) hauth hdecoded
@@ -620,7 +627,12 @@ theorem flipperFileAddressBodyCoreOk
         (sstoreAccountMap I.codeOwner σ ⟨7⟩ stored) ByteArray.empty := by
     simpa [stored, data] using hret
   exact hret'.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 hperm)
-    (by simp [evm1, evm0, initState, storageStore_accountMap])
+    (by
+      obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+      simp only [evm1, evm0]
+      rw [sstoreAccountMap_of_get? hacc, storage_initState hacc,
+        setStorage_initState_accountMap hacc]
+      simp only [fileAddressCatSlots, stored, data, solcSlotWord_of_get? hacc])
     (by
       rw [show fileAddressTransition.returnType = [] by rfl]
       exact returnEquiv.fallthrough rfl (by rfl) (by native_decide))
@@ -700,7 +712,8 @@ theorem flipperFileAddressBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = flipperBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (flipperSelBytes 6)) :
+    (hsel : selIs I (flipperSelBytes 6))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (flipperSelBytes 6) rfl hsel
@@ -713,7 +726,7 @@ theorem flipperFileAddressBodyCore {σ σ₀ A I} {g : UInt256}
   · by_cases hauth : solcSlotWordAt (flipperCallerWardsSlot I) σ I = ⟨1⟩
     · by_cases hwhat : fileAddressWhat I = fileAddressCatBytes
       · exact flipperFileAddressBodyCoreOk hcode hsize hwv hsz68 hauth hwhat
-          hdispatch (flipperDecode_fileAddress_ok hsz68) hreach
+          hdispatch (flipperDecode_fileAddress_ok hsz68) hreach hexists
       · exact flipperFileAddressBodyCoreUnrecognized hcode hsize hwv hsz68 hauth hwhat
           hdispatch (flipperDecode_fileAddress_ok hsz68) hreach
     · exact flipperFileAddressBodyCoreUnauthorized hcode hsize hwv hsz68 hauth hdispatch

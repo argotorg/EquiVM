@@ -216,190 +216,84 @@ theorem evalExpr_endFileAddressWhatEq_false {evm : EVM.State} {I : ExecutionEnv}
   simp [evalExpr?, evalBinaryOp?, hwhat]
   all_goals decide
 
-theorem evalStorageRef_endFileAddress_auth (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source) :
-    evalStorageRef config { contract := contract, locals := endFileAddressLocals I } evm
-      (wardsRef sender) = .ok (endRelyAuthEvaledRef I) := by
-  simp [evalStorageRef, evalStorageRefStep, wardsRef, sender, envValue,
-    endRelyAuthEvaledRef, endRelyAuthKey, hsrc, valueToKey?, EvalResult.bind,
-    EvalResult.ofOption, bind, pure, evalExpr?]
-
-theorem evalExpr_endFileAddress_auth_true (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endRelyAuthStorageSlot I) =
-        ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := endFileAddressLocals I } evm
-      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := endFileAddressLocals I } evm
-        (.storage (wardsRef sender)) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := endFileAddressLocals I })
-      (slot := wardsRef sender)
-      (er := endRelyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (endRelyAuthStorageSlot I))
-      (value := .int 1)
-      (hbase := by simp [endFileAddressLocals, wardsRef])
-      (her := evalStorageRef_endFileAddress_auth evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        simpa [hload] using storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))]
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  rfl
-
-theorem evalExpr_endFileAddress_auth_false (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endRelyAuthStorageSlot I) ≠
-        ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := endFileAddressLocals I } evm
-      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := endFileAddressLocals I } evm
-        (.storage (wardsRef sender)) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (endRelyAuthStorageSlot I)).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := endFileAddressLocals I })
-      (slot := wardsRef sender)
-      (er := endRelyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (endRelyAuthStorageSlot I))
-      (hbase := by simp [endFileAddressLocals, wardsRef])
-      (her := evalStorageRef_endFileAddress_auth evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm (endRelyAuthStorageSlot I))
-  have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (endRelyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
-    intro hbad
-    rw [Value.int.injEq] at hbad
-    apply hload
-    exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
-  have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (endRelyAuthStorageSlot I)).toNat) == Value.int 1) = false := by
-    exact beq_eq_false_iff_ne.mpr hne
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (endRelyAuthStorageSlot I)).toNat))
-      (Value.int 1) = .ok (.bool false)
-  simp only [evalBinaryOp?]
-  rw [hbeq]
-
 theorem evalStorageRef_endFileAddress_live (evm : EVM.State) (I : ExecutionEnv) :
     evalStorageRef config { contract := contract, locals := endFileAddressLocals I } evm
       liveRef = .ok endLiveEvaledRef := by
   simp [endLiveEvaledRef, liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
     pure, bind]
 
-theorem evalExpr_endFileAddress_live_true (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := endFileAddressLocals I } evm
-      (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := endFileAddressLocals I } evm
-        (.storage liveRef) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := endFileAddressLocals I })
-      (slot := liveRef)
-      (er := endLiveEvaledRef)
-      (t := .int uint256Int)
-      (loc := wordLoc ⟨8⟩)
-      (value := .int 1)
-      (hbase := by simp [endFileAddressLocals, liveRef])
-      (her := evalStorageRef_endFileAddress_live evm I)
-      (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨8⟩)]
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  rfl
+/-- The storage map after writing the masked `data` address into the slot's address field. -/
+def endFileAddressSlots (s : SlotMap) (I : ExecutionEnv) (slot : UInt256) : SlotMap :=
+  s.store slot
+    (setAddressOffset0Word (s.load slot) (endFileAddressDataMaskedWord I))
 
-theorem evalExpr_endFileAddress_live_false (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := endFileAddressLocals I } evm
-      (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := endFileAddressLocals I } evm
-        (.storage liveRef) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := endFileAddressLocals I })
-      (slot := liveRef)
-      (er := endLiveEvaledRef)
-      (t := .int uint256Int)
-      (loc := wordLoc ⟨8⟩)
-      (hbase := by simp [endFileAddressLocals, liveRef])
-      (her := evalStorageRef_endFileAddress_live evm I)
-      (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
-  have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
-        Value.int 1 := by
-    intro hbad
-    rw [Value.int.injEq] at hbad
-    apply hload
-    exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
-  have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ==
-        Value.int 1) = false := by
-    exact beq_eq_false_iff_ne.mpr hne
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat))
-      (Value.int 1) = .ok (.bool false)
-  simp only [evalBinaryOp?]
-  rw [hbeq]
+section Stele
 
-def endFileAddressPostState (evm : EVM.State) (I : ExecutionEnv) (slot : UInt256) :
-    EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-      (endFileAddressDataMaskedWord I))
+variable {evm₀ : EVM.State}
 
-theorem endFileAddressAssignAddress (evm : EVM.State) (I : ExecutionEnv)
+theorem evalExpr_endFileAddress_auth_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (endRelyAuthStorageSlot I) = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := endFileAddressLocals I }
+      (evm₀.setStorage s)
+      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
+  evalExpr_auth_true_of_wards_none hex s I (endFileAddressLocals I)
+    (by simp [endFileAddressLocals]) hsrc hload
+
+theorem evalExpr_endFileAddress_auth_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (endRelyAuthStorageSlot I) ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := endFileAddressLocals I }
+      (evm₀.setStorage s)
+      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
+  evalExpr_auth_false_of_wards_none hex s I (endFileAddressLocals I)
+    (by simp [endFileAddressLocals]) hsrc hload
+
+theorem evalExpr_endFileAddress_live_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hload : s.load ⟨8⟩ = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := endFileAddressLocals I }
+      (evm₀.setStorage s)
+      (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) :=
+  evalExpr_endStorageEqOne_true hex s (by simp [endFileAddressLocals, liveRef])
+    (evalStorageRef_endFileAddress_live _ I)
+    (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl) hload
+
+theorem evalExpr_endFileAddress_live_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (hload : s.load ⟨8⟩ ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := endFileAddressLocals I }
+      (evm₀.setStorage s)
+      (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) :=
+  evalExpr_endStorageEqOne_false hex s (by simp [endFileAddressLocals, liveRef])
+    (evalStorageRef_endFileAddress_live _ I)
+    (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl) hload
+
+theorem endFileAddressAssignAddress (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
     (slot : UInt256) (ref : StorageRef) (er : EvaledStorageRef)
     (hbase : (endFileAddressLocals I).get? ref.base = none)
     (her :
-      evalStorageRef config { contract := contract, locals := endFileAddressLocals I } evm ref =
-        .ok er)
+      evalStorageRef config { contract := contract, locals := endFileAddressLocals I }
+        (evm₀.setStorage s) ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some addrSt)
     (hloc : config.storageBackend.locate? er = some (.leaf (addrLoc slot))) :
-    assignStorageRef? config { contract := contract, locals := endFileAddressLocals I } evm
-      .storage ref (.address (endFileAddressData I)) =
+    assignStorageRef? config { contract := contract, locals := endFileAddressLocals I }
+      (evm₀.setStorage s) .storage ref (.address (endFileAddressData I)) =
         .ok ({ contract := contract, locals := endFileAddressLocals I },
-          endFileAddressPostState evm I slot) := by
+          evm₀.setStorage (endFileAddressSlots s I slot)) := by
   rw [endFileAddressData_value_masked I]
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := addrSt)
       (er := er)
-      (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
+      (loc := addrLoc slot) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := hbase)
       (her := her)
       (hty := hty)
       (hloc := hloc)
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 s slot (endFileAddressDataMaskedWord I)
+      (endFileAddressDataMaskedWord_canonical I))
 
-  simpa [addrLoc, endFileAddressPostState] using
-    storageLocStore_address_offset0_own evm slot (endFileAddressDataMaskedWord I)
-      (endFileAddressDataMaskedWord_canonical I)
+end Stele
 
 /-! ### Dispatch reachability -/
 
@@ -1382,21 +1276,24 @@ theorem endFileAddressX_unrecognized {σ I} {g : Sat256} {s0 : State} {k C : ℕ
     (endRelyAuthHashMem_size I) (endRelyAuthHashMem_read64 I)
     (by simp only [List.length_cons, List.length_nil]; omega)
 
+section Stele
+
+variable {evm₀ : EVM.State}
+
 /-! ### Source execution -/
 
-theorem endFileAddressSourceAuthReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I ≠ ⟨1⟩) :
+theorem endFileAddressSourceAuthReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) ≠ ⟨1⟩) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    let evm0 := evm₀.setStorage s
     ExecTransitionBody config contract evm0 locals fileAddressTransition.body .reverted := by
   intro locals evm0
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_false evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_false hex s I hsrc hauth
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileAddressTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
@@ -1415,62 +1312,58 @@ theorem endFileAddressSourceAuthReverts {σ σ₀ A I} {g : UInt256}
         [ .ite (.binary .eq (.var "what") cureLit) [ .assign .storage cureRef (.var "data") ]
         [ .require (.boolLit false) ] ] ] ] ] ] ]
       ] : List Stmt))
-      (by simp [evm0, initState]; exact hwv)
+      (by simpa [evm0] using hwv)
       hguard
 
-theorem endFileAddressSourceLiveReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I ≠ ⟨1⟩) :
+theorem endFileAddressSourceLiveReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ ≠ ⟨1⟩) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    let evm0 := evm₀.setStorage s
     ExecTransitionBody config contract evm0 locals fileAddressTransition.body .reverted := by
   intro locals evm0
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_false evm0 I hlive
+    exact evalExpr_endFileAddress_live_false hex s I hlive
   have hblock :
       ExecBlock config { contract := contract, locals := locals } evm0 fileAddressTransition.body
         .reverted := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     exact ExecBlock.consRevert (ExecStmt.requireFalse hguardLive)
   simpa [ExecTransitionBody, fileAddressTransition, nonpayable, auth, locals, evm0] using
     ExecFuncBody.execBlockRevert hblock
 
-theorem endFileAddressSourceVatOkSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩)
+theorem endFileAddressSourceVatOkSplit (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩)
     (hwhat : endFileAddressWhat I = endFileAddressVatBytes) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := endFileAddressPostState evm0 I ⟨1⟩
-    (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (endFileAddressSlots s I ⟨1⟩)
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
-      (I.perm = false → ExecTransitionBody config contract evm0 locals
+      (evm₀.executionEnv.perm = false → ExecTransitionBody config contract evm0 locals
         fileAddressTransition.body .staticViolation) := by
   intro locals evm0 evm1
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_true evm0 I hlive
+    exact evalExpr_endFileAddress_live_true hex s I hlive
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vatLit) = .ok (.bool true) := by
@@ -1489,7 +1382,7 @@ theorem endFileAddressSourceVatOkSplit {σ σ₀ A I} {g : UInt256}
         .storage vatRef (.address (endFileAddressData I)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
     simpa [locals, evm1] using
-      endFileAddressAssignAddress evm0 I ⟨1⟩ vatRef
+      endFileAddressAssignAddress hex s I ⟨1⟩ vatRef
         ({ base := "vat", steps := [] } : EvaledStorageRef)
         (by simp [endFileAddressLocals, vatRef])
         (by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -1501,44 +1394,42 @@ theorem endFileAddressSourceVatOkSplit {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0
         fileAddressTransition.body result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) ?_
     exact execBlock_singleton (ExecStmt.iteTrue hvat hwrite)
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign) ExecBlock.nil))
+      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm)) hdata hassign) ExecBlock.nil))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
       (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hdata hassign
-        (by simp only [evm0, initState]; exact hperm))))
+        (by simpa [evm0] using hperm))))
 
-theorem endFileAddressSourceCatOkSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩)
+theorem endFileAddressSourceCatOkSplit (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩)
     (hnotVat : endFileAddressWhat I ≠ endFileAddressVatBytes)
     (hwhat : endFileAddressWhat I = endFileAddressCatBytes) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := endFileAddressPostState evm0 I ⟨2⟩
-    (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (endFileAddressSlots s I ⟨2⟩)
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
-      (I.perm = false → ExecTransitionBody config contract evm0 locals
+      (evm₀.executionEnv.perm = false → ExecTransitionBody config contract evm0 locals
         fileAddressTransition.body .staticViolation) := by
   intro locals evm0 evm1
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_true evm0 I hlive
+    exact evalExpr_endFileAddress_live_true hex s I hlive
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vatLit) = .ok (.bool false) := by
@@ -1564,7 +1455,7 @@ theorem endFileAddressSourceCatOkSplit {σ σ₀ A I} {g : UInt256}
         .storage catRef (.address (endFileAddressData I)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
     simpa [locals, evm1] using
-      endFileAddressAssignAddress evm0 I ⟨2⟩ catRef
+      endFileAddressAssignAddress hex s I ⟨2⟩ catRef
         ({ base := "cat", steps := [] } : EvaledStorageRef)
         (by simp [endFileAddressLocals, catRef])
         (by simp [catRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -1576,7 +1467,7 @@ theorem endFileAddressSourceCatOkSplit {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0
         fileAddressTransition.body result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) ?_
     exact execBlock_singleton (ExecStmt.iteFalse hvat
@@ -1584,38 +1475,36 @@ theorem endFileAddressSourceCatOkSplit {σ σ₀ A I} {g : UInt256}
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign) ExecBlock.nil))
+      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm)) hdata hassign) ExecBlock.nil))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
       (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hdata hassign
-        (by simp only [evm0, initState]; exact hperm))))
+        (by simpa [evm0] using hperm))))
 
-theorem endFileAddressSourceDogOkSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩)
+theorem endFileAddressSourceDogOkSplit (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩)
     (hnotVat : endFileAddressWhat I ≠ endFileAddressVatBytes)
     (hnotCat : endFileAddressWhat I ≠ endFileAddressCatBytes)
     (hwhat : endFileAddressWhat I = endFileAddressDogBytes) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := endFileAddressPostState evm0 I ⟨3⟩
-    (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (endFileAddressSlots s I ⟨3⟩)
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
-      (I.perm = false → ExecTransitionBody config contract evm0 locals
+      (evm₀.executionEnv.perm = false → ExecTransitionBody config contract evm0 locals
         fileAddressTransition.body .staticViolation) := by
   intro locals evm0 evm1
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_true evm0 I hlive
+    exact evalExpr_endFileAddress_live_true hex s I hlive
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vatLit) = .ok (.bool false) := by
@@ -1648,7 +1537,7 @@ theorem endFileAddressSourceDogOkSplit {σ σ₀ A I} {g : UInt256}
         .storage dogRef (.address (endFileAddressData I)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
     simpa [locals, evm1] using
-      endFileAddressAssignAddress evm0 I ⟨3⟩ dogRef
+      endFileAddressAssignAddress hex s I ⟨3⟩ dogRef
         ({ base := "dog", steps := [] } : EvaledStorageRef)
         (by simp [endFileAddressLocals, dogRef])
         (by simp [dogRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -1660,7 +1549,7 @@ theorem endFileAddressSourceDogOkSplit {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0
         fileAddressTransition.body result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) ?_
     exact execBlock_singleton (ExecStmt.iteFalse hvat
@@ -1669,39 +1558,37 @@ theorem endFileAddressSourceDogOkSplit {σ σ₀ A I} {g : UInt256}
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign) ExecBlock.nil))
+      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm)) hdata hassign) ExecBlock.nil))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
       (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hdata hassign
-        (by simp only [evm0, initState]; exact hperm))))
+        (by simpa [evm0] using hperm))))
 
-theorem endFileAddressSourceVowOkSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩)
+theorem endFileAddressSourceVowOkSplit (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩)
     (hnotVat : endFileAddressWhat I ≠ endFileAddressVatBytes)
     (hnotCat : endFileAddressWhat I ≠ endFileAddressCatBytes)
     (hnotDog : endFileAddressWhat I ≠ endFileAddressDogBytes)
     (hwhat : endFileAddressWhat I = endFileAddressVowBytes) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := endFileAddressPostState evm0 I ⟨4⟩
-    (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (endFileAddressSlots s I ⟨4⟩)
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
-      (I.perm = false → ExecTransitionBody config contract evm0 locals
+      (evm₀.executionEnv.perm = false → ExecTransitionBody config contract evm0 locals
         fileAddressTransition.body .staticViolation) := by
   intro locals evm0 evm1
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_true evm0 I hlive
+    exact evalExpr_endFileAddress_live_true hex s I hlive
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vatLit) = .ok (.bool false) := by
@@ -1741,7 +1628,7 @@ theorem endFileAddressSourceVowOkSplit {σ σ₀ A I} {g : UInt256}
         .storage vowRef (.address (endFileAddressData I)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
     simpa [locals, evm1] using
-      endFileAddressAssignAddress evm0 I ⟨4⟩ vowRef
+      endFileAddressAssignAddress hex s I ⟨4⟩ vowRef
         ({ base := "vow", steps := [] } : EvaledStorageRef)
         (by simp [endFileAddressLocals, vowRef])
         (by simp [vowRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -1753,7 +1640,7 @@ theorem endFileAddressSourceVowOkSplit {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0
         fileAddressTransition.body result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) ?_
     exact execBlock_singleton (ExecStmt.iteFalse hvat
@@ -1763,40 +1650,38 @@ theorem endFileAddressSourceVowOkSplit {σ σ₀ A I} {g : UInt256}
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign) ExecBlock.nil))
+      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm)) hdata hassign) ExecBlock.nil))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
       (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hdata hassign
-        (by simp only [evm0, initState]; exact hperm))))
+        (by simpa [evm0] using hperm))))
 
-theorem endFileAddressSourcePotOkSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩)
+theorem endFileAddressSourcePotOkSplit (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩)
     (hnotVat : endFileAddressWhat I ≠ endFileAddressVatBytes)
     (hnotCat : endFileAddressWhat I ≠ endFileAddressCatBytes)
     (hnotDog : endFileAddressWhat I ≠ endFileAddressDogBytes)
     (hnotVow : endFileAddressWhat I ≠ endFileAddressVowBytes)
     (hwhat : endFileAddressWhat I = endFileAddressPotBytes) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := endFileAddressPostState evm0 I ⟨5⟩
-    (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (endFileAddressSlots s I ⟨5⟩)
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
-      (I.perm = false → ExecTransitionBody config contract evm0 locals
+      (evm₀.executionEnv.perm = false → ExecTransitionBody config contract evm0 locals
         fileAddressTransition.body .staticViolation) := by
   intro locals evm0 evm1
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_true evm0 I hlive
+    exact evalExpr_endFileAddress_live_true hex s I hlive
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vatLit) = .ok (.bool false) := by
@@ -1843,7 +1728,7 @@ theorem endFileAddressSourcePotOkSplit {σ σ₀ A I} {g : UInt256}
         .storage potRef (.address (endFileAddressData I)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
     simpa [locals, evm1] using
-      endFileAddressAssignAddress evm0 I ⟨5⟩ potRef
+      endFileAddressAssignAddress hex s I ⟨5⟩ potRef
         ({ base := "pot", steps := [] } : EvaledStorageRef)
         (by simp [endFileAddressLocals, potRef])
         (by simp [potRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -1855,7 +1740,7 @@ theorem endFileAddressSourcePotOkSplit {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0
         fileAddressTransition.body result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) ?_
     exact execBlock_singleton (ExecStmt.iteFalse hvat
@@ -1866,16 +1751,17 @@ theorem endFileAddressSourcePotOkSplit {σ σ₀ A I} {g : UInt256}
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign) ExecBlock.nil))
+      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm)) hdata hassign) ExecBlock.nil))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
       (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hdata hassign
-        (by simp only [evm0, initState]; exact hperm))))
+        (by simpa [evm0] using hperm))))
 
-theorem endFileAddressSourceSpotOkSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩)
+theorem endFileAddressSourceSpotOkSplit (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩)
     (hnotVat : endFileAddressWhat I ≠ endFileAddressVatBytes)
     (hnotCat : endFileAddressWhat I ≠ endFileAddressCatBytes)
     (hnotDog : endFileAddressWhat I ≠ endFileAddressDogBytes)
@@ -1883,24 +1769,21 @@ theorem endFileAddressSourceSpotOkSplit {σ σ₀ A I} {g : UInt256}
     (hnotPot : endFileAddressWhat I ≠ endFileAddressPotBytes)
     (hwhat : endFileAddressWhat I = endFileAddressSpotBytes) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := endFileAddressPostState evm0 I ⟨6⟩
-    (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (endFileAddressSlots s I ⟨6⟩)
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
-      (I.perm = false → ExecTransitionBody config contract evm0 locals
+      (evm₀.executionEnv.perm = false → ExecTransitionBody config contract evm0 locals
         fileAddressTransition.body .staticViolation) := by
   intro locals evm0 evm1
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_true evm0 I hlive
+    exact evalExpr_endFileAddress_live_true hex s I hlive
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vatLit) = .ok (.bool false) := by
@@ -1954,7 +1837,7 @@ theorem endFileAddressSourceSpotOkSplit {σ σ₀ A I} {g : UInt256}
         .storage spotRef (.address (endFileAddressData I)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
     simpa [locals, evm1] using
-      endFileAddressAssignAddress evm0 I ⟨6⟩ spotRef
+      endFileAddressAssignAddress hex s I ⟨6⟩ spotRef
         ({ base := "spot", steps := [] } : EvaledStorageRef)
         (by simp [endFileAddressLocals, spotRef])
         (by simp [spotRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -1966,7 +1849,7 @@ theorem endFileAddressSourceSpotOkSplit {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0
         fileAddressTransition.body result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) ?_
     exact execBlock_singleton (ExecStmt.iteFalse hvat
@@ -1978,16 +1861,17 @@ theorem endFileAddressSourceSpotOkSplit {σ σ₀ A I} {g : UInt256}
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign) ExecBlock.nil))
+      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm)) hdata hassign) ExecBlock.nil))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
       (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hdata hassign
-        (by simp only [evm0, initState]; exact hperm))))
+        (by simpa [evm0] using hperm))))
 
-theorem endFileAddressSourceCureOkSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩)
+theorem endFileAddressSourceCureOkSplit (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩)
     (hnotVat : endFileAddressWhat I ≠ endFileAddressVatBytes)
     (hnotCat : endFileAddressWhat I ≠ endFileAddressCatBytes)
     (hnotDog : endFileAddressWhat I ≠ endFileAddressDogBytes)
@@ -1996,24 +1880,21 @@ theorem endFileAddressSourceCureOkSplit {σ σ₀ A I} {g : UInt256}
     (hnotSpot : endFileAddressWhat I ≠ endFileAddressSpotBytes)
     (hwhat : endFileAddressWhat I = endFileAddressCureBytes) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := endFileAddressPostState evm0 I ⟨7⟩
-    (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (endFileAddressSlots s I ⟨7⟩)
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
-      (I.perm = false → ExecTransitionBody config contract evm0 locals
+      (evm₀.executionEnv.perm = false → ExecTransitionBody config contract evm0 locals
         fileAddressTransition.body .staticViolation) := by
   intro locals evm0 evm1
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_true evm0 I hlive
+    exact evalExpr_endFileAddress_live_true hex s I hlive
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vatLit) = .ok (.bool false) := by
@@ -2074,7 +1955,7 @@ theorem endFileAddressSourceCureOkSplit {σ σ₀ A I} {g : UInt256}
         .storage cureRef (.address (endFileAddressData I)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
     simpa [locals, evm1] using
-      endFileAddressAssignAddress evm0 I ⟨7⟩ cureRef
+      endFileAddressAssignAddress hex s I ⟨7⟩ cureRef
         ({ base := "cure", steps := [] } : EvaledStorageRef)
         (by simp [endFileAddressLocals, cureRef])
         (by simp [cureRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -2086,7 +1967,7 @@ theorem endFileAddressSourceCureOkSplit {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0
         fileAddressTransition.body result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) ?_
     exact execBlock_singleton (ExecStmt.iteFalse hvat
@@ -2099,16 +1980,17 @@ theorem endFileAddressSourceCureOkSplit {σ σ₀ A I} {g : UInt256}
   constructor
   · intro hperm
     exact ExecFuncBody.execBlockOK
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign) ExecBlock.nil))
+      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm)) hdata hassign) ExecBlock.nil))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
       (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hdata hassign
-        (by simp only [evm0, initState]; exact hperm))))
+        (by simpa [evm0] using hperm))))
 
-theorem endFileAddressSourceUnrecognizedReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : endRelyAuthWord σ I = ⟨1⟩)
-    (hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩)
+theorem endFileAddressSourceUnrecognizedReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlive : s.load ⟨8⟩ = ⟨1⟩)
     (hnotVat : endFileAddressWhat I ≠ endFileAddressVatBytes)
     (hnotCat : endFileAddressWhat I ≠ endFileAddressCatBytes)
     (hnotDog : endFileAddressWhat I ≠ endFileAddressDogBytes)
@@ -2117,20 +1999,17 @@ theorem endFileAddressSourceUnrecognizedReverts {σ σ₀ A I} {g : UInt256}
     (hnotSpot : endFileAddressWhat I ≠ endFileAddressSpotBytes)
     (hnotCure : endFileAddressWhat I ≠ endFileAddressCureBytes) :
     let locals := endFileAddressLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    let evm0 := evm₀.setStorage s
     ExecTransitionBody config contract evm0 locals fileAddressTransition.body .reverted := by
   intro locals evm0
   have hguardAuth :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_endFileAddress_auth_true evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_endFileAddress_auth_true hex s I hsrc hauth
   have hguardLive :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_endFileAddress_live_true evm0 I hlive
+    exact evalExpr_endFileAddress_live_true hex s I hlive
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vatLit) = .ok (.bool false) := by
@@ -2243,14 +2122,17 @@ theorem endFileAddressSourceUnrecognizedReverts {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0 fileAddressTransition.body
         .reverted := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguardLive) ?_
     exact ExecBlock.consRevert (ExecStmt.iteFalse hvat hcatBlock)
   simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockRevert hblock
 
+end Stele
+
 theorem endFileAddressBodyCoreStore
-    {σ σ₀ A I} {g : UInt256} {slot : UInt256}
+    {σ σ₀ A I} {g : UInt256} {slot : UInt256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hcode : I.code = endBytecode)
     (hdispatch : dispatchMsg contract I.calldata = some fileAddressTransition)
     (hdecode :
@@ -2262,8 +2144,8 @@ theorem endFileAddressBodyCoreStore
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         (endFileAddressLocals I) fileAddressTransition.body
         (.returned { contract := contract, locals := endFileAddressLocals I }
-          (endFileAddressPostState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I slot) none))
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (endFileAddressSlots acc.storage I slot)) none))
     (hret :
       RDret endBytecode (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -2272,29 +2154,22 @@ theorem endFileAddressBodyCoreStore
             (endFileAddressDataMaskedWord I)))
         ByteArray.empty) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let stored :=
-    setAddressOffset0Word (solcSlotWord σ I slot) (endFileAddressDataMaskedWord I)
   have henc : returnEquiv ByteArray.empty none fileAddressTransition.returnType := by
     simpa [fileAddressTransition] using
       (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
         (dvs := []) rfl (by native_decide) (by native_decide))
-  have hret' :
-      RDret endBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (sstoreAccountMap I.codeOwner σ slot stored) ByteArray.empty := by
-    simpa [stored] using hret
-  simpa [evmStele] using
-    hret'.reEquivExecutionGen hcode hdispatch hdecode
-      (by simpa [evmStele] using hbody)
-      (by simp [endFileAddressPostState, evmStele, initState, storageStore_accountMap,
-        stored, solcSlotWord, solcSlotWordAt, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]) henc
+  exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody
+    (by
+      rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc,
+        solcSlotWord_of_get? hacc]
+      rfl)
+    henc
 
 theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = endBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (selectorOf fileAddressTransition)) :
+    (hsel : selIs I (selectorOf fileAddressTransition))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsel' : selIs I endFileAddressConcreteSelector := by
     simpa [endFileAddressSelectorBytes, endFileAddressConcreteSelector] using hsel
@@ -2309,29 +2184,24 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
   · have hdecode := endDecode_fileAddress_ok (I := I) hsz68
     obtain ⟨_, _, hdecoded⟩ :=
       endFileAddressX_decoded (g := Sat256.ofUInt256 g) hsz68 hsize hreach
-    let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hsrc : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.source = I.source := rfl
+    have hwvS : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.weiValue = ⟨0⟩ := hwv
     by_cases hauth : endRelyAuthWord σ I = ⟨1⟩
-    · have hauthStele : endRelyAuthWord σ I = ⟨1⟩ := hauth
+    · have hauthS := (solcSlotWord_of_get? hacc (endRelyAuthStorageSlot I)).symm.trans hauth
       obtain ⟨_, _, hauthPc⟩ := endFileAddressX_authorized (I := I) hauth hdecoded
       by_cases hlive : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩
-      · have hliveStele : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩ := hlive
+      · have hliveS := (solcSlotWord_of_get? hacc ⟨8⟩).symm.trans hlive
         obtain ⟨_, _, hswitch⟩ := endFileAddressX_live (I := I) hlive hauthPc
         have hsz36 : 36 ≤ I.calldata.size := by omega
         by_cases hvat : endFileAddressWhat I = endFileAddressVatBytes
         · have hvatWord :
               calldataWord I.calldata 4 = ABI.bytesToWord endFileAddressVatBytes :=
             endFileAddressWhatWord_eq_of_bytes_eq hsz36 hvat
-          have hbodySplit :
-              (I.perm = true → ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-                fileAddressTransition.body
-                (.returned { contract := contract, locals := endFileAddressLocals I }
-                  (endFileAddressPostState evmStele I ⟨1⟩) none)) ∧
-              (I.perm = false → ExecTransitionBody config contract evmStele
-                (endFileAddressLocals I) fileAddressTransition.body .staticViolation) := by
-            simpa [evmStele] using
-              endFileAddressSourceVatOkSplit
-                (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                hwv hauthStele hliveStele hvat
+          have hbodySplit := endFileAddressSourceVatOkSplit hex acc.storage hwvS hsrc hauthS hliveS hvat
+          rw [hself] at hbodySplit
           rcases
             RD.endFileAddressStoreVatSplit hswitch hvatWord (by simp) with
               ⟨hperm, _, _, hstore⟩ | ⟨hperm, hstatic⟩
@@ -2339,7 +2209,7 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
           · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
           have hret := endFileAddressX_logReturn (I := I) (g := Sat256.ofUInt256 g)
             hperm hstore
-          exact endFileAddressBodyCoreStore hcode hdispatch hdecode (hbodySplit.1 hperm) hret
+          exact endFileAddressBodyCoreStore hacc hcode hdispatch hdecode (hbodySplit.1 hperm) hret
         · have hnotVatWord :
               calldataWord I.calldata 4 ≠ ABI.bytesToWord endFileAddressVatBytes :=
             endFileAddressWhatWord_ne_of_bytes_ne hsz36 hvat (by native_decide)
@@ -2348,17 +2218,8 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
           · have hcatWord :
                 calldataWord I.calldata 4 = ABI.bytesToWord endFileAddressCatBytes :=
               endFileAddressWhatWord_eq_of_bytes_eq hsz36 hcat
-            have hbodySplit :
-                (I.perm = true → ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-                  fileAddressTransition.body
-                  (.returned { contract := contract, locals := endFileAddressLocals I }
-                    (endFileAddressPostState evmStele I ⟨2⟩) none)) ∧
-                (I.perm = false → ExecTransitionBody config contract evmStele
-                  (endFileAddressLocals I) fileAddressTransition.body .staticViolation) := by
-              simpa [evmStele] using
-                endFileAddressSourceCatOkSplit
-                  (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                  hwv hauthStele hliveStele hvat hcat
+            have hbodySplit := endFileAddressSourceCatOkSplit hex acc.storage hwvS hsrc hauthS hliveS hvat hcat
+            rw [hself] at hbodySplit
             rcases
               RD.endFileAddressStoreCatSplit hcatPc hcatWord (by simp) with
                 ⟨hperm, _, _, hstore⟩ | ⟨hperm, hstatic⟩
@@ -2366,7 +2227,7 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
             · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
             have hret := endFileAddressX_logReturn (I := I) (g := Sat256.ofUInt256 g)
               hperm hstore
-            exact endFileAddressBodyCoreStore hcode hdispatch hdecode (hbodySplit.1 hperm) hret
+            exact endFileAddressBodyCoreStore hacc hcode hdispatch hdecode (hbodySplit.1 hperm) hret
           · have hnotCatWord :
                 calldataWord I.calldata 4 ≠ ABI.bytesToWord endFileAddressCatBytes :=
               endFileAddressWhatWord_ne_of_bytes_ne hsz36 hcat (by native_decide)
@@ -2375,17 +2236,8 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
             · have hdogWord :
                   calldataWord I.calldata 4 = ABI.bytesToWord endFileAddressDogBytes :=
                 endFileAddressWhatWord_eq_of_bytes_eq hsz36 hdog
-              have hbodySplit :
-                  (I.perm = true → ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-                    fileAddressTransition.body
-                    (.returned { contract := contract, locals := endFileAddressLocals I }
-                      (endFileAddressPostState evmStele I ⟨3⟩) none)) ∧
-                  (I.perm = false → ExecTransitionBody config contract evmStele
-                    (endFileAddressLocals I) fileAddressTransition.body .staticViolation) := by
-                simpa [evmStele] using
-                  endFileAddressSourceDogOkSplit
-                    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                    hwv hauthStele hliveStele hvat hcat hdog
+              have hbodySplit := endFileAddressSourceDogOkSplit hex acc.storage hwvS hsrc hauthS hliveS hvat hcat hdog
+              rw [hself] at hbodySplit
               rcases
                 RD.endFileAddressStoreDogSplit hdogPc hdogWord (by simp) with
                   ⟨hperm, _, _, hstore⟩ | ⟨hperm, hstatic⟩
@@ -2393,7 +2245,7 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
               · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
               have hret := endFileAddressX_logReturn (I := I) (g := Sat256.ofUInt256 g)
                 hperm hstore
-              exact endFileAddressBodyCoreStore hcode hdispatch hdecode (hbodySplit.1 hperm) hret
+              exact endFileAddressBodyCoreStore hacc hcode hdispatch hdecode (hbodySplit.1 hperm) hret
             · have hnotDogWord :
                   calldataWord I.calldata 4 ≠ ABI.bytesToWord endFileAddressDogBytes :=
                 endFileAddressWhatWord_ne_of_bytes_ne hsz36 hdog (by native_decide)
@@ -2402,17 +2254,8 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
               · have hvowWord :
                     calldataWord I.calldata 4 = ABI.bytesToWord endFileAddressVowBytes :=
                   endFileAddressWhatWord_eq_of_bytes_eq hsz36 hvow
-                have hbodySplit :
-                    (I.perm = true → ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-                      fileAddressTransition.body
-                      (.returned { contract := contract, locals := endFileAddressLocals I }
-                        (endFileAddressPostState evmStele I ⟨4⟩) none)) ∧
-                    (I.perm = false → ExecTransitionBody config contract evmStele
-                      (endFileAddressLocals I) fileAddressTransition.body .staticViolation) := by
-                  simpa [evmStele] using
-                    endFileAddressSourceVowOkSplit
-                      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                      hwv hauthStele hliveStele hvat hcat hdog hvow
+                have hbodySplit := endFileAddressSourceVowOkSplit hex acc.storage hwvS hsrc hauthS hliveS hvat hcat hdog hvow
+                rw [hself] at hbodySplit
                 rcases
                   RD.endFileAddressStoreVowSplit hvowPc hvowWord (by simp) with
                     ⟨hperm, _, _, hstore⟩ | ⟨hperm, hstatic⟩
@@ -2420,7 +2263,7 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
                 · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
                 have hret := endFileAddressX_logReturn (I := I) (g := Sat256.ofUInt256 g)
                   hperm hstore
-                exact endFileAddressBodyCoreStore hcode hdispatch hdecode (hbodySplit.1 hperm) hret
+                exact endFileAddressBodyCoreStore hacc hcode hdispatch hdecode (hbodySplit.1 hperm) hret
               · have hnotVowWord :
                     calldataWord I.calldata 4 ≠ ABI.bytesToWord endFileAddressVowBytes :=
                   endFileAddressWhatWord_ne_of_bytes_ne hsz36 hvow (by native_decide)
@@ -2430,17 +2273,8 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
                 · have hpotWord :
                       calldataWord I.calldata 4 = ABI.bytesToWord endFileAddressPotBytes :=
                     endFileAddressWhatWord_eq_of_bytes_eq hsz36 hpot
-                  have hbodySplit :
-                      (I.perm = true → ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-                        fileAddressTransition.body
-                        (.returned { contract := contract, locals := endFileAddressLocals I }
-                          (endFileAddressPostState evmStele I ⟨5⟩) none)) ∧
-                      (I.perm = false → ExecTransitionBody config contract evmStele
-                        (endFileAddressLocals I) fileAddressTransition.body .staticViolation) := by
-                    simpa [evmStele] using
-                      endFileAddressSourcePotOkSplit
-                        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                        hwv hauthStele hliveStele hvat hcat hdog hvow hpot
+                  have hbodySplit := endFileAddressSourcePotOkSplit hex acc.storage hwvS hsrc hauthS hliveS hvat hcat hdog hvow hpot
+                  rw [hself] at hbodySplit
                   rcases
                     RD.endFileAddressStorePotSplit hpotPc hpotWord (by simp) with
                       ⟨hperm, _, _, hstore⟩ | ⟨hperm, hstatic⟩
@@ -2448,7 +2282,7 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
                   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
                   have hret := endFileAddressX_logReturn (I := I) (g := Sat256.ofUInt256 g)
                     hperm hstore
-                  exact endFileAddressBodyCoreStore hcode hdispatch hdecode (hbodySplit.1 hperm) hret
+                  exact endFileAddressBodyCoreStore hacc hcode hdispatch hdecode (hbodySplit.1 hperm) hret
                 · have hnotPotWord :
                       calldataWord I.calldata 4 ≠ ABI.bytesToWord endFileAddressPotBytes :=
                     endFileAddressWhatWord_ne_of_bytes_ne hsz36 hpot (by native_decide)
@@ -2458,18 +2292,8 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
                   · have hspotWord :
                         calldataWord I.calldata 4 = ABI.bytesToWord endFileAddressSpotBytes :=
                       endFileAddressWhatWord_eq_of_bytes_eq hsz36 hspot
-                    have hbodySplit :
-                        (I.perm = true → ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-                          fileAddressTransition.body
-                          (.returned { contract := contract, locals := endFileAddressLocals I }
-                            (endFileAddressPostState evmStele I ⟨6⟩) none)) ∧
-                        (I.perm = false → ExecTransitionBody config contract evmStele
-                          (endFileAddressLocals I) fileAddressTransition.body .staticViolation)
-                            := by
-                      simpa [evmStele] using
-                        endFileAddressSourceSpotOkSplit
-                          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                          hwv hauthStele hliveStele hvat hcat hdog hvow hpot hspot
+                    have hbodySplit := endFileAddressSourceSpotOkSplit hex acc.storage hwvS hsrc hauthS hliveS hvat hcat hdog hvow hpot hspot
+                    rw [hself] at hbodySplit
                     rcases
                       RD.endFileAddressStoreSpotSplit hspotPc hspotWord (by simp) with
                         ⟨hperm, _, _, hstore⟩ | ⟨hperm, hstatic⟩
@@ -2477,7 +2301,7 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
                     · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
                     have hret := endFileAddressX_logReturn (I := I) (g := Sat256.ofUInt256 g)
                       hperm hstore
-                    exact endFileAddressBodyCoreStore hcode hdispatch hdecode (hbodySplit.1 hperm) hret
+                    exact endFileAddressBodyCoreStore hacc hcode hdispatch hdecode (hbodySplit.1 hperm) hret
                   · have hnotSpotWord :
                         calldataWord I.calldata 4 ≠ ABI.bytesToWord endFileAddressSpotBytes :=
                       endFileAddressWhatWord_ne_of_bytes_ne hsz36 hspot (by native_decide)
@@ -2487,18 +2311,8 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
                     · have hcureWord :
                           calldataWord I.calldata 4 = ABI.bytesToWord endFileAddressCureBytes :=
                         endFileAddressWhatWord_eq_of_bytes_eq hsz36 hcure
-                      have hbodySplit :
-                          (I.perm = true → ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-                            fileAddressTransition.body
-                            (.returned { contract := contract, locals := endFileAddressLocals I }
-                              (endFileAddressPostState evmStele I ⟨7⟩) none)) ∧
-                          (I.perm = false → ExecTransitionBody config contract evmStele
-                            (endFileAddressLocals I) fileAddressTransition.body .staticViolation)
-                              := by
-                        simpa [evmStele] using
-                          endFileAddressSourceCureOkSplit
-                            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                            hwv hauthStele hliveStele hvat hcat hdog hvow hpot hspot hcure
+                      have hbodySplit := endFileAddressSourceCureOkSplit hex acc.storage hwvS hsrc hauthS hliveS hvat hcat hdog hvow hpot hspot hcure
+                      rw [hself] at hbodySplit
                       rcases
                         RD.endFileAddressStoreCureSplit hcurePc hcureWord (by simp) with
                           ⟨hperm, _, _, hstore⟩ | ⟨hperm, hstatic⟩
@@ -2506,43 +2320,25 @@ theorem endFileAddressBody {σ σ₀ A I} {g : UInt256}
                       · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
                       have hret := endFileAddressX_logReturn (I := I)
                         (g := Sat256.ofUInt256 g) hperm hstore
-                      exact endFileAddressBodyCoreStore hcode hdispatch hdecode (hbodySplit.1 hperm) hret
+                      exact endFileAddressBodyCoreStore hacc hcode hdispatch hdecode (hbodySplit.1 hperm) hret
                     · have hnotCureWord :
                           calldataWord I.calldata 4 ≠ ABI.bytesToWord endFileAddressCureBytes :=
                         endFileAddressWhatWord_ne_of_bytes_ne hsz36 hcure (by native_decide)
-                      have hbody :
-                          ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-                            fileAddressTransition.body .reverted := by
-                        simpa [evmStele] using
-                          endFileAddressSourceUnrecognizedReverts
-                            (σ := σ)
-                            (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                            hwv hauthStele hliveStele hvat hcat hdog hvow hpot hspot hcure
+                      have hbody := endFileAddressSourceUnrecognizedReverts hex acc.storage hwvS hsrc hauthS hliveS hvat hcat hdog hvow hpot hspot hcure
+                      rw [hself] at hbody
                       exact (endFileAddressX_unrecognized hnotVatWord hnotCatWord
                         hnotDogWord hnotVowWord hnotPotWord hnotSpotWord hnotCureWord hswitch)
                         |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
-      · have hliveStele : solcSlotWordAt ⟨8⟩ σ I ≠ ⟨1⟩ := by
-          intro hbad
-          exact hlive hbad
-        have hbody :
-            ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-              fileAddressTransition.body .reverted := by
-          simpa [evmStele] using
-            endFileAddressSourceLiveReverts
-              (σ := σ) (σ₀ := σ₀)
-              (A := A) (I := I) (g := g) hwv hauthStele hliveStele
+      · have hliveS : SlotMap.load acc.storage ⟨8⟩ ≠ ⟨1⟩ := by
+          rw [← solcSlotWord_of_get? hacc]; exact hlive
+        have hbody := endFileAddressSourceLiveReverts hex acc.storage hwvS hsrc hauthS hliveS
+        rw [hself] at hbody
         exact (endFileAddressX_notLive (I := I) hlive hauthPc)
           |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
-    · have hauthStele : endRelyAuthWord σ I ≠ ⟨1⟩ := by
-        intro hbad
-        exact hauth hbad
-      have hbody :
-          ExecTransitionBody config contract evmStele (endFileAddressLocals I)
-            fileAddressTransition.body .reverted := by
-        simpa [evmStele] using
-          endFileAddressSourceAuthReverts
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := g) hwv hauthStele
+    · have hauthS : SlotMap.load acc.storage (endRelyAuthStorageSlot I) ≠ ⟨1⟩ := by
+        rw [← solcSlotWord_of_get? hacc]; exact hauth
+      have hbody := endFileAddressSourceAuthReverts hex acc.storage hwvS hsrc hauthS
+      rw [hself] at hbody
       exact (endFileAddressX_unauthorized (I := I) hauth hdecoded)
         |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
   · exact (endFileAddressX_shortarg (g := Sat256.ofUInt256 g) hsz4 hsize (by omega) hreach)

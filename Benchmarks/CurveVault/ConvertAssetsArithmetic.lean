@@ -35,7 +35,7 @@ theorem vaultAssetsArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hpEval : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "precision", steps := []}) = .ok (.int (Int.ofNat p.toNat)) := by
     have hh := vaultEvalScalar evm locals "precision" (.int (.uint ⟨256, by decide⟩)) ⟨15⟩ hp rfl rfl
-    simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using hh
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using hh
   have haEval : evalExpr? config {contract := contract, locals := locals1} evm (.var "_shares") =
       .ok (.int (Int.ofNat shares.toNat)) :=
     evalExpr_varUInt256 (by rw [store_get_ne _ _ (by decide +kernel)]; exact ha)
@@ -112,7 +112,7 @@ theorem vaultAssetsArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (.storage {base := "totalSupply", steps := []}) = .ok (.int (Int.ofNat s.toNat)) := by
     have hh := vaultEvalScalar evm locals2 "totalSupply" (.int (.uint ⟨256, by decide⟩)) ⟨14⟩
       (by rw [store_get_ne _ _ (by decide +kernel), store_get_ne _ _ (by decide +kernel)]; exact hsupply) rfl rfl
-    simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using hh
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using hh
   have h1000 : evalExpr? config {contract := contract, locals := locals2} evm (.intLit 1000) =
       .ok (.int (Int.ofNat (UInt256.ofNat 1000).toNat)) := by simp [evalExpr?, pure]; rfl
   have hpEval2 : evalExpr? config {contract := contract, locals := locals2} evm (.var "precision_") =

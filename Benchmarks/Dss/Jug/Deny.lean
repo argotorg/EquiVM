@@ -10,7 +10,7 @@ namespace Benchmarks.Dss.Jug
 
 /-- The storage map after `wards[usr] = 0`. -/
 def denySlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
-  SlotMap.store s (relyUsrStorageSlot I) ⟨0⟩
+  s.store (relyUsrStorageSlot I) ⟨0⟩
 
 theorem jugDecode_deny_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     config.externalABI.decodeCalldata? (denyTransition.params.map Param.name)
@@ -31,9 +31,9 @@ variable {evm₀ : EVM.State}
 
 theorem denyAssign (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := relyStore I }
-      (Stele.EVM.setStorage evm₀ s) .storage (wardsRef (.var "usr")) (.int 0) =
+      (evm₀.setStorage s) .storage (wardsRef (.var "usr")) (.int 0) =
         .ok ({ contract := contract, locals := relyStore I },
-          Stele.EVM.setStorage evm₀ (denySlots s I)) := by
+          evm₀.setStorage (denySlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (loc := wordLoc (relyUsrStorageSlot I)) (hleaf := Or.inl ⟨_, rfl⟩)
@@ -46,19 +46,19 @@ theorem denyAssign (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEn
 theorem jugDenyBodyReturns (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hperm : evm₀.executionEnv.perm = true) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (relyStore I)
+    ExecTransitionBody config contract (evm₀.setStorage s) (relyStore I)
       denyTransition.body
       (.returned { contract := contract, locals := relyStore I }
-        (Stele.EVM.setStorage evm₀ (denySlots s I)) none) := by
+        (evm₀.setStorage (denySlots s I)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   simpa [denyTransition, nonpayable, auth] using
     nonpayableRequireAssignStorageBlock (hperm := by simpa using hperm)
       (cfg := config)
       (stele := { contract := contract, locals := relyStore I })
-      (evm := Stele.EVM.setStorage evm₀ s)
-      (evm' := Stele.EVM.setStorage evm₀ (denySlots s I))
+      (evm := evm₀.setStorage s)
+      (evm' := evm₀.setStorage (denySlots s I))
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rhs := .intLit 0)
       (ref := wardsRef (.var "usr"))
@@ -71,16 +71,16 @@ theorem jugDenyBodyReturns (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : Exe
 theorem jugDenyBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hperm : evm₀.executionEnv.perm = false) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (relyStore I)
+    ExecTransitionBody config contract (evm₀.setStorage s) (relyStore I)
       denyTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
   simpa [denyTransition, nonpayable, auth] using
     nonpayableRequireAssignStorageBlockStatic
       (cfg := config)
       (stele := { contract := contract, locals := relyStore I })
-      (evm := Stele.EVM.setStorage evm₀ s)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rhs := .intLit 0)
       (ref := wardsRef (.var "usr"))
@@ -95,15 +95,15 @@ theorem jugDenyBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : Exec
 theorem jugDenyBodyReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (relyStore I)
+    (hauth : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (relyStore I)
       denyTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [denyTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := relyStore I })
-      (evm := Stele.EVM.setStorage evm₀ s)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.assign .storage (wardsRef (.var "usr")) (.intLit 0)])
       (by simpa using hwv)

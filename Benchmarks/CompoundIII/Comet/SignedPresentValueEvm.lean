@@ -33,7 +33,7 @@ theorem cometNegate256Nonneg {v : CometWithExtendedAssetListImmutables}
   exact ⟨_, _, r2⟩
 
 theorem cometSignedPresentValue {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray} {aw : UInt256}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem rdata : ByteArray} {aw : UInt256}
     {σ : AccountMap} {k C : Nat} {principal ret : UInt256} {R : List UInt256}
     (hstack : R.length + 12 ≤ 1024) (hs : SourceState s0 ee σ evm)
     (hret : (D_J (deployedRuntime v) 0).contains ret = true)
@@ -43,9 +43,9 @@ theorem cometSignedPresentValue {v : CometWithExtendedAssetListImmutables}
       ∃ k' C', RD (deployedRuntime v) ee g s0 ret
         (signedPresentValueWord evm principal :: R) mem aw rdata σ k' C') ∨
     (¬ -(2^103 : Int) < signed104 principal ∧ RDrev (deployedRuntime v) g s0) := by
-  let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
+  let w0 := evm.storage.load ⟨0⟩
   have hw0 : solcSlotWordAt (UInt256.ofNat 0) σ ee = w0 := by
-    simpa only [w0, hs.env] using (hs.storageRead ⟨0⟩).symm
+    simpa only [w0, hs.env] using (hs.slotRead ⟨0⟩).symm
   by_cases hpos : 0 ≤ signed104 principal
   · have hmin : -(2^103 : Int) < signed104 principal := by omega
     refine Or.inl ⟨hmin, ?_⟩

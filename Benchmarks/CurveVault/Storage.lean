@@ -1,4 +1,5 @@
 import Benchmarks.CurveVault.Common
+import Reasoning.ExternalCall
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.VyperDispatch
 namespace Benchmarks.CurveVault
@@ -17,20 +18,20 @@ theorem vaultReadMapping (evm : EVM.State) (base : Ident) (keys : List KeyValue)
     (hloc : boundedStorage.locate? {base := base, steps := keys.map .mindex} =
       some (.leaf (vyperWordLoc slot ty))) :
     config.storageBackend.read {base := base, steps := keys.map .mindex} (.elem ty)
-      (Stele.EVM.storage evm) =
-      .ok (wordToElem ty (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)) := by
+      evm.storage =
+      .ok (wordToElem ty (evm.storage.load slot)) := by
   change (do
-    let _ ← vyperCheckRef? boundedStorage.locate? _ (Stele.EVM.storage evm)
+    let _ ← vyperCheckRef? boundedStorage.locate? _ evm.storage
       {base := base, steps := keys.map .mindex}
-    vyperReadRaw? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := base, steps := keys.map .mindex} (.elem ty)) = _
+    vyperReadRaw? boundedStorage.locate? _ evm.storage {base := base, steps := keys.map .mindex} (.elem ty)) = _
   simp only [vyperCheckRef?, vyperCheckSteps_mappings, vyperReadRaw?, vyperLeafLoc?, hloc,
     EvalResult.bind, EvalResult.ofOption, pure, bind]
-  rw [storageLocLoad_vyperWord, Stele.EVM.storage_load]
+  rw [storageLocLoad_vyperWord]
 
 theorem vaultReadScalar (evm : EVM.State) (name : Ident) (ty : ElemType) (slot : UInt256)
     (hloc : boundedStorage.locate? {base := name, steps := []} = some (.leaf (vyperWordLoc slot ty))) :
-    config.storageBackend.read {base := name, steps := []} (.elem ty) (Stele.EVM.storage evm) =
-      .ok (wordToElem ty (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)) :=
+    config.storageBackend.read {base := name, steps := []} (.elem ty) evm.storage =
+      .ok (wordToElem ty (evm.storage.load slot)) :=
   vaultReadMapping evm name [] ty slot hloc
 
 theorem vaultEvalScalar (evm : EVM.State) (locals : Store) (name : Ident)
@@ -40,32 +41,31 @@ theorem vaultEvalScalar (evm : EVM.State) (locals : Store) (name : Ident)
     (hloc : boundedStorage.locate? {base := name, steps := []} = some (.leaf (vyperWordLoc slot ty))) :
     evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := name, steps := []}) =
-      .ok (wordToElem ty (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)) := by
+      .ok (wordToElem ty (evm.storage.load slot)) := by
   apply evalExpr_storage_scalar_of_read (er := {base := name, steps := []}) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]) hty
   exact vaultReadScalar evm name ty slot hloc
 
-theorem vaultAssignScalarUint256 (evm : State) (locals : Store) (name : Ident)
+theorem vaultAssignScalarUint256 (evm : EVM.State) (locals : Store) (name : Ident)
     (slot value : UInt256) (hbase : locals.get? name = none)
     (hty : storageTypeAt? contract.storage {base := name, steps := []} = some (.elem (.int (.uint ⟨256, by decide⟩))))
     (hloc : boundedStorage.locate? {base := name, steps := []} = some (.leaf (uint256Loc slot)))
     (hname : name ≠ "_controller") :
     assignStorageRef? config {contract := contract, locals := locals} evm .storage
       {base := name, steps := []} (.int (Int.ofNat value.toNat)) =
-      .ok ({contract := contract, locals := locals}, Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot value) := by
-  rw [← Stele.EVM.setStorage_store]
+      .ok ({contract := contract, locals := locals}, evm.setStorage (evm.storage.store slot value)) := by
   apply assignStorageRef_storage_of_write (er := {base := name, steps := []}) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]) hty
   have hbackend : config.storageBackend.write {base := name, steps := []}
-      (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat)) (Stele.EVM.storage evm) =
+      (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat)) evm.storage =
       boundedStorage.write {base := name, steps := []} (.elem (.int (.uint ⟨256, by decide⟩)))
-        (.int (Int.ofNat value.toNat)) (Stele.EVM.storage evm) := by
+        (.int (Int.ofNat value.toNat)) evm.storage := by
     simp only [config, storageBackend, show (name == "_controller") = false from beq_eq_false_iff_ne.mpr hname,
       Bool.false_and, Bool.false_eq_true, if_false]
   rw [hbackend]
   change (do
-    let _ ← vyperCheckRef? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := name, steps := []}
-    vyperWriteRaw? boundedStorage.locate? _ (Stele.EVM.storage evm) {base := name, steps := []}
+    let _ ← vyperCheckRef? boundedStorage.locate? _ evm.storage {base := name, steps := []}
+    vyperWriteRaw? boundedStorage.locate? _ evm.storage {base := name, steps := []}
       (.elem (.int (.uint ⟨256, by decide⟩))) (.int (Int.ofNat value.toNat))) = _
   simp only [vyperCheckRef?, vyperCheckSteps?, vyperWriteRaw?, vyperLeafLoc?, hloc,
     EvalResult.bind, EvalResult.ofOption, pure, bind, storageLocStore_uint256]
@@ -97,13 +97,13 @@ theorem vaultControllerEval (evm : EVM.State) (locals : Store)
     (hlocals : locals.get? "_controller" = none) :
     evalExpr? config {contract := contract, locals := locals} evm
       (.cast (.storage {base := "_controller", steps := []}) (.elem .address)) =
-      .ok (.address (AccountAddress.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat)) := by
+      .ok (.address (AccountAddress.ofNat (evm.storage.load ⟨3⟩).toNat)) := by
   have h := vaultEvalScalar evm locals "_controller" (.int (.uint ⟨256, by decide⟩))
     ⟨3⟩ hlocals rfl rfl
   simp only [wordToElem, normalizeInt_uint256_word] at h
   rw [evalExpr?]
   simp only [h, EvalResult.bind, bind, castValue?, EvalResult.ofOption]
-  have hn : ¬ (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat < 0) :=
+  have hn : ¬ (Int.ofNat (evm.storage.load ⟨3⟩).toNat < 0) :=
     Int.not_lt.mpr (Int.natCast_nonneg _)
   rw [if_neg hn]
   rfl

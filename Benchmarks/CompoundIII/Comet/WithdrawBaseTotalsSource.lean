@@ -49,7 +49,7 @@ theorem withdrawBaseTotals_source (frame : Frame) (evm : EVM.State) (supplied bo
           simpa only [← hc] using assignTotalsPrincipal evm' frame.locals frame.immutables true
             (withdrawBaseTotal evm' true + borrowed) hBT
         exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hp) hsub hwS)
-          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm', withdrawBaseSupplyState, storeTotalsPrincipal, storageStore_executionEnv] using hp)) hadd hwB) ExecBlock.nil)
+          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm', withdrawBaseSupplyState, storeTotalsPrincipal, setStorage_executionEnv] using hp)) hadd hwB) ExecBlock.nil)
       · simp only [withdrawBaseTotalsResult, withdrawBaseTotalsOutcome, if_pos hs, hp,
           if_true, if_neg hb]
         have hadd := uintRangeSourceOverflow ⟨104, by decide⟩

@@ -8,7 +8,7 @@ open Benchmarks.CompoundIII.Comet.Immutables
 namespace Benchmarks.CompoundIII.Comet
 
 def supplyCollateralReserved (evm : EVM.State) (asset : AccountAddress) : UInt256 :=
-  high128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset))
+  high128 (evm.storage.load (totalsCollateralSlot asset))
 
 def supplyCollateralTotalNext (evm : EVM.State) (asset : AccountAddress) (amount : UInt256) :
     UInt256 := withdrawCollateralTotal evm asset + amount
@@ -50,7 +50,7 @@ theorem supplyCollateralPrefixOutcome_result_perm {evm evm' dst asset amount out
   have hstate := InternalOutcome.ok.inj he
   rw [← hstate]
   simpa only [supplyCollateralState, storeTotalsCollateral, storePackedWord,
-    storageStore_executionEnv] using hp
+    setStorage_executionEnv] using hp
 
 def supplyCollateralTotalExpr : Expr :=
   .inRange (.uint ⟨128, by decide⟩)

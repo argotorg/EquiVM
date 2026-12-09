@@ -17,19 +17,19 @@ theorem erc20X_transferFromAfterToLoad {σ σ₀ A I} {g : Sat256}
       (transferFromAccountMapAfterBalanceI σ I
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)) k C) :
+          (transferFromAllowanceMap σ I) I)) k C) :
     ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨543⟩
       [transferFromToBalanceRawAfterBalance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g)
           (transferFromBalanceDebitWord
-            (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I),
+            (transferFromAllowanceMap σ I) I),
         transferFromToSlot I, transferFromSelectorWord]
       (transferFromAfterToLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterBalanceI σ I
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)) k C := by
+          (transferFromAllowanceMap σ I) I)) k C := by
   obtain ⟨k, C, rd528⟩ := hreach
   let evm0 := initState σ σ₀ g A I
   have hread0_64 :
@@ -50,11 +50,10 @@ theorem erc20X_transferFromAfterToLoad {σ σ₀ A I} {g : Sat256}
   have htoLoadRaw :
       transferFromToBalanceRawAfterBalance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g)
-          (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm0 I) I) =
-        transferFromToBalanceWord evm0 I := by
+          (transferFromBalanceDebitWord (transferFromAllowanceMap σ I) I) =
+        transferFromToBalanceWord σ I := by
     simpa [evm0] using
-      (transferFromToBalanceRawAfterBalance_initState
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g))
+      (transferFromToBalanceRawAfterBalance_eq σ I)
   have hafterSize :
       (transferFromAfterFromLoadMemI σ I).size = 160 := by
     simpa [transferFromAfterFromLoadMemI, transferFromAllowanceScratchMemI] using
@@ -105,59 +104,58 @@ theorem erc20X_transferFromAfterToLoad {σ σ₀ A I} {g : Sat256}
       transferFromToBalanceRawAfterBalance] using rdAfterLoad⟩
 
 theorem erc20X_transferFromBeforeToStore {σ σ₀ A I} {g : Sat256}
-    (hfit : transferFromNewToNat (initState σ σ₀ g A I) I < UInt256.size)
+    (hfit : transferFromNewToNat σ I < UInt256.size)
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨543⟩
       [transferFromToBalanceRawAfterBalance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g)
           (transferFromBalanceDebitWord
-            (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I),
+            (transferFromAllowanceMap σ I) I),
         transferFromToSlot I, transferFromSelectorWord]
       (transferFromAfterToLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterBalanceI σ I
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)) k C) :
+          (transferFromAllowanceMap σ I) I)) k C) :
     ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨561⟩
       [transferFromToSlot I,
-        transferFromNewToWord (initState σ σ₀ g A I) I,
+        transferFromNewToWord σ I,
         transferFromToSlot I, transferFromSelectorWord]
       (transferFromAfterToLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterBalanceI σ I
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)) k C := by
+          (transferFromAllowanceMap σ I) I)) k C := by
   obtain ⟨k, C, rdAfterLoad⟩ := hreach
   let evm0 := initState σ σ₀ g A I
   have htoLoadRaw :
       transferFromToBalanceRawAfterBalance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g)
-          (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm0 I) I) =
-        transferFromToBalanceWord evm0 I := by
+          (transferFromBalanceDebitWord (transferFromAllowanceMap σ I) I) =
+        transferFromToBalanceWord σ I := by
     simpa [evm0] using
-      (transferFromToBalanceRawAfterBalance_initState
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g))
+      (transferFromToBalanceRawAfterBalance_eq σ I)
   have hnewRaw :
       transferFromToBalanceRawAfterBalance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g)
-          (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm0 I) I) +
+          (transferFromBalanceDebitWord (transferFromAllowanceMap σ I) I) +
           transferFromValueWord I =
-        transferFromNewToWord evm0 I := by
+        transferFromNewToWord σ I := by
     apply u256_inj
     rw [uadd_toNat, Nat.mod_eq_of_lt (by
       rw [htoLoadRaw]
       simpa [evm0, transferFromNewToNat] using hfit)]
-    rw [transferFromNewToWord_toNat evm0 I hfit, transferFromNewToNat, htoLoadRaw]
+    rw [transferFromNewToWord_toNat σ I hfit, transferFromNewToNat, htoLoadRaw]
   have hcreditGuardRaw :
       UInt256.lt
           (transferFromToBalanceRawAfterBalance σ I
             (transferFromAllowanceDebitI σ σ₀ A I g)
-            (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm0 I) I) +
+            (transferFromBalanceDebitWord (transferFromAllowanceMap σ I) I) +
             transferFromValueWord I)
           (transferFromToBalanceRawAfterBalance σ I
             (transferFromAllowanceDebitI σ σ₀ A I g)
-            (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm0 I) I)) = ⟨0⟩ := by
+            (transferFromBalanceDebitWord (transferFromAllowanceMap σ I) I)) = ⟨0⟩ := by
     exact ult_zero (by
       rw [uadd_toNat, Nat.mod_eq_of_lt (by
         rw [htoLoadRaw]
@@ -172,9 +170,9 @@ theorem erc20X_transferFromBeforeToStore {σ σ₀ A I} {g : Sat256}
   have hnewRaw' :
       transferFromToBalanceRawAfterBalance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g)
-          (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm0 I) I) +
+          (transferFromBalanceDebitWord (transferFromAllowanceMap σ I) I) +
           uInt256OfByteArray (I.calldata.readBytes (⟨68⟩ : UInt256).toNat 32) =
-        transferFromNewToWord evm0 I := by
+        transferFromNewToWord σ I := by
     simpa [transferFromValueWord] using hnewRaw
   have hpc561 :
       (⟨543⟩ : UInt256) + UInt256.ofNat 2 + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ +
@@ -188,14 +186,14 @@ theorem erc20X_transferFromAfterToStore {σ σ₀ A I} {g : Sat256}
     (hperm : I.perm = true)
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨561⟩
       [transferFromToSlot I,
-        transferFromNewToWord (initState σ σ₀ g A I) I,
+        transferFromNewToWord σ I,
         transferFromToSlot I, transferFromSelectorWord]
       (transferFromAfterToLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterBalanceI σ I
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)) k C) :
+          (transferFromAllowanceMap σ I) I)) k C) :
     ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨563⟩
       [transferFromSelectorWord]
       (transferFromAfterToLoadMemI σ I)
@@ -203,8 +201,8 @@ theorem erc20X_transferFromAfterToStore {σ σ₀ A I} {g : Sat256}
       (transferFromAccountMapAfterToI σ I
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)
-        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C := by
+          (transferFromAllowanceMap σ I) I)
+        (transferFromNewToWord σ I)) k C := by
   obtain ⟨k, C, rd561⟩ := hreach
   obtain ⟨k1, C1, rdAfterStore⟩ := rd561.sstore hperm
     (by vyper_erc20_transferFrom_decode) (by evm_ov)

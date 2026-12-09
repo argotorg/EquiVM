@@ -36,7 +36,8 @@ theorem stringStoreLiteSetNewShortRuntime
         (I.calldata.readBytes
           ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32) ≠ ⟨0⟩)
     (hnewShort :
-      (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)).toNat < 32) :
+      (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)).toNat < 32)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor stringStoreLiteConfig stringStoreLiteContract
       σ σ₀ g A I := by
   by_cases hflag :
@@ -48,7 +49,7 @@ theorem stringStoreLiteSetNewShortRuntime
           ⟨32⟩) ≠ ⟨0⟩
     · exact stringStoreLiteSetNewShortOldShortValidRuntime
         hcode hsize hwv hsel hsz36 hhi hoffMax hlenWord hsizeSign
-        hlenMax hpayload hnonzero hnewShort hflag hvalid
+        hlenMax hpayload hnonzero hnewShort hflag hvalid hexists
     · exact stringStoreLiteSetShortNonemptyShortMalformedRuntime
         hcode hsize hwv hsel hsz36 hhi hoffMax hlenWord hsizeSign
         hlenMax hpayload hnewShort hnonzero hflag
@@ -64,7 +65,7 @@ theorem stringStoreLiteSetNewShortRuntime
         hlenMax hpayload hnewShort hnonzero hflag hbadLong
     · exact stringStoreLiteSetShortNonemptyLongValidRuntime
         hcode hsize hwv hsel hsz36 hhi hoffMax hlenWord hsizeSign
-        hlenMax hpayload hnewShort hnonzero hflag hbadLong
+        hlenMax hpayload hnewShort hnonzero hflag hbadLong hexists
 
 
 end StringStoreLite

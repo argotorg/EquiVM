@@ -64,7 +64,7 @@ theorem clipperEvalDog (v : ClipperImmutables) (evm : EVM.State) (locals : Store
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
       (.storage dogRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+        (UInt256.land (evm.storage.load ⟨1⟩)
           solcAddrMask).toNat)) := by
   let er : EvaledStorageRef := { base := "dog", steps := [] }
   have her : evalStorageRef config
@@ -77,14 +77,14 @@ theorem clipperEvalDog (v : ClipperImmutables) (evm : EVM.State) (locals : Store
   have hloc : config.storageBackend.locate? er = some (.leaf (addrLoc ⟨1⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_address_offset0_own evm ⟨1⟩)
+    (storageLocLoad_address_offset0 evm.storage ⟨1⟩)
 
 theorem clipperDogBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "dog" = none) :
     ExecTransitionBody config contract evm locals dogTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+          (UInt256.land (evm.storage.load ⟨1⟩)
             solcAddrMask).toNat))])) (immStore v) := by
   simpa [dogTransition] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h
@@ -341,10 +341,12 @@ theorem clipperDogBody (v : ClipperImmutables) {code : ByteArray}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat
             (UInt256.land (solcSlotWord σ I ⟨1⟩) solcAddrMask).toNat))])) (immStore v) := by
-    simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       clipperDogBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at h
+    simpa [solcSlotWord, initState] using h
   have hreach := clipperReachDogBody
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (v := v) hpatch hcode hwv hsz hsize hsel

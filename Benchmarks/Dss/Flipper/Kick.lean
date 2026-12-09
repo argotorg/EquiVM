@@ -159,7 +159,7 @@ abbrev kickLocalsAfterFlux (σ : AccountMap) (I : ExecutionEnv) : Store :=
 
 abbrev kickFluxArgValsOf (evm : EVM.State) : List Value :=
   [.fixedBytes bytes32Width
-      (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)),
+      (EVM.Word.toBytesBE (evm.storage.load ⟨3⟩)),
     .address evm.executionEnv.source,
     .address evm.executionEnv.codeOwner,
     .int (Int.ofNat (kickLot evm.executionEnv).toNat)]
@@ -1305,7 +1305,8 @@ theorem evalExpr_kickKicks {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
   exact congrArg EvalResult.ok
-    (storageLocLoad_uint256_own (initState σ σ₀ g A I) ⟨6⟩)
+    ((storageLocLoad_uint256 (initState σ σ₀ g A I).storage ⟨6⟩).trans
+      (by rw [storage_initState_load]; rfl))
 
 theorem evalExpr_kickKicksLtMax_false {σ σ₀ A I} {g : Sat256}
     {locals : Store}

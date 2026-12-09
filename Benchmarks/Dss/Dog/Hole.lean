@@ -112,8 +112,7 @@ theorem dogHoleBodyCore {v : DogImmutables} {code : ByteArray}
         (.returned { contract := contract, locals := ∅, immutables := immStore v }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt ⟨4⟩ σ I).toNat))])) (immStore v) := by
-    simpa [HoleTransition, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       dogUint256GetterBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := HoleRef) (er := ({ base := "Hole", steps := [] } : EvaledStorageRef))
@@ -121,6 +120,8 @@ theorem dogHoleBodyCore {v : DogImmutables} {code : ByteArray}
         (by simp only [initState]; exact _hwv) (by simp [HoleRef])
         (by simp [evalStorageRef, evalStorageRefSteps, HoleRef, EvalResult.bind, pure, bind])
         (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [HoleTransition, solcSlotWordAt, initState] using h
   exact dogUint256GetterBodyCore (entry := ⟨504⟩) (returnPc := ⟨448⟩)
     (routine := ⟨1912⟩) (slot := ⟨4⟩)
     _hcode (dogDispatchHole _hsel) (dogDecode_Hole hsz)

@@ -206,8 +206,8 @@ theorem evalExpr_tickEnd {σ σ₀ A I} {g : Sat256} :
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
   exact congrArg EvalResult.ok
-    (flipperStorageLocLoad_uint48_offset26 (initState σ σ₀ g A I)
-      (tickBidPackedSlot I))
+    ((flipperStorageLocLoad_uint48_offset26 (initState σ σ₀ g A I).storage
+      (tickBidPackedSlot I)).trans (by rw [storage_initState_load]; rfl))
 
 theorem evalExpr_tickTic {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := tickLocals I }
@@ -228,8 +228,8 @@ theorem evalExpr_tickTic {σ σ₀ A I} {g : Sat256} :
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
   exact congrArg EvalResult.ok
-    (flipperStorageLocLoad_uint48_offset20 (initState σ σ₀ g A I)
-      (tickBidPackedSlot I))
+    ((flipperStorageLocLoad_uint48_offset20 (initState σ σ₀ g A I).storage
+      (tickBidPackedSlot I)).trans (by rw [storage_initState_load]; rfl))
 
 theorem evalExpr_tickTau {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := tickLocals I }
@@ -244,7 +244,8 @@ theorem evalExpr_tickTau {σ σ₀ A I} {g : Sat256} :
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
   exact congrArg EvalResult.ok
-    (flipperStorageLocLoad_uint48_offset6 (initState σ σ₀ g A I) ⟨5⟩)
+    ((flipperStorageLocLoad_uint48_offset6 (initState σ σ₀ g A I).storage
+      ⟨5⟩).trans (by rw [storage_initState_load]; rfl))
 
 theorem evalExpr_tickEndLtTimestamp_true {σ σ₀ A I} {g : Sat256}
     (hlt : (tickEndWord (tickBidPackedSlot I) σ I).toNat < (tickNow I).toNat) :
@@ -404,22 +405,25 @@ theorem evalExpr_tickEndNewGeNow_false {σ σ₀ A I} {g : Sat256}
   simp [evalBinaryOp?]
   exact tickEndNewWord_lt_now48_overflow hover
 
-theorem assign_tickEndStorage (evm : EVM.State) (σ : AccountMap) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (tickBidPackedSlot I)
-      (setUint48Offset26Word
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (tickBidPackedSlot I))
-        (tickEndNewWord σ I))
-    assignStorageRef? config { contract := contract, locals := tickLocalsWithEnd σ I } evm
+/-- The storage map after `bids[id].end = end_`. -/
+def tickEndSlots (s : SlotMap) (σ : AccountMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (tickBidPackedSlot I)
+    (setUint48Offset26Word (s.load (tickBidPackedSlot I)) (tickEndNewWord σ I))
+
+theorem assign_tickEndStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (σ : AccountMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := tickLocalsWithEnd σ I }
+      (evm₀.setStorage s)
       .storage (bidsF (.var "id") "end")
       (.int (Int.ofNat (tickEndNewWord σ I).toNat)) =
-        .ok ({ contract := contract, locals := tickLocalsWithEnd σ I }, evm') := by
-  intro evm'
+        .ok ({ contract := contract, locals := tickLocalsWithEnd σ I },
+          evm₀.setStorage (tickEndSlots s σ I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint48St)
       (er := tickBidEvaledRef I "end")
       (loc := uint48Loc (tickBidPackedSlot I) ⟨26, by decide⟩ (by decide)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
       (hbase := tickLocalsWithEnd_get_bids σ I)
-      (her := evalStorageRef_tickBidFieldWithEnd (evm := evm) (σ := σ) (I := I)
+      (her := evalStorageRef_tickBidFieldWithEnd (σ := σ) (I := I)
         (field := "end"))
       (hty := by
         simp [storageTypeAt?, storageTypeStep?, tickBidEvaledRef, contract, storageDecls,
@@ -429,9 +433,9 @@ theorem assign_tickEndStorage (evm : EVM.State) (σ : AccountMap) (I : Execution
           tickBidPackedSlot, bidPackedSlotOfWord, bidBaseOfWord]
         unfold bidsBase mapSlot solcMappingSlot
         rw [keyValueToWord_uint256_natCast])
-  simpa [evm'] using
-    flipperStorageLocStore_uint48_offset26 evm (tickBidPackedSlot I) (tickEndNewWord σ I)
-      (tickEndNewWord_bound σ I)
+  exact storageLocStore_threaded hex
+    (flipperStorageLocStore_uint48_offset26 s (tickBidPackedSlot I) (tickEndNewWord σ I)
+      (tickEndNewWord_bound σ I))
 
 
 theorem flipperDecode_tick_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
@@ -1311,11 +1315,11 @@ theorem flipperTickSourceBodySuccessSplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
     (hlt : (tickEndWord (tickBidPackedSlot I) σ I).toNat < (tickNow I).toNat)
     (htic : tickTicWord (tickBidPackedSlot I) σ I = ⟨0⟩)
-    (hfit : (tickNow48 I).toNat + (tickTauWord σ I).toNat < 2 ^ 48) :
+    (hfit : (tickNow48 I).toNat + (tickTauWord σ I).toNat < 2 ^ 48)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     let locals := tickLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (tickBidPackedSlot I)
-      (tickEndStoredWord σ I)
+    let evm1 := evm0.setStorage (tickEndSlots evm0.storage σ I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals tickTransition.body
       (.returned { contract := contract, locals := tickLocalsWithEnd σ I } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -1353,8 +1357,12 @@ theorem flipperTickSourceBodySuccessSplit {σ σ₀ A I} {g : UInt256}
         .storage (bidsF (.var "id") "end")
         (.int (Int.ofNat (tickEndNewWord σ I).toNat)) =
           .ok ({ contract := contract, locals := tickLocalsWithEnd σ I }, evm1) := by
-    simpa [evm1, evm0, initState, tickEndStoredWord, solcSlotWordAt, Stele.EVM.storageLoad] using
-      assign_tickEndStorage evm0 σ I
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have h := assign_tickEndStorage hex acc.storage σ I
+    rw [hself] at h
+    simpa [evm1, evm0, storage_initState hacc] using h
   have hprefix {result : ExecResult}
       (htail : ExecBlock config { contract := contract, locals := tickLocalsWithEnd σ I } evm0
         [.require (.binary .ge (.var "end_") now48),
@@ -1393,7 +1401,8 @@ theorem flipperTickBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = flipperBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (flipperSelBytes 14)) :
+    (hsel : selIs I (flipperSelBytes 14))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (flipperSelBytes 14) rfl hsel
@@ -1417,8 +1426,7 @@ theorem flipperTickBodyCore {σ σ₀ A I} {g : UInt256}
         by_cases hfitEvm :
             (tickNow48 I).toNat + (tickTauWord σ I).toNat < 2 ^ 48
         · obtain ⟨_, _, rd6216⟩ := flipperTickX_add48Success hfitEvm rd6272
-          let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (tickBidPackedSlot I)
-            (tickEndStoredWord σ I)
+          let evm1 := evm0.setStorage (tickEndSlots evm0.storage σ I)
           have hbodySplit :
               (I.perm = true → ExecTransitionBody config contract evm0 locals tickTransition.body
                 (.returned { contract := contract, locals := tickLocalsWithEnd σ I }
@@ -1428,13 +1436,19 @@ theorem flipperTickBodyCore {σ σ₀ A I} {g : UInt256}
             simpa [evm0, evm1, locals] using
               (flipperTickSourceBodySuccessSplit
                 (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-                hwv hltEvm hticEvm hfitEvm)
+                hwv hltEvm hticEvm hfitEvm hexists)
           rcases flipperTickX_storeEndSplit rd6216 with
               ⟨hperm, hret⟩ | ⟨hperm, hstatic⟩
           swap
           · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
           exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 hperm)
-            (by simp [evm1, evm0, initState, storageStore_accountMap])
+            (by
+              obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+              simp only [evm1, evm0]
+              rw [sstoreAccountMap_of_get? hacc, storage_initState hacc,
+                setStorage_initState_accountMap hacc]
+              simp only [tickEndSlots, tickEndStoredWord, solcSlotWordAt,
+                solcSlotWord_of_get? hacc])
             (by
               rw [show tickTransition.returnType = [] by rfl]
               exact returnEquiv.fallthrough rfl (by rfl) (by native_decide))

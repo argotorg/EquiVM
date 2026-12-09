@@ -79,10 +79,7 @@ theorem bidReserveGuardSource {s0 I σ evm locals s noun}
   have hr := scalarRead evm locals "reservePrice" (.int uint256Int) (auctionUint256Loc ⟨204⟩)
     (hv.storage _ (by decide)) (by native_decide) rfl
   rw [loadUint256] at hr
-  have hw : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨204⟩ =
-      solcSlotWord σ I ⟨204⟩ := by
-    exact hs.storageRead _
-  rw [hw] at hr
+  rw [hs.slotRead] at hr
   simp only [reservePriceRef, evalExpr?, hr, envValue, hs.env, pure,
     bind, EvalResult.bind, evalBinaryOp?, Int.ofNat_eq_natCast, Int.ofNat_le]
   rfl
@@ -94,8 +91,7 @@ theorem bidPercentageSource {s0 I σ evm locals s noun}
   rw [minBidIncRef, scalarRead evm locals "minBidIncrementPercentage"
     (.int uint8Int) (auctionUint8LocAt ⟨205⟩ 0) (hv.storage _ (by decide))
       (by native_decide) rfl, loadUint8]
-  rw [bidPercentage, hs.accounts, ← hs.env]
-  rfl
+  rw [bidPercentage, hs.slotRead]
 
 theorem bidMinimumSource {s0 I σ evm locals s noun}
     (hs : SourceState s0 I σ evm) (hv : BidValues locals s noun)

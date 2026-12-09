@@ -134,31 +134,31 @@ theorem xferCall_dstRef (evm : EVM.State) (I : ExecutionEnv) :
 theorem xferCall_balSrc (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferCallStore I } evm
       (.storage (balanceOfRef (.var "src"))) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (callerBalSlot I)).toNat)) :=
   evalExpr_storage_scalar_value (er := callerBalRef I) (t := .int uint256Int)
     (loc := wordLoc (callerBalSlot I)) (hbase := by simp [balanceOfRef, transferCallStore])
     (xferCall_srcRef evm I)
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]) (by rfl)
     (by simpa [wordLoc, uint256Loc, uint256Int, callerBalSlot] using
-      storageLocLoad_uint256_own evm (callerBalSlot I))
+      storageLocLoad_uint256 evm.storage (callerBalSlot I))
 theorem xferCall_balDst (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferCallStore I } evm
       (.storage (balanceOfRef (.var "dst"))) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (xferDstSlot I)).toNat)) :=
   evalExpr_storage_scalar_value (er := xferDstBalRef I) (t := .int uint256Int)
     (loc := wordLoc (xferDstSlot I)) (hbase := by simp [balanceOfRef, transferCallStore])
     (xferCall_dstRef evm I)
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]) (by rfl)
     (by simpa [wordLoc, uint256Loc, uint256Int, xferDstSlot] using
-      storageLocLoad_uint256_own evm (xferDstSlot I))
+      storageLocLoad_uint256 evm.storage (xferDstSlot I))
 
 /-! ## Stele-side require / condition / arithmetic evaluations -/
 
 theorem xferCall_ge_true (evm : EVM.State) (I : ExecutionEnv)
     (hle : (xferWadWord I).toNat ≤
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat) :
+      (evm.storage.load (callerBalSlot I)).toNat) :
     evalExpr? config { contract := contract, locals := transferCallStore I } evm
       (.binary .ge (.storage (balanceOfRef (.var "src"))) (.var "wad")) = .ok (.bool true) := by
   conv_lhs => unfold evalExpr?
@@ -167,7 +167,7 @@ theorem xferCall_ge_true (evm : EVM.State) (I : ExecutionEnv)
     evalBinaryOp?, xferWadVal, EvalResult.ok.injEq, Value.bool.injEq, decide_eq_true_eq]
   exact Int.ofNat_le.mpr hle
 theorem xferCall_ge_false (evm : EVM.State) (I : ExecutionEnv)
-    (hlt : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)).toNat <
+    (hlt : (evm.storage.load (callerBalSlot I)).toNat <
       (xferWadWord I).toNat) :
     evalExpr? config { contract := contract, locals := transferCallStore I } evm
       (.binary .ge (.storage (balanceOfRef (.var "src"))) (.var "wad")) = .ok (.bool false) := by
@@ -196,7 +196,7 @@ theorem xferCall_cond_false (evm : EVM.State) (I : ExecutionEnv) (hsrc : evm.exe
 theorem xferCall_sub (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferCallStore I } evm
       (.binary .sub (.storage (balanceOfRef (.var "src"))) (.var "wad")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (callerBalSlot I)).toNat - Int.ofNat (xferWadWord I).toNat)) := by
   conv_lhs => unfold evalExpr?
   rw [xferCall_balSrc evm I]
@@ -205,103 +205,111 @@ theorem xferCall_sub (evm : EVM.State) (I : ExecutionEnv) :
 theorem xferCall_add (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := transferCallStore I } evm
       (.binary .add (.storage (balanceOfRef (.var "dst"))) (.var "wad")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (xferDstSlot I)).toNat + Int.ofNat (xferWadWord I).toNat)) := by
   conv_lhs => unfold evalExpr?
   rw [xferCall_balDst evm I]
   simp only [evalExpr?, EvalResult.ofOption, transferCallStore_get_wad, EvalResult.bind, bind,
     evalBinaryOp?, xferWadVal]
 
-/-! ## Stele-side post-states and their `accountMap` reconciliation to `wtfPostMap` -/
+/-! ## Slot-map functions and the `accountMap` reconciliation to `wtfPostMap` -/
 
-def xferSrcSt (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (callerBalSlot I)
-    (UInt256.sub (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I))
-      (xferWadWord I))
-def xferDstSt (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (xferDstSlot I)
-    (UInt256.add (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (xferDstSlot I))
-      (xferWadWord I))
+/-- Slot map after `balanceOf[msg.sender] -= wad`. -/
+def xferSrcSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (callerBalSlot I)
+    (UInt256.sub (s.load (callerBalSlot I)) (xferWadWord I))
 
-theorem xferCall_assignSrc (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := transferCallStore I } evm
+/-- Slot map after `balanceOf[dst] += wad`. -/
+def xferDstSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (xferDstSlot I)
+    (UInt256.add (s.load (xferDstSlot I)) (xferWadWord I))
+
+theorem xferCall_subT {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
+    evalExpr? config { contract := contract, locals := transferCallStore I }
+      (evm₀.setStorage s)
+      (.binary .sub (.storage (balanceOfRef (.var "src"))) (.var "wad")) =
+      .ok (.int (Int.ofNat (s.load (callerBalSlot I)).toNat -
+        Int.ofNat (xferWadWord I).toNat)) := by
+  rw [xferCall_sub, storage_setStorage hex]
+
+theorem xferCall_addT {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
+    evalExpr? config { contract := contract, locals := transferCallStore I }
+      (evm₀.setStorage s)
+      (.binary .add (.storage (balanceOfRef (.var "dst"))) (.var "wad")) =
+      .ok (.int (Int.ofNat (s.load (xferDstSlot I)).toNat +
+        Int.ofNat (xferWadWord I).toNat)) := by
+  rw [xferCall_add, storage_setStorage hex]
+
+theorem xferCall_assignSrc {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := transferCallStore I }
+      (evm₀.setStorage s)
       .storage (balanceOfRef (.var "src"))
-      (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (callerBalSlot I)).toNat - Int.ofNat (xferWadWord I).toNat)) =
-      .ok ({ contract := contract, locals := transferCallStore I }, xferSrcSt evm I) := by
+      (.int (Int.ofNat (s.load (callerBalSlot I)).toNat -
+        Int.ofNat (xferWadWord I).toNat)) =
+      .ok ({ contract := contract, locals := transferCallStore I },
+        evm₀.setStorage (xferSrcSlots s I)) := by
   refine assignStorageRef_storage_scalar_value (hleaf := by simp [uint256St, uint8St]) (er := callerBalRef I) (ty := uint256St)
     (loc := wordLoc (callerBalSlot I)) (hbase := by simp [balanceOfRef, transferCallStore])
-    (xferCall_srcRef evm I)
+    (xferCall_srcRef _ I)
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]) (by rfl)
     (by trivial) ?_
-  unfold xferSrcSt
+  refine storageLocStore_threaded hex ?_
   rw [show wordLoc (callerBalSlot I) = uint256Loc (callerBalSlot I) from rfl,
-    storageLocStore_uint256_int_own, wordOfInt_sub_natCasts]
-theorem xferCall_assignDst (evm : EVM.State) (I : ExecutionEnv) :
+    storageLocStore_uint256_int, wordOfInt_sub_natCasts]
+  rfl
+
+theorem xferCall_assignDst {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := transferCallStore I }
-      (xferSrcSt evm I) .storage (balanceOfRef (.var "dst"))
-      (.int (Int.ofNat (Stele.EVM.storageLoad (xferSrcSt evm I)
-        (xferSrcSt evm I).executionEnv.codeOwner (xferDstSlot I)).toNat
-        + Int.ofNat (xferWadWord I).toNat)) =
-      .ok ({ contract := contract, locals := transferCallStore I }, xferDstSt (xferSrcSt evm I) I) := by
+      (evm₀.setStorage s) .storage (balanceOfRef (.var "dst"))
+      (.int (Int.ofNat (s.load (xferDstSlot I)).toNat +
+        Int.ofNat (xferWadWord I).toNat)) =
+      .ok ({ contract := contract, locals := transferCallStore I },
+        evm₀.setStorage (xferDstSlots s I)) := by
   refine assignStorageRef_storage_scalar_value (hleaf := by simp [uint256St, uint8St]) (er := xferDstBalRef I) (ty := uint256St)
     (loc := wordLoc (xferDstSlot I)) (hbase := by simp [balanceOfRef, transferCallStore])
-    (xferCall_dstRef (xferSrcSt evm I) I)
+    (xferCall_dstRef _ I)
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]) (by rfl)
     (by trivial) ?_
-  unfold xferDstSt
+  refine storageLocStore_threaded hex ?_
   rw [show wordLoc (xferDstSlot I) = uint256Loc (xferDstSlot I) from rfl,
-    storageLocStore_uint256_int_own, wordOfInt_add_words]
-
-theorem xferSrcSt_co (evm : EVM.State) (I : ExecutionEnv) :
-    (xferSrcSt evm I).executionEnv.codeOwner = evm.executionEnv.codeOwner := by
-  unfold xferSrcSt; rw [storageStore_executionEnv_eq]
-theorem xferSrcSt_accountMap (evm : EVM.State) (I : ExecutionEnv)
-    (hco : evm.executionEnv.codeOwner = I.codeOwner) :
-    (xferSrcSt evm I).accountMap =
-      wtfSrcDebitedMap I evm.accountMap (solcSourceWord I) (xferWadWord I) := by
-  unfold xferSrcSt wtfSrcDebitedMap
-  rw [storageStore_accountMap, storageLoad_eq_solcSlotWord_of_codeOwner_eq evm I _ hco, hco,
-    xfer_callerBalSlot_eq]
-theorem xferDstSt_accountMap (evm : EVM.State) (I : ExecutionEnv)
-    (hco : evm.executionEnv.codeOwner = I.codeOwner) :
-    (xferDstSt evm I).accountMap = sstoreAccountMap I.codeOwner evm.accountMap
-      (wtfBalSlot (xferDstMasked I))
-      (UInt256.add (xferWadWord I)
-        (solcSlotWord evm.accountMap I (wtfBalSlot (xferDstMasked I)))) := by
-  unfold xferDstSt
-  rw [storageStore_accountMap, storageLoad_eq_solcSlotWord_of_codeOwner_eq evm I _ hco, hco,
-    xfer_dstSlot_eq]
-  exact congrArg (sstoreAccountMap I.codeOwner evm.accountMap (wtfBalSlot (xferDstMasked I)))
-    (u256_add_comm _ _)
-
-theorem xferSkip_accountMap {σ σ₀ A I} {g : Sat256} :
-    (xferDstSt (xferSrcSt (initState σ σ₀ g A I) I) I).accountMap =
-      wtfPostMap I σ (solcSourceWord I) (xferDstMasked I) (xferWadWord I) := by
-  have hco0 : (initState σ σ₀ g A I).executionEnv.codeOwner = I.codeOwner := rfl
-  have hcoS : (xferSrcSt (initState σ σ₀ g A I) I).executionEnv.codeOwner = I.codeOwner := by
-    rw [xferSrcSt_co, hco0]
-  rw [xferDstSt_accountMap _ I hcoS, xferSrcSt_accountMap _ I hco0]
+    storageLocStore_uint256_int, wordOfInt_add_words]
   rfl
+
+theorem xferSkip_accountMap {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    ((initState σ σ₀ g A I).setStorage
+        (xferDstSlots (xferSrcSlots acc.storage I) I)).accountMap =
+      wtfPostMap I σ (solcSourceWord I) (xferDstMasked I) (xferWadWord I) := by
+  have hc : ∀ x, UInt256.add (xferWadWord I) x = UInt256.add x (xferWadWord I) :=
+    fun x => u256_add_comm _ _
+  rw [setStorage_initState_accountMap hacc]
+  unfold wtfPostMap wtfSrcDebitedMap
+  rw [sstoreAccountMap_of_get? hacc, solcSlotWord_of_get? hacc, sstoreAccountMap_insert_storage,
+    solcSlotWord_insert_storage, hc]
+  unfold xferDstSlots xferSrcSlots
+  rw [xfer_callerBalSlot_eq, xfer_dstSlot_eq]
+
 /-! ## Stele-side `transferFrom` callee body (always SkipSender / balance-revert) -/
 
 /-- `transferFrom(msg.sender, dst, wad)` body, success: `src == caller` short-circuits the allowance
     guard, so it just does the two balance stores and returns `true`. -/
-theorem weth9XferCallReturns_skipSenderSplit {σ σ₀ A I} {g : Sat256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hle : (xferWadWord I).toNat ≤ (solcSlotWord σ I (callerBalSlot I)).toNat) :
-    (I.perm = true → ExecTransitionBody config contract (initState σ σ₀ g A I) (transferCallStore I)
-      transferFromTransition.body
+theorem weth9XferCallReturns_skipSenderT {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) {I : ExecutionEnv} (hsrc₀ : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hle : (xferWadWord I).toNat ≤ (s.load (callerBalSlot I)).toNat) :
+    (I.perm = true → ExecTransitionBody config contract (evm₀.setStorage s)
+      (transferCallStore I) transferFromTransition.body
       (.returned { contract := contract, locals := transferCallStore I }
-        (xferDstSt (xferSrcSt (initState σ σ₀ g A I) I) I) (some [.bool true]))) ∧
-      (I.perm = false → ExecTransitionBody config contract (initState σ σ₀ g A I)
+        (evm₀.setStorage (xferDstSlots (xferSrcSlots s I) I)) (some [.bool true]))) ∧
+      (I.perm = false → ExecTransitionBody config contract (evm₀.setStorage s)
         (transferCallStore I) transferFromTransition.body .staticViolation) := by
-  set evm := initState σ σ₀ g A I with hevm
-  have hsrc : evm.executionEnv = I := rfl
+  set evm := evm₀.setStorage s with hevm
+  have hsrc : evm.executionEnv = I := by rw [hevm, setStorage_executionEnv, hsrc₀]
+  have hst : evm.storage = s := storage_setStorage hex s
   have hcv : evm.executionEnv.weiValue = ⟨0⟩ := by rw [hsrc]; exact hwv
-  have hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)
-      = solcSlotWord σ I (callerBalSlot I) := by
-        rw [storageLoad_eq_solcSlotWord_of_codeOwner_eq evm I _ rfl]; rfl
   have hprefix {result : ExecResult}
       (htail : ExecBlock config { contract := contract, locals := transferCallStore I }
         evm (transferFromTransition.body.drop 3) result) :
@@ -310,33 +318,56 @@ theorem weth9XferCallReturns_skipSenderSplit {σ σ₀ A I} {g : Sat256}
     simp only [transferFromTransition, nonpayable, List.cons_append, List.nil_append]
     refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hcv)) ?_
     refine ExecBlock.consNormal
-      (ExecStmt.requireTrue (xferCall_ge_true evm I (by rw [hload]; exact hle))) ?_
+      (ExecStmt.requireTrue (xferCall_ge_true evm I (by rw [hst]; exact hle))) ?_
     refine ExecBlock.consNormal
       (ExecStmt.iteFalse (result := .ok { contract := contract, locals := transferCallStore I } evm)
         (xferCall_cond_false evm I hsrc) ExecBlock.nil) ?_
     exact htail
   constructor
   · intro hperm
+    have hpT : ∀ s', (evm₀.setStorage s').executionEnv.perm = true := fun s' => by
+      rw [setStorage_executionEnv, hsrc₀]; exact hperm
     refine ExecFuncBody.execBlockRet (hprefix ?_)
     refine ExecBlock.consNormal
-      (ExecStmt.assign (hperm := Or.inr (by simpa [xferSrcSt, evm, initState] using hperm)) (xferCall_sub evm I) (xferCall_assignSrc evm I)) ?_
+      (ExecStmt.assign (hperm := Or.inr (hpT s)) (xferCall_subT hex s I)
+        (xferCall_assignSrc hex s I)) ?_
     refine ExecBlock.consNormal
-      (ExecStmt.assign (hperm := Or.inr (by simpa [xferSrcSt, evm, initState] using hperm)) (xferCall_add (xferSrcSt evm I) I) (xferCall_assignDst evm I)) ?_
+      (ExecStmt.assign (hperm := Or.inr (hpT _)) (xferCall_addT hex (xferSrcSlots s I) I)
+        (xferCall_assignDst hex (xferSrcSlots s I) I)) ?_
     exact ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton (by simp [evalExpr?, pure])))
   · intro hperm
     exact ExecFuncBody.execBlockStatic (hprefix
-      (ExecBlock.consStatic (ExecStmt.assignStatic (xferCall_sub evm I)
-        (xferCall_assignSrc evm I) hperm)))
+      (ExecBlock.consStatic (ExecStmt.assignStatic (xferCall_subT hex s I)
+        (xferCall_assignSrc hex s I) (by rw [hevm, setStorage_executionEnv, hsrc₀]; exact hperm))))
 
-theorem weth9XferCallReturns_skipSender {σ σ₀ A I} {g : Sat256}
+theorem weth9XferCallReturns_skipSenderSplit {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
+    (hwv : I.weiValue = ⟨0⟩)
+    (hle : (xferWadWord I).toNat ≤ (solcSlotWord σ I (callerBalSlot I)).toNat) :
+    (I.perm = true → ExecTransitionBody config contract (initState σ σ₀ g A I) (transferCallStore I)
+      transferFromTransition.body
+      (.returned { contract := contract, locals := transferCallStore I }
+        ((initState σ σ₀ g A I).setStorage
+          (xferDstSlots (xferSrcSlots acc.storage I) I)) (some [.bool true]))) ∧
+      (I.perm = false → ExecTransitionBody config contract (initState σ σ₀ g A I)
+        (transferCallStore I) transferFromTransition.body .staticViolation) := by
+  have h := weth9XferCallReturns_skipSenderT
+    (codeOwnerExists_initState (σ₀ := σ₀) (g := g) (A := A) hacc) acc.storage (I := I)
+    (by simp [initState]) hwv (by rw [← solcSlotWord_of_get? hacc]; exact hle)
+  rw [setStorage_initState_self hacc] at h
+  exact h
+
+theorem weth9XferCallReturns_skipSender {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hle : (xferWadWord I).toNat ≤ (solcSlotWord σ I (callerBalSlot I)).toNat)
     (hperm : I.perm = true) :
     ExecTransitionBody config contract (initState σ σ₀ g A I) (transferCallStore I)
       transferFromTransition.body
       (.returned { contract := contract, locals := transferCallStore I }
-        (xferDstSt (xferSrcSt (initState σ σ₀ g A I) I) I) (some [.bool true])) :=
-  (weth9XferCallReturns_skipSenderSplit hwv hle).1 hperm
+        ((initState σ σ₀ g A I).setStorage
+          (xferDstSlots (xferSrcSlots acc.storage I) I)) (some [.bool true])) :=
+  (weth9XferCallReturns_skipSenderSplit hacc hwv hle).1 hperm
 
 /-- `transferFrom(msg.sender, dst, wad)` body, revert: `balanceOf[msg.sender] < wad`. -/
 theorem weth9XferCallReverts_bal {σ σ₀ A I} {g : Sat256}
@@ -347,9 +378,8 @@ theorem weth9XferCallReverts_bal {σ σ₀ A I} {g : Sat256}
   set evm := initState σ σ₀ g A I with hevm
   have hsrc : evm.executionEnv = I := rfl
   have hcv : evm.executionEnv.weiValue = ⟨0⟩ := by rw [hsrc]; exact hwv
-  have hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (callerBalSlot I)
-      = solcSlotWord σ I (callerBalSlot I) := by
-        rw [storageLoad_eq_solcSlotWord_of_codeOwner_eq evm I _ rfl]; rfl
+  have hload : evm.storage.load (callerBalSlot I)
+      = solcSlotWord σ I (callerBalSlot I) := storage_initState_load _ _ _ _ _ _
   refine ExecFuncBody.execBlockRevert ?_
   simp only [transferFromTransition, nonpayable, List.cons_append, List.nil_append]
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hcv)) ?_
@@ -590,8 +620,9 @@ theorem weth9TransferDecodeFailRev {σ σ₀ A I} {g : Sat256}
 /-- `transfer(address,uint256)` body refines its Stele transition. -/
 theorem weth9TransferBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = weth9Bytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (weth9SelBytes 8)) :
+    (hsel : selIs I (weth9SelBytes 8)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (weth9SelBytes 8) (by native_decide) hsel
   have hdisp := weth9SelectorDispatchTransfer hsel
@@ -618,15 +649,16 @@ theorem weth9TransferBodyCore {σ σ₀ A I} {g : UInt256}
             (weth9TransferBodyStatic (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
               (by simpa [initState] using hwv) rfl
               ((weth9XferCallReturns_skipSenderSplit
-                (g := Sat256.ofUInt256 g) hwv hbal).2 hperm))
+                (g := Sat256.ofUInt256 g) hacc hwv hbal).2 hperm))
         obtain ⟨cs, hbody⟩ := weth9TransferBodyReturns
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (xferDstSt (xferSrcSt (initState σ σ₀ (Sat256.ofUInt256 g) A I) I) I) I
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (xferDstSlots (xferSrcSlots acc.storage I) I)) I
           (by simp only [initState]; exact hwv) (by simp [initState])
           (weth9XferCallReturns_skipSender (hperm := by assumption) (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := Sat256.ofUInt256 g) hwv hbal)
+            (A := A) (I := I) (g := Sat256.ofUInt256 g) hacc hwv hbal)
         exact weth9ReEquivExecGen (t := transferTransition) hcode hX hdisp (xferDecode_ok hsz68)
-          hbody (by rw [xferSkip_accountMap])
+          hbody (by rw [xferSkip_accountMap hacc])
           (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
       · -- balance revert: `balanceOf[msg.sender] < wad`
         have hrev := weth9TFReqBalanceRev h1087 (solcSourceWord_canonical I)

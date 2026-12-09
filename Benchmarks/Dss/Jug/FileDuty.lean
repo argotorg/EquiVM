@@ -231,7 +231,7 @@ The body runs on the threaded state `setStorage evm₀ s`; `henv` pins its envir
 
 /-- The storage map after `ilks[ilk].duty = data`. -/
 def fileDutySlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
-  SlotMap.store s (fileDutyDutySlotFor I) (fileDutyData I)
+  s.store (fileDutyDutySlotFor I) (fileDutyData I)
 
 section Stele
 
@@ -240,8 +240,8 @@ variable {evm₀ : EVM.State}
 theorem evalExpr_fileDutyStorageRho (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (hsz36 : 36 ≤ I.calldata.size) :
     evalExpr? config { contract := contract, locals := fileDutyLocals I }
-      (Stele.EVM.setStorage evm₀ s) (.storage (ilksF (.var "ilk") "rho")) =
-        .ok (.int (Int.ofNat (SlotMap.load s (fileDutyRhoSlotFor I)).toNat)) := by
+      (evm₀.setStorage s) (.storage (ilksF (.var "ilk") "rho")) =
+        .ok (.int (Int.ofNat (s.load (fileDutyRhoSlotFor I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := fileDutyLocals I })
     (slot := ilksF (.var "ilk") "rho") (er := fileDutyRhoEvaledRef I)
@@ -265,15 +265,15 @@ theorem evalExpr_fileDutyStorageRho (hex : CodeOwnerExists evm₀) (s : SlotMap)
 theorem evalExpr_fileDutyNowEqRho_true (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hsz36 : 36 ≤ I.calldata.size)
-    (htime : SlotMap.load s (fileDutyRhoSlotFor I) = UInt256.ofNat I.header.timestamp) :
+    (htime : s.load (fileDutyRhoSlotFor I) = UInt256.ofNat I.header.timestamp) :
     evalExpr? config { contract := contract, locals := fileDutyLocals I }
-      (Stele.EVM.setStorage evm₀ s)
+      (evm₀.setStorage s)
       (.binary .eq (.env .timestamp) (.storage (ilksF (.var "ilk") "rho"))) =
         .ok (.bool true) := by
   have hrho := evalExpr_fileDutyStorageRho hex s I hsz36
   have hval :
       (Value.int (Int.ofNat (UInt256.ofNat I.header.timestamp).toNat) ==
-        Value.int (Int.ofNat (SlotMap.load s (fileDutyRhoSlotFor I)).toNat)) = true := by
+        Value.int (Int.ofNat (s.load (fileDutyRhoSlotFor I)).toNat)) = true := by
     rw [htime]
     simp
   simp only [evalExpr?, envValue, hrho, EvalResult.bind, bind, pure, evalBinaryOp?,
@@ -282,15 +282,15 @@ theorem evalExpr_fileDutyNowEqRho_true (hex : CodeOwnerExists evm₀) (s : SlotM
 theorem evalExpr_fileDutyNowEqRho_false (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hsz36 : 36 ≤ I.calldata.size)
-    (htime : UInt256.ofNat I.header.timestamp ≠ SlotMap.load s (fileDutyRhoSlotFor I)) :
+    (htime : UInt256.ofNat I.header.timestamp ≠ s.load (fileDutyRhoSlotFor I)) :
     evalExpr? config { contract := contract, locals := fileDutyLocals I }
-      (Stele.EVM.setStorage evm₀ s)
+      (evm₀.setStorage s)
       (.binary .eq (.env .timestamp) (.storage (ilksF (.var "ilk") "rho"))) =
         .ok (.bool false) := by
   have hrho := evalExpr_fileDutyStorageRho hex s I hsz36
   have hval :
       (Value.int (Int.ofNat (UInt256.ofNat I.header.timestamp).toNat) ==
-        Value.int (Int.ofNat (SlotMap.load s (fileDutyRhoSlotFor I)).toNat)) = false := by
+        Value.int (Int.ofNat (s.load (fileDutyRhoSlotFor I)).toNat)) = false := by
     rw [beq_eq_false_iff_ne]
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -301,10 +301,10 @@ theorem evalExpr_fileDutyNowEqRho_false (hex : CodeOwnerExists evm₀) (s : Slot
 theorem assign_fileDutyStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size) :
     assignStorageRef? config { contract := contract, locals := fileDutyLocals I }
-      (Stele.EVM.setStorage evm₀ s)
+      (evm₀.setStorage s)
       .storage (ilksF (.var "ilk") "duty") (.int (Int.ofNat (fileDutyData I).toNat)) =
         .ok ({ contract := contract, locals := fileDutyLocals I },
-          Stele.EVM.setStorage evm₀ (fileDutySlots s I)) := by
+          evm₀.setStorage (fileDutySlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := fileDutyDutyEvaledRef I)
@@ -328,12 +328,12 @@ theorem jugFileDutySourceBodySplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
-    (htime : SlotMap.load s (fileDutyRhoSlotFor I) = UInt256.ofNat I.header.timestamp)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
+    (htime : s.load (fileDutyRhoSlotFor I) = UInt256.ofNat I.header.timestamp)
     (hwhat : fileDutyWhatBytes I = fileDutyBytes) :
     let locals := fileDutyLocals I
-    let evm0 := Stele.EVM.setStorage evm₀ s
-    let evm1 := Stele.EVM.setStorage evm₀ (fileDutySlots s I)
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (fileDutySlots s I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileDutyTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -386,12 +386,12 @@ theorem jugFileDutySourceBodySplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
 theorem jugFileDutySourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileDutyLocals I)
+    (hauth : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileDutyLocals I)
       fileDutyTransition.body .reverted := by
   have hguard :
       evalExpr? config { contract := contract, locals := fileDutyLocals I }
-        (Stele.EVM.setStorage evm₀ s)
+        (evm₀.setStorage s)
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
     evalExpr_auth_false_of_wards_none hex s I (fileDutyLocals I)
       (fileDutyLocals_get_wards I) (by rw [henv]) hauth
@@ -400,7 +400,7 @@ theorem jugFileDutySourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : Slo
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := fileDutyLocals I })
-      (evm := Stele.EVM.setStorage evm₀ s)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.require (.binary .eq (.env .timestamp) (.storage (ilksF (.var "ilk") "rho"))),
         .ite (.binary .eq (.var "what") dutyParamLit)
@@ -413,12 +413,12 @@ theorem jugFileDutySourceBodyRhoReverts (hex : CodeOwnerExists evm₀) (s : Slot
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
-    (htime : UInt256.ofNat I.header.timestamp ≠ SlotMap.load s (fileDutyRhoSlotFor I)) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileDutyLocals I)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
+    (htime : UInt256.ofNat I.header.timestamp ≠ s.load (fileDutyRhoSlotFor I)) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileDutyLocals I)
       fileDutyTransition.body .reverted := by
   let locals := fileDutyLocals I
-  let evm0 := Stele.EVM.setStorage evm₀ s
+  let evm0 := evm₀.setStorage s
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
@@ -442,13 +442,13 @@ theorem jugFileDutySourceBodyUnrecognized (hex : CodeOwnerExists evm₀) (s : Sl
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
-    (htime : SlotMap.load s (fileDutyRhoSlotFor I) = UInt256.ofNat I.header.timestamp)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
+    (htime : s.load (fileDutyRhoSlotFor I) = UInt256.ofNat I.header.timestamp)
     (hwhat : fileDutyWhatBytes I ≠ fileDutyBytes) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileDutyLocals I)
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileDutyLocals I)
       fileDutyTransition.body .reverted := by
   let locals := fileDutyLocals I
-  let evm0 := Stele.EVM.setStorage evm₀ s
+  let evm0 := evm₀.setStorage s
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=

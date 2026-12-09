@@ -21,7 +21,7 @@ def args (p : SetupModulesInput) : Store :=
 
 def frame (p : SetupModulesInput) : Frame := { contract := contract, locals := p.args }
 
-def state (_ : SetupModulesInput) (evm : EVM.State) : EVM.State := writeModuleLink evm ⟨1⟩ ⟨1⟩
+def state (_ : SetupModulesInput) (evm : EVM.State) : EVM.State := writeModuleLinkOn evm ⟨1⟩ ⟨1⟩
 
 def finalFrame (p : SetupModulesInput) (z : Bool) : Frame :=
   { p.frame with locals := p.args.insert "setupSuccess" (.bool z) }
@@ -35,9 +35,9 @@ theorem safeSetupModulesTarget (p : SetupModulesInput) (evm : EVM.State) :
 
 theorem safeSetupModulesEmpty (p : SetupModulesInput) (evm : EVM.State) :
     evalExpr? config p.frame evm (eqE (.storage (modulesRef sentinelAddr)) zeroAddr) =
-      .ok (.bool (decide (moduleLink evm ⟨1⟩ = ⟨0⟩))) :=
+      .ok (.bool (decide (moduleLink evm.storage ⟨1⟩ = ⟨0⟩))) :=
   evalAddressZero (solcAddrMask_result_canonical _)
-    (safeEvalModuleLink evm p.args sentinelAddr ⟨1⟩
+    (safeEvalModuleLink evm rfl p.args sentinelAddr ⟨1⟩
       (by simp [SetupModulesInput.args, Std.HashMap.getElem_insert])
       (by decide) (safeEvalModuleSentinel evm p.args))
 
@@ -54,25 +54,25 @@ theorem safeSetupModulesCode (p : SetupModulesInput) (evm : EVM.State) :
     (accountAddress_ofUInt256_eq_ofNat_toNat p.target).symm (safeSetupModulesTarget p evm)
 
 theorem safeSetupModulesPrefix (p : SetupModulesInput) (evm : EVM.State) {result : ExecResult}
-    (he : moduleLink evm ⟨1⟩ = ⟨0⟩)
+    (he : moduleLink evm.storage ⟨1⟩ = ⟨0⟩)
     (htail : ExecBlock config p.frame (p.state evm) (setupModulesFunction.body.drop 2) result)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config p.frame evm setupModulesFunction.body result := by
   exact .consNormal (.requireTrue (by
       simpa only [he, decide_true] using safeSetupModulesEmpty p evm))
     (.consNormal (.assign (hperm := Or.inr hperm) (safeEvalModuleSentinel evm p.args)
-      (safeAssignModuleLink evm p.args sentinelAddr ⟨1⟩ ⟨1⟩
+      (safeAssignModuleLinkOn evm p.args sentinelAddr ⟨1⟩ ⟨1⟩
         (by simp [SetupModulesInput.args, Std.HashMap.getElem_insert])
         (by decide) (by decide) (safeEvalModuleSentinel evm p.args))) htail)
 
 theorem safeSetupModulesAlreadyInitialized (p : SetupModulesInput) (evm : EVM.State)
-    (he : moduleLink evm ⟨1⟩ ≠ ⟨0⟩) :
+    (he : moduleLink evm.storage ⟨1⟩ ≠ ⟨0⟩) :
     ExecFuncBody config p.frame evm setupModulesFunction.body .reverted :=
   .execBlockRevert (.consRevert (.requireFalse (by
     simpa only [he, decide_false] using safeSetupModulesEmpty p evm)))
 
 theorem safeSetupModulesZero (p : SetupModulesInput) (evm : EVM.State)
-    (he : moduleLink evm ⟨1⟩ = ⟨0⟩) (hz : p.target = ⟨0⟩)
+    (he : moduleLink evm.storage ⟨1⟩ = ⟨0⟩) (hz : p.target = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecFuncBody config p.frame evm setupModulesFunction.body
       (.returned p.frame (p.state evm) none) := by
@@ -83,7 +83,7 @@ theorem safeSetupModulesZero (p : SetupModulesInput) (evm : EVM.State)
       safeSetupModulesCondition p (p.state evm) (by rw [hz]; decide)) .nil) .nil
 
 theorem safeSetupModulesNoCode (p : SetupModulesInput) (evm : EVM.State)
-    (hc : p.target.toNat < EVM.addressModulus) (he : moduleLink evm ⟨1⟩ = ⟨0⟩)
+    (hc : p.target.toNat < EVM.addressModulus) (he : moduleLink evm.storage ⟨1⟩ = ⟨0⟩)
     (ht : p.target ≠ ⟨0⟩) (hz : extCodeSizeWord (p.state evm).accountMap p.target = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecFuncBody config p.frame evm setupModulesFunction.body .reverted := by
@@ -116,7 +116,7 @@ theorem safeSetupModulesExecute (p : SetupModulesInput) (evm : EVM.State) {resul
 
 theorem safeSetupModulesCalled (p : SetupModulesInput) (evm : EVM.State)
     {f' : Frame} {evm' : EVM.State} {z : Bool}
-    (hc : p.target.toNat < EVM.addressModulus) (he : moduleLink evm ⟨1⟩ = ⟨0⟩)
+    (hc : p.target.toNat < EVM.addressModulus) (he : moduleLink evm.storage ⟨1⟩ = ⟨0⟩)
     (ht : p.target ≠ ⟨0⟩) (hz : extCodeSizeWord (p.state evm).accountMap p.target ≠ ⟨0⟩)
     (hb : ExecFuncBody config (executeFrame (AccountAddress.ofNat p.target.toNat) ⟨0⟩
       p.payload ⟨1⟩ (UInt256.lnot ⟨0⟩)) (p.state evm) executeFunction.body

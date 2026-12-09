@@ -24,7 +24,7 @@ theorem evalLastAccrual (evm : EVM.State) (locals imms : Store)
     (hlocal : locals.get? "lastAccrualTime" = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := imms }
       evm (.storage ⟨"lastAccrualTime", []⟩) =
-      .ok (.int (lastAccrualWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)).toNat) := by
+      .ok (.int (lastAccrualWord (evm.storage.load ⟨1⟩)).toNat) := by
   apply evalExpr_storage_scalar_value (hbackend := rfl)
     (loc := { slot := ⟨1⟩, offset := 26, size := 5, hbound := by decide,
               type := .int (.uint ⟨40, by decide⟩) })

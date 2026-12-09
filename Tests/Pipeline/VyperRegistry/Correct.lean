@@ -64,31 +64,31 @@ words, so the spec's typed view of storage is the bytecode's word only under the
 writer stores validated words, so the precondition is preserved. -/
 theorem registryCorrect :
     runtimeRefinementWithWF storageWF noGasBound config registryBytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ hexists ↦ ?_⟩
   by_cases h0 : selIs I (registrySelBytes 0)
-  · exact registryCountBody hwf hcode hsize h0
+  · exact registryCountBody hwf hcode hsize h0 hexists
   · by_cases h1 : selIs I (registrySelBytes 1)
-    · exact registryActive_weightBody hwf hcode hsize h1
+    · exact registryActive_weightBody hwf hcode hsize h1 hexists
     · by_cases h2 : selIs I (registrySelBytes 2)
-      · exact registryRegister_addressBody hwf hcode hsize h2
+      · exact registryRegister_addressBody hwf hcode hsize h2 hexists
       · by_cases h3 : selIs I (registrySelBytes 3)
-        · exact registryRegister_address_uint256Body hwf hcode hsize h3
+        · exact registryRegister_address_uint256Body hwf hcode hsize h3 hexists
         · by_cases h4 : selIs I (registrySelBytes 4)
-          · exact registryNextIdBody hwf hcode hsize h4
+          · exact registryNextIdBody hwf hcode hsize h4 hexists
           · by_cases h5 : selIs I (registrySelBytes 5)
-            · exact registryOwnerBody hwf hcode hsize h5
+            · exact registryOwnerBody hwf hcode hsize h5 hexists
             · by_cases h6 : selIs I (registrySelBytes 6)
-              · exact registryDeactivateBody hwf hcode hsize h6
+              · exact registryDeactivateBody hwf hcode hsize h6 hexists
               · by_cases h7 : selIs I (registrySelBytes 7)
-                · exact registryTotalWeightBody hwf hcode hsize h7
+                · exact registryTotalWeightBody hwf hcode hsize h7 hexists
                 · by_cases h8 : selIs I (registrySelBytes 8)
-                  · exact registryEntriesBody hwf hcode hsize h8
+                  · exact registryEntriesBody hwf hcode hsize h8 hexists
                   · by_cases h9 : selIs I (registrySelBytes 9)
-                    · exact registryPop_lastBody hwf hcode hsize h9
+                    · exact registryPop_lastBody hwf hcode hsize h9 hexists
                     · by_cases h10 : selIs I (registrySelBytes 10)
-                      · exact registryTransfer_ownershipBody hwf hcode hsize h10
+                      · exact registryTransfer_ownershipBody hwf hcode hsize h10 hexists
                       · by_cases h11 : selIs I (registrySelBytes 11)
-                        · exact registryIdsBody hwf hcode hsize h11
+                        · exact registryIdsBody hwf hcode hsize h11 hexists
                         · exact registryNoDispatch hcode hsize (registryNoSelectorMatches h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11)
 
 /-- Whole-contract refinement under `storageWF` (no gas bound).  The contract has no immutables, so

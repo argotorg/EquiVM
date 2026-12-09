@@ -38,7 +38,7 @@ theorem cometUpdateBaseIndex {v : CometWithExtendedAssetListImmutables}
     have hcurrent : UInt256.shiftRight
         (σ.get? ee.codeOwner |>.option ⟨0⟩ (fun ac ↦ ac.storage.getD ⟨0⟩ ⟨0⟩))
         (UInt256.ofNat 192) = accountRewardIndex evm true := by
-      rw [accountRewardIndex, hs.storageRead, trackingIndexWord_eq]; rfl
+      rw [accountRewardIndex, hs.slotRead, trackingIndexWord_eq]; rfl
     dsimp only [cometWithExtendedAssetList_block_11985_stack] at r2
     rw [hcurrent] at r2
     have r3 := cometWithExtendedAssetList_block_11957 (immWords := wordsOf (immStore v)) hstack
@@ -61,7 +61,7 @@ theorem cometUpdateBaseIndex {v : CometWithExtendedAssetListImmutables}
         (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64)) (UInt256.ofNat 1))
         (UInt256.shiftRight (σ.get? ee.codeOwner |>.option ⟨0⟩ (fun ac ↦ ac.storage.getD ⟨0⟩ ⟨0⟩))
           (UInt256.ofNat 128)) = accountRewardIndex evm false := by
-      rw [accountRewardIndex, hs.storageRead, trackingIndexWord_eq]
+      rw [accountRewardIndex, hs.slotRead, trackingIndexWord_eq]
       exact u256_land_comm _ _
     dsimp only [cometWithExtendedAssetList_block_11940_stack] at r2
     rw [hcurrent] at r2

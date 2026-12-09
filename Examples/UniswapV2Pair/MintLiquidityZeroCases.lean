@@ -11,7 +11,7 @@ theorem uniswapMintAfterMintFeeProportionalLiquidityZeroReverts_of_call
     (evm evm0 evm1 evmAfter : EVM.State) (I : ExecutionEnv) (nextLocals : Store)
     {out0 out1 : ByteArray} {balance0 balance1 amount0 amount1 : UInt256}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hguard0 :
       evalExpr? config
         { contract := contract, locals := mintReserveStore (uniswapLockEnteredState evm) I }
@@ -135,9 +135,7 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -299,9 +297,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -538,9 +534,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -729,9 +723,7 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -896,9 +888,7 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
     (hsz36 : 36 ≤ I.calldata.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :

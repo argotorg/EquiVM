@@ -32,8 +32,8 @@ def main : IO UInt32 := do
   unless oldWords == 2 ^ 250 && solidityBytesDataSlot header 1 == sentinel &&
       endSlot.toNat < sentinel.toNat do
     IO.eprintln "clear bounds did not wrap"; return 1
-  let state := EVM.storageStore state t.selfAddress header oldHeader
-  let state := EVM.storageStore state t.selfAddress sentinel (.ofNat 42)
+  let state := state.setStorage (state.storage.store header oldHeader)
+  let state := state.setStorage (state.storage.store sentinel (.ofNat 42))
   let trace := runTrace state (t.gas + 1)
   match trace.result with
   | .error .OutOfGass =>

@@ -48,13 +48,13 @@ theorem assignTickHistory (locals imms : Store) (evm : EVM.State) (bindingName :
     locals imms evm _ bindingName tick value hget
   · cases field <;> rfl
   · cases field <;> rfl
-  · have h := storageLocStore_packedValue evm (tickHistoryLoc tick field) value word hv
-      (by cases field <;> rfl)
-    cases field <;> exact h
+  · have h := storageLocStore_packedValue evm.storage (tickHistoryLoc tick field)
+      value word hv (by cases field <;> rfl)
+    cases field <;> (rw [h]; rfl)
 
 theorem tickHistoryState_executionEnv (evm : EVM.State) (tick : Int) (field : TickHistoryField)
     (word : UInt256) : (tickHistoryState evm tick field word).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  modifyStorageWord_executionEnv _ _ _
 
 def tickHistoryMap (σ : AccountMap) (ee : ExecutionEnv) (tick : Int)
     (field : TickHistoryField) (word : UInt256) : AccountMap :=
@@ -66,10 +66,11 @@ theorem SourceState.tickHistory {s0 : EVM.State} {ee : ExecutionEnv} {σ : Accou
     (field : TickHistoryField) (word : UInt256) :
     SourceState s0 ee (tickHistoryMap σ ee tick field word)
       (tickHistoryState evm tick field word) :=
-  hs.readModifyWrite (tickFieldSlot tick 3) (fun old ↦ tickHistoryUpdate field old word)
+  hs.modifyWord (tickFieldSlot tick 3) (fun old ↦ tickHistoryUpdate field old word)
 
 def tickFeeOutsideState (evm : EVM.State) (tick : Int) (second : Bool) (word : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner (tickFieldSlot tick (if second then 2 else 1)) word
+  evm.setStorage (evm.storage.store
+    (tickFieldSlot tick (if second then 2 else 1)) word)
 
 theorem assignTickFeeOutside (locals imms : Store) (evm : EVM.State) (bindingName : Ident)
     (tick : Int) (second : Bool) (word : UInt256)
@@ -83,10 +84,11 @@ theorem assignTickFeeOutside (locals imms : Store) (evm : EVM.State) (bindingNam
     locals imms evm _ bindingName tick _ hget
   · cases second <;> rfl
   · cases second <;> rfl
-  · exact storageLocStore_uint256_own evm _ word
+  · rw [storageLocStore_uint256]
+    rfl
 
 theorem tickFeeOutsideState_executionEnv (evm : EVM.State) (tick : Int) (second : Bool)
     (word : UInt256) : (tickFeeOutsideState evm tick second word).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  setStorage_executionEnv _ _
 
 end Benchmarks.UniswapV3.Pool

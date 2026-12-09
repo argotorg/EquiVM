@@ -22,7 +22,7 @@ theorem mintLockAmountX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 128))
         (UInt256.ofNat 1)) = amount :=
     u256LandMaskCleanOfToNat amount _ (bits := 128) (by native_decide) ha
-  have hs' := hs.readModifyWrite ⟨0⟩ (fun w ↦ slot0UnlockedWord w false)
+  have hs' := hs.slotReadModifyWrite ⟨0⟩ (fun w ↦ slot0UnlockedWord w false)
   change SourceState s0 ee _ (storeSlot0Unlocked evm false) at hs'
   simp only [slot0UnlockedWord_false] at hs'
   by_cases hz : amount = ⟨0⟩

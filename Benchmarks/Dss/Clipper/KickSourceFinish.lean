@@ -149,7 +149,7 @@ theorem clipperKickIncentiveSucceeds (v : ClipperImmutables)
       (.returned
         { contract := contract,
           locals := clipperKickLocalsSuckRet evmLock evmTop I feedPrice top, immutables := immStore v }
-        (Stele.EVM.storageStore evmAfter evmAfter.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)
+        (evmAfter.setStorage (evmAfter.storage.store ⟨13⟩ ⟨0⟩))
         (some [.int (Int.ofNat (clipperKickSourceIdWord evmLock).toNat)])) := by
   have hmulStmt :=
     clipperKickWmulCallReturns v evmLock evmTop I feedPrice top hmul

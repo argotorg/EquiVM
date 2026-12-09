@@ -75,7 +75,7 @@ theorem vaultMaxDepositRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have heval : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "maxSupply", steps := []}) = .ok (.int (Int.ofNat limit.toNat)) := by
     have hh := vaultEvalScalar evm locals "maxSupply" (.int (.uint ⟨256, by decide⟩)) ⟨5⟩ hloc rfl rfl
-    simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using hh
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using hh
   have hlEval := evalExpr_varUInt256 (cfg := config) (contract := contract) (evm := evm)
     (value := limit) (show locals1.get? "max_supply" = _ by simp [locals1])
   by_cases hmax : limit = vaultMaxWord

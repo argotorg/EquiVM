@@ -39,8 +39,9 @@ abbrev approveStore (I : ExecutionEnv) : Store :=
 def approveStorageSlot (I : ExecutionEnv) : UInt256 :=
   allowanceSlot (approveOwnerKey I) (approveUsrKey I)
 
-def approvePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (approveStorageSlot I) (approveWadWord I)
+/-- The storage map after `allowance[msg.sender][usr] = wad`. -/
+def approveSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (approveStorageSlot I) (approveWadWord I)
 
 abbrev approveEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "allowance", steps := [.mindex (approveOwnerKey I), .mindex (approveUsrKey I)] }
@@ -124,49 +125,61 @@ theorem evalStorageRef_approve_allowance (evm : EVM.State) (I : ExecutionEnv)
     EvalResult.bind, EvalResult.ofOption, bind, pure, evalExpr?, approveStore_get_usr,
     approveStore_index_usr]
 
-theorem approveAssign (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source) :
-    assignStorageRef? config { contract := contract, locals := approveStore I } evm
-      .storage (allowanceRef sender (.var "usr")) (approveWadValue I) =
-        .ok ({ contract := contract, locals := approveStore I }, approvePostState evm I) := by
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem approveAssign (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hsrc : evm₀.executionEnv.source = I.source) :
+    assignStorageRef? config { contract := contract, locals := approveStore I }
+      (evm₀.setStorage s) .storage (allowanceRef sender (.var "usr"))
+      (approveWadValue I) =
+        .ok ({ contract := contract, locals := approveStore I },
+          evm₀.setStorage (approveSlots s I)) := by
   simp only [allowanceRef]
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (loc := wordLoc (approveStorageSlot I) (.int uint256Int)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
       (hbase := approveStore_allowance I)
-      (her := evalStorageRef_approve_allowance evm I hsrc)
+      (her := evalStorageRef_approve_allowance _ I (by simpa using hsrc))
       (hty := by
         simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, approveEvaledRef,
           approveOwnerKey, approveUsrKey, uint256St])
       (hloc := by rfl)
-  simpa [approvePostState, wordLoc, uint256Loc, uint256Int] using
-    storageLocStore_uint256_own evm (approveStorageSlot I) (approveWadWord I)
+  simpa [wordLoc, uint256Loc, uint256Int] using
+    storageLocStore_threaded hex
+      (storageLocStore_uint256 s (approveStorageSlot I) (approveWadWord I))
 
 /-- The Stele `approve(address,uint256)` body stores `allowance[msg.sender][usr] = wad`. -/
-theorem daiApproveBodyReturns (evm : EVM.State) (I : ExecutionEnv)
-    (h : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (approveStore I) approveTransition.body
+theorem daiApproveBodyReturns (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (h : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (approveStore I)
+      approveTransition.body
       (.returned { contract := contract, locals := approveStore I }
-        (approvePostState evm I) (some [.bool true])) := by
+        (evm₀.setStorage (approveSlots s I)) (some [.bool true])) := by
   refine ExecFuncBody.execBlockRet ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using h))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr hperm) (evalExpr_approve_wad evm I) (approveAssign evm I hsrc)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) (evalExpr_approve_wad _ I)
+      (approveAssign hex s I hsrc)) ?_
   exact ExecBlock.consReturn
     (ExecStmt.return (evalExprs?_singleton (by simp [evalExpr?, pure])))
 
-theorem daiApproveBodyStatic (evm : EVM.State) (I : ExecutionEnv)
-    (h : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (approveStore I) approveTransition.body
-      .staticViolation := by
+theorem daiApproveBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (h : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (approveStore I)
+      approveTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using h))) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (evalExpr_approve_wad evm I) (approveAssign evm I hsrc) hperm)
+    (ExecStmt.assignStatic (evalExpr_approve_wad _ I) (approveAssign hex s I hsrc)
+      (by simpa using hperm))
+
+end Stele
 
 /-! ## EVM trace -/
 
@@ -483,18 +496,15 @@ theorem daiApproveBodyCoreStatic
           some (approveStore I))
     (hreach : ∃ k C, RD daiBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨452⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hbody :
-      ExecTransitionBody config contract evmStele (approveStore I)
-        approveTransition.body
-        .staticViolation := by
-    simpa [evmStele] using
-      daiApproveBodyStatic evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        (by simp only [evmStele, initState]; exact hperm)
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hbody := daiApproveBodyStatic hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) (by simp only [initState]; exact hperm)
+  rw [hself] at hbody
   exact (permSplit_false hperm (daiX_approve_okSplit
       (g := Sat256.ofUInt256 g) hsz68 hsize hreach))
     |>.reEquivStaticHalt hcode hdispatch hdecode hbody
@@ -511,26 +521,22 @@ theorem daiApproveBodyCoreOk
           some (approveStore I))
     (hreach : ∃ k C, RD daiBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨452⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   by_cases hperm : I.perm = true
   swap
-  · exact daiApproveBodyCoreStatic hcode hsize (by simpa using hperm) hwv hsz68
+  · exact daiApproveBodyCoreStatic (hexists := hexists) hcode hsize (by simpa using hperm) hwv hsz68
       hdispatch hdecode hreach
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hbody :
-      ExecTransitionBody config contract evmStele (approveStore I)
-        approveTransition.body
-        (.returned { contract := contract, locals := approveStore I }
-          (approvePostState evmStele I) (some [.bool true])) := by
-    simpa [evmStele] using
-      daiApproveBodyReturns (hperm := hperm) evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hbody := daiApproveBodyReturns hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) (by simp only [initState]; exact hperm)
+  rw [hself] at hbody
   exact (daiX_approve_ok (g := Sat256.ofUInt256 g) hsz68 hsize hperm hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
-      (by
-        simp [approvePostState, evmStele, initState, storageStore_accountMap])
+      (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc]; rfl)
       (returnEquiv_of_encode
         (by simpa [boolTy] using boolTrueReturnEncoding))
 
@@ -551,7 +557,8 @@ theorem daiApproveBodyCoreDecodeFailed_short
 theorem daiApproveBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = daiBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (daiSelBytes 1)) :
+    (hsel : selIs I (daiSelBytes 1))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (daiSelBytes 1) (by native_decide) hsel
@@ -561,7 +568,7 @@ theorem daiApproveBodyCore {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz4 hsize hsel
   by_cases hsz68 : 68 ≤ I.calldata.size
-  · exact daiApproveBodyCoreOk hcode hsize hwv hsz68 hdispatch
+  · exact daiApproveBodyCoreOk (hexists := hexists) hcode hsize hwv hsz68 hdispatch
       (daiDecode_approve_ok hsz68) hreach
   · exact daiApproveBodyCoreDecodeFailed_short hcode hsize hsz4 (by omega)
       hdispatch hreach

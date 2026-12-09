@@ -194,7 +194,7 @@ abbrev endPackEvaledBagRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "bag", steps := [.mindex (endPackBagKey I)] }
 
 def endPackPostState (evm : EVM.State) (I : ExecutionEnv) (bagNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endPackBagSlot I) bagNew
+  evm.setStorage (evm.storage.store (endPackBagSlot I) bagNew)
 
 def endPackMoveSelectorMem (mem : ByteArray) : ByteArray :=
   endPackMoveSelectorShifted.toByteArray.write 0 mem endPackMoveOutPtr.toNat 32
@@ -1460,7 +1460,7 @@ theorem evalExpr_endPack_debt (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := endPackStore I } evm
       (.storage debtRef) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) := by
+          (evm.storage.load ⟨11⟩).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := endPackStore I })
@@ -1472,10 +1472,10 @@ theorem evalExpr_endPack_debt (evm : EVM.State) (I : ExecutionEnv) :
     (her := evalStorageRef_endPack_debt evm I)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm ⟨11⟩)
+    (hload := storageLocLoad_uint256 evm.storage ⟨11⟩)
 
 theorem evalExpr_endPack_debt_ne_false (evm : EVM.State) (I : ExecutionEnv)
-    (hdebt : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩) :
+    (hdebt : evm.storage.load ⟨11⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endPackStore I } evm
       (.binary .ne (.storage debtRef) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
@@ -1489,14 +1489,14 @@ theorem evalExpr_endPack_debt_ne_false (evm : EVM.State) (I : ExecutionEnv)
   exact endEvalExpr_ne_int_false hstorage hzero rfl
 
 theorem evalExpr_endPack_debt_ne_true (evm : EVM.State) (I : ExecutionEnv)
-    (hdebt : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩) :
+    (hdebt : evm.storage.load ⟨11⟩ ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endPackStore I } evm
       (.binary .ne (.storage debtRef) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endPackStore I } evm
         (.storage debtRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) :=
+            (evm.storage.load ⟨11⟩).toNat)) :=
     evalExpr_endPack_debt evm I
   have hzero :
       evalExpr? config { contract := contract, locals := endPackStore I } evm
@@ -1517,7 +1517,7 @@ theorem evalExpr_endPack_vat {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "vat" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage vatRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+        (UInt256.land (evm.storage.load ⟨1⟩)
           solcAddrMask).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -1530,14 +1530,14 @@ theorem evalExpr_endPack_vat {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endPack_vat hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0_own evm ⟨1⟩)
+    (hload := storageLocLoad_address_offset0 evm.storage ⟨1⟩)
 
 theorem evalExpr_endPack_vat_addr {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv) (hbase : locals.get? "vat" = none)
     (howner : evm.executionEnv.codeOwner = I.codeOwner) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage vatRef) =
       .ok (.address (endPackVatAddr evm.accountMap I)) := by
-  simpa [howner, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+  simpa [howner, storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat (locals := locals) evm hbase
 
@@ -1551,7 +1551,7 @@ theorem evalExpr_endPack_vow {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "vow" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage vowRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩)
+        (UInt256.land (evm.storage.load ⟨4⟩)
           solcAddrMask).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -1564,14 +1564,14 @@ theorem evalExpr_endPack_vow {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endPack_vow hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0_own evm ⟨4⟩)
+    (hload := storageLocLoad_address_offset0 evm.storage ⟨4⟩)
 
 theorem evalExpr_endPack_vow_addr {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv) (hbase : locals.get? "vow" = none)
     (howner : evm.executionEnv.codeOwner = I.codeOwner) :
     evalExpr? config { contract := contract, locals := locals } evm vowAddr =
       .ok (.address (endPackVowAddr evm.accountMap I)) := by
-  simpa [vowAddr, howner, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+  simpa [vowAddr, howner, storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
     endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vow (locals := locals) evm hbase
 
@@ -1589,7 +1589,7 @@ theorem evalExpr_endPack_bag {locals : Store} (evm : EVM.State) (I : ExecutionEn
     (hsrc : evm.executionEnv.source = I.source) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage (bagRef sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I)).toNat)) := by
+        (evm.storage.load (endPackBagSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := locals })
@@ -1601,7 +1601,7 @@ theorem evalExpr_endPack_bag {locals : Store} (evm : EVM.State) (I : ExecutionEn
     (her := evalStorageRef_endPack_bag evm I hbase hsrc)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endPackBagSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endPackBagSlot I))
 
 theorem endPackAssignBag {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
     (bagNew : UInt256)
@@ -1617,20 +1617,20 @@ theorem endPackAssignBag {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endPack_bag evm I hbase hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [endPackPostState] using
-    storageLocStore_uint256_own evm (endPackBagSlot I) bagNew
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (endPackBagSlot I) bagNew)
 
 theorem endPackTailReverts_bagAddOverflow (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source)
     (hover :
       UInt256.size ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I)).toNat +
+        (evm.storage.load (endPackBagSlot I)).toNat +
           (endPackWadWord I).toNat) :
     ExecBlock config { contract := contract, locals := endPackStoreMove I } evm
       [ .internalCall "add" [.storage (bagRef sender), .var "wad"] "bagNew",
         .assign .storage (bagRef sender) (.var "bagNew") ]
       .reverted := by
-  let bagWord := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I)
+  let bagWord := evm.storage.load (endPackBagSlot I)
   have hbase : (endPackStoreMove I).get? "bag" = none := by
     simp [endPackStoreMove, endPackStoreAmt, endPackStore]
   have hbag :
@@ -1679,7 +1679,7 @@ theorem endPackTailReverts_bagAddOverflow (evm : EVM.State) (I : ExecutionEnv)
 theorem endPackTailReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source)
     (hfit :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I)).toNat +
+      (evm.storage.load (endPackBagSlot I)).toNat +
           (endPackWadWord I).toNat <
         UInt256.size) :
     (evm.executionEnv.perm = true → ExecBlock config { contract := contract, locals := endPackStoreMove I } evm
@@ -1689,16 +1689,16 @@ theorem endPackTailReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
         { contract := contract,
           locals :=
             endPackStoreBagNew I
-              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I) +
+              (evm.storage.load (endPackBagSlot I) +
                 endPackWadWord I) }
         (endPackPostState evm I
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I) +
+          (evm.storage.load (endPackBagSlot I) +
             endPackWadWord I)))) ∧
       (evm.executionEnv.perm = false →
         ExecBlock config { contract := contract, locals := endPackStoreMove I } evm
           [.internalCall "add" [.storage (bagRef sender), .var "wad"] "bagNew",
             .assign .storage (bagRef sender) (.var "bagNew")] .staticViolation) := by
-  let bagWord := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I)
+  let bagWord := evm.storage.load (endPackBagSlot I)
   let bagNew := bagWord + endPackWadWord I
   have hbaseMove : (endPackStoreMove I).get? "bag" = none := by
     simp [endPackStoreMove, endPackStoreAmt, endPackStore]
@@ -1770,7 +1770,7 @@ theorem endPackTailReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
 theorem endPackTailReturns (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source)
     (hfit :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I)).toNat +
+      (evm.storage.load (endPackBagSlot I)).toNat +
           (endPackWadWord I).toNat <
         UInt256.size)
     (hperm : evm.executionEnv.perm = true) :
@@ -1781,10 +1781,10 @@ theorem endPackTailReturns (evm : EVM.State) (I : ExecutionEnv)
         { contract := contract,
           locals :=
             endPackStoreBagNew I
-              (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I) +
+              (evm.storage.load (endPackBagSlot I) +
                 endPackWadWord I) }
         (endPackPostState evm I
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endPackBagSlot I) +
+          (evm.storage.load (endPackBagSlot I) +
             endPackWadWord I))) :=
   (endPackTailReturnsSplit evm I hsrc hfit).1 hperm
 
@@ -1820,8 +1820,8 @@ theorem endPackBodyReverts_debtZero {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endPackStore I) packTransition.body .reverted := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨11⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackDebtWord, solcSlotWordAt, solcSlotWord] using hdebt
   have hguard :
       evalExpr? config { contract := contract, locals := endPackStore I } evm0
@@ -1851,10 +1851,10 @@ theorem endPackBodyReverts_mulOverflow {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endPackStore I) packTransition.body .reverted := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hdebt
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackDebtWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endPackStore I } evm0
@@ -1920,10 +1920,10 @@ theorem endPackBodyReverts_moveNoCode {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endPackStore I) packTransition.body .reverted := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hdebt
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackDebtWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguardDebt :
       evalExpr? config { contract := contract, locals := endPackStore I } evm0
@@ -1976,7 +1976,7 @@ theorem endPackBodyReverts_moveNoCode {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endPackStoreAmt I).get? "vat" = none := by
       simp [endPackStoreAmt, endPackStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endPackStoreAmt I) evm0 hbase
   have hcodeZero :
@@ -2043,10 +2043,10 @@ theorem endPackBodyReverts_moveCallFailed {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endPackStore I) packTransition.body .reverted := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hdebt
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackDebtWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguardDebt :
       evalExpr? config { contract := contract, locals := endPackStore I } evm0
@@ -2099,7 +2099,7 @@ theorem endPackBodyReverts_moveCallFailed {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endPackStoreAmt I).get? "vat" = none := by
       simp [endPackStoreAmt, endPackStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endPackStoreAmt I) evm0 hbase
   have hcodePos :
@@ -2122,7 +2122,7 @@ theorem endPackBodyReverts_moveCallFailed {σ σ₀ A I} {g : UInt256}
         vowAddr = .ok (.address (endPackVowAddr σ I)) := by
     have hbase : (endPackStoreAmt I).get? "vow" = none := by
       simp [endPackStoreAmt, endPackStore]
-    simpa [vowAddr, evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [vowAddr, evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vow (locals := endPackStoreAmt I) evm0 hbase
   have hamt :
@@ -2199,10 +2199,10 @@ theorem endPackPrefixMoveSuccess {σ σ₀ A I} {g : UInt256}
       (.ok { contract := contract, locals := endPackStoreMove I } evmMove) := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hdebt
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackDebtWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguardDebt :
       evalExpr? config { contract := contract, locals := endPackStore I } evm0
@@ -2255,7 +2255,7 @@ theorem endPackPrefixMoveSuccess {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endPackStoreAmt I).get? "vat" = none := by
       simp [endPackStoreAmt, endPackStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endPackStoreAmt I) evm0 hbase
   have hcodePos :
@@ -2278,7 +2278,7 @@ theorem endPackPrefixMoveSuccess {σ σ₀ A I} {g : UInt256}
         vowAddr = .ok (.address (endPackVowAddr σ I)) := by
     have hbase : (endPackStoreAmt I).get? "vow" = none := by
       simp [endPackStoreAmt, endPackStore]
-    simpa [vowAddr, evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [vowAddr, evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vow (locals := endPackStoreAmt I) evm0 hbase
   have hamt :
@@ -2343,7 +2343,7 @@ theorem endPackBodyReverts_bagAddOverflow {σ σ₀ A I} {g : UInt256}
     (hsrcMove : evmMove.executionEnv.source = I.source)
     (hover :
       UInt256.size ≤
-        (Stele.EVM.storageLoad evmMove evmMove.executionEnv.codeOwner (endPackBagSlot I)).toNat +
+        (evmMove.storage.load (endPackBagSlot I)).toNat +
           (endPackWadWord I).toNat) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 (endPackStore I) packTransition.body .reverted := by
@@ -2389,7 +2389,7 @@ theorem endPackBodyReturnsSplit {σ σ₀ A I} {g : UInt256}
         (true, evmMove, out) true)
     (hsrcMove : evmMove.executionEnv.source = I.source)
     (hfitAdd :
-      (Stele.EVM.storageLoad evmMove evmMove.executionEnv.codeOwner (endPackBagSlot I)).toNat +
+      (evmMove.storage.load (endPackBagSlot I)).toNat +
           (endPackWadWord I).toNat <
         UInt256.size) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -2398,16 +2398,16 @@ theorem endPackBodyReturnsSplit {σ σ₀ A I} {g : UInt256}
         { contract := contract,
           locals :=
             endPackStoreBagNew I
-              (Stele.EVM.storageLoad evmMove evmMove.executionEnv.codeOwner (endPackBagSlot I) +
+              (evmMove.storage.load (endPackBagSlot I) +
                 endPackWadWord I) }
         (endPackPostState evmMove I
-          (Stele.EVM.storageLoad evmMove evmMove.executionEnv.codeOwner (endPackBagSlot I) +
+          (evmMove.storage.load (endPackBagSlot I) +
             endPackWadWord I))
         none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 (endPackStore I)
         packTransition.body .staticViolation) := by
   intro evm0
-  let bagWord := Stele.EVM.storageLoad evmMove evmMove.executionEnv.codeOwner (endPackBagSlot I)
+  let bagWord := evmMove.storage.load (endPackBagSlot I)
   let bagNew := bagWord + endPackWadWord I
   have hprefix :
       ExecBlock config { contract := contract, locals := endPackStore I } evm0
@@ -2452,7 +2452,7 @@ theorem endPackBodyReturns {σ σ₀ A I} {g : UInt256}
         (true, evmMove, out) true)
     (hsrcMove : evmMove.executionEnv.source = I.source)
     (hfitAdd :
-      (Stele.EVM.storageLoad evmMove evmMove.executionEnv.codeOwner (endPackBagSlot I)).toNat +
+      (evmMove.storage.load (endPackBagSlot I)).toNat +
           (endPackWadWord I).toNat <
         UInt256.size)
     (hperm : I.perm = true) :
@@ -2462,10 +2462,10 @@ theorem endPackBodyReturns {σ σ₀ A I} {g : UInt256}
         { contract := contract,
           locals :=
             endPackStoreBagNew I
-              (Stele.EVM.storageLoad evmMove evmMove.executionEnv.codeOwner (endPackBagSlot I) +
+              (evmMove.storage.load (endPackBagSlot I) +
                 endPackWadWord I) }
         (endPackPostState evmMove I
-          (Stele.EVM.storageLoad evmMove evmMove.executionEnv.codeOwner (endPackBagSlot I) +
+          (evmMove.storage.load (endPackBagSlot I) +
             endPackWadWord I))
         none) :=
   (endPackBodyReturnsSplit hwv hdebt hfit hcodeSize hcall hsrcMove hfitAdd).1 hperm
@@ -2736,7 +2736,7 @@ theorem endPackBody {σ σ₀ A I} {g : UInt256}
                 { initState σ σ₀ (Sat256.ofUInt256 g) A I with
                   accountMap := σ'
                   substate := A' }
-              let evmMoveStele :=
+              let evmMoveStele : EVM.State :=
                 { evmStele with
                   accountMap := σ'
                   substate := A' }
@@ -2744,9 +2744,9 @@ theorem endPackBody {σ σ₀ A I} {g : UInt256}
                 simp [evmMoveStele, evmStele, initState]
               have hbagCouple :
                   endPackBagWord σ' I =
-                    Stele.EVM.storageLoad evmMoveStele evmMoveStele.executionEnv.codeOwner
+                    evmMoveStele.storage.load
                       (endPackBagSlot I) := by
-                simp [evmMoveStele, evmStele, initState, Stele.EVM.storageLoad,
+                simp [evmMoveStele, evmStele, initState, storage_load_eq_solcSlotWord,
                   State.lookupAccount, Account.lookupStorage, endPackBagWord,
                   solcSlotWordAt, solcSlotWord]
               obtain ⟨_, _, rdAddEntry⟩ := endPackX_bagAddEntry (g := g) rd6552
@@ -2755,7 +2755,7 @@ theorem endPackBody {σ σ₀ A I} {g : UInt256}
                     (endPackBagWord σ' I).toNat + (endPackWadWord I).toNat
               · have hoverStele :
                     UInt256.size ≤
-                      (Stele.EVM.storageLoad evmMoveStele evmMoveStele.executionEnv.codeOwner
+                      (evmMoveStele.storage.load
                             (endPackBagSlot I)).toNat +
                         (endPackWadWord I).toNat := by
                   rw [← hbagCouple]
@@ -2778,7 +2778,7 @@ theorem endPackBody {σ σ₀ A I} {g : UInt256}
                       UInt256.size :=
                   Nat.lt_of_not_ge hoverAdd
                 have hfitAddStele :
-                    (Stele.EVM.storageLoad evmMoveStele evmMoveStele.executionEnv.codeOwner
+                    (evmMoveStele.storage.load
                           (endPackBagSlot I)).toNat +
                         (endPackWadWord I).toNat <
                       UInt256.size := by
@@ -2793,11 +2793,10 @@ theorem endPackBody {σ σ₀ A I} {g : UInt256}
                         { contract := contract,
                           locals :=
                             endPackStoreBagNew I
-                              (Stele.EVM.storageLoad evmMoveStele
-                                  evmMoveStele.executionEnv.codeOwner (endPackBagSlot I) +
+                              (evmMoveStele.storage.load (endPackBagSlot I) +
                                 endPackWadWord I) }
                         (endPackPostState evmMoveStele I
-                          (Stele.EVM.storageLoad evmMoveStele evmMoveStele.executionEnv.codeOwner
+                          (evmMoveStele.storage.load
                               (endPackBagSlot I) +
                             endPackWadWord I))
                         none)) ∧
@@ -2828,7 +2827,7 @@ theorem endPackBody {σ σ₀ A I} {g : UInt256}
                 exact hret.reEquivExecutionGen
                   hcode hdispatch hdecode hbody'
                   (by simp [evmMoveEvm, endPackPostState, initState,
-                    storageStore_accountMap])
+                    setStorage_storage_store_accountMap])
                   (by
                     simpa [packTransition] using
                       (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])

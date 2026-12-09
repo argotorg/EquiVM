@@ -1941,7 +1941,7 @@ theorem execFrobLoadedPrefixThroughDebtSplit {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNeg :
@@ -1973,8 +1973,7 @@ theorem execFrobLoadedPrefixThroughDebtSplit {evm : EVM.State}
       (.ok
         { contract := contract,
           locals := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot
-          debtNew))) ∧
+        (evm.setStorage (evm.storage.store foldDebtSlot debtNew)))) ∧
     (evm.executionEnv.perm = false →
       ExecBlock config { contract := contract, locals := frobStore I } evm
         (pre ++
@@ -2082,7 +2081,7 @@ theorem execFrobLoadedPrefixThroughDebtOk {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNeg :
@@ -2114,8 +2113,7 @@ theorem execFrobLoadedPrefixThroughDebtOk {evm : EVM.State}
       (.ok
         { contract := contract,
           locals := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot
-          debtNew)) :=
+        (evm.setStorage (evm.storage.store foldDebtSlot debtNew))) :=
   (execFrobLoadedPrefixThroughDebtSplit urnInk urnArt ilkArt ilkRate ilkSpot ilkLine ilkDust
     dtab debtOld debtNew dtabWord hprefix hInkNeg hInkPos hArtNeg hArtPos hIlkNeg hIlkPos
     hdtab hRateMax hDtabMul hTabMul hdebtLoad hdtabMod hnew hDebtNeg hDebtPos).1 hperm
@@ -2156,7 +2154,7 @@ theorem execFrobLoadedPrefixDebtAddRevertGuardNeg {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNegFail :
@@ -2266,7 +2264,7 @@ theorem execFrobLoadedPrefixDebtAddRevertGuardPos {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNeg :
@@ -2379,7 +2377,7 @@ theorem execFrobLoadedPrefixThroughSafetyOk {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNeg :
@@ -2387,9 +2385,7 @@ theorem execFrobLoadedPrefixThroughSafetyOk {evm : EVM.State}
     (hDebtPos :
       UInt256.sgt dtabWord ⟨0⟩ = ⟨0⟩ ∨ UInt256.lt debtNew debtOld = ⟨0⟩)
     (hlineLoad :
-      Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew)
-          evm.executionEnv.codeOwner ⟨9⟩ =
+      (evm.setStorage (evm.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
         Line)
     (hCeilingMul :
       ilkRate = ⟨0⟩ ∨
@@ -2425,7 +2421,7 @@ theorem execFrobLoadedPrefixThroughSafetyOk {evm : EVM.State}
     let localsTab := localsDtab.insert "tab" (.int (Int.ofNat tab.toNat))
     let localsDebt := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat))
     let evmDebt :=
-      Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew
+      evm.setStorage (evm.storage.store foldDebtSlot debtNew)
     let ceilingDebt := UInt256.mul ilkArtNew ilkRate
     let inkSpot := UInt256.mul urnInkNew ilkSpot
     ExecBlock config { contract := contract, locals := frobStore I } evm
@@ -2630,8 +2626,8 @@ theorem execFrobLoadedPrefixThroughSafetyOk {evm : EVM.State}
     rw [store_get_ne _ _ (by decide)]
     simp [localsLoaded, frobStoreIlkDust, frobStore]
   have hlineLoadDebt :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner ⟨9⟩ = Line := by
-    simpa [evmDebt, storageStore_executionEnv] using hlineLoad
+      evmDebt.storage.load ⟨9⟩ = Line := by
+    simpa [evmDebt, setStorage_executionEnv] using hlineLoad
   have hceilingReqEval :
       evalExpr? config
         { contract := contract,
@@ -2777,7 +2773,7 @@ theorem execFrobLoadedPrefixCeilingMulRevertOverflow {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNeg :
@@ -2812,7 +2808,7 @@ theorem execFrobLoadedPrefixCeilingMulRevertOverflow {evm : EVM.State}
   let localsTab := localsDtab.insert "tab" (.int (Int.ofNat tab.toNat))
   let localsDebt := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat))
   let evmDebt :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew
+    evm.setStorage (evm.storage.store foldDebtSlot debtNew)
   have hsourceDebt :=
     execFrobLoadedPrefixThroughDebtOk (hperm := hperm)
       (evm := evm) (I := I) (pre := pre)
@@ -2904,7 +2900,7 @@ theorem execFrobLoadedPrefixInkSpotMulRevertOverflow {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNeg :
@@ -2945,7 +2941,7 @@ theorem execFrobLoadedPrefixInkSpotMulRevertOverflow {evm : EVM.State}
   let localsTab := localsDtab.insert "tab" (.int (Int.ofNat tab.toNat))
   let localsDebt := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat))
   let evmDebt :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew
+    evm.setStorage (evm.storage.store foldDebtSlot debtNew)
   let ceilingDebt := UInt256.mul ilkArtNew ilkRate
   have hsourceDebt :=
     execFrobLoadedPrefixThroughDebtOk (hperm := hperm)
@@ -3100,7 +3096,7 @@ theorem execFrobLoadedPrefixCeilingRequireRevert {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNeg :
@@ -3108,9 +3104,7 @@ theorem execFrobLoadedPrefixCeilingRequireRevert {evm : EVM.State}
     (hDebtPos :
       UInt256.sgt dtabWord ⟨0⟩ = ⟨0⟩ ∨ UInt256.lt debtNew debtOld = ⟨0⟩)
     (hlineLoad :
-      Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew)
-          evm.executionEnv.codeOwner ⟨9⟩ =
+      (evm.setStorage (evm.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
         Line)
     (hCeilingMul :
       ilkRate = ⟨0⟩ ∨
@@ -3160,7 +3154,7 @@ theorem execFrobLoadedPrefixCeilingRequireRevert {evm : EVM.State}
   let localsTab := localsDtab.insert "tab" (.int (Int.ofNat tab.toNat))
   let localsDebt := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat))
   let evmDebt :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew
+    evm.setStorage (evm.storage.store foldDebtSlot debtNew)
   let ceilingDebt := UInt256.mul ilkArtNew ilkRate
   let inkSpot := UInt256.mul urnInkNew ilkSpot
   have hsourceDebt :=
@@ -3304,8 +3298,8 @@ theorem execFrobLoadedPrefixCeilingRequireRevert {evm : EVM.State}
     rw [store_get_ne _ _ (by decide)]
     simp [localsLoaded, frobStoreIlkDust, frobStore]
   have hlineLoadDebt :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner ⟨9⟩ = Line := by
-    simpa [evmDebt, storageStore_executionEnv] using hlineLoad
+      evmDebt.storage.load ⟨9⟩ = Line := by
+    simpa [evmDebt, setStorage_executionEnv] using hlineLoad
   have hceilingReqEval :
       evalExpr? config
         { contract := contract,
@@ -3408,7 +3402,7 @@ theorem execFrobLoadedPrefixSafetyRequireRevert {evm : EVM.State}
           (UInt256.div (UInt256.mul ilkRate (frobDartWord I + urnArt))
             (frobDartWord I + urnArt)) ilkRate ≠ ⟨0⟩)
     (hdebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hDebtNeg :
@@ -3416,9 +3410,7 @@ theorem execFrobLoadedPrefixSafetyRequireRevert {evm : EVM.State}
     (hDebtPos :
       UInt256.sgt dtabWord ⟨0⟩ = ⟨0⟩ ∨ UInt256.lt debtNew debtOld = ⟨0⟩)
     (hlineLoad :
-      Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew)
-          evm.executionEnv.codeOwner ⟨9⟩ =
+      (evm.setStorage (evm.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
         Line)
     (hCeilingMul :
       ilkRate = ⟨0⟩ ∨
@@ -3478,7 +3470,7 @@ theorem execFrobLoadedPrefixSafetyRequireRevert {evm : EVM.State}
   let localsTab := localsDtab.insert "tab" (.int (Int.ofNat tab.toNat))
   let localsDebt := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat))
   let evmDebt :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew
+    evm.setStorage (evm.storage.store foldDebtSlot debtNew)
   let ceilingDebt := UInt256.mul ilkArtNew ilkRate
   let inkSpot := UInt256.mul urnInkNew ilkSpot
   have hsourceDebt :=
@@ -3651,8 +3643,8 @@ theorem execFrobLoadedPrefixSafetyRequireRevert {evm : EVM.State}
     rw [store_get_ne _ _ (by decide)]
     simp [localsLoaded, frobStoreIlkDust, frobStore]
   have hlineLoadDebt :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner ⟨9⟩ = Line := by
-    simpa [evmDebt, storageStore_executionEnv] using hlineLoad
+      evmDebt.storage.load ⟨9⟩ = Line := by
+    simpa [evmDebt, setStorage_executionEnv] using hlineLoad
   have hceilingReqEval :
       evalExpr? config
         { contract := contract,
@@ -4795,7 +4787,7 @@ theorem vatFrobBodyCoreLiveFinalArithmeticOverflowReverts
   let localsDtab := localsIlk.insert "dtab" (.int dtab)
   let localsTab := localsDtab.insert "tab" (.int (Int.ofNat tab.toNat))
   let localsDebt := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat))
-  let evmDebt := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew
+  let evmDebt := evm0.setStorage (evm0.storage.store foldDebtSlot debtNew)
   let localsSafe :=
     (localsDebt.insert "ceilingDebt" (.int (Int.ofNat ceilingDebt.toNat))).insert
       "inkSpot" (.int (Int.ofNat inkSpot.toNat))
@@ -4881,12 +4873,9 @@ theorem vatFrobBodyCoreLiveFinalArithmeticOverflowReverts
       ilkSpot, solcSlotWordAt]
       using hSafetyOk
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner foldDebtSlot =
+      evm0.storage.load foldDebtSlot =
         debtOld := by
-    simpa [evm0, debtOld, solcSlotWordAt, solcSlotWord, codeOwnerStorageWord] using
-      (codeOwnerStorageWord_initState
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g) foldDebtSlot)
+    simp [evm0, debtOld, solcSlotWordAt, storage_initState_load]
   have hdtabMod :
       dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat := by
     change
@@ -4895,26 +4884,18 @@ theorem vatFrobBodyCoreLiveFinalArithmeticOverflowReverts
         Int.ofNat (UInt256.mul (frobDartWord I) ilkRate).toNat
     exact frobDtab_mod_word I ilkRate
   have hlineLoad :
-      Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew)
-          evm0.executionEnv.codeOwner ⟨9⟩ =
+      (evm0.setStorage (evm0.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
         Line := by
     have hne : (⟨9⟩ : UInt256) ≠ foldDebtSlot := by
       simp [foldDebtSlot]
     have hload0 :
-        Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨9⟩ =
+        evm0.storage.load ⟨9⟩ =
           Line := by
-      simpa [evm0, Line, initState, solcSlotWordAt, solcSlotWord,
-        codeOwnerStorageWord] using
-        (codeOwnerStorageWord_initState
-          (σ := σ) (σ₀ := σ₀)
-          (A := A) (I := I) (g := Sat256.ofUInt256 g) ⟨9⟩)
+      simp [evm0, Line, solcSlotWordAt, storage_initState_load]
     have hstore :
-        Stele.EVM.storageLoad
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew)
-            evm0.executionEnv.codeOwner ⟨9⟩ =
-          Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨9⟩ :=
-      storageLoad_storageStore_ne evm0 evm0.executionEnv.codeOwner hne
+        (evm0.setStorage (evm0.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
+          evm0.storage.load ⟨9⟩ :=
+      load_setStorage_store_ne evm0 _ hne
     exact hstore.trans hload0
   have hsourceSafety :
       ExecBlock config { contract := contract, locals := frobStore I } evm0
@@ -4988,52 +4969,46 @@ theorem vatFrobBodyCoreLiveFinalArithmeticOverflowReverts
             solcSlotWord σ I foldDebtSlot)) I = wWish := by
     rfl
   have hloadU :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobUWishSlot I) = uWish := by
+      evmDebt.storage.load (frobUWishSlot I) = uWish := by
     have hmap :
         evmDebt.accountMap =
           sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew := by
       simpa [evmDebt, evm0, initState] using
-        storageStore_accountMap evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew
-    change Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobUWishSlot I) =
+        setStorage_storage_store_accountMap evm0 foldDebtSlot debtNew
+    change evmDebt.storage.load (frobUWishSlot I) =
       solcSlotWord (sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew) I
         (frobUWishSlot I)
-    simp only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    simp only [storage_load_eq_solcSlotWord]
     rw [hmap]
-    simp [solcSlotWord, evmDebt, evm0, initState, storageStore_executionEnv]
+    simp [solcSlotWord, evmDebt, evm0, initState, setStorage_executionEnv]
   have hloadV :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobVWishSlot I) = vWish := by
+      evmDebt.storage.load (frobVWishSlot I) = vWish := by
     have hmap :
         evmDebt.accountMap =
           sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew := by
       simpa [evmDebt, evm0, initState] using
-        storageStore_accountMap evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew
-    change Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobVWishSlot I) =
+        setStorage_storage_store_accountMap evm0 foldDebtSlot debtNew
+    change evmDebt.storage.load (frobVWishSlot I) =
       solcSlotWord (sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew) I
         (frobVWishSlot I)
-    simp only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    simp only [storage_load_eq_solcSlotWord]
     rw [hmap]
-    simp [solcSlotWord, evmDebt, evm0, initState, storageStore_executionEnv]
+    simp [solcSlotWord, evmDebt, evm0, initState, setStorage_executionEnv]
   have hloadW :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobWWishSlot I) = wWish := by
+      evmDebt.storage.load (frobWWishSlot I) = wWish := by
     have hmap :
         evmDebt.accountMap =
           sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew := by
       simpa [evmDebt, evm0, initState] using
-        storageStore_accountMap evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew
-    change Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobWWishSlot I) =
+        setStorage_storage_store_accountMap evm0 foldDebtSlot debtNew
+    change evmDebt.storage.load (frobWWishSlot I) =
       solcSlotWord (sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew) I
         (frobWWishSlot I)
-    simp only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    simp only [storage_load_eq_solcSlotWord]
     rw [hmap]
-    simp [solcSlotWord, evmDebt, evm0, initState, storageStore_executionEnv]
+    simp [solcSlotWord, evmDebt, evm0, initState, setStorage_executionEnv]
   have hsrcDebt : evmDebt.executionEnv.source = I.source := by
-    simp [evmDebt, evm0, initState, storageStore_executionEnv]
+    simp [evmDebt, evm0, initState, setStorage_executionEnv]
   have hparam :=
     frobConstructedLocalsParamFacts (I := I) urnInk urnArt ilkArt ilkRate
       ilkSpot ilkLine ilkDust dtab debtOld dtabWord
@@ -5159,13 +5134,8 @@ theorem vatFrobBodyCoreLiveFinalArithmeticOverflowReverts
     frobDtabRangeOfMulGuard (I := I) (ilkRate := ilkRate) hRateMaxSource
       hDtabMulSource
   have hloadGem :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobGemVSourceSlot I) = gemOld := by
-    simp [evmDebt, evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, storageStore_accountMap, storageStore_executionEnv,
-      frobAfterDebt, frobDebtNew, gemOld, debtNew, dtabWord, debtOld,
-      frobDtabWord, ilkRate, solcSlotWordAt, frobGemVSourceSlot_eq I hsz196]
-    simp only [solcSlotWord, Std.ExtTreeMap.get?_eq_getElem?]
+      evmDebt.storage.load (frobGemVSourceSlot I) = gemOld := by
+    simp [evmDebt, evm0, initState, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, frobAfterDebt, frobDebtNew, gemOld, debtNew, dtabWord, debtOld, frobDtabWord, ilkRate, solcSlotWordAt, frobGemVSourceSlot_eq I hsz196, -setStorage_setStorage]
   have hmemDustSize :
       (twoWordHashMem (hopeSourceWord I)
         (solcMappingSlot ⟨1⟩ (frobWMaskedWord I))
@@ -5203,8 +5173,7 @@ theorem vatFrobBodyCoreLiveFinalArithmeticOverflowReverts
         UInt256.lt (frobGemNew σ I)
           (solcSlotWord (frobAfterDebt σ I) I (frobGemVSlot I)) = ⟨0⟩
     · let evmGem :=
-        Stele.EVM.storageStore evmDebt evmDebt.executionEnv.codeOwner
-          (frobGemVSourceSlot I) gemNew
+        evmDebt.setStorage (evmDebt.storage.store (frobGemVSourceSlot I) gemNew)
       let localsGem := localsSafe.insert "gemNew" (.int (Int.ofNat gemNew.toNat))
       let daiOld := solcSlotWord (frobAfterGem σ I) I (frobDaiWSlot I)
       let daiNew := frobDaiNew σ I
@@ -5223,7 +5192,7 @@ theorem vatFrobBodyCoreLiveFinalArithmeticOverflowReverts
               [ .assign .storage (gemRef (.var "i") (.var "v")) (.var "gemNew") ])
             (.ok { contract := contract, locals := localsGem } evmGem) := by
         simpa [localsGem, evmGem] using
-          execFrobGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evmDebt) (I := I) localsSafe
+          execFrobGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evmDebt) (I := I) localsSafe
             gemOld gemNew hsz196 hsafeI hsafeV hsafeDink hsafeBaseGem hloadGem
             (by simp [gemNew, gemOld, frobGemNew])
             (frobDinkSubGuardNegCond hGemPosS)
@@ -5253,15 +5222,8 @@ theorem vatFrobBodyCoreLiveFinalArithmeticOverflowReverts
             simp [daiNew, frobDaiNew, daiOld, dtabWord, frobDtabWord, ilkRate,
               solcSlotWordAt, frobAfterGem]
       have hloadDai :
-          Stele.EVM.storageLoad evmGem evmGem.executionEnv.codeOwner
-            (frobDaiWSourceSlot I) = daiOld := by
-        simp [evmGem, evmDebt, evm0, initState, Stele.EVM.storageLoad,
-          State.lookupAccount, Account.lookupStorage, storageStore_accountMap,
-          storageStore_executionEnv, frobAfterGem, frobAfterDebt, frobDebtNew,
-          frobGemNew, gemNew, daiOld, debtNew, dtabWord, debtOld,
-          frobDtabWord, ilkRate, solcSlotWordAt, frobGemVSourceSlot_eq I hsz196,
-          frobDaiWSourceSlot_eq I]
-        simp only [solcSlotWord, Std.ExtTreeMap.get?_eq_getElem?]
+          evmGem.storage.load (frobDaiWSourceSlot I) = daiOld := by
+        simp [evmGem, evmDebt, evm0, initState, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv, frobAfterGem, frobAfterDebt, frobDebtNew, frobGemNew, gemNew, daiOld, debtNew, dtabWord, debtOld, frobDtabWord, ilkRate, solcSlotWordAt, frobGemVSourceSlot_eq I hsz196, frobDaiWSourceSlot_eq I, -setStorage_setStorage]
       by_cases hDaiNeg :
           UInt256.slt (frobDtabWord σ I) ⟨0⟩ = ⟨0⟩ ∨
             UInt256.gt (frobDaiNew σ I)
@@ -5666,12 +5628,9 @@ theorem vatFrobBodyCoreLiveDebtCeilingSafetyReverts
     simpa [urnArtNew, urnArt, ilkRate, solcSlotWordAt]
       using hTabMul
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner foldDebtSlot =
+      evm0.storage.load foldDebtSlot =
         debtOld := by
-    simpa [evm0, debtOld, solcSlotWordAt, solcSlotWord, codeOwnerStorageWord] using
-      (codeOwnerStorageWord_initState
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g) foldDebtSlot)
+    simp [evm0, debtOld, solcSlotWordAt, storage_initState_load]
   have hdtabMod :
       dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat := by
     change
@@ -5680,26 +5639,18 @@ theorem vatFrobBodyCoreLiveDebtCeilingSafetyReverts
         Int.ofNat (UInt256.mul (frobDartWord I) ilkRate).toNat
     exact frobDtab_mod_word I ilkRate
   have hlineLoad :
-      Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew)
-          evm0.executionEnv.codeOwner ⟨9⟩ =
+      (evm0.setStorage (evm0.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
         Line := by
     have hne : (⟨9⟩ : UInt256) ≠ foldDebtSlot := by
       simp [foldDebtSlot]
     have hload0 :
-        Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨9⟩ =
+        evm0.storage.load ⟨9⟩ =
           Line := by
-      simpa [evm0, Line, initState, solcSlotWordAt, solcSlotWord,
-        codeOwnerStorageWord] using
-        (codeOwnerStorageWord_initState
-          (σ := σ) (σ₀ := σ₀)
-          (A := A) (I := I) (g := Sat256.ofUInt256 g) ⟨9⟩)
+      simp [evm0, Line, solcSlotWordAt, storage_initState_load]
     have hstore :
-        Stele.EVM.storageLoad
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew)
-            evm0.executionEnv.codeOwner ⟨9⟩ =
-          Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨9⟩ :=
-      storageLoad_storageStore_ne evm0 evm0.executionEnv.codeOwner hne
+        (evm0.setStorage (evm0.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
+          evm0.storage.load ⟨9⟩ :=
+      load_setStorage_store_ne evm0 _ hne
     exact hstore.trans hload0
   have hDebtLoadStore :
       (((sstoreAccountMap I.codeOwner σ foldDebtSlot
@@ -6277,7 +6228,7 @@ theorem vatFrobBodyCoreLiveWishAuthDustReverts
   let localsDtab := localsIlk.insert "dtab" (.int dtab)
   let localsTab := localsDtab.insert "tab" (.int (Int.ofNat tab.toNat))
   let localsDebt := localsTab.insert "debtNew" (.int (Int.ofNat debtNew.toNat))
-  let evmDebt := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew
+  let evmDebt := evm0.setStorage (evm0.storage.store foldDebtSlot debtNew)
   let localsSafe :=
     (localsDebt.insert "ceilingDebt" (.int (Int.ofNat ceilingDebt.toNat))).insert
       "inkSpot" (.int (Int.ofNat inkSpot.toNat))
@@ -6363,12 +6314,9 @@ theorem vatFrobBodyCoreLiveWishAuthDustReverts
       ilkSpot, solcSlotWordAt]
       using hSafetyOk
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner foldDebtSlot =
+      evm0.storage.load foldDebtSlot =
         debtOld := by
-    simpa [evm0, debtOld, solcSlotWordAt, solcSlotWord, codeOwnerStorageWord] using
-      (codeOwnerStorageWord_initState
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g) foldDebtSlot)
+    simp [evm0, debtOld, solcSlotWordAt, storage_initState_load]
   have hdtabMod :
       dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat := by
     change
@@ -6377,26 +6325,18 @@ theorem vatFrobBodyCoreLiveWishAuthDustReverts
         Int.ofNat (UInt256.mul (frobDartWord I) ilkRate).toNat
     exact frobDtab_mod_word I ilkRate
   have hlineLoad :
-      Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew)
-          evm0.executionEnv.codeOwner ⟨9⟩ =
+      (evm0.setStorage (evm0.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
         Line := by
     have hne : (⟨9⟩ : UInt256) ≠ foldDebtSlot := by
       simp [foldDebtSlot]
     have hload0 :
-        Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨9⟩ =
+        evm0.storage.load ⟨9⟩ =
           Line := by
-      simpa [evm0, Line, initState, solcSlotWordAt, solcSlotWord,
-        codeOwnerStorageWord] using
-        (codeOwnerStorageWord_initState
-          (σ := σ) (σ₀ := σ₀)
-          (A := A) (I := I) (g := Sat256.ofUInt256 g) ⟨9⟩)
+      simp [evm0, Line, solcSlotWordAt, storage_initState_load]
     have hstore :
-        Stele.EVM.storageLoad
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew)
-            evm0.executionEnv.codeOwner ⟨9⟩ =
-          Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨9⟩ :=
-      storageLoad_storageStore_ne evm0 evm0.executionEnv.codeOwner hne
+        (evm0.setStorage (evm0.storage.store foldDebtSlot debtNew)).storage.load ⟨9⟩ =
+          evm0.storage.load ⟨9⟩ :=
+      load_setStorage_store_ne evm0 _ hne
     exact hstore.trans hload0
   have hsourceSafety :
       ExecBlock config { contract := contract, locals := frobStore I } evm0
@@ -6470,52 +6410,46 @@ theorem vatFrobBodyCoreLiveWishAuthDustReverts
             solcSlotWord σ I foldDebtSlot)) I = wWish := by
     rfl
   have hloadU :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobUWishSlot I) = uWish := by
+      evmDebt.storage.load (frobUWishSlot I) = uWish := by
     have hmap :
         evmDebt.accountMap =
           sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew := by
       simpa [evmDebt, evm0, initState] using
-        storageStore_accountMap evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew
-    change Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobUWishSlot I) =
+        setStorage_storage_store_accountMap evm0 foldDebtSlot debtNew
+    change evmDebt.storage.load (frobUWishSlot I) =
       solcSlotWord (sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew) I
         (frobUWishSlot I)
-    simp only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    simp only [storage_load_eq_solcSlotWord]
     rw [hmap]
-    simp [solcSlotWord, evmDebt, evm0, initState, storageStore_executionEnv]
+    simp [solcSlotWord, evmDebt, evm0, initState, setStorage_executionEnv]
   have hloadV :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobVWishSlot I) = vWish := by
+      evmDebt.storage.load (frobVWishSlot I) = vWish := by
     have hmap :
         evmDebt.accountMap =
           sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew := by
       simpa [evmDebt, evm0, initState] using
-        storageStore_accountMap evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew
-    change Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobVWishSlot I) =
+        setStorage_storage_store_accountMap evm0 foldDebtSlot debtNew
+    change evmDebt.storage.load (frobVWishSlot I) =
       solcSlotWord (sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew) I
         (frobVWishSlot I)
-    simp only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    simp only [storage_load_eq_solcSlotWord]
     rw [hmap]
-    simp [solcSlotWord, evmDebt, evm0, initState, storageStore_executionEnv]
+    simp [solcSlotWord, evmDebt, evm0, initState, setStorage_executionEnv]
   have hloadW :
-      Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobWWishSlot I) = wWish := by
+      evmDebt.storage.load (frobWWishSlot I) = wWish := by
     have hmap :
         evmDebt.accountMap =
           sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew := by
       simpa [evmDebt, evm0, initState] using
-        storageStore_accountMap evm0 evm0.executionEnv.codeOwner foldDebtSlot debtNew
-    change Stele.EVM.storageLoad evmDebt evmDebt.executionEnv.codeOwner
-        (frobWWishSlot I) =
+        setStorage_storage_store_accountMap evm0 foldDebtSlot debtNew
+    change evmDebt.storage.load (frobWWishSlot I) =
       solcSlotWord (sstoreAccountMap I.codeOwner σ foldDebtSlot debtNew) I
         (frobWWishSlot I)
-    simp only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    simp only [storage_load_eq_solcSlotWord]
     rw [hmap]
-    simp [solcSlotWord, evmDebt, evm0, initState, storageStore_executionEnv]
+    simp [solcSlotWord, evmDebt, evm0, initState, setStorage_executionEnv]
   have hsrcDebt : evmDebt.executionEnv.source = I.source := by
-    simp [evmDebt, evm0, initState, storageStore_executionEnv]
+    simp [evmDebt, evm0, initState, setStorage_executionEnv]
   have hsafeDart : localsSafe.get? "dart" = some (frobDartValue I) := by
     change
       ((((((((localsLoaded.insert "urnInkNew"

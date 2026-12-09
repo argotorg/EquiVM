@@ -32,18 +32,18 @@ theorem userBasicBitUpdate_source (frame : Frame) (evm : EVM.State)
       (if evm.executionEnv.perm then
         .ok (storePackedWord evm (userBasicSlot account)
           (typedBitUpdateWord add (userBasicFieldWidth i)
-            (userBasicFieldWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (userBasicFieldWord (evm.storage.load
               (userBasicSlot account)) i) bit)
           (userBasicFieldOffset i).val (userBasicFieldSize i).val)
         else .staticViolation) := by
   have hr := evalUserBasicFieldOf frame evm account (.var "account") i hc hu ha
-  have hv : (userBasicFieldWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+  have hv : (userBasicFieldWord (evm.storage.load
       (userBasicSlot account)) i).toNat < 2^(userBasicFieldWidth i).val :=
     packedUint_lt _ _ (by fin_cases i <;> decide)
   have hx := typedBitUpdate_source add (userBasicFieldWidth i) _ bit hv hb hr he
   have hw := assignUserBasicField frame evm account (.var "account") i
     (typedBitUpdateWord add (userBasicFieldWidth i)
-      (userBasicFieldWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (userBasicFieldWord (evm.storage.load
         (userBasicSlot account)) i) bit) hc hu ha
   cases hp : evm.executionEnv.perm
   · simp only [Bool.false_eq_true, if_false, internalBlockResult]

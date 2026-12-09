@@ -75,7 +75,7 @@ theorem clipperTakeNonzeroStoreContinuationEquiv
   have hvowWord : clipperTakeVowTarget σCbEvm I = clipperTakeVowEVMWord evmCb := by
     have hslot := congrArg (fun m => solcSlotWord m I ⟨2⟩) hAccountsCb
     simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperTakeVowTarget, clipperTakeVowEVMWord, hevmCbEnv,
-      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+      storage_load_eq_solcSlotWord,
       solcSlotWord, hslot]
   have hdogAddress : AccountAddress.ofNat dog.toNat =
       AccountAddress.ofUInt256 (UInt256.land solcAddrMask dog) := by
@@ -322,10 +322,8 @@ theorem clipperTakeNonzeroStoreContinuationEquiv
     have hsales' : (clipperTakeGenericDigsRet locals).get? "sales" = none := by
       rw [clipperTakeGenericDigsRet, store_get_ne _ _ (by decide),
         clipperTakeGenericMoveRet, store_get_ne _ _ (by decide), hsales]
-    let evmTab := Stele.EVM.storageStore evmDog evmDog.executionEnv.codeOwner
-      (clipperTakeSalesTabSlot I) tabNew
-    let evmLot := Stele.EVM.storageStore evmTab evmTab.executionEnv.codeOwner
-      (clipperTakeSalesLotSlot I) lotNew
+    let evmTab := evmDog.setStorage (evmDog.storage.store (clipperTakeSalesTabSlot I) tabNew)
+    let evmLot := evmTab.setStorage (evmTab.storage.store (clipperTakeSalesLotSlot I) lotNew)
     have hpost := clipperTakeGenericPostDogNonzeroStore
       (hperm := (congrArg ExecutionEnv.perm hevmDogEnv).trans hperm)
       (v := v) (evm := evmDog) htab' hlot' hid' hlocked' hsales' htabNe hlotNe
@@ -333,7 +331,7 @@ theorem clipperTakeNonzeroStoreContinuationEquiv
         (Frame.mk contract (clipperTakeGenericMoveRet locals) (immStore v)) evmMove
         (clipperTakeAfterMoveStmts)
         (.ok (Frame.mk contract (clipperTakeGenericDigsRet locals) (immStore v))
-          (Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+          (evmLot.setStorage (evmLot.storage.store ⟨13⟩ ⟨0⟩))) := by
       simpa [clipperTakeAfterMoveStmts, evmTab, evmLot] using
         execBlockAppendOk hdogOk hpost
     have htail : ExecBlock config (Frame.mk contract locals (immStore v)) evmCb
@@ -341,7 +339,7 @@ theorem clipperTakeNonzeroStoreContinuationEquiv
             [sender, .storage vowRef, .var "owe"] "_moveRet" ++
           clipperTakeAfterMoveStmts)
         (.ok (Frame.mk contract (clipperTakeGenericDigsRet locals) (immStore v))
-          (Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) :=
+          (evmLot.setStorage (evmLot.storage.store ⟨13⟩ ⟨0⟩))) :=
       execBlockAppendOk hmove hafter
     obtain ⟨_, _, rd5025⟩ := RD.clipperTakePostDogLotNonzeroToCallbackGuard
       (v := v) (hpatch := hpatch) rd5003 hlotNe (by simp)
@@ -350,7 +348,7 @@ theorem clipperTakeNonzeroStoreContinuationEquiv
         (sstoreAccountMap I.codeOwner σDog
           (solcMappingSlot ⟨12⟩ id + ⟨1⟩) tabNew)
         (solcMappingSlot ⟨12⟩ id + ⟨2⟩) lotNew) ⟨13⟩ ⟨0⟩
-    let evmFinal := Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner ⟨13⟩ ⟨0⟩
+    let evmFinal := evmLot.setStorage (evmLot.storage.store ⟨13⟩ ⟨0⟩)
     have hret : RDret code (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         σFinal ByteArray.empty := by
@@ -360,8 +358,8 @@ theorem clipperTakeNonzeroStoreContinuationEquiv
     have hownerDog : evmDog.executionEnv.codeOwner = I.codeOwner := by
       simpa [evmDogEvm, initState] using congrArg ExecutionEnv.codeOwner hevmDogEnv
     have hAccountsFinal : Eq σFinal evmFinal.accountMap := by
-      simp only [σFinal, evmFinal, evmTab, evmLot, storageStore_accountMap,
-        storageStore_executionEnv, hownerDog, clipperTakeSalesTabSlot,
+      simp only [σFinal, evmFinal, evmTab, evmLot, setStorage_storage_store_accountMap,
+        setStorage_executionEnv, hownerDog, clipperTakeSalesTabSlot,
         clipperTakeSalesLotSlot, clipperTakeSalesBaseSlot_eq, ← hidWord]
       change σDog = evmDog.accountMap at hAccountsDog
       rw [hAccountsDog]

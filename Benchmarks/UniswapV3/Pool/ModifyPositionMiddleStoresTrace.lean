@@ -41,7 +41,7 @@ theorem modifyPositionMiddleStoresX {σ : AccountMap} {ee : ExecutionEnv} {g : S
         (modifyPositionUpdatedState v a evm)) true)
       (oracleWriteResultIndex (modifyPositionMiddleOracleArgs v a evm)
         (modifyPositionUpdatedState v a evm)) false
-  have hs' := hs.readModifyWrite ⟨0⟩ update
+  have hs' := hs.slotReadModifyWrite ⟨0⟩ update
   change SourceState s0 ee _ (modifyStorageWord (modifyPositionMiddleOracleState v a evm) ⟨0⟩ update) at hs'
   dsimp only [update] at hs'
   rw [← storeSlot0ObservationPair_eq] at hs'

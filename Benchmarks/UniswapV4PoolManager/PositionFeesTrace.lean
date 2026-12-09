@@ -37,10 +37,10 @@ theorem positionFeesStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have haccts : (positionFeeStores evm id key fee0 fee1).accountMap =
         sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner evm.accountMap (positionFeeSlot id key false) fee0)
           (positionFeeSlot id key true) fee1 := by
-      simp only [positionFeeStores, storageStore_accountMap, storageStore_executionEnv, hI]
+      simp only [positionFeeStores, setStorage_storage_store_accountMap, setStorage_executionEnv, hI]
     refine ⟨?_, ?_, owed0, owed1, rfl, k1, C1, ?_⟩
-    · simp only [positionFeeStores, storageStore_executionEnv, hI]
-    · simp only [positionFeeStores, storageStore_σ₀]
+    · simp only [positionFeeStores, setStorage_executionEnv, hI]
+    · simp only [positionFeeStores, setStorage_σ₀]
     · rw [haccts]
       exact rd1
 

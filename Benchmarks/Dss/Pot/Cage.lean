@@ -12,12 +12,9 @@ namespace Benchmarks.Dss.Pot
 No parameters (empty decode), and two scalar stores (not a mapping store). Reuses the shared
 `wards[caller] == 1` auth reasoning from `Rely.lean`. -/
 
-/-- Post-state: `live(8) := 0` then `dsr(3) := ONE`. -/
-abbrev cagePostState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩)
-    (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩).executionEnv.codeOwner
-    ⟨3⟩ potRay
+/-- The storage map after `live = 0; dsr = ONE`. -/
+def cageSlots (s : SlotMap) : SlotMap :=
+  (s.store ⟨8⟩ ⟨0⟩).store ⟨3⟩ potRay
 
 theorem potDecode_cage {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) :
     config.externalABI.decodeCalldata? (cageTransition.params.map Param.name)
@@ -25,186 +22,117 @@ theorem potDecode_cage {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) :
   show config.externalABI.decodeCalldata? [] [] I.calldata = some ∅
   exact decodeCalldata_empty_ok hsz
 
-/-! ### Stele-side auth evaluation (empty locals) -/
+/-! ### Stele-side source execution on the threaded state -/
 
-theorem evalStorageRef_cage_auth (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source) :
-    evalStorageRef config { contract := contract, locals := (∅ : Store) } evm
-      (wardsRef sender) = .ok (relyAuthEvaledRef I) := by
-  simp [evalStorageRef, evalStorageRefStep, wardsRef, sender, envValue, relyAuthEvaledRef,
-    relyAuthKey, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure,
-    evalExpr?]
+section Stele
 
-theorem evalExpr_cage_auth_true (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := (∅ : Store) } evm
-      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := (∅ : Store) } evm
-        (.storage (wardsRef sender)) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := (∅ : Store) })
-      (slot := wardsRef sender)
-      (er := relyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (relyAuthStorageSlot I))
-      (value := .int 1)
-      (hbase := by simp [wardsRef])
-      (her := evalStorageRef_cage_auth evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        simpa [hload] using storageLocLoad_uint256_own evm (relyAuthStorageSlot I))]
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  rfl
+variable {evm₀ : EVM.State}
 
-theorem evalExpr_cage_auth_false (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := (∅ : Store) } evm
-      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := (∅ : Store) } evm
-        (.storage (wardsRef sender)) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (relyAuthStorageSlot I)).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := (∅ : Store) })
-      (slot := wardsRef sender)
-      (er := relyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (relyAuthStorageSlot I))
-      (hbase := by simp [wardsRef])
-      (her := evalStorageRef_cage_auth evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        exact storageLocLoad_uint256_own evm (relyAuthStorageSlot I))
-  have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (relyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
-    intro hbad
-    rw [Value.int.injEq] at hbad
-    apply hload
-    exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
-  have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (relyAuthStorageSlot I)).toNat) == Value.int 1) = false := by
-    exact beq_eq_false_iff_ne.mpr hne
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I)).toNat))
-      (Value.int 1) = .ok (.bool false)
-  simp only [evalBinaryOp?]
-  rw [hbeq]
-
-/-! ### Stele-side scalar stores -/
-
-theorem evalStorageRef_cage_live (evm : EVM.State) (_I : ExecutionEnv) :
+theorem evalStorageRef_cage_live (evm : EVM.State) :
     evalStorageRef config { contract := contract, locals := (∅ : Store) } evm liveRef
       = .ok ({ base := "live", steps := [] } : EvaledStorageRef) := by
   simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind]
 
-theorem evalStorageRef_cage_dsr (evm : EVM.State) (_I : ExecutionEnv) :
+theorem evalStorageRef_cage_dsr (evm : EVM.State) :
     evalStorageRef config { contract := contract, locals := (∅ : Store) } evm dsrRef
       = .ok ({ base := "dsr", steps := [] } : EvaledStorageRef) := by
   simp [evalStorageRef, evalStorageRefSteps, dsrRef, EvalResult.bind, pure, bind]
 
-theorem cageLiveAssign (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := (∅ : Store) } evm
-      .storage liveRef (.int 0) =
+theorem cageLiveAssign (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    assignStorageRef? config { contract := contract, locals := (∅ : Store) }
+      (evm₀.setStorage s) .storage liveRef (.int 0) =
         .ok ({ contract := contract, locals := (∅ : Store) },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ ⟨0⟩) := by
+          evm₀.setStorage (s.store ⟨8⟩ ⟨0⟩)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
-      (loc := wordLoc ⟨8⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+      (loc := wordLoc ⟨8⟩) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := by simp)
-      (her := evalStorageRef_cage_live evm I)
+      (her := evalStorageRef_cage_live _)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256_own evm ⟨8⟩ ⟨0⟩
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨8⟩ ⟨0⟩)
 
-theorem cageDsrAssign (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := (∅ : Store) } evm
-      .storage dsrRef (.int one) =
+theorem cageDsrAssign (hex : CodeOwnerExists evm₀) (s : SlotMap) :
+    assignStorageRef? config { contract := contract, locals := (∅ : Store) }
+      (evm₀.setStorage s) .storage dsrRef (.int one) =
         .ok ({ contract := contract, locals := (∅ : Store) },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ potRay) := by
+          evm₀.setStorage (s.store ⟨3⟩ potRay)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
-      (loc := wordLoc ⟨3⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+      (loc := wordLoc ⟨3⟩) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := by simp)
-      (her := evalStorageRef_cage_dsr evm I)
+      (her := evalStorageRef_cage_dsr _)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   rw [one_eq_potRay_toNat]
-  exact storageLocStore_uint256_own evm ⟨3⟩ potRay
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨3⟩ potRay)
 
-theorem potCageBodyReturns (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm ∅ cageTransition.body
-      (.returned { contract := contract, locals := (∅ : Store) } (cagePostState evm) none) := by
+theorem potCageBodyReturns (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) ∅ cageTransition.body
+      (.returned { contract := contract, locals := (∅ : Store) }
+        (evm₀.setStorage (cageSlots s)) none) := by
   refine ExecFuncBody.execBlockOK ?_
-  show ExecBlock config { contract := contract, locals := (∅ : Store) } evm
+  show ExecBlock config { contract := contract, locals := (∅ : Store) }
+    (evm₀.setStorage s)
     [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
       .require (.binary .eq (.storage (wardsRef sender)) (.intLit 1)),
       .assign .storage liveRef (.intLit 0),
       .assign .storage dsrRef (.intLit one) ]
-    (.ok { contract := contract, locals := (∅ : Store) } (cagePostState evm))
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+    (.ok { contract := contract, locals := (∅ : Store) }
+      (evm₀.setStorage (cageSlots s)))
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_cage_auth_true evm I hsrc hauth)) ?_
+    (ExecStmt.requireTrue
+      (evalExpr_auth_true_of_wards_none hex s I (∅ : Store) (by simp) hsrc hauth)) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) (cageLiveAssign evm I)) ?_
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) (by simp [evalExpr?, pure])
+      (cageLiveAssign hex s)) ?_
   exact ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (by simp [evalExpr?, pure]) (cageDsrAssign _ I)) ExecBlock.nil
+    (ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) (by simp [evalExpr?, pure])
+      (cageDsrAssign hex _)) ExecBlock.nil
 
-theorem potCageBodyStatic (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm ∅ cageTransition.body .staticViolation := by
+theorem potCageBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) ∅ cageTransition.body
+      .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
-  show ExecBlock config { contract := contract, locals := (∅ : Store) } evm
+  show ExecBlock config { contract := contract, locals := (∅ : Store) }
+    (evm₀.setStorage s)
     [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
       .require (.binary .eq (.storage (wardsRef sender)) (.intLit 1)),
       .assign .storage liveRef (.intLit 0),
       .assign .storage dsrRef (.intLit one) ]
     .staticViolation
-  exact nonpayableRequireAssignStorageBlockStatic hwv
-    (evalExpr_cage_auth_true evm I hsrc hauth) (by simp [evalExpr?, pure])
-    (cageLiveAssign evm I) hperm
+  exact nonpayableRequireAssignStorageBlockStatic (by simpa using hwv)
+    (evalExpr_auth_true_of_wards_none hex s I (∅ : Store) (by simp) hsrc hauth)
+    (by simp [evalExpr?, pure])
+    (cageLiveAssign hex s) (by simpa using hperm)
 
-theorem potCageBodyReverts (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    ExecTransitionBody config contract evm ∅ cageTransition.body .reverted := by
+theorem potCageBodyReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) ∅ cageTransition.body
+      .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [cageTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := (∅ : Store) })
-      (evm := evm)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.assign .storage liveRef (.intLit 0), .assign .storage dsrRef (.intLit one)])
-      hwv
-      (evalExpr_cage_auth_false evm I hsrc hauth)
+      (by simpa using hwv)
+      (evalExpr_auth_false_of_wards_none hex s I (∅ : Store) (by simp) hsrc hauth)
+
+end Stele
 
 /-! ### EVM-side trace -/
 
@@ -446,23 +374,20 @@ theorem potCageBodyCoreOk
         (transitionSignature cageTransition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD potBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨500⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : relyAuthWord σ I = ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evmStele ∅ cageTransition.body
-        (.returned { contract := contract, locals := (∅ : Store) } (cagePostState evmStele) none) := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      potCageBodyReturns (hperm := hperm) evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
+  have hbody := potCageBodyReturns hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) hauthS (by simp only [initState]; exact hperm)
+  rw [hself] at hbody
   exact (potX_cage_ok (g := Sat256.ofUInt256 g) hperm hauth hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
-      (by simp [cagePostState, evmStele, initState, storageStore_accountMap,
-        storageStore_executionEnv])
+      (by rw [sstoreAccountMap_of_get? hacc, sstoreAccountMap_insert_storage,
+            setStorage_initState_accountMap hacc]; rfl)
       (by
         simpa [cageTransition] using
           (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -479,19 +404,16 @@ theorem potCageBodyCoreStatic
         (transitionSignature cageTransition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD potBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨500⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : relyAuthWord σ I = ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evmStele ∅ cageTransition.body .staticViolation := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      potCageBodyStatic evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
-        (by simp only [evmStele, initState]; exact hperm)
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth
+  have hbody := potCageBodyStatic hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) hauthS (by simp only [initState]; exact hperm)
+  rw [hself] at hbody
   exact (potX_cage_static (g := Sat256.ofUInt256 g) hperm hauth hreach)
     |>.reEquivStaticHalt hcode hdispatch hdecode hbody
 
@@ -506,18 +428,17 @@ theorem potCageBodyCoreUnauthorized
         (transitionSignature cageTransition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD potBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨500⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : relyAuthWord σ I ≠ ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evmStele ∅ cageTransition.body .reverted := by
-    simpa [evmStele, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      potCageBodyReverts evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) ≠ ⟨1⟩ := by
+    rw [← solcSlotWord_of_get? hacc]; exact hauth
+  have hbody := potCageBodyReverts hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) hauthS
+  rw [hself] at hbody
   exact (potX_cage_unauthorized (g := Sat256.ofUInt256 g) hauth hreach)
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
 
@@ -526,7 +447,8 @@ theorem potCageBody {σ σ₀ A I} {g : UInt256}
     (hsize : I.calldata.size < UInt256.size)
     (_hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (potSelBytes 1)) :
+    (hsel : selIs I (potSelBytes 1))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (potSelBytes 1) rfl hsel
@@ -536,9 +458,9 @@ theorem potCageBody {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz4 hsize hsel
   by_cases hauth : relyAuthWord σ I = ⟨1⟩
-  · exact potCageBodyCoreOk hcode hsize _hperm hwv hauth hdispatch
+  · exact potCageBodyCoreOk (hexists := hexists) hcode hsize _hperm hwv hauth hdispatch
       (potDecode_cage hsz4) hreach
-  · exact potCageBodyCoreUnauthorized hcode hsize hwv hauth hdispatch
+  · exact potCageBodyCoreUnauthorized (hexists := hexists) hcode hsize hwv hauth hdispatch
       (potDecode_cage hsz4) hreach
 
 /-- `cage` with any call permission; a static call halts at the `live` `SSTORE`. -/
@@ -546,10 +468,11 @@ theorem potCageBodyAnyPerm {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = potBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (potSelBytes 1)) :
+    (hsel : selIs I (potSelBytes 1))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   by_cases hperm : I.perm = true
-  · exact potCageBody hcode hsize hperm hwv hsel
+  · exact potCageBody (hexists := hexists) hcode hsize hperm hwv hsel
   replace hperm : I.perm = false := by simpa using hperm
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (potSelBytes 1) rfl hsel
@@ -559,9 +482,9 @@ theorem potCageBodyAnyPerm {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz4 hsize hsel
   by_cases hauth : relyAuthWord σ I = ⟨1⟩
-  · exact potCageBodyCoreStatic hcode hperm hwv hauth hdispatch
+  · exact potCageBodyCoreStatic (hexists := hexists) hcode hperm hwv hauth hdispatch
       (potDecode_cage hsz4) hreach
-  · exact potCageBodyCoreUnauthorized hcode hsize hwv hauth hdispatch
+  · exact potCageBodyCoreUnauthorized (hexists := hexists) hcode hsize hwv hauth hdispatch
       (potDecode_cage hsz4) hreach
 
 end Benchmarks.Dss.Pot

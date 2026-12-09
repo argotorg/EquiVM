@@ -19,8 +19,8 @@ def ctorFinalImms (original : AccountAddress) : Store :=
   (initialImmutables contract).insert "original" (.address original)
 
 def ctorPost (evm : EVM.State) (initialOwner : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) (accountWord initialOwner))
+  evm.setStorage (evm.storage.store ⟨0⟩
+    (setAddressOffset0Word (evm.storage.load ⟨0⟩) (accountWord initialOwner)))
 
 theorem ctorArgLocals_get (a : AccountAddress) :
     (ctorArgLocals a).get? "initialOwner" = some (.address a) := by simp [ctorArgLocals]
@@ -53,7 +53,7 @@ theorem ctorBodyReturns (evm : EVM.State) (initialOwner : AccountAddress)
         ((store_get_ne _ _ (by decide : ("_owner" == "owner") = false)).trans (ctorArgLocals_owner _))
         (by decide +kernel) rfl)
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (evalLocalValue (store_get_self _ _ _)) hassign) ?_
-  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [ctorPost, storageStore_executionEnv] using hperm)
+  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [ctorPost, setStorage_executionEnv] using hperm)
     (vals := [.address (AccountAddress.ofNat 0), .address initialOwner]) ?_) ?_
   · simp only [evalExprs?, evalExpr?, store_get_self, EvalResult.ofOption, bind, EvalResult.bind, pure,
       castValue?]
@@ -62,7 +62,7 @@ theorem ctorBodyReturns (evm : EVM.State) (initialOwner : AccountAddress)
     ((store_get_ne _ _ (by decide : ("_owner" == "initialOwner") = false)).trans (ctorArgLocals_get _)))) ?_
   refine ExecBlock.consNormal (ExecStmt.setImmutable (value := .address evm.executionEnv.codeOwner)
     (ty := .address) ?_ rfl rfl) ExecBlock.nil
-  simp only [evalExpr?, envValue, pure, ctorPost, storageStore_executionEnv]
+  simp only [evalExpr?, envValue, pure, ctorPost, setStorage_executionEnv]
 
 theorem ctorFinalImms_fit (a : AccountAddress) : immutablesFit contract (ctorFinalImms a) := by
   intro d hd
@@ -225,7 +225,7 @@ theorem ctorTrace {σ σ₀ A I} {g : Sat256} (a : AccountAddress)
   have hacc : sstoreAccountMap I.codeOwner σ ⟨0⟩
       (UInt256.lor (accountWord a) (UInt256.land (UInt256.lnot solcAddrMask) (solcSlotWordAt ⟨0⟩ σ I))) =
       (ctorPost (initState σ σ₀ g A I) a).accountMap := by
-    rw [ctorPost, storageStore_accountMap]
+    rw [ctorPost, setStorage_storage_store_accountMap, storage_initState_load]
     change _ = sstoreAccountMap I.codeOwner σ ⟨0⟩ (setAddressOffset0Word (solcSlotWordAt ⟨0⟩ σ I) (accountWord a))
     rw [setAddressOffset0Word, solcAddrMask_clean (accountWord_canonical a),
       u256_land_comm (UInt256.lnot solcAddrMask), u256_lor_comm]

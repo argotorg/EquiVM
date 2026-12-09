@@ -27,8 +27,7 @@ def renounceOwnershipAfterPendingMap (σ : AccountMap) (I : ExecutionEnv) : Acco
     (renounceOwnershipClearAddressWord (renounceOwnershipPendingOwnerWord σ I))
 
 def renounceOwnershipOwnerWordAfterPending (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
-  renounceOwnershipAfterPendingMap σ I |>.get? I.codeOwner |>.option ⟨0⟩
-    (fun acc => acc.storage.getD ⟨0⟩ ⟨0⟩)
+  solcSlotWord (renounceOwnershipAfterPendingMap σ I) I ⟨0⟩
 
 def renounceOwnershipSetOwnerWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   renounceOwnershipClearAddressWord (renounceOwnershipOwnerWordAfterPending σ I)
@@ -37,17 +36,12 @@ def renounceOwnershipAfterOwnerMap (σ : AccountMap) (I : ExecutionEnv) : Accoun
   sstoreAccountMap I.codeOwner (renounceOwnershipAfterPendingMap σ I) ⟨0⟩
     (renounceOwnershipSetOwnerWord σ I)
 
-def renounceOwnershipAfterPendingState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-    (renounceOwnershipClearAddressWord
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩))
+def renounceOwnershipPendingSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨1⟩ (renounceOwnershipClearAddressWord (s.load ⟨1⟩))
 
-def renounceOwnershipAfterOwnerState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (renounceOwnershipAfterPendingState evm)
-    (renounceOwnershipAfterPendingState evm).executionEnv.codeOwner ⟨0⟩
-    (renounceOwnershipClearAddressWord
-      (Stele.EVM.storageLoad (renounceOwnershipAfterPendingState evm)
-        (renounceOwnershipAfterPendingState evm).executionEnv.codeOwner ⟨0⟩))
+def renounceOwnershipOwnerSlots (s : SlotMap) : SlotMap :=
+  (renounceOwnershipPendingSlots s).store ⟨0⟩
+    (renounceOwnershipClearAddressWord ((renounceOwnershipPendingSlots s).load ⟨0⟩))
 
 theorem renounceOwnershipSetAddressZero_eq (old : UInt256) :
     renounceOwnershipClearAddressWord old =
@@ -59,35 +53,10 @@ theorem renounceOwnershipSetAddressZero_eq (old : UInt256) :
   simp
 
 
-theorem renounceOwnershipAfterPendingState_accountMap (evm : EVM.State) :
-    (renounceOwnershipAfterPendingState evm).accountMap =
-      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨1⟩
-        (renounceOwnershipClearAddressWord
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)) := by
-  simp [renounceOwnershipAfterPendingState, storageStore_accountMap]
-
-theorem renounceOwnershipAfterPendingState_executionEnv (evm : EVM.State) :
-    (renounceOwnershipAfterPendingState evm).executionEnv = evm.executionEnv := by
-  simp [renounceOwnershipAfterPendingState, storageStore_executionEnv]
-
-theorem renounceOwnershipAfterOwnerState_accountMap (evm : EVM.State) :
-    (renounceOwnershipAfterOwnerState evm).accountMap =
-      sstoreAccountMap (renounceOwnershipAfterPendingState evm).executionEnv.codeOwner
-        (renounceOwnershipAfterPendingState evm).accountMap ⟨0⟩
-        (renounceOwnershipClearAddressWord
-          (Stele.EVM.storageLoad (renounceOwnershipAfterPendingState evm)
-            (renounceOwnershipAfterPendingState evm).executionEnv.codeOwner ⟨0⟩)) := by
-  simp [renounceOwnershipAfterOwnerState, storageStore_accountMap]
-
-theorem renounceOwnershipAfterOwnerState_executionEnv (evm : EVM.State) :
-    (renounceOwnershipAfterOwnerState evm).executionEnv =
-      (renounceOwnershipAfterPendingState evm).executionEnv := by
-  simp [renounceOwnershipAfterOwnerState, storageStore_executionEnv]
-
 theorem evalExpr_renounceOwnership_owner (evm : EVM.State) :
     evalExpr? config { contract := contract, locals := ∅ } evm (.storage ownerRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
+        (UInt256.land (evm.storage.load ⟨0⟩)
           solcAddrMask).toNat)) := by
   have her : evalStorageRef config { contract := contract, locals := ∅ } evm
       ownerRef = .ok { base := "_owner", steps := [] } := by
@@ -96,7 +65,7 @@ theorem evalExpr_renounceOwnership_owner (evm : EVM.State) :
       ({ base := "_owner", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
     decide
   erw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp) (her := her)
-    (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0_own]
+    (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0 evm.storage _]
 
 theorem evalExpr_renounceOwnership_sender (evm : EVM.State) :
     evalExpr? config { contract := contract, locals := ∅ } evm sender =
@@ -105,7 +74,7 @@ theorem evalExpr_renounceOwnership_sender (evm : EVM.State) :
 
 theorem evalExpr_renounceOwnership_owner_eq_true (evm : EVM.State)
     (howner :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) solcAddrMask =
+      UInt256.land (evm.storage.load ⟨0⟩) solcAddrMask =
         ownable2StepSourceWord evm.executionEnv) :
     evalExpr? config { contract := contract, locals := ∅ } evm
       (.binary .eq (.storage ownerRef) sender) = .ok (.bool true) := by
@@ -116,7 +85,7 @@ theorem evalExpr_renounceOwnership_owner_eq_true (evm : EVM.State)
 
 theorem evalExpr_renounceOwnership_owner_eq_false (evm : EVM.State)
     (howner :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) solcAddrMask ≠
+      UInt256.land (evm.storage.load ⟨0⟩) solcAddrMask ≠
         ownable2StepSourceWord evm.executionEnv) :
     evalExpr? config { contract := contract, locals := ∅ } evm
       (.binary .eq (.storage ownerRef) sender) = .ok (.bool false) := by
@@ -124,12 +93,12 @@ theorem evalExpr_renounceOwnership_owner_eq_false (evm : EVM.State)
     bind, EvalResult.bind, evalBinaryOp?]
   have haddr :
       AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
+          (UInt256.land (evm.storage.load ⟨0⟩)
             solcAddrMask).toNat ≠ evm.executionEnv.source := by
     intro haddr
     exact howner (ownable2StepWord_eq_of_maskedAddress_eq_source haddr)
   rw [show ((.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
+          (UInt256.land (evm.storage.load ⟨0⟩)
             solcAddrMask).toNat) : Value) == .address evm.executionEnv.source) = false by
     simp [BEq.beq, haddr]]
 
@@ -138,112 +107,125 @@ theorem evalExpr_renounceOwnership_zeroAddr (evm : EVM.State) :
       .ok (.address (AccountAddress.ofNat 0)) := by
   simp [zeroAddr, addrSt, evalExpr?, castValue?, EvalResult.bind, EvalResult.ofOption, pure, bind]
 
-theorem evalExpr_renounceOwnership_zeroAddr_afterPending (evm : EVM.State) :
-    evalExpr? config { contract := contract, locals := ∅ }
-      (renounceOwnershipAfterPendingState evm) zeroAddr =
-        .ok (.address (AccountAddress.ofNat 0)) := by
-  simp [zeroAddr, addrSt, evalExpr?, castValue?, EvalResult.bind, EvalResult.ofOption, pure, bind]
-
-theorem renounceOwnershipAssignPending (evm : EVM.State) :
-    assignStorageRef? config { contract := contract, locals := ∅ } evm .storage pendingOwnerRef
+theorem renounceOwnershipAssignPending {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) :
+    assignStorageRef? config { contract := contract, locals := ∅ }
+        (evm₀.setStorage s) .storage pendingOwnerRef
         (.address (AccountAddress.ofNat 0)) =
-      .ok ({ contract := contract, locals := ∅ }, renounceOwnershipAfterPendingState evm) := by
-  have her : evalStorageRef config { contract := contract, locals := ∅ } evm
-      pendingOwnerRef = .ok { base := "_pendingOwner", steps := [] } := by
+      .ok ({ contract := contract, locals := ∅ },
+        evm₀.setStorage (renounceOwnershipPendingSlots s)) := by
+  have her : evalStorageRef config { contract := contract, locals := ∅ }
+      (evm₀.setStorage s) pendingOwnerRef =
+        .ok { base := "_pendingOwner", steps := [] } := by
     simp [evalStorageRef, evalStorageRefSteps, pendingOwnerRef, EvalResult.bind, pure, bind]
   have hty : storageTypeAt? contract.storage
       ({ base := "_pendingOwner", steps := [] } : EvaledStorageRef) =
       some (.elem .address) := by
     decide
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨1⟩) (.address (AccountAddress.ofNat 0))).map
-          (Stele.EVM.setStorage evm) =
-        some (renounceOwnershipAfterPendingState evm) := by
-    simpa [renounceOwnershipAfterPendingState, renounceOwnershipClearAddressWord] using
-      storageLocStore_address_offset0_own evm ⟨1⟩ ⟨0⟩ (by decide)
+  have hstore := storageLocStore_threaded hex
+    (show storageLocStore s (addrLoc ⟨1⟩) (.address (AccountAddress.ofNat 0)) =
+        some (renounceOwnershipPendingSlots s) from
+      storageLocStore_address_offset0 s ⟨1⟩ ⟨0⟩ (by decide))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
-    (stele := { contract := contract, locals := ∅ }) (evm := evm)
-    (evm' := renounceOwnershipAfterPendingState evm) (slot := pendingOwnerRef)
+    (stele := { contract := contract, locals := ∅ }) (evm := evm₀.setStorage s)
+    (evm' := evm₀.setStorage (renounceOwnershipPendingSlots s))
+    (slot := pendingOwnerRef)
     (er := { base := "_pendingOwner", steps := [] }) (ty := .elem .address)
     (loc := addrLoc ⟨1⟩) (value := .address (AccountAddress.ofNat 0))
     (hbase := by simp) (her := her) (hty := hty) (hloc := by rfl)
     (hleaf := Or.inl ⟨_, rfl⟩) (hstore := hstore)
 
-theorem renounceOwnershipAssignOwner (evm : EVM.State) :
+theorem renounceOwnershipAssignOwner {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) :
     assignStorageRef? config { contract := contract, locals := ∅ }
-        (renounceOwnershipAfterPendingState evm) .storage ownerRef
+        (evm₀.setStorage (renounceOwnershipPendingSlots s)) .storage ownerRef
         (.address (AccountAddress.ofNat 0)) =
-      .ok ({ contract := contract, locals := ∅ }, renounceOwnershipAfterOwnerState evm) := by
+      .ok ({ contract := contract, locals := ∅ },
+        evm₀.setStorage (renounceOwnershipOwnerSlots s)) := by
   have her : evalStorageRef config { contract := contract, locals := ∅ }
-      (renounceOwnershipAfterPendingState evm) ownerRef =
+      (evm₀.setStorage (renounceOwnershipPendingSlots s)) ownerRef =
         .ok { base := "_owner", steps := [] } := by
     simp [evalStorageRef, evalStorageRefSteps, ownerRef, EvalResult.bind, pure, bind]
   have hty : storageTypeAt? contract.storage
       ({ base := "_owner", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
     decide
-  have hstore :
-      (storageLocStore (Stele.EVM.storage (renounceOwnershipAfterPendingState evm)) (addrLoc ⟨0⟩)
-          (.address (AccountAddress.ofNat 0))).map
-          (Stele.EVM.setStorage (renounceOwnershipAfterPendingState evm)) =
-        some (renounceOwnershipAfterOwnerState evm) := by
-    simpa [renounceOwnershipAfterOwnerState, renounceOwnershipClearAddressWord] using
-      storageLocStore_address_offset0_own (renounceOwnershipAfterPendingState evm) ⟨0⟩
-        ⟨0⟩ (by decide)
+  have hstore := storageLocStore_threaded hex
+    (show storageLocStore (renounceOwnershipPendingSlots s) (addrLoc ⟨0⟩)
+        (.address (AccountAddress.ofNat 0)) = some (renounceOwnershipOwnerSlots s) from
+      storageLocStore_address_offset0 (renounceOwnershipPendingSlots s) ⟨0⟩ ⟨0⟩ (by decide))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
     (stele := { contract := contract, locals := ∅ })
-    (evm := renounceOwnershipAfterPendingState evm)
-    (evm' := renounceOwnershipAfterOwnerState evm) (slot := ownerRef)
+    (evm := evm₀.setStorage (renounceOwnershipPendingSlots s))
+    (evm' := evm₀.setStorage (renounceOwnershipOwnerSlots s)) (slot := ownerRef)
     (er := { base := "_owner", steps := [] }) (ty := .elem .address)
     (loc := addrLoc ⟨0⟩) (value := .address (AccountAddress.ofNat 0))
     (hbase := by simp) (her := her) (hty := hty) (hloc := by rfl)
     (hleaf := Or.inl ⟨_, rfl⟩) (hstore := hstore)
 
-theorem ownable2StepRenounceOwnershipBodyReturns (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (howner :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) solcAddrMask =
-        ownable2StepSourceWord evm.executionEnv)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm ∅ renounceOwnershipTransition.body
-      (.returned { contract := contract, locals := ∅ } (renounceOwnershipAfterOwnerState evm)
-        none) := by
+/-- The owner check on the threaded state reads the slot map. -/
+theorem renounceOwnership_howner_threaded {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap)
+    (howner : UInt256.land (s.load ⟨0⟩) solcAddrMask =
+      ownable2StepSourceWord evm₀.executionEnv) :
+    UInt256.land ((evm₀.setStorage s).storage.load ⟨0⟩)
+        solcAddrMask =
+      ownable2StepSourceWord (evm₀.setStorage s).executionEnv := by
+  rw [storage_setStorage hex, setStorage_executionEnv]
+  exact howner
+
+theorem ownable2StepRenounceOwnershipBodyReturns {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (howner : UInt256.land (s.load ⟨0⟩) solcAddrMask =
+      ownable2StepSourceWord evm₀.executionEnv)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) ∅
+      renounceOwnershipTransition.body
+      (.returned { contract := contract, locals := ∅ }
+        (evm₀.setStorage (renounceOwnershipOwnerSlots s)) none) := by
+  have hperm' : ∀ s' : SlotMap, (evm₀.setStorage s').executionEnv.perm = true := by
+    intro s'; simpa using hperm
   refine ExecFuncBody.execBlockOK ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_renounceOwnership_owner_eq_true evm howner)) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.assign
-      (hperm := Or.inr hperm)
-      (evalExpr_renounceOwnership_zeroAddr evm)
-      (renounceOwnershipAssignPending evm)) ?_
+    (ExecStmt.requireTrue (evalExpr_renounceOwnership_owner_eq_true _
+      (renounceOwnership_howner_threaded hex s howner))) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
-      (hperm := Or.inr (by simpa [renounceOwnershipAfterPendingState] using hperm))
-      (evalExpr_renounceOwnership_zeroAddr_afterPending evm)
-      (renounceOwnershipAssignOwner evm)) ?_
+      (hperm := Or.inr (hperm' s))
+      (evalExpr_renounceOwnership_zeroAddr _)
+      (renounceOwnershipAssignPending hex s)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign
+      (hperm := Or.inr (hperm' _))
+      (evalExpr_renounceOwnership_zeroAddr _)
+      (renounceOwnershipAssignOwner hex s)) ?_
   exact ExecBlock.nil
 
 /-- Static mode: the body halts at its first write (clearing `_pendingOwner`). -/
-theorem ownable2StepRenounceOwnershipBodyStatic (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (howner :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) solcAddrMask =
-        ownable2StepSourceWord evm.executionEnv)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm ∅ renounceOwnershipTransition.body
-      .staticViolation := by
+theorem ownable2StepRenounceOwnershipBodyStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (howner : UInt256.land (s.load ⟨0⟩) solcAddrMask =
+      ownable2StepSourceWord evm₀.executionEnv)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) ∅
+      renounceOwnershipTransition.body .staticViolation := by
+  have hperm' : (evm₀.setStorage s).executionEnv.perm = false := by
+    simpa using hperm
   refine ExecFuncBody.execBlockStatic ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_renounceOwnership_owner_eq_true evm howner)) ?_
+    (ExecStmt.requireTrue (evalExpr_renounceOwnership_owner_eq_true _
+      (renounceOwnership_howner_threaded hex s howner))) ?_
   exact ExecBlock.consStatic
-    (ExecStmt.assignStatic (evalExpr_renounceOwnership_zeroAddr evm)
-      (renounceOwnershipAssignPending evm) hperm)
+    (ExecStmt.assignStatic (evalExpr_renounceOwnership_zeroAddr _)
+      (renounceOwnershipAssignPending hex s) hperm')
 
 theorem ownable2StepRenounceOwnershipBodyReverts_owner (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (howner :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) solcAddrMask ≠
+      UInt256.land (evm.storage.load ⟨0⟩) solcAddrMask ≠
         ownable2StepSourceWord evm.executionEnv) :
     ExecTransitionBody config contract evm ∅ renounceOwnershipTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
@@ -421,9 +403,12 @@ theorem ownable2StepRenounceOwnershipBody {σ σ₀ A I}
     (hreach : ∃ k C, RD ownable2StepBenchBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨89⟩
       [ownable2StepSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
-      σ k C) :
+      σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have _hsize : I.calldata.size < UInt256.size := hsize
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (g := Sat256.ofUInt256 g) (σ₀ := σ₀) (A := A) hacc
   have hsz := ownable2StepRenounceOwnershipSelector_size hsel
   have hd := ownable2StepDispatch_renounceOwnership (cd := I.calldata) hsel
   have hdec := ownable2StepDecode_renounceOwnership (I := I) hsz
@@ -431,43 +416,42 @@ theorem ownable2StepRenounceOwnershipBody {σ σ₀ A I}
   by_cases howner :
       UInt256.land (renounceOwnershipOwnerWord σ I) solcAddrMask =
         ownable2StepSourceWord I
-  · have hownerStele :
-        UInt256.land (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨0⟩)
-            solcAddrMask =
+  · have hownerS :
+        UInt256.land (SlotMap.load acc.storage ⟨0⟩) solcAddrMask =
           ownable2StepSourceWord evmS.executionEnv := by
-      simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        renounceOwnershipOwnerWord, ownable2StepSourceWord] using howner
+      rw [← solcSlotWord_of_get? hacc]
+      exact howner
     by_cases hperm : I.perm = true
-    · have hbody := ownable2StepRenounceOwnershipBodyReturns (hperm := hperm) evmS
-        (by simp only [evmS, initState]; exact hwv) hownerStele
+    · have hbody := ownable2StepRenounceOwnershipBodyReturns hex acc.storage
+        (by simp only [evmS, initState]; exact hwv) hownerS
+        (by simp only [evmS, initState]; exact hperm)
+      rw [setStorage_initState_self hacc] at hbody
       exact (permSplit_true hperm (ownable2StepX_renounceOwnership_success
           (g := Sat256.ofUInt256 g) howner hreach))
         |>.reEquivExecutionGen hcode hd hdec hbody
           (by
-            rw [renounceOwnershipAfterOwnerState_accountMap,
-              renounceOwnershipAfterPendingState_accountMap]
-            simp [evmS, initState, renounceOwnershipAfterOwnerMap,
-              renounceOwnershipAfterPendingMap, renounceOwnershipPendingOwnerWord,
-              renounceOwnershipOwnerWordAfterPending, renounceOwnershipSetOwnerWord,
-              renounceOwnershipAfterPendingState_accountMap,
-              renounceOwnershipAfterPendingState_executionEnv, Stele.EVM.storageLoad,
-              State.lookupAccount, Account.lookupStorage])
+            rw [setStorage_initState_accountMap hacc]
+            unfold renounceOwnershipAfterOwnerMap renounceOwnershipSetOwnerWord
+              renounceOwnershipOwnerWordAfterPending renounceOwnershipAfterPendingMap
+            rw [show renounceOwnershipPendingOwnerWord σ I =
+                SlotMap.load acc.storage ⟨1⟩ from solcSlotWord_of_get? hacc ⟨1⟩,
+              sstoreAccountMap_of_get? hacc, solcSlotWord_insert_storage,
+              sstoreAccountMap_insert_storage]
+            rfl)
           (returnEquiv.fallthrough rfl rfl (by native_decide))
     · have hpf : I.perm = false := by simpa using hperm
-      have hbody := ownable2StepRenounceOwnershipBodyStatic evmS
-        (by simp only [evmS, initState]; exact hwv) hownerStele
+      have hbody := ownable2StepRenounceOwnershipBodyStatic hex acc.storage
+        (by simp only [evmS, initState]; exact hwv) hownerS
         (by simp only [evmS, initState]; exact hpf)
+      rw [setStorage_initState_self hacc] at hbody
       exact (permSplit_false hpf (ownable2StepX_renounceOwnership_success
           (g := Sat256.ofUInt256 g) howner hreach))
         |>.reEquivStaticHalt hcode hd hdec hbody
   · have hownerStele :
-        UInt256.land (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨0⟩)
-            solcAddrMask ≠
+        UInt256.land (evmS.storage.load ⟨0⟩) solcAddrMask ≠
           ownable2StepSourceWord evmS.executionEnv := by
-      intro h
-      apply howner
-      simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        renounceOwnershipOwnerWord, ownable2StepSourceWord] using h
+      rw [storage_initState_load]
+      exact howner
     have hbody := ownable2StepRenounceOwnershipBodyReverts_owner evmS
       (by simp only [evmS, initState]; exact hwv) hownerStele
     exact (ownable2StepX_renounceOwnership_revert_owner (g := Sat256.ofUInt256 g)

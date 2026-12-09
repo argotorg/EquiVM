@@ -60,6 +60,26 @@ def ownerSuccessPc (i : OwnerSite) : UInt256 :=
 def ownerWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   UInt256.land solcAddrMask (solcSlotWord σ I ⟨151⟩)
 
+/-- The `_owner` word of a storage map. -/
+def ownerWordOf (s : SlotMap) : UInt256 :=
+  UInt256.land solcAddrMask (s.load ⟨151⟩)
+
+theorem ownerWord_of_get? {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) : ownerWord σ I = ownerWordOf acc.storage := by
+  unfold ownerWord ownerWordOf
+  rw [solcSlotWord_of_get? hacc]
+
+theorem ownerWordOf_source {s0 : EVM.State} {I : ExecutionEnv} {σ : AccountMap} {evm : EVM.State}
+    (hs : SourceState s0 I σ evm) : ownerWordOf evm.storage = ownerWord σ I := by
+  unfold ownerWord ownerWordOf
+  rw [hs.slotRead]
+
+theorem ownerWordOf_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) :
+    ownerWordOf (initState σ σ₀ g A I).storage = ownerWord σ I := by
+  unfold ownerWord ownerWordOf
+  rw [storage_initState_load]
+
 abbrev ownerComparePc (i : OwnerSite) : UInt256 :=
   ownerPc i + ⟨1⟩ + UInt256.ofNat 2 + ⟨1⟩ + UInt256.ofNat 2 + UInt256.ofNat 2 + UInt256.ofNat 2
     + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩

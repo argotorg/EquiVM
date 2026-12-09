@@ -6,13 +6,13 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace Benchmarks.CompoundIII.Comet
 
 def storeLastAccrual (evm : EVM.State) (time : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-    (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) time 26 5)
+  evm.setStorage (evm.storage.store ⟨1⟩
+    (packedWriteWord (evm.storage.load ⟨1⟩) time 26 5))
 
 def storeTotalsIndex (evm : EVM.State) (borrow : Bool) (value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (packedWriteWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      value (totalsIndexOffset borrow).val 8)
+  evm.setStorage (evm.storage.store ⟨0⟩
+    (packedWriteWord (evm.storage.load ⟨0⟩)
+      value (totalsIndexOffset borrow).val 8))
 
 theorem assignLastAccrual (evm : EVM.State) (locals imms : Store) (time : UInt256)
     (hlocal : locals.get? "lastAccrualTime" = none) :

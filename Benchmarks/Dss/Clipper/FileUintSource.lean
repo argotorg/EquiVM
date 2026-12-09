@@ -7,19 +7,21 @@ namespace Benchmarks.Dss.Clipper
 
 set_option linter.unusedTactic false
 
-theorem clipperFileUintAuthSourceReverts {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I ≠ ⟨1⟩) :
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem clipperFileUintAuthSourceReverts (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    let evm0 := evm₀.setStorage s
     ExecTransitionBody config contract evm0 locals fileUintTransition.body .reverted (immStore v) := by
   intro locals evm0
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_false v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_false v hex s I (by rw [henv]) hauth
   have hblock :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body .reverted := by
@@ -43,46 +45,43 @@ theorem clipperFileUintAuthSourceReverts {σ σ₀ A I} {g : UInt256}
                       [.assign .storage stoppedRef (.var "data")]
                       [.require (.boolLit false)]]]]]],
             .assign .storage lockedRef (.intLit 0)])
-        (by simp [evm0, initState]; exact hwv)
+        (by simpa [evm0, henv] using hwv)
         hauthEval
   simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockRevert hblock
 
-theorem clipperFileUintLockedSourceReverts {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ ≠ ⟨0⟩) :
+theorem clipperFileUintLockedSourceReverts (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ ≠ ⟨0⟩) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    let evm0 := evm₀.setStorage s
     ExecTransitionBody config contract evm0 locals fileUintTransition.body .reverted (immStore v) := by
   intro locals evm0
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_true v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_true v hex s I (by rw [henv]) hauth
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool false) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_clipperFileUint_locked_zero_false v evm0 I hlocked
+    exact evalExpr_clipperFileUint_locked_zero_false v hex s I hlocked
   have hblock :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body .reverted := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hauthEval) ?_
     exact ExecBlock.consRevert (ExecStmt.requireFalse hlockedEval)
   simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockRevert hblock
 
 set_option maxHeartbeats 1000000 in
-theorem clipperFileUintBufSourceBodySplit {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩) :
+theorem clipperFileUintBufSourceBodySplit (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ = ⟨0⟩) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm2 := clipperFileUintWordPostState evm0 ⟨5⟩ (clipperFileUintData I)
+    let evm0 := evm₀.setStorage s
+    let evm2 := evm₀.setStorage (clipperFileUintWordSlots s ⟨5⟩ (clipperFileUintData I))
     (I.perm = true → clipperFileUintWhat I = clipperFileUintBufBytes →
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v)) ∧
@@ -90,20 +89,17 @@ theorem clipperFileUintBufSourceBodySplit {σ σ₀ A I} {g : UInt256}
       ExecTransitionBody config contract evm0 locals
         fileUintTransition.body .staticViolation (immStore v)) := by
   intro locals evm0 evm2
-  let evmLock := clipperFileUintLockedState evm0
-  let evmStore :=
-    Stele.EVM.storageStore evmLock evmLock.executionEnv.codeOwner ⟨5⟩ (clipperFileUintData I)
+  let evmLock := evm₀.setStorage (clipperFileUintLockedSlots s)
+  let evmStore := evm₀.setStorage
+    ((clipperFileUintLockedSlots s).store ⟨5⟩ (clipperFileUintData I))
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_true v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_true v hex s I (by rw [henv]) hauth
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_clipperFileUint_locked_zero_true v evm0 I hlocked
+    exact evalExpr_clipperFileUint_locked_zero_true v hex s I hlocked
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -112,15 +108,14 @@ theorem clipperFileUintBufSourceBodySplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm0
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
-    simpa [locals, evmLock, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evm0 I ⟨1⟩
+    exact assign_clipperFileUint_locked v hex s I ⟨1⟩
   have hprefix {result : ExecResult}
       (hrest : ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         (fileUintTransition.body.drop 3) result) :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body result := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hauthEval) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hlockedEval) ?_
     exact hrest
@@ -143,13 +138,12 @@ theorem clipperFileUintBufSourceBodySplit {σ σ₀ A I} {g : UInt256}
         assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmLock
           .storage bufRef (.int (Int.ofNat (clipperFileUintData I).toNat)) =
             .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmStore) := by
-      simpa only [locals, evmStore] using
-        assign_clipperFileUint_buf v evmLock I (clipperFileUintData I)
+      exact assign_clipperFileUint_buf v hex (clipperFileUintLockedSlots s) I (clipperFileUintData I)
     have hthen :
         ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
           [.assign .storage bufRef (.var "data")]
           (.ok { contract := contract, locals := locals, immutables := immStore v } evmStore) := by
-      exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hdata hbufAssign) ExecBlock.nil
+      exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hdata hbufAssign) ExecBlock.nil
     have hunlockRhs :
         evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evmStore (.intLit 0) =
           .ok (.int 0) := by
@@ -158,10 +152,7 @@ theorem clipperFileUintBufSourceBodySplit {σ σ₀ A I} {g : UInt256}
         assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmStore
           .storage lockedRef (.int 0) =
             .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm2) := by
-      simpa [locals, evm2, evmStore, evmLock, clipperFileUintWordPostState,
-        storageStore_executionEnv,
-        clipperFileUintLockedState] using
-        assign_clipperFileUint_locked v evmStore I ⟨0⟩
+      exact assign_clipperFileUint_locked v hex _ I ⟨0⟩
     have hrest :
         ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
           [.ite (.binary .eq (.var "what") bufParamLit) [.assign .storage bufRef (.var "data")]
@@ -179,59 +170,56 @@ theorem clipperFileUintBufSourceBodySplit {σ σ₀ A I} {g : UInt256}
             .assign .storage lockedRef (.intLit 0)]
           (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
       exact ExecBlock.consNormal (ExecStmt.iteTrue hbufCond hthen)
-        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
+        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
     have hblock :
         ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
           fileUintTransition.body (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
       apply hprefix
-      exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hlockRhs hlockAssign) hrest
+      exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hlockRhs hlockAssign) hrest
     simpa [ExecTransitionBody, locals, evm0, evm2] using ExecFuncBody.execBlockOK hblock
   · intro hperm
     exact ExecFuncBody.execBlockStatic (hprefix
       (ExecBlock.consStatic (ExecStmt.assignStatic hlockRhs hlockAssign
-        (by simpa [evm0, initState] using hperm))))
+        (by simpa [evm0, henv] using hperm))))
 
-theorem clipperFileUintBufSourceBody {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩)
+theorem clipperFileUintBufSourceBody (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ = ⟨0⟩)
     (hwhat : clipperFileUintWhat I = clipperFileUintBufBytes)
     (hperm : I.perm = true) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm2 := clipperFileUintWordPostState evm0 ⟨5⟩ (clipperFileUintData I)
+    let evm0 := evm₀.setStorage s
+    let evm2 := evm₀.setStorage (clipperFileUintWordSlots s ⟨5⟩ (clipperFileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) :=
-  (clipperFileUintBufSourceBodySplit v hwv hauth hlocked).1 hperm hwhat
+  (clipperFileUintBufSourceBodySplit v hex s henv hwv hauth hlocked).1 hperm hwhat
 
 set_option maxHeartbeats 1000000 in
-theorem clipperFileUintTailSourceBody {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩)
+theorem clipperFileUintTailSourceBody (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ = ⟨0⟩)
     (hnotBuf : clipperFileUintWhat I ≠ clipperFileUintBufBytes)
     (hwhat : clipperFileUintWhat I = clipperFileUintTailBytes)
     (hperm : I.perm = true) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm2 := clipperFileUintWordPostState evm0 ⟨6⟩ (clipperFileUintData I)
+    let evm0 := evm₀.setStorage s
+    let evm2 := evm₀.setStorage (clipperFileUintWordSlots s ⟨6⟩ (clipperFileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
   intro locals evm0 evm2
-  let evmLock := clipperFileUintLockedState evm0
-  let evmStore :=
-    Stele.EVM.storageStore evmLock evmLock.executionEnv.codeOwner ⟨6⟩ (clipperFileUintData I)
+  let evmLock := evm₀.setStorage (clipperFileUintLockedSlots s)
+  let evmStore := evm₀.setStorage
+    ((clipperFileUintLockedSlots s).store ⟨6⟩ (clipperFileUintData I))
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_true v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_true v hex s I (by rw [henv]) hauth
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_clipperFileUint_locked_zero_true v evm0 I hlocked
+    exact evalExpr_clipperFileUint_locked_zero_true v hex s I hlocked
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -240,8 +228,7 @@ theorem clipperFileUintTailSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm0
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
-    simpa [locals, evmLock, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evm0 I ⟨1⟩
+    exact assign_clipperFileUint_locked v hex s I ⟨1⟩
   have hbufCond :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         (.binary .eq (.var "what") bufParamLit) = .ok (.bool false) := by
@@ -266,13 +253,12 @@ theorem clipperFileUintTailSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         .storage tailRef (.int (Int.ofNat (clipperFileUintData I).toNat)) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmStore) := by
-    simpa only [locals, evmStore] using
-      assign_clipperFileUint_tail v evmLock I (clipperFileUintData I)
+    exact assign_clipperFileUint_tail v hex (clipperFileUintLockedSlots s) I (clipperFileUintData I)
   have hthen :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.assign .storage tailRef (.var "data")]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evmStore) := by
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hdata htailAssign) ExecBlock.nil
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hdata htailAssign) ExecBlock.nil
   have helse :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") tailParamLit)
@@ -296,9 +282,7 @@ theorem clipperFileUintTailSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmStore
         .storage lockedRef (.int 0) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm2) := by
-    simpa [locals, evm2, evmStore, evmLock, clipperFileUintWordPostState,
-      storageStore_executionEnv, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evmStore I ⟨0⟩
+    exact assign_clipperFileUint_locked v hex _ I ⟨0⟩
   have hrest :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") bufParamLit) [.assign .storage bufRef (.var "data")]
@@ -316,46 +300,43 @@ theorem clipperFileUintTailSourceBody {σ σ₀ A I} {g : UInt256}
           .assign .storage lockedRef (.intLit 0)]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     exact ExecBlock.consNormal (ExecStmt.iteFalse hbufCond helse)
-      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
+      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
   have hblock :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hauthEval) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hlockedEval) ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hlockRhs hlockAssign) hrest
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hlockRhs hlockAssign) hrest
   simpa [ExecTransitionBody, locals, evm0, evm2] using ExecFuncBody.execBlockOK hblock
 
 set_option maxHeartbeats 1000000 in
-theorem clipperFileUintCuspSourceBody {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩)
+theorem clipperFileUintCuspSourceBody (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ = ⟨0⟩)
     (hnotBuf : clipperFileUintWhat I ≠ clipperFileUintBufBytes)
     (hnotTail : clipperFileUintWhat I ≠ clipperFileUintTailBytes)
     (hwhat : clipperFileUintWhat I = clipperFileUintCuspBytes)
     (hperm : I.perm = true) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm2 := clipperFileUintWordPostState evm0 ⟨7⟩ (clipperFileUintData I)
+    let evm0 := evm₀.setStorage s
+    let evm2 := evm₀.setStorage (clipperFileUintWordSlots s ⟨7⟩ (clipperFileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
   intro locals evm0 evm2
-  let evmLock := clipperFileUintLockedState evm0
-  let evmStore :=
-    Stele.EVM.storageStore evmLock evmLock.executionEnv.codeOwner ⟨7⟩ (clipperFileUintData I)
+  let evmLock := evm₀.setStorage (clipperFileUintLockedSlots s)
+  let evmStore := evm₀.setStorage
+    ((clipperFileUintLockedSlots s).store ⟨7⟩ (clipperFileUintData I))
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_true v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_true v hex s I (by rw [henv]) hauth
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_clipperFileUint_locked_zero_true v evm0 I hlocked
+    exact evalExpr_clipperFileUint_locked_zero_true v hex s I hlocked
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -364,8 +345,7 @@ theorem clipperFileUintCuspSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm0
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
-    simpa [locals, evmLock, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evm0 I ⟨1⟩
+    exact assign_clipperFileUint_locked v hex s I ⟨1⟩
   have hbufCond :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         (.binary .eq (.var "what") bufParamLit) = .ok (.bool false) := by
@@ -397,13 +377,12 @@ theorem clipperFileUintCuspSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         .storage cuspRef (.int (Int.ofNat (clipperFileUintData I).toNat)) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmStore) := by
-    simpa only [locals, evmStore] using
-      assign_clipperFileUint_cusp v evmLock I (clipperFileUintData I)
+    exact assign_clipperFileUint_cusp v hex (clipperFileUintLockedSlots s) I (clipperFileUintData I)
   have hthen :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.assign .storage cuspRef (.var "data")]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evmStore) := by
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hdata hcuspAssign) ExecBlock.nil
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hdata hcuspAssign) ExecBlock.nil
   have hcuspElse :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") cuspParamLit)
@@ -440,9 +419,7 @@ theorem clipperFileUintCuspSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmStore
         .storage lockedRef (.int 0) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm2) := by
-    simpa [locals, evm2, evmStore, evmLock, clipperFileUintWordPostState,
-      storageStore_executionEnv, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evmStore I ⟨0⟩
+    exact assign_clipperFileUint_locked v hex _ I ⟨0⟩
   have hrest :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") bufParamLit) [.assign .storage bufRef (.var "data")]
@@ -460,50 +437,46 @@ theorem clipperFileUintCuspSourceBody {σ σ₀ A I} {g : UInt256}
           .assign .storage lockedRef (.intLit 0)]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     exact ExecBlock.consNormal (ExecStmt.iteFalse hbufCond htailElse)
-      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
+      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
   have hblock :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hauthEval) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hlockedEval) ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hlockRhs hlockAssign) hrest
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hlockRhs hlockAssign) hrest
   simpa [ExecTransitionBody, locals, evm0, evm2] using ExecFuncBody.execBlockOK hblock
 
 set_option maxHeartbeats 1000000 in
-theorem clipperFileUintChipSourceBody {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩)
+theorem clipperFileUintChipSourceBody (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ = ⟨0⟩)
     (hnotBuf : clipperFileUintWhat I ≠ clipperFileUintBufBytes)
     (hnotTail : clipperFileUintWhat I ≠ clipperFileUintTailBytes)
     (hnotCusp : clipperFileUintWhat I ≠ clipperFileUintCuspBytes)
     (hwhat : clipperFileUintWhat I = clipperFileUintChipBytes)
     (hperm : I.perm = true) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm2 := clipperFileUintChipPostState evm0 (clipperFileUintData I)
+    let evm0 := evm₀.setStorage s
+    let evm2 := evm₀.setStorage (clipperFileUintChipSlots s (clipperFileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
   intro locals evm0 evm2
-  let evmLock := clipperFileUintLockedState evm0
-  let evmStore :=
-    Stele.EVM.storageStore evmLock evmLock.executionEnv.codeOwner ⟨8⟩
-      (clipperFileUintChipWord
-        (Stele.EVM.storageLoad evmLock evmLock.executionEnv.codeOwner ⟨8⟩)
-        (clipperFileUintData I))
+  let evmLock := evm₀.setStorage (clipperFileUintLockedSlots s)
+  let evmStore := evm₀.setStorage
+    ((clipperFileUintLockedSlots s).store ⟨8⟩
+      (clipperFileUintChipWord ((clipperFileUintLockedSlots s).load ⟨8⟩)
+        (clipperFileUintData I)))
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_true v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_true v hex s I (by rw [henv]) hauth
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_clipperFileUint_locked_zero_true v evm0 I hlocked
+    exact evalExpr_clipperFileUint_locked_zero_true v hex s I hlocked
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -512,8 +485,7 @@ theorem clipperFileUintChipSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm0
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
-    simpa [locals, evmLock, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evm0 I ⟨1⟩
+    exact assign_clipperFileUint_locked v hex s I ⟨1⟩
   have hbufCond :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         (.binary .eq (.var "what") bufParamLit) = .ok (.bool false) := by
@@ -552,13 +524,12 @@ theorem clipperFileUintChipSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         .storage chipRef (.int (Int.ofNat (clipperFileUintChipData I).toNat)) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmStore) := by
-    simpa only [locals, evmStore] using
-      assign_clipperFileUint_chip v evmLock I
+    exact assign_clipperFileUint_chip v hex (clipperFileUintLockedSlots s) I
   have hthen :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.assign .storage chipRef (wrap64 (.var "data"))]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evmStore) := by
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hdata hchipAssign) ExecBlock.nil
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hdata hchipAssign) ExecBlock.nil
   have hchipElse :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") chipParamLit)
@@ -606,9 +577,7 @@ theorem clipperFileUintChipSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmStore
         .storage lockedRef (.int 0) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm2) := by
-    simpa [locals, evm2, evmStore, evmLock, clipperFileUintChipPostState,
-      storageStore_executionEnv, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evmStore I ⟨0⟩
+    exact assign_clipperFileUint_locked v hex _ I ⟨0⟩
   have hrest :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") bufParamLit) [.assign .storage bufRef (.var "data")]
@@ -626,22 +595,22 @@ theorem clipperFileUintChipSourceBody {σ σ₀ A I} {g : UInt256}
           .assign .storage lockedRef (.intLit 0)]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     exact ExecBlock.consNormal (ExecStmt.iteFalse hbufCond htailElse)
-      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
+      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
   have hblock :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hauthEval) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hlockedEval) ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hlockRhs hlockAssign) hrest
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hlockRhs hlockAssign) hrest
   simpa [ExecTransitionBody, locals, evm0, evm2] using ExecFuncBody.execBlockOK hblock
 
 set_option maxHeartbeats 1000000 in
-theorem clipperFileUintTipSourceBody {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩)
+theorem clipperFileUintTipSourceBody (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ = ⟨0⟩)
     (hnotBuf : clipperFileUintWhat I ≠ clipperFileUintBufBytes)
     (hnotTail : clipperFileUintWhat I ≠ clipperFileUintTailBytes)
     (hnotCusp : clipperFileUintWhat I ≠ clipperFileUintCuspBytes)
@@ -649,28 +618,24 @@ theorem clipperFileUintTipSourceBody {σ σ₀ A I} {g : UInt256}
     (hwhat : clipperFileUintWhat I = clipperFileUintTipBytes)
     (hperm : I.perm = true) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm2 := clipperFileUintTipPostState evm0 (clipperFileUintData I)
+    let evm0 := evm₀.setStorage s
+    let evm2 := evm₀.setStorage (clipperFileUintTipSlots s (clipperFileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
   intro locals evm0 evm2
-  let evmLock := clipperFileUintLockedState evm0
-  let evmStore :=
-    Stele.EVM.storageStore evmLock evmLock.executionEnv.codeOwner ⟨8⟩
-      (clipperFileUintTipWord
-        (Stele.EVM.storageLoad evmLock evmLock.executionEnv.codeOwner ⟨8⟩)
-        (clipperFileUintData I))
+  let evmLock := evm₀.setStorage (clipperFileUintLockedSlots s)
+  let evmStore := evm₀.setStorage
+    ((clipperFileUintLockedSlots s).store ⟨8⟩
+      (clipperFileUintTipWord ((clipperFileUintLockedSlots s).load ⟨8⟩)
+        (clipperFileUintData I)))
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_true v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_true v hex s I (by rw [henv]) hauth
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_clipperFileUint_locked_zero_true v evm0 I hlocked
+    exact evalExpr_clipperFileUint_locked_zero_true v hex s I hlocked
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -679,8 +644,7 @@ theorem clipperFileUintTipSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm0
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
-    simpa [locals, evmLock, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evm0 I ⟨1⟩
+    exact assign_clipperFileUint_locked v hex s I ⟨1⟩
   have hbufCond :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         (.binary .eq (.var "what") bufParamLit) = .ok (.bool false) := by
@@ -726,13 +690,12 @@ theorem clipperFileUintTipSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         .storage tipRef (.int (Int.ofNat (clipperFileUintTipData I).toNat)) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmStore) := by
-    simpa only [locals, evmStore] using
-      assign_clipperFileUint_tip v evmLock I
+    exact assign_clipperFileUint_tip v hex (clipperFileUintLockedSlots s) I
   have hthen :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.assign .storage tipRef (wrap192 (.var "data"))]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evmStore) := by
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hdata htipAssign) ExecBlock.nil
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hdata htipAssign) ExecBlock.nil
   have htipElse :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") tipParamLit)
@@ -789,9 +752,7 @@ theorem clipperFileUintTipSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmStore
         .storage lockedRef (.int 0) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm2) := by
-    simpa [locals, evm2, evmStore, evmLock, clipperFileUintTipPostState,
-      storageStore_executionEnv, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evmStore I ⟨0⟩
+    exact assign_clipperFileUint_locked v hex _ I ⟨0⟩
   have hrest :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") bufParamLit) [.assign .storage bufRef (.var "data")]
@@ -809,22 +770,22 @@ theorem clipperFileUintTipSourceBody {σ σ₀ A I} {g : UInt256}
           .assign .storage lockedRef (.intLit 0)]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     exact ExecBlock.consNormal (ExecStmt.iteFalse hbufCond htailElse)
-      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
+      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
   have hblock :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hauthEval) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hlockedEval) ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hlockRhs hlockAssign) hrest
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hlockRhs hlockAssign) hrest
   simpa [ExecTransitionBody, locals, evm0, evm2] using ExecFuncBody.execBlockOK hblock
 
 set_option maxHeartbeats 1000000 in
-theorem clipperFileUintStoppedSourceBody {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩)
+theorem clipperFileUintStoppedSourceBody (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ = ⟨0⟩)
     (hnotBuf : clipperFileUintWhat I ≠ clipperFileUintBufBytes)
     (hnotTail : clipperFileUintWhat I ≠ clipperFileUintTailBytes)
     (hnotCusp : clipperFileUintWhat I ≠ clipperFileUintCuspBytes)
@@ -833,25 +794,22 @@ theorem clipperFileUintStoppedSourceBody {σ σ₀ A I} {g : UInt256}
     (hwhat : clipperFileUintWhat I = clipperFileUintStoppedBytes)
     (hperm : I.perm = true) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm2 := clipperFileUintWordPostState evm0 ⟨14⟩ (clipperFileUintData I)
+    let evm0 := evm₀.setStorage s
+    let evm2 := evm₀.setStorage (clipperFileUintWordSlots s ⟨14⟩ (clipperFileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm2 none) (immStore v) := by
   intro locals evm0 evm2
-  let evmLock := clipperFileUintLockedState evm0
-  let evmStore :=
-    Stele.EVM.storageStore evmLock evmLock.executionEnv.codeOwner ⟨14⟩ (clipperFileUintData I)
+  let evmLock := evm₀.setStorage (clipperFileUintLockedSlots s)
+  let evmStore := evm₀.setStorage
+    ((clipperFileUintLockedSlots s).store ⟨14⟩ (clipperFileUintData I))
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_true v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_true v hex s I (by rw [henv]) hauth
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_clipperFileUint_locked_zero_true v evm0 I hlocked
+    exact evalExpr_clipperFileUint_locked_zero_true v hex s I hlocked
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -860,8 +818,7 @@ theorem clipperFileUintStoppedSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm0
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
-    simpa [locals, evmLock, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evm0 I ⟨1⟩
+    exact assign_clipperFileUint_locked v hex s I ⟨1⟩
   have hbufCond :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         (.binary .eq (.var "what") bufParamLit) = .ok (.bool false) := by
@@ -914,13 +871,12 @@ theorem clipperFileUintStoppedSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         .storage stoppedRef (.int (Int.ofNat (clipperFileUintData I).toNat)) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmStore) := by
-    simpa only [locals, evmStore] using
-      assign_clipperFileUint_stopped v evmLock I (clipperFileUintData I)
+    exact assign_clipperFileUint_stopped v hex (clipperFileUintLockedSlots s) I (clipperFileUintData I)
   have hthen :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.assign .storage stoppedRef (.var "data")]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evmStore) := by
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hdata hstoppedAssign) ExecBlock.nil
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hdata hstoppedAssign) ExecBlock.nil
   have hstoppedElse :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") stoppedParamLit)
@@ -984,9 +940,7 @@ theorem clipperFileUintStoppedSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evmStore
         .storage lockedRef (.int 0) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm2) := by
-    simpa [locals, evm2, evmStore, evmLock, clipperFileUintWordPostState,
-      storageStore_executionEnv, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evmStore I ⟨0⟩
+    exact assign_clipperFileUint_locked v hex _ I ⟨0⟩
   have hrest :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evmLock
         [.ite (.binary .eq (.var "what") bufParamLit) [.assign .storage bufRef (.var "data")]
@@ -1004,22 +958,22 @@ theorem clipperFileUintStoppedSourceBody {σ σ₀ A I} {g : UInt256}
           .assign .storage lockedRef (.intLit 0)]
         (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     exact ExecBlock.consNormal (ExecStmt.iteFalse hbufCond htailElse)
-      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
+      (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hunlockRhs hunlockAssign) ExecBlock.nil)
   have hblock :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body (.ok { contract := contract, locals := locals, immutables := immStore v } evm2) := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hauthEval) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hlockedEval) ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmStore, evmLock, clipperFileUintLockedState, storageStore_executionEnv, evm0, initState] using hperm)) hlockRhs hlockAssign) hrest
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, evmStore, henv] using hperm)) hlockRhs hlockAssign) hrest
   simpa [ExecTransitionBody, locals, evm0, evm2] using ExecFuncBody.execBlockOK hblock
 
 set_option maxHeartbeats 1000000 in
-theorem clipperFileUintUnrecognizedSourceBody {σ σ₀ A I} {g : UInt256}
-    (v : ClipperImmutables) (hwv : I.weiValue = ⟨0⟩)
-    (hauth : clipperRelyAuthWord σ I = ⟨1⟩)
-    (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩)
+theorem clipperFileUintUnrecognizedSourceBody (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (hwv : I.weiValue = ⟨0⟩)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hlocked : s.load ⟨13⟩ = ⟨0⟩)
     (hnotBuf : clipperFileUintWhat I ≠ clipperFileUintBufBytes)
     (hnotTail : clipperFileUintWhat I ≠ clipperFileUintTailBytes)
     (hnotCusp : clipperFileUintWhat I ≠ clipperFileUintCuspBytes)
@@ -1028,21 +982,18 @@ theorem clipperFileUintUnrecognizedSourceBody {σ σ₀ A I} {g : UInt256}
     (hnotStopped : clipperFileUintWhat I ≠ clipperFileUintStoppedBytes)
     (hperm : I.perm = true) :
     let locals := clipperFileUintLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    let evm0 := evm₀.setStorage s
     ExecTransitionBody config contract evm0 locals fileUintTransition.body .reverted (immStore v) := by
   intro locals evm0
-  let evmLock := clipperFileUintLockedState evm0
+  let evmLock := evm₀.setStorage (clipperFileUintLockedSlots s)
   have hauthEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, clipperRelyAuthWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperFileUint_auth_true v evm0 I (by simp [evm0, initState]) hauth
+    exact evalExpr_clipperFileUint_auth_true v hex s I (by rw [henv]) hauth
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      evalExpr_clipperFileUint_locked_zero_true v evm0 I hlocked
+    exact evalExpr_clipperFileUint_locked_zero_true v hex s I hlocked
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -1051,8 +1002,7 @@ theorem clipperFileUintUnrecognizedSourceBody {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm0
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
-    simpa [locals, evmLock, clipperFileUintLockedState] using
-      assign_clipperFileUint_locked v evm0 I ⟨1⟩
+    exact assign_clipperFileUint_locked v hex s I ⟨1⟩
   have hbufCond :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evmLock
         (.binary .eq (.var "what") bufParamLit) = .ok (.bool false) := by
@@ -1176,10 +1126,12 @@ theorem clipperFileUintUnrecognizedSourceBody {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         fileUintTransition.body .reverted := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0, henv] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hauthEval) ?_
     refine ExecBlock.consNormal (ExecStmt.requireTrue hlockedEval) ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hlockRhs hlockAssign) hrest
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm0, evmLock, henv] using hperm)) hlockRhs hlockAssign) hrest
   simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockRevert hblock
+
+end Stele
 
 end Benchmarks.Dss.Clipper

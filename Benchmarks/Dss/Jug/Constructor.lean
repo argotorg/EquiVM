@@ -44,7 +44,7 @@ theorem jugConstructorCorrect :
         dsimp only [σWards]
         rw [sstoreAccountMap_of_get? hown, jugCtorWardsSlots, hslot]
       have hMapVat :
-          (Stele.EVM.setStorage (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
             (jugCtorSlots acc.storage I vat)).accountMap = σVat := by
         rw [setStorage_initState_accountMap hown]
         dsimp only [σVat, jugCtorVatStored]

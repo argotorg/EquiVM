@@ -30,31 +30,30 @@ theorem createStoresSource {evm locals noun start finish}
   apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (value := .int (Int.ofNat noun.toNat))
     (by simp only [evalExpr?, hn, EvalResult.ofOption])
     (auctionFieldWrite evm _ locals "nounId" (.elem (.int uint256Int)) (auctionUint256Loc ⟨207⟩)
-      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own evm ⟨207⟩ noun)))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (value := .int 0)
+      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_plain (storageLocStore_uint256 _ ⟨207⟩ noun))))
+  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) (value := .int 0)
     (by simp only [evalExpr?, pure])
     (auctionFieldWrite _ _ locals "amount" (.elem (.int uint256Int)) (auctionUint256Loc ⟨208⟩)
-      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own _ ⟨208⟩ ⟨0⟩)))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (value := .int (Int.ofNat start.toNat))
+      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_plain (storageLocStore_uint256 _ ⟨208⟩ ⟨0⟩))))
+  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) (value := .int (Int.ofNat start.toNat))
     (by simp only [evalExpr?, ht, EvalResult.ofOption])
     (auctionFieldWrite _ _ locals "startTime" (.elem (.int uint256Int)) (auctionUint256Loc ⟨209⟩)
-      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own _ ⟨209⟩ start)))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) (value := .int (Int.ofNat finish.toNat))
+      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_plain (storageLocStore_uint256 _ ⟨209⟩ start))))
+  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) (value := .int (Int.ofNat finish.toNat))
     (by simp only [evalExpr?, he, EvalResult.ofOption])
     (auctionFieldWrite _ _ locals "endTime" (.elem (.int uint256Int)) (auctionUint256Loc ⟨210⟩)
-      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own _ ⟨210⟩ finish)))
-  simp only [storageStore_executionEnv]
+      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_plain (storageLocStore_uint256 _ ⟨210⟩ finish))))
   change ExecBlock auctionConfig _ (createdScalarState evm noun start finish) _ _
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [createdScalarState, storageStore_executionEnv] using hperm)) (value := .address (.ofNat 0))
+  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [createdScalarState, setStorage_executionEnv] using hperm)) (value := .address (.ofNat 0))
     (by simp only [zeroAddr, evalExpr?, pure, bind, EvalResult.bind, castValue?, addrSt,
         EvalResult.ofOption]; rfl)
     (auctionFieldWrite _ _ locals "bidder" (.elem .address) (auctionAddrLoc ⟨211⟩)
       _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-      (storageLocStore_address_offset0_own _ ⟨211⟩ ⟨0⟩ (by decide))))
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [createdScalarState, storageStore_executionEnv] using hperm)) (value := .bool false)
+      (storageLocStore_plain (storageLocStore_address_offset0 _ ⟨211⟩ ⟨0⟩ (by decide)))))
+  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [createdScalarState, setStorage_executionEnv] using hperm)) (value := .bool false)
     (by simp only [evalExpr?, pure])
     (auctionFieldWrite _ _ locals "settled" (.elem .bool) (auctionBoolLocAt ⟨211⟩ 20)
-      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_settledFalse _ ⟨211⟩)))
+      _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_plain (storageLocStore_settledFalse _ ⟨211⟩))))
   exact ExecBlock.nil
 
 theorem durationSourceRead {s0 I σ evm locals}
@@ -62,8 +61,7 @@ theorem durationSourceRead {s0 I σ evm locals}
     evalExpr? auctionConfig { contract := auctionContract, locals := locals } evm
       (.storage durationRef) = .ok (.int (Int.ofNat (solcSlotWord σ I ⟨206⟩).toNat)) := by
   rw [durationRef, scalarRead evm locals "duration" (.int uint256Int) (auctionUint256Loc ⟨206⟩)
-    hd (by native_decide) rfl, loadUint256, hs.accounts, ← hs.env]
-  rfl
+    hd (by native_decide) rfl, loadUint256, hs.slotRead]
 
 def createdLocals (locals : Store) (start finish : UInt256) : Store :=
   (locals.insert "startTime" (.int (Int.ofNat start.toNat))).insert "endTime"

@@ -6,7 +6,7 @@ open Benchmarks.CompoundIII.Comet.Immutables
 namespace Benchmarks.CompoundIII.Comet
 
 def reservesSnapshot (evm : EVM.State) (slot : UInt256) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot
+  evm.storage.load slot
 
 abbrev ReservesIndicesValid (v : CometWithExtendedAssetListImmutables) (evm : EVM.State) :=
   CurrentIndicesValid v (reservesSnapshot evm ⟨0⟩) (reservesSnapshot evm ⟨1⟩)
@@ -82,7 +82,7 @@ theorem cometReservesTrace {v : CometWithExtendedAssetListImmutables}
     (h : RD (deployedRuntime v) ee g s0 ⟨9825⟩ (ret :: R) mem aw rdata σ k C) :
     ∃ result, ReservesTrace v evm result ∧ ReservesRun v ee g s0 ret ptr R result := by
   have hsnap (slot : UInt256) : reservesSnapshot evm slot = solcSlotWordAt slot σ ee :=
-    hs.storageRead slot
+    hs.slotRead slot
   have hr := cometReservesInternal (v := v) hstack hfree hlo hptr hret hs h
   dsimp only at hr
   by_cases hi : ReservesIndicesValid v evm

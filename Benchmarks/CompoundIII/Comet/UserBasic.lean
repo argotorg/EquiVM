@@ -41,7 +41,7 @@ theorem userBasic_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
       (by simp [frame, calldataLocalFrame, addressGetterArgs])
       (by simp only [frame, calldataLocalFrame, addressGetterArgs, Std.HashMap.get?_eq_getElem?,
           Std.HashMap.getElem?_insert]; rfl)
-    simpa only [storageLoad_initState_solcSlotWord, userBasicWord, solcSlotWordAt] using h
+    simpa only [storage_initState_load, userBasicWord, solcSlotWordAt] using h
   have hp : evalExpr? config frame (initState σ σ₀ g A I) userBasicPrincipalExpr =
       .ok (.int (signed104 w)) := by
     have h := evalUserBasicPrincipal (initState σ σ₀ g A I) frame.locals imms
@@ -49,7 +49,7 @@ theorem userBasic_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
       (by simp [frame, calldataLocalFrame, addressGetterArgs])
       (by simp only [frame, calldataLocalFrame, addressGetterArgs, Std.HashMap.get?_eq_getElem?,
           Std.HashMap.getElem?_insert]; rfl)
-    simpa only [storageLoad_initState_solcSlotWord, userBasicWord, solcSlotWordAt] using h
+    simpa only [storage_initState_load, userBasicWord, solcSlotWordAt] using h
   change evalExprs? config frame (initState σ σ₀ g A I)
     [userBasicPrincipalExpr, userBasicFieldExpr 0, userBasicFieldExpr 1, userBasicFieldExpr 2, userBasicFieldExpr 3] = _
   simp only [evalExprs?, hp, he, pure, bind, EvalResult.bind]

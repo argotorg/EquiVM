@@ -510,10 +510,9 @@ theorem stairstepPriceBody {σ σ₀ A I} {g : UInt256}
   by_cases hsz68 : 68 ≤ I.calldata.size
   · let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
     have hcutLoadStele :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩ =
+        evmStele.storage.load ⟨1⟩ =
             priceCutWord σ I := by
-      simp [evmStele, priceCutWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage, solcSlotWord]
+      simp [evmStele, priceCutWord, solcSlotWordAt, storage_initState_load]
     obtain ⟨_, _, rd627⟩ := stairstepPriceX_decoded
       (g := Sat256.ofUInt256 g) hsz68 hsize hreach
     obtain ⟨_, _, rd987⟩ := stairstepPriceToRpow (g := Sat256.ofUInt256 g) rd627

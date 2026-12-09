@@ -32,9 +32,9 @@ theorem getBorrowBalance_returns {σ σ₀ A I} {g : Sat256}
       Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem?_insert, EvalResult.ofOption]
     rfl
   have hs := borrowBalance_call_ok v frame (initState σ σ₀ g A I) addr _ "result" rfl rfl he
-    (by simpa only [storageLoad_initState_solcSlotWord, userBasicWord, solcSlotWordAt] using hvalid)
+    (by simpa only [storage_initState_load, userBasicWord, solcSlotWordAt] using hvalid)
   dsimp only at hs
-  simp only [storageLoad_initState_solcSlotWord] at hs
+  simp only [storage_initState_load] at hs
   rw [borrowBalanceTransition_body]
   refine ⟨{ frame with locals := frame.locals.insert "result" (.int (borrowBalanceWord v
     (solcSlotWordAt ⟨0⟩ σ I) (solcSlotWordAt ⟨1⟩ σ I) (timestampWord I)
@@ -68,6 +68,6 @@ theorem getBorrowBalance_reverts {σ σ₀ A I} {g : Sat256}
   apply (calldataPrologue_ok hv hhi).run
   exact ExecBlock.consRevert
     (borrowBalance_call_revert v frame (initState σ σ₀ g A I) addr _ "result" rfl rfl he
-      (by simpa only [storageLoad_initState_solcSlotWord, userBasicWord, solcSlotWordAt] using hvalid))
+      (by simpa only [storage_initState_load, userBasicWord, solcSlotWordAt] using hvalid))
 
 end Benchmarks.CompoundIII.Comet

@@ -163,9 +163,9 @@ theorem evalExpr_fileAddressData {v : DogImmutables} {evm : EVM.State}
 
 theorem assign_fileAddressVowStorage (v : DogImmutables) (evm : EVM.State)
     {locals : Store} (data : UInt256) (hbase : locals.get? "vow" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-        (UInt256.land solcAddrMask data))
+    let evm' := evm.setStorage
+      (evm.storage.store ⟨2⟩ (setAddressOffset0Word (evm.storage.load ⟨2⟩)
+        (UInt256.land solcAddrMask data)))
     assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm
       .storage vowRef (.address (AccountAddress.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
@@ -180,11 +180,11 @@ theorem assign_fileAddressVowStorage (v : DogImmutables) (evm : EVM.State)
         .ok { base := "vow", steps := [] } := by
     simp [vowRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨2⟩)
-          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc ⟨2⟩)
+          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map evm.setStorage =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm ⟨2⟩ (UInt256.land solcAddrMask data) (by
+      storageLocStore_plain <| storageLocStore_address_offset0 evm.storage ⟨2⟩ (UInt256.land solcAddrMask data) (by
         rw [u256_land_comm solcAddrMask data]
         exact solcAddrMask_result_canonical data)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
@@ -204,9 +204,9 @@ theorem fileAddressVowSourceBodySplit {v : DogImmutables} {σ σ₀ A I}
     (hwhat : fileAddressWhat I = fileAddressVowBytes) :
     let locals := fileAddressLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨2⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨2⟩)
-        (fileAddressDataKey I))
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨2⟩ (setAddressOffset0Word (evm0.storage.load ⟨2⟩)
+        (fileAddressDataKey I)))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm1 none) (immStore v)) ∧
       (I.perm = false → ExecTransitionBody config contract
@@ -261,9 +261,9 @@ theorem fileAddressVowSourceBody {v : DogImmutables} {σ σ₀ A I}
     (hperm : I.perm = true) :
     let locals := fileAddressLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨2⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨2⟩)
-        (fileAddressDataKey I))
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨2⟩ (setAddressOffset0Word (evm0.storage.load ⟨2⟩)
+        (fileAddressDataKey I)))
     ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm1 none) (immStore v) :=
   (fileAddressVowSourceBodySplit hwv hauth hwhat).1 hperm
@@ -1059,19 +1059,20 @@ theorem dogFileAddressBodyCoreOk
     by_cases hwhat : fileAddressWhat I = fileAddressVowBytes
     · let stored := setAddressOffset0Word (solcSlotWordAt ⟨2⟩ σ I) dataKey
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨2⟩ stored
-      have hstoredStele :
-          stored = setAddressOffset0Word (solcSlotWordAt ⟨2⟩ σ I) dataKey := rfl
+      let evm1 := evm0.setStorage
+        (evm0.storage.store ⟨2⟩ stored)
+      have hstored : stored =
+          setAddressOffset0Word (evm0.storage.load ⟨2⟩) (fileAddressDataKey I) := by
+        simp only [stored, evm0, dataKey, storage_initState_load]
+        rfl
       have hbodySplit :
           (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
             (.returned { contract := contract, locals := locals, immutables := immStore v } evm1 none) (immStore v)) ∧
           (I.perm = false → ExecTransitionBody config contract
             evm0 locals fileAddressTransition.body .staticViolation (immStore v)) := by
-        simpa [evm0, evm1, locals, dataKey, stored, hstoredStele, solcSlotWordAt, solcSlotWord,
-          initState, Stele.EVM.storageLoad] using
-          (fileAddressVowSourceBodySplit (v := v)
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-            hwv hauthStele hwhat)
+        simp only [evm1, hstored]
+        exact fileAddressVowSourceBodySplit (v := v)
+          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hwhat
       rcases RD.dogFileAddressSuccessSplit hpatch hreach hsz68 hsize hauthSolc hwhat with
         ⟨hperm, hret⟩ | ⟨hperm, hstatic⟩
       swap
@@ -1079,8 +1080,7 @@ theorem dogFileAddressBodyCoreOk
       have haccounts :
           Eq (sstoreAccountMap I.codeOwner σ ⟨2⟩ stored)
             evm1.accountMap := by
-        simpa [evm1, evm0, initState, storageStore_accountMap, stored, hstoredStele,
-          solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad]
+        exact (setStorage_storage_store_accountMap evm0 ⟨2⟩ stored).symm
       have hret' :
           RDret code (Sat256.ofUInt256 g)
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)

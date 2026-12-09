@@ -17,170 +17,139 @@ set_option maxRecDepth 2000000
 abbrev catCtorLocals (vat : AccountAddress) : Store :=
   (∅ : Store).insert "vat_" (.address vat)
 
-abbrev catCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+/-! The constructor body runs on the threaded state `setStorage evm₀ s`. -/
 
-abbrev catCtorAfterVatState (evm : EVM.State) (vat : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
-      (EVM.word vat.val))
+/-- The storage map after `wards[msg.sender] = 1`. -/
+def catCtorWardsSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (wardsSlot (.address I.source)) ⟨1⟩
 
-abbrev catCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩ ⟨1⟩
+/-- The storage map after `wards[msg.sender] = 1; vat = vat_`. -/
+def catCtorVatSlots (s : SlotMap) (I : ExecutionEnv) (vat : AccountAddress) : SlotMap :=
+  (catCtorWardsSlots s I).store ⟨3⟩
+    (setAddressOffset0Word ((catCtorWardsSlots s I).load ⟨3⟩) (EVM.word vat.val))
 
-/-- Full three-store constructor post-state applied to `evm`. -/
-abbrev catCtorPostState (evm : EVM.State) (vat : AccountAddress) : EVM.State :=
-  catCtorAfterLiveState (catCtorAfterVatState (catCtorAfterWardsState evm) vat)
-
+/-- The storage map after the whole constructor: `...; live = 1`. -/
+def catCtorSlots (s : SlotMap) (I : ExecutionEnv) (vat : AccountAddress) : SlotMap :=
+  (catCtorVatSlots s I vat).store ⟨2⟩ ⟨1⟩
 
 theorem evalExpr_catCtorLocalVat {evm : EVM.State} (vat : AccountAddress) :
     evalExpr? config { contract := contract, locals := catCtorLocals vat } evm (.var "vat_") =
       .ok (.address vat) := by
   simp [evalExpr?, catCtorLocals, EvalResult.ofOption]
 
-theorem assign_catCtorWardsCaller (evm : EVM.State) {locals : Store}
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_catCtorWardsCaller (hex : CodeOwnerExists evm₀) (s : SlotMap) {locals : Store}
     (hbase : locals.get? "wards" = none) :
-    let evm' := catCtorAfterWardsState evm
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage (wardsRef sender) (.int 1) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (catCtorWardsSlots s evm₀.executionEnv)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm
-        (wardsRef sender) =
-          .ok { base := "wards", steps := [.mindex (.address evm.executionEnv.source)] } := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) (wardsRef sender) =
+          .ok { base := "wards", steps := [.mindex (.address evm₀.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [evm', catCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
-    (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm₀.executionEnv.source)))
+    (hleaf := Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_uint256 s (wardsSlot (.address evm₀.executionEnv.source)) ⟨1⟩))
 
-private theorem assign_catCtorAddressStorage (evm : EVM.State) (locals : Store)
-    (ref : StorageRef) (er : EvaledStorageRef) (slot : UInt256) (addrValue : AccountAddress)
-    (hbase : locals.get? ref.base = none)
-    (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
-    (hty : storageTypeAt? contract.storage er = some (.elem .address))
-    (hloc : config.storageBackend.locate? er = some (.leaf (addrLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        (EVM.word addrValue.val))
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ref (.address addrValue) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+theorem assign_catCtorVatStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (locals : Store)
+    (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage vatRef (.address vat) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨3⟩
+            (setAddressOffset0Word (s.load ⟨3⟩) (EVM.word vat.val)))) := by
   have hvalue :
-      (.address addrValue : Value) =
-        .address (AccountAddress.ofNat (EVM.word addrValue.val).toNat) := by
+      (.address vat : Value) = .address (AccountAddress.ofNat (EVM.word vat.val).toNat) := by
     rw [accountAddress_of_word_val]
   rw [hvalue]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
-        (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
-    (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
-    (hbase := hbase)
-    (her := her)
-    (hty := hty)
-    (hloc := hloc)
+    (ty := .elem .address) (er := { base := "vat", steps := [] }) (loc := addrLoc ⟨3⟩)
+    (hleaf := Or.inl ⟨_, rfl⟩)
+    (hbase := by simpa [vatRef] using hbase)
+    (her := by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
+    (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
+    (hloc := by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_address_offset0 s ⟨3⟩ (EVM.word vat.val) (word_val_addr_canonical vat)))
 
-    (hstore := hstore)
-
-theorem assign_catCtorVatStorage (evm : EVM.State) (locals : Store)
-    (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
-    let evm' := catCtorAfterVatState evm vat
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage vatRef (.address vat) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  exact assign_catCtorAddressStorage evm locals vatRef { base := "vat", steps := [] } ⟨3⟩ vat
-    (by simpa [vatRef] using hbase)
-    (by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
-    (by simp [storageTypeAt?, contract, storageDecls, addrSt])
-    (by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-
-theorem assign_catCtorLiveStorage (evm : EVM.State) (locals : Store)
+theorem assign_catCtorLiveStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (locals : Store)
     (hbaseAbsent : locals.get? "live" = none) :
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage liveRef (.int 1) =
-        .ok ({ contract := contract, locals := locals }, catCtorAfterLiveState evm) := by
-  apply assignStorageRef_storage_scalar (hbackend := rfl)
-    (ty := uint256St) (loc := wordLoc ⟨2⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩) (er := { base := "live", steps := [] })
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage liveRef (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨2⟩ ⟨1⟩)) := by
+  exact assignStorageRef_storage_scalar (hbackend := rfl)
+    (ty := uint256St) (loc := wordLoc ⟨2⟩) (hleaf := Or.inl ⟨_, rfl⟩)
+    (er := { base := "live", steps := [] })
     (hbase := by simpa [liveRef] using hbaseAbsent)
     (her := by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-  simpa using storageLocStore_uint256_own evm ⟨2⟩ ⟨1⟩
+    (hstore := storageLocStore_threaded hex (storageLocStore_uint256 s ⟨2⟩ ⟨1⟩))
+
+theorem catCtorBodySuccess (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I) (vat : AccountAddress)
+    (hwv : I.weiValue = ⟨0⟩)
+    (hperm : I.perm = true) :
+    ExecBlock config { contract := contract, locals := catCtorLocals vat }
+      (evm₀.setStorage s) constructorDecl.body
+      (.ok { contract := contract, locals := catCtorLocals vat }
+        (evm₀.setStorage (catCtorSlots s I vat))) := by
+  have hassignWards := assign_catCtorWardsCaller hex s (locals := catCtorLocals vat)
+    (by simp [catCtorLocals])
+  rw [henv] at hassignWards
+  have hassignVat := assign_catCtorVatStorage hex (catCtorWardsSlots s I) (catCtorLocals vat) vat
+    (by simp [catCtorLocals])
+  have hassignLive := assign_catCtorLiveStorage hex (catCtorVatSlots s I vat) (catCtorLocals vat)
+    (by simp [catCtorLocals])
+  simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
+  refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
+  · exact evalCallvalueEq_true (by simpa [henv] using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by simp [evalExpr?, pure]) hassignWards) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (evalExpr_catCtorLocalVat vat) hassignVat) ?_
+  exact ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by simp [evalExpr?, pure]) hassignLive) ExecBlock.nil
+
+end Stele
 
 theorem catCtorCallerWardsSlot_eq (I : ExecutionEnv) :
     wardsSlot (.address I.source) = catCtorCallerWardsSlot I := by
   unfold wardsSlot mapSlot catCtorCallerWardsSlot solcMappingSlot solcSourceWord
   rw [keyValueToWord_address]
 
-theorem catCtorBodySuccess
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress)
-    (hwv : I.weiValue = ⟨0⟩)
-    (hperm : I.perm = true) :
-    let locals := catCtorLocals vat
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    ExecBlock config { contract := contract, locals := locals } evm0 constructorDecl.body
-      (.ok { contract := contract, locals := locals } (catCtorPostState evm0 vat)) := by
-  intro locals evm0
-  have hassignWards :
-      assignStorageRef? config { contract := contract, locals := locals } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := locals }, catCtorAfterWardsState evm0) := by
-    simpa using
-      assign_catCtorWardsCaller evm0 (locals := locals) (by simp [locals, catCtorLocals])
-  have hassignVat :
-      assignStorageRef? config { contract := contract, locals := locals }
-        (catCtorAfterWardsState evm0)
-        .storage vatRef (.address vat) =
-          .ok ({ contract := contract, locals := locals },
-            catCtorAfterVatState (catCtorAfterWardsState evm0) vat) := by
-    simpa using
-      assign_catCtorVatStorage (catCtorAfterWardsState evm0) locals vat
-        (by simp [locals, catCtorLocals])
-  simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa [catCtorAfterWardsState, evm0, initState] using hperm)) ?_ hassignVat) ?_
-  · simpa [locals] using evalExpr_catCtorLocalVat (evm := catCtorAfterWardsState evm0) vat
-  exact ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa [catCtorAfterWardsState, catCtorAfterVatState, evm0, initState] using hperm)) (by simp [evalExpr?, pure])
-      (assign_catCtorLiveStorage _ locals (by simp [locals, catCtorLocals])))
-    ExecBlock.nil
-
 theorem catSteleCtorExecSuccess
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress)
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc) (vat : AccountAddress)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
     steleCtorExec config contract [.address vat] σ σ₀ g A I
       (.returned { contract := contract, locals := catCtorLocals vat }
-        (catCtorPostState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          vat)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (catCtorSlots acc.storage I vat))
         none) := by
+  have hbody := catCtorBodySuccess
+    (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+    acc.storage (I := I) rfl vat hwv hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
@@ -189,9 +158,7 @@ theorem catSteleCtorExecSuccess
   · rfl
   · rfl
   · simpa [ExecTransitionBody, contract, constructorDecl] using
-      ExecFuncBody.execBlockOK
-        (catCtorBodySuccess (hperm := hperm)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) vat hwv)
+      ExecFuncBody.execBlockOK hbody
 
 theorem catSteleCtorExecReverts_nonpayable
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}

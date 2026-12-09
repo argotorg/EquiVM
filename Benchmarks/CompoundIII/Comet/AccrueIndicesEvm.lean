@@ -49,8 +49,8 @@ theorem cometAccrueThen {v : CometWithExtendedAssetListImmutables}
     (by simpa only [List.length_cons] using hstack) ht
     (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
   dsimp only at hindices
-  have hr0 := hs.storageRead ⟨0⟩
-  have hr1 := hs.storageRead ⟨1⟩
+  have hr0 := hs.slotRead ⟨0⟩
+  have hr1 := hs.slotRead ⟨1⟩
   by_cases hv : AccrueIndicesValid v evm elapsed
   · have hv' : AccruedIndicesValid v (solcSlotWordAt ⟨0⟩ σ ee)
         (solcSlotWordAt ⟨1⟩ σ ee) elapsed := by

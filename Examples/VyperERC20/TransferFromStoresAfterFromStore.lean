@@ -13,7 +13,7 @@ theorem erc20X_transferFromAfterFromStore {σ σ₀ A I} {g : Sat256}
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨526⟩
       [transferFromFromSlot I,
         transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I,
+          (transferFromAllowanceMap σ I) I,
         transferFromFromSlot I, transferFromSelectorWord]
       (transferFromAfterFromLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
@@ -26,7 +26,7 @@ theorem erc20X_transferFromAfterFromStore {σ σ₀ A I} {g : Sat256}
       (transferFromAccountMapAfterBalanceI σ I
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)) k C := by
+          (transferFromAllowanceMap σ I) I)) k C := by
   obtain ⟨k, C, rd526⟩ := hreach
   obtain ⟨k1, C1, rdAfterStore⟩ := rd526.sstore hperm
     (by vyper_erc20_transferFrom_decode) (by evm_ov)

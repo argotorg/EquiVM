@@ -24,8 +24,8 @@ def disableModuleArgs (prev key : UInt256) : Store :=
 def disableModuleFrame (prev key : UInt256) : Frame :=
   { contract := contract, locals := disableModuleArgs prev key }
 
-def disableModuleState (evm : EVM.State) (prev key : UInt256) : EVM.State :=
-  writeModuleLink (writeModuleLink evm prev (moduleLink evm key)) key ⟨0⟩
+def disableModuleLinks (s : SlotMap) (prev key : UInt256) : SlotMap :=
+  writeModuleLink (writeModuleLink s prev (moduleLink s key)) key ⟨0⟩
 
 theorem safeEvalDisableModule (evm : EVM.State) (prev key : UInt256) :
     evalExpr? config (disableModuleFrame prev key) evm (.var "module") =
@@ -46,64 +46,72 @@ theorem safeDisableModuleGuard (evm : EVM.State) (prev key : UInt256)
   evalAddressMembership hcanon hcanon (safeEvalDisableModule evm prev key)
     (safeEvalDisableModule evm prev key)
 
-theorem safeDisableModuleLinkGuard (evm : EVM.State) (prev key : UInt256)
+theorem safeDisableModuleLinkGuard (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (prev key : UInt256)
     (hprev : prev.toNat < EVM.addressModulus) (hkey : key.toNat < EVM.addressModulus) :
     evalExpr? config (disableModuleFrame prev key) evm
       (eqE (.storage (modulesRef (.var "prevModule"))) (.var "module")) =
-      .ok (.bool (decide (moduleLink evm prev = key))) :=
+      .ok (.bool (decide (moduleLink s prev = key))) :=
   evalAddressEq (solcAddrMask_result_canonical _) hkey
-    (safeEvalModuleLink evm _ _ prev (by simp [disableModuleArgs, Std.HashMap.getElem_insert])
+    (safeEvalModuleLink evm hs _ _ prev (by simp [disableModuleArgs, Std.HashMap.getElem_insert])
       hprev (safeEvalPrevModule evm prev key)) (safeEvalDisableModule evm prev key)
 
-theorem safeDisableModuleSource (evm : EVM.State) (prev key : UInt256)
+theorem safeDisableModuleSource {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (prev key : UInt256)
     (hprev : prev.toNat < EVM.addressModulus) (hkey : key.toNat < EVM.addressModulus)
-    (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hgood : key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩) (hlink : moduleLink evm prev = key)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (disableModuleArgs prev key) disablemoduleTransition.body
-      (.returned (disableModuleFrame prev key) (disableModuleState evm prev key) none) := by
+    (hvalue : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hauth : evm₀.executionEnv.source = evm₀.executionEnv.codeOwner)
+    (hgood : key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩) (hlink : moduleLink s prev = key)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s)
+      (disableModuleArgs prev key) disablemoduleTransition.body
+      (.returned (disableModuleFrame prev key)
+        (evm₀.setStorage (disableModuleLinks s prev key)) none) := by
   have hbase : (disableModuleArgs prev key)["modules"]? = none := by
     simp [disableModuleArgs, Std.HashMap.getElem_insert]
-  have hnext := safeEvalModuleLink evm _ (.var "module") key hbase hkey
-    (safeEvalDisableModule evm prev key)
-  have hfirst := safeAssignModuleLink evm _ (.var "prevModule") prev (moduleLink evm key)
-    hbase hprev (solcAddrMask_result_canonical _) (safeEvalPrevModule evm prev key)
-  have hsecond := safeAssignModuleLink (writeModuleLink evm prev (moduleLink evm key))
+  have hnext := safeEvalModuleLink _ (storage_setStorage hex s) _ (.var "module") key hbase hkey
+    (safeEvalDisableModule _ prev key)
+  have hfirst := safeAssignModuleLink hex s _ (.var "prevModule") prev (moduleLink s key)
+    hbase hprev (solcAddrMask_result_canonical _) (safeEvalPrevModule _ prev key)
+  have hsecond := safeAssignModuleLink hex (writeModuleLink s prev (moduleLink s key))
     _ (.var "module") key ⟨0⟩ hbase hkey (by decide) (safeEvalDisableModule _ prev key)
   have hzero : evalExpr? config (disableModuleFrame prev key)
-      (writeModuleLink evm prev (moduleLink evm key)) zeroAddr =
+      (evm₀.setStorage (writeModuleLink s prev (moduleLink s key))) zeroAddr =
       .ok (.address (AccountAddress.ofNat (⟨0⟩ : UInt256).toNat)) := by
     simp [zeroAddr, addrSt, evalExpr?, castValue?, EvalResult.bind, EvalResult.ofOption, bind, pure]
-  exact .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
-    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
-      (.consNormal (.requireTrue (by simpa [hgood] using safeDisableModuleGuard evm prev key hkey))
+  exact .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true
+      (by simpa only [setStorage_executionEnv] using hvalue)))
+    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized (evm₀.setStorage s) _))
+      (.consNormal (.requireTrue (by simpa [hgood] using safeDisableModuleGuard _ prev key hkey))
         (.consNormal (.requireTrue
-          (by simpa [hlink] using safeDisableModuleLinkGuard evm prev key hprev hkey))
-          (.consNormal (.assign (hperm := Or.inr hperm) hnext hfirst) (.consNormal (.assign (hperm := Or.inr (by simpa only [writeModuleLink, storageStore_executionEnv] using hperm)) hzero hsecond)
-            (.consNormal (.emit (hperm := by simpa only [writeModuleLink, storageStore_executionEnv] using hperm) (evalExprs?_singleton (safeEvalDisableModule _ prev key)))
+          (by simpa [hlink] using safeDisableModuleLinkGuard _ (storage_setStorage hex s) prev key hprev hkey))
+          (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) hnext hfirst) (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) hzero hsecond)
+            (.consNormal (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (evalExprs?_singleton (safeEvalDisableModule _ prev key)))
               .nil)))))))
 
-theorem safeDisableModuleSourceStatic (evm : EVM.State) (prev key : UInt256)
+theorem safeDisableModuleSourceStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (prev key : UInt256)
     (hprev : prev.toNat < EVM.addressModulus) (hkey : key.toNat < EVM.addressModulus)
-    (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hgood : key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩) (hlink : moduleLink evm prev = key)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (disableModuleArgs prev key) disablemoduleTransition.body
-      .staticViolation := by
+    (hvalue : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hauth : evm₀.executionEnv.source = evm₀.executionEnv.codeOwner)
+    (hgood : key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩) (hlink : moduleLink s prev = key)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s)
+      (disableModuleArgs prev key) disablemoduleTransition.body .staticViolation := by
   have hbase : (disableModuleArgs prev key)["modules"]? = none := by
     simp [disableModuleArgs, Std.HashMap.getElem_insert]
-  have hnext := safeEvalModuleLink evm _ (.var "module") key hbase hkey
-    (safeEvalDisableModule evm prev key)
-  have hfirst := safeAssignModuleLink evm _ (.var "prevModule") prev (moduleLink evm key)
-    hbase hprev (solcAddrMask_result_canonical _) (safeEvalPrevModule evm prev key)
-  exact .execBlockStatic (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
-    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
-      (.consNormal (.requireTrue (by simpa [hgood] using safeDisableModuleGuard evm prev key hkey))
+  have hnext := safeEvalModuleLink _ (storage_setStorage hex s) _ (.var "module") key hbase hkey
+    (safeEvalDisableModule _ prev key)
+  have hfirst := safeAssignModuleLink hex s _ (.var "prevModule") prev (moduleLink s key)
+    hbase hprev (solcAddrMask_result_canonical _) (safeEvalPrevModule _ prev key)
+  exact .execBlockStatic (.consNormal (.requireTrue (evalCallvalueEq_true
+      (by simpa only [setStorage_executionEnv] using hvalue)))
+    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized (evm₀.setStorage s) _))
+      (.consNormal (.requireTrue (by simpa [hgood] using safeDisableModuleGuard _ prev key hkey))
         (.consNormal (.requireTrue
-          (by simpa [hlink] using safeDisableModuleLinkGuard evm prev key hprev hkey))
-          (.consStatic (.assignStatic hnext hfirst hperm))))))
+          (by simpa [hlink] using safeDisableModuleLinkGuard _ (storage_setStorage hex s) prev key hprev hkey))
+          (.consStatic (.assignStatic hnext hfirst
+            (by simpa only [setStorage_executionEnv] using hperm)))))))
 
 theorem safeDisableModuleSourceInvalid (evm : EVM.State) (prev key : UInt256)
     (hkey : key.toNat < EVM.addressModulus)
@@ -117,18 +125,19 @@ theorem safeDisableModuleSourceInvalid (evm : EVM.State) (prev key : UInt256)
       (.consRevert (.requireFalse
         (by simpa [hgood] using safeDisableModuleGuard evm prev key hkey)))))
 
-theorem safeDisableModuleSourceUnlinked (evm : EVM.State) (prev key : UInt256)
+theorem safeDisableModuleSourceUnlinked (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (prev key : UInt256)
     (hprev : prev.toNat < EVM.addressModulus) (hkey : key.toNat < EVM.addressModulus)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hgood : key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩) (hlink : moduleLink evm prev ≠ key) :
+    (hgood : key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩) (hlink : moduleLink s prev ≠ key) :
     ExecTransitionBody config contract evm (disableModuleArgs prev key) disablemoduleTransition.body
       .reverted :=
   .execBlockRevert (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
     (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
       (.consNormal (.requireTrue (by simpa [hgood] using safeDisableModuleGuard evm prev key hkey))
         (.consRevert (.requireFalse
-          (by simpa [hlink] using safeDisableModuleLinkGuard evm prev key hprev hkey))))))
+          (by simpa [hlink] using safeDisableModuleLinkGuard evm hs prev key hprev hkey))))))
 
 theorem safeDisableModuleUnauthorized (evm : EVM.State) (locals : Store)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
@@ -185,12 +194,13 @@ def disableModuleAccounts (σ : AccountMap) (I : ExecutionEnv) (prev key : UInt2
   sstoreAccountMap I.codeOwner σ' (mapSlot key ⟨1⟩)
     (setAddressOffset0Word (solcSlotWordAt (mapSlot key ⟨1⟩) σ' I) ⟨0⟩)
 
-theorem safeDisableModuleAccounts (evm : EVM.State) (prev key : UInt256) :
-    (disableModuleState evm prev key).accountMap =
-      disableModuleAccounts evm.accountMap evm.executionEnv prev key := by
-  simp only [disableModuleState, writeModuleLink, moduleLink, storageStore_executionEnv,
-    storageLoad_eq_solcSlotWord, storageStore_accountMap]
-  rfl
+theorem safeDisableModuleAccounts {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) (prev key : UInt256) :
+    disableModuleAccounts σ I prev key =
+      σ.insert I.codeOwner { acc with storage := disableModuleLinks acc.storage prev key } := by
+  simp only [disableModuleAccounts, disableModuleLinks, writeModuleLink, moduleLink,
+    solcSlotWordAt, solcSlotWord_of_get? hacc, sstoreAccountMap_of_get? hacc,
+    sstoreAccountMap_insert_storage, solcSlotWord_insert_storage]
 
 theorem safeDisableModuleTrace {I g s0 σ k C aw mem rdata} {prev key : UInt256} {R : List UInt256}
     (h : RD safeBytecode I g s0 ⟨5543⟩ (key :: prev :: ⟨664⟩ :: R) mem aw rdata σ k C)
@@ -271,8 +281,12 @@ theorem safeDisableModuleTraceUnlinked {I g s0 σ k C aw mem rdata} {R : List UI
 theorem safeDisablemoduleBodyCore
     (hcode : I.code = safeBytecode)
     (hsize : I.calldata.size < UInt256.size)
-    (hdispatch : selectorDispatchMsg contract I.calldata = some disablemoduleTransition) :
+    (hdispatch : selectorDispatchMsg contract I.calldata = some disablemoduleTransition)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   obtain ⟨hlong, hword⟩ := selectorDispatchFacts 0xe0 0x09 0xcf 0xde ⟨0xe009cfde⟩
     hdispatch disablemoduleSelectorBytes (by decide)
   obtain ⟨k, C, h1377⟩ := safeReachEntry (σ := σ) (σ₀ := σ₀) (A := A)
@@ -306,11 +320,10 @@ theorem safeDisablemoduleBodyCore
                 have hword := safeDisableModuleCheckWord σ I
                   (calldataWord I.calldata 4) (calldataWord I.calldata 36) hc0 hc1
                 simp only [safeRuntime_block_5491_taken_memory] at hword
-                have hmodule : moduleLink (initState σ σ₀ (.ofUInt256 g) A I)
-                    (calldataWord I.calldata 4) =
+                have hmodule : moduleLink acc.storage (calldataWord I.calldata 4) =
                     UInt256.land (solcSlotWordAt (mapSlot (calldataWord I.calldata 4) ⟨1⟩) σ I)
-                      solcAddrMask := by
-                  rw [moduleLink, storageLoad_initState_ofUInt256_solcSlotWordAt]
+                      solcAddrMask :=
+                  (moduleLinkAt_of_get? hacc _).symm
                 by_cases hlink : UInt256.land
                     (solcSlotWordAt (mapSlot (calldataWord I.calldata 4) ⟨1⟩) σ I) solcAddrMask =
                     calldataWord I.calldata 36
@@ -324,10 +337,10 @@ theorem safeDisablemoduleBodyCore
                   cases hperm : I.perm with
                   | false =>
                       have hstatic := safeDisableModuleTraceStatic h5637 (by simp) hperm
-                      have hbody := safeDisableModuleSourceStatic (initState σ σ₀ (.ofUInt256 g) A
-                        I)
+                      have hbody := safeDisableModuleSourceStatic hex acc.storage
                         (calldataWord I.calldata 4) (calldataWord I.calldata 36)
                         hc0 hc1 hvalue hauth hgood hlink' hperm
+                      rw [hself] at hbody
                       exact RDstatic.reEquivElim hcode hstatic fun hΞ ↦
                         reEquivSelectorExecution hdispatch hdec hbody (.staticHalt hΞ rfl)
                   | true =>
@@ -337,21 +350,24 @@ theorem safeDisablemoduleBodyCore
                           solcAddrMask_clean_left hc0]
                         exact twoWordHashMem_size_96 _ _ solcFreePtrMem_size
                       have hret := safeDisableModuleTrace h5637 (by simp) hmem hc0 hc1 hperm
-                      have hbody := safeDisableModuleSource (hperm := by assumption) (initState σ σ₀ (.ofUInt256 g) A I)
+                      have hbody := safeDisableModuleSource (hperm := hperm) hex acc.storage
                         (calldataWord I.calldata 4) (calldataWord I.calldata 36)
                         hc0 hc1 hvalue hauth hgood hlink'
+                      rw [hself] at hbody
                       refine reEquivReturnElim hcode hret fun _ _ hsuccess ↦ ?_
                       exact reEquivSelectorExecution hdispatch hdec hbody
                         (.success hsuccess rfl
-                          (safeDisableModuleAccounts (initState σ σ₀ (.ofUInt256 g) A I)
-                            (calldataWord I.calldata 4) (calldataWord I.calldata 36)).symm
+                          (by
+                            rw [setStorage_initState_accountMap hacc]
+                            exact safeDisableModuleAccounts hacc (calldataWord I.calldata 4)
+                              (calldataWord I.calldata 36))
                           (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
                 · obtain ⟨_, _, h5621⟩ := safeRuntime_block_5491_fallthrough (by simp)
                     (hword.trans (uInt256_eq_zero_of_ne
                       (fun he ↦ hlink (uInt256_eq_one_eq he).symm))) h5585
                   have hrev := safeDisableModuleTraceUnlinked h5621 (by simp)
                   have hbody := safeDisableModuleSourceUnlinked (initState σ σ₀ (.ofUInt256 g) A I)
-                    (calldataWord I.calldata 4) (calldataWord I.calldata 36)
+                    (storage_initState hacc) (calldataWord I.calldata 4) (calldataWord I.calldata 36)
                     hc0 hc1 hvalue hauth hgood (by rwa [hmodule])
                   exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                     reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
@@ -387,8 +403,12 @@ theorem safeDisablemoduleBodyCore
 theorem safeDisablemoduleRefines
     (hcode : I.code = safeBytecode)
     (hsize : I.calldata.size < UInt256.size)
-    (hdispatch : selectorDispatchMsg contract I.calldata = some disablemoduleTransition) :
+    (hdispatch : selectorDispatchMsg contract I.calldata = some disablemoduleTransition)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  exact safeDisablemoduleBodyCore hcode hsize hdispatch
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  exact safeDisablemoduleBodyCore hcode hsize hdispatch hexists
 
 end Benchmarks.Safe.V0_cdb2eb5

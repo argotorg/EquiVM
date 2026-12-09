@@ -52,10 +52,10 @@ theorem uniswapUpdateCallRuntimeCases_dynamic
         exact Int.ofNat_le.mpr hb1
       obtain ⟨_, _, rd7060⟩ := RD.uniswapUpdateOverflowGuardOk rd6959 hb0 hb1
         (by simp only [List.length_cons]; omega)
-      have hslot8 : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+      have hslot8 : evm.storage.load ⟨8⟩ =
           solcSlotWordAt ⟨8⟩ σ I := by
         have h := congrArg (fun accounts => solcSlotWordAt ⟨8⟩ accounts I) hAccounts
-        simpa only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        simpa only [storage_load_eq_solcSlotWord,
           solcSlotWordAt, solcSlotWord, henv] using h.symm
       have htime : syncTimeElapsedInt evm = Int.ofNat
           (UInt256.land (uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σ I) I)
@@ -81,7 +81,7 @@ theorem uniswapUpdateCallRuntimeCases_dynamic
             reserve0 reserve1 hargs hb0S hb1S hskipS,
           syncUpdatePackedReserveState_accountMap_eq hAccounts henv hslot8 rfl,
           ?_, rdRet, ?_, ?_⟩
-        · simp only [syncUpdatePackedReserveState, storageStore_executionEnv, henv]
+        · simp only [syncUpdatePackedReserveState, setStorage_executionEnv, henv]
         · exact (pairDynamicMem_sizes ptr _ _ hgap (by omega)).2
         · exact (pairDynamicMem_read_below ptr _ _ 64 hin hlo hgap (by omega)).trans hmem64
       · have ht : UInt256.land
@@ -115,7 +115,7 @@ theorem uniswapUpdateCallRuntimeCases_dynamic
             (by rw [← hclean0]; exact reserve112Word_lt _)
             (by rw [← hclean1]; exact reserve112Word_lt _), ?_, ?_, ?_, ?_⟩
         · simp only [syncUpdateCumulativePackedReserveStateWith,
-            storageStore_executionEnv, henv]
+            setStorage_executionEnv, henv]
         · simpa only [uniswapUpdateCumulativePackedMapWith, uniswapUpdateCumulativePackedWordWith,
             uniswapUpdatePrice1CumulativeMapWith, uniswapUpdatePrice0CumulativeMapWith,
             uniswapUpdateElapsedFromStorage, uniswapUpdateElapsedWord, uniswapUpdateTimestampWord,

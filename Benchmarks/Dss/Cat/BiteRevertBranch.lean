@@ -979,14 +979,6 @@ theorem catBiteRevertKickFail {σ σ₀ A I} {g : UInt256}
   have hsl : (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨255⟩).toNat =
       57896044618658097711785492504343953926634992332820282019728792003956564819968 := by
     native_decide
-  have storeFlat : ∀ (ev : EVM.State) (aa : AccountAddress) (k v : UInt256),
-      Stele.EVM.storageStore ev aa k v =
-        { ev with accountMap := sstoreAccountMap aa ev.accountMap k v } := by
-    intro ev aa k v
-    simp only [Stele.EVM.storageStore, sstoreAccountMap, State.lookupAccount]
-    cases h : ev.accountMap.get? aa with
-    | none => simp [Option.option]
-    | some acc => simp [Option.option, State.setAccount, Account.updateStorage]
   have hbr : ∀ (o : ByteArray) (k : ℕ), k + 32 ≤ o.size →
       ABI.bytesToWord ((o.toList.drop k).take 32) =
         UInt256.ofNat (fromByteArrayBigEndian (o.extract k (k + 32))) := by
@@ -1124,7 +1116,7 @@ theorem catBiteRevertKickFail {σ σ₀ A I} {g : UInt256}
     catBiteMapCall (A_x_stele := Ags) hFessCall' hdepthNe
   set eFessE := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
     accountMap := σf, substate := AF } with heFessEdef
-  set eFessS := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
+  set eFessS : EVM.State := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
     accountMap := σfs, substate := Afs } with heFessSdef
   have hσFess : σf = σfs := by simpa [eFessE] using hEqFess
   have hEqFessState : EVMStateEquiv eFessE eFessS := ⟨rfl, hEqFess⟩
@@ -1229,10 +1221,11 @@ theorem catBiteRevertKickFail {σ σ₀ A I} {g : UInt256}
   have hlive' : solcSlotWordAt ⟨2⟩ eUrnS.accountMap eUrnS.executionEnv = ⟨1⟩ := by
     rw [← solcSlotWordAt_eq_of_equiv hEqU ⟨2⟩]; exact hlive
   have hLitStoreS :
-      (storageLocStore (Stele.EVM.storage eFessS) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat hLitVal.toNat))).map (Stele.EVM.setStorage eFessS) = some eLitS := by
-    have h := storageLocStore_uint256_own eFessS ⟨6⟩ hLitVal
-    rw [storeFlat] at h
+      (storageLocStore eFessS.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat hLitVal.toNat))).map eFessS.setStorage = some eLitS := by
+    have h := storageLocStore_plain
+      (storageLocStore_uint256 eFessS.storage ⟨6⟩ hLitVal)
+    rw [catSetStorage_store_eq] at h
     exact h
   refine catBiteKickFailLeaf hcode hdispatch hdecode rd2532 hoszk hov3 ?_
   refine catBiteSourceKickFailRevert (hperm := hperm) hwv
@@ -1450,14 +1443,6 @@ theorem catBiteRevertKickDecode {σ σ₀ A I} {g : UInt256}
   have hsl : (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨255⟩).toNat =
       57896044618658097711785492504343953926634992332820282019728792003956564819968 := by
     native_decide
-  have storeFlat : ∀ (ev : EVM.State) (aa : AccountAddress) (k v : UInt256),
-      Stele.EVM.storageStore ev aa k v =
-        { ev with accountMap := sstoreAccountMap aa ev.accountMap k v } := by
-    intro ev aa k v
-    simp only [Stele.EVM.storageStore, sstoreAccountMap, State.lookupAccount]
-    cases h : ev.accountMap.get? aa with
-    | none => simp [Option.option]
-    | some acc => simp [Option.option, State.setAccount, Account.updateStorage]
   have hbr : ∀ (o : ByteArray) (k : ℕ), k + 32 ≤ o.size →
       ABI.bytesToWord ((o.toList.drop k).take 32) =
         UInt256.ofNat (fromByteArrayBigEndian (o.extract k (k + 32))) := by
@@ -1595,7 +1580,7 @@ theorem catBiteRevertKickDecode {σ σ₀ A I} {g : UInt256}
     catBiteMapCall (A_x_stele := Ags) hFessCall' hdepthNe
   set eFessE := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
     accountMap := σf, substate := AF } with heFessEdef
-  set eFessS := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
+  set eFessS : EVM.State := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
     accountMap := σfs, substate := Afs } with heFessSdef
   have hσFess : σf = σfs := by simpa [eFessE] using hEqFess
   have hEqFessState : EVMStateEquiv eFessE eFessS := ⟨rfl, hEqFess⟩
@@ -1700,10 +1685,11 @@ theorem catBiteRevertKickDecode {σ σ₀ A I} {g : UInt256}
   have hlive' : solcSlotWordAt ⟨2⟩ eUrnS.accountMap eUrnS.executionEnv = ⟨1⟩ := by
     rw [← solcSlotWordAt_eq_of_equiv hEqU ⟨2⟩]; exact hlive
   have hLitStoreS :
-      (storageLocStore (Stele.EVM.storage eFessS) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat hLitVal.toNat))).map (Stele.EVM.setStorage eFessS) = some eLitS := by
-    have h := storageLocStore_uint256_own eFessS ⟨6⟩ hLitVal
-    rw [storeFlat] at h
+      (storageLocStore eFessS.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat hLitVal.toNat))).map eFessS.setStorage = some eLitS := by
+    have h := storageLocStore_plain
+      (storageLocStore_uint256 eFessS.storage ⟨6⟩ hLitVal)
+    rw [catSetStorage_store_eq] at h
     exact h
   have hKickDec : config.externalABI.decode? "kick" ok = none := catBiteKickDecode_none hshort
   refine catBiteKickReturnDecodeShortLeaf hcode hdispatch hdecode rd2532 hstatus hshort hoszk
@@ -5626,14 +5612,6 @@ theorem catBiteRevertKickNoCodeSplit {σ σ₀ A I} {g : UInt256}
   have hsl : (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨255⟩).toNat =
       57896044618658097711785492504343953926634992332820282019728792003956564819968 := by
     native_decide
-  have storeFlat : ∀ (ev : EVM.State) (aa : AccountAddress) (k v : UInt256),
-      Stele.EVM.storageStore ev aa k v =
-        { ev with accountMap := sstoreAccountMap aa ev.accountMap k v } := by
-    intro ev aa k v
-    simp only [Stele.EVM.storageStore, sstoreAccountMap, State.lookupAccount]
-    cases h : ev.accountMap.get? aa with
-    | none => simp [Option.option]
-    | some acc => simp [Option.option, State.setAccount, Account.updateStorage]
   have hbr : ∀ (o : ByteArray) (k : ℕ), k + 32 ≤ o.size →
       ABI.bytesToWord ((o.toList.drop k).take 32) =
         UInt256.ofNat (fromByteArrayBigEndian (o.extract k (k + 32))) := by
@@ -5771,7 +5749,7 @@ theorem catBiteRevertKickNoCodeSplit {σ σ₀ A I} {g : UInt256}
     catBiteMapCall (A_x_stele := Ags) hFessCall' hdepthNe
   set eFessE := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
     accountMap := σf, substate := AF } with heFessEdef
-  set eFessS := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
+  set eFessS : EVM.State := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
     accountMap := σfs, substate := Afs } with heFessSdef
   have hEqFessState : EVMStateEquiv eFessE eFessS := ⟨rfl, hEqFess⟩
   have heFEam : eFessE.accountMap = σf := rfl
@@ -5815,10 +5793,11 @@ theorem catBiteRevertKickNoCodeSplit {σ σ₀ A I} {g : UInt256}
   have hlive' : solcSlotWordAt ⟨2⟩ eUrnS.accountMap eUrnS.executionEnv = ⟨1⟩ := by
     rw [← solcSlotWordAt_eq_of_equiv hEqU ⟨2⟩]; exact hlive
   have hLitStoreS :
-      (storageLocStore (Stele.EVM.storage eFessS) (wordLoc ⟨6⟩)
-        (.int (Int.ofNat hLitVal.toNat))).map (Stele.EVM.setStorage eFessS) = some eLitS := by
-    have h := storageLocStore_uint256_own eFessS ⟨6⟩ hLitVal
-    rw [storeFlat] at h
+      (storageLocStore eFessS.storage (wordLoc ⟨6⟩)
+        (.int (Int.ofNat hLitVal.toNat))).map eFessS.setStorage = some eLitS := by
+    have h := storageLocStore_plain
+      (storageLocStore_uint256 eFessS.storage ⟨6⟩ hLitVal)
+    rw [catSetStorage_store_eq] at h
     exact h
   have hbodySplit :
     (eFessS.executionEnv.perm = true → (UInt256.ofNat
@@ -6222,14 +6201,6 @@ theorem catBiteRevertLitterAdd {σ σ₀ A I} {g : UInt256}
   have hsl : (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨255⟩).toNat =
       57896044618658097711785492504343953926634992332820282019728792003956564819968 := by
     native_decide
-  have storeFlat : ∀ (ev : EVM.State) (aa : AccountAddress) (k v : UInt256),
-      Stele.EVM.storageStore ev aa k v =
-        { ev with accountMap := sstoreAccountMap aa ev.accountMap k v } := by
-    intro ev aa k v
-    simp only [Stele.EVM.storageStore, sstoreAccountMap, State.lookupAccount]
-    cases h : ev.accountMap.get? aa with
-    | none => simp [Option.option]
-    | some acc => simp [Option.option, State.setAccount, Account.updateStorage]
   have hbr : ∀ (o : ByteArray) (k : ℕ), k + 32 ≤ o.size →
       ABI.bytesToWord ((o.toList.drop k).take 32) =
         UInt256.ofNat (fromByteArrayBigEndian (o.extract k (k + 32))) := by
@@ -6367,7 +6338,7 @@ theorem catBiteRevertLitterAdd {σ σ₀ A I} {g : UInt256}
     catBiteMapCall (A_x_stele := Ags) hFessCall' hdepthNe
   set eFessE := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
     accountMap := σf, substate := AF } with heFessEdef
-  set eFessS := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
+  set eFessS : EVM.State := { initState σ σ₀ (Sat256.ofUInt256 g) A I with
     accountMap := σfs, substate := Afs } with heFessSdef
   have hEqFessState : EVMStateEquiv eFessE eFessS := ⟨rfl, hEqFess⟩
   have heFEam : eFessE.accountMap = σf := rfl

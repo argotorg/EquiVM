@@ -27,7 +27,7 @@ theorem weth9SymbolStorageRead {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := ∅ } (initState σ σ₀ g A I)
       (.storage symbolRef)
     = solidityValueResultToEval (weth9ReadBytesValue? storageLayoutRaw
-        symbolEvaledRef (Stele.EVM.storage (initState σ σ₀ g A I))) := by
+        symbolEvaledRef (initState σ σ₀ g A I).storage) := by
   rw [evalExpr?, resolveStorageRef?_ok (er := symbolEvaledRef) (ty := .string)
     (by simp [symbolRef])
     (by simp [evalStorageRef, symbolRef, symbolEvaledRef, EvalResult.bind, bind, pure])
@@ -36,24 +36,24 @@ theorem weth9SymbolStorageRead {σ σ₀ A I} {g : Sat256} :
     weth9ReadValue?]
 
 theorem weth9SymbolBaseSlotLen {σ σ₀ A I} {g : Sat256} :
-    weth9BytesBaseSlotAndLength? storageLayoutRaw symbolEvaledRef (Stele.EVM.storage (initState σ σ₀ g A I)) =
+    weth9BytesBaseSlotAndLength? storageLayoutRaw symbolEvaledRef (initState σ σ₀ g A I).storage =
       .ok ((⟨1⟩ : UInt256), (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat) := by
   unfold weth9BytesBaseSlotAndLength?
   simp only [symbolEvaledRef, List.nil_append, storageLayoutRaw,
-    Stele.EVM.storage_load, storageLoad_initState_solcSlotWord, weth9DecodeBytesLengthHeader_stringLen]
+    storage_initState_load, weth9DecodeBytesLengthHeader_stringLen]
 
 /-- The `.bytes` value the Stele `symbol()` body returns: the decoded compact string. -/
 theorem weth9SymbolReadValue {σ σ₀ A I} {g : Sat256} :
-    weth9ReadBytesValue? storageLayoutRaw symbolEvaledRef (Stele.EVM.storage (initState σ σ₀ g A I)) =
+    weth9ReadBytesValue? storageLayoutRaw symbolEvaledRef (initState σ σ₀ g A I).storage =
       .ok (.bytes (if (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat < 32
         then (solcSlotWord σ I ⟨1⟩).toByteArray.extract 0
           (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat
-        else (readSolidityBytesDataWordsFrom (Stele.EVM.storage (initState σ σ₀ g A I)) ⟨1⟩ 0
+        else (readSolidityBytesDataWordsFrom (initState σ σ₀ g A I).storage ⟨1⟩ 0
           (solidityBytesDataWordCount (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat)).extract 0
           (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat)) := by
   unfold weth9ReadBytesValue?
   rw [weth9SymbolBaseSlotLen]
-  simp only [Stele.EVM.storage_load, storageLoad_initState_solcSlotWord]
+  simp only [storage_initState_load]
   split <;> rfl
 
 /-- The full Stele `symbol()` body `evalExpr?` result. -/
@@ -63,7 +63,7 @@ theorem weth9SymbolEval {σ σ₀ A I} {g : Sat256} :
     = .ok (.bytes (if (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat < 32
         then (solcSlotWord σ I ⟨1⟩).toByteArray.extract 0
           (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat
-        else (readSolidityBytesDataWordsFrom (Stele.EVM.storage (initState σ σ₀ g A I)) ⟨1⟩ 0
+        else (readSolidityBytesDataWordsFrom (initState σ σ₀ g A I).storage ⟨1⟩ 0
           (solidityBytesDataWordCount (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat)).extract 0
           (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat)) := by
   rw [weth9SymbolStorageRead, weth9SymbolReadValue]; rfl
@@ -84,13 +84,13 @@ theorem weth9SymLongSlot_eq (σ : AccountMap) (I : ExecutionEnv) (k : ℕ) :
     exact uadd_ofNat_succ _ _
 
 theorem sym_read_eq_wordConcat {σ σ₀ A I} {g : Sat256} (n idx : ℕ) :
-    readSolidityBytesDataWordsFrom (Stele.EVM.storage (initState σ σ₀ g A I)) ⟨1⟩ idx n =
+    readSolidityBytesDataWordsFrom (initState σ σ₀ g A I).storage ⟨1⟩ idx n =
       wordConcat (weth9SymLongDataWordAt σ I) idx n := by
   induction n generalizing idx with
   | zero => rfl
   | succ n ih =>
     unfold readSolidityBytesDataWordsFrom
-    rw [wordConcat_succ, ih (idx + 1), Stele.EVM.storage_load, weth9LongStorageLoad, weth9SymLongDataWordAt,
+    rw [wordConcat_succ, ih (idx + 1), weth9LongStorageLoad, weth9SymLongDataWordAt,
       weth9SymLongSlot_eq]
 
 theorem sym_wcp_eq (σ : AccountMap) (I : ExecutionEnv)
@@ -127,7 +127,7 @@ theorem weth9SymbolEncode_long {σ σ₀ A I} {g : Sat256}
     (hge31 : UInt256.lt ⟨31⟩ (weth9StringLen (solcSlotWord σ I ⟨1⟩)) ≠ ⟨0⟩)
     (hfit : 96 + 32 * weth9SymLongWC σ I < 2 ^ 64) :
     encodeReturnValue? stringTy (.bytes
-      ((readSolidityBytesDataWordsFrom (Stele.EVM.storage (initState σ σ₀ g A I)) ⟨1⟩ 0
+      ((readSolidityBytesDataWordsFrom (initState σ σ₀ g A I).storage ⟨1⟩ 0
           (solidityBytesDataWordCount (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat)).extract 0
         (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat)) = some (weth9SymLongStringAbi σ I) := by
   have hlen32 : 32 ≤ (weth9StringLen (solcSlotWord σ I ⟨1⟩)).toNat := by

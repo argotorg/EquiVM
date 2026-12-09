@@ -52,10 +52,35 @@ abbrev uniswapUint256Value (w : UInt256) : Value :=
   uint256Value w
 
 
+@[simp] theorem initState_executionEnv (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) : (initState σ σ₀ g A I).executionEnv = I := rfl
+
+@[simp] theorem initState_accountMap (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) : (initState σ σ₀ g A I).accountMap = σ := rfl
+
+@[simp] theorem codeOwnerStorageWord_eq_solcSlotWord (ee : ExecutionEnv) (σ : AccountMap)
+    (slot : UInt256) : codeOwnerStorageWord ee σ slot = solcSlotWord σ ee slot := rfl
+
+/-- Writing through a state that was itself written collapses to one write-back. -/
+@[simp] theorem setStorage_store_storage_setStorage (evm : EVM.State) (s : SlotMap) (k v : UInt256) :
+    evm.setStorage ((evm.setStorage s).storage.store k v) =
+      evm.setStorage (s.store k v) := by
+  have h := setStorage_store_setStorage evm s k v
+  rwa [setStorage_setStorage] at h
+
+/-- A slot write on the entry state is an `SSTORE` on the account map. -/
+theorem setStorage_store_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) (k v : UInt256) :
+    (initState σ σ₀ g A I).setStorage
+        ((initState σ σ₀ g A I).storage.store k v) =
+      initState (sstoreAccountMap I.codeOwner σ k v) σ₀ g A I := by
+  rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+  rfl
+
 /-! ## Shared reentrancy-lock source helpers -/
 
 def uniswapUnlockedState (evm : EVM.State) (val : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨12⟩ val
+  evm.setStorage (evm.storage.store ⟨12⟩ val)
 
 def uniswapLockEnteredState (evm : EVM.State) : EVM.State :=
   uniswapUnlockedState evm ⟨0⟩
@@ -72,7 +97,7 @@ theorem evalExpr_uniswap_unlocked (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "unlocked" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage unlockedRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩).toNat)) := by
+        (evm.storage.load ⟨12⟩).toNat)) := by
   rw [evalExpr_storage_scalar
     (hbackend := rfl)
     (t := .int uint256Int)
@@ -80,11 +105,11 @@ theorem evalExpr_uniswap_unlocked (evm : EVM.State) (locals : Store)
     (her := evalStorageRef_uniswap_unlocked evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm ⟨12⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage ⟨12⟩)
 
 theorem evalExpr_uniswap_unlocked_eq_one_true (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "unlocked" = none)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩) :
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage unlockedRef) (.intLit 1)) = .ok (.bool true) := by
   simp only [evalExpr?, evalExpr_uniswap_unlocked evm locals hbase, EvalResult.bind, bind, pure,
@@ -94,22 +119,22 @@ theorem evalExpr_uniswap_unlocked_eq_one_true (evm : EVM.State) (locals : Store)
 
 theorem evalExpr_uniswap_unlocked_eq_one_false (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "unlocked" = none)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩) :
+    (hlocked : evm.storage.load ⟨12⟩ ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage unlockedRef) (.intLit 1)) = .ok (.bool false) := by
   have hval :
       (Value.int
-          (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩).toNat) ==
+          (Int.ofNat (evm.storage.load ⟨12⟩).toNat) ==
         Value.int 1) = false := by
     rw [beq_eq_false_iff_ne]
     intro hvalue
     rw [Value.int.injEq] at hvalue
     apply hlocked
-    have hnat : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩).toNat = 1 := by
+    have hnat : (evm.storage.load ⟨12⟩).toNat = 1 := by
       exact Int.ofNat.inj hvalue
     calc
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩
-          = UInt256.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩).toNat := by
+      evm.storage.load ⟨12⟩
+          = UInt256.ofNat (evm.storage.load ⟨12⟩).toNat := by
               exact (u256_ofNat_toNat _).symm
       _ = UInt256.ofNat 1 := by rw [hnat]
       _ = ⟨1⟩ := by native_decide
@@ -127,7 +152,7 @@ theorem uniswapAssignUnlocked (evm : EVM.State) (locals : Store) (val : UInt256)
       (her := evalStorageRef_uniswap_unlocked evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [uniswapUnlockedState] using storageLocStore_uint256_own evm ⟨12⟩ val
+  exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨12⟩ val)
 
 theorem uniswapAssignUnlockedZero (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "unlocked" = none) :
@@ -146,7 +171,7 @@ theorem uniswapAssignUnlockedOne (evm : EVM.State) (locals : Store)
 theorem uniswapLockEnterPrefix (evm : EVM.State) (locals : Store)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hbase : locals.get? "unlocked" = none)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config { contract := contract, locals := locals } evm lockEnter
       (.ok { contract := contract, locals := locals } (uniswapLockEnteredState evm)) := by
@@ -173,7 +198,7 @@ theorem uniswapLockEnterNonpayableRevert (evm : EVM.State) (locals : Store)
 theorem uniswapLockEnterLockedRevert (evm : EVM.State) (locals : Store)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hbase : locals.get? "unlocked" = none)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩) :
+    (hlocked : evm.storage.load ⟨12⟩ ≠ ⟨1⟩) :
     ExecBlock config { contract := contract, locals := locals } evm lockEnter .reverted := by
   change ExecBlock config { contract := contract, locals := locals } evm
     [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
@@ -187,7 +212,7 @@ theorem uniswapLockEnterLockedRevert (evm : EVM.State) (locals : Store)
 theorem uniswapLockEnterStatic (evm : EVM.State) (locals : Store)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hbase : locals.get? "unlocked" = none)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hperm : evm.executionEnv.perm = false) :
     ExecBlock config { contract := contract, locals := locals } evm lockEnter
       .staticViolation := by
@@ -221,42 +246,42 @@ abbrev reserve224Shift : UInt256 := UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨224
 abbrev reserve32Mask : UInt256 := ⟨4294967295⟩
 
 theorem uniswapStorageLocLoad_uint112_offset0 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (uint112Loc0 slot) =
+    storageLocLoad evm.storage (uint112Loc0 slot) =
       .int (Int.ofNat (UInt256.land
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) reserve112Mask).toNat) := by
+        (evm.storage.load slot) reserve112Mask).toNat) := by
   rw [← show UInt256.ofNat (2 ^ (8 * 14) - 1) = reserve112Mask by native_decide]
   simpa [uint112Loc0, uint112Int] using
-    storageLocLoad_uint_offset0_own evm slot (14 : Fin 33) ⟨112, by decide⟩ (by decide)
+    storageLocLoad_uint_offset0 evm.storage slot (14 : Fin 33) ⟨112, by decide⟩ (by decide)
       (by decide)
 
 theorem uniswapStorageLocLoad_uint112_offset14 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (uint112Loc14 slot) =
+    storageLocLoad evm.storage (uint112Loc14 slot) =
       .int (Int.ofNat (UInt256.land
-        (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+        (UInt256.div (evm.storage.load slot)
           reserve112Shift) reserve112Mask).toNat) := by
   rw [← show UInt256.ofNat (256 ^ 14) = reserve112Shift by native_decide]
   rw [← show UInt256.ofNat (256 ^ 14 - 1) = reserve112Mask by native_decide]
   simpa [uint112Loc14, uint112Int] using
-    storageLocLoad_uint_offset_own evm slot (14 : Fin 32) (14 : Fin 33) ⟨112, by decide⟩
+    storageLocLoad_uint_offset evm.storage slot (14 : Fin 32) (14 : Fin 33) ⟨112, by decide⟩
       (by decide) (by decide) (by decide)
 
 theorem uniswapStorageLocLoad_uint32_offset28 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (uint32Loc28 slot) =
+    storageLocLoad evm.storage (uint32Loc28 slot) =
       .int (Int.ofNat (UInt256.land
-        (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+        (UInt256.div (evm.storage.load slot)
           reserve224Shift) reserve32Mask).toNat) := by
   rw [← show UInt256.ofNat (256 ^ 28) = reserve224Shift by native_decide]
   rw [← show UInt256.ofNat (256 ^ 4 - 1) = reserve32Mask by native_decide]
   simpa [uint32Loc28, uint32Int] using
-    storageLocLoad_uint_offset_own evm slot (28 : Fin 32) (4 : Fin 33) ⟨32, by decide⟩
+    storageLocLoad_uint_offset evm.storage slot (28 : Fin 32) (4 : Fin 33) ⟨32, by decide⟩
       (by decide) (by decide) (by decide)
 
 abbrev uniswapReserve0Word (evm : EVM.State) : UInt256 :=
-  UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩) reserve112Mask
+  UInt256.land (evm.storage.load ⟨8⟩) reserve112Mask
 
 abbrev uniswapReserve1Word (evm : EVM.State) : UInt256 :=
   UInt256.land
-    (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩) reserve112Shift)
+    (UInt256.div (evm.storage.load ⟨8⟩) reserve112Shift)
     reserve112Mask
 
 theorem evalExpr_uniswap_storage_uint112_offset0 (evm : EVM.State) (locals : Store)
@@ -267,7 +292,7 @@ theorem evalExpr_uniswap_storage_uint112_offset0 (evm : EVM.State) (locals : Sto
     (hloc : storageLayout er = some (.leaf (uint112Loc0 slot))) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage ref) =
       .ok (.int (Int.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+        (UInt256.land (evm.storage.load slot)
           reserve112Mask).toNat)) := by
   exact evalExpr_storage_scalar_value hbase her hty rfl hloc
     (uniswapStorageLocLoad_uint112_offset0 evm slot)
@@ -281,7 +306,7 @@ theorem evalExpr_uniswap_storage_uint112_offset14 (evm : EVM.State) (locals : St
     evalExpr? config { contract := contract, locals := locals } evm (.storage ref) =
       .ok (.int (Int.ofNat
         (UInt256.land (UInt256.div
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) reserve112Shift)
+          (evm.storage.load slot) reserve112Shift)
           reserve112Mask).toNat)) := by
   exact evalExpr_storage_scalar_value hbase her hty rfl hloc
     (uniswapStorageLocLoad_uint112_offset14 evm slot)
@@ -325,43 +350,43 @@ theorem evalStorageRef_uniswap_blockTimestampLast (evm : EVM.State) (locals : St
 
 theorem uniswapStorageLocStore_uint112_offset0_int_some
     (evm : EVM.State) (slot : UInt256) (n : Int) :
-    ∃ evm', (storageLocStore (Stele.EVM.storage evm) (uint112Loc0 slot) (.int n)).map
-      (Stele.EVM.setStorage evm) = some evm' := by
-  obtain ⟨s', hs'⟩ := storageLocStore_int_some (Stele.EVM.storage evm) (uint112Loc0 slot) n
+    ∃ evm', (storageLocStore evm.storage (uint112Loc0 slot) (.int n)).map
+      evm.setStorage = some evm' := by
+  obtain ⟨s', hs'⟩ := storageLocStore_int_some evm.storage (uint112Loc0 slot) n
   exact ⟨_, by rw [hs']; rfl⟩
 
 theorem uniswapStorageLocStore_uint112_offset14_int_some
     (evm : EVM.State) (slot : UInt256) (n : Int) :
-    ∃ evm', (storageLocStore (Stele.EVM.storage evm) (uint112Loc14 slot) (.int n)).map
-      (Stele.EVM.setStorage evm) = some evm' := by
-  obtain ⟨s', hs'⟩ := storageLocStore_int_some (Stele.EVM.storage evm) (uint112Loc14 slot) n
+    ∃ evm', (storageLocStore evm.storage (uint112Loc14 slot) (.int n)).map
+      evm.setStorage = some evm' := by
+  obtain ⟨s', hs'⟩ := storageLocStore_int_some evm.storage (uint112Loc14 slot) n
   exact ⟨_, by rw [hs']; rfl⟩
 
 theorem uniswapStorageLocStore_uint32_offset28_int_some
     (evm : EVM.State) (slot : UInt256) (n : Int) :
-    ∃ evm', (storageLocStore (Stele.EVM.storage evm) (uint32Loc28 slot) (.int n)).map
-      (Stele.EVM.setStorage evm) = some evm' := by
-  obtain ⟨s', hs'⟩ := storageLocStore_int_some (Stele.EVM.storage evm) (uint32Loc28 slot) n
+    ∃ evm', (storageLocStore evm.storage (uint32Loc28 slot) (.int n)).map
+      evm.setStorage = some evm' := by
+  obtain ⟨s', hs'⟩ := storageLocStore_int_some evm.storage (uint32Loc28 slot) n
   exact ⟨_, by rw [hs']; rfl⟩
 
 /-- A lifted storage write only changes the executing account's storage, so the execution
     environment is preserved. -/
 theorem uniswapStorageLocStore_executionEnv_eq {evm evm' : EVM.State} {loc : StorageLoc}
     {v : Value}
-    (h : (storageLocStore (Stele.EVM.storage evm) loc v).map
-      (Stele.EVM.setStorage evm) = some evm') :
+    (h : (storageLocStore evm.storage loc v).map
+      evm.setStorage = some evm') :
     evm'.executionEnv = evm.executionEnv := by
-  cases hs : storageLocStore (Stele.EVM.storage evm) loc v with
+  cases hs : storageLocStore evm.storage loc v with
   | none => rw [hs] at h; cases h
   | some s' =>
       rw [hs] at h
       cases h
       exact setStorage_executionEnv evm s'
 
-theorem uniswapStorageLocStore_word_int_some_own (evm : EVM.State) (slot : UInt256) (n : Int) :
-    ∃ evm', (storageLocStore (Stele.EVM.storage evm) (uint256Loc slot) (.int n)).map
-      (Stele.EVM.setStorage evm) = some evm' := by
-  obtain ⟨s', hs'⟩ := storageLocStore_word_int_some (Stele.EVM.storage evm) slot n
+theorem uniswapStorageLocStore_word_int_some (evm : EVM.State) (slot : UInt256) (n : Int) :
+    ∃ evm', (storageLocStore evm.storage (uint256Loc slot) (.int n)).map
+      evm.setStorage = some evm' := by
+  obtain ⟨s', hs'⟩ := storageLocStore_word_int_some evm.storage slot n
   exact ⟨_, by rw [hs']; rfl⟩
 
 def setUint112Offset0Word (old val : UInt256) : UInt256 :=
@@ -600,12 +625,10 @@ theorem uniswapStorageLocStore_uint112_offset0_slots (s : SlotMap) (slot val : U
   ring_nf
 
 theorem uniswapStorageLocStore_uint112_offset0 (evm : EVM.State) (slot val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (uint112Loc0 slot) (uniswapUint256Value val)).map
-        (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setUint112Offset0Word
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) val)) := by
-  rw [uniswapStorageLocStore_uint112_offset0_slots (Stele.EVM.storage evm) slot val]
+    (storageLocStore evm.storage (uint112Loc0 slot) (uniswapUint256Value val)).map
+        evm.setStorage =
+      some (evm.setStorage (evm.storage.store slot (setUint112Offset0Word (evm.storage.load slot) val))) := by
+  rw [uniswapStorageLocStore_uint112_offset0_slots evm.storage slot val]
   simp
 
 theorem uniswapStorageLocStore_uint112_offset14_slots (s : SlotMap) (slot val : UInt256) :
@@ -655,12 +678,10 @@ theorem uniswapStorageLocStore_uint112_offset14_slots (s : SlotMap) (slot val : 
   ring_nf
 
 theorem uniswapStorageLocStore_uint112_offset14 (evm : EVM.State) (slot val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (uint112Loc14 slot) (uniswapUint256Value val)).map
-        (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setUint112Offset14Word
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) val)) := by
-  rw [uniswapStorageLocStore_uint112_offset14_slots (Stele.EVM.storage evm) slot val]
+    (storageLocStore evm.storage (uint112Loc14 slot) (uniswapUint256Value val)).map
+        evm.setStorage =
+      some (evm.setStorage (evm.storage.store slot (setUint112Offset14Word (evm.storage.load slot) val))) := by
+  rw [uniswapStorageLocStore_uint112_offset14_slots evm.storage slot val]
   simp
 
 theorem uniswapStorageLocStore_uint32_offset28_slots (s : SlotMap) (slot val : UInt256) :
@@ -712,19 +733,17 @@ theorem uniswapStorageLocStore_uint32_offset28_slots (s : SlotMap) (slot val : U
   ring_nf
 
 theorem uniswapStorageLocStore_uint32_offset28 (evm : EVM.State) (slot val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (uint32Loc28 slot) (uniswapUint256Value val)).map
-        (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setUint32Offset28Word
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) val)) := by
-  rw [uniswapStorageLocStore_uint32_offset28_slots (Stele.EVM.storage evm) slot val]
+    (storageLocStore evm.storage (uint32Loc28 slot) (uniswapUint256Value val)).map
+        evm.setStorage =
+      some (evm.setStorage (evm.storage.store slot (setUint32Offset28Word (evm.storage.load slot) val))) := by
+  rw [uniswapStorageLocStore_uint32_offset28_slots evm.storage slot val]
   simp
 
 theorem uniswapAssignReserve0OfStore (evm evm' : EVM.State) (locals : Store)
     (balance0 : UInt256)
     (hbase : locals.get? "reserve0" = none)
     (hstore :
-      (storageLocStore (Stele.EVM.storage evm) (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0)).map (Stele.EVM.setStorage evm) = some evm') :
+      (storageLocStore evm.storage (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0)).map evm.setStorage = some evm') :
     assignStorageRef? config { contract := contract, locals := locals } evm .storage reserve0Ref
       (uniswapUint256Value balance0) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -742,7 +761,7 @@ theorem uniswapAssignReserve1OfStore (evm evm' : EVM.State) (locals : Store)
     (balance1 : UInt256)
     (hbase : locals.get? "reserve1" = none)
     (hstore :
-      (storageLocStore (Stele.EVM.storage evm) (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1)).map (Stele.EVM.setStorage evm) = some evm') :
+      (storageLocStore evm.storage (uint112Loc14 ⟨8⟩) (uniswapUint256Value balance1)).map evm.setStorage = some evm') :
     assignStorageRef? config { contract := contract, locals := locals } evm .storage reserve1Ref
       (uniswapUint256Value balance1) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -760,7 +779,7 @@ theorem uniswapAssignBlockTimestampLastOfStore (evm evm' : EVM.State) (locals : 
     (value : Value)
     (hbase : locals.get? "blockTimestampLast" = none)
     (hscalar : match value with | .struct _ _ | .array _ => False | _ => True)
-    (hstore : (storageLocStore (Stele.EVM.storage evm) (uint32Loc28 ⟨8⟩) value).map (Stele.EVM.setStorage evm) = some evm') :
+    (hstore : (storageLocStore evm.storage (uint32Loc28 ⟨8⟩) value).map evm.setStorage = some evm') :
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       blockTimestampLastRef value = .ok ({ contract := contract, locals := locals }, evm') := by
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
@@ -776,7 +795,7 @@ theorem uniswapAssignBlockTimestampLastOfStore (evm evm' : EVM.State) (locals : 
 
 abbrev uniswapAddressAtSlot (evm : EVM.State) (slot : UInt256) : AccountAddress :=
   AccountAddress.ofNat
-    (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) solcAddrMask).toNat
+    (UInt256.land (evm.storage.load slot) solcAddrMask).toNat
 
 theorem evalExpr_uniswap_storage_address (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -787,7 +806,7 @@ theorem evalExpr_uniswap_storage_address (evm : EVM.State) (locals : Store)
     evalExpr? config { contract := contract, locals := locals } evm (.storage ref) =
       .ok (.address (uniswapAddressAtSlot evm slot)) := by
   exact evalExpr_storage_scalar_value hbase her hty rfl hloc
-    (storageLocLoad_address_offset0_own evm slot)
+    (storageLocLoad_address_offset0 evm.storage slot)
 
 theorem evalExpr_uniswap_this (evm : EVM.State) (locals : Store) :
     evalExpr? config { contract := contract, locals := locals } evm this =
@@ -1265,12 +1284,12 @@ theorem uniswapAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          (UInt256.land (evm.storage.load slot)
             solcAddrMask).toNat))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage slot))
 
 theorem uniswapUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -1282,11 +1301,11 @@ theorem uniswapUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) := by
+          (evm.storage.load slot).toNat))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem uniswapBytes32GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -1299,11 +1318,11 @@ theorem uniswapBytes32GetterBodyReturns (evm : EVM.State) (locals : Store)
       (.returned { contract := contract, locals := locals } evm
         (some [(.fixedBytes ⟨31, by decide⟩
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)))])) := by
+            (evm.storage.load slot)))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm.storage slot))
 
 theorem uniswapIntLiteralBodyReturns (evm : EVM.State) (locals : Store) (n : Int)
     (h : evm.executionEnv.weiValue = ⟨0⟩) :

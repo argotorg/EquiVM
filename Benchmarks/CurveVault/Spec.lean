@@ -105,7 +105,7 @@ def storageBackend : StorageBackend :=
             | _, _ => .error .storageError
           if size < 0 || capacity < size.toNat || data.size != 64 then .revert else do
             let slot := Ethereum.UInt256.ofNat (if er.base == "name" then 6 else 9)
-            let s := SlotMap.store s slot (Ethereum.UInt256.ofNat size.toNat)
+            let s := s.store slot (Ethereum.UInt256.ofNat size.toNat)
             pure (vyperWriteDataWords s slot data 0 ((size.toNat + 31) / 32))
       | .int word =>
           -- initialize is the only direct writer and its argument is a validated address.

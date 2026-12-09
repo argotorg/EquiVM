@@ -173,8 +173,7 @@ theorem dogLiveBodyCore {v : DogImmutables} {code : ByteArray}
         (.returned { contract := contract, locals := ∅, immutables := immStore v }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt ⟨3⟩ σ I).toNat))])) (immStore v) := by
-    simpa [liveTransition, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       dogUint256GetterBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := liveRef) (er := ({ base := "live", steps := [] } : EvaledStorageRef))
@@ -182,6 +181,8 @@ theorem dogLiveBodyCore {v : DogImmutables} {code : ByteArray}
         (by simp only [initState]; exact _hwv) (by simp [liveRef])
         (by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
         (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [liveTransition, solcSlotWordAt, initState] using h
   exact dogUint256GetterBodyCore (entry := ⟨440⟩) (returnPc := ⟨448⟩)
     (routine := ⟨1749⟩) (slot := ⟨3⟩)
     _hcode (dogDispatchLive _hsel) (dogDecode_live hsz)

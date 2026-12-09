@@ -25,8 +25,8 @@ def utilizationWord (w0 w1 : UInt256) : UInt256 :=
     (totalPresentValue w0 w1 false)
 
 def utilizationAt (evm : EVM.State) : UInt256 :=
-  utilizationWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+  utilizationWord (evm.storage.load ⟨0⟩)
+    (evm.storage.load ⟨1⟩)
 
 def utilizationCallable : CallableDecl :=
   { params := [], returnType := [.elem (.int (.uint ⟨256, by decide⟩))]
@@ -48,8 +48,8 @@ theorem utilizationCallable_lookup :
 theorem utilizationCallable_returns (evm : EVM.State) (imms : Store) :
     ∃ frame, ExecFuncBody config { contract := contract, locals := ∅, immutables := imms }
       evm utilizationCallable.body (.returned frame evm (some [.int (utilizationAt evm).toNat])) := by
-  let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-  let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+  let w0 := evm.storage.load ⟨0⟩
+  let w1 := evm.storage.load ⟨1⟩
   let supply := totalPresentValue w0 w1 false
   let borrow := totalPresentValue w0 w1 true
   let f0 : Frame := { contract := contract, locals := ∅, immutables := imms }

@@ -101,34 +101,34 @@ theorem potNoSelectorMatches {I : ExecutionEnv}
 theorem potCorrect :
     runtimeRefinement config potBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases h0 : selIs I (potSelBytes 0)
     · exact potPieTotalBody hcode hsize hwv h0
     · by_cases h1 : selIs I (potSelBytes 1)
-      · exact potCageBodyAnyPerm hcode hsize hwv h1
+      · exact potCageBodyAnyPerm (hexists := hexists) hcode hsize hwv h1
       · by_cases h2 : selIs I (potSelBytes 2)
         · exact potChiBody hcode hsize hwv h2
         · by_cases h3 : selIs I (potSelBytes 3)
-          · exact potDenyBodyAnyPerm hcode hsize hwv h3
+          · exact potDenyBodyAnyPerm (hexists := hexists) hcode hsize hwv h3
           · by_cases h4 : selIs I (potSelBytes 4)
             · exact potDripBodyAnyPerm hcode hsize hwv h4
             · by_cases h5 : selIs I (potSelBytes 5)
               · exact potDsrBody hcode hsize hwv h5
               · by_cases h6 : selIs I (potSelBytes 6)
-                · exact potExitBodyAnyPerm hcode hsize hwv h6
+                · exact potExitBodyAnyPerm (hexists := hexists) hcode hsize hwv h6
                 · by_cases h7 : selIs I (potSelBytes 7)
                   · exact potFileDsrBodyAnyPerm hcode hsize hwv h7
                   · by_cases h8 : selIs I (potSelBytes 8)
                     · exact potFileVowBodyAnyPerm hcode hsize hwv h8
                     · by_cases h9 : selIs I (potSelBytes 9)
-                      · exact potJoinBodyAnyPerm hcode hsize hwv h9
+                      · exact potJoinBodyAnyPerm (hexists := hexists) hcode hsize hwv h9
                       · by_cases h10 : selIs I (potSelBytes 10)
                         · exact potLiveBody hcode hsize hwv h10
                         · by_cases h11 : selIs I (potSelBytes 11)
                           · exact potPieBody hcode hsize hwv h11
                           · by_cases h12 : selIs I (potSelBytes 12)
-                            · exact potRelyBodyAnyPerm hcode hsize hwv h12
+                            · exact potRelyBodyAnyPerm (hexists := hexists) hcode hsize hwv h12
                             · by_cases h13 : selIs I (potSelBytes 13)
                               · exact potRhoBody hcode hsize hwv h13
                               · by_cases h14 : selIs I (potSelBytes 14)

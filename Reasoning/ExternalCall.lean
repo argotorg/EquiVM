@@ -316,12 +316,6 @@ theorem SourceState.init {σ σ₀ A I g} :
     SourceState (initState σ σ₀ g A I) I σ (initState σ σ₀ g A I) :=
   ⟨rfl, rfl, rfl⟩
 
-theorem SourceState.storageRead {s0 I σ evm} (hs : SourceState s0 I σ evm)
-    (slot : UInt256) :
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot = solcSlotWord σ I slot := by
-  simp [solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-    ← hs.accounts, hs.env]
-
 def callState (evm : EVM.State) (σ : AccountMap) : EVM.State :=
   { evm with accountMap := σ }
 
@@ -427,23 +421,23 @@ theorem callBridge {code I g s0 pc R mem aw rdata σ k C evm}
       obtain ⟨evm', hcall, hs'⟩ := hs.callTransport hraw
       exact ⟨evm', σ, false, ByteArray.empty, _, _, hcall, hs', rd, by decide⟩
 
-theorem SourceState.storageWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
-    (slot value : UInt256) :
-    SourceState s0 I (sstoreAccountMap I.codeOwner σ slot value)
-      (Stele.EVM.storageStore evm I.codeOwner slot value) := by
-  refine ⟨?_, (storageStore_executionEnv _ _ _ _).trans hs.env, ?_⟩
-  · unfold Stele.EVM.storageStore
-    cases evm.lookupAccount I.codeOwner <;> exact hs.world
-  · rw [storageStore_accountMap]
-    rw [hs.accounts]
+theorem SourceState.slotRead {s0 I σ evm} (hs : SourceState s0 I σ evm) (slot : UInt256) :
+    evm.storage.load slot = solcSlotWord σ I slot := by
+  rw [storage_load_eq_solcSlotWord, hs.env, ← hs.accounts]
 
-theorem SourceState.readModifyWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
+theorem SourceState.slotWrite {s0 I σ evm} (hs : SourceState s0 I σ evm) (slot value : UInt256) :
+    SourceState s0 I (sstoreAccountMap I.codeOwner σ slot value)
+      (evm.setStorage (evm.storage.store slot value)) := by
+  refine ⟨(setStorage_σ₀ _ _).trans hs.world, (setStorage_executionEnv _ _).trans hs.env, ?_⟩
+  rw [setStorage_storage_store_accountMap, hs.env, hs.accounts]
+
+theorem SourceState.slotReadModifyWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
     (slot : UInt256) (f : UInt256 → UInt256) :
     SourceState s0 I (sstoreAccountMap I.codeOwner σ slot (f (solcSlotWord σ I slot)))
-      (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (f (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot))) := by
-  rw [hs.storageRead, hs.env]
-  exact hs.storageWrite _ _
+      (evm.setStorage (evm.storage.store slot
+        (f (evm.storage.load slot)))) := by
+  rw [hs.slotRead]
+  exact hs.slotWrite _ _
 
 theorem extCodeSizeWord_ne_zero_lookup_code_pos {σ : AccountMap} {target : UInt256}
     {addr : AccountAddress}

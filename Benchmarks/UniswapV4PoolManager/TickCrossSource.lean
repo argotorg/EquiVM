@@ -37,7 +37,7 @@ theorem tickCrossWriteSource {f : Frame} {evm : EVM.State} {id growth0 growth1 :
     have hw1 := tickField_write (evm := tickCrossWrite0 evm id tick growth0) hi .feeGrowthOutside1
       (UInt256.sub growth1 (tickFieldWord (tickCrossWrite0 evm id tick growth0) id tick .feeGrowthOutside1))
     exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (Bool.eq_true_of_not_eq_false hp)) he0 hw0)
-      (execBlock_singleton (ExecStmt.assign (hperm := Or.inr (by simpa only [tickCrossWrite0, storageStore_executionEnv] using Bool.eq_true_of_not_eq_false hp)) he1 hw1))
+      (execBlock_singleton (ExecStmt.assign (hperm := Or.inr (by simpa only [tickCrossWrite0, setStorage_executionEnv] using Bool.eq_true_of_not_eq_false hp)) he1 hw1))
 
 def tickCrossResult (f : Frame) (evm : EVM.State) (id : UInt256) (tick : Int) (growth0 growth1 : UInt256) : ExecResult :=
   if evm.executionEnv.perm = false then .staticViolation else

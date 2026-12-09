@@ -35,7 +35,7 @@ theorem protocolFeesUpdateTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       protocolFeesSlot currency := mappingMemory_slot_any _ _ _
   have hread : (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac => ac.storage.getD (protocolFeesSlot currency) ⟨0⟩)) = protocolFeesWord evm currency :=
-    (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   obtain ⟨k', C', rd⟩ := poolManagerBlocks.poolManager_block_2003 hstack hperm
     (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
   simp only [poolManagerBlocks.poolManager_block_2003_stack,
@@ -47,7 +47,7 @@ theorem protocolFeesUpdateTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         (keccakWord ⟨0⟩ (UInt256.ofNat 64) (protocolFeesUpdateMemory mem currency)) ⟨0⟩))+amount)) _ _ at rd
   rw [hslot, hread] at rd
   refine ⟨k', C', ?_⟩
-  rw [protocolFeesUpdatePost, protocolFeesPost, storageStore_accountMap, hI]
+  rw [protocolFeesUpdatePost, protocolFeesPost, setStorage_storage_store_accountMap, hI]
   exact rd
 
 end Benchmarks.UniswapV4PoolManager

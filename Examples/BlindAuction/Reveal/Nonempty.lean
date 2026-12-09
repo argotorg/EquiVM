@@ -679,10 +679,10 @@ theorem scratch_blindAuctionCheckedAddOverflowRevert {g : Sat256} {s0 : State}
 
 theorem scratch_revealBid_arrayIndexInBounds_revert (evm : EVM.State) (i curLen : UInt256)
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hbound : curLen.toNat ≤ i.toNat) :
-    arrayIndexInBounds? blindAuctionConfig.storageBackend (Stele.EVM.storage evm) blindAuctionContract.storage "bids"
+    arrayIndexInBounds? blindAuctionConfig.storageBackend evm.storage blindAuctionContract.storage "bids"
       [.mindex (.address evm.executionEnv.source)] (.int (Int.ofNat i.toNat)) = .revert := by
   simp [arrayIndexInBounds?, storageTypeAt?, storageTypeStep?, blindAuctionContract,
     storageDecls]
@@ -694,7 +694,7 @@ theorem scratch_resolveStorageRef_reveal_bid_revert_of_get (evm : EVM.State) (lo
     (hbids : locals.get? "bids" = none)
     (hi : locals.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hbound : curLen.toNat ≤ i.toNat) :
     resolveStorageRef? blindAuctionConfig
@@ -725,7 +725,7 @@ theorem scratch_revealLoopBody_revert_bounds_of_get (evm : EVM.State) (locals : 
     (hbids : locals.get? "bids" = none)
     (hi : locals.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hbound : curLen.toNat ≤ i.toNat) :
     ExecBlock blindAuctionConfig
@@ -952,7 +952,7 @@ theorem scratch_revealLoopBody_bounds_pair {I} {g : Sat256} {s0 : State}
     (hbids : L.get? "bids" = none)
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen) :
     ExecBlock blindAuctionConfig { contract := blindAuctionContract, locals := L } evm
         scratch_revealLoopBodyStmts .reverted ∧
@@ -1021,7 +1021,7 @@ theorem scratch_revealLoopBody_fakeInvalid_pair {I} {g : Sat256} {s0 : State}
     (hfakes : L.get? "fakes" = some (.array fakes))
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundValues : i.toNat < values.length)
     (hboundFakes : i.toNat < fakes.length)
@@ -1079,7 +1079,7 @@ theorem scratch_revealLoopBody_revert_refundOverflow_of_get (evm : EVM.State)
     (hi : locals.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hrefund : locals.get? "refund" = some (.int (Int.ofNat refund.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hboundBids : i.toNat < len.toNat)
     (hboundValues : i.toNat < values.length)
@@ -1093,10 +1093,10 @@ theorem scratch_revealLoopBody_revert_refundOverflow_of_get (evm : EVM.State)
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hdeposit :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidDepositSlot evm i) = deposit)
     (hhash :
       evalExpr? blindAuctionConfig
@@ -1211,7 +1211,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromPacked_pair {I} {g : Sat256} {s0
     (hsecrets : L.get? "secrets" = some (.array secrets))
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundBids : i.toNat < curLen.toNat)
     (hboundValues : i.toNat < values.length)
@@ -1225,7 +1225,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromPacked_pair {I} {g : Sat256} {s0
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hhashEval :
       evalExpr? blindAuctionConfig
@@ -1338,7 +1338,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromPacked_concrete_pair {I} {g : Sa
     (hsecrets : L.get? "secrets" = some (.array secrets))
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundBids : i.toNat < curLen.toNat)
     (hboundValues : i.toNat < values.length)
@@ -1352,7 +1352,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromPacked_concrete_pair {I} {g : Sa
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hhashEval :
       evalExpr? blindAuctionConfig
@@ -1478,7 +1478,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromElemSlot_cursor_pair {I} {g : Sa
     (hsecrets : L.get? "secrets" = some (.array secrets))
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundBids : i.toNat < curLen.toNat)
     (hboundValues : i.toNat < values.length)
@@ -1492,7 +1492,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromElemSlot_cursor_pair {I} {g : Sa
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded) :
     ExecBlock blindAuctionConfig { contract := blindAuctionContract, locals := L } evm
         scratch_revealLoopBodyStmts
@@ -1780,7 +1780,7 @@ theorem scratch_revealLoopBody_hashMismatch_afterSecret_pair {I} {g : Sat256}
     (hsecrets : L.get? "secrets" = some (.array secrets))
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hboundBids : i.toNat < len.toNat)
     (hboundValues : i.toNat < values.length)
@@ -1794,7 +1794,7 @@ theorem scratch_revealLoopBody_hashMismatch_afterSecret_pair {I} {g : Sat256}
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hhashEval :
       evalExpr? blindAuctionConfig
@@ -1940,7 +1940,7 @@ theorem scratch_revealLoopBody_hashMismatch_afterBool_pair {I} {g : Sat256}
     (hsecrets : L.get? "secrets" = some (.array secrets))
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hboundBids : i.toNat < len.toNat)
     (hboundValues : i.toNat < values.length)
@@ -1954,7 +1954,7 @@ theorem scratch_revealLoopBody_hashMismatch_afterBool_pair {I} {g : Sat256}
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hhashEval :
       evalExpr? blindAuctionConfig
@@ -2076,7 +2076,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromFakeDecoder_pair {I} {g : Sat256
     (hsecrets : L.get? "secrets" = some (.array secrets))
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hboundBids : i.toNat < len.toNat)
     (hboundValues : i.toNat < values.length)
@@ -2090,7 +2090,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromFakeDecoder_pair {I} {g : Sat256
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hhashEval :
       evalExpr? blindAuctionConfig
@@ -2252,7 +2252,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromElemSlot_pair {I} {g : Sat256}
     (hsecrets : L.get? "secrets" = some (.array secrets))
     (hi : L.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hboundBids : i.toNat < len.toNat)
     (hboundValues : i.toNat < values.length)
@@ -2266,7 +2266,7 @@ theorem scratch_revealLoopBody_hashMismatch_fromElemSlot_pair {I} {g : Sat256}
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hhashEval :
       evalExpr? blindAuctionConfig
@@ -2422,11 +2422,11 @@ theorem scratch_blindAuctionRevealBodyReverts_fromLoopRevertOfLocals
     (values fakes secrets : List Value) (len : UInt256)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
+      (evm.storage.load ⟨1⟩).toNat <
         (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
     (hbefore :
       (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
+        (evm.storage.load ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)
     (hbids : callargs.get? "bids" = none)
@@ -2434,7 +2434,7 @@ theorem scratch_blindAuctionRevealBodyReverts_fromLoopRevertOfLocals
     (hfakes : callargs.get? "fakes" = some (.array fakes))
     (hsecrets : callargs.get? "secrets" = some (.array secrets))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hvaluesLen : values.length = len.toNat)
     (hfakesLen : fakes.length = len.toNat)
@@ -2519,11 +2519,11 @@ theorem scratch_blindAuctionRevealBodyStatic_fromLoopStaticOfLocals
     (values fakes secrets : List Value) (len : UInt256)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
+      (evm.storage.load ⟨1⟩).toNat <
         (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
     (hbefore :
       (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
+        (evm.storage.load ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)
     (hbids : callargs.get? "bids" = none)
@@ -2531,7 +2531,7 @@ theorem scratch_blindAuctionRevealBodyStatic_fromLoopStaticOfLocals
     (hfakes : callargs.get? "fakes" = some (.array fakes))
     (hsecrets : callargs.get? "secrets" = some (.array secrets))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hvaluesLen : values.length = len.toNat)
     (hfakesLen : fakes.length = len.toNat)

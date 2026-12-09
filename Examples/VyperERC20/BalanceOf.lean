@@ -71,7 +71,7 @@ theorem erc20BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       ERC20.balanceOfTransition.body
       (.returned { contract := erc20Contract, locals := balanceOfStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (balanceOfSlot I)).toNat))])) := by
+          (evm.storage.load (balanceOfSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .int uint256Int)
@@ -87,7 +87,7 @@ theorem erc20BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       rw [show erc20BalanceOfSlot
             (KeyValue.address (AccountAddress.ofNat (balanceOfOwnerWord I).toNat)) =
           balanceOfSlot I from rfl]
-      erw [storageLocLoad_uint256_own])
+      erw [storageLocLoad_uint256])
 
 def balanceOfDispatchMem : ByteArray :=
   vyperERC20Bytecode.write 805 ByteArray.empty 30 2
@@ -445,10 +445,11 @@ theorem erc20BalanceOfBodyCore
         (.returned { contract := erc20Contract, locals := balanceOfStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (balanceOfWord σ I).toNat))])) := by
-    simpa [balanceOfWord, balanceOfSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using erc20BalanceOfBodyReturns
+    have h := erc20BalanceOfBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    rw [storage_initState_load] at h
+    exact h
   have hsz4 := erc20BalanceOfSelector_size hsel
   by_cases hsz36 : 36 ≤ I.calldata.size
   · by_cases hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus

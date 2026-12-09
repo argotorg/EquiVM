@@ -1427,8 +1427,8 @@ theorem clipperEvalDogTarget (v : ClipperImmutables) (evm : EVM.State) (locals :
       .ok (.address (AccountAddress.ofUInt256
         (clipperUpchostDogTarget evm.accountMap evm.executionEnv))) := by
   rw [clipperEvalDog v evm locals hbase]
-  simp [clipperUpchostDogTarget, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-    Account.lookupStorage, accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
+  simp [clipperUpchostDogTarget, storage_load_eq_solcSlotWord,
+    accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
 
 theorem clipperEvalDogCodeGuard_false (v : ClipperImmutables) (evm : EVM.State)
     (locals : Store) (hbase : locals.get? "dog" = none)
@@ -2594,8 +2594,8 @@ theorem clipperUpchostAssignChost (v : ClipperImmutables) (evm : EVM.State)
       { contract := contract, locals := clipperUpchostChostLocals out outDog, immutables := immStore v } evm
       .storage chostRef (.int (Int.ofNat (clipperUpchostChostWord out outDog).toNat)) =
       .ok ({ contract := contract, locals := clipperUpchostChostLocals out outDog, immutables := immStore v },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨9⟩
-          (clipperUpchostChostWord out outDog)) := by
+        evm.setStorage
+          (evm.storage.store ⟨9⟩ (clipperUpchostChostWord out outDog))) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (loc := wordLoc ⟨9⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -2603,7 +2603,8 @@ theorem clipperUpchostAssignChost (v : ClipperImmutables) (evm : EVM.State)
       (her := evalStorageRef_clipperUpchost_chost v evm out outDog)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256_own evm ⟨9⟩ (clipperUpchostChostWord out outDog)
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage ⟨9⟩ (clipperUpchostChostWord out outDog))
 
 theorem clipperUpchostBodyDogChopSuccessSplit (v : ClipperImmutables)
     (evm evmVat evmDog : EVM.State) (out outDog : ByteArray)
@@ -2630,8 +2631,9 @@ theorem clipperUpchostBodyDogChopSuccessSplit (v : ClipperImmutables)
       UInt256.size) :
     (evmDog.executionEnv.perm = true → ExecTransitionBody config contract evm ∅ upchostTransition.body
       (.returned { contract := contract, locals := clipperUpchostChostLocals out outDog, immutables := immStore v }
-        (Stele.EVM.storageStore evmDog evmDog.executionEnv.codeOwner ⟨9⟩
-          (clipperUpchostChostWord out outDog)) none) (immStore v)) ∧
+        (evmDog.setStorage
+          (evmDog.storage.store ⟨9⟩ (clipperUpchostChostWord out outDog)))
+        none) (immStore v)) ∧
     (evmDog.executionEnv.perm = false →
       ExecTransitionBody config contract evm ∅ upchostTransition.body
         .staticViolation (immStore v)) := by
@@ -3245,8 +3247,9 @@ theorem clipperUpchostDogChopSuccessBodyCore (v : ClipperImmutables) {code : Byt
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         upchostTransition.body
         (.returned { contract := contract, locals := clipperUpchostChostLocals out outDog, immutables := immStore v }
-          (Stele.EVM.storageStore evmDogStele evmDogStele.executionEnv.codeOwner ⟨9⟩
-            (clipperUpchostChostWord out outDog)) none) (immStore v)) ∧
+          (evmDogStele.setStorage
+            (evmDogStele.storage.store ⟨9⟩
+              (clipperUpchostChostWord out outDog))) none) (immStore v)) ∧
       (evmDogStele.executionEnv.perm = false →
         ExecTransitionBody config contract
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
@@ -3261,7 +3264,8 @@ theorem clipperUpchostDogChopSuccessBodyCore (v : ClipperImmutables) {code : Byt
       (hbodySplit.2 (by simpa [evmDogStele, evmVatStele, initState] using hperm))
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 (by simpa only [evmDogStele, evmVatStele, initState] using hperm))
     (by
-      simpa [evmDogStele, evmVatStele, initState, storageStore_accountMap] using
+      rw [setStorage_storage_store_accountMap]
+      simpa [evmDogStele, evmVatStele, initState] using
         congrArg
           (fun m => sstoreAccountMap I.codeOwner m ⟨9⟩
             (clipperUpchostChostWord out outDog)) hAccountsDog)

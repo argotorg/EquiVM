@@ -22,6 +22,12 @@ instance (σ : AccountMap) (I : ExecutionEnv) (key : UInt256) :
     Decidable (validOwner σ I key) := inferInstanceAs (Decidable
       (key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩))
 
+theorem validOwner_setStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (key : UInt256) :
+    validOwner (evm₀.setStorage s).accountMap (evm₀.setStorage s).executionEnv
+        key ↔ validOwner evm₀.accountMap evm₀.executionEnv key := by
+  exact Iff.rfl
+
 theorem safeEvalValidOwner (evm : EVM.State) (frame : Frame) (expr : Expr) (key : UInt256)
     (hcanon : key.toNat < EVM.addressModulus)
     (heval : evalExpr? config frame evm expr =

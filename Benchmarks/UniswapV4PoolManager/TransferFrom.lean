@@ -82,9 +82,18 @@ theorem transferFromAuthCore {σ σ₀ A I} {g : UInt256} {args : Store}
   let amount := calldataWord I.calldata 100
   let f := calldataFrame contract args (immStore v) evm0
   have hauth := transferFromAuthExec (evm := evm0) hargs hcs
+  have hI : evm0.executionEnv = I := rfl
+  have hop : operatorWord evm0 sender (accountWord I.source) =
+      UInt256.land (solcSlotWordAt (operatorSlot sender (accountWord I.source)) σ I) ⟨255⟩ := by
+    rw [operatorWord, storage_load_eq_solcSlotWordAt evm0 I _ hI]
+    rfl
+  have hneedIff : transferFromNeedsAllowance evm0 sender ↔
+      accountWord I.source ≠ sender ∧
+        UInt256.land (solcSlotWordAt (operatorSlot sender (accountWord I.source)) σ I) ⟨255⟩ = ⟨0⟩ := by
+    simp only [transferFromNeedsAllowance, hI, hop]
   by_cases hneed : transferFromNeedsAllowance evm0 sender
   · rw [transferFromAuthResult, if_pos hneed] at hauth
-    obtain ⟨awo, ko, Co, rd647⟩ := transferFromNeedAllowanceTrace v hstack entryMemory_size hcs hneed h
+    obtain ⟨awo, ko, Co, rd647⟩ := transferFromNeedAllowanceTrace v hstack entryMemory_size hcs (hneedIff.mp hneed) h
     have hmemO := nestedMappingMemory_size sender (accountWord I.source) ⟨3⟩ entryMemory_size
     have hptrO : memLoad ⟨64⟩ (transferFromOperatorMemory I sender entryMemory) = ⟨160⟩ :=
       (nestedMappingMemory_load64 _ _ _ entryMemory_size).trans entryMemory_load64
@@ -97,7 +106,7 @@ theorem transferFromAuthCore {σ σ₀ A I} {g : UInt256} {args : Store}
       (transferFromAllowanceMemory I sender id (transferFromOperatorMemory I sender entryMemory))
       awa .empty σ ka Ca at rdAllowed
     have hread : allowed = solcSlotWordAt (allowanceSlot sender (accountWord I.source) id) σ I :=
-      storageLoad_codeOwner_eq_solcSlotWordAt evm0 I _ rfl
+      storage_load_eq_solcSlotWordAt evm0 I _ rfl
     rw [← hread] at rdAllowed
     have hmemA := tripleMappingMemory_size sender (accountWord I.source) id ⟨5⟩ hmemO
     have hptrA : memLoad ⟨64⟩ (transferFromAllowanceMemory I sender id
@@ -135,14 +144,14 @@ theorem transferFromAuthCore {σ σ₀ A I} {g : UInt256} {args : Store}
           let evm1 := transferFromAllowancePost evm0 sender id amount
           have hacc : sstoreAccountMap I.codeOwner σ (allowanceSlot sender (accountWord I.source) id)
               (UInt256.sub allowed amount) = evm1.accountMap :=
-            (storageStore_accountMap evm0 I.codeOwner _ _).symm
+            (setStorage_storage_store_accountMap evm0 _ _).symm
           rw [hacc] at rd537
           have hmemS := tripleMappingMemory_size sender (accountWord I.source) id ⟨5⟩ hmemA
           have hptrS : memLoad ⟨64⟩ (transferFromAllowanceMemory I sender id
               (transferFromAllowanceMemory I sender id (transferFromOperatorMemory I sender entryMemory))) = ⟨160⟩ :=
             (tripleMappingMemory_load64 _ _ _ _ hmemA).trans hptrA
           have hbody := transferFromBodyAfterAuth hwv hhi hcs hcr hargs' hauth
-          exact transferFromBalanceCore v hcode hd hdec (storageStore_executionEnv _ _ _ _)
+          exact transferFromBalanceCore v hcode hd hdec (setStorage_executionEnv _ _)
             hcr hstack hmemS hptrS hbody rd537
       · rw [if_neg hsub] at hauth
         have hrev := checkedSubReverts v (by simp only [transferFromStack, List.length_cons]; omega)
@@ -150,7 +159,7 @@ theorem transferFromAuthCore {σ σ₀ A I} {g : UInt256} {args : Store}
         exact hrev.reEquivExecutionRevert hcode hd hdec (transferFromBodyAuthReverts hwv hhi hauth)
   · rw [transferFromAuthResult, if_neg hneed] at hauth
     obtain ⟨mem, aw, k', C', hmem, hptr, rd537⟩ :=
-      transferFromSkipAllowanceTrace v hstack entryMemory_size hcs hneed h
+      transferFromSkipAllowanceTrace v hstack entryMemory_size hcs (fun h' => hneed (hneedIff.mpr h')) h
     have hbody := transferFromBodyAfterAuth hwv hhi hcs hcr hargs hauth
     exact transferFromBalanceCore v hcode hd hdec rfl hcr hstack hmem
       (hptr.trans entryMemory_load64) hbody rd537

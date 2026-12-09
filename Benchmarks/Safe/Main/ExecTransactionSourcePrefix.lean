@@ -50,13 +50,13 @@ theorem safeEvalExecNonce (evm : EVM.State) (locals : Store) (hn : locals["nonce
   · rfl
   · rfl
   · rfl
-  · exact storageLocLoad_uint256_own evm ⟨5⟩
+  · exact storageLocLoad_uint256 evm.storage ⟨5⟩
 
 theorem safeAssignExecNonce (evm : EVM.State) (locals : Store) (value : UInt256)
     (hn : locals["nonce"]? = none) :
     assignStorageRef? config { contract := contract, locals := locals } evm .storage nonceRef
       (uint256Value value) = .ok ({ contract := contract, locals := locals },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ value) := by
+        evm.setStorage (evm.storage.store ⟨5⟩ value)) := by
   apply assignStorageRef_storage_scalar_value (er := { base := "nonce" }) (loc := uint256Loc ⟨5⟩)
   · exact hn
   · simp [evalStorageRef, evalStorageRefSteps, nonceRef, EvalResult.bind, bind, pure]
@@ -64,7 +64,7 @@ theorem safeAssignExecNonce (evm : EVM.State) (locals : Store) (value : UInt256)
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256_own evm ⟨5⟩ value
+  · exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨5⟩ value)
 
 theorem execNonceLocal (p : ExecTransactionInput) (evm : EVM.State) :
     (execNonceFrame p evm).locals["nonceBefore"]? = some (uint256Value (execNonce evm)) := by
@@ -118,6 +118,6 @@ theorem safeExecTransactionHashLet (p : ExecTransactionInput) (evm : EVM.State) 
   have he := evalTransactionHash (cfg := config) (evm := execNonceState evm)
     ((execNonceFrame_locals p evm).withNonce (execNonce evm))
     (evalLocalValue (execNonceLocal p evm))
-  simpa only [execNonceState, storageStore_executionEnv, execTransactionHash] using he
+  simpa only [execNonceState, setStorage_executionEnv, execTransactionHash] using he
 
 end Benchmarks.Safe.Main

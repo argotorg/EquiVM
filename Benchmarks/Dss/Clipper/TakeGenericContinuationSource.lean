@@ -547,8 +547,7 @@ theorem clipperTakeGenericAssignSalesTab
     assignStorageRef? config (Frame.mk contract locals (immStore v)) evm
       .storage (salesF (.var "id") "tab") (.int (Int.ofNat tab.toNat)) =
       .ok (Frame.mk contract locals (immStore v),
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (clipperTakeSalesTabSlot I) tab) := by
+        evm.setStorage (evm.storage.store (clipperTakeSalesTabSlot I) tab)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
     (er := clipperTakeSalesTabRef I) (ty := uint256St)
     (loc := wordLoc (clipperTakeSalesTabSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -561,7 +560,7 @@ theorem clipperTakeGenericAssignSalesTab
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperTakeSalesTabSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256_own evm (clipperTakeSalesTabSlot I) tab
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (clipperTakeSalesTabSlot I) tab)
 
 theorem clipperTakeGenericAssignSalesLot
     {v : ClipperImmutables} {locals : Store} {evm : EVM.State}
@@ -571,8 +570,7 @@ theorem clipperTakeGenericAssignSalesLot
     assignStorageRef? config (Frame.mk contract locals (immStore v)) evm
       .storage (salesF (.var "id") "lot") (.int (Int.ofNat lot.toNat)) =
       .ok (Frame.mk contract locals (immStore v),
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (clipperTakeSalesLotSlot I) lot) := by
+        evm.setStorage (evm.storage.store (clipperTakeSalesLotSlot I) lot)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
     (er := clipperTakeSalesLotRef I) (ty := uint256St)
     (loc := wordLoc (clipperTakeSalesLotSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -585,7 +583,7 @@ theorem clipperTakeGenericAssignSalesLot
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperTakeSalesLotSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256_own evm (clipperTakeSalesLotSlot I) lot
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (clipperTakeSalesLotSlot I) lot)
 
 theorem clipperTakeGenericPostDogNonzeroStore
     {v : ClipperImmutables} {locals : Store} {evm : EVM.State}
@@ -597,10 +595,8 @@ theorem clipperTakeGenericPostDogNonzeroStore
     (hsales : locals.get? "sales" = none)
     (htabNe : tab ≠ ⟨0⟩) (hlotNe : lot ≠ ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
-    let evmTab := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (clipperTakeSalesTabSlot I) tab
-    let evmLot := Stele.EVM.storageStore evmTab evmTab.executionEnv.codeOwner
-      (clipperTakeSalesLotSlot I) lot
+    let evmTab := evm.setStorage (evm.storage.store (clipperTakeSalesTabSlot I) tab)
+    let evmLot := evmTab.setStorage (evmTab.storage.store (clipperTakeSalesLotSlot I) lot)
     ExecBlock config (Frame.mk contract locals (immStore v)) evm
       [ .ite
           (.binary .eq (.var "lot") (.intLit 0))
@@ -614,7 +610,7 @@ theorem clipperTakeGenericPostDogNonzeroStore
                 .assign .storage (salesF (.var "id") "lot") (.var "lot") ] ],
         .assign .storage lockedRef (.intLit 0) ]
       (.ok (Frame.mk contract locals (immStore v))
-        (Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmLot.setStorage (evmLot.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro evmTab evmLot
   have hlotCond := clipperEvalTakeGenericLotEqZeroFalse (v := v) (evm := evm)
     hlot hlotNe
@@ -624,14 +620,14 @@ theorem clipperTakeGenericPostDogNonzeroStore
   have htabStmt : ExecStmt config (Frame.mk contract locals (immStore v)) evm
       (.assign .storage (salesF (.var "id") "tab") (.var "tab"))
       (.ok (Frame.mk contract locals (immStore v)) evmTab) :=
-    ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) htabEval (by
+    ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) htabEval (by
       simpa [evmTab] using
         clipperTakeGenericAssignSalesTab (v := v) (evm := evm) hid hsales)
   have hlotEval := clipperEvalTakeGenericVar (v := v) (evm := evmTab) hlot
   have hlotStmt : ExecStmt config (Frame.mk contract locals (immStore v)) evmTab
       (.assign .storage (salesF (.var "id") "lot") (.var "lot"))
       (.ok (Frame.mk contract locals (immStore v)) evmLot) :=
-    ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hlotEval (by
+    ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hlotEval (by
       simpa [evmLot] using
         clipperTakeGenericAssignSalesLot (v := v) (evm := evmTab) hid hsales)
   have hstores := ExecBlock.consNormal htabStmt
@@ -664,9 +660,9 @@ theorem clipperTakeGenericPostDogNonzeroStore
   have hunlockAssign : assignStorageRef? config
       (Frame.mk contract locals (immStore v)) evmLot .storage lockedRef (.int 0) =
       .ok (Frame.mk contract locals (immStore v),
-        Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner ⟨13⟩ ⟨0⟩) := by
-    simpa using assign_clipperLocked v evmLot locals hlocked ⟨0⟩
-  have hunlock := ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hzero hunlockAssign
+        evmLot.setStorage (evmLot.storage.store ⟨13⟩ ⟨0⟩)) := by
+    simpa using assign_clipperLockedPlain v evmLot locals hlocked ⟨0⟩
+  have hunlock := ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hzero hunlockAssign
   exact ExecBlock.consNormal hlotIte (ExecBlock.consNormal hunlock ExecBlock.nil)
 
 end Benchmarks.Dss.Clipper

@@ -42,7 +42,7 @@ theorem morphoConstructorCorrect :
       rw [constructorRuntimeFinal a I] at hr
       have ha : sstoreAccountMap I.codeOwner σ ⟨0⟩ (setAddressOffset0Word (solcSlotWordAt ⟨0⟩ σ I) w) =
           (morphoConstructorState (initState σ σ₀ (.ofUInt256 g) A I) a).accountMap := by
-        rw [morphoConstructorState, storageStore_accountMap]
+        rw [morphoConstructorState, setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
         rfl
       rcases hr with hoog | ⟨s, hX, hacc⟩
       · exact .outOfGas (Xi_error_of_X (g := g) (by rw [← hcode] at hoog; exact hoog))

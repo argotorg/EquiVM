@@ -36,8 +36,7 @@ theorem endDebtBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (debtWord σ I).toNat))])) := by
-    simpa [debtTransition, debtWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       endUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := debtRef) (er := ({ base := "debt", steps := [] } : EvaledStorageRef))
@@ -45,6 +44,8 @@ theorem endDebtBodyCore
         (by simp only [initState]; exact hwv) (by simp [debtRef])
         (by simp [evalStorageRef, evalStorageRefSteps, debtRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [debtTransition, debtWord, solcSlotWordAt, initState, State.lookupAccount] using h
   exact endUint256GetterBodyCore (entry := endDebtEntryPc)
     (returnPc := endWordReturnPc) (routine := endDebtRoutinePc) (slot := ⟨11⟩)
     hcode hdispatch hdecode hreach

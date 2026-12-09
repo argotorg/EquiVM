@@ -72,8 +72,7 @@ theorem flopperPadBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (padWord σ I).toNat))])) := by
-    simpa [padTransition, padWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       flopperUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := padRef) (er := ({ base := "pad", steps := [] } : EvaledStorageRef))
@@ -81,6 +80,8 @@ theorem flopperPadBodyCore
         (by simp only [initState]; exact hwv) (by simp [padRef])
         (by simp [evalStorageRef, evalStorageRefSteps, padRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [padTransition, padWord, solcSlotWordAt, initState] using h
   exact flopperUint256GetterBodyCore (entry := ⟨662⟩) (returnPc := ⟨644⟩)
     (routine := ⟨3270⟩) (slot := ⟨5⟩)
     hcode hdispatch hdecode hreach

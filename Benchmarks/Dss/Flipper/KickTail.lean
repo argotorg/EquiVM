@@ -766,8 +766,7 @@ theorem test_flipperKickX_vatPostCall
         exact absurd hdepth (by rw [hEq]; decide))
       (flipperVatEvmAddress_eq_target σcall I)
       ?_ ?_
-    · simpa [σcall, kickFluxArgValsOf, initState, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage] using
+    · simpa [σcall, kickFluxArgValsOf, storage_load_eq_solcSlotWord, initState] using
         kickVatFluxCallMem_encode σ σcall I
     · simpa [initState, hperm] using hΘ
 

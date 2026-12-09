@@ -21,7 +21,7 @@ theorem pausedBody_eq : pausedTransition.body =
 theorem vyperVaultPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (vyperVaultSelBytes 4)) :
+    (hsel : selIs I (vyperVaultSelBytes 4)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 4) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -58,7 +58,7 @@ theorem vyperVaultPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit :
       rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .bool)
           (loc := vyperWordLoc (UInt256.ofNat 4) .bool) (hbase := by simp)
           (her := her) (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-        storageLocLoad_vyperWord, storageLoad_initState_ofUInt256_solcSlotWordAt]
+        storageLocLoad_vyperWord, slotLoad_initState_solcSlotWordAt]
     refine rd2.reEquivExecution hcode' hd hdec hbody ?_
     rcases hwf with h0 | h1
     · rw [h0]

@@ -143,7 +143,7 @@ theorem evalExpr_fileLineWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {loca
   all_goals decide
 
 theorem assign_fileLineStorage (evm : EVM.State) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨9⟩ (fileLineData I)
+    let evm' := evm.setStorage (evm.storage.store ⟨9⟩ (fileLineData I))
     assignStorageRef? config { contract := contract, locals := fileLineLocals I } evm
       .storage LineRef (.int (Int.ofNat (fileLineData I).toNat)) =
         .ok ({ contract := contract, locals := fileLineLocals I }, evm') := by
@@ -157,7 +157,7 @@ theorem assign_fileLineStorage (evm : EVM.State) (I : ExecutionEnv) :
         pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm ⟨9⟩ (fileLineData I)
+  simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨9⟩ (fileLineData I))
 
 theorem vatFileLineSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -166,7 +166,7 @@ theorem vatFileLineSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileLineWhat I = fileLineBytes) :
     let locals := fileLineLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨9⟩ (fileLineData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨9⟩ (fileLineData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileLineTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -656,7 +656,7 @@ theorem vatFileLineBodyCoreOk
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let locals := fileLineLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨9⟩ (fileLineData I)
+  let evm1 := evm0.setStorage (evm0.storage.store ⟨9⟩ (fileLineData I))
   have hboth := vatFileLineSourceBodySplit (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauth hlive hwhat
   have hbody (hperm : I.perm = true) :
@@ -710,7 +710,7 @@ theorem vatFileLineBodyCoreOk
     simpa using RD.stop hretPc' (by native_decide) (by simp)
   have haccounts :
       sstoreAccountMap I.codeOwner σ ⟨9⟩ (fileLineData I) = evm1.accountMap := by
-    simp [evm1, evm0, initState, storageStore_accountMap]
+    exact (setStorage_storage_store_accountMap evm0 _ _).symm
   have henc : returnEquiv ByteArray.empty none fileLineTransition.returnType := by
     rw [show fileLineTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

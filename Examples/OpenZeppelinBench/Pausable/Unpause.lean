@@ -50,7 +50,7 @@ theorem evalExpr_unpause_false (evm : EVM.State) :
 theorem unpauseAssign (evm : EVM.State) :
     assignStorageRef? config { contract := contract, locals := ∅ } evm .storage pausedRef
         (.bool false) =
-      .ok ({ contract := contract, locals := ∅ }, unpausePostState evm) := by
+      .ok ({ contract := contract, locals := ∅ }, evm.setStorage (unpauseSlots evm.storage)) := by
   have her : evalStorageRef config { contract := contract, locals := ∅ } evm
       pausedRef = .ok { base := "_paused", steps := [] } := by
     simp [evalStorageRef, evalStorageRefSteps, pausedRef, EvalResult.bind, pure, bind]
@@ -58,11 +58,12 @@ theorem unpauseAssign (evm : EVM.State) :
       ({ base := "_paused", steps := [] } : EvaledStorageRef) = some boolSt := by
     decide
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (boolLoc ⟨0⟩) (.bool false)).map
-        (Stele.EVM.setStorage evm) = some (unpausePostState evm) := by
-    simpa [unpausePostState] using storageLocStore_bool_false_offset0_own evm ⟨0⟩
+      (storageLocStore evm.storage (boolLoc ⟨0⟩) (.bool false)).map
+        evm.setStorage =
+        some (evm.setStorage (unpauseSlots evm.storage)) :=
+    storageLocStore_plain (storageLocStore_bool_false_offset0 evm.storage ⟨0⟩)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
-    (stele := { contract := contract, locals := ∅ }) (evm := evm) (evm' := unpausePostState evm)
+    (stele := { contract := contract, locals := ∅ }) (evm := evm) (evm' := evm.setStorage (unpauseSlots evm.storage))
     (slot := pausedRef) (er := { base := "_paused", steps := [] }) (ty := boolSt)
     (loc := boolLoc ⟨0⟩) (value := .bool false)
     (hbase := by simp) (her := her) (hty := hty) (hloc := by rfl)
@@ -71,17 +72,15 @@ theorem unpauseAssign (evm : EVM.State) :
 theorem pausableUnpauseBodyReturns (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hnz :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) ⟨255⟩ ≠
+      pausedStoredWord evm ≠
         ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm ∅ unpauseTransition.body
-      (.returned { contract := contract, locals := ∅ } (unpausePostState evm) none) := by
+      (.returned { contract := contract, locals := ∅ } (evm.setStorage (unpauseSlots evm.storage)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  have hnzPaused : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hnz
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (pausableEvalPausedTrue evm ∅ hnzPaused (by simp))) ?_
+    (ExecStmt.requireTrue (pausableEvalPausedTrue evm ∅ hnz (by simp))) ?_
   exact ExecBlock.consNormal (ExecStmt.assign
     (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl)
     (evalExpr_unpause_false evm) (unpauseAssign evm))
@@ -91,31 +90,27 @@ theorem pausableUnpauseBodyReturns (evm : EVM.State)
 theorem pausableUnpauseBodyStatic (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hnz :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) ⟨255⟩ ≠
+      pausedStoredWord evm ≠
         ⟨0⟩)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody config contract evm ∅ unpauseTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  have hnzPaused : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hnz
   refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (pausableEvalPausedTrue evm ∅ hnzPaused (by simp))) ?_
+    (ExecStmt.requireTrue (pausableEvalPausedTrue evm ∅ hnz (by simp))) ?_
   exact ExecBlock.consStatic
     (ExecStmt.assignStatic (evalExpr_unpause_false evm) (unpauseAssign evm) hperm)
 
 theorem pausableUnpauseBodyReverts_notPaused (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hzero :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) ⟨255⟩ =
+      pausedStoredWord evm =
         ⟨0⟩) :
     ExecTransitionBody config contract evm ∅ unpauseTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  have hzeroPaused : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hzero
   exact ExecBlock.consRevert
-    (ExecStmt.requireFalse (pausableEvalPausedFalse evm ∅ hzeroPaused (by simp)))
+    (ExecStmt.requireFalse (pausableEvalPausedFalse evm ∅ hzero (by simp)))
 
 /-- The `unpause` success path: with write permission the run returns; in static mode it halts
     at the `_paused` `SSTORE`. -/
@@ -231,15 +226,11 @@ theorem pausableUnpauseBody {σ σ₀ A I}
   · have hbody := pausableUnpauseBodyReverts_notPaused
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (by simp only [initState]; exact hwv)
-      (by
-        simpa [pausedWord, pausedRawWord, initState, Stele.EVM.storageLoad, State.lookupAccount]
-          using hzero)
+      (by rw [pausedStoredWord_initState]; exact hzero)
     exact (pausableX_unpause_revert (g := Sat256.ofUInt256 g) hreach hzero)
       |>.reEquivExecutionRevert hcode hd hdec hbody
-  · have hnzS : UInt256.land (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner ⟨0⟩) ⟨255⟩ ≠ ⟨0⟩ := by
-      simpa [pausedWord, pausedRawWord, initState, Stele.EVM.storageLoad, State.lookupAccount]
-        using hzero
+  · have hnzS : pausedStoredWord (initState σ σ₀ (Sat256.ofUInt256 g) A I) ≠ ⟨0⟩ := by
+      rw [pausedStoredWord_initState]; exact hzero
     by_cases hperm : I.perm = true
     · have hbody := pausableUnpauseBodyReturns (hperm := hperm)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -247,10 +238,7 @@ theorem pausableUnpauseBody {σ σ₀ A I}
       exact (permSplit_true hperm
           (pausableX_unpause_success (g := Sat256.ofUInt256 g) hreach hzero))
         |>.reEquivExecutionGen hcode hd hdec hbody
-          (by
-            rw [unpausePostState_accountMap]
-            simp [unpausePostMap, initState, pausedRawWord, Stele.EVM.storageLoad,
-              State.lookupAccount, Account.lookupStorage])
+          (unpausePostMap_eq σ σ₀ _ A I).symm
           (returnEquiv.fallthrough rfl rfl (by native_decide))
     · have hpf : I.perm = false := by simpa using hperm
       have hbody := pausableUnpauseBodyStatic

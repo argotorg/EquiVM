@@ -286,10 +286,7 @@ theorem uniswapTransferFromX_overflowMaxAllowance {σ σ₀ A I} {g : Sat256}
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩) =
         transferFromToBalanceWordMax (initState σ σ₀ g A I) I := by
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord,
-      transferFromToBalanceWordMax,
-      transferFromAfterBalanceStateMax, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, storageStore_accountMap, hfromSlot, htoSlot]
+    simp [storage_load_eq_solcSlotWord, -Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord, transferFromToBalanceWordMax, transferFromAfterBalanceStateMax, setStorage_storage_store_accountMap, setStorage_store_accountMap, hfromSlot, htoSlot]
   have hoverWord :
       UInt256.size ≤
         (uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩)).toNat +
@@ -446,20 +443,14 @@ theorem uniswapTransferFromX_balanceFiniteAllowance {σ σ₀ A I} {g : Sat256}
   have hstateMap :
       (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
         σAllowance := by
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
-    rfl
-  have hcodeOwner :
-      (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).executionEnv.codeOwner =
-        I.codeOwner := by
-    rw [transferFromAfterAllowance_codeOwner]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hallowanceSlot]
     rfl
   have hbalanceWord :
       uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromWord I) ⟨1⟩) =
         transferFromFromBalanceWord (transferFromAfterAllowanceState
           (initState σ σ₀ g A I) I) I := by
-    unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord Stele.EVM.storageLoad
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
-      Account.lookupStorage, hstateMap, hfromSlot, hcodeOwner]
+    unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord, hstateMap, hfromSlot]
   have hltWord :
       (uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromWord I) ⟨1⟩)).toNat <
         (transferFromValueWord I).toNat := by
@@ -636,21 +627,19 @@ theorem uniswapTransferFromX_overflowFiniteAllowance {σ σ₀ A I} {g : Sat256}
   have hallowanceMap :
       (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
         σAllowance := by
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hallowanceSlot]
     rfl
   have hbalanceMap :
       (transferFromAfterBalanceState (initState σ σ₀ g A I) I).accountMap =
         σDebit := by
-    simp only [transferFromAfterBalanceState, storageStore_accountMap, hfromSlot]
-    rw [hallowanceMap]
+    simp only [transferFromAfterBalanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hfromSlot]
+    rw [hallowanceMap, transferFromAfterAllowanceState_executionEnv]
     rfl
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩) =
         transferFromToBalanceWord (initState σ σ₀ g A I) I := by
-    unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord Stele.EVM.storageLoad
-    rw [show (initState σ σ₀ g A I).executionEnv.codeOwner = I.codeOwner from rfl]
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
-      Account.lookupStorage, hbalanceMap, htoSlot]
+    unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord, hbalanceMap, htoSlot]
   have hoverWord :
       UInt256.size ≤
         (uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩)).toNat +

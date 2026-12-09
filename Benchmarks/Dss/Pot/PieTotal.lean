@@ -54,8 +54,7 @@ theorem potPieTotalBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (PieTotalWord σ I).toNat))])) := by
-    simpa [PieTransition, PieTotalWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       potUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := PieRef) (er := ({ base := "Pie", steps := [] } : EvaledStorageRef))
@@ -63,6 +62,8 @@ theorem potPieTotalBodyCore
         (by simp only [initState]; exact hwv) (by simp [PieRef])
         (by simp [evalStorageRef, evalStorageRefSteps, PieRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [PieTransition, PieTotalWord, solcSlotWordAt] using h
   exact potUint256GetterBodyCore (entry := ⟨402⟩) (returnPc := ⟨341⟩)
     (routine := ⟨1330⟩) (slot := ⟨2⟩)
     hcode hdispatch hdecode hreach

@@ -148,7 +148,7 @@ The body runs on the threaded state `setStorage evm₀ s`; `henv` pins its envir
 
 /-- The storage map after `base = data`. -/
 def fileBaseSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
-  SlotMap.store s ⟨4⟩ (fileBaseData I)
+  s.store ⟨4⟩ (fileBaseData I)
 
 section Stele
 
@@ -156,10 +156,10 @@ variable {evm₀ : EVM.State}
 
 theorem assign_fileBaseStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileBaseLocals I }
-      (Stele.EVM.setStorage evm₀ s)
+      (evm₀.setStorage s)
       .storage baseRef (.int (Int.ofNat (fileBaseData I).toNat)) =
         .ok ({ contract := contract, locals := fileBaseLocals I },
-          Stele.EVM.setStorage evm₀ (fileBaseSlots s I)) := by
+          evm₀.setStorage (fileBaseSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "base", steps := [] } : EvaledStorageRef))
@@ -173,11 +173,11 @@ theorem assign_fileBaseStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (I :
 theorem jugFileBaseSourceBodySplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileBaseWhat I = fileBaseBytes) :
     let locals := fileBaseLocals I
-    let evm0 := Stele.EVM.setStorage evm₀ s
-    let evm1 := Stele.EVM.setStorage evm₀ (fileBaseSlots s I)
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (fileBaseSlots s I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileBaseTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -224,12 +224,12 @@ theorem jugFileBaseSourceBodySplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
 theorem jugFileBaseSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileBaseLocals I)
+    (hauth : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileBaseLocals I)
       fileBaseTransition.body .reverted := by
   have hguard :
       evalExpr? config { contract := contract, locals := fileBaseLocals I }
-        (Stele.EVM.setStorage evm₀ s)
+        (evm₀.setStorage s)
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
     evalExpr_auth_false_of_wards_none hex s I (fileBaseLocals I)
       (fileBaseLocals_get_wards I) (by rw [henv]) hauth
@@ -238,7 +238,7 @@ theorem jugFileBaseSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : Slo
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := fileBaseLocals I })
-      (evm := Stele.EVM.setStorage evm₀ s)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.ite (.binary .eq (.var "what") baseParamLit)
         [.assign .storage baseRef (.var "data")] [.require (.boolLit false)]])
@@ -248,12 +248,12 @@ theorem jugFileBaseSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : Slo
 theorem jugFileBaseSourceBodyUnrecognized (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileBaseWhat I ≠ fileBaseBytes) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileBaseLocals I)
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileBaseLocals I)
       fileBaseTransition.body .reverted := by
   let locals := fileBaseLocals I
-  let evm0 := Stele.EVM.setStorage evm₀ s
+  let evm0 := evm₀.setStorage s
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=

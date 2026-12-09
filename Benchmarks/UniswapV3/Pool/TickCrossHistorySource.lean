@@ -51,15 +51,22 @@ theorem tickCrossHistorySource (imms : Store) (evm : EVM.State) (a : TickCrossAr
     field.field (.int (tickCrossHistoryValue a field
       (solcSlotWordAt (tickFieldSlot a.tick 3) evm.accountMap evm.executionEnv))) _
     (by tick_cross_get) rfl
-  convert h using 1
+  have hst : tickCrossHistoryState evm a field = tickHistoryState evm a.tick field.field
+      (EVM.wordOfInt (tickCrossHistoryValue a field
+        (solcSlotWordAt (tickFieldSlot a.tick 3) evm.accountMap evm.executionEnv))) := by
+    unfold tickCrossHistoryState tickHistoryState modifyStorageWord tickCrossHistoryWord
+    rw [storage_load_eq_solcSlotWord]
+    rfl
+  rw [hst]
+  exact h
 
 theorem tickCrossStoresSource (imms : Store) (evm : EVM.State) (a : TickCrossArgs)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config (tickCrossFrame imms a) evm (tickCrossFunction.body.take 7)
       (.ok (tickCrossAliasFrame imms a) (tickCrossState evm a)) := by
   exact execBlock_append_ok (tickCrossFeesSource (hperm := by assumption) imms evm a)
-    (ExecBlock.consNormal (tickCrossHistorySource (hperm := by simpa only [tickCrossHistoryState, modifyStorageWord, tickCrossFeeState, tickFeeOutsideState_executionEnv, storageStore_executionEnv] using hperm) imms _ a .secondsPerLiquidity)
-      (ExecBlock.consNormal (tickCrossHistorySource (hperm := by simpa only [tickCrossHistoryState, modifyStorageWord, tickCrossFeeState, tickFeeOutsideState_executionEnv, storageStore_executionEnv] using hperm) imms _ a .cumulative)
-        (ExecBlock.consNormal (tickCrossHistorySource (hperm := by simpa only [tickCrossHistoryState, modifyStorageWord, tickCrossFeeState, tickFeeOutsideState_executionEnv, storageStore_executionEnv] using hperm) imms _ a .seconds) ExecBlock.nil)))
+    (ExecBlock.consNormal (tickCrossHistorySource (hperm := by simpa only [tickCrossHistoryState, modifyStorageWord, tickCrossFeeState, tickFeeOutsideState_executionEnv, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm) imms _ a .secondsPerLiquidity)
+      (ExecBlock.consNormal (tickCrossHistorySource (hperm := by simpa only [tickCrossHistoryState, modifyStorageWord, tickCrossFeeState, tickFeeOutsideState_executionEnv, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm) imms _ a .cumulative)
+        (ExecBlock.consNormal (tickCrossHistorySource (hperm := by simpa only [tickCrossHistoryState, modifyStorageWord, tickCrossFeeState, tickFeeOutsideState_executionEnv, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm) imms _ a .seconds) ExecBlock.nil)))
 
 end Benchmarks.UniswapV3.Pool

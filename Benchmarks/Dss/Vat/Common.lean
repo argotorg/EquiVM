@@ -23,6 +23,60 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 namespace Benchmarks.Dss.Vat
 
+/-! ## Slot-map reads and writes of Stele states against the EVM account map
+
+A Stele state built from the entry state by slot writes is related to the EVM account map by the
+two unconditional boundary lemmas `storage_load_eq_solcSlotWord` and
+`setStorage_storage_store_accountMap`; the lemmas here package them for chains of writes.
+-/
+
+/-- A read of the executing account's storage is an `SLOAD` of any account map the state's map
+equals. -/
+theorem load_of_accountMap {evm : EVM.State} {σ : AccountMap} {I : ExecutionEnv}
+    (hmap : evm.accountMap = σ) (howner : evm.executionEnv.codeOwner = I.codeOwner)
+    (r : UInt256) :
+    evm.storage.load r = solcSlotWordAt r σ I := by
+  rw [storage_load_eq_solcSlotWord, hmap]
+  unfold solcSlotWordAt
+  simp only [solcSlotWord, howner]
+
+/-- A slot write to the executing account is an `SSTORE` on the account map. -/
+theorem accountMap_store_of {evm : EVM.State} {σ : AccountMap}
+    (hmap : evm.accountMap = σ) (k v : UInt256) :
+    (evm.setStorage (evm.storage.store k v)).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner σ k v := by
+  rw [setStorage_storage_store_accountMap, hmap]
+
+/-- The Stele state `evm` has executing account `I.codeOwner` and account map `σ`. -/
+def EvmAt (evm : EVM.State) (σ : AccountMap) (I : ExecutionEnv) : Prop :=
+  evm.accountMap = σ ∧ evm.executionEnv.codeOwner = I.codeOwner
+
+theorem EvmAt.init (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) :
+    EvmAt (initState σ σ₀ g A I) σ I := ⟨rfl, rfl⟩
+
+theorem EvmAt.self (evm : EVM.State) (I : ExecutionEnv)
+    (howner : evm.executionEnv.codeOwner = I.codeOwner) : EvmAt evm evm.accountMap I :=
+  ⟨rfl, howner⟩
+
+theorem EvmAt.accountMap {evm : EVM.State} {σ : AccountMap} {I : ExecutionEnv}
+    (h : EvmAt evm σ I) : evm.accountMap = σ := h.1
+
+theorem EvmAt.owner {evm : EVM.State} {σ : AccountMap} {I : ExecutionEnv}
+    (h : EvmAt evm σ I) : evm.executionEnv.codeOwner = I.codeOwner := h.2
+
+theorem EvmAt.load {evm : EVM.State} {σ : AccountMap} {I : ExecutionEnv}
+    (h : EvmAt evm σ I) (r : UInt256) :
+    evm.storage.load r = solcSlotWordAt r σ I :=
+  load_of_accountMap h.1 h.2 r
+
+/-- A slot write is an `SSTORE` on the account map. -/
+theorem EvmAt.store {evm : EVM.State} {σ : AccountMap} {I : ExecutionEnv}
+    (h : EvmAt evm σ I) (k v : UInt256) :
+    EvmAt (evm.setStorage (evm.storage.store k v))
+      (sstoreAccountMap I.codeOwner σ k v) I := by
+  refine ⟨?_, by rw [setStorage_executionEnv]; exact h.2⟩
+  rw [setStorage_storage_store_accountMap, h.1, h.2]
+
 /-- The 4-byte selector word computed by `CALLDATALOAD(0); SHR 224`. -/
 abbrev vatSelWord (I : ExecutionEnv) : UInt256 :=
   UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩
@@ -80,7 +134,6 @@ abbrev VatBodyTheoremAnyPerm (i : ℕ) : Prop :=
     I.weiValue = ⟨0⟩ →
     selIs I (vatSelBytes i) →
     runtimeRefinementFor config contract σ σ₀ g A I
-
 
 @[reducible] def solcSixWordThreeAddressExternalLoadAndJumpWf
     (code : ByteArray) (pc routine : UInt256) : Prop :=
@@ -246,11 +299,11 @@ theorem vatUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) := by
+          (evm.storage.load slot).toNat))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem vatUint256GetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}
@@ -292,7 +345,6 @@ theorem vatUint256GetterBodyCore
         (UInt256.toByteArray (solcSlotWordAt slot σ I)) := by
     simpa [solcSlotWordAt] using hret
   exact hret'.reEquivExecution hcode hdispatch hdecode hbody henc
-
 
 def solcScratchReturn2Mem
     (scratch : ByteArray) (first second : UInt256) : ByteArray :=
@@ -456,7 +508,6 @@ theorem RD.solcTwoWordReturnFromMem {code : ByteArray} {g : Sat256} {s0 : State}
           from by decide]
         exact solcScratchReturn2Mem_read128_64 first second hscratch)
       (by evm_ov)]
-
 
 -- LIBRARY CANDIDATE: solc signed checked-multiply helper for optimized Vat bytecode.
 theorem RD.vatSignedMulOk {g : Sat256} {s0 : State}

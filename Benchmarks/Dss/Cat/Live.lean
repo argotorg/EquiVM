@@ -74,13 +74,14 @@ theorem catLiveBody {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt ⟨2⟩ σ I).toNat))])) := by
-    simpa [liveTransition, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      solcSlotWord] using
+    have h :=
       catUint256GetterBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := liveRef) (er := ({ base := "live", steps := [] } : EvaledStorageRef)) (slot := ⟨2⟩)
         (by simp only [initState]; exact hwv) (by simp [liveRef])
         (by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [liveTransition, solcSlotWordAt, initState] using h
   exact catUint256GetterBodyCore (entry := ⟨499⟩) (routine := ⟨2935⟩) (slot := ⟨2⟩)
     hcode (catDispatch_live hsel) (catDecode_live hsz)
     (catReachLiveBody (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hsel)

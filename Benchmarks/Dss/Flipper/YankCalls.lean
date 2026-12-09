@@ -455,39 +455,15 @@ theorem yankVatMoveCallMem_encode (σmem σflux σ : AccountMap) (I : ExecutionE
   apply ByteArray.ext
   simp [moveSelector, byteArray_toList_eq, ByteArray.append_assoc]
 
-theorem evalExpr_bidBid_of_get_id_evm {evm : EVM.State} {locals : Store}
-    {id : UInt256}
-    (hid : locals.get? "id" = some (.int (Int.ofNat id.toNat)))
-    (hbids : locals.get? "bids" = none) :
-    evalExpr? config { contract := contract, locals := locals } evm
-      (.storage (bidsF (.var "id") "bid")) =
-        .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidBaseOfWord id)).toNat)) := by
-  rw [evalExpr_storage_scalar (hbackend := rfl)
-    (t := .int uint256Int)
-    (loc := wordLoc (bidBaseOfWord id))
-    (hbase := hbids)
-    (her := evalStorageRef_bidField_of_get_id (evm := evm) (locals := locals)
-      (id := id) (field := "bid") hid)
-    (hty := by
-      simp [storageTypeAt?, storageTypeStep?, bidEvaledRefOfWord, contract, storageDecls,
-        BidStructTy, uint256St])
-    (hloc := by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
-        bidEvaledRefOfWord, bidSlotOfWord, bidBaseOfWord]
-      unfold bidsBase mapSlot solcMappingSlot
-      rw [keyValueToWord_uint256_natCast])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (bidBaseOfWord id))
-
 abbrev yankMoveArgValsOf (evm : EVM.State) (id : UInt256) : List Value :=
   [.address evm.executionEnv.source,
     .address
       (AccountAddress.ofNat
         (UInt256.land
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidPackedSlotOfWord id))
+          (evm.storage.load (bidPackedSlotOfWord id))
           solcAddrMask).toNat),
     .int (Int.ofNat
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidBaseOfWord id)).toNat)]
+      (evm.storage.load (bidBaseOfWord id)).toNat)]
 
 theorem evalExprs_yankMoveArgs_ofLocals {evm : EVM.State} {locals : Store} {id : UInt256}
     (hid : locals.get? "id" = some (.int (Int.ofNat id.toNat)))
@@ -620,7 +596,7 @@ theorem flipperYankX_vatPostCall
       (by rfl)
       ?_ ?_
     · simpa [yankFluxArgValsOf, initState, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
         bidLotWord, bidSlotOfWord, bidBaseOfWord] using
         yankVatFluxCallMem_encode σmem σ I
     · simpa [initState] using hΘ
@@ -1549,7 +1525,7 @@ theorem flipperYankX_movePostCall
       (by rfl)
       ?_ ?_
     · simpa [yankMoveArgValsOf, initState, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
         bidGuyWord, bidPackedSlotOfWord, bidBaseOfWord, solcAddressSlotWord] using
         yankVatMoveCallMem_encode σmem σflux σ I
     · simpa [initState] using hΘ

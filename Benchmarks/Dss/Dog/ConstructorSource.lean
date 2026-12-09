@@ -18,12 +18,15 @@ abbrev dogCtorLocals (vat : AccountAddress) : Store :=
 abbrev dogCtorFinalImms (vat : AccountAddress) : Store :=
   (initialImmutables contract).insert "vat" (.address vat)
 
-abbrev dogCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ ⟨1⟩
+/-! The constructor body runs on the threaded state `setStorage evm₀ s`. -/
 
-abbrev dogCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+/-- The storage map after `live = 1`. -/
+def dogCtorLiveSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨3⟩ ⟨1⟩
+
+/-- The storage map after the whole constructor: `live = 1; wards[msg.sender] = 1`. -/
+def dogCtorSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  (dogCtorLiveSlots s).store (wardsSlot (.address I.source)) ⟨1⟩
 
 theorem evalExpr_dogCtorLocalVat {imms : Store} {evm : EVM.State}
     (vat : AccountAddress) :
@@ -31,132 +34,119 @@ theorem evalExpr_dogCtorLocalVat {imms : Store} {evm : EVM.State}
       (.var "vat_") = .ok (.address vat) := by
   simp [evalExpr?, dogCtorLocals, EvalResult.ofOption]
 
-theorem assign_dogCtorLiveStorage {imms : Store} (evm : EVM.State)
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_dogCtorLiveStorage {imms : Store} (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {locals : Store} (hbase : locals.get? "live" = none) :
-    let evm' := dogCtorAfterLiveState evm
-    assignStorageRef? config { contract := contract, locals := locals, immutables := imms } evm
-      .storage liveRef (.int 1) =
-        .ok ({ contract := contract, locals := locals, immutables := imms }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals, immutables := imms }
+      (evm₀.setStorage s) .storage liveRef (.int 1) =
+        .ok ({ contract := contract, locals := locals, immutables := imms },
+          evm₀.setStorage (dogCtorLiveSlots s)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals, immutables := imms } evm liveRef =
-        .ok { base := "live", steps := [] } := by
+      evalStorageRef config { contract := contract, locals := locals, immutables := imms }
+        (evm₀.setStorage s) liveRef = .ok { base := "live", steps := [] } := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨3⟩) (.int 1)).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm', dogCtorAfterLiveState] using storageLocStore_uint256_own evm ⟨3⟩ ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
-    (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨3⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨3⟩) (hleaf := Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [liveRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex (storageLocStore_uint256 s ⟨3⟩ ⟨1⟩))
 
-theorem assign_dogCtorWardsCaller {imms : Store} (evm : EVM.State)
+theorem assign_dogCtorWardsCaller {imms : Store} (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {locals : Store} (hbase : locals.get? "wards" = none) :
-    let evm' := dogCtorAfterWardsState evm
-    assignStorageRef? config { contract := contract, locals := locals, immutables := imms } evm
-      .storage (wardsRef sender) (.int 1) =
-        .ok ({ contract := contract, locals := locals, immutables := imms }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals, immutables := imms }
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
+        .ok ({ contract := contract, locals := locals, immutables := imms },
+          evm₀.setStorage
+            (s.store (wardsSlot (.address evm₀.executionEnv.source)) ⟨1⟩)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals, immutables := imms } evm
-        (wardsRef sender) =
-          .ok { base := "wards", steps := [.mindex (.address evm.executionEnv.source)] } := by
+      evalStorageRef config { contract := contract, locals := locals, immutables := imms }
+        (evm₀.setStorage s) (wardsRef sender) =
+          .ok { base := "wards", steps := [.mindex (.address evm₀.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [evm', dogCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
-    (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (ty := .elem (.int uint256Int))
+    (loc := wordLoc (wardsSlot (.address evm₀.executionEnv.source)))
+    (hleaf := Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_uint256 s (wardsSlot (.address evm₀.executionEnv.source)) ⟨1⟩))
+
+theorem dogCtorBodySuccess (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I) (vat : AccountAddress)
+    (hwv : I.weiValue = ⟨0⟩)
+    (hperm : I.perm = true) :
+    ExecBlock config
+      { contract := contract, locals := dogCtorLocals vat, immutables := initialImmutables contract }
+      (evm₀.setStorage s) constructorDecl.body
+      (.ok { contract := contract, locals := dogCtorLocals vat, immutables := dogCtorFinalImms vat }
+        (evm₀.setStorage (dogCtorSlots s I))) := by
+  have hassignLive := assign_dogCtorLiveStorage (imms := dogCtorFinalImms vat) hex s
+    (locals := dogCtorLocals vat)
+    (by
+      change (dogCtorLocals vat).get? "live" = none
+      rw [dogCtorLocals, store_get_ne _ _ (by decide)]
+      simp)
+  have hassignWards := assign_dogCtorWardsCaller (imms := dogCtorFinalImms vat) hex
+    (dogCtorLiveSlots s) (locals := dogCtorLocals vat)
+    (by
+      change (dogCtorLocals vat).get? "wards" = none
+      rw [dogCtorLocals, store_get_ne _ _ (by decide)]
+      simp)
+  rw [henv] at hassignWards
+  simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
+  refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
+  · exact evalCallvalueEq_true (by simpa [henv] using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.setImmutable (value := .address vat) (ty := .address) ?_ rfl rfl) ?_
+  · exact evalExpr_dogCtorLocalVat vat
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by simp [evalExpr?, pure]) hassignLive) ?_
+  exact ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by simp [evalExpr?, pure]) hassignWards) ExecBlock.nil
+
+end Stele
 
 theorem dogCtorCallerWardsSlot_eq (I : ExecutionEnv) :
     wardsSlot (.address I.source) = dogCallerWardsSlot I := by
   unfold wardsSlot mapSlot dogCallerWardsSlot solcMappingSlot solcSourceWord
   rw [keyValueToWord_address]
 
-theorem dogCtorBodySuccess
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress)
-    (hwv : I.weiValue = ⟨0⟩)
-    (hperm : I.perm = true) :
-    let locals := dogCtorLocals vat
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := dogCtorAfterLiveState evm0
-    let evm2 := dogCtorAfterWardsState evm1
-    ExecBlock config
-      { contract := contract, locals := locals, immutables := initialImmutables contract }
-      evm0 constructorDecl.body
-      (.ok { contract := contract, locals := locals, immutables := dogCtorFinalImms vat }
-        evm2) := by
-  intro locals evm0 evm1 evm2
-  have hassignLive :
-      assignStorageRef? config
-          { contract := contract, locals := locals, immutables := dogCtorFinalImms vat } evm0
-        .storage liveRef (.int 1) =
-          .ok ({ contract := contract, locals := locals, immutables := dogCtorFinalImms vat },
-            evm1) := by
-    simpa [evm1, dogCtorAfterLiveState] using
-      assign_dogCtorLiveStorage (imms := dogCtorFinalImms vat) evm0 (locals := locals)
-        (by
-          change (dogCtorLocals vat).get? "live" = none
-          rw [dogCtorLocals, store_get_ne _ _ (by decide)]
-          simp)
-  have hassignWards :
-      assignStorageRef? config
-          { contract := contract, locals := locals, immutables := dogCtorFinalImms vat } evm1
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := locals, immutables := dogCtorFinalImms vat },
-            evm2) := by
-    simpa [evm2, dogCtorAfterWardsState] using
-      assign_dogCtorWardsCaller (imms := dogCtorFinalImms vat) evm1 (locals := locals)
-        (by
-          change (dogCtorLocals vat).get? "wards" = none
-          rw [dogCtorLocals, store_get_ne _ _ (by decide)]
-          simp)
-  simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal
-    (ExecStmt.setImmutable (value := .address vat) (ty := .address) ?_ rfl rfl) ?_
-  · simpa [locals] using evalExpr_dogCtorLocalVat (evm := evm0) vat
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignLive) ?_
-  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm1, dogCtorAfterLiveState, evm0, initState] using hperm)) (by simp [evalExpr?, pure]) hassignWards)
-    ExecBlock.nil
-
 set_option maxHeartbeats 1000000 in
 theorem dogSteleCtorExecSuccess
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress)
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc) (vat : AccountAddress)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
     steleCtorExec config contract [.address vat] σ σ₀ g A I
       (.returned
         { contract := contract, locals := dogCtorLocals vat, immutables := dogCtorFinalImms vat }
-        (dogCtorAfterWardsState
-          (dogCtorAfterLiveState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (dogCtorSlots acc.storage I))
         none) := by
+  have hbody := dogCtorBodySuccess
+    (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+    acc.storage (I := I) rfl vat hwv hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
     (argsStore := dogCtorLocals vat) ?_ rfl ?_ ?_
   · rfl
   · rfl
-  · exact ExecFuncBody.execBlockOK
-      (dogCtorBodySuccess (hperm := hperm) (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) vat hwv)
+  · exact ExecFuncBody.execBlockOK hbody
 
 theorem dogSteleCtorExecReverts_nonpayable
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}

@@ -68,9 +68,9 @@ theorem initializePoolTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
           (hv2.load (i := 4) (word := key.hooks) rfl).trans hhook.symm
         rw [hload] at rd1
         have hI' : (poolInitializePost evm (poolKeyId key) price tick fee).executionEnv = I :=
-          (storageStore_executionEnv _ _ _ _).trans hI
+          (setStorage_executionEnv _ _).trans hI
         have hσ0' : (poolInitializePost evm (poolKeyId key) price tick fee).σ₀ = s0.σ₀ := by
-          simpa only [poolInitializePost, storageStore_σ₀] using hσ0
+          simpa only [poolInitializePost, setStorage_σ₀] using hσ0
         exact afterInitializeHookTrace v (by omega) hI' hσ0' hv2 hc hb hf hfree2 rd1
 
 end Benchmarks.UniswapV4PoolManager

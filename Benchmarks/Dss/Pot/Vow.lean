@@ -52,8 +52,7 @@ theorem potVowBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (solcAddressSlotWord ⟨6⟩ σ I).toNat))])) := by
-    simpa [vowTransition, solcAddressSlotWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       potAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vowRef) (er := ({ base := "vow", steps := [] } : EvaledStorageRef))
@@ -61,6 +60,8 @@ theorem potVowBodyCore
         (by simp only [initState]; exact hwv) (by simp [vowRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vowRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vowTransition, solcAddressSlotWord, solcSlotWordAt] using h
   exact potAddressGetterBodyCore (entry := ⟨454⟩) (returnPc := ⟨418⟩)
     (routine := ⟨1357⟩) (slot := ⟨6⟩)
     hcode hdispatch hdecode hreach

@@ -83,7 +83,7 @@ theorem swapPoolLiquidityX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by change R.length + 2 + 7 ≤ 1024; omega) hperm r1
     have hm3 := hm2.expand32 (p + UInt256.ofNat 192)
       (by rw [u256_add_comm]; exact hbp192)
-    have hsrc := hsource.readModifyWrite ⟨4⟩
+    have hsrc := hsource.slotReadModifyWrite ⟨4⟩
       (fun old ↦ protocolFeeUpdateWord false old s.liquidity)
     refine ⟨storePoolLiquidity evm s.liquidity, _, _, k2, C2, hex, hsrc, ?_, hm3⟩
     simpa only [hsl, protocolFeeUpdateWord, Bool.false_eq_true, if_false, uint128Word,

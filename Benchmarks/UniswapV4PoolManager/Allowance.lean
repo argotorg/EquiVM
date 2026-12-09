@@ -30,7 +30,7 @@ theorem allowanceBodyReturns (evm : EVM.State) (locals imms : Store) (a b id : U
     ExecTransitionBody config contract evm locals allowanceTransition.body
       (.returned (calldataFrame contract locals imms evm) evm
         (some [.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (mappingSlotWord id (mappingSlotWord b (mappingSlotWord a ⟨5⟩)))).toNat)])) imms := by
   apply guardedReturnBody hwv hhi
   apply evalExpr_storage_scalar_value (hbackend := rfl) (hloc := allowance_loc a b id hca hcb)
@@ -42,7 +42,7 @@ theorem allowanceBodyReturns (evm : EVM.State) (locals imms : Store) (a b id : U
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg1") = false)).trans harg1
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg2") = false)).trans harg2
   · exact allowance_type _ _ _
-  · exact storageLocLoad_uint256_own _ _
+  · exact storageLocLoad_uint256 _ _
 
 theorem allowanceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {rdata : ByteArray} {aw : UInt256} {σ : AccountMap} {k C : Nat}
@@ -138,6 +138,7 @@ theorem poolManagerAllowanceBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManag
             have hbody := allowanceBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) args
               (immStore v) (calldataWord I.calldata 4) (calldataWord I.calldata 36) (calldataWord I.calldata 68)
               hwv hhi hcanon hcanon1 harg0 harg1 (store_get_self _ _ _) hbase
+            rw [storage_initState_load] at hbody
             exact hret.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
           · exact (decodeAddress36Reverts v (by simp) hcanon1 rdAddr1).reEquivDecodingFailed hcode hd
               (decodeCalldata_address_address_uint256_none_noncanon1 hlen hhi hcanon hcanon1)

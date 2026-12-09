@@ -62,8 +62,7 @@ theorem flipperTtlBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (ttlWord σ I).toNat))])) := by
-    simpa [ttlTransition, ttlWord, flipperUint48Offset0Word, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       flipperUint48Offset0GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := ttlRef) (er := ({ base := "ttl", steps := [] } : EvaledStorageRef))
@@ -71,6 +70,8 @@ theorem flipperTtlBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [ttlRef])
         (by simp [evalStorageRef, evalStorageRefSteps, ttlRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [ttlTransition, ttlWord, flipperUint48Offset0Word, solcSlotWordAt] using h
   exact flipperUint48Offset0GetterBodyCore (entry := ⟨635⟩) (routine := ⟨3921⟩)
     (slot := ⟨5⟩)
     hcode (flipperDispatchTtl hsel) (flipperDecode_ttl hsz)

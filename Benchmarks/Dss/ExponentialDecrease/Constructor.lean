@@ -78,80 +78,79 @@ theorem stairstepCtorReturnMem_read (I : ExecutionEnv) :
 
 /-! ## Stele constructor source semantics -/
 
-def stairstepCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+/-- The storage map after `wards[msg.sender] = 1`. -/
+def stairstepCtorSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (wardsSlot (.address I.source)) ⟨1⟩
 
-theorem assign_stairstepCtorWardsCaller (evm : EVM.State) {locals : Store}
-    (hbase : locals.get? "wards" = none) :
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage (wardsRef sender) (.int 1) =
-        .ok ({ contract := contract, locals := locals }, stairstepCtorAfterWardsState evm) := by
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_stairstepCtorWardsCaller (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {locals : Store} (hbase : locals.get? "wards" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (stairstepCtorSlots s evm₀.executionEnv)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm
-        (wardsRef sender) =
-          .ok { base := "wards", steps := [.mindex (.address evm.executionEnv.source)] } := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) (wardsRef sender) =
+          .ok { base := "wards", steps := [.mindex (.address evm₀.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some (stairstepCtorAfterWardsState evm) := by
-    simpa [stairstepCtorAfterWardsState] using
-      storageLocStore_uint256_own evm
-        (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int))
-    (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (loc := wordLoc (wardsSlot (.address evm₀.executionEnv.source)))
+    (hleaf := Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_uint256 s (wardsSlot (.address evm₀.executionEnv.source)) ⟨1⟩))
 
-theorem stairstepCtorBodySuccess
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256}
+theorem stairstepCtorBodySuccess (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := stairstepCtorAfterWardsState evm0
-    ExecBlock config { contract := contract, locals := ∅ } evm0 constructorDecl.body
-      (.ok { contract := contract, locals := ∅ } evm1) := by
-  intro evm0 evm1
-  have hassign :
-      assignStorageRef? config { contract := contract, locals := ∅ } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := ∅ }, evm1) := by
-    simpa [evm1, stairstepCtorAfterWardsState] using
-      assign_stairstepCtorWardsCaller evm0 (locals := ∅) (by simp)
+    ExecBlock config { contract := contract, locals := ∅ }
+      (evm₀.setStorage s) constructorDecl.body
+      (.ok { contract := contract, locals := ∅ }
+        (evm₀.setStorage (stairstepCtorSlots s I))) := by
+  have hassign := assign_stairstepCtorWardsCaller hex s (locals := (∅ : Store)) (by simp)
+  rw [henv] at hassign
   simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassign) ExecBlock.nil
+  · exact evalCallvalueEq_true (by simpa [henv] using hwv)
+  exact ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by simp [evalExpr?, pure]) hassign) ExecBlock.nil
+
+end Stele
 
 theorem stairstepSteleCtorExecSuccess
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256}
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
     steleCtorExec config contract [] σ σ₀ g A I
       (.returned { contract := contract, locals := ∅ }
-        (stairstepCtorAfterWardsState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (stairstepCtorSlots acc.storage I))
         none) := by
+  have hbody := stairstepCtorBodySuccess
+    (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+    acc.storage (I := I) rfl hwv hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
-    (evmState := initState σ σ₀
-      (Sat256.ofUInt256 g) A I)
+    (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
     (argsStore := (∅ : Store))
     ?_ rfl ?_ ?_
   · rfl
   · rfl
   · simpa [ExecTransitionBody, contract, constructorDecl] using
-      ExecFuncBody.execBlockOK
-        (stairstepCtorBodySuccess (hperm := hperm)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv)
+      ExecFuncBody.execBlockOK hbody
 
 theorem stairstepSteleCtorExecReverts_nonpayable
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
@@ -290,10 +289,11 @@ set_option maxHeartbeats 1000000 in
 theorem exponentialDecreaseConstructorCorrect :
     typedConstructorRefinement config exponentialDecreaseCreationBytecode contract
       (fun _ => exponentialDecreaseBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm hexists
   have hdeployed := emptyCtorDeployment_eq_initcode stairstep_selfDeployment_eq
     stairstep_ctor_params_nil hdeploy
   rw [hdeployed] at hcode
+  obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
   obtain rfl : args = [] := by
     have hlen := emptyCtorDeployment_args_length stairstep_selfDeployment_eq
       stairstep_ctor_params_nil hdeploy
@@ -315,21 +315,19 @@ theorem exponentialDecreaseConstructorCorrect :
           sstoreAccountMap I.codeOwner σ (stairstepCtorCallerWardsSlot I) ⟨1⟩ :=
         hacc
       rw [hσ'] at hsuccess
-      let evm0s :=
-        initState σ σ₀
-          (Sat256.ofUInt256 g) A I
-      refine typedConstructorRefinementFor.execution hsuccess
-        (by
-          simpa [evm0s] using
-            stairstepSteleCtorExecSuccess (hperm := hperm)
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-              (g := g) hwv)
-        ?_
-      refine ctorResultEquiv.success rfl rfl ?_ rfl
       have hslot : wardsSlot (.address I.source) = stairstepCtorCallerWardsSlot I :=
         stairstepCtorCallerWardsSlot_eq I
-      simp [evm0s, stairstepCtorAfterWardsState, storageStore_accountMap,
-        storageStore_executionEnv, initState, hslot]
+      have hMap :
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (stairstepCtorSlots acc.storage I)).accountMap =
+              sstoreAccountMap I.codeOwner σ (stairstepCtorCallerWardsSlot I) ⟨1⟩ := by
+        rw [setStorage_initState_accountMap hown, sstoreAccountMap_of_get? hown, ← hslot]
+        rfl
+      refine typedConstructorRefinementFor.execution hsuccess
+        (stairstepSteleCtorExecSuccess (hperm := hperm) (σ := σ) (σ₀ := σ₀) (A := A)
+          (I := I) (g := g) hown hwv)
+        ?_
+      exact ctorResultEquiv.success rfl rfl hMap.symm rfl
   · have hrd := stairstepCtorInitcodeRevert
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) hcode hwv

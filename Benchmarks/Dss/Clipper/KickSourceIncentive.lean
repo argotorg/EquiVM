@@ -35,7 +35,7 @@ abbrev clipperKickLocalsCoin (evmLock evmTop : EVM.State)
 
 abbrev clipperKickSourceVowAddress (evm : EVM.State) : AccountAddress :=
   AccountAddress.ofNat
-    (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
+    (UInt256.land (evm.storage.load ⟨2⟩)
       solcAddrMask).toNat
 
 abbrev clipperKickLocalsSuckRet (evmLock evmTop : EVM.State)

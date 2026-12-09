@@ -10,8 +10,8 @@ namespace Auction
 
 
 def settledState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨211⟩
-    (setBoolTrueOffset20Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨211⟩))
+  evm.setStorage (evm.storage.store ⟨211⟩
+    (setBoolTrueOffset20Word (evm.storage.load ⟨211⟩)))
 
 def settledAccounts (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨211⟩ (setBoolTrueOffset20Word (solcSlotWord σ I ⟨211⟩))
@@ -31,19 +31,11 @@ theorem settleStoreSource {evm locals} (ha : locals.get? "auction" = none)
       { base := "auction", steps := [.field "settled"] } = some (.elem .bool)
     native_decide
   · rfl
-  · exact (congrArg (Option.map (Stele.EVM.setStorage evm))
-      (storageLocStore_bool_true_offset20 (Stele.EVM.storage evm) ⟨211⟩)).trans (by
-        simp only [Option.map_some, Stele.EVM.storage_load, Stele.EVM.setStorage_store]
-        rfl)
+  · exact storageLocStore_plain (storageLocStore_bool_true_offset20 evm.storage ⟨211⟩)
 
 
 theorem SourceState.settled {s0 I σ evm} (hs : SourceState s0 I σ evm) :
     SourceState s0 I (settledAccounts σ I) (settledState evm) := by
-  have hw : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨211⟩ =
-      solcSlotWord σ I ⟨211⟩ := by
-    exact hs.storageRead _
-  unfold settledState settledAccounts
-  rw [hw, hs.env]
-  exact hs.storageWrite _ _
+  exact hs.slotReadModifyWrite ⟨211⟩ setBoolTrueOffset20Word
 
 end Auction

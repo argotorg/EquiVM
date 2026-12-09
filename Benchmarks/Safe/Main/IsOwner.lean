@@ -19,7 +19,7 @@ theorem safeIsOwnerSource (evm : EVM.State) (key : UInt256)
     ExecTransitionBody config contract evm (isOwnerArgs key) isownerTransition.body
       (.returned { contract := contract, locals := isOwnerArgs key } evm
         (some [.bool (addressMembership key (UInt256.land
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mapSlot key ⟨2⟩))
+          (evm.storage.load (mapSlot key ⟨2⟩))
           solcAddrMask))])) := by
   apply nonpayableReturnExprBodyReturns hvalue
   apply evalAddressMembership hcanon (solcAddrMask_result_canonical _)
@@ -37,7 +37,7 @@ theorem safeIsOwnerSource (evm : EVM.State) (key : UInt256)
         (keyValueToWord (.address (AccountAddress.ofNat key.toNat))) ⟨2⟩))) = _
       rw [keyValueToWord_address_of_canonical key hcanon]
       rfl
-    · exact storageLocLoad_address_offset0_own evm (mapSlot key ⟨2⟩)
+    · exact storageLocLoad_address_offset0 evm.storage (mapSlot key ⟨2⟩)
 
 set_option maxRecDepth 100000 in
 theorem safeIsOwnerTrace {I g s0 σ k C} {key : UInt256} {R : List UInt256}
@@ -97,11 +97,11 @@ theorem safeIsownerBodyCore
           have hret := safeIsOwnerTrace h2859 (by simp) hcanon
           have hbody := safeIsOwnerSource (initState σ σ₀ (.ofUInt256 g) A I)
             (calldataWord I.calldata 4) hcanon hvalue
+          rw [storage_initState_load] at hbody
           refine RDret.reEquivElim hcode hret fun _ _ hsuccess ↦ ?_
           exact reEquivSelectorExecution hdispatch (decodeCalldata_address_ok hlen hbig hcanon)
             hbody (.success hsuccess rfl rfl (.abi (returnEquiv_of_encode
-              (by simpa [bool, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-                State.lookupAccount] using (boolReturnEncoding (addressMembership
+              (by simpa [bool, solcSlotWordAt] using (boolReturnEncoding (addressMembership
                 (calldataWord I.calldata 4) (UInt256.land
                   (solcSlotWordAt (mapSlot (calldataWord I.calldata 4) ⟨2⟩) σ I) solcAddrMask)))))))
         · have hrev := safeDecodeAddressNoncanon h9591 (by simp) hcheck hcanon

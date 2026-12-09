@@ -47,9 +47,9 @@ theorem uniswapSwapBody
               (uniswapReachSwapBody (σ := σ) (σ₀ := σ₀) (A := A)
                 (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
             let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
-            have hstorage : Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ =
-                (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) := by
-              rfl
+            have hstorage : evmS.storage.load ⟨12⟩ =
+                (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) :=
+              storage_initState_load σ σ₀ (Sat256.ofUInt256 g) A I ⟨12⟩
             by_cases hlocked : (σ.get? I.codeOwner |>.option ⟨0⟩
                 (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠ ⟨1⟩
             · have rdRev := RD.uniswapSwapLockedReverts rd1475 hlocked (by simp only [List.length_cons, List.length_nil]; omega)
@@ -64,9 +64,9 @@ theorem uniswapSwapBody
               let evmL := uniswapLockEnteredState evmS
               have hpost : sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩ = evmL.accountMap := by
                 simp [evmL, uniswapLockEnteredState, uniswapUnlockedState,
-                  storageStore_accountMap, evmS, initState]
+                  setStorage_storage_store_accountMap, setStorage_store_accountMap, evmS, initState]
               have heL : evmL.executionEnv = I := by
-                simp only [evmL, uniswapLockEnteredState, uniswapUnlockedState, storageStore_executionEnv, evmS, initState]
+                simp only [evmL, uniswapLockEnteredState, uniswapUnlockedState, setStorage_executionEnv, evmS, initState]
               rcases uniswapSwapOutputGuardRuntimeCases rd1556 (by simp only [List.length_cons, List.length_nil]; omega) with
                 ⟨hzero, rdRev⟩ | ⟨hpos, _, _, rd1628⟩
               · exact rdRev.reEquivExecutionRevert hcode hdispatch
@@ -145,7 +145,7 @@ theorem uniswapSwapBody
                         (uniswapAddressAtSlot evmL ⟨7⟩) (AccountAddress.ofNat (swapToWord I).toNat)
                         rd1870 hpost heL
                         (by simp only [evmL, uniswapLockEnteredState, uniswapUnlockedState,
-                          storageStore_σ0, evmS, initState])
+                          setStorage_σ₀, evmS, initState])
                         (caller := { contract := contract, locals := swapTokenStore evmL I })
                         rfl ht0 ht1 hto ha0 ha1 htarget0 htarget1 hrecipient hperm
                         safeTransferMemoryReady_initial (by native_decide)
@@ -316,7 +316,7 @@ theorem uniswapSwapBody
                                   have haFinal : sstoreAccountMap I.codeOwner σU ⟨12⟩ ⟨1⟩ =
                                       (uniswapLockExitedState evmU).accountMap := by
                                     simpa only [uniswapLockExitedState, uniswapUnlockedState,
-                                      storageStore_accountMap, heU] using
+                                      setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, heU] using
                                       congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) haU
                                   exact rdRet.reEquivExecutionGen hcode hdispatch
                                     (uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload) hbody
@@ -356,10 +356,10 @@ theorem uniswapSwapBodyAnyPerm
               (uniswapReachSwapBody (σ := σ) (σ₀ := σ₀) (A := A)
                 (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
             let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
-            have hstorage : Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ =
+            have hstorage : evmS.storage.load ⟨12⟩ =
                 (σ.get? I.codeOwner |>.option ⟨0⟩
-                  (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) := by
-              rfl
+                  (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) :=
+              storage_initState_load σ σ₀ (Sat256.ofUInt256 g) A I ⟨12⟩
             have hdecode := uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload
             by_cases hlocked : (σ.get? I.codeOwner |>.option ⟨0⟩
                 (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠ ⟨1⟩

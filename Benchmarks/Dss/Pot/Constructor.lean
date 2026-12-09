@@ -21,7 +21,8 @@ set_option maxHeartbeats 1000000 in
 theorem potConstructorCorrect :
     typedConstructorRefinement config potCreationBytecode contract (fun _ => potBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm _hacc
+    hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
   rcases potCtorDeployment_shape hdeploy with ⟨vat, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = potCtorCode vat := by
@@ -47,58 +48,22 @@ theorem potConstructorCorrect :
       have hσ' : s.accountMap = σLive := by
         simpa [σWards, σVat, σDsr, σChi, σRho, σLive] using hacc
       rw [hσ'] at hsuccess
-      let evm0s :=
-        initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1s := potCtorAfterWardsState evm0s
-      let evm2s := potCtorAfterVatState evm1s vat
-      let evm3s := potCtorAfterDsrState evm2s
-      let evm4s := potCtorAfterChiState evm3s
-      let evm5s := potCtorAfterRhoState evm4s
-      let evm6s := potCtorAfterLiveState evm5s
       have hslot : wardsSlot (.address I.source) = potCtorCallerWardsSlot I :=
         potCtorCallerWardsSlot_eq I
-      have hMapWards : evm1s.accountMap = σWards := by
-        simp [evm1s, evm0s, σWards, potCtorAfterWardsState, initState,
-          storageStore_accountMap, hslot]
-      have hOldVat :
-          solcSlotWord σWards I ⟨5⟩ =
-            Stele.EVM.storageLoad evm1s evm1s.executionEnv.codeOwner ⟨5⟩ := by
-        rw [← hMapWards]
-        simp [evm1s, evm0s, potCtorAfterWardsState, initState,
-          Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-          solcSlotWord, storageStore_executionEnv]
-      have hee1 : evm1s.executionEnv = I := by
-        simp only [evm1s, evm0s, potCtorAfterWardsState, storageStore_executionEnv, initState]
-      have hee2 : evm2s.executionEnv = I := by
-        simp only [evm2s, potCtorAfterVatState, storageStore_executionEnv, hee1]
-      have hee3 : evm3s.executionEnv = I := by
-        simp only [evm3s, potCtorAfterDsrState, storageStore_executionEnv, hee2]
-      have hee4 : evm4s.executionEnv = I := by
-        simp only [evm4s, potCtorAfterChiState, storageStore_executionEnv, hee3]
-      have hee5 : evm5s.executionEnv = I := by
-        simp only [evm5s, potCtorAfterRhoState, storageStore_executionEnv, hee4]
-      have hMapVat : evm2s.accountMap = σVat := by
-        unfold evm2s potCtorAfterVatState
-        rw [storageStore_accountMap]
-        dsimp [σVat, potCtorVatStored]
-        rw [hMapWards, ← hee1, hOldVat.symm]
-        rw [hee1]
-      have hMapDsr : evm3s.accountMap = σDsr := by
-        simp [evm3s, potCtorAfterDsrState, storageStore_accountMap, σDsr, hMapVat, hee2]
-      have hMapChi : evm4s.accountMap = σChi := by
-        simp [evm4s, potCtorAfterChiState, storageStore_accountMap, σChi, hMapDsr, hee3]
-      have hMapRho : evm5s.accountMap = σRho := by
-        simp [evm5s, potCtorAfterRhoState, storageStore_accountMap, σRho, hMapChi, hee4]
-      have hMapLive : evm6s.accountMap = σLive := by
-        simp [evm6s, potCtorAfterLiveState, storageStore_accountMap, σLive, hMapRho, hee5]
+      have hMap :
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (potCtorSlots acc.storage I vat)).accountMap = σLive := by
+        rw [setStorage_initState_accountMap hown]
+        dsimp only [σLive, σRho, σChi, σDsr, σVat, σWards, potCtorVatStored]
+        rw [sstoreAccountMap_of_get? hown, ← hslot]
+        rw [solcSlotWord_insert_storage]
+        simp only [sstoreAccountMap_insert_storage]
+        rfl
       refine typedConstructorRefinementFor.execution hsuccess
-        (by
-          simpa [evm0s, evm1s, evm2s, evm3s, evm4s, evm5s, evm6s, potCtorPostState] using
-            potSteleCtorExecSuccess (hperm := hperm)
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-              (g := g) vat hwv)
+        (potSteleCtorExecSuccess (hperm := hperm) (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+          (g := g) hown vat hwv)
         ?_
-      exact ctorResultEquiv.success rfl rfl hMapLive.symm rfl
+      exact ctorResultEquiv.success rfl rfl hMap.symm rfl
   · have hrd := potInitcodeNonpayableRevert
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) vat hcodeCtor hwv

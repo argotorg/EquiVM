@@ -52,12 +52,12 @@ theorem packedSint_load_slot (s : SlotMap) (slot : UInt256)
 theorem packedSint_load (evm : EVM.State) (slot : UInt256)
     (offset : Fin 32) (size : Fin 33) (width : ABI.BitWidth)
     {hbound : offset.val + size.val - 1 < 32} :
-    storageLocLoad (Stele.EVM.storage evm)
+    storageLocLoad evm.storage
       { slot := slot, offset := offset, size := size, hbound := hbound, type := .int (.sint width) } =
       .int (normalizeInt (.sint width)
-        (packedUint (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+        (packedUint (evm.storage.load slot)
           offset.val size.val).toNat) := by
-  rw [packedSint_load_slot, Stele.EVM.storage_load]
+  exact packedSint_load_slot _ slot offset size width
 
 theorem signextend104_bitvec (x : BitVec 256) :
     (UInt256.signextend ⟨12⟩ ⟨x.toFin⟩).val =

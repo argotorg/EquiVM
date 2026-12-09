@@ -26,15 +26,15 @@ def attestationBoolLoc (slot : UInt256) : StorageLoc :=
   {slot := slot, offset := 20, size := 1, hbound := by decide, type := .bool}
 
 def attestationStoredFields (evm : EVM.State) (slot : UInt256) : List (Ident × Value) := [
-  ("uid", storageLocLoad (Stele.EVM.storage evm) (bytes32Loc slot)),
-  ("schema", storageLocLoad (Stele.EVM.storage evm) (bytes32Loc (slot + ⟨1⟩))),
-  ("time", storageLocLoad (Stele.EVM.storage evm) (attestationU64Loc (slot + ⟨2⟩) 0 (by decide))),
-  ("expirationTime", storageLocLoad (Stele.EVM.storage evm) (attestationU64Loc (slot + ⟨2⟩) 8 (by decide))),
-  ("revocationTime", storageLocLoad (Stele.EVM.storage evm) (attestationU64Loc (slot + ⟨2⟩) 16 (by decide))),
-  ("refUID", storageLocLoad (Stele.EVM.storage evm) (bytes32Loc (slot + ⟨3⟩))),
-  ("recipient", storageLocLoad (Stele.EVM.storage evm) (addressOffset0Loc (slot + ⟨4⟩))),
-  ("attester", storageLocLoad (Stele.EVM.storage evm) (addressOffset0Loc (slot + ⟨5⟩))),
-  ("revocable", storageLocLoad (Stele.EVM.storage evm) (attestationBoolLoc (slot + ⟨5⟩)))]
+  ("uid", storageLocLoad evm.storage (bytes32Loc slot)),
+  ("schema", storageLocLoad evm.storage (bytes32Loc (slot + ⟨1⟩))),
+  ("time", storageLocLoad evm.storage (attestationU64Loc (slot + ⟨2⟩) 0 (by decide))),
+  ("expirationTime", storageLocLoad evm.storage (attestationU64Loc (slot + ⟨2⟩) 8 (by decide))),
+  ("revocationTime", storageLocLoad evm.storage (attestationU64Loc (slot + ⟨2⟩) 16 (by decide))),
+  ("refUID", storageLocLoad evm.storage (bytes32Loc (slot + ⟨3⟩))),
+  ("recipient", storageLocLoad evm.storage (addressOffset0Loc (slot + ⟨4⟩))),
+  ("attester", storageLocLoad evm.storage (addressOffset0Loc (slot + ⟨5⟩))),
+  ("revocable", storageLocLoad evm.storage (attestationBoolLoc (slot + ⟨5⟩)))]
 
 def attestationValue (evm : EVM.State) (word : UInt256) (payload : Value) : Value :=
   .struct "Attestation" (attestationStoredFields evm (dbSlot word) ++ [("data", payload)])
@@ -74,8 +74,8 @@ theorem solidityReadFields_cons_leaf {layout : StorageLayout} {s : SlotMap}
   simp only [solidityLeafLoc?_of_leaf hloc, EvalResult.ofOption, bind, EvalResult.bind, pure]
 
 theorem attestation_readFields (evm : EVM.State) (word : UInt256) :
-    config.storageBackend.read (attestationER word) attestationType (Stele.EVM.storage evm) =
-      (config.storageBackend.read (attestationFieldER word "data") .bytes (Stele.EVM.storage evm)).bind
+    config.storageBackend.read (attestationER word) attestationType evm.storage =
+      (config.storageBackend.read (attestationFieldER word "data") .bytes evm.storage).bind
         (fun payload => .ok (attestationValue evm word payload)) := by
   rw [easStorageBackend]
   simp only [solidityStorageBackend]
@@ -129,6 +129,6 @@ theorem attestation_readFields (evm : EVM.State) (word : UInt256) :
   rw [solidityReadFields?, solidityReadFields?]
   rw [show {attestationER word with steps := (attestationER word).steps ++ [.field "data"]} =
     attestationFieldER word "data" from rfl]
-  cases hr : solidityReadStorage? easStorageLayout (Stele.EVM.storage evm) (attestationFieldER word "data") .bytes <;> rfl
+  cases hr : solidityReadStorage? easStorageLayout evm.storage (attestationFieldER word "data") .bytes <;> rfl
 
 end Benchmarks.EAS.EAS

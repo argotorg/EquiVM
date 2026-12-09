@@ -22,7 +22,7 @@ theorem ballotChairpersonBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody ballotConfig ballotContract evm locals chairpersonGetter.body
       (.returned { contract := ballotContract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
+          (UInt256.land (evm.storage.load ⟨0⟩)
             solcAddrMask).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -34,8 +34,8 @@ theorem ballotChairpersonBodyReturns (evm : EVM.State) (locals : Store)
         decide
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := by rfl)]
-      change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm) (addressOffset0Loc ⟨0⟩)) = _
-      rw [storageLocLoad_address_offset0_own])
+      change EvalResult.ok (storageLocLoad evm.storage (addressOffset0Loc ⟨0⟩)) = _
+      rw [storageLocLoad_address_offset0])
 
 theorem ballotX_chairperson {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD ballotBytecode I g (initState σ σ₀ g A I) ⟨203⟩ [sel]
@@ -109,10 +109,11 @@ theorem ballotChairpersonBodyCore
         (.returned { contract := ballotContract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (chairpersonReturnWord σ I).toNat))])) := by
-    simpa [chairpersonWord, chairpersonReturnWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using ballotChairpersonBodyReturns
+    have h := ballotChairpersonBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    rw [storage_initState_load] at h
+    exact h
   exact (ballotX_chairperson (g := Sat256.ofUInt256 g) hreach).reEquivExecutionGen
     hcode hd hdec hbody (by rfl)
     (returnEquiv_of_encode (solcAddressReturnEncoding (addrTy := addr) rfl (chairpersonWord σ I)))

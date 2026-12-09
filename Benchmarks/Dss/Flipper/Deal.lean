@@ -284,7 +284,7 @@ theorem flipperDealBodyCoreCatCallDepthLimit {σ σ₀ A I}
         (dealClawArgVals (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
           some ((dealCatCallMem σ I).readWithPadding 128 36) := by
     simpa [dealClawArgVals, dealClawArgValsOf, initState, solcSlotWordAt,
-      solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+      solcSlotWord, storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
       bidTabWord, bidSlotOfWord, bidBaseOfWord] using dealCatCallMem_encode σ I
   have hcallCat :=
     Reasoning.Theory.callNotMade_depthLimit (cfg := config)
@@ -370,7 +370,7 @@ theorem flipperDealBodyCoreCatPostCall {σ σ₀ A I}
       [Value.int (Int.ofNat (bidTabWord (dealId I) σ I).toNat)] =
         dealClawArgVals evm0 := by
     simpa [dealClawArgVals, dealClawArgValsOf, evm0, initState,
-      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+      storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
       bidTabWord, solcSlotWordAt, solcSlotWord] using
       (rfl : [Value.int (Int.ofNat (bidTabWord (dealId I) σ I).toNat)] =
         [Value.int (Int.ofNat (bidTabWord (dealId I) σ I).toNat)])

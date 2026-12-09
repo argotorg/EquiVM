@@ -29,16 +29,16 @@ theorem totalReadTail_returns (v : CometWithExtendedAssetListImmutables)
     (hi : frame.immutables = immStore v)
     (hp : frame.locals.get? (totalsPrincipalName borrow) = none)
     (hv : CurrentIndicesValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)) :
-    let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-    let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)) :
+    let w0 := evm.storage.load ⟨0⟩
+    let w1 := evm.storage.load ⟨1⟩
     ∃ final, ExecBlock config (currentIndicesFrame frame v w0 w1 (timestampWord evm.executionEnv))
       evm (totalReadTail borrow) (.returned final evm
         (some [.int (totalReadWord v w0 w1 (timestampWord evm.executionEnv) borrow).toNat])) := by
   dsimp only
-  let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-  let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+  let w0 := evm.storage.load ⟨0⟩
+  let w1 := evm.storage.load ⟨1⟩
   let time := timestampWord evm.executionEnv
   let idx := currentIndex v w0 w1 time borrow
   let f0 := currentIndicesFrame frame v w0 w1 time
@@ -85,9 +85,9 @@ theorem getTotal_returns {σ σ₀ A I} {g : Sat256}
   let evm := initState σ σ₀ g A I
   let frame := calldataLocalFrame { contract := contract, locals := ∅, immutables := immStore v } evm
   have hvs : CurrentIndicesValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv) := by
-    simpa only [evm, storageLoad_initState_solcSlotWord, solcSlotWordAt] using hvalid
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv) := by
+    simpa only [evm, storage_initState_load, solcSlotWordAt] using hvalid
   obtain ⟨final, hf⟩ := totalReadTail_returns v frame evm borrow rfl rfl
     (by cases borrow <;> simp [frame, calldataLocalFrame, totalsPrincipalName]) hvs
   refine ⟨final, ?_⟩
@@ -99,7 +99,7 @@ theorem getTotal_returns {σ σ₀ A I} {g : Sat256}
   dsimp only at hb
   rw [if_pos hvs] at hb
   have hfull := execBlockAppendOk hb hf
-  simpa only [evm, storageLoad_initState_solcSlotWord, solcSlotWordAt] using hfull
+  simpa only [evm, storage_initState_load, solcSlotWordAt] using hfull
 
 theorem getTotal_reverts {σ σ₀ A I} {g : Sat256}
     (v : CometWithExtendedAssetListImmutables) (borrow : Bool)
@@ -117,9 +117,9 @@ theorem getTotal_reverts {σ σ₀ A I} {g : Sat256}
     (by simp [frame, calldataLocalFrame])
   dsimp only at hb
   have hvs : ¬ CurrentIndicesValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv) := by
-    simpa only [evm, storageLoad_initState_solcSlotWord, solcSlotWordAt] using hvalid
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv) := by
+    simpa only [evm, storage_initState_load, solcSlotWordAt] using hvalid
   rw [if_neg hvs] at hb
   exact execBlockAppendReverted hb
 

@@ -264,23 +264,23 @@ theorem vowFlapBodyPrefix
           (true, evmSinStele, outSin) false →
         config.externalABI.decode? "sin" outSin =
           some [.int (Int.ofNat vatSin0.toNat)] →
-        Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨10⟩ =
+        evmSinStele.storage.load ⟨10⟩ =
           BumpVal →
         BumpVal = solcSlotWordAt ⟨10⟩ σ I →
         surplus0 = vatSin0 + BumpVal →
         vatSin0.toNat + BumpVal.toNat < UInt256.size →
-        Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨11⟩ =
+        evmSinStele.storage.load ⟨11⟩ =
           HumpVal →
         surplusNeed = surplus0 + HumpVal →
         surplus0.toNat + HumpVal.toNat < UInt256.size →
-        Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨1⟩ =
+        evmSinStele.storage.load ⟨1⟩ =
           solcSlotWordAt ⟨1⟩ σ I →
         I.depth.val < 1024 →
         evmSinStele.σ₀ = σ₀ →
         evmSinStele.executionEnv = I →
         Eq σ_sin evmSinStele.accountMap →
         (∀ slot : UInt256,
-          Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner slot =
+          evmSinStele.storage.load slot =
             solcSlotWordAt slot σ_sin I) →
         (∀ slot : UInt256,
           solcSlotWordAt slot evmSinStele.accountMap I = solcSlotWordAt slot σ I) →
@@ -334,7 +334,7 @@ theorem vowFlapBodyPrefix
                   substate := A_sin },
               outSin) false := by
         simpa using hcallSinEvmRaw
-      let evmSinStele :=
+      let evmSinStele : EVM.State :=
         { initState σ σ₀ (Sat256.ofUInt256 g) A I with
             accountMap := σ_sin
             substate := A_sin }
@@ -367,7 +367,7 @@ theorem vowFlapBodyPrefix
         { initState σ σ₀ (Sat256.ofUInt256 g) A I with
             accountMap := σ_sin
             substate := A_sin }
-      let evmSinStele :=
+      let evmSinStele : EVM.State :=
         { initState σ σ₀ (Sat256.ofUInt256 g) A I with
             accountMap := σ_sin
             substate := A_sin }
@@ -386,17 +386,15 @@ theorem vowFlapBodyPrefix
               some [.int (Int.ofNat vatSin0.toNat)] := by
           simpa [vatSin0] using vatSinDecode_ok (o := outSin) ho32Sin
         have hslotLoad : ∀ slot : UInt256,
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner slot =
+            evmSinStele.storage.load slot =
               solcSlotWordAt slot σ_sin I := by
           intro slot
-          have h := hStateSin.storageLoad_codeOwner slot
-          rw [← h]
-          simp [evmSinEvm, initState, Stele.EVM.storageLoad, State.lookupAccount,
-            Account.lookupStorage, solcSlotWordAt, solcSlotWord]
+          rw [storage_load_eq_solcSlotWord, ← hStateSin.accountMap, ← hStateSin.executionEnv]
+          simp [evmSinEvm, initState, solcSlotWordAt, solcSlotWord]
         let BumpVal : UInt256 := solcSlotWordAt ⟨10⟩ σ_sin I
         let HumpVal : UInt256 := solcSlotWordAt ⟨11⟩ σ_sin I
         have hBumpLoad :
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨10⟩ =
+            evmSinStele.storage.load ⟨10⟩ =
               BumpVal := by
           simpa [BumpVal] using hslotLoad ⟨10⟩
         obtain ⟨_, _, rd978⟩ :=
@@ -413,7 +411,7 @@ theorem vowFlapBodyPrefix
           RD.vowFlapSurplus0AddSuccess (by simpa [vatSin0] using rd978)
             (by simpa [BumpVal] using hfit0)
         have hHumpLoad :
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨11⟩ =
+            evmSinStele.storage.load ⟨11⟩ =
               HumpVal := by
           simpa [HumpVal] using hslotLoad ⟨11⟩
         by_cases hoverNeed : UInt256.size ≤ surplus0.toNat + HumpVal.toNat
@@ -452,7 +450,7 @@ theorem vowFlapBodyPrefix
         have hBumpStele : BumpVal = solcSlotWordAt ⟨10⟩ σ I := by
           simpa [BumpVal] using Eq.trans (hSlotSinStele ⟨10⟩) (hSlotSteleStatic ⟨10⟩)
         have hvatLoadSin :
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨1⟩ =
+            evmSinStele.storage.load ⟨1⟩ =
               solcSlotWordAt ⟨1⟩ σ I := by
           rw [hslotLoad, hSlotSinStele, hSlotSteleStatic]
         have hσ0Sin : evmSinStele.σ₀ = σ₀ := by
@@ -536,16 +534,16 @@ theorem vowFlapBodyToSin1
           (true, evmSinStele, outSin) false →
         config.externalABI.decode? "sin" outSin =
           some [.int (Int.ofNat vatSin0.toNat)] →
-        Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨10⟩ =
+        evmSinStele.storage.load ⟨10⟩ =
           BumpVal →
         BumpVal = solcSlotWordAt ⟨10⟩ σ I →
         surplus0 = vatSin0 + BumpVal →
         vatSin0.toNat + BumpVal.toNat < UInt256.size →
-        Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨11⟩ =
+        evmSinStele.storage.load ⟨11⟩ =
           HumpVal →
         surplusNeed = surplus0 + HumpVal →
         surplus0.toNat + HumpVal.toNat < UInt256.size →
-        Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨1⟩ =
+        evmSinStele.storage.load ⟨1⟩ =
           solcSlotWordAt ⟨1⟩ σ I →
         0 < (UInt256.ofNat
           ((evmSinStele.lookupAccount (kissVatAddress σ I)).option 0
@@ -555,14 +553,14 @@ theorem vowFlapBodyToSin1
         config.externalABI.decode? "dai" outDai =
           some [.int (Int.ofNat vatDai.toNat)] →
         surplusNeed.toNat ≤ vatDai.toNat →
-        Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨1⟩ =
+        evmDaiStele.storage.load ⟨1⟩ =
           solcSlotWordAt ⟨1⟩ σ I →
         I.depth.val < 1024 →
         evmDaiStele.σ₀ = σ₀ →
         evmDaiStele.executionEnv = I →
         Eq σ_dai evmDaiStele.accountMap →
         (∀ slot : UInt256,
-          Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner slot =
+          evmDaiStele.storage.load slot =
             solcSlotWordAt slot σ_dai I) →
         (∀ slot : UInt256,
           solcSlotWordAt slot evmDaiStele.accountMap I = solcSlotWordAt slot σ I) →
@@ -677,7 +675,7 @@ theorem vowFlapBodyToSin1
   obtain ⟨A_dai_stele, hcallDaiSteleRaw⟩ :=
     typedCallViaEVM_zero_setSubstate hcallDaiSteleBase hdepthNeBase
       evmSinStele.substate
-  let evmDaiStele :=
+  let evmDaiStele : EVM.State :=
     { evmSinStele with
         accountMap := σ_dai_stele
         substate := A_dai_stele }
@@ -739,13 +737,11 @@ theorem vowFlapBodyToSin1
         · simpa [evmDaiEvmOut, evmDaiStele, initState] using henvSin.symm
         · simpa [evmDaiEvmOut, evmDaiStele] using hAccountsDai
       have hslotDaiLoad : ∀ slot : UInt256,
-          Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner slot =
+          evmDaiStele.storage.load slot =
             solcSlotWordAt slot σ_dai I := by
         intro slot
-        have h := hStateDai.storageLoad_codeOwner slot
-        rw [← h]
-        simp [evmDaiEvmOut, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          Account.lookupStorage, solcSlotWordAt, solcSlotWord]
+        rw [storage_load_eq_solcSlotWord, ← hStateDai.accountMap, ← hStateDai.executionEnv]
+        simp [evmDaiEvmOut, initState, solcSlotWordAt, solcSlotWord]
       have hAccountsDaiOut : Eq σ_dai evmDaiStele.accountMap := by
         simpa [evmDaiEvmOut, evmDaiStele] using hAccountsDai
       have henvDai : evmDaiStele.executionEnv = I := by
@@ -764,10 +760,10 @@ theorem vowFlapBodyToSin1
           simpa [solcSlotWordAt, solcSlotWord, henvDai, henvSin] using hstatic
         rw [hslot, hSlotSinStatic slot]
       have hvatLoadDai :
-          Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨1⟩ =
+          evmDaiStele.storage.load ⟨1⟩ =
             solcSlotWordAt ⟨1⟩ σ I := by
         calc
-          Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨1⟩ =
+          evmDaiStele.storage.load ⟨1⟩ =
               solcSlotWordAt ⟨1⟩ σ_dai I := hslotDaiLoad ⟨1⟩
           _ = solcSlotWordAt ⟨1⟩ evmDaiStele.accountMap I :=
             congrArg (fun accounts => solcSlotWordAt ⟨1⟩ accounts I) hAccountsDaiOut
@@ -817,14 +813,14 @@ theorem vowFlapBodyToSub
           (true, evmSin0, outSin0) false →
         config.externalABI.decode? "sin" outSin0 =
           some [.int (Int.ofNat vatSin0.toNat)] →
-        Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨10⟩ = BumpVal →
+        evmSin0.storage.load ⟨10⟩ = BumpVal →
         BumpVal = solcSlotWordAt ⟨10⟩ σ I →
         surplus0 = vatSin0 + BumpVal →
         vatSin0.toNat + BumpVal.toNat < UInt256.size →
-        Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨11⟩ = HumpVal →
+        evmSin0.storage.load ⟨11⟩ = HumpVal →
         surplusNeed = surplus0 + HumpVal →
         surplus0.toNat + HumpVal.toNat < UInt256.size →
-        Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨1⟩ =
+        evmSin0.storage.load ⟨1⟩ =
           solcSlotWordAt ⟨1⟩ σ I →
         0 < (UInt256.ofNat
           ((evmSin0.lookupAccount (kissVatAddress σ I)).option 0
@@ -835,7 +831,7 @@ theorem vowFlapBodyToSub
           some [.int (Int.ofNat vatDai.toNat)] →
         evmDai.executionEnv.codeOwner = I.codeOwner →
         surplusNeed.toNat ≤ vatDai.toNat →
-        Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+        evmDai.storage.load ⟨1⟩ =
           solcSlotWordAt ⟨1⟩ σ I →
         0 < (UInt256.ofNat
           ((evmDai.lookupAccount (kissVatAddress σ I)).option 0
@@ -849,7 +845,7 @@ theorem vowFlapBodyToSub
         evmSin1.executionEnv = I →
         Eq σ_sin1 evmSin1.accountMap →
         (∀ slot : UInt256,
-          Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner slot =
+          evmSin1.storage.load slot =
             solcSlotWordAt slot σ_sin1 I) →
         (∀ slot : UInt256,
           solcSlotWordAt slot evmSin1.accountMap I = solcSlotWordAt slot σ I) →
@@ -963,7 +959,7 @@ theorem vowFlapBodyToSub
   obtain ⟨A_sin1_stele, hcallSin1SteleRaw⟩ :=
     typedCallViaEVM_zero_setSubstate hcallSin1SteleBase hdepthNeBase
       evmDaiStele.substate
-  let evmSin1Stele :=
+  let evmSin1Stele : EVM.State :=
     { evmDaiStele with
         accountMap := σ_sin1_stele
         substate := A_sin1_stele }
@@ -1016,13 +1012,11 @@ theorem vowFlapBodyToSub
         · simpa [evmSin1EvmOut, evmSin1Stele, initState] using henvDai.symm
         · simpa [evmSin1EvmOut, evmSin1Stele] using hAccountsSin1
       have hslotSin1Load : ∀ slot : UInt256,
-          Stele.EVM.storageLoad evmSin1Stele evmSin1Stele.executionEnv.codeOwner slot =
+          evmSin1Stele.storage.load slot =
             solcSlotWordAt slot σ_sin1 I := by
         intro slot
-        have h := hStateSin1.storageLoad_codeOwner slot
-        rw [← h]
-        simp [evmSin1EvmOut, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          Account.lookupStorage, solcSlotWordAt, solcSlotWord]
+        rw [storage_load_eq_solcSlotWord, ← hStateSin1.accountMap, ← hStateSin1.executionEnv]
+        simp [evmSin1EvmOut, initState, solcSlotWordAt, solcSlotWord]
       have hAccountsSin1Out : Eq σ_sin1 evmSin1Stele.accountMap := by
         simpa [evmSin1EvmOut, evmSin1Stele] using hAccountsSin1
       have hσ0Sin1 : evmSin1Stele.σ₀ = σ₀ := by
@@ -1084,14 +1078,14 @@ theorem vowFlapBodyToKick
           (true, evmSin0, outSin0) false →
         config.externalABI.decode? "sin" outSin0 =
           some [.int (Int.ofNat vatSin0.toNat)] →
-        Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨10⟩ = BumpVal →
+        evmSin0.storage.load ⟨10⟩ = BumpVal →
         BumpVal = solcSlotWordAt ⟨10⟩ σ I →
         surplus0 = vatSin0 + BumpVal →
         vatSin0.toNat + BumpVal.toNat < UInt256.size →
-        Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨11⟩ = HumpVal →
+        evmSin0.storage.load ⟨11⟩ = HumpVal →
         surplusNeed = surplus0 + HumpVal →
         surplus0.toNat + HumpVal.toNat < UInt256.size →
-        Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨1⟩ =
+        evmSin0.storage.load ⟨1⟩ =
           solcSlotWordAt ⟨1⟩ σ I →
         0 < (UInt256.ofNat
           ((evmSin0.lookupAccount (kissVatAddress σ I)).option 0
@@ -1102,7 +1096,7 @@ theorem vowFlapBodyToKick
           some [.int (Int.ofNat vatDai.toNat)] →
         evmDai.executionEnv.codeOwner = I.codeOwner →
         surplusNeed.toNat ≤ vatDai.toNat →
-        Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+        evmDai.storage.load ⟨1⟩ =
           solcSlotWordAt ⟨1⟩ σ I →
         0 < (UInt256.ofNat
           ((evmDai.lookupAccount (kissVatAddress σ I)).option 0
@@ -1111,11 +1105,11 @@ theorem vowFlapBodyToKick
           [.address I.codeOwner] (true, evmSin1, outSin1) false →
         config.externalABI.decode? "sin" outSin1 =
           some [.int (Int.ofNat vatSin1.toNat)] →
-        Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner ⟨5⟩ =
+        evmSin1.storage.load ⟨5⟩ =
           solcSlotWordAt ⟨5⟩ σ_sin1 I →
         freeSin = UInt256.sub vatSin1 (solcSlotWordAt ⟨5⟩ σ_sin1 I) →
         (solcSlotWordAt ⟨5⟩ σ_sin1 I).toNat ≤ vatSin1.toNat →
-        Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner ⟨6⟩ =
+        evmSin1.storage.load ⟨6⟩ =
           solcSlotWordAt ⟨6⟩ σ_sin1 I →
         debt = UInt256.sub freeSin (solcSlotWordAt ⟨6⟩ σ_sin1 I) →
         (solcSlotWordAt ⟨6⟩ σ_sin1 I).toNat ≤ freeSin.toNat →
@@ -1125,7 +1119,7 @@ theorem vowFlapBodyToKick
         evmSin1.executionEnv = I →
         Eq σ_sin1 evmSin1.accountMap →
         (∀ slot : UInt256,
-          Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner slot =
+          evmSin1.storage.load slot =
             solcSlotWordAt slot σ_sin1 I) →
         (∀ slot : UInt256,
           solcSlotWordAt slot evmSin1.accountMap I = solcSlotWordAt slot σ I) →
@@ -1155,7 +1149,7 @@ theorem vowFlapBodyToKick
   let SinVal : UInt256 := solcSlotWordAt ⟨5⟩ σ_sin1 I
   let AshVal : UInt256 := solcSlotWordAt ⟨6⟩ σ_sin1 I
   have hSinLoad :
-      Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner ⟨5⟩ = SinVal := by
+      evmSin1.storage.load ⟨5⟩ = SinVal := by
     simpa [SinVal] using hslotSin1Load ⟨5⟩
   by_cases hfreeUnder : vatSin1.toNat < SinVal.toNat
   · exact vowFlapFreeSinUnderflowBodyCore (acc := σ_sin1)
@@ -1173,7 +1167,7 @@ theorem vowFlapBodyToKick
     RD.vowFlapFreeSinSubSuccess (by simpa [SinVal] using rd1318)
       (by simpa [SinVal] using hfreeOk)
   have hAshLoad :
-      Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner ⟨6⟩ = AshVal := by
+      evmSin1.storage.load ⟨6⟩ = AshVal := by
     simpa [AshVal] using hslotSin1Load ⟨6⟩
   by_cases hdebtUnder : freeSin.toNat < AshVal.toNat
   · exact vowFlapDebtUnderflowBodyCore (acc := σ_sin1)
@@ -1248,7 +1242,7 @@ theorem vowFlapBody {σ σ₀ A I} {g : UInt256}
       _ = solcSlotWordAt ⟨10⟩ σ I := hSlotSin1Static ⟨10⟩
       _ = BumpVal := hBumpStele.symm
   have hBumpLoad1 :
-      Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner ⟨10⟩ = BumpVal := by
+      evmSin1.storage.load ⟨10⟩ = BumpVal := by
     simpa [hBumpSin1] using hslotSin1Load ⟨10⟩
   have hownerSin1 : evmSin1.executionEnv.codeOwner = I.codeOwner := by
     simp [henvSin1]

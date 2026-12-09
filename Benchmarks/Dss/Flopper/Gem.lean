@@ -70,8 +70,7 @@ theorem flopperGemBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (gemWord σ I).toNat))])) := by
-    simpa [gemTransition, gemWord, solcAddressSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       flopperAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := gemRef) (er := ({ base := "gem", steps := [] } : EvaledStorageRef))
@@ -79,6 +78,8 @@ theorem flopperGemBodyCore
         (by simp only [initState]; exact hwv) (by simp [gemRef])
         (by simp [evalStorageRef, evalStorageRefSteps, gemRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [gemTransition, gemWord, solcAddressSlotWord, initState] using h
   exact flopperAddressGetterBodyCore (entry := ⟨628⟩) (returnPc := ⟨379⟩)
     (routine := ⟨3249⟩) (slot := ⟨3⟩)
     hcode hdispatch hdecode hreach

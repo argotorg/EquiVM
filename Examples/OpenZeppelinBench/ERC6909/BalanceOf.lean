@@ -141,7 +141,7 @@ theorem erc6909BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (balanceOfStore I) balanceOfTransition.body
       (.returned { contract := contract, locals := balanceOfStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (balanceOfSlot I)).toNat))])) := by
+          (evm.storage.load (balanceOfSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int)
@@ -152,7 +152,7 @@ theorem erc6909BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
           simp [storageTypeAt?, balanceOfEvaledRef, contract, storageDecls, uint256St,
             storageTypeStep?])
         (hloc := by rfl)]
-      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own])
+      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256])
 
 /-! ## EVM scratch memory for the nested `_balances[owner][id]` access -/
 
@@ -670,10 +670,11 @@ theorem erc6909BalanceOfBodyCore
               (.returned { contract := contract, locals := balanceOfStore I }
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 (some [(.int (Int.ofNat (balanceOfWord σ I).toNat))])) := by
-          simpa [balanceOfWord, balanceOfSlot, initState, Stele.EVM.storageLoad,
-            State.lookupAccount] using erc6909BalanceOfBodyReturns
+          have hb := erc6909BalanceOfBodyReturns
               (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
               (by simp only [initState]; exact hwv)
+          rw [storage_initState_load] at hb
+          exact hb
         exact (erc6909X_balanceOf (g := Sat256.ofUInt256 g)
             hsz68 hsize hbig hcanon hreach)
           |>.reEquivExecutionTransport hcode hd hdec hbody rfl

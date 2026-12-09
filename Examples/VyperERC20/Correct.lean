@@ -91,13 +91,13 @@ theorem erc20CtorLocals_get_totalSupply (initialSupply : Int) :
   unfold erc20CtorLocals
   simp [erc20Contract, constructorDecl]
 
-def erc20CtorBalancePostState (evm : EVM.State) (initialSupply : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (erc20BalanceOfSlot (.address evm.executionEnv.source)) initialSupply
+/-- The storage map after the constructor's balance write. -/
+def erc20CtorBalanceSlots (s : SlotMap) (E : ExecutionEnv) (initialSupply : UInt256) : SlotMap :=
+  s.store (erc20BalanceOfSlot (.address E.source)) initialSupply
 
-def erc20CtorPostState (evm : EVM.State) (initialSupply : UInt256) : EVM.State :=
-  Stele.EVM.storageStore (erc20CtorBalancePostState evm initialSupply)
-    (erc20CtorBalancePostState evm initialSupply).executionEnv.codeOwner ⟨2⟩ initialSupply
+/-- The storage map after the constructor. -/
+def erc20CtorSlots (s : SlotMap) (E : ExecutionEnv) (initialSupply : UInt256) : SlotMap :=
+  (erc20CtorBalanceSlots s E initialSupply).store ⟨2⟩ initialSupply
 
 theorem erc20Deployment_shape {args : List Value} {deployedInitcode : ByteArray} :
     config.selfDeployment vyperERC20Initcode args = some deployedInitcode →
@@ -198,14 +198,16 @@ theorem erc20Deployment_shape {args : List Value} {deployedInitcode : ByteArray}
                 uint256, ERC20.uint256, ERC20.uint256Int, staticABIEncodedSize?,
                 isDynamicABIType, encodeABIValue?, encodeABIWord?] at h
 
-theorem erc20CtorAssignBalance (evm : EVM.State) (initialSupply : Int)
+theorem erc20CtorAssignBalance {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (initialSupply : Int)
     (h0 : 0 ≤ initialSupply)
     (hlt : initialSupply < Int.ofNat (EVM.twoPow 256)) :
     assignStorageRef? config
       { contract := erc20Contract, locals := erc20CtorLocals initialSupply }
-      evm .storage (balanceOfRef sender) (.int initialSupply) =
+      (evm₀.setStorage s) .storage (balanceOfRef sender) (.int initialSupply) =
         .ok ({ contract := erc20Contract, locals := erc20CtorLocals initialSupply },
-          erc20CtorBalancePostState evm (EVM.word initialSupply.toNat)) := by
+          evm₀.setStorage
+            (erc20CtorBalanceSlots s evm₀.executionEnv (EVM.word initialSupply.toNat))) := by
   apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256Storage)
       (hbase := erc20CtorLocals_get_balanceOf initialSupply)
@@ -215,7 +217,8 @@ theorem erc20CtorAssignBalance (evm : EVM.State) (initialSupply : Int)
           pure, evalExpr?])
       (hty := by simp [storageTypeAt?, erc20Contract,
         ERC20.erc20StorageDecls, uint256Storage, ERC20.uint256Storage, storageTypeStep?])
-      (hloc := vyperERC20Config_storage_balanceOf (.address evm.executionEnv.source))
+      (hloc := vyperERC20Config_storage_balanceOf
+        (.address (evm₀.setStorage s).executionEnv.source))
   have hword :
       (EVM.word initialSupply.toNat).toNat = initialSupply.toNat :=
     constructorUInt256Word_toNat initialSupply h0 hlt
@@ -226,18 +229,19 @@ theorem erc20CtorAssignBalance (evm : EVM.State) (initialSupply : Int)
       _ = initialSupply := by
         exact Int.toNat_of_nonneg h0
   conv_lhs => rw [← hint]
-  erw [storageLocStore_uint256_own]
-  rfl
+  have hst := storageLocStore_threaded hex (storageLocStore_uint256 s
+    (erc20BalanceOfSlot (.address evm₀.executionEnv.source)) (EVM.word initialSupply.toNat))
+  simpa [erc20CtorBalanceSlots] using hst
 
-theorem erc20CtorAssignTotalSupply (evm : EVM.State) (initialSupply : Int)
+theorem erc20CtorAssignTotalSupply {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (initialSupply : Int)
     (h0 : 0 ≤ initialSupply)
     (hlt : initialSupply < Int.ofNat (EVM.twoPow 256)) :
     assignStorageRef? config
       { contract := erc20Contract, locals := erc20CtorLocals initialSupply }
-      evm .storage totalSupplyRef (.int initialSupply) =
+      (evm₀.setStorage s) .storage totalSupplyRef (.int initialSupply) =
         .ok ({ contract := erc20Contract, locals := erc20CtorLocals initialSupply },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-            (EVM.word initialSupply.toNat)) := by
+          evm₀.setStorage (s.store ⟨2⟩ (EVM.word initialSupply.toNat))) := by
   apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256Storage)
       (hbase := erc20CtorLocals_get_totalSupply initialSupply)
@@ -257,7 +261,34 @@ theorem erc20CtorAssignTotalSupply (evm : EVM.State) (initialSupply : Int)
       _ = initialSupply := by
         exact Int.toNat_of_nonneg h0
   conv_lhs => rw [← hint]
-  erw [storageLocStore_uint256_own]
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨2⟩ (EVM.word initialSupply.toNat))
+
+/-- The constructor body on the threaded state `setStorage evm₀ s`. -/
+theorem erc20CtorBody {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (initialSupply : Int)
+    (h0 : 0 ≤ initialSupply)
+    (hlt : initialSupply < Int.ofNat (EVM.twoPow 256))
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩) (hperm : evm₀.executionEnv.perm = true) :
+    ExecFuncBody config
+      { contract := erc20Contract, locals := erc20CtorLocals initialSupply }
+      (evm₀.setStorage s) erc20Contract.ctor.body
+      (.returned { contract := erc20Contract, locals := erc20CtorLocals initialSupply }
+        (evm₀.setStorage
+          (erc20CtorSlots s evm₀.executionEnv (EVM.word initialSupply.toNat)))
+        none) := by
+  refine ExecFuncBody.execBlockOK ?_
+  have hvar : ∀ evm : EVM.State, evalExpr? config
+      { contract := erc20Contract, locals := erc20CtorLocals initialSupply } evm
+      (.var "initialSupply") = .ok (.int initialSupply) := fun evm => by
+    simp only [evalExpr?, erc20CtorLocals_get_initialSupply, EvalResult.ofOption]
+  refine ExecBlock.consNormal
+    (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (value := .int initialSupply) (hperm := Or.inr (by simpa using hperm))
+      (hvar _) (erc20CtorAssignBalance hex s initialSupply h0 hlt)) ?_
+  refine ExecBlock.consNormal ?_ ExecBlock.nil
+  exact ExecStmt.assign (value := .int initialSupply) (hperm := Or.inr (by simpa using hperm))
+    (hvar _) (erc20CtorAssignTotalSupply hex _ initialSupply h0 hlt)
 
 theorem erc20SteleCtorExecReverts_nonpayable
     {σ : AccountMap}
@@ -284,6 +315,8 @@ theorem erc20SteleCtorExecSuccess
     {g : UInt256}
     {A : Substate}
     {I : ExecutionEnv}
+    {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (initialSupply : Int)
     (h0 : 0 ≤ initialSupply)
     (hlt : initialSupply < Int.ofNat (EVM.twoPow 256))
@@ -293,9 +326,8 @@ theorem erc20SteleCtorExecSuccess
       σ σ₀ g A I
       (.returned
         { contract := erc20Contract, locals := erc20CtorLocals initialSupply }
-        (erc20CtorPostState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (EVM.word initialSupply.toNat))
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (erc20CtorSlots acc.storage I (EVM.word initialSupply.toNat)))
         none) := by
   refine steleCtorExec.intro
     (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -303,42 +335,11 @@ theorem erc20SteleCtorExecSuccess
     ?_ rfl ?_ ?_
   · rfl
   · simp [erc20CtorLocals, erc20Contract, constructorDecl]
-  · refine ExecFuncBody.execBlockOK ?_
-    let frame : Frame := { contract := erc20Contract, locals := erc20CtorLocals initialSupply }
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := erc20CtorBalancePostState evm0 (EVM.word initialSupply.toNat)
-    refine ExecBlock.consNormal (stele' := frame) (evm' := evm0)
-      (ExecStmt.requireTrue (evalCallvalueEq_true (cfg := config)
-        (stele := frame) (evm := evm0) (by simpa [evm0, initState] using hwv))) ?_
-    refine ExecBlock.consNormal (stele' := frame) (evm' := evm1) ?_ ?_
-    · exact ExecStmt.assign
-        (hperm := Or.inr (by simpa [evm0, initState] using hperm))
-        (value := .int initialSupply)
-        (by
-          show evalExpr? config frame evm0 (.var "initialSupply") = .ok (.int initialSupply)
-          unfold frame
-          simp only [evalExpr?, erc20CtorLocals_get_initialSupply, EvalResult.ofOption])
-        (by
-          unfold evm1 evm0 frame
-          exact erc20CtorAssignBalance
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            initialSupply h0 hlt)
-    · refine ExecBlock.consNormal ?_ ExecBlock.nil
-      exact ExecStmt.assign
-        (hperm := Or.inr (by simpa [evm1, evm0, erc20CtorBalancePostState, initState] using hperm))
-        (value := .int initialSupply)
-        (by
-          show evalExpr? config frame evm1 (.var "initialSupply") = .ok (.int initialSupply)
-          unfold frame
-          simp only [evalExpr?, erc20CtorLocals_get_initialSupply, EvalResult.ofOption])
-        (by
-          unfold evm1 frame
-          simpa [erc20CtorPostState, storageStore_executionEnv] using
-            erc20CtorAssignTotalSupply
-              (erc20CtorBalancePostState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (EVM.word initialSupply.toNat))
-              initialSupply h0 hlt)
+  · have hbody := erc20CtorBody (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g)
+      (A := A) hacc) acc.storage initialSupply h0 hlt
+      (by simp only [initState]; exact hwv) (by simp only [initState]; exact hperm)
+    rw [setStorage_initState_self hacc] at hbody
+    exact hbody
 
 /-! ## Constructor bytecode side -/
 
@@ -1151,7 +1152,8 @@ theorem erc20TransferFromRuntime
     {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
-    (hsel : ((⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
+    (hsel : ((⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   exact erc20TransferFromBodyCore hcode hwv hsize
     (by
@@ -1168,7 +1170,7 @@ theorem erc20TransferFromRuntime
       · rw [selectorOf, vyperERC20TotalSupplySelectorBytes, hcd]; decide)
     hsel
     (erc20X_transferFromReach (σ := σ)
-      (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode hsel)
+      (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode hsel) hexists
 
 theorem erc20NoDispatchRuntimeCore
     {σ σ₀ A I} {g : UInt256}
@@ -1506,18 +1508,18 @@ The dispatcher routing is explicit here.  The proven Vyper function-body obligat
 success remains isolated above as a bytecode obligation. -/
 theorem runtimeCorrect :
     runtimeRefinement config vyperERC20Bytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hexists => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases h0 : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true
-    · exact erc20ApproveRuntimeSuccess hcode hwv hsize h0
+    · exact erc20ApproveRuntimeSuccess hcode hwv hsize h0 hexists
     · by_cases h1 : ((⟨#[0x18, 0x16, 0x0d, 0xdd]⟩ : ByteArray) == I.calldata.extract 0 4) = true
       · exact erc20TotalSupplyRuntime hcode hwv h1
       · by_cases h2 : ((⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ : ByteArray) == I.calldata.extract 0 4) = true
-        · exact erc20TransferFromRuntime hcode hwv hsize h2
+        · exact erc20TransferFromRuntime hcode hwv hsize h2 hexists
         · by_cases h3 : ((⟨#[0x70, 0xa0, 0x82, 0x31]⟩ : ByteArray) == I.calldata.extract 0 4) = true
           · exact erc20BalanceOfRuntimeSuccess hcode hwv hsize h3
           · by_cases h4 : ((⟨#[0xa9, 0x05, 0x9c, 0xbb]⟩ : ByteArray) == I.calldata.extract 0 4) = true
-            · exact erc20TransferRuntimeSuccess hcode hwv hsize h4
+            · exact erc20TransferRuntimeSuccess hcode hwv hsize h4 hexists
             · by_cases h5 : ((⟨#[0xdd, 0x62, 0xed, 0x3e]⟩ : ByteArray) == I.calldata.extract 0 4) = true
               · exact erc20AllowanceRuntimeSuccess hcode hwv hsize h5
               · refine erc20NoDispatchRuntime hcode hwv hsize ?_
@@ -1535,7 +1537,7 @@ theorem runtimeCorrect :
 theorem constructorCorrect :
     typedConstructorRefinement config vyperERC20Initcode contract (fun _ => vyperERC20Bytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode hcalldata hperm _hacc
+      args deployedInitcode hdeploy hcode hcalldata hperm hexists
   rcases erc20Deployment_shape hdeploy with ⟨initialSupply, hargs, h0, hlt, hdeployed⟩
   subst args
   by_cases hwv : I.weiValue = ⟨0⟩
@@ -1561,13 +1563,15 @@ theorem constructorCorrect :
             ⟨2⟩ (EVM.word initialSupply.toNat) :=
         hacc
       rw [hσ'] at hsuccess
+      obtain ⟨acc, hacc0⟩ := Option.ne_none_iff_exists'.1 hexists
       refine typedConstructorRefinementFor.execution hsuccess
         (erc20SteleCtorExecSuccess (hperm := by assumption)
-          (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
+          (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I) hacc0
           initialSupply h0 hlt hwv) ?_
       refine ctorResultEquiv.success rfl rfl ?_ rfl
-      simp [erc20CtorPostState, erc20CtorBalancePostState, storageStore_accountMap,
-        storageStore_executionEnv, initState]
+      rw [sstoreAccountMap_of_get? hacc0, sstoreAccountMap_insert_storage,
+        setStorage_initState_accountMap hacc0]
+      rfl
   · let tail := (EVM.Word.toBytesBE (EVM.word initialSupply.toNat)).toByteArray
     have hcodeTail : I.code = vyperERC20Initcode ++ tail := by
       rw [hcode, hdeployed]

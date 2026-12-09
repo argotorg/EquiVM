@@ -1,4 +1,5 @@
 import Reasoning.WordArithmetic
+import Reasoning.Storage
 import Benchmarks.Dss.Clipper.YankEVM
 import Benchmarks.Dss.Clipper.Invalid
 import Reasoning.MemCascade
@@ -8,6 +9,19 @@ open Benchmarks.Dss.Clipper.Immutables
 
 namespace Benchmarks.Dss.Clipper
 
+/-- A slot write on a state that is itself a slot-map write-back, as an `SSTORE` on its account
+map. -/
+@[simp] theorem setStorage_store_setStorage_accountMap (evm : EVM.State) (s : SlotMap)
+    (k v : UInt256) :
+    (evm.setStorage
+        ((evm.setStorage s).storage.store k v)).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner (evm.setStorage s).accountMap k v := by
+  have h := setStorage_store_accountMap evm (evm.setStorage s).storage k v
+  rw [h]
+  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
+  | none => rw [setStorage_of_get?_none hacc, setStorage_of_get?_none hacc]
+  | some acc =>
+      rw [storage_setStorage (by rw [hacc]; exact Option.some_ne_none _)]
 
 set_option linter.unusedTactic false
 
@@ -234,7 +248,6 @@ macro "clipper_yank_remove_decode" : tactic =>
   `(tactic| exact clipperYankDecodeRemove _ (by assumption)
       (by native_decide) (by native_decide) (by native_decide))
 
-
 theorem clipperYankVatFluxBaseMem_size (v : ClipperImmutables) (I : ExecutionEnv)
     (tab : UInt256) :
     (clipperYankVatFluxBaseMem v I tab).size = 196 := by
@@ -269,7 +282,6 @@ theorem clipperYankVatFluxBaseMem_read64 (v : ClipperImmutables) (I : ExecutionE
     rw [clipperDogDigsCalldataMem_size v tab (clipperYankSalesHashMemRefresh_size I)]
     omega
 
-
 theorem clipperYankVatFluxBaseMem_solcMappingSlot (v : ClipperImmutables)
     (I : ExecutionEnv) (tab : UInt256) :
     UInt256.ofNat (fromByteArrayBigEndian
@@ -296,7 +308,6 @@ theorem clipperYankVatTargetAddress (v : ClipperImmutables) :
       rw [hvatWordToNat]
       simp [EVM.addressModulus, EVM.twoPow, AccountAddress.size])
   simpa [clipperYankVatTarget, hclean] using addressOfWordOfNat v.vat
-
 
 set_option maxHeartbeats 2000000 in
 theorem RD.clipperYankVatFluxExtcodesizeGuard {code : ByteArray}
@@ -826,13 +837,11 @@ theorem clipperYankMoveAccountMap_state_accounts_eq
     (hevm : evm.accountMap = τ)
     (howner : evm.executionEnv.codeOwner = I.codeOwner) :
     Eq (clipperYankMoveAccountMap σ I idx move)
-      (let evmIndex := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-        (clipperYankActiveSlot idx) move
-       let evmMovePos := Stele.EVM.storageStore evmIndex evmIndex.executionEnv.codeOwner
-        (clipperYankSalesMovePosSlot move) idx
+      (let evmIndex := evm.setStorage (evm.storage.store (clipperYankActiveSlot idx) move)
+       let evmMovePos := evmIndex.setStorage (evmIndex.storage.store (clipperYankSalesMovePosSlot move) idx)
        evmMovePos.accountMap) := by
   subst τ
-  simp [clipperYankMoveAccountMap, storageStore_accountMap, storageStore_executionEnv,
+  simp [clipperYankMoveAccountMap, setStorage_storage_store_accountMap, setStorage_executionEnv,
     hevm, howner]
 
 set_option maxHeartbeats 4000000 in
@@ -1394,7 +1403,7 @@ theorem clipperYankRemovePopState_accountMap (evm : EVM.State)
     (howner : evm.executionEnv.codeOwner = I.codeOwner) :
     (clipperYankRemovePopState evm lastIndex).accountMap =
       clipperYankPopAccountMap evm.accountMap I lastIndex := by
-  simp [clipperYankRemovePopState, clipperYankPopAccountMap, storageStore_accountMap,
+  simp [clipperYankRemovePopState, clipperYankPopAccountMap, setStorage_storage_store_accountMap,
     howner]
 
 set_option maxHeartbeats 2000000 in
@@ -1414,8 +1423,8 @@ theorem clipperYankDeleteSaleState_accounts_eq
   let masked := UInt256.land (solcSlotWord σ2 I slot3) (UInt256.lnot solcAddrMask)
   have hupdate := sstoreAccountMap_self_update σ2 I.codeOwner slot3 masked ⟨0⟩
   simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperYankDeleteSaleAccountMap, clipperYankDeleteSaleState,
-    storageStore_accountMap, storageStore_executionEnv, howner,
-    Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord]
+    setStorage_storage_store_accountMap, setStorage_executionEnv, howner,
+    storage_load_eq_solcSlotWord, solcSlotWord]
   rw [hupdate]
 
 set_option maxHeartbeats 1000000 in
@@ -1427,7 +1436,7 @@ theorem clipperYankSuccessAccountMap_state_accounts_eq
     Eq (clipperYankSuccessAccountMap σ I lastIndex)
       (let evmPop := clipperYankRemovePopState evm lastIndex
        let evmRemove := clipperYankDeleteSaleState evmPop I
-       (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩).accountMap) := by
+       (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩)).accountMap) := by
   have hpop :
       Eq (clipperYankPopAccountMap σ I lastIndex)
         (clipperYankRemovePopState evm lastIndex).accountMap := by
@@ -1436,13 +1445,16 @@ theorem clipperYankSuccessAccountMap_state_accounts_eq
       (hAccounts.trans hevm.symm)
   have hpopOwner :
       (clipperYankRemovePopState evm lastIndex).executionEnv.codeOwner = I.codeOwner := by
-    simp [clipperYankRemovePopState, storageStore_executionEnv, howner]
+    simp [clipperYankRemovePopState, setStorage_executionEnv, howner]
   have hdel :=
     clipperYankDeleteSaleState_accounts_eq (clipperYankRemovePopState evm lastIndex) I
       hpop hpopOwner
-  simpa [clipperYankSuccessAccountMap, clipperYankRemoveAccountMap,
-    storageStore_accountMap, storageStore_executionEnv, howner] using
-    congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨13⟩ ⟨0⟩) hdel
+  have hdelOwner :
+      (clipperYankDeleteSaleState (clipperYankRemovePopState evm lastIndex) I).executionEnv.codeOwner =
+        I.codeOwner := by
+    simp [clipperYankDeleteSaleState, clipperYankRemovePopState, setStorage_executionEnv, howner]
+  simp only [clipperYankSuccessAccountMap, clipperYankRemoveAccountMap]
+  rw [setStorage_storage_store_accountMap, hdelOwner, ← hdel]
 
 set_option maxHeartbeats 1000000 in
 theorem RD.clipperYankRemoveJoinSuccess

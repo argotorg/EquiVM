@@ -43,9 +43,9 @@ def renounceRoleClearLowByteWord (w : UInt256) : UInt256 :=
   UInt256.land w (UInt256.lnot ⟨255⟩)
 
 def renounceRolePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I)
-    (renounceRoleClearLowByteWord
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I)))
+  evm.setStorage
+    (evm.storage.store (renounceRoleTargetSlot I)
+      (renounceRoleClearLowByteWord (evm.storage.load (renounceRoleTargetSlot I))))
 
 def renounceRoleSourceWord (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat I.source.val
@@ -288,12 +288,12 @@ theorem renounceRolePostState_accountMap (evm : EVM.State) (I : ExecutionEnv) :
     (renounceRolePostState evm I).accountMap =
       sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap (renounceRoleTargetSlot I)
         (renounceRoleClearLowByteWord
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I))) := by
-  simp [renounceRolePostState, storageStore_accountMap]
+          (evm.storage.load (renounceRoleTargetSlot I))) := by
+  rw [renounceRolePostState, setStorage_storage_store_accountMap]
 
 theorem renounceRolePostState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
     (renounceRolePostState evm I).executionEnv = evm.executionEnv := by
-  simp [renounceRolePostState, storageStore_executionEnv]
+  simp [renounceRolePostState]
 
 theorem renounceRoleStore_role (I : ExecutionEnv) :
     (renounceRoleStore I).get? "role" = some (renounceRoleRoleValue I) := by
@@ -373,7 +373,7 @@ theorem evalStorageRef_renounceRole_target (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_renounceRole_target_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hnz : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I)) ⟨255⟩ ≠
+      (evm.storage.load (renounceRoleTargetSlot I)) ⟨255⟩ ≠
         ⟨0⟩) :
     evalExpr? config { contract := contract, locals := renounceRoleStore I } evm
       (.storage (roleHasRoleRef (.var "role") (.var "callerConfirmation"))) =
@@ -387,12 +387,12 @@ theorem evalExpr_renounceRole_target_true (evm : EVM.State) (I : ExecutionEnv)
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_true_own evm _ hnz]
+  erw [storageLocLoad_bool_offset0_true evm.storage _ hnz]
 
 theorem evalExpr_renounceRole_target_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hzero : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I)) ⟨255⟩ =
+      (evm.storage.load (renounceRoleTargetSlot I)) ⟨255⟩ =
         ⟨0⟩) :
     evalExpr? config { contract := contract, locals := renounceRoleStore I } evm
       (.storage (roleHasRoleRef (.var "role") (.var "callerConfirmation"))) =
@@ -406,7 +406,7 @@ theorem evalExpr_renounceRole_target_false (evm : EVM.State) (I : ExecutionEnv)
         boolSt, storageTypeStep?])
     (hloc := by
       rfl)]
-  erw [storageLocLoad_bool_offset0_false_own evm _ hzero]
+  erw [storageLocLoad_bool_offset0_false evm.storage _ hzero]
 
 theorem renounceRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size) :
@@ -432,14 +432,15 @@ theorem renounceRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
       (hleaf := Or.inl ⟨_, rfl⟩)
       (hstore := by
         simpa [boolLoc, boolOffset0Loc, renounceRoleClearLowByteWord] using
-          storageLocStore_bool_false_offset0_own evm (renounceRoleTargetSlot I))
+          storageLocStore_plain (evm := evm)
+            (storageLocStore_bool_false_offset0 evm.storage (renounceRoleTargetSlot I)))
 
 theorem accessControlRenounceRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hcaller : AccountAddress.ofNat (renounceRoleCallerWord I).toNat = evm.executionEnv.source)
     (htarget : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I)) ⟨255⟩ ≠
+      (evm.storage.load (renounceRoleTargetSlot I)) ⟨255⟩ ≠
         ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (renounceRoleStore I) renounceRoleTransition.body
@@ -467,7 +468,7 @@ theorem accessControlRenounceRoleBodyStatic (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hcaller : AccountAddress.ofNat (renounceRoleCallerWord I).toNat = evm.executionEnv.source)
     (htarget : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I)) ⟨255⟩ ≠
+      (evm.storage.load (renounceRoleTargetSlot I)) ⟨255⟩ ≠
         ⟨0⟩)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody config contract evm (renounceRoleStore I) renounceRoleTransition.body
@@ -487,7 +488,7 @@ theorem accessControlRenounceRoleBodyReturns_noop (evm : EVM.State) (I : Executi
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hcaller : AccountAddress.ofNat (renounceRoleCallerWord I).toNat = evm.executionEnv.source)
     (htarget : UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I)) ⟨255⟩ =
+      (evm.storage.load (renounceRoleTargetSlot I)) ⟨255⟩ =
         ⟨0⟩) :
     ExecTransitionBody config contract evm (renounceRoleStore I) renounceRoleTransition.body
       (.returned { contract := contract, locals := renounceRoleStore I } evm none) := by
@@ -966,10 +967,10 @@ theorem accessControlRenounceRoleBody {σ σ₀ A I}
           by_cases htarget : renounceRoleMaskedWord σ I = ⟨0⟩
           · have htargetStele :
                 UInt256.land
-                  (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
+                  (evmS.storage.load
                     (renounceRoleTargetSlot I)) ⟨255⟩ = ⟨0⟩ := by
-              simpa [renounceRoleMaskedWord, renounceRoleStorageWord, evmS, initState,
-                Stele.EVM.storageLoad, State.lookupAccount] using htarget
+              simpa [renounceRoleMaskedWord, renounceRoleStorageWord, evmS, 
+                storage_initState_load, initState_executionEnv_eq, solcSlotWord] using htarget
             have hbody := accessControlRenounceRoleBodyReturns_noop evmS I hsz68
               (by simp only [evmS, initState]; exact hwv) hcallerStele htargetStele
             exact (accessControlRenounceRoleX_revoke_noop (g := Sat256.ofUInt256 g)
@@ -978,10 +979,10 @@ theorem accessControlRenounceRoleBody {σ σ₀ A I}
           · have htargetNonzero : renounceRoleMaskedWord σ I ≠ ⟨0⟩ := htarget
             have htargetStele :
                 UInt256.land
-                  (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
+                  (evmS.storage.load
                     (renounceRoleTargetSlot I)) ⟨255⟩ ≠ ⟨0⟩ := by
-              simpa [renounceRoleMaskedWord, renounceRoleStorageWord, evmS, initState,
-                Stele.EVM.storageLoad, State.lookupAccount] using htargetNonzero
+              simpa [renounceRoleMaskedWord, renounceRoleStorageWord, evmS, 
+                storage_initState_load, initState_executionEnv_eq, solcSlotWord] using htargetNonzero
             by_cases hperm : I.perm = true
             · have hbody := accessControlRenounceRoleBodyReturns_write (hperm := hperm) evmS I hsz68
                 (by simp only [evmS, initState]; exact hwv) hcallerStele htargetStele
@@ -989,9 +990,9 @@ theorem accessControlRenounceRoleBody {σ σ₀ A I}
                   (g := Sat256.ofUInt256 g) hsz68 hcanon htargetNonzero rd436))
                 |>.reEquivExecutionGen hcode hd hdec hbody
                   (by
-                    simp [renounceRolePostState, renounceRolePostMap, evmS, initState,
-                      storageStore_accountMap, Stele.EVM.storageLoad, State.lookupAccount,
-                      Account.lookupStorage, renounceRoleStorageWord])
+                    simp only [renounceRolePostState, evmS]
+                    rw [setStorage_storage_store_accountMap, storage_initState_load]
+                    rfl)
                   (returnEquiv.fallthrough rfl rfl (by native_decide))
             · have hpf : I.perm = false := by simpa using hperm
               have hbody := accessControlRenounceRoleBodyStatic evmS I hsz68

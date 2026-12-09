@@ -37,14 +37,14 @@ theorem safeGetthresholdBodyCore
           (.returned { contract := contract, locals := ∅ }
             (initState σ σ₀ (.ofUInt256 g) A I)
             (some [.int (Int.ofNat (solcSlotWordAt ⟨4⟩ σ I).toNat)])) := by
-        simpa only [getthresholdTransition, nonpayable, solcSlotWordAt, initState,
-          Stele.EVM.storageLoad, State.lookupAccount] using
-          uint256GetterBodyReturns (cfg := config) (c := contract)
+        have h := uint256GetterBodyReturns (cfg := config) (c := contract) (imms := ∅)
             (initState σ σ₀ (.ofUInt256 g) A I) ∅
             (ref := thresholdRef) (er := { base := "threshold" }) (slot := ⟨4⟩)
             hvalue (by simp)
             (by simp [evalStorageRef, evalStorageRefSteps, thresholdRef, EvalResult.bind, pure, bind])
             (by decide) rfl (by rfl)
+        rw [storage_initState_load] at h
+        simpa only [getthresholdTransition, nonpayable, solcSlotWordAt] using h
       refine RDret.reEquivElim hcode hret fun _ _ hsuccess ↦ ?_
       exact reEquivSelectorExecution hdispatch (safeDecodeCalldata_empty_ok hlong hsmall)
         hbody

@@ -16,14 +16,14 @@ theorem evalStorageRef_clipperTakeStopped (v : ClipperImmutables) (evm : EVM.Sta
 
 theorem evalExpr_clipperTakeStopped_lt_three_false (v : ClipperImmutables)
     (evm : EVM.State) (locals : Store) (hbase : locals.get? "stopped" = none)
-    (hload : 3 ≤ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat) :
+    (hload : 3 ≤ (evm.storage.load ⟨14⟩).toNat) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
       (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
         (.storage stoppedRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat)) := by
+            (evm.storage.load ⟨14⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := locals, immutables := immStore v })
@@ -35,25 +35,25 @@ theorem evalExpr_clipperTakeStopped_lt_three_false (v : ClipperImmutables)
       (her := evalStorageRef_clipperTakeStopped v evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa using storageLocLoad_uint256_own evm ⟨14⟩)
+      (hload := by simpa using storageLocLoad_uint256 evm.storage ⟨14⟩)
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.lt
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat))
+        (evm.storage.load ⟨14⟩).toNat))
       (Value.int 3) = .ok (.bool false)
   simp [evalBinaryOp?]
   omega
 
 theorem evalExpr_clipperTakeStopped_lt_three_true (v : ClipperImmutables)
     (evm : EVM.State) (locals : Store) (hbase : locals.get? "stopped" = none)
-    (hload : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat < 3) :
+    (hload : (evm.storage.load ⟨14⟩).toNat < 3) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
       (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool true) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
         (.storage stoppedRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat)) := by
+            (evm.storage.load ⟨14⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := locals, immutables := immStore v })
@@ -65,11 +65,11 @@ theorem evalExpr_clipperTakeStopped_lt_three_true (v : ClipperImmutables)
       (her := evalStorageRef_clipperTakeStopped v evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa using storageLocLoad_uint256_own evm ⟨14⟩)
+      (hload := by simpa using storageLocLoad_uint256 evm.storage ⟨14⟩)
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.lt
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat))
+        (evm.storage.load ⟨14⟩).toNat))
       (Value.int 3) = .ok (.bool true)
   simp [evalBinaryOp?]
   omega
@@ -84,10 +84,10 @@ theorem clipperTakeBodyRevertsLocked {σ σ₀ A I} {g : UInt256}
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool false) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord,
       clipperTakeStore] using
       evalExpr_clipperLocked_zero_false v evm0 locals (by simp [locals, clipperTakeStore])
-        hlocked
+        (by simpa [evm0, storage_initState_load] using hlocked)
   have hblock :
       ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         takeTransition.body .reverted := by
@@ -109,12 +109,12 @@ theorem clipperTakeStoppedSourceRevertsSplit {σ σ₀ A I} {g : UInt256}
       ExecTransitionBody config contract evm0 locals
         takeTransition.body .staticViolation (immStore v)) := by
   intro locals evm0
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   have hlockedEval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount]
-      using evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord]
+      using evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) (by simpa [evm0, storage_initState_load] using hlocked)
   have hlockRhs :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm0 (.intLit 1) =
         .ok (.int 1) := by
@@ -124,7 +124,7 @@ theorem clipperTakeStoppedSourceRevertsSplit {σ σ₀ A I} {g : UInt256}
         .storage lockedRef (.int 1) =
           .ok ({ contract := contract, locals := locals, immutables := immStore v }, evmLock) := by
     simpa [locals, evmLock] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hprefix {result : ExecResult}
       (hrest : ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
         (takeTransition.body.drop 2) result) :
@@ -141,8 +141,7 @@ theorem clipperTakeStoppedSourceRevertsSplit {σ σ₀ A I} {g : UInt256}
           (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool false) := by
       apply evalExpr_clipperTakeStopped_lt_three_false
       · simp [locals]
-      · simpa [evmLock, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-          State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using
+      · simpa [evmLock, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using
           hstopped
     have hblock :
         ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm0
@@ -181,16 +180,15 @@ theorem clipperTakeInactiveSourceReverts {σ σ₀ A I} {g : UInt256}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals takeTransition.body .reverted (immStore v) := by
   intro locals evm0
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let startFrame : Frame := { contract := contract, locals := locals, immutables := immStore v }
   let usrFrame : Frame := { contract := contract, locals := clipperTakeLocalsUsr evmLock I, immutables := immStore v }
   let ticFrame : Frame := { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) (by simpa [evm0, storage_initState_load] using hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -198,19 +196,18 @@ theorem clipperTakeInactiveSourceReverts {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool true) := by
     apply evalExpr_clipperTakeStopped_lt_three_true
     · simp [locals]
-    · simpa [evmLock, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using
+    · simpa [evmLock, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using
         hstopped
   have husrLoad : clipperTakeSalesUsrEVMWord evmLock I = ⟨0⟩ := by
     simpa [clipperTakeSalesUsrEVMWord, clipperTakeSalesUsrWord, evmLock,
-      evm0, initState, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      storageStore_accountMap, storageStore_executionEnv] using husr
+      evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord,
+      setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))
@@ -259,7 +256,7 @@ theorem clipperTakeStatusSourceRevertsOfStatus {σ σ₀ A I} {g : UInt256}
       clipperTakeSalesUsrWord (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I ≠ ⟨0⟩)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
         evmLock
         (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
@@ -269,16 +266,15 @@ theorem clipperTakeStatusSourceRevertsOfStatus {σ σ₀ A I} {g : UInt256}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals takeTransition.body .reverted (immStore v) := by
   intro locals evm0
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let startFrame : Frame := { contract := contract, locals := locals, immutables := immStore v }
   let usrFrame : Frame := { contract := contract, locals := clipperTakeLocalsUsr evmLock I, immutables := immStore v }
   let ticFrame : Frame := { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) (by simpa [evm0, storage_initState_load] using hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -286,19 +282,18 @@ theorem clipperTakeStatusSourceRevertsOfStatus {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool true) := by
     apply evalExpr_clipperTakeStopped_lt_three_true
     · simp [locals]
-    · simpa [evmLock, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using
+    · simpa [evmLock, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using
         hstopped
   have husrLoad : clipperTakeSalesUsrEVMWord evmLock I ≠ ⟨0⟩ := by
     simpa [clipperTakeSalesUsrEVMWord, clipperTakeSalesUsrWord, evmLock,
-      evm0, initState, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      storageStore_accountMap, storageStore_executionEnv] using husr
+      evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord,
+      setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))
@@ -354,7 +349,7 @@ theorem clipperTakeStatusDoneTrueSourceReverts {σ σ₀ A I} {g : UInt256}
     {evmPrice : EVM.State} (price : UInt256)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
         evmLock
         (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
@@ -365,7 +360,7 @@ theorem clipperTakeStatusDoneTrueSourceReverts {σ σ₀ A I} {g : UInt256}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals takeTransition.body .reverted (immStore v) := by
   intro locals evm0
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let startFrame : Frame := { contract := contract, locals := locals, immutables := immStore v }
   let usrFrame : Frame := { contract := contract, locals := clipperTakeLocalsUsr evmLock I, immutables := immStore v }
   let ticFrame : Frame := { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -375,9 +370,8 @@ theorem clipperTakeStatusDoneTrueSourceReverts {σ σ₀ A I} {g : UInt256}
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) (by simpa [evm0, storage_initState_load] using hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -385,19 +379,18 @@ theorem clipperTakeStatusDoneTrueSourceReverts {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool true) := by
     apply evalExpr_clipperTakeStopped_lt_three_true
     · simp [locals]
-    · simpa [evmLock, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using
+    · simpa [evmLock, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using
         hstopped
   have husrLoad : clipperTakeSalesUsrEVMWord evmLock I ≠ ⟨0⟩ := by
     simpa [clipperTakeSalesUsrEVMWord, clipperTakeSalesUsrWord, evmLock,
-      evm0, initState, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      storageStore_accountMap, storageStore_executionEnv] using husr
+      evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord,
+      setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))
@@ -482,7 +475,7 @@ theorem clipperTakeTooExpensiveSourceReverts {σ σ₀ A I} {g : UInt256}
     (hmax : (clipperTakeMaxWord I).toNat < price.toNat)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
         evmLock
         (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
@@ -493,7 +486,7 @@ theorem clipperTakeTooExpensiveSourceReverts {σ σ₀ A I} {g : UInt256}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals takeTransition.body .reverted (immStore v) := by
   intro locals evm0
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let startFrame : Frame := { contract := contract, locals := locals, immutables := immStore v }
   let usrFrame : Frame := { contract := contract, locals := clipperTakeLocalsUsr evmLock I, immutables := immStore v }
   let ticFrame : Frame := { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
@@ -503,9 +496,8 @@ theorem clipperTakeTooExpensiveSourceReverts {σ σ₀ A I} {g : UInt256}
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) (by simpa [evm0, storage_initState_load] using hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -513,19 +505,18 @@ theorem clipperTakeTooExpensiveSourceReverts {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool true) := by
     apply evalExpr_clipperTakeStopped_lt_three_true
     · simp [locals]
-    · simpa [evmLock, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using
+    · simpa [evmLock, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using
         hstopped
   have husrLoad : clipperTakeSalesUsrEVMWord evmLock I ≠ ⟨0⟩ := by
     simpa [clipperTakeSalesUsrEVMWord, clipperTakeSalesUsrWord, evmLock,
-      evm0, initState, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      storageStore_accountMap, storageStore_executionEnv] using husr
+      evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord,
+      setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))
@@ -620,7 +611,7 @@ theorem clipperTakeOwe0MulOverflowSourceReverts {σ σ₀ A I} {g : UInt256}
           (clipperTakeAmtWord I)).toNat * price.toNat)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
         evmLock
         (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
@@ -631,7 +622,7 @@ theorem clipperTakeOwe0MulOverflowSourceReverts {σ σ₀ A I} {g : UInt256}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals takeTransition.body .reverted (immStore v) := by
   intro locals evm0
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let lot := clipperTakeSalesLotEVMWord evmPrice I
   let tab := clipperTakeSalesTabEVMWord evmPrice I
   let slice := clipperMinWord lot (clipperTakeAmtWord I)
@@ -651,9 +642,8 @@ theorem clipperTakeOwe0MulOverflowSourceReverts {σ σ₀ A I} {g : UInt256}
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) (by simpa [evm0, storage_initState_load] using hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -661,19 +651,18 @@ theorem clipperTakeOwe0MulOverflowSourceReverts {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool true) := by
     apply evalExpr_clipperTakeStopped_lt_three_true
     · simp [locals]
-    · simpa [evmLock, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using
+    · simpa [evmLock, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using
         hstopped
   have husrLoad : clipperTakeSalesUsrEVMWord evmLock I ≠ ⟨0⟩ := by
     simpa [clipperTakeSalesUsrEVMWord, clipperTakeSalesUsrWord, evmLock,
-      evm0, initState, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      storageStore_accountMap, storageStore_executionEnv] using husr
+      evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord,
+      setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))
@@ -1476,7 +1465,7 @@ theorem clipperTakeOweGtTabVatFluxNoCodeSourceReverts {σ σ₀ A I}
         0)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
         evmLock
         (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
@@ -1487,7 +1476,7 @@ theorem clipperTakeOweGtTabVatFluxNoCodeSourceReverts {σ σ₀ A I}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals takeTransition.body .reverted (immStore v) := by
   intro locals evm0
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let lot := clipperTakeSalesLotEVMWord evmPrice I
   let tab := clipperTakeSalesTabEVMWord evmPrice I
   let slice := clipperMinWord lot (clipperTakeAmtWord I)
@@ -1507,9 +1496,8 @@ theorem clipperTakeOweGtTabVatFluxNoCodeSourceReverts {σ σ₀ A I}
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) (by simpa [evm0, storage_initState_load] using hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -1517,18 +1505,17 @@ theorem clipperTakeOweGtTabVatFluxNoCodeSourceReverts {σ σ₀ A I}
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 3)) = .ok (.bool true) := by
     apply evalExpr_clipperTakeStopped_lt_three_true
     · simp [locals]
-    · simpa [evmLock, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using hstopped
+    · simpa [evmLock, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using hstopped
   have husrLoad : clipperTakeSalesUsrEVMWord evmLock I ≠ ⟨0⟩ := by
     simpa [clipperTakeSalesUsrEVMWord, clipperTakeSalesUsrWord, evmLock,
-      evm0, initState, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      storageStore_accountMap, storageStore_executionEnv] using husr
+      evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord,
+      setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))

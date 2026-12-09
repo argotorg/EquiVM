@@ -7,8 +7,8 @@ namespace Benchmarks.EAS.EAS
 set_option maxRecDepth 10000
 
 def timestampStore (evm : EVM.State) (word time : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner (timestampSlot word)
-    (setLowWord (EVM.storageLoad evm evm.executionEnv.codeOwner (timestampSlot word)) time 64)
+  evm.setStorage (evm.storage.store (timestampSlot word)
+    (setLowWord (evm.storage.load (timestampSlot word)) time 64))
 
 theorem timestamp_write {evm : EVM.State} {locals imms : Store} {word time : UInt256}
     (hnone : locals.get? "_timestamps" = none)
@@ -46,7 +46,7 @@ theorem timestampSource_ok {evm : EVM.State} {locals imms : Store} {word time : 
   · simpa only [timestampGuard, hz, decide_true] using evalWordEqZero (timestamp_read (evm := evm) (imms := imms) hnone hkey)
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (value := .int (Int.ofNat time.toNat))
     (by simp only [evalExpr?, ht, EvalResult.ofOption]) (timestamp_write (time := time) hnone hkey)) ?_
-  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [timestampStore, storageStore_executionEnv] using hperm) (vals := [wordBytes32Value word, .int (Int.ofNat time.toNat)]) ?_) ?_
+  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [timestampStore, setStorage_executionEnv] using hperm) (vals := [wordBytes32Value word, .int (Int.ofNat time.toNat)]) ?_) ?_
   · simp only [evalExprs?, evalExpr?, hkey, ht, EvalResult.ofOption, EvalResult.bind, bind, pure]
   apply ExecBlock.consReturn
   apply ExecStmt.return

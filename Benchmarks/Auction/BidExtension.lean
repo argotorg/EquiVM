@@ -22,7 +22,7 @@ theorem bidTimeBufferSource {s0 I σ evm locals s noun}
       (.storage timeBufferRef) = .ok (.int (Int.ofNat (solcSlotWord σ I ⟨203⟩).toNat)) := by
   rw [timeBufferRef, scalarRead evm locals "timeBuffer" (.int uint256Int)
     (auctionUint256Loc ⟨203⟩) (hv.storage _ (by decide)) (by native_decide) rfl,
-    loadUint256, hs.storageRead]
+    loadUint256, hs.slotRead]
 
 theorem bidExtendedSource {s0 I σ evm locals s noun}
     (hs : SourceState s0 I σ evm) (hv : BidValues locals s noun)
@@ -107,16 +107,15 @@ theorem bidExtensionRoutine {I g s0 s bidder snap noun ret R mem aw rdata σ k C
         raw mstoreSymbolic (by native_decide) (by evm_ov), push1 ⟨210⟩]
       obtain ⟨_, _, rd1792⟩ := rd1791.sstore hperm (by native_decide) (by evm_ov)
       let finish := UInt256.ofNat I.header.timestamp + solcSlotWord σ I ⟨203⟩
-      let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨210⟩ finish
-      have hs' : SourceState s0 I (sstoreAccountMap I.codeOwner σ ⟨210⟩ finish) evm' := by
-        simpa only [evm', hs.env] using hs.storageWrite ⟨210⟩ finish
+      let evm' := slotUpdate evm ⟨210⟩ finish
+      have hs' : SourceState s0 I (sstoreAccountMap I.codeOwner σ ⟨210⟩ finish) evm' := hs.slotWrite ⟨210⟩ finish
       refine Or.inl ⟨evm', _, locals1, ⟨1⟩, _, _, _, _, ?_, hv1, hs', rd1792⟩
       apply ExecBlock.consNormal (ExecStmt.letDecl he)
       refine ExecBlock.consNormal (ExecStmt.iteTrue hvar ?_) ExecBlock.nil
       exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by rw [hs.env]; exact hperm)) ha
         (auctionFieldWrite evm evm' locals1 "endTime" (.elem (.int uint256Int))
           (auctionUint256Loc ⟨210⟩) _ (hv1.storage _ (by decide)) (by native_decide) rfl
-          (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_uint256_own evm ⟨210⟩ finish))) ExecBlock.nil
+          (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_plain (storageLocStore_uint256 _ ⟨210⟩ finish)))) ExecBlock.nil
     · have ha := checkedAddSourceOverflow hn (bidTimeBufferSource hs hv1) (by omega)
       refine Or.inr ⟨?_, checkedAddOverflow rd5704 (by omega) (by evm_ov)⟩
       apply ExecBlock.consNormal (ExecStmt.letDecl he)

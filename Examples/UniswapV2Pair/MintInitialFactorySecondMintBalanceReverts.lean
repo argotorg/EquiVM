@@ -20,9 +20,7 @@ theorem uniswapMintInitialFeeOffKLastZeroSecondMintBalanceOverflowFromFactoryWit
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -240,9 +238,7 @@ theorem uniswapMintInitialFeeOnKLastZeroSecondMintBalanceOverflowFromFactoryWitn
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -460,9 +456,7 @@ theorem uniswapMintInitialFeeOffKLastNonzeroSecondMintBalanceOverflowFromFactory
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :

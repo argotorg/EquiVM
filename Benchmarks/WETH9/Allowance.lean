@@ -94,7 +94,7 @@ theorem weth9AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (allowanceStore I) allowanceTransition.body
       (.returned { contract := contract, locals := allowanceStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (allowanceStorageSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -105,7 +105,7 @@ theorem weth9AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (t := .int uint256Int)
         (loc := wordLoc (allowanceStorageSlot I))
         (value := .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (allowanceStorageSlot I)).toNat))
         (hbase := by simp [allowanceStore, allowanceRef])
         (her := by
@@ -119,7 +119,7 @@ theorem weth9AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256_own evm (allowanceStorageSlot I))])
+            storageLocLoad_uint256 evm.storage (allowanceStorageSlot I))])
 
 /-! ## EVM trace -/
 
@@ -205,10 +205,10 @@ theorem weth9AllowanceBodyCoreOk {σ σ₀ A I} {g : UInt256}
           (.returned { contract := contract, locals := allowanceStore I }
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
-      simpa [allowanceWord, allowanceStorageSlot, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using
-        weth9AllowanceBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
-          (by simp only [initState]; exact hwv)
+      have hb := weth9AllowanceBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+        (by simp only [initState]; exact hwv)
+      rw [storage_initState_load] at hb
+      exact hb
     exact weth9ReEquivExecGen hcode
       (weth9AllowanceX_ok (g := Sat256.ofUInt256 g) hcode hwv hsz68 hsize hsel)
       hdisp (weth9Decode_allowance_ok hsz68) hbody rfl

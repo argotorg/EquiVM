@@ -11,7 +11,7 @@ namespace VyperERC20
 theorem erc20X_transferFromAllowanceStoreGuard {σ σ₀ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hallowance : (transferFromValueWord I).toNat ≤
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromCurrentAllowanceWord σ I).toNat)
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨445⟩
       [transferFromSelectorWord]
       (transferFromFromBalanceHashMem
@@ -20,7 +20,7 @@ theorem erc20X_transferFromAllowanceStoreGuard {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 5) ByteArray.empty
       σ k C) :
     ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨465⟩
-      [transferFromAllowanceDebitWord (initState σ σ₀ g A I) I,
+      [transferFromAllowanceDebitWord σ I,
         transferFromSelectorWord]
       (transferFromFromBalanceHashMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)
@@ -30,23 +30,22 @@ theorem erc20X_transferFromAllowanceStoreGuard {σ σ₀ A I} {g : Sat256}
   obtain ⟨k, C, rd445⟩ := hreach
   let evm0 := initState σ σ₀ g A I
   have hallowanceLoadRaw :
-      transferFromCurrentAllowanceRaw σ I = transferFromCurrentAllowanceWord evm0 I := by
+      transferFromCurrentAllowanceRaw σ I = transferFromCurrentAllowanceWord σ I := by
     simpa [evm0] using
-      (transferFromCurrentAllowanceRaw_initState
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g))
+      (transferFromCurrentAllowanceRaw_eq σ I)
   have hallowanceEnoughRaw :
       (transferFromValueWord I).toNat ≤ (transferFromCurrentAllowanceRaw σ I).toNat := by
     rw [hallowanceLoadRaw]
     simpa [evm0] using hallowance
   have hdebitNat :
-      (transferFromAllowanceDebitWord evm0 I).toNat =
-        (transferFromCurrentAllowanceWord evm0 I).toNat - (transferFromValueWord I).toNat := by
+      (transferFromAllowanceDebitWord σ I).toNat =
+        (transferFromCurrentAllowanceWord σ I).toNat - (transferFromValueWord I).toNat := by
     unfold transferFromAllowanceDebitWord
     exact ulit_toNat' _ (lt_of_le_of_lt (Nat.sub_le _ _)
-      (transferFromCurrentAllowanceWord evm0 I).val.isLt)
+      (transferFromCurrentAllowanceWord σ I).val.isLt)
   have hdebitWordRaw :
       UInt256.sub (transferFromCurrentAllowanceRaw σ I) (transferFromValueWord I) =
-        transferFromAllowanceDebitWord evm0 I := by
+        transferFromAllowanceDebitWord σ I := by
     apply u256_inj
     rw [usub_toNat hallowanceEnoughRaw, hallowanceLoadRaw, hdebitNat]
   have hdebitGuardRaw :
@@ -59,7 +58,7 @@ theorem erc20X_transferFromAllowanceStoreGuard {σ σ₀ A I} {g : Sat256}
   have hdebitWordRaw' :
       UInt256.sub (transferFromCurrentAllowanceRaw σ I)
           (uInt256OfByteArray (I.calldata.readBytes (⟨68⟩ : UInt256).toNat 32)) =
-        transferFromAllowanceDebitWord evm0 I := by
+        transferFromAllowanceDebitWord σ I := by
     simpa [transferFromValueWord] using hdebitWordRaw
   have rd465 := evm_run rd445 with [
     push1 ⟨128⟩,

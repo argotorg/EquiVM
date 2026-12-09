@@ -507,7 +507,7 @@ cases hrpowCoupled with
                   callCoincides hfoldDepthNe
                     hfoldTarget
                     hfoldEncode hΘFoldE
-              let evmFoldS :=
+              let evmFoldS : EVM.State :=
                 { evmVatS with
                   accountMap := σ''_stele,
                   substate := A''_stele }
@@ -521,8 +521,8 @@ cases hrpowCoupled with
                     ((dripVatIlksPrevWord out).toNat : Int))).insert
                       "_foldRet" .unit
               let evmRhoS :=
-                Stele.EVM.setStorage evmFoldS
-                (SlotMap.store (Stele.EVM.storage evmFoldS) (fileDutyRhoSlotFor I)
+                evmFoldS.setStorage
+                (evmFoldS.storage.store (fileDutyRhoSlotFor I)
                   (UInt256.ofNat evmFoldS.executionEnv.header.timestamp))
               have hboth :=
                   (jugDripSourceBodyVatFoldCallSucceededReturnsGenericSplit

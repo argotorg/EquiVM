@@ -33,17 +33,17 @@ def balanceEntry (v : CometWithExtendedAssetListImmutables) (addr : AccountAddre
 theorem balanceCallable_returns (v : CometWithExtendedAssetListImmutables)
     (evm : EVM.State) (addr : AccountAddress)
     (hv : CurrentIndicesValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)) :
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)) :
     ∃ final, ExecFuncBody config (balanceEntry v addr) evm balanceCallable.body
       (.returned final evm (some [.int (balanceWord v
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))).toNat])) := by
-  let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-  let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+        (evm.storage.load ⟨0⟩)
+        (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+        (evm.storage.load (userBasicSlot addr))).toNat])) := by
+  let w0 := evm.storage.load ⟨0⟩
+  let w1 := evm.storage.load ⟨1⟩
   let time := timestampWord evm.executionEnv
-  let basic := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)
+  let basic := evm.storage.load (userBasicSlot addr)
   let idx := currentIndex v w0 w1 time false
   let f0 := balanceEntry v addr
   let f1 := currentIndicesFrame f0 v w0 w1 time
@@ -96,8 +96,8 @@ theorem balanceCallable_returns (v : CometWithExtendedAssetListImmutables)
 theorem balanceCallable_reverts (v : CometWithExtendedAssetListImmutables)
     (evm : EVM.State) (addr : AccountAddress)
     (hv : ¬ CurrentIndicesValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)) :
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)) :
     ExecFuncBody config (balanceEntry v addr) evm balanceCallable.body .reverted := by
   apply ExecFuncBody.execBlockRevert
   have hpref := currentIndicesBlock_result v (balanceEntry v addr) evm rfl rfl
@@ -111,12 +111,12 @@ theorem balance_call_ok (v : CometWithExtendedAssetListImmutables)
     (hc : frame.contract = contract) (hi : frame.immutables = immStore v)
     (he : evalExpr? config frame evm expr = .ok (.address addr))
     (hv : CurrentIndicesValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)) :
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)) :
     let val := balanceWord v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+      (evm.storage.load (userBasicSlot addr))
     ExecStmt config frame evm (.internalCall "balanceOf_body" [expr] ret)
       (.ok { frame with locals := frame.locals.insert ret (.int val.toNat) } evm) := by
   obtain ⟨final, hf⟩ := balanceCallable_returns v evm addr hv
@@ -132,8 +132,8 @@ theorem balance_call_revert (v : CometWithExtendedAssetListImmutables)
     (hc : frame.contract = contract) (hi : frame.immutables = immStore v)
     (he : evalExpr? config frame evm expr = .ok (.address addr))
     (hv : ¬ CurrentIndicesValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)) :
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)) :
     ExecStmt config frame evm (.internalCall "balanceOf_body" [expr] ret) .reverted := by
   apply ExecStmt.internalCallRevert (callee := balanceCallable)
     (locals := (∅ : Store).insert "account" (.address addr))

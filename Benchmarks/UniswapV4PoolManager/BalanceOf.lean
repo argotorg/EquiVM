@@ -28,7 +28,7 @@ theorem balanceOfBodyReturns (evm : EVM.State) (locals imms : Store) (w id : UIn
     ExecTransitionBody config contract evm locals balanceOfTransition.body
       (.returned (calldataFrame contract locals imms evm) evm
         (some [.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (mappingSlotWord id (mappingSlotWord w ⟨4⟩))).toNat)])) imms := by
   apply guardedReturnBody hwv hhi
   apply evalExpr_storage_scalar_value (hbackend := rfl) (hloc := balanceOf_loc w id hcanon)
@@ -38,7 +38,7 @@ theorem balanceOfBodyReturns (evm : EVM.State) (locals imms : Store) (w id : UIn
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg0") = false)).trans harg0
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg1") = false)).trans harg1
   · exact balanceOf_type _ _
-  · exact storageLocLoad_uint256_own _ _
+  · exact storageLocLoad_uint256 _ _
 
 theorem balanceOfTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {rdata : ByteArray} {aw : UInt256} {σ : AccountMap} {k C : Nat}
@@ -107,6 +107,7 @@ theorem poolManagerBalanceOfBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManag
           have hbody := balanceOfBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) args
             (immStore v) (calldataWord I.calldata 4) (calldataWord I.calldata 36) hwv hhi hcanon
             harg0 (store_get_self _ _ _) hbase
+          rw [storage_initState_load] at hbody
           exact hret.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
         · exact (decodeAddress4Reverts v (by simp) hcanon rdAddr).reEquivDecodingFailed hcode hd
             (decodeCalldata_addr_uint256_none_noncanon hlen hhi hcanon)

@@ -45,11 +45,11 @@ theorem safeGetmodulespaginatedBodyCore
             [pageSize, start, ⟨1301⟩, selWord I] _ _ _ σ _ _ at h₃
           obtain ⟨mem₄, aw₄, k₄, C₄, h₄, hm₄, hr₄⟩ := safeModulesStartCheck h₃
             (by simp) hc solcFreePtrMem_size solcFreePtrMem_read64
-          have hlink : moduleLink evm = moduleLinkAt σ I := by
+          have hlink : moduleLink evm.storage = moduleLinkAt σ I := by
             funext w
             exact moduleLink_eq_at evm w
           by_cases hs : start = ⟨1⟩ ∨ moduleLinkAt σ I start ≠ ⟨0⟩
-          · have hs' : start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩ := by rwa [hlink]
+          · have hs' : start = ⟨1⟩ ∨ moduleLink evm.storage start ≠ ⟨0⟩ := by rwa [hlink]
             simp only [hs, not_true_eq_false, decide_false] at h₄
             have h₅ := safeRuntime_block_4664_taken (by simp) (by decide) (by jump_dest) h₄
             change RD safeBytecode I (.ofUInt256 g) evm ⟨4686⟩
@@ -69,7 +69,7 @@ theorem safeGetmodulespaginatedBodyCore
                   pageSize.toNat (moduleLinkAt σ I start)
                 have hcanon := hp.canonical (solcAddrMask_result_canonical _)
                   (fun _ ↦ solcAddrMask_result_canonical _)
-                have hps : LinkedPage (moduleLink evm) pageSize.toNat (moduleLink evm start)
+                have hps : LinkedPage (moduleLink evm.storage) pageSize.toNat (moduleLink evm.storage start)
                     words next := by simpa only [hlink] using hp
                 obtain ⟨mem₈, aw₈, k₈, C₈, h₈, hm₈⟩ := safeModulesLoop (doneWords := []) h₇
                   (by simp) (by simpa using hm₇) hn (by simp)

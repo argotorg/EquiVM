@@ -38,18 +38,18 @@ theorem borrowBalanceCallable_lookup :
 theorem borrowBalanceCallable_returns (v : CometWithExtendedAssetListImmutables)
     (evm : EVM.State) (addr : AccountAddress)
     (hv : BorrowBalanceValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))) :
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+      (evm.storage.load (userBasicSlot addr))) :
     ∃ final, ExecFuncBody config (accountBalanceEntry v addr) evm borrowBalanceCallable.body
       (.returned final evm (some [.int (borrowBalanceWord v
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))).toNat])) := by
-  let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-  let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+        (evm.storage.load ⟨0⟩)
+        (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+        (evm.storage.load (userBasicSlot addr))).toNat])) := by
+  let w0 := evm.storage.load ⟨0⟩
+  let w1 := evm.storage.load ⟨1⟩
   let time := timestampWord evm.executionEnv
-  let basic := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)
+  let basic := evm.storage.load (userBasicSlot addr)
   let idx := currentIndex v w0 w1 time true
   let f3 := accountBalanceFrame v addr true w0 w1 time basic
   have hprefix := accountBalancePrefix v evm addr true hv.1
@@ -98,14 +98,14 @@ theorem borrowBalanceCallable_returns (v : CometWithExtendedAssetListImmutables)
 theorem borrowBalanceCallable_reverts (v : CometWithExtendedAssetListImmutables)
     (evm : EVM.State) (addr : AccountAddress)
     (hv : ¬ BorrowBalanceValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))) :
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+      (evm.storage.load (userBasicSlot addr))) :
     ExecFuncBody config (accountBalanceEntry v addr) evm borrowBalanceCallable.body .reverted := by
-  let w0 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
-  let w1 := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩
+  let w0 := evm.storage.load ⟨0⟩
+  let w1 := evm.storage.load ⟨1⟩
   let time := timestampWord evm.executionEnv
-  let basic := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)
+  let basic := evm.storage.load (userBasicSlot addr)
   apply ExecFuncBody.execBlockRevert
   by_cases hc : CurrentIndicesValid v w0 w1 time
   · have hmin : signed104 basic = -(2^103 : Int) := by
@@ -133,13 +133,13 @@ theorem borrowBalance_call_ok (v : CometWithExtendedAssetListImmutables)
     (hc : frame.contract = contract) (hi : frame.immutables = immStore v)
     (he : evalExpr? config frame evm expr = .ok (.address addr))
     (hv : BorrowBalanceValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))) :
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+      (evm.storage.load (userBasicSlot addr))) :
     let val := borrowBalanceWord v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+      (evm.storage.load (userBasicSlot addr))
     ExecStmt config frame evm (.internalCall "borrowBalanceOf_body" [expr] ret)
       (.ok { frame with locals := frame.locals.insert ret (.int val.toNat) } evm) := by
   obtain ⟨final, hf⟩ := borrowBalanceCallable_returns v evm addr hv
@@ -155,9 +155,9 @@ theorem borrowBalance_call_revert (v : CometWithExtendedAssetListImmutables)
     (hc : frame.contract = contract) (hi : frame.immutables = immStore v)
     (he : evalExpr? config frame evm expr = .ok (.address addr))
     (hv : ¬ BorrowBalanceValid v
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))) :
+      (evm.storage.load ⟨0⟩)
+      (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+      (evm.storage.load (userBasicSlot addr))) :
     ExecStmt config frame evm (.internalCall "borrowBalanceOf_body" [expr] ret) .reverted := by
   apply ExecStmt.internalCallRevert (callee := borrowBalanceCallable)
     (locals := (∅ : Store).insert "account" (.address addr))

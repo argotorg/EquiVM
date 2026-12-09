@@ -30,12 +30,12 @@ namespace Benchmarks.Dss.Spot
 theorem spotCorrect :
     runtimeRefinement config spotBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hcage : selIs I (spotSelBytes 0)
-    · exact spotCageBodyCoreAnyPerm hcode hsize hwv hcage
+    · exact spotCageBodyCoreAnyPerm hcode hsize hwv hcage hexists
     · by_cases hdeny : selIs I (spotSelBytes 1)
-      · exact spotDenyBodyCoreAnyPerm hcode hsize hwv hdeny
+      · exact spotDenyBodyCoreAnyPerm hcode hsize hwv hdeny hexists
       · by_cases hfileMat : selIs I (spotSelBytes 2)
         · exact spotFileMatBodyCore hcode hsize hwv hfileMat
         · by_cases hfilePar : selIs I (spotSelBytes 3)
@@ -51,7 +51,7 @@ theorem spotCorrect :
                   · by_cases hpoke : selIs I (spotSelBytes 8)
                     · exact spotPokeBodyCore hcode hsize hwv hpoke
                     · by_cases hrely : selIs I (spotSelBytes 9)
-                      · exact spotRelyBodyCoreAnyPerm hcode hsize hwv hrely
+                      · exact spotRelyBodyCoreAnyPerm hcode hsize hwv hrely hexists
                       · by_cases hvat : selIs I (spotSelBytes 10)
                         · exact spotVatBodyCore hcode hsize hwv hvat
                         · by_cases hwards : selIs I (spotSelBytes 11)

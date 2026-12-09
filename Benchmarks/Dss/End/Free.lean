@@ -1101,7 +1101,7 @@ theorem evalStorageRef_endFree_live (evm : EVM.State) (I : ExecutionEnv) :
     pure, bind]
 
 theorem evalExpr_endFree_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩) :
+    (hload : evm.storage.load ⟨8⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endFreeStore I } evm
       (.binary .eq (.storage liveRef) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
@@ -1119,19 +1119,19 @@ theorem evalExpr_endFree_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endFree_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨8⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256 evm.storage ⟨8⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
 theorem evalExpr_endFree_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ ≠ ⟨0⟩) :
+    (hload : evm.storage.load ⟨8⟩ ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endFreeStore I } evm
       (.binary .eq (.storage liveRef) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endFreeStore I } evm
         (.storage liveRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
+            (evm.storage.load ⟨8⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := endFreeStore I })
@@ -1143,10 +1143,10 @@ theorem evalExpr_endFree_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endFree_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
+      (hload := by exact storageLocLoad_uint256 evm.storage ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
+          (evm.storage.load ⟨8⟩).toNat) ≠
         Value.int 0 := by
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -1154,13 +1154,13 @@ theorem evalExpr_endFree_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
     exact uint256_toNat_eq_zero (Int.ofNat.inj hbad)
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ==
+          (evm.storage.load ⟨8⟩).toNat) ==
         Value.int 0) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat))
+        (evm.storage.load ⟨8⟩).toNat))
       (Value.int 0) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
@@ -1226,10 +1226,10 @@ theorem endFreeSourceLiveReverts {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endFreeStore I) freeTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨8⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hlive
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endFreeStore I } evm0
@@ -1265,8 +1265,8 @@ theorem endFreeBodyReverts_urnsNoCode {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endFreeStore I) freeTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       solcSlotWordAt, solcSlotWord] using hlive
   have hguardLive :
       evalExpr? config { contract := contract, locals := endFreeStore I } evm0
@@ -1277,7 +1277,7 @@ theorem endFreeBodyReverts_urnsNoCode {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endFreeStore I).get? "vat" = none := by
       simp [endFreeStore, endFreeIlkValue]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFreeStore I) evm0 hbase
   have hcodeZero :
@@ -1333,8 +1333,8 @@ theorem endFreeBodyReverts_urnsCallFailed {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endFreeStore I) freeTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       solcSlotWordAt, solcSlotWord] using hlive
   have hguardLive :
       evalExpr? config { contract := contract, locals := endFreeStore I } evm0
@@ -1345,7 +1345,7 @@ theorem endFreeBodyReverts_urnsCallFailed {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endFreeStore I).get? "vat" = none := by
       simp [endFreeStore, endFreeIlkValue]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFreeStore I) evm0 hbase
   have hcodePos :
@@ -1408,8 +1408,8 @@ theorem endFreeBodyReverts_urnsDecodeShort {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endFreeStore I) freeTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       solcSlotWordAt, solcSlotWord] using hlive
   have hguardLive :
       evalExpr? config { contract := contract, locals := endFreeStore I } evm0
@@ -1420,7 +1420,7 @@ theorem endFreeBodyReverts_urnsDecodeShort {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endFreeStore I).get? "vat" = none := by
       simp [endFreeStore, endFreeIlkValue]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFreeStore I) evm0 hbase
   have hcodePos :
@@ -1488,8 +1488,8 @@ theorem endFreePrefixUrnsSuccess {σ σ₀ A I} {g : UInt256}
       (.ok { contract := contract, locals := endFreeStoreVatUrn I out } evmUrns) := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       solcSlotWordAt, solcSlotWord] using hlive
   have hguardLive :
       evalExpr? config { contract := contract, locals := endFreeStore I } evm0
@@ -1500,7 +1500,7 @@ theorem endFreePrefixUrnsSuccess {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endFreeStore I).get? "vat" = none := by
       simp [endFreeStore, endFreeIlkValue]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFreeStore I) evm0 hbase
   have hcodePos :
@@ -1665,7 +1665,7 @@ theorem evalExprs_endFree_grabArgs (evm : EVM.State) (I : ExecutionEnv)
         vowAddr = .ok (.address (endPackVowAddr evm.accountMap I)) := by
     have hbase : (endFreeStoreArt I out).get? "vow" = none := by
       simp [endFreeStoreArt, endFreeStoreInk, endFreeStoreVatUrn, endFreeStore]
-    simpa [vowAddr, howner, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [vowAddr, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vow (locals := endFreeStoreArt I out) evm hbase
   have hneg := evalExpr_endFree_negInk_afterArt evm I out hinkBound
@@ -1782,7 +1782,7 @@ theorem endFreeTailReverts_grabNoCode (evm : EVM.State) (I : ExecutionEnv)
         (.storage vatRef) = .ok (.address (endPackVatAddr evm.accountMap I)) := by
     have hbase : (endFreeStoreArt I out).get? "vat" = none := by
       simp [endFreeStoreArt, endFreeStoreInk, endFreeStoreVatUrn, endFreeStore]
-    simpa [howner, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [howner, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFreeStoreArt I out) evm hbase
   have hcodeZero :
@@ -1874,7 +1874,7 @@ theorem endFreeTailReverts_grabCallFailed (evm evmGrab : EVM.State) (I : Executi
         (.storage vatRef) = .ok (.address (endPackVatAddr evm.accountMap I)) := by
     have hbase : (endFreeStoreArt I out).get? "vat" = none := by
       simp [endFreeStoreArt, endFreeStoreInk, endFreeStoreVatUrn, endFreeStore]
-    simpa [howner, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [howner, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFreeStoreArt I out) evm hbase
   have hcodePos :
@@ -1999,7 +1999,7 @@ theorem endFreeTailReturns_grabSuccessSplit (evm evmGrab : EVM.State) (I : Execu
         (.storage vatRef) = .ok (.address (endPackVatAddr evm.accountMap I)) := by
     have hbase : (endFreeStoreArt I out).get? "vat" = none := by
       simp [endFreeStoreArt, endFreeStoreInk, endFreeStoreVatUrn, endFreeStore]
-    simpa [howner, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [howner, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFreeStoreArt I out) evm hbase
   have hcodePos :

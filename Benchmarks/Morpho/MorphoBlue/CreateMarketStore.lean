@@ -21,7 +21,7 @@ theorem createMarketStored_bridge {s0 : State} {I : ExecutionEnv} {σ : AccountM
     (hs : SourceState s0 I σ evm) (p : MarketParamsWords) :
     SourceState s0 I (createMarketAccounts σ I p) (createMarketStored evm p) := by
   refine ⟨?_, ?_, ?_⟩
-  · rw [createMarketStored, storeMarketParams_world, storeMarketLastUpdate, storageStore_σ₀]
+  · rw [createMarketStored, storeMarketParams_world, storeMarketLastUpdate, setStorage_σ₀]
     exact hs.world
   · rw [createMarketStored, storeMarketParams_executionEnv, storeMarketLastUpdate_executionEnv]
     exact hs.env

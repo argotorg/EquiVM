@@ -58,8 +58,7 @@ theorem vatViceBodyCore : VatBodyTheoremAnyPerm 26 := by
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (viceWord σ I).toNat))])) := by
-    simpa [viceTransition, viceWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [viceTransition, viceWord, solcSlotWordAt, storage_initState_load] using
       vatUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := viceRef) (er := ({ base := "vice", steps := [] } : EvaledStorageRef))

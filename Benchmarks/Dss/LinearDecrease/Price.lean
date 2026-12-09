@@ -193,7 +193,7 @@ theorem evalExpr_priceTau_word {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "tau" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage tauRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)) := by
+        (evm.storage.load ⟨1⟩).toNat)) := by
   rw [evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := locals })
@@ -206,7 +206,7 @@ theorem evalExpr_priceTau_word {evm : EVM.State} {locals : Store}
       simp [evalStorageRef, evalStorageRefSteps, tauRef, EvalResult.bind, pure, bind])
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := by exact storageLocLoad_uint256_own evm ⟨1⟩)]
+    (hload := by exact storageLocLoad_uint256 evm.storage ⟨1⟩)]
 
 theorem evalExpr_ge_uint256_true {evm : EVM.State} {locals : Store}
     {lhs rhs : Expr} {a b : UInt256}
@@ -809,8 +809,7 @@ theorem stairstepPriceSourceZeroReturns {σ σ₀ A I} {g : UInt256}
   have htau :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage tauRef) =
         .ok (.int (Int.ofNat (priceTauWord σ I).toNat)) := by
-    simpa [locals, evm0, priceTauWord, tauWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    simpa [locals, evm0, priceTauWord, tauWord, solcSlotWordAt, storage_initState_load] using
       (evalExpr_priceTau_word (evm := evm0) (locals := locals)
         (by simpa [locals] using priceLocals_get_tau_none I))
   have hcond :
@@ -838,7 +837,7 @@ theorem stairstepPriceSourceReturns {evm : EVM.State} {σ : AccountMap}
     {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (htauLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceTauWord σ I)
+      evm.storage.load ⟨1⟩ = priceTauWord σ I)
     (hlt : UInt256.lt (priceDur I) (priceTauWord σ I) ≠ ⟨0⟩)
     (hfitMul : (priceLeft σ I).toNat * stairstepRay.toNat < UInt256.size)
     (hfitRmul : (priceRatio σ I).toNat * (priceTop I).toNat < UInt256.size) :
@@ -989,7 +988,7 @@ theorem stairstepPriceSourceMulRayOverflowReverts {evm : EVM.State} {σ : Accoun
     {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (htauLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceTauWord σ I)
+      evm.storage.load ⟨1⟩ = priceTauWord σ I)
     (hlt : UInt256.lt (priceDur I) (priceTauWord σ I) ≠ ⟨0⟩)
     (hover : UInt256.size ≤ (priceLeft σ I).toNat * stairstepRay.toNat) :
     ExecTransitionBody config contract evm (priceLocals I) priceTransition.body .reverted := by
@@ -1063,7 +1062,7 @@ theorem stairstepPriceSourceRmulOverflowReverts {evm : EVM.State} {σ : AccountM
     {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (htauLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceTauWord σ I)
+      evm.storage.load ⟨1⟩ = priceTauWord σ I)
     (hlt : UInt256.lt (priceDur I) (priceTauWord σ I) ≠ ⟨0⟩)
     (hfitMul : (priceLeft σ I).toNat * stairstepRay.toNat < UInt256.size)
     (hover : UInt256.size ≤ (priceRatio σ I).toNat * (priceTop I).toNat) :
@@ -1674,10 +1673,9 @@ theorem stairstepPriceBody {σ σ₀ A I} {g : UInt256}
   · let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
     have hdecode := stairstepDecode_price_ok (I := I) hsz68
     have hloadStele :
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩ =
+        evmStele.storage.load ⟨1⟩ =
           priceTauWord σ I := by
-      simp [evmStele, priceTauWord, tauWord, solcSlotWordAt, initState,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord]
+      simp [evmStele, priceTauWord, tauWord, solcSlotWordAt, storage_initState_load]
     obtain ⟨_, _, rd552⟩ :=
       stairstepPriceX_decoded (g := Sat256.ofUInt256 g) hsz68 hsize hreach
     by_cases hltZero : UInt256.lt (priceDur I) (priceTauWord σ I) = ⟨0⟩

@@ -135,35 +135,35 @@ def pushArray? (cfg : Config) (stele : Frame) (evm : EVM.State) (ref : StorageRe
     (value : Option Value) : EvalResult EVM.State :=
   if usesTransientStorage stele ref then do
     let (er, ty) ← resolveTransientStorageRef? cfg stele evm ref
-    let s' ← cfg.transientBackend.push er ty value (EVM.transient evm)
-    pure (EVM.setTransient evm s')
+    let s' ← cfg.transientBackend.push er ty value evm.transient
+    pure (evm.setTransient s')
   else do
     let (er, ty) ← resolveStorageRef? cfg stele evm ref
-    let s' ← cfg.storageBackend.push er ty value (EVM.storage evm)
-    pure (EVM.setStorage evm s')
+    let s' ← cfg.storageBackend.push er ty value evm.storage
+    pure (evm.setStorage s')
 
 def popArray? (cfg : Config) (stele : Frame) (evm : EVM.State) (ref : StorageRef) :
     EvalResult EVM.State :=
   if usesTransientStorage stele ref then do
     let (er, ty) ← resolveTransientStorageRef? cfg stele evm ref
-    let s' ← cfg.transientBackend.pop er ty (EVM.transient evm)
-    pure (EVM.setTransient evm s')
+    let s' ← cfg.transientBackend.pop er ty evm.transient
+    pure (evm.setTransient s')
   else do
     let (er, ty) ← resolveStorageRef? cfg stele evm ref
-    let s' ← cfg.storageBackend.pop er ty (EVM.storage evm)
-    pure (EVM.setStorage evm s')
+    let s' ← cfg.storageBackend.pop er ty evm.storage
+    pure (evm.setStorage s')
 
 /-- `delete x`: reset the storage at `ref` through the configured backend. -/
 def deleteStorage? (cfg : Config) (stele : Frame) (evm : EVM.State) (ref : StorageRef)
     : EvalResult EVM.State :=
   if usesTransientStorage stele ref then do
     let (er, ty) ← resolveTransientStorageRef? cfg stele evm ref
-    let s' ← cfg.transientBackend.clear er ty (EVM.transient evm)
-    pure (EVM.setTransient evm s')
+    let s' ← cfg.transientBackend.clear er ty evm.transient
+    pure (evm.setTransient s')
   else do
     let (er, ty) ← resolveStorageRef? cfg stele evm ref
-    let s' ← cfg.storageBackend.clear er ty (EVM.storage evm)
-    pure (EVM.setStorage evm s')
+    let s' ← cfg.storageBackend.clear er ty evm.storage
+    pure (evm.setStorage s')
 
 /-- Evaluate a `new`'s optional salt: `none` ⇒ CREATE; `some e` must be a `bytes32` ⇒ CREATE2. -/
 def evalSalt? (cfg : Config) (stele : Frame) (evm : EVM.State) :

@@ -9,8 +9,8 @@ theorem sourceState_totalsPrincipalRead {s0 ee σ evm} (hs : SourceState s0 ee �
     totalsPrincipalWord (solcSlotWordAt (UInt256.ofNat 1) σ ee) borrow =
       withdrawBaseTotal evm borrow := by
   have hr : solcSlotWordAt (UInt256.ofNat 1) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ := by
-    simpa only [hs.env] using (hs.storageRead ⟨1⟩).symm
+      evm.storage.load ⟨1⟩ := by
+    simpa only [hs.env] using (hs.slotRead ⟨1⟩).symm
   rw [hr]
   rfl
 

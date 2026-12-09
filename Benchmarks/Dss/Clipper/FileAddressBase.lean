@@ -39,18 +39,15 @@ abbrev clipperFileAddressLocals (I : ExecutionEnv) : Store :=
   ((∅ : Store).insert "what" (.fixedBytes bytes32Width (clipperFileAddressWhat I))).insert
     "data" (.address (clipperFileAddressData I))
 
-def clipperFileAddressLockedState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+/-- The storage map after `locked = 1`. -/
+def clipperFileAddressLockedSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨13⟩ ⟨1⟩
 
-def clipperFileAddressPostState (evm : EVM.State) (slot data : UInt256) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore (clipperFileAddressLockedState evm) evm.executionEnv.codeOwner
-      slot
-      (setAddressOffset0Word
-        (Stele.EVM.storageLoad (clipperFileAddressLockedState evm)
-          (clipperFileAddressLockedState evm).executionEnv.codeOwner slot)
-        data))
-    evm.executionEnv.codeOwner ⟨13⟩ ⟨0⟩
+/-- The storage map after `file(what, data)` wrote the address `data` at `slot`. -/
+def clipperFileAddressSlots (s : SlotMap) (slot data : UInt256) : SlotMap :=
+  ((clipperFileAddressLockedSlots s).store slot
+      (setAddressOffset0Word ((clipperFileAddressLockedSlots s).load slot) data)).store
+    ⟨13⟩ ⟨0⟩
 
 theorem clipperFileAddressWhat_length {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     (clipperFileAddressWhat I).length = 32 := by
@@ -367,80 +364,66 @@ theorem evalStorageRef_clipperFileAddress_auth (v : ClipperImmutables) (evm : EV
     clipperRelyAuthEvaledRef, clipperRelyAuthKey, hsrc, valueToKey?, EvalResult.bind,
     EvalResult.ofOption, bind, pure, evalExpr?]
 
-theorem evalExpr_clipperFileAddress_auth_true (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (clipperRelyAuthStorageSlot I) = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v } evm
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem evalExpr_clipperFileAddress_wards_sender (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hsrc : evm₀.executionEnv.source = I.source) :
+    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
+      (evm₀.setStorage s) (.storage (wardsRef sender)) =
+        .ok (.int (Int.ofNat (s.load (clipperRelyAuthStorageSlot I)).toNat)) := by
+  exact evalExpr_storage_scalar_value (hbackend := rfl)
+    (cfg := config)
+    (stele := { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v })
+    (slot := wardsRef sender)
+    (er := clipperRelyAuthEvaledRef I)
+    (t := .int uint256Int)
+    (loc := wordLoc (clipperRelyAuthStorageSlot I))
+    (hbase := by
+      exact clipperFileAddressLocals_get_base_none I (by native_decide) (by native_decide))
+    (her := evalStorageRef_clipperFileAddress_auth v _ I (by simpa using hsrc))
+    (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
+    (hloc := by rfl)
+    (hload := by
+      rw [storage_setStorage hex]
+      exact storageLocLoad_uint256 s (clipperRelyAuthStorageSlot I))
+
+theorem evalExpr_clipperFileAddress_auth_true (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
+      (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-        evm (.storage (wardsRef sender)) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v })
-      (slot := wardsRef sender)
-      (er := clipperRelyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (clipperRelyAuthStorageSlot I))
-      (value := .int 1)
-      (hbase := by
-        exact clipperFileAddressLocals_get_base_none I (by native_decide) (by native_decide))
-      (her := evalStorageRef_clipperFileAddress_auth v evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        simpa [hload] using storageLocLoad_uint256_own evm
-          (clipperRelyAuthStorageSlot I))]
+  have hstorage := evalExpr_clipperFileAddress_wards_sender v hex s I hsrc
+  rw [hload] at hstorage
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
-theorem evalExpr_clipperFileAddress_auth_false (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v } evm
+theorem evalExpr_clipperFileAddress_auth_false (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
+      (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-        evm (.storage (wardsRef sender)) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (clipperRelyAuthStorageSlot I)).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v })
-      (slot := wardsRef sender)
-      (er := clipperRelyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (clipperRelyAuthStorageSlot I))
-      (hbase := by
-        exact clipperFileAddressLocals_get_base_none I (by native_decide) (by native_decide))
-      (her := evalStorageRef_clipperFileAddress_auth v evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        exact storageLocLoad_uint256_own evm (clipperRelyAuthStorageSlot I))
+  have hstorage := evalExpr_clipperFileAddress_wards_sender v hex s I hsrc
   have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (clipperRelyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
+      Value.int (Int.ofNat (s.load (clipperRelyAuthStorageSlot I)).toNat) ≠
+        Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     apply hload
     exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
   have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (clipperRelyAuthStorageSlot I)).toNat) == Value.int 1) = false := by
+      (Value.int (Int.ofNat (s.load (clipperRelyAuthStorageSlot I)).toNat) ==
+        Value.int 1) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (clipperRelyAuthStorageSlot I)).toNat))
+      (Value.int (Int.ofNat (s.load (clipperRelyAuthStorageSlot I)).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
@@ -451,100 +434,84 @@ theorem evalStorageRef_clipperFileAddress_locked (v : ClipperImmutables) (evm : 
       evm lockedRef = .ok { base := "locked", steps := [] } := by
   simp [lockedRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
 
+theorem evalExpr_clipperFileAddress_locked (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
+      (evm₀.setStorage s) (.storage lockedRef) =
+        .ok (.int (Int.ofNat (s.load ⟨13⟩).toNat)) := by
+  exact evalExpr_storage_scalar_value (hbackend := rfl)
+    (cfg := config)
+    (stele := { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v })
+    (slot := lockedRef)
+    (er := { base := "locked", steps := [] })
+    (t := .int uint256Int)
+    (loc := wordLoc ⟨13⟩)
+    (hbase := by
+      exact clipperFileAddressLocals_get_base_none I (by native_decide) (by native_decide))
+    (her := evalStorageRef_clipperFileAddress_locked v _ I)
+    (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
+    (hloc := by rfl)
+    (hload := by
+      rw [storage_setStorage hex]
+      exact storageLocLoad_uint256 s ⟨13⟩)
+
 theorem evalExpr_clipperFileAddress_locked_zero_true (v : ClipperImmutables)
-    (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩) :
-    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v } evm
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hload : s.load ⟨13⟩ = ⟨0⟩) :
+    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
+      (evm₀.setStorage s)
       (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-        evm (.storage lockedRef) = .ok (.int 0) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v })
-      (slot := lockedRef)
-      (er := { base := "locked", steps := [] })
-      (t := .int uint256Int)
-      (loc := wordLoc ⟨13⟩)
-      (value := .int 0)
-      (hbase := by
-        exact clipperFileAddressLocals_get_base_none I (by native_decide) (by native_decide))
-      (her := evalStorageRef_clipperFileAddress_locked v evm I)
-      (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨13⟩)]
+  have hstorage := evalExpr_clipperFileAddress_locked v hex s I
+  rw [hload] at hstorage
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
 theorem evalExpr_clipperFileAddress_locked_zero_false (v : ClipperImmutables)
-    (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ ≠ ⟨0⟩) :
-    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v } evm
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hload : s.load ⟨13⟩ ≠ ⟨0⟩) :
+    evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
+      (evm₀.setStorage s)
       (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-        evm (.storage lockedRef) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v })
-      (slot := lockedRef)
-      (er := { base := "locked", steps := [] })
-      (t := .int uint256Int)
-      (loc := wordLoc ⟨13⟩)
-      (hbase := by
-        exact clipperFileAddressLocals_get_base_none I (by native_decide) (by native_decide))
-      (her := evalStorageRef_clipperFileAddress_locked v evm I)
-      (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm ⟨13⟩)
+  have hstorage := evalExpr_clipperFileAddress_locked v hex s I
   have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩).toNat) ≠
-        Value.int 0 := by
+      Value.int (Int.ofNat (s.load ⟨13⟩).toNat) ≠ Value.int 0 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     apply hload
     exact uint256_toNat_eq_zero (Int.ofNat.inj hbad)
   have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩).toNat) ==
-        Value.int 0) = false := by
+      (Value.int (Int.ofNat (s.load ⟨13⟩).toNat) == Value.int 0) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩).toNat))
-      (Value.int 0) = .ok (.bool false)
+      (Value.int (Int.ofNat (s.load ⟨13⟩).toNat)) (Value.int 0) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
 
-theorem assign_clipperFileAddress_locked (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) (value : UInt256) :
+theorem assign_clipperFileAddress_locked (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) (value : UInt256) :
     assignStorageRef? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-      evm .storage lockedRef (.int (Int.ofNat value.toNat)) =
+      (evm₀.setStorage s) .storage lockedRef (.int (Int.ofNat value.toNat)) =
         .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨13⟩ value) := by
+          evm₀.setStorage (s.store ⟨13⟩ value)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (loc := wordLoc ⟨13⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
       (hbase := by
         exact clipperFileAddressLocals_get_base_none I (by native_decide) (by native_decide))
-      (her := evalStorageRef_clipperFileAddress_locked v evm I)
+      (her := evalStorageRef_clipperFileAddress_locked v _ I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa using storageLocStore_uint256_own evm ⟨13⟩ value
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨13⟩ value)
 
-theorem assign_clipperFileAddress_spotter (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
-        (clipperFileAddressDataMaskedWord I))
+theorem assign_clipperFileAddress_spotter (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-      evm .storage spotterRef (.address (clipperFileAddressData I)) =
-        .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }, evm') := by
-  intro evm'
+      (evm₀.setStorage s) .storage spotterRef (.address (clipperFileAddressData I)) =
+        .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v },
+          evm₀.setStorage
+            (s.store ⟨3⟩
+              (setAddressOffset0Word (s.load ⟨3⟩) (clipperFileAddressDataMaskedWord I)))) := by
   rw [clipperFileAddressData_value_masked I]
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := addrSt)
@@ -552,24 +519,21 @@ theorem assign_clipperFileAddress_spotter (v : ClipperImmutables) (evm : EVM.Sta
       (loc := addrLoc ⟨3⟩) (hleaf := by exact Or.inl ⟨_, rfl⟩)
       (hbase := clipperFileAddressLocals_get_base_none I
         (by native_decide) (by native_decide))
-      (her := by simp [spotterRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure,
-        bind])
+      (her := by simp [spotterRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
       (hloc := by rfl)
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 s ⟨3⟩ (clipperFileAddressDataMaskedWord I)
+      (clipperFileAddressDataMaskedWord_canonical I))
 
-  simpa [addrLoc, evm'] using
-    storageLocStore_address_offset0_own evm ⟨3⟩ (clipperFileAddressDataMaskedWord I)
-      (clipperFileAddressDataMaskedWord_canonical I)
-
-theorem assign_clipperFileAddress_dog (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
-        (clipperFileAddressDataMaskedWord I))
+theorem assign_clipperFileAddress_dog (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-      evm .storage dogRef (.address (clipperFileAddressData I)) =
-        .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }, evm') := by
-  intro evm'
+      (evm₀.setStorage s) .storage dogRef (.address (clipperFileAddressData I)) =
+        .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v },
+          evm₀.setStorage
+            (s.store ⟨1⟩
+              (setAddressOffset0Word (s.load ⟨1⟩) (clipperFileAddressDataMaskedWord I)))) := by
   rw [clipperFileAddressData_value_masked I]
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := addrSt)
@@ -580,20 +544,18 @@ theorem assign_clipperFileAddress_dog (v : ClipperImmutables) (evm : EVM.State)
       (her := by simp [dogRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
       (hloc := by rfl)
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 s ⟨1⟩ (clipperFileAddressDataMaskedWord I)
+      (clipperFileAddressDataMaskedWord_canonical I))
 
-  simpa [addrLoc, evm'] using
-    storageLocStore_address_offset0_own evm ⟨1⟩ (clipperFileAddressDataMaskedWord I)
-      (clipperFileAddressDataMaskedWord_canonical I)
-
-theorem assign_clipperFileAddress_vow (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-        (clipperFileAddressDataMaskedWord I))
+theorem assign_clipperFileAddress_vow (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-      evm .storage vowRef (.address (clipperFileAddressData I)) =
-        .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }, evm') := by
-  intro evm'
+      (evm₀.setStorage s) .storage vowRef (.address (clipperFileAddressData I)) =
+        .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v },
+          evm₀.setStorage
+            (s.store ⟨2⟩
+              (setAddressOffset0Word (s.load ⟨2⟩) (clipperFileAddressDataMaskedWord I)))) := by
   rw [clipperFileAddressData_value_masked I]
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := addrSt)
@@ -604,20 +566,18 @@ theorem assign_clipperFileAddress_vow (v : ClipperImmutables) (evm : EVM.State)
       (her := by simp [vowRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
       (hloc := by rfl)
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 s ⟨2⟩ (clipperFileAddressDataMaskedWord I)
+      (clipperFileAddressDataMaskedWord_canonical I))
 
-  simpa [addrLoc, evm'] using
-    storageLocStore_address_offset0_own evm ⟨2⟩ (clipperFileAddressDataMaskedWord I)
-      (clipperFileAddressDataMaskedWord_canonical I)
-
-theorem assign_clipperFileAddress_calc (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩)
-        (clipperFileAddressDataMaskedWord I))
+theorem assign_clipperFileAddress_calc (v : ClipperImmutables)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }
-      evm .storage calcRef (.address (clipperFileAddressData I)) =
-        .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v }, evm') := by
-  intro evm'
+      (evm₀.setStorage s) .storage calcRef (.address (clipperFileAddressData I)) =
+        .ok ({ contract := contract, locals := clipperFileAddressLocals I, immutables := immStore v },
+          evm₀.setStorage
+            (s.store ⟨4⟩
+              (setAddressOffset0Word (s.load ⟨4⟩) (clipperFileAddressDataMaskedWord I)))) := by
   rw [clipperFileAddressData_value_masked I]
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := addrSt)
@@ -628,9 +588,10 @@ theorem assign_clipperFileAddress_calc (v : ClipperImmutables) (evm : EVM.State)
       (her := by simp [calcRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
       (hloc := by rfl)
+  exact storageLocStore_threaded hex
+    (storageLocStore_address_offset0 s ⟨4⟩ (clipperFileAddressDataMaskedWord I)
+      (clipperFileAddressDataMaskedWord_canonical I))
 
-  simpa [addrLoc, evm'] using
-    storageLocStore_address_offset0_own evm ⟨4⟩ (clipperFileAddressDataMaskedWord I)
-      (clipperFileAddressDataMaskedWord_canonical I)
+end Stele
 
 end Benchmarks.Dss.Clipper

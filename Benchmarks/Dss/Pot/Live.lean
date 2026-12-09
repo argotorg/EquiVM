@@ -54,8 +54,7 @@ theorem potLiveBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (liveWord σ I).toNat))])) := by
-    simpa [liveTransition, liveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       potUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := liveRef) (er := ({ base := "live", steps := [] } : EvaledStorageRef))
@@ -63,6 +62,8 @@ theorem potLiveBodyCore
         (by simp only [initState]; exact hwv) (by simp [liveRef])
         (by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [liveTransition, liveWord, solcSlotWordAt] using h
   exact potUint256GetterBodyCore (entry := ⟨537⟩) (returnPc := ⟨341⟩)
     (routine := ⟨1698⟩) (slot := ⟨8⟩)
     hcode hdispatch hdecode hreach

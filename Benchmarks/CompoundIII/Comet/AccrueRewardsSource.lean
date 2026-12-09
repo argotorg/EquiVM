@@ -34,7 +34,7 @@ theorem accrueRewards_source (v : CometWithExtendedAssetListImmutables)
   have henv (e : EVM.State) (b : Bool) :
       (trackingBranchState e v b elapsed).executionEnv = e.executionEnv := by
     unfold trackingBranchState
-    split <;> simp only [trackingAccrualState, storeTrackingIndex, storageStore_executionEnv]
+    split <;> simp only [trackingAccrualState, storeTrackingIndex, setStorage_executionEnv]
   have hsupply := trackingBranch_source (hperm := hperm) v false frame evm elapsed hc hi ht (hp false) (hx false)
   by_cases hsup : TrackingBranchValid v false evm elapsed
   · rw [if_pos hsup] at hsupply

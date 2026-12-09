@@ -58,8 +58,7 @@ theorem vatLineBodyCore : VatBodyTheoremAnyPerm 0 := by
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (LineWord σ I).toNat))])) := by
-    simpa [LineTransition, LineWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [LineTransition, LineWord, solcSlotWordAt, storage_initState_load] using
       vatUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := LineRef) (er := ({ base := "Line", steps := [] } : EvaledStorageRef))

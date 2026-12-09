@@ -34,10 +34,10 @@ theorem settlePaymentArgs {s0 I σ evm locals s ptr}
       [.storage ownerRef, auctionMemField "amount", .var "_freePtr"] =
       .ok [.address (paymentAddress (ownerWord σ I)), .int (Int.ofNat s.amount.toNat),
         .int (Int.ofNat ptr.toNat)] := by
-  have hw : ownerWord evm.accountMap evm.executionEnv = ownerWord σ I := by
-    rw [hs.env, ← hs.accounts]
+  have hw : ownerWordOf evm.storage = ownerWord σ I := ownerWordOf_source hs
   have ht : AccountAddress.ofNat (ownerWord σ I).toNat = paymentAddress (ownerWord σ I) := by
-    rw [paymentAddress, solcAddrMask_clean (ownerWord_canonical σ I), addressOfWord_eq]
+    rw [paymentAddress, solcAddrMask_clean (hw ▸ ownerWord_canonical evm.storage),
+      addressOfWord_eq]
   simp only [evalExprs?, ownerRead evm locals hv.owner, snapshotAmountSource hv.snapshot,
     evalExpr?, hv.ptr, EvalResult.ofOption, hw, ht, pure, bind, EvalResult.bind]
 

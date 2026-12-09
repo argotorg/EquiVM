@@ -22,8 +22,8 @@ theorem safeSetFallbackHandlerSource (evm : EVM.State) (handler : UInt256)
     ExecTransitionBody config contract evm (fallbackHandlerArgs handler)
       setfallbackhandlerTransition.body
       (.returned (resumeAfterInternalCall (fallbackHandlerFrame handler) "_ok" none)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner fallbackHandlerSlot handler) none)
-          := by
+        (evm.setStorage
+          (evm.storage.store fallbackHandlerSlot handler)) none) := by
   have hcall := internalCallFunctionReturn (caller := fallbackHandlerFrame handler)
     (name := "internalSetFallbackHandler") (retVar := "_ok")
     (callee := internalSetFallbackHandlerFunction)
@@ -32,7 +32,7 @@ theorem safeSetFallbackHandlerSource (evm : EVM.State) (handler : UInt256)
   refine .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
     (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
       (.consNormal hcall (.consNormal
-        (.emit (hperm := by simpa only [storageStore_executionEnv] using hperm) (vals := [.address (AccountAddress.ofNat handler.toNat)]) ?_) .nil))))
+        (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (vals := [.address (AccountAddress.ofNat handler.toNat)]) ?_) .nil))))
   apply evalExprs?_singleton
   simp [resumeAfterInternalCall, fallbackHandlerFrame, fallbackHandlerArgs,
     evalExpr?, EvalResult.ofOption, Std.HashMap.getElem_insert]
@@ -152,7 +152,7 @@ theorem safeSetfallbackhandlerBodyCore
                     hcanon hvalue hauth heq
                   refine reEquivReturnElim hcode hret fun _ _ hsuccess ↦ ?_
                   exact reEquivSelectorExecution hdispatch hdec hbody
-                    (.success hsuccess rfl (by simp only [storageStore_accountMap]; rfl)
+                    (.success hsuccess rfl (by rw [setStorage_storage_store_accountMap]; rfl)
                       (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
           · have hrev := safeUnauthorizedTrace h9325 (by simp [safeRuntime_block_1089_stack]) hauth
             exact reEquivSelectorRevert hcode hdispatch hrev fun locals ↦

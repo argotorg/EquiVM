@@ -362,9 +362,9 @@ partial def randomStorage (cfg : Config) (contract : ContractDecl) (pools : Pool
       let (v?, r') := genStorageValue pools contract.structs ty r
       r := r'
       if let some v := v? then
-        let slots := if transient then EVM.transient evm else EVM.storage evm
+        let slots := if transient then evm.transient else evm.storage
         if let .ok slots' := backend.write { base := decl.name, steps := steps } ty v slots then
-          evm := if transient then EVM.setTransient evm slots' else EVM.setStorage evm slots'
+          evm := if transient then evm.setTransient slots' else evm.setStorage slots'
           trail := trail ++ keys ++ [v]
   let written := Pools.ofValues trail
   return (evm, { written with words := written.words ++ written.words.map (· / 2) }.dedup, r)

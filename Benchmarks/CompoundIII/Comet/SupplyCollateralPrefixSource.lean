@@ -96,7 +96,7 @@ theorem supplyCollateralPrefix_source {sender dst asset amount out}
             (by simp only [evalExpr?, hfargs.dst, EvalResult.ofOption])
             (by simp only [evalExpr?, hfargs.asset, EvalResult.ofOption])
           exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-            simpa only [storeTotalsCollateral, storePackedWord, storageStore_executionEnv]
+            simpa only [storeTotalsCollateral, storePackedWord, setStorage_executionEnv]
               using hp)) hnext hwrite2) .nil
       · simp only [supplyCollateralPrefixResult, supplyCollateralPrefixOutcome,
           if_pos ht, if_pos hcap, if_neg hb]

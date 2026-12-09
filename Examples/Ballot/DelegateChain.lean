@@ -128,27 +128,26 @@ theorem evalExpr_delegate_loopLocals_voter_delegate (evm : EVM.State)
     (I : ExecutionEnv) (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L) :
     evalExpr? ballotConfig { contract := ballotContract, locals := L }
       evm (.storage (voterF (.var "to") "delegate")) =
-        .ok (delegateCurrentNextValue evm w) := by
+        .ok (delegateCurrentNextValue evm.storage w) := by
   have hresolve := resolveStorageRef_delegate_loopLocals_voterDelegate evm I w L hL
   have hread :
       ballotConfig.storageBackend.read (delegateCurrentVoterFieldRef w "delegate")
-          (.elem .address) (Stele.EVM.storage evm) =
-        .ok (delegateCurrentNextValue evm w) := by
+          (.elem .address) evm.storage =
+        .ok (delegateCurrentNextValue evm.storage w) := by
     rw [show ballotConfig.storageBackend = solidityStorageBackend ballotStorageLayout from rfl,
       solidityStorageBackend_read_elem (hloc := by rfl)]
-    change EvalResult.ok (storageLocLoad (Stele.EVM.storage evm)
+    change EvalResult.ok (storageLocLoad evm.storage
         { slot := delegateVoterPackedSlot w, offset := 1, size := 20,
           hbound := _, type := .address }) =
-      EvalResult.ok (delegateCurrentNextValue evm w)
-    rw [storageLocLoad_address_offset1_own]
-    simp [delegateCurrentNextValue, delegateCurrentVoterDelegateWordCurrent,
-      delegateCurrentVoterPackedCurrent]
+      EvalResult.ok (delegateCurrentNextValue evm.storage w)
+    rw [storageLocLoad_address_offset1]
+    rfl
   rw [evalExpr?]
   simp only [hresolve, hread, bind, EvalResult.bind]
 
 theorem evalExpr_delegate_loopLocals_done (evm : EVM.State) (I : ExecutionEnv)
     (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
-    (hdelegate : delegateCurrentVoterDelegateWordCurrent evm w = ⟨0⟩) :
+    (hdelegate : delegateCurrentVoterDelegateWordAt evm.storage w = ⟨0⟩) :
     evalExpr? ballotConfig { contract := ballotContract, locals := L }
       evm (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr) =
         .ok (.bool false) := by
@@ -158,20 +157,20 @@ theorem evalExpr_delegate_loopLocals_done (evm : EVM.State) (I : ExecutionEnv)
 
 theorem evalExpr_delegate_loopLocals_continues (evm : EVM.State) (I : ExecutionEnv)
     (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
-    (hdelegate : delegateCurrentVoterDelegateWordCurrent evm w ≠ ⟨0⟩) :
+    (hdelegate : delegateCurrentVoterDelegateWordAt evm.storage w ≠ ⟨0⟩) :
     evalExpr? ballotConfig { contract := ballotContract, locals := L }
       evm (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr) =
         .ok (.bool true) := by
   have hstorage := evalExpr_delegate_loopLocals_voter_delegate evm I w L hL
-  have haddr := delegateCurrentDelegateAddress_ne_zero evm w hdelegate
+  have haddr := delegateCurrentDelegateAddress_ne_zero evm.storage w hdelegate
   simp [evalExpr?, EvalResult.bind, EvalResult.ofOption, bind, pure, hstorage, zeroAddr,
     evalBinaryOp?, haddr, addrSt, castValue?]
 
 theorem assign_delegate_loopLocals_to_next (evm : EVM.State) (I : ExecutionEnv)
     (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L) :
     assignStorageRef? ballotConfig { contract := ballotContract, locals := L } evm
-      .localVar ({ base := "to" } : StorageRef) (delegateCurrentNextValue evm w) =
-        .ok ({ contract := ballotContract, locals := L.insert "to" (delegateCurrentNextValue evm w) },
+      .localVar ({ base := "to" } : StorageRef) (delegateCurrentNextValue evm.storage w) =
+        .ok ({ contract := ballotContract, locals := L.insert "to" (delegateCurrentNextValue evm.storage w) },
           evm) := by
   have hget : L["to"]? = some (delegateCurrentToValue w) := by
     rw [← Std.HashMap.get?_eq_getElem?]
@@ -180,15 +179,15 @@ theorem assign_delegate_loopLocals_to_next (evm : EVM.State) (I : ExecutionEnv)
 
 theorem delegateLoopLocals_insert_to_next (evm : EVM.State) (I : ExecutionEnv)
     (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L) :
-    delegateLoopLocals I (delegateCurrentVoterDelegateWordCurrent evm w)
-      (L.insert "to" (delegateCurrentNextValue evm w)) := by
+    delegateLoopLocals I (delegateCurrentVoterDelegateWordAt evm.storage w)
+      (L.insert "to" (delegateCurrentNextValue evm.storage w)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · exact store_get_self L "to" (delegateCurrentNextValue evm w)
-  · rw [store_get_ne L (delegateCurrentNextValue evm w) (by decide)]
+  · exact store_get_self L "to" (delegateCurrentNextValue evm.storage w)
+  · rw [store_get_ne L (delegateCurrentNextValue evm.storage w) (by decide)]
     exact hL.2.1
-  · rw [store_get_ne L (delegateCurrentNextValue evm w) (by decide)]
+  · rw [store_get_ne L (delegateCurrentNextValue evm.storage w) (by decide)]
     exact hL.2.2.1
-  · rw [store_get_ne L (delegateCurrentNextValue evm w) (by decide)]
+  · rw [store_get_ne L (delegateCurrentNextValue evm.storage w) (by decide)]
     exact hL.2.2.2
 
 theorem evalExpr_delegate_loopLocals_to_ne_sender_true (evm : EVM.State)
@@ -234,15 +233,15 @@ theorem evalExpr_delegate_loopLocals_to_ne_sender_false (evm : EVM.State)
 theorem ballotDelegateStele_loopContinueBodyLocals (evm : EVM.State) (I : ExecutionEnv)
     (w : UInt256) (L : Store) (hL : delegateLoopLocals I w L)
     (hsrc : evm.executionEnv.source = I.source)
-    (hcanonNext : (delegateCurrentVoterDelegateWordCurrent evm w).toNat < EVM.addressModulus)
-    (hnotSender : delegateCurrentVoterDelegateWordCurrent evm w ≠ delegateSourceWord I) :
+    (hcanonNext : (delegateCurrentVoterDelegateWordAt evm.storage w).toNat < EVM.addressModulus)
+    (hnotSender : delegateCurrentVoterDelegateWordAt evm.storage w ≠ delegateSourceWord I) :
     ExecBlock ballotConfig { contract := ballotContract, locals := L } evm
       [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
         .require (.binary .ne (.var "to") sender) ]
-      (.ok { contract := ballotContract, locals := L.insert "to" (delegateCurrentNextValue evm w) }
+      (.ok { contract := ballotContract, locals := L.insert "to" (delegateCurrentNextValue evm.storage w) }
         evm) := by
-  let L' := L.insert "to" (delegateCurrentNextValue evm w)
-  have hL' : delegateLoopLocals I (delegateCurrentVoterDelegateWordCurrent evm w) L' := by
+  let L' := L.insert "to" (delegateCurrentNextValue evm.storage w)
+  have hL' : delegateLoopLocals I (delegateCurrentVoterDelegateWordAt evm.storage w) L' := by
     simpa [L'] using delegateLoopLocals_insert_to_next evm I w L hL
   exact ExecBlock.consNormal
     (ExecStmt.assign
@@ -252,22 +251,22 @@ theorem ballotDelegateStele_loopContinueBodyLocals (evm : EVM.State) (I : Execut
     (ExecBlock.consNormal
       (ExecStmt.requireTrue
         (evalExpr_delegate_loopLocals_to_ne_sender_true evm I
-          (delegateCurrentVoterDelegateWordCurrent evm w) L' hL' hsrc hcanonNext hnotSender))
+          (delegateCurrentVoterDelegateWordAt evm.storage w) L' hL' hsrc hcanonNext hnotSender))
       ExecBlock.nil)
 
 theorem ballotDelegateStele_loopRevertSenderLocals (evm : EVM.State)
     (I : ExecutionEnv) (w : UInt256) (L : Store)
     (hL : delegateLoopLocals I w L) (hsrc : evm.executionEnv.source = I.source)
-    (hdelegate : delegateCurrentVoterDelegateWordCurrent evm w ≠ ⟨0⟩)
-    (_hcanonNext : (delegateCurrentVoterDelegateWordCurrent evm w).toNat < EVM.addressModulus)
-    (hSender : delegateCurrentVoterDelegateWordCurrent evm w = delegateSourceWord I) :
+    (hdelegate : delegateCurrentVoterDelegateWordAt evm.storage w ≠ ⟨0⟩)
+    (_hcanonNext : (delegateCurrentVoterDelegateWordAt evm.storage w).toNat < EVM.addressModulus)
+    (hSender : delegateCurrentVoterDelegateWordAt evm.storage w = delegateSourceWord I) :
     ExecStmt ballotConfig { contract := ballotContract, locals := L } evm
       (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
         [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
           .require (.binary .ne (.var "to") sender) ])
       .reverted := by
-  let L' := L.insert "to" (delegateCurrentNextValue evm w)
-  have hL' : delegateLoopLocals I (delegateCurrentVoterDelegateWordCurrent evm w) L' := by
+  let L' := L.insert "to" (delegateCurrentNextValue evm.storage w)
+  have hL' : delegateLoopLocals I (delegateCurrentVoterDelegateWordAt evm.storage w) L' := by
     simpa [L'] using delegateLoopLocals_insert_to_next evm I w L hL
   refine ExecStmt.whileRevert (evalExpr_delegate_loopLocals_continues evm I w L hL hdelegate) ?_
   exact ExecBlock.consNormal
@@ -278,12 +277,14 @@ theorem ballotDelegateStele_loopRevertSenderLocals (evm : EVM.State)
     (ExecBlock.consRevert
       (ExecStmt.requireFalse
         (evalExpr_delegate_loopLocals_to_ne_sender_false evm I
-          (delegateCurrentVoterDelegateWordCurrent evm w) L' hL' hsrc hSender)))
+          (delegateCurrentVoterDelegateWordAt evm.storage w) L' hL' hsrc hSender)))
 
-theorem delegateCurrentVoterDelegateWordCurrent_init_word {σ σ₀ A I}
+theorem delegateCurrentVoterDelegateWordAt_init_word {σ σ₀ A I}
     {g : Sat256} (w : UInt256) :
-    delegateCurrentVoterDelegateWordCurrent (initState σ σ₀ g A I) w =
+    delegateCurrentVoterDelegateWordAt (initState σ σ₀ g A I).storage w =
       delegateVoterDelegateWord σ I w := by
+  unfold delegateCurrentVoterDelegateWordAt delegateCurrentVoterPackedAt
+  rw [storage_initState_load]
   rfl
 
 def delegateChainStack (σ : AccountMap) (I : ExecutionEnv) (sel : UInt256)
@@ -394,8 +395,8 @@ theorem ballotDelegateStele_chainExit {σ σ₀ A I} {g : Sat256}
     have hiTarget : i = target := by omega
     subst i
     have hdone :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I target) = ⟨0⟩ := by
-      simpa [evm, delegateChainExitsAt] using hexit
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I target) = ⟨0⟩ := by
+      simpa [evm, delegateChainExitsAt, delegateCurrentVoterDelegateWordAt_init_word] using hexit
     simpa [cond] using
       evalExpr_delegate_loopLocals_done evm I (delegateChainWord σ I target) L hL hdone
   have htrue : ∀ v L, P (v + 1) L →
@@ -412,8 +413,8 @@ theorem ballotDelegateStele_chainExit {σ σ₀ A I} {g : Sat256}
       · have hiLower : 1 ≤ i := by omega
         exact (hcontinue i hiLower hiLt).1
     have hnextCurrent :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I i) ≠ ⟨0⟩ := by
-      simpa [evm] using hnext
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I i) ≠ ⟨0⟩ := by
+      simpa [evm, delegateCurrentVoterDelegateWordAt_init_word] using hnext
     simpa [cond] using
       evalExpr_delegate_loopLocals_continues evm I (delegateChainWord σ I i) L hL
         hnextCurrent
@@ -431,21 +432,21 @@ theorem ballotDelegateStele_chainExit {σ σ₀ A I} {g : Sat256}
         simpa using hcycle0
       · have hiLower : 1 ≤ i := by omega
         exact (hcontinue i hiLower hiLt).2
-    let L' := L.insert "to" (delegateCurrentNextValue evm (delegateChainWord σ I i))
+    let L' := L.insert "to" (delegateCurrentNextValue evm.storage (delegateChainWord σ I i))
     have hcur :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I i) =
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I i) =
           delegateChainWord σ I (i + 1) := by
       simpa [evm] using
-        delegateCurrentVoterDelegateWordCurrent_init_word
+        delegateCurrentVoterDelegateWordAt_init_word
           (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
           (delegateChainWord σ I i)
     have hcanonNext :
-        (delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I i)).toNat <
+        (delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I i)).toNat <
           EVM.addressModulus := by
       rw [hcur]
       exact delegateChainWord_canonical_of_pos σ I (by omega)
     have hnotSenderCurrent :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I i) ≠
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I i) ≠
           delegateSourceWord I := by
       simpa [hcur] using hnotSender
     refine ⟨L', ?_, ?_⟩
@@ -498,8 +499,8 @@ theorem ballotDelegateStele_chainSenderRevert {σ σ₀ A I} {g : Sat256}
       · have hiLower : 1 ≤ i := by omega
         exact (hcontinue i hiLower hiLt).1
     have hnextCurrent :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I i) ≠ ⟨0⟩ := by
-      simpa [evm] using hnexti
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I i) ≠ ⟨0⟩ := by
+      simpa [evm, delegateCurrentVoterDelegateWordAt_init_word] using hnexti
     simpa [cond] using
       evalExpr_delegate_loopLocals_continues evm I (delegateChainWord σ I i) L hL
         hnextCurrent
@@ -517,21 +518,21 @@ theorem ballotDelegateStele_chainSenderRevert {σ σ₀ A I} {g : Sat256}
         simpa using hcycle0
       · have hiLower : 1 ≤ i := by omega
         exact (hcontinue i hiLower hiLt).2
-    let L' := L.insert "to" (delegateCurrentNextValue evm (delegateChainWord σ I i))
+    let L' := L.insert "to" (delegateCurrentNextValue evm.storage (delegateChainWord σ I i))
     have hcur :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I i) =
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I i) =
           delegateChainWord σ I (i + 1) := by
       simpa [evm] using
-        delegateCurrentVoterDelegateWordCurrent_init_word
+        delegateCurrentVoterDelegateWordAt_init_word
           (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
           (delegateChainWord σ I i)
     have hcanonNext :
-        (delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I i)).toNat <
+        (delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I i)).toNat <
           EVM.addressModulus := by
       rw [hcur]
       exact delegateChainWord_canonical_of_pos σ I (by omega)
     have hnotSenderCurrent :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I i) ≠
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I i) ≠
           delegateSourceWord I := by
       simpa [hcur] using hnotSender
     refine ⟨L', ?_, ?_⟩
@@ -549,21 +550,21 @@ theorem ballotDelegateStele_chainSenderRevert {σ σ₀ A I} {g : Sat256}
     have hiTarget : i = target := by omega
     subst i
     have hcur :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I target) =
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I target) =
           delegateVoterDelegateWord σ I (delegateChainWord σ I target) := by
       simpa [evm] using
-        delegateCurrentVoterDelegateWordCurrent_init_word
+        delegateCurrentVoterDelegateWordAt_init_word
           (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
           (delegateChainWord σ I target)
     have hnextCurrent :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I target) ≠ ⟨0⟩ := by
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I target) ≠ ⟨0⟩ := by
       simpa [hcur] using hnext
     have hSender :
-        delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I target) =
+        delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I target) =
           delegateSourceWord I := by
       simpa [hcur, delegateChainHitsSenderAt] using hhit
     have hcanonSender :
-        (delegateCurrentVoterDelegateWordCurrent evm (delegateChainWord σ I target)).toNat <
+        (delegateCurrentVoterDelegateWordAt evm.storage (delegateChainWord σ I target)).toNat <
           EVM.addressModulus := by
       rw [hSender]
       exact delegateSourceWord_canonical I
@@ -762,7 +763,7 @@ theorem ballotDelegateChainSenderRevertFrom245 {σ σ₀ A I}
     (target := target) htarget hhit hnext hcontinue hfirst
 
 theorem ballotDelegateBodyReverts_chainSender {σ σ₀ A I} {g : Sat256}
-    {target : Nat}
+    {target : Nat} {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hcanon : (delegateToWord I).toNat < EVM.addressModulus)
     (hweight : delegateSenderWeightWord σ I ≠ ⟨0⟩)
@@ -776,23 +777,20 @@ theorem ballotDelegateBodyReverts_chainSender {σ σ₀ A I} {g : Sat256}
     ExecTransitionBody ballotConfig ballotContract (initState σ σ₀ g A I)
       (delegateStore I)
       delegateTransition.body .reverted := by
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := g) (A := A) hacc
+  have hweightBody := evalExpr_delegate_sender_weight_zero_false hex acc.storage I
+    (by show delegateSenderWeightAt acc.storage I ≠ _; rw [delegateSenderWeightAt_of_get? hacc]; exact hweight)
+  have hvotedBody := evalExpr_delegate_sender_not_voted_true hex acc.storage I
+    (by show delegateSenderVotedByteAt acc.storage I = _; rw [delegateSenderVotedByteAt_of_get? hacc]; exact hvoted)
+  rw [setStorage_initState_self hacc] at hweightBody hvotedBody
   refine ExecFuncBody.execBlockRevert ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue (evalCallvalueEq_true (by simp only [initState]; exact hwv))) ?_
   refine ExecBlock.consNormal
     (ExecStmt.letStorage (resolveStorageRef_delegate_sender
       (initState σ σ₀ g A I) I (by simp [initState]))) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_weight_zero_false
-      (initState σ σ₀ g A I) I
-      (by simpa [delegateSenderWeightWord, delegateSenderSlot, initState] using hweight))) ?_
-  refine ExecBlock.consNormal
-    (ExecStmt.requireTrue (evalExpr_delegate_sender_not_voted_true
-      (initState σ σ₀ g A I) I
-      (by
-        change UInt256.land (delegateSenderPackedWord σ I) ⟨255⟩ = ⟨0⟩
-        rw [u256_land_comm (delegateSenderPackedWord σ I) ⟨255⟩]
-        exact hvoted))) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue hweightBody) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue hvotedBody) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue (evalExpr_delegate_to_ne_sender_true
       (initState σ σ₀ g A I) I (by simp [initState]) hcanon hnotself)) ?_
@@ -820,9 +818,11 @@ theorem ballotDelegateChainSenderRevertEquiv
     (hcontinue : ∀ i, 1 ≤ i → i < target → delegateChainContinuesAt σ I i)
     (hreach : ∃ k C, RD ballotBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor ballotConfig ballotContract
       σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanon
   have hweightStele : delegateSenderWeightWord σ I ≠ ⟨0⟩ := hweight
@@ -837,7 +837,7 @@ theorem ballotDelegateChainSenderRevertEquiv
       ∀ i, 1 ≤ i → i < target → delegateChainContinuesAt σ I i := hcontinue
   have hbody := ballotDelegateBodyReverts_chainSender
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
-    (target := target) hwv hcanon hweightStele hvotedStele hnotself hnext0Stele hcycle0Stele
+    (target := target) hacc hwv hcanon hweightStele hvotedStele hnotself hnext0Stele hcycle0Stele
     hhitStele hnextStele hcontinueStele
   exact (ballotDelegateChainSenderRevertFrom245
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
@@ -861,8 +861,8 @@ For Ballot.delegate the concrete needed instance is an extensional bridge:
 
   theorem delegateCurrentNextStore_equiv_currentWithSenderStore
       (evm : EVM.State) (I : ExecutionEnv) (w : UInt256) :
-      storeLookupEquiv (delegateCurrentNextStore evm I w)
-        (delegateCurrentWithSenderStore I (delegateCurrentVoterDelegateWordCurrent evm w))
+      storeLookupEquiv (delegateCurrentNextStore evm.storage I w)
+        (delegateCurrentWithSenderStore I (delegateCurrentVoterDelegateWordAt evm.storage w))
 
 plus tail/source body helpers that consume `storeLookupEquiv` instead of definitional
 equality to `delegateCurrentWithSenderStore`.

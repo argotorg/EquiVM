@@ -74,7 +74,7 @@ theorem erc6909TransferFromAllowanceMaxPrefixBlock (evm : EVM.State) (I : Execut
   simpa [transferFromAfterAllowanceBody] using htail
 
 theorem erc6909TransferFromTailReceiverCoreCurrentAllowance
-    (evm : EVM.State) (I : ExecutionEnv)
+    {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hfit : transferFromTailReceiverCreditNat evm I < UInt256.size)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config
@@ -94,7 +94,7 @@ theorem erc6909TransferFromTailReceiverCoreCurrentAllowance
   refine ExecBlock.consNormal
     (ExecStmt.letDecl
       (evalExpr_transferFrom_tail_receiver_balance_of_get
-        (transferFromStoreCurrentAllowance evm I) evm I
+        (transferFromStoreCurrentAllowance evm I) hex I
         (transferFromStoreCurrentAllowance_receiver evm I)
         (transferFromStoreCurrentAllowance_id evm I) hbase)) ?_
   refine ExecBlock.consNormal
@@ -104,13 +104,13 @@ theorem erc6909TransferFromTailReceiverCoreCurrentAllowance
         (transferFromStoreCurrentAllowance evm I) evm I
         (transferFromStoreCurrentAllowance_amount evm I) hfit)
       (transferFromTailAssignReceiverBalance_of_get
-        (transferFromStoreCurrentAllowance evm I) evm I
+        (transferFromStoreCurrentAllowance evm I) hex I
         (transferFromStoreCurrentAllowance_receiver evm I)
         (transferFromStoreCurrentAllowance_id evm I) hbase hfit)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 set_option maxHeartbeats 50000000 in
-theorem erc6909TransferFromAfterAllowanceCore (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferFromAfterAllowanceCore {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hsenderNonzero :
       evalExpr? config { contract := contract, locals := transferFromStoreCurrentAllowance evm I }
         evm (.binary .ne (.var "sender") zeroAddr) = .ok (.bool true))
@@ -166,7 +166,7 @@ theorem erc6909TransferFromAfterAllowanceCore (evm : EVM.State) (I : ExecutionEn
         locals := transferFromTailStoreToBalance (transferFromStoreCurrentAllowance evm I)
           evm I }
       (transferFromTailPostState evm I) (some [(.bool true)]))
-  exact erc6909TransferFromTailReceiverCoreCurrentAllowance (hperm := by assumption) evm I hfit
+  exact erc6909TransferFromTailReceiverCoreCurrentAllowance (hperm := by assumption) hex I hfit
 
 theorem erc6909TransferFromAfterAllowanceReverts_sender_zero
     (evm : EVM.State) (I : ExecutionEnv)
@@ -205,7 +205,7 @@ theorem erc6909TransferFromAfterAllowanceReverts_receiver_zero
 
 set_option maxHeartbeats 50000000 in
 theorem erc6909TransferFromAfterAllowanceReverts_insufficient_balance
-    (evm : EVM.State) (I : ExecutionEnv)
+    {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hsender : AccountAddress.ofNat (transferFromSenderWord I).toNat ≠ zeroAccountAddress)
     (hreceiver : AccountAddress.ofNat (transferFromReceiverWord I).toNat ≠ zeroAccountAddress)
     (hlt : (transferFromSenderBalanceWord evm I).toNat < (transferFromAmountWord I).toNat) :
@@ -242,7 +242,7 @@ theorem erc6909TransferFromAfterAllowanceReverts_insufficient_balance
 
 set_option maxHeartbeats 50000000 in
 theorem erc6909TransferFromAfterAllowanceReverts_overflow
-    (evm : EVM.State) (I : ExecutionEnv)
+    {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hsender : AccountAddress.ofNat (transferFromSenderWord I).toNat ≠ zeroAccountAddress)
     (hreceiver : AccountAddress.ofNat (transferFromReceiverWord I).toNat ≠ zeroAccountAddress)
     (henough : (transferFromAmountWord I).toNat ≤ (transferFromSenderBalanceWord evm I).toNat)
@@ -291,7 +291,7 @@ theorem erc6909TransferFromAfterAllowanceReverts_overflow
   refine ExecBlock.consNormal
     (ExecStmt.letDecl
       (evalExpr_transferFrom_tail_receiver_balance_of_get
-        (transferFromStoreCurrentAllowance evm I) evm I
+        (transferFromStoreCurrentAllowance evm I) hex I
         (transferFromStoreCurrentAllowance_receiver evm I)
         (transferFromStoreCurrentAllowance_id evm I) hbase)) ?_
   exact ExecBlock.consRevert
@@ -307,7 +307,7 @@ The hypotheses name the branch guards that the EVM body at pc 388 must establish
 state threading below is deliberately explicit: the sender balance is read from
 `transferFromAfterAllowanceState`, after the allowance write.
 -/
-theorem erc6909TransferFromBodyCoreAllowanceDebit (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferFromBodyCoreAllowanceDebit {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -332,7 +332,7 @@ theorem erc6909TransferFromBodyCoreAllowanceDebit (evm : EVM.State) (I : Executi
         (transferFromAfterAllowanceState evm I)
         (.binary .ne (.var "receiver") zeroAddr) = .ok (.bool true))
     (hbalanceEnough : (transferFromAmountWord I).toNat ≤
-      (transferFromSenderBalanceWord (transferFromAfterAllowanceState evm I) I).toNat)
+      (transferFromAfterAllowanceSenderWord evm I).toNat)
     (hfit : transferFromReceiverCreditNat evm I < UInt256.size)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (transferFromStore I)
@@ -376,7 +376,7 @@ theorem erc6909TransferFromBodyCoreAllowanceDebit (evm : EVM.State) (I : Executi
     · exact ExecBlock.nil
   refine ExecBlock.consNormal (ExecStmt.requireTrue hsenderNonzero) ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue hreceiverNonzero) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_sender_balance evm I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_sender_balance hex I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_transferFrom_sender_balance_ge_true evm I hbalanceEnough)) ?_
@@ -384,17 +384,17 @@ theorem erc6909TransferFromBodyCoreAllowanceDebit (evm : EVM.State) (I : Executi
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [transferFromTailAfterSenderBalanceState, transferFromAfterSenderBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_sender_debit evm I hbalanceEnough)
-      (transferFromAssignSenderBalance evm I)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_receiver_balance evm I)) ?_
+      (transferFromAssignSenderBalance hex I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_receiver_balance hex I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [transferFromTailAfterSenderBalanceState, transferFromAfterSenderBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_receiver_credit evm I hfit)
-      (transferFromAssignReceiverBalance evm I hfit)) ?_
+      (transferFromAssignReceiverBalance hex I hfit)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 set_option maxHeartbeats 12000000 in
-theorem erc6909TransferFromBodyCoreAllowanceMax (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferFromBodyCoreAllowanceMax {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -424,7 +424,7 @@ theorem erc6909TransferFromBodyCoreAllowanceMax (evm : EVM.State) (I : Execution
       locals := transferFromTailStoreToBalance (transferFromStoreCurrentAllowance evm I) evm I }
   refine ⟨cs, ExecFuncBody.execBlockRet ?_⟩
   exact erc6909TransferFromAllowanceMaxPrefixBlock evm I hwv hallowanceGate hallowanceMax
-    (erc6909TransferFromAfterAllowanceCore (hperm := by assumption) evm I hsenderNonzero hreceiverNonzero
+    (erc6909TransferFromAfterAllowanceCore (hperm := by assumption) hex I hsenderNonzero hreceiverNonzero
       hbalanceEnough hfit)
 
 theorem erc6909TransferFromBodyRevertsAllowanceMax_sender_zero
@@ -470,7 +470,7 @@ theorem erc6909TransferFromBodyRevertsAllowanceMax_receiver_zero
 
 set_option maxHeartbeats 12000000 in
 theorem erc6909TransferFromBodyRevertsAllowanceMax_insufficient_balance
-    (evm : EVM.State) (I : ExecutionEnv)
+    {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -489,11 +489,11 @@ theorem erc6909TransferFromBodyRevertsAllowanceMax_insufficient_balance
       transferFromTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   exact erc6909TransferFromAllowanceMaxPrefixBlock evm I hwv hallowanceGate hallowanceMax
-    (erc6909TransferFromAfterAllowanceReverts_insufficient_balance evm I hsender hreceiver hlt)
+    (erc6909TransferFromAfterAllowanceReverts_insufficient_balance hex I hsender hreceiver hlt)
 
 set_option maxHeartbeats 12000000 in
 theorem erc6909TransferFromBodyRevertsAllowanceMax_overflow
-    (evm : EVM.State) (I : ExecutionEnv)
+    {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -514,9 +514,9 @@ theorem erc6909TransferFromBodyRevertsAllowanceMax_overflow
       transferFromTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   exact erc6909TransferFromAllowanceMaxPrefixBlock evm I hwv hallowanceGate hallowanceMax
-    (erc6909TransferFromAfterAllowanceReverts_overflow (hperm := by assumption) evm I hsender hreceiver henough hover)
+    (erc6909TransferFromAfterAllowanceReverts_overflow (hperm := by assumption) hex I hsender hreceiver henough hover)
 
-theorem erc6909TransferFromBodyCoreNoAllowance (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferFromBodyCoreNoAllowance {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -557,12 +557,12 @@ theorem erc6909TransferFromBodyCoreNoAllowance (evm : EVM.State) (I : ExecutionE
       (hperm := Or.inr (by simpa [transferFromTailAfterSenderBalanceState, transferFromAfterSenderBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_tail_sender_debit evm I hbalanceEnough)
       (transferFromTailAssignSenderBalance evm I)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_tail_receiver_balance evm I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_tail_receiver_balance hex I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [transferFromTailAfterSenderBalanceState, transferFromAfterSenderBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_tail_receiver_credit evm I hfit)
-      (transferFromTailAssignReceiverBalance evm I hfit)) ?_
+      (transferFromTailAssignReceiverBalance hex I hfit)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 theorem erc6909TransferFromBodyRevertsAllowance_insufficient
@@ -739,7 +739,7 @@ theorem erc6909TransferFromBodyRevertsAllowance_receiver_zero
         hz))
 
 theorem erc6909TransferFromBodyRevertsAllowance_insufficient_balance
-    (evm : EVM.State) (I : ExecutionEnv)
+    {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -755,7 +755,7 @@ theorem erc6909TransferFromBodyRevertsAllowance_insufficient_balance
       (transferFromCurrentAllowanceWord evm I).toNat)
     (hsender : AccountAddress.ofNat (transferFromSenderWord I).toNat ≠ zeroAccountAddress)
     (hreceiver : AccountAddress.ofNat (transferFromReceiverWord I).toNat ≠ zeroAccountAddress)
-    (hlt : (transferFromSenderBalanceWord (transferFromAfterAllowanceState evm I) I).toNat <
+    (hlt : (transferFromAfterAllowanceSenderWord evm I).toNat <
       (transferFromAmountWord I).toNat)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (transferFromStore I)
@@ -808,12 +808,12 @@ theorem erc6909TransferFromBodyRevertsAllowance_insufficient_balance
           rw [transferFromStoreCurrentAllowance, store_get_ne _ _ (by decide),
             transferFromStore_receiver])
         hreceiver)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_sender_balance evm I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_sender_balance hex I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.requireFalse (evalExpr_transferFrom_sender_balance_ge_false evm I hlt))
 
 theorem erc6909TransferFromBodyRevertsAllowance_overflow
-    (evm : EVM.State) (I : ExecutionEnv)
+    {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -830,7 +830,7 @@ theorem erc6909TransferFromBodyRevertsAllowance_overflow
     (hsender : AccountAddress.ofNat (transferFromSenderWord I).toNat ≠ zeroAccountAddress)
     (hreceiver : AccountAddress.ofNat (transferFromReceiverWord I).toNat ≠ zeroAccountAddress)
     (hbalanceEnough : (transferFromAmountWord I).toNat ≤
-      (transferFromSenderBalanceWord (transferFromAfterAllowanceState evm I) I).toNat)
+      (transferFromAfterAllowanceSenderWord evm I).toNat)
     (hover : UInt256.size ≤ transferFromReceiverCreditNat evm I)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (transferFromStore I)
@@ -883,7 +883,7 @@ theorem erc6909TransferFromBodyRevertsAllowance_overflow
           rw [transferFromStoreCurrentAllowance, store_get_ne _ _ (by decide),
             transferFromStore_receiver])
         hreceiver)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_sender_balance evm I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_sender_balance hex I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_transferFrom_sender_balance_ge_true evm I hbalanceEnough)) ?_
@@ -891,8 +891,8 @@ theorem erc6909TransferFromBodyRevertsAllowance_overflow
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [transferFromTailAfterSenderBalanceState, transferFromAfterSenderBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_sender_debit evm I hbalanceEnough)
-      (transferFromAssignSenderBalance evm I)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_receiver_balance evm I)) ?_
+      (transferFromAssignSenderBalance hex I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_receiver_balance hex I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.assignExprRevert (evalExpr_transferFrom_receiver_credit_revert evm I hover))
 
@@ -986,7 +986,7 @@ theorem erc6909TransferFromBodyRevertsNoAllowance_insufficient
     (ExecStmt.requireFalse (evalExpr_transferFrom_tail_sender_balance_ge_false evm I hlt))
 
 theorem erc6909TransferFromBodyRevertsNoAllowance_overflow
-    (evm : EVM.State) (I : ExecutionEnv)
+    {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -1026,7 +1026,7 @@ theorem erc6909TransferFromBodyRevertsNoAllowance_overflow
       (hperm := Or.inr (by simpa [transferFromTailAfterSenderBalanceState, transferFromAfterSenderBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_tail_sender_debit evm I henough)
       (transferFromTailAssignSenderBalance evm I)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_tail_receiver_balance evm I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_tail_receiver_balance hex I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.assignExprRevert
       (evalExpr_transferFrom_tail_receiver_credit_revert evm I hover))
@@ -1036,7 +1036,7 @@ theorem erc6909TransferFromBodyRevertsNoAllowance_overflow
 /-! ### Static mode: each path halts at its first storage write -/
 
 /-- Allowance-debit path: the body halts at the allowance write. -/
-theorem erc6909TransferFromBodyStaticAllowanceDebit (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferFromBodyStaticAllowanceDebit {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -1069,7 +1069,7 @@ theorem erc6909TransferFromBodyStaticAllowanceDebit (evm : EVM.State) (I : Execu
 
 set_option maxHeartbeats 50000000 in
 /-- After the allowance phase, the body halts at the sender debit. -/
-theorem erc6909TransferFromAfterAllowanceStatic (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferFromAfterAllowanceStatic {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hsenderNonzero :
       evalExpr? config { contract := contract, locals := transferFromStoreCurrentAllowance evm I }
         evm (.binary .ne (.var "sender") zeroAddr) = .ok (.bool true))
@@ -1111,7 +1111,7 @@ theorem erc6909TransferFromAfterAllowanceStatic (evm : EVM.State) (I : Execution
 
 set_option maxHeartbeats 12000000 in
 /-- Unlimited-allowance path: the body halts at the sender debit. -/
-theorem erc6909TransferFromBodyStaticAllowanceMax (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferFromBodyStaticAllowanceMax {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowanceGate :
       evalExpr? config { contract := contract, locals := transferFromStore I } evm
@@ -1136,7 +1136,7 @@ theorem erc6909TransferFromBodyStaticAllowanceMax (evm : EVM.State) (I : Executi
       transferFromTransition.body .staticViolation :=
   ExecFuncBody.execBlockStatic
     (erc6909TransferFromAllowanceMaxPrefixBlock evm I hwv hallowanceGate hallowanceMax
-      (erc6909TransferFromAfterAllowanceStatic evm I hsenderNonzero hreceiverNonzero
+      (erc6909TransferFromAfterAllowanceStatic hex I hsenderNonzero hreceiverNonzero
         hbalanceEnough hperm))
 
 /-- No-allowance paths (caller is the owner, or an approved operator): the body halts at the

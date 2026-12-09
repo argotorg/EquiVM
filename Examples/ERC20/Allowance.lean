@@ -116,7 +116,7 @@ theorem evalExpr_allowance_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? erc20Config { contract := erc20Contract, locals := allowanceStore I } evm
       (.storage (allowanceRef (.var "owner") (.var "spender"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (allowanceSlot I)).toNat)) := by
+          (evm.storage.load (allowanceSlot I)).toNat)) := by
   have hgowner := allowanceStore_owner_getElem? I
   have hgspender := allowanceStore_spender_getElem? I
   have her : evalStorageRef erc20Config { contract := erc20Contract, locals := allowanceStore I }
@@ -147,14 +147,14 @@ theorem evalExpr_allowance_storage (evm : EVM.State) (I : ExecutionEnv) :
                  simp)
     (her := her) (hty := hty) (hloc := hloc)]
   congr 1
-  erw [storageLocLoad_uint256, Stele.EVM.storage_load]
+  erw [storageLocLoad_uint256]
 
 theorem erc20AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩) :
     ExecTransitionBody erc20Config erc20Contract evm (allowanceStore I) allowanceTransition.body
       (.returned { contract := erc20Contract, locals := allowanceStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (allowanceSlot I)).toNat))])) := by
+          (evm.storage.load (allowanceSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       simpa [allowanceRef] using evalExpr_allowance_storage evm I)
@@ -769,10 +769,11 @@ theorem erc20AllowanceBodyCore
                 (.returned { contract := erc20Contract, locals := allowanceStore I }
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                   (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
-            simpa [allowanceWord, allowanceSlot, initState, Stele.EVM.storageLoad,
-              State.lookupAccount] using erc20AllowanceBodyReturns
+            have h := erc20AllowanceBodyReturns
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv)
+            rw [storage_initState_load] at h
+            exact h
           exact (erc20X_allowance (g := Sat256.ofUInt256 g)
               hsz68 hsize hbig hcanonOwner hcanonSpender hreach)
             |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)

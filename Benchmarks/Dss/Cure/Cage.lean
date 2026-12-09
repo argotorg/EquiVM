@@ -315,37 +315,35 @@ theorem cureReachCageBody {σ σ₀ A I} {g : Sat256}
     (by rw [hsw]; native_decide) (by jump_dest) (by native_decide) (by simp)
 
 
-theorem assign_cageLiveStorage (evm : EVM.State) {locals : Store} (value : UInt256)
-    (hbase : locals.get? "live" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩ value
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage liveRef (.int (Int.ofNat value.toNat)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+theorem assign_cageLiveStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {locals : Store} (value : UInt256) (hbase : locals.get? "live" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage liveRef (.int (Int.ofNat value.toNat)) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨1⟩ value)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm liveRef =
-        .ok cureLiveEvaledRef := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) liveRef = .ok cureLiveEvaledRef := by
     simp [cureLiveEvaledRef, liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨1⟩) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨1⟩ value
-  exact assignStorageRef_storage_scalar (hbackend := rfl)
+  refine assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨1⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, cureLiveEvaledRef])
-    (hstore := hstore)
+    (hstore := ?_)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨1⟩ value)
 
-theorem cureCageSourceLiveStorePrefixSplit {σ σ₀ A I} {g : UInt256}
+theorem cureCageSourceLiveStorePrefixSplit {σ σ₀ A I} {g : UInt256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hauth : solcSlotWordAt (cureCallerWardsSlot I) σ I = ⟨1⟩)
     (hlive : solcSlotWordAt ⟨1⟩ σ I = ⟨1⟩) :
     let locals : Store := ∅
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨1⟩ ⟨0⟩
+    let evmLive := evm0.setStorage (SlotMap.store acc.storage ⟨1⟩ ⟨0⟩)
     (I.perm = true → ExecBlock config { contract := contract, locals := locals } evm0
       (.require (.binary .eq (.env .callvalue) (.intLit 0)) ::
         .require (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) ::
@@ -367,8 +365,10 @@ theorem cureCageSourceLiveStorePrefixSplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage liveRef (.int 0) =
           .ok ({ contract := contract, locals := locals }, evmLive) := by
-    simpa [evmLive] using
-      assign_cageLiveStorage evm0 (locals := locals) (⟨0⟩ : UInt256) (by simp [locals])
+    have h := assign_cageLiveStorage (evm₀ := evm0) (codeOwnerExists_initState hacc)
+      acc.storage (locals := locals) (⟨0⟩ : UInt256) (by simp [locals])
+    rw [setStorage_initState_self hacc] at h
+    simpa [evmLive] using h
   have hprefix {rest : List Stmt} {result : ExecResult}
       (hrest : ExecBlock config { contract := contract, locals := locals } evm0 rest result) :
       ExecBlock config { contract := contract, locals := locals } evm0
@@ -390,21 +390,22 @@ theorem cureCageSourceLiveStorePrefixSplit {σ σ₀ A I} {g : UInt256}
       (ExecBlock.consStatic (ExecStmt.assignStatic hzero hassignLive
         (by simpa [evm0, initState] using hperm))))
 
-theorem cureCageSourceLiveStorePrefix {σ σ₀ A I} {g : UInt256}
+theorem cureCageSourceLiveStorePrefix {σ σ₀ A I} {g : UInt256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hauth : solcSlotWordAt (cureCallerWardsSlot I) σ I = ⟨1⟩)
     (hlive : solcSlotWordAt ⟨1⟩ σ I = ⟨1⟩)
     (hperm : I.perm = true) :
     let locals : Store := ∅
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨1⟩ ⟨0⟩
+    let evmLive := evm0.setStorage (SlotMap.store acc.storage ⟨1⟩ ⟨0⟩)
     ExecBlock config { contract := contract, locals := locals } evm0
       (.require (.binary .eq (.env .callvalue) (.intLit 0)) ::
         .require (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) ::
         .require (.binary .eq (.storage liveRef) (.intLit 1)) ::
         [ .assign .storage liveRef (.intLit 0) ])
       (.ok { contract := contract, locals := locals } evmLive) :=
-  (cureCageSourceLiveStorePrefixSplit hwv hauth hlive).1 hperm
+  (cureCageSourceLiveStorePrefixSplit hacc hwv hauth hlive).1 hperm
 
 abbrev cageTimestampWord (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat I.header.timestamp
@@ -421,56 +422,45 @@ theorem evalExpr_cageTimestamp {evm : EVM.State} {locals : Store} :
         .ok (.int (Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)) := by
   simp [evalExpr?, envValue, pure]
 
-theorem evalExpr_cageWaitAfterLiveStore {σ σ₀ A I} {g : Sat256}
-    {locals : Store} (hbase : locals.get? "wait" = none) :
-    let evm0 := initState σ σ₀ g A I
-    let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨1⟩ ⟨0⟩
-    evalExpr? config { contract := contract, locals := locals } evmLive (.storage waitRef) =
-      .ok (.int (Int.ofNat (cageWaitWord σ I).toNat)) := by
-  intro evm0 evmLive
+theorem evalExpr_cageWaitAfterLiveStore {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) {locals : Store} (hbase : locals.get? "wait" = none) :
+    evalExpr? config { contract := contract, locals := locals }
+      (evm₀.setStorage (s.store ⟨1⟩ ⟨0⟩)) (.storage waitRef) =
+      .ok (.int (Int.ofNat (s.load ⟨3⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := ({ base := "wait", steps := [] } : EvaledStorageRef))
     (t := .int uint256Int) (loc := wordLoc ⟨3⟩)]
-  · erw [storageLocLoad_uint256_own]
-    have hload :
-        Stele.EVM.storageLoad evmLive evmLive.executionEnv.codeOwner ⟨3⟩ =
-          Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨3⟩ := by
-      simpa [evmLive, evm0, initState, storageStore_executionEnv] using
-        storageLoad_storageStore_ne evm0 I.codeOwner (readSlot := ⟨3⟩)
-          (writeSlot := ⟨1⟩) (val := ⟨0⟩) (by native_decide)
-    rw [hload]
-    simp [cageWaitWord, solcSlotWordAt, solcSlotWord, evm0, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+  · erw [storage_setStorage hex, storageLocLoad_uint256,
+      SlotMap.load_store_ne _ _ (by native_decide)]
   · exact hbase
   · simp [waitRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, uint256St]
   ·
     simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw]
 
-theorem assign_cageWhenStorage (evm : EVM.State) {locals : Store} (value : UInt256)
-    (hbase : locals.get? "when" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ value
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage whenRef (.int (Int.ofNat value.toNat)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+theorem assign_cageWhenStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {locals : Store} (value : UInt256) (hbase : locals.get? "when" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage whenRef (.int (Int.ofNat value.toNat)) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨4⟩ value)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm whenRef =
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) whenRef =
         .ok ({ base := "when", steps := [] } : EvaledStorageRef) := by
     simp [whenRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨4⟩) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨4⟩ value
-  exact assignStorageRef_storage_scalar (hbackend := rfl)
+  refine assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := ?_)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨4⟩ value)
 
-theorem cureCageSourceBodyOk {σ σ₀ A I} {g : UInt256}
+theorem cureCageSourceBodyOk {σ σ₀ A I} {g : UInt256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hauth : solcSlotWordAt (cureCallerWardsSlot I) σ I = ⟨1⟩)
     (hlive : solcSlotWordAt ⟨1⟩ σ I = ⟨1⟩)
@@ -478,27 +468,28 @@ theorem cureCageSourceBodyOk {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals : Store := ∅
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨1⟩ ⟨0⟩
+    let evmLive := evm0.setStorage (SlotMap.store acc.storage ⟨1⟩ ⟨0⟩)
     let sum := cageWhenWord σ I
     let localsWhen := locals.insert "when_" (.int (Int.ofNat sum.toNat))
-    let evmWhen := Stele.EVM.storageStore evmLive I.codeOwner ⟨4⟩ sum
+    let evmWhen := evm0.setStorage
+      ((SlotMap.store acc.storage ⟨1⟩ ⟨0⟩).store ⟨4⟩ sum)
     ExecTransitionBody config contract evm0 locals cageTransition.body
       (.returned { contract := contract, locals := localsWhen } evmWhen none) := by
   intro locals evm0 evmLive sum localsWhen evmWhen
   have hprefix := cureCageSourceLiveStorePrefix (hperm := hperm)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauth hlive
+    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hacc hwv hauth hlive
   have htimestamp :
       evalExpr? config { contract := contract, locals := locals } evmLive (.env .timestamp) =
         .ok (.int (Int.ofNat (cageTimestampWord I).toNat)) := by
-    simpa [locals, evmLive, evm0, cageTimestampWord, storageStore_executionEnv] using
+    simpa [locals, evmLive, evm0, cageTimestampWord] using
       evalExpr_cageTimestamp (evm := evmLive) (locals := locals)
   have hwait :
       evalExpr? config { contract := contract, locals := locals } evmLive (.storage waitRef) =
         .ok (.int (Int.ofNat (cageWaitWord σ I).toNat)) := by
-    simpa [locals, evmLive, evm0] using
-      evalExpr_cageWaitAfterLiveStore (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) (locals := locals)
-        (by simp [locals])
+    rw [show cageWaitWord σ I = SlotMap.load acc.storage ⟨3⟩ from solcSlotWord_of_get? hacc ⟨3⟩]
+    have h := evalExpr_cageWaitAfterLiveStore (evm₀ := evm0) (codeOwnerExists_initState hacc)
+      acc.storage (locals := locals) (by simp [locals])
+    exact h
   have hargs :
       evalExprs? config { contract := contract, locals := locals } evmLive
         [.env .timestamp, .storage waitRef] =
@@ -546,16 +537,15 @@ theorem cureCageSourceBodyOk {σ σ₀ A I} {g : UInt256}
       rw [store_get_ne]
       · simp [locals]
       · decide
-    simpa [evmWhen, evmLive, evm0, initState, storageStore_executionEnv] using
-      assign_cageWhenStorage evmLive (locals := localsWhen) sum
-      hbaseWhen
+    exact assign_cageWhenStorage (evm₀ := evm0) (codeOwnerExists_initState hacc)
+      (SlotMap.store acc.storage ⟨1⟩ ⟨0⟩) (locals := localsWhen) sum hbaseWhen
   have htail :
       ExecBlock config { contract := contract, locals := locals } evmLive
         [ .internalCall "_add" [.env .timestamp, .storage waitRef] "when_",
           .assign .storage whenRef (.var "when_") ]
         (.ok { contract := contract, locals := localsWhen } evmWhen) := by
     refine ExecBlock.consNormal hcall ?_
-    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmLive, storageStore_executionEnv] using hperm)) hwhenVar hassignWhen) ExecBlock.nil
+    exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmLive, setStorage_executionEnv] using hperm)) hwhenVar hassignWhen) ExecBlock.nil
   have hblock :
       ExecBlock config { contract := contract, locals := locals } evm0 cageTransition.body
         (.ok { contract := contract, locals := localsWhen } evmWhen) := by
@@ -563,7 +553,8 @@ theorem cureCageSourceBodyOk {σ σ₀ A I} {g : UInt256}
       execBlock_append hprefix htail
   simpa [ExecTransitionBody] using ExecFuncBody.execBlockOK hblock
 
-theorem cureCageSourceBodyReverts_add {σ σ₀ A I} {g : UInt256}
+theorem cureCageSourceBodyReverts_add {σ σ₀ A I} {g : UInt256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hauth : solcSlotWordAt (cureCallerWardsSlot I) σ I = ⟨1⟩)
     (hlive : solcSlotWordAt ⟨1⟩ σ I = ⟨1⟩)
@@ -573,21 +564,20 @@ theorem cureCageSourceBodyReverts_add {σ σ₀ A I} {g : UInt256}
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals cageTransition.body .reverted := by
   intro locals evm0
-  let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨1⟩ ⟨0⟩
+  let evmLive := evm0.setStorage (SlotMap.store acc.storage ⟨1⟩ ⟨0⟩)
   have hprefix := cureCageSourceLiveStorePrefix (hperm := hperm)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauth hlive
+    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hacc hwv hauth hlive
   have htimestamp :
       evalExpr? config { contract := contract, locals := locals } evmLive (.env .timestamp) =
         .ok (.int (Int.ofNat (cageTimestampWord I).toNat)) := by
-    simpa [locals, evmLive, evm0, cageTimestampWord, storageStore_executionEnv] using
+    simpa [locals, evmLive, evm0, cageTimestampWord] using
       evalExpr_cageTimestamp (evm := evmLive) (locals := locals)
   have hwait :
       evalExpr? config { contract := contract, locals := locals } evmLive (.storage waitRef) =
         .ok (.int (Int.ofNat (cageWaitWord σ I).toNat)) := by
-    simpa [locals, evmLive, evm0] using
-      evalExpr_cageWaitAfterLiveStore (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) (locals := locals)
-        (by simp [locals])
+    rw [show cageWaitWord σ I = SlotMap.load acc.storage ⟨3⟩ from solcSlotWord_of_get? hacc ⟨3⟩]
+    exact evalExpr_cageWaitAfterLiveStore (evm₀ := evm0) (codeOwnerExists_initState hacc)
+      acc.storage (locals := locals) (by simp [locals])
   have hargs :
       evalExprs? config { contract := contract, locals := locals } evmLive
         [.env .timestamp, .storage waitRef] =
@@ -868,8 +858,10 @@ theorem cureCageBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = cureBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (cureSelBytes 1)) :
+    (hsel : selIs I (cureSelBytes 1))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   let sel := cureSelWord I
   let callerSlot := cureCallerWardsSlot I
   let locals : Store := ∅
@@ -910,19 +902,20 @@ theorem cureCageBodyCore {σ σ₀ A I} {g : UInt256}
           ⟨hperm, _, _, hafterLiveStore⟩ | ⟨hperm, hstatic⟩
       swap
       · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode
-          ((cureCageSourceLiveStorePrefixSplit hwv hauthEvm hliveEvm).2 hperm)
+          ((cureCageSourceLiveStorePrefixSplit hacc hwv hauthEvm hliveEvm).2 hperm)
       by_cases hfitEvm :
           (cageTimestampWord I).toNat + (cageWaitWord σ I).toNat < UInt256.size
       · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-        let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨1⟩ ⟨0⟩
+        let evmLive := evm0.setStorage (SlotMap.store acc.storage ⟨1⟩ ⟨0⟩)
         let sumStele := cageWhenWord σ I
         let localsWhen := locals.insert "when_" (.int (Int.ofNat sumStele.toNat))
-        let evmWhen := Stele.EVM.storageStore evmLive I.codeOwner ⟨4⟩ sumStele
+        let evmWhen := evm0.setStorage
+          ((SlotMap.store acc.storage ⟨1⟩ ⟨0⟩).store ⟨4⟩ sumStele)
         have hbody :
             ExecTransitionBody config contract evm0 locals cageTransition.body
               (.returned { contract := contract, locals := localsWhen } evmWhen none) := by
           simpa [locals, evm0, evmLive, sumStele, localsWhen, evmWhen] using
-            cureCageSourceBodyOk (hperm := hperm) (σ := σ)
+            cureCageSourceBodyOk (hperm := hperm) (acc := acc) hacc (σ := σ)
               (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthEvm hliveEvm hfitEvm
         have hret := RD.cureCageSuccessTail
           (σ := σ) (I := I) (g := Sat256.ofUInt256 g)
@@ -932,8 +925,8 @@ theorem cureCageBodyCore {σ σ₀ A I} {g : UInt256}
             sstoreAccountMap I.codeOwner
                 (sstoreAccountMap I.codeOwner σ ⟨1⟩ ⟨0⟩) ⟨4⟩
                 (cageWhenWord σ I) = evmWhen.accountMap := by
-          simp [evmWhen, evmLive, evm0, initState, storageStore_accountMap,
-            sumStele]
+          rw [sstoreAccountMap_of_get? hacc, sstoreAccountMap_insert_storage,
+            setStorage_initState_accountMap hacc]
         have henc : returnEquiv ByteArray.empty none cageTransition.returnType := by
           rw [show cageTransition.returnType = [] by rfl]
           exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
@@ -945,7 +938,7 @@ theorem cureCageBodyCore {σ σ₀ A I} {g : UInt256}
         let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
         have hbody : ExecTransitionBody config contract evm0 locals cageTransition.body .reverted := by
           simpa [locals, evm0] using
-            cureCageSourceBodyReverts_add (hperm := hperm)
+            cureCageSourceBodyReverts_add (hperm := hperm) hacc
               (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
               hwv hauthEvm hliveEvm hoverEvm
         have hrev := RD.cureCageAddRevertTail

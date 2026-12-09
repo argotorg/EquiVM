@@ -59,7 +59,7 @@ theorem clipperEvalCusp (v : ClipperImmutables) (evm : EVM.State) (locals : Stor
     (hbase : locals.get? "cusp" = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
       (.storage cuspRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨7⟩).toNat)) := by
   let er : EvaledStorageRef := { base := "cusp", steps := [] }
   have her : evalStorageRef config
       { contract := contract, locals := locals, immutables := immStore v } evm cuspRef = .ok er := by
@@ -71,14 +71,14 @@ theorem clipperEvalCusp (v : ClipperImmutables) (evm : EVM.State) (locals : Stor
   have hloc : config.storageBackend.locate? er = some (.leaf (wordLoc ⟨7⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_uint256_own evm ⟨7⟩)
+    (storageLocLoad_uint256 evm.storage ⟨7⟩)
 
 theorem clipperCuspBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "cusp" = none) :
     ExecTransitionBody config contract evm locals cuspTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat))])) (immStore v) := by
+          (evm.storage.load ⟨7⟩).toNat))])) (immStore v) := by
   simpa [cuspTransition] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h
       (clipperEvalCusp v evm locals hbase)
@@ -259,10 +259,12 @@ theorem clipperCuspBody (v : ClipperImmutables) {code : ByteArray}
         (.returned { contract := contract, locals := ∅, immutables := immStore v }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWord σ I ⟨7⟩).toNat))])) (immStore v) := by
-    simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       clipperCuspBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at h
+    simpa [solcSlotWord, initState] using h
   have hreach := clipperReachCuspBody
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (v := v) hpatch hcode hwv hsz hsize hsel

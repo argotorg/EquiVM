@@ -107,7 +107,8 @@ theorem safeAssignGuard (evm : EVM.State) (locals : Store) (guard : UInt256)
       (guardStorageRef kind)
       (.address (AccountAddress.ofNat guard.toNat)) =
       .ok ({ contract := contract, locals := locals },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner (guardStorageSlot kind) guard) := by
+        evm.setStorage
+          (evm.storage.store (guardStorageSlot kind) guard)) := by
   apply assignStorageRef_storage_scalar_value (er := { base := (guardField kind) })
     (ty := .elem .address) (layout := storageLayout)
     (loc := wordLoc (guardStorageSlot kind) .address)
@@ -117,8 +118,8 @@ theorem safeAssignGuard (evm : EVM.State) (locals : Store) (guard : UInt256)
   · rfl
   · cases kind <;> rfl
   · exact .inl ⟨.address, rfl⟩
-  · exact storageLocStore_bytes32_own evm (guardStorageSlot kind) guard _
-      (valueToWord_address_ofNat_canonical guard hc)
+  · exact storageLocStore_plain (storageLocStore_bytes32 evm.storage
+      (guardStorageSlot kind) guard _ (valueToWord_address_ofNat_canonical guard hc))
 
 theorem safeGuardSourceSuccess {evm evm' : EVM.State} {guard : UInt256} {locals : Store}
     (hc : guard.toNat < EVM.addressModulus)
@@ -131,7 +132,8 @@ theorem safeGuardSourceSuccess {evm evm' : EVM.State} {guard : UInt256} {locals 
     (hperm : evm'.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (guardArgs kind guard) (guardTransition kind).body
       (.returned { contract := contract, locals := locals }
-        (Stele.EVM.storageStore evm' evm'.executionEnv.codeOwner (guardStorageSlot kind) guard)
+        (evm'.setStorage
+          (evm'.storage.store (guardStorageSlot kind) guard))
         none) := by
   rw [guardTransition_body]
   have he : evalExpr? config { contract := contract, locals := locals } evm'
@@ -141,7 +143,7 @@ theorem safeGuardSourceSuccess {evm evm' : EVM.State} {guard : UInt256} {locals 
   refine .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true hv))
     (.consNormal (.requireTrue (by simpa [ha] using safeEvalAuthorized evm _))
       (.consNormal hcheck (.consNormal (.assign (hperm := Or.inr hperm) he (safeAssignGuard evm' locals guard hc hb))
-        (.consNormal (.emit (hperm := by simpa only [storageStore_executionEnv] using hperm) (vals := [.address (AccountAddress.ofNat guard.toNat)]) ?_) .nil)))))
+        (.consNormal (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (vals := [.address (AccountAddress.ofNat guard.toNat)]) ?_) .nil)))))
   apply evalExprs?_singleton
   simp [evalExpr?, EvalResult.ofOption, hg]
 

@@ -240,7 +240,7 @@ abbrev permitAfterNonceAccountMap (σ : AccountMap) (I : ExecutionEnv) : Account
     (permitNonceNextWord σ I)
 
 abbrev permitNonceLoadedWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (permitNonceStorageSlot I)
+  evm.storage.load (permitNonceStorageSlot I)
 
 abbrev permitNonceLoadedValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (permitNonceLoadedWord evm I).toNat)
@@ -252,7 +252,7 @@ abbrev permitNonceNextLoadedValue (evm : EVM.State) (I : ExecutionEnv) : Value :
   .int (Int.ofNat (permitNonceNextLoadedWord evm I).toNat)
 
 abbrev permitDomainSeparatorLoadedWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩
+  evm.storage.load ⟨3⟩
 
 abbrev permitDomainSeparatorLoadedValue (evm : EVM.State) : Value :=
   wordBytes32Value (permitDomainSeparatorLoadedWord evm)
@@ -285,8 +285,8 @@ def permitApproveStorageSlot (I : ExecutionEnv) : UInt256 :=
   allowanceSlot (permitOwnerKey I) (permitSpenderKey I)
 
 def permitApprovePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (permitApproveStorageSlot I)
-    (permitValueWord I)
+  evm.setStorage
+    (evm.storage.store (permitApproveStorageSlot I) (permitValueWord I))
 
 theorem permitApproveStorageSlot_eq_mapSlot_masked (I : ExecutionEnv) :
     permitApproveStorageSlot I =
@@ -432,7 +432,7 @@ theorem permitApprovePostState_accountMap_eq {evm : EVM.State} {I : ExecutionEnv
         (permitValueWord I) =
       (permitApprovePostState evm I).accountMap := by
   unfold permitApprovePostState
-  rw [storageStore_accountMap]
+  rw [setStorage_storage_store_accountMap]
   rw [show evm.executionEnv.codeOwner = I.codeOwner by rw [henv]]
   rw [permitApproveStorageSlot_eq_mapSlot_masked]
   rw [hAccounts]
@@ -448,8 +448,8 @@ abbrev permitAfterApproveStore (evm : EVM.State) (I : ExecutionEnv)
   (permitAfterEcrecoverStore evm I structHash digest recovered).insert "_approveResult" .unit
 
 def permitAfterNonceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (permitNonceStorageSlot I)
-    (permitNonceNextLoadedWord evm I)
+  evm.setStorage
+    (evm.storage.store (permitNonceStorageSlot I) (permitNonceNextLoadedWord evm I))
 
 
 abbrev permitNonceEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=

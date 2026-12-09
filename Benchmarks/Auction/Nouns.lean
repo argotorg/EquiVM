@@ -11,7 +11,7 @@ theorem nounsBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody auctionConfig auctionContract evm locals nounsGetter.body
       (.returned { contract := auctionContract, locals := locals } evm
         (some [.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨201⟩)
+          (UInt256.land (evm.storage.load ⟨201⟩)
             solcAddrMask).toNat)])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true hwv)).returns (by
@@ -58,9 +58,10 @@ theorem nounsBodyCore {σ σ₀ A I} {g : UInt256}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [.address (AccountAddress.ofNat
             (UInt256.land (solcSlotWord σ I ⟨201⟩) solcAddrMask).toNat)])) := by
-      simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-        nounsBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          ∅ hwv (by simp)
+      have h := nounsBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        ∅ hwv (by simp)
+      rw [storage_initState_load] at h
+      exact h
     exact (nounsX hreach hwv).reEquivExecution hcode hd hdec hbody
       (returnEquiv_of_encode
         (solcAddressReturnEncoding (addrTy := addr) rfl (solcSlotWord σ I ⟨201⟩)))

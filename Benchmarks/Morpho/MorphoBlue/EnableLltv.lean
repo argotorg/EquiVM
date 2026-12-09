@@ -52,11 +52,11 @@ theorem morphoEnableLltvBodySplit (v : MorphoImmutables) (evm : EVM.State)
     (evm.executionEnv.perm = true → ExecTransitionBody config contract evm (enableLltvArgs evm.executionEnv.calldata)
       enableLltvTransition.body
       (.returned (enableLltvFrame v evm.executionEnv.calldata)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
+        (evm.setStorage (evm.storage.store
           (solcMappingSlot ⟨5⟩ (calldataWord evm.executionEnv.calldata 4))
-          (UInt256.lor (UInt256.land (solcSlotWordAt
-            (solcMappingSlot ⟨5⟩ (calldataWord evm.executionEnv.calldata 4))
-            evm.accountMap evm.executionEnv) (UInt256.lnot ⟨255⟩)) ⟨1⟩)) none) (immStore v)) ∧
+          (UInt256.lor (UInt256.land (evm.storage.load
+            (solcMappingSlot ⟨5⟩ (calldataWord evm.executionEnv.calldata 4)))
+            (UInt256.lnot ⟨255⟩)) ⟨1⟩))) none) (immStore v)) ∧
     (evm.executionEnv.perm = false →
       ExecTransitionBody config contract evm (enableLltvArgs evm.executionEnv.calldata)
         enableLltvTransition.body .staticViolation (immStore v)) := by
@@ -85,7 +85,7 @@ theorem morphoEnableLltvBodySplit (v : MorphoImmutables) (evm : EVM.State)
     apply ExecFuncBody.execBlockOK
     apply hprefix.run
     apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (htrue evm) hassign)
-    apply ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv] using hperm) (evalExprs?_singleton (enableLltvArg_eval v _ _)))
+    apply ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (evalExprs?_singleton (enableLltvArg_eval v _ _)))
     exact ExecBlock.nil
   · intro hperm
     exact ExecFuncBody.execBlockStatic
@@ -390,7 +390,7 @@ theorem morphoEnableLltvBody {σ σ₀ A I} {g : UInt256} (v : MorphoImmutables)
           rcases morphoEnableLltvXSplit (g := .ofUInt256 g) (σ₀ := σ₀) (A := A)
             v hcode hsize hsel hcv hlen hbound ho hdisabled hlimit with ⟨hp, hx⟩ | ⟨hp, hx⟩
           · exact reEquivSelectorExecutionGen hcode hx hd hdec (hbody.1 hp)
-              (by rw [storageStore_accountMap]; rfl) (.fallthrough rfl rfl (by native_decide))
+              (by rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]; rfl) (.fallthrough rfl rfl (by native_decide))
           · exact reEquivSelectorStatic hcode hx hd hdec (hbody.2 hp)
         · have hbad : solcSourceWord I ≠ solcAddressSlotWord ⟨0⟩ σ I ∨
               lltvEnabledByte σ I (calldataWord I.calldata 4) ≠ ⟨0⟩ ∨

@@ -61,27 +61,27 @@ the bytecode's word only for `0`/`1`.  `setPaused` is the only writer and stores
 theorem vyperVaultCorrect (imms : Store) (hfit : immutablesFit contract imms) :
     runtimeRefinementWithWF storageWF noGasBound config (immutableLayout.deployed vyperVaultBytecode imms) contract
       (restrictImmutables contract imms) := by
-  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ hexists ↦ ?_⟩
   by_cases h0 : selIs I (vyperVaultSelBytes 0)
-  · exact vyperVaultAvailableBody imms hfit hwf hcode hsize h0
+  · exact vyperVaultAvailableBody imms hfit hwf hcode hsize h0 hexists
   · by_cases h1 : selIs I (vyperVaultSelBytes 1)
-    · exact vyperVaultSetPausedBody imms hfit hwf hcode hsize h1
+    · exact vyperVaultSetPausedBody imms hfit hwf hcode hsize h1 hexists
     · by_cases h2 : selIs I (vyperVaultSelBytes 2)
-      · exact vyperVaultBalancesBody imms hfit hwf hcode hsize h2
+      · exact vyperVaultBalancesBody imms hfit hwf hcode hsize h2 hexists
       · by_cases h3 : selIs I (vyperVaultSelBytes 3)
-        · exact vyperVaultWithdrawBody imms hfit hwf hcode hsize h3
+        · exact vyperVaultWithdrawBody imms hfit hwf hcode hsize h3 hexists
         · by_cases h4 : selIs I (vyperVaultSelBytes 4)
-          · exact vyperVaultPausedBody imms hfit hwf hcode hsize h4
+          · exact vyperVaultPausedBody imms hfit hwf hcode hsize h4 hexists
           · by_cases h5 : selIs I (vyperVaultSelBytes 5)
-            · exact vyperVaultTotalDepositsBody imms hfit hwf hcode hsize h5
+            · exact vyperVaultTotalDepositsBody imms hfit hwf hcode hsize h5 hexists
             · by_cases h6 : selIs I (vyperVaultSelBytes 6)
-              · exact vyperVaultOwnerBody imms hfit hwf hcode hsize h6
+              · exact vyperVaultOwnerBody imms hfit hwf hcode hsize h6 hexists
               · by_cases h7 : selIs I (vyperVaultSelBytes 7)
-                · exact vyperVaultCollectFeesBody imms hfit hwf hcode hsize h7
+                · exact vyperVaultCollectFeesBody imms hfit hwf hcode hsize h7 hexists
                 · by_cases h8 : selIs I (vyperVaultSelBytes 8)
-                  · exact vyperVaultDepositBody imms hfit hwf hcode hsize h8
+                  · exact vyperVaultDepositBody imms hfit hwf hcode hsize h8 hexists
                   · by_cases h9 : selIs I (vyperVaultSelBytes 9)
-                    · exact vyperVaultFeesCollectedBody imms hfit hwf hcode hsize h9
+                    · exact vyperVaultFeesCollectedBody imms hfit hwf hcode hsize h9 hexists
                     · exact vyperVaultNoDispatch imms hfit hcode hsize (vyperVaultNoSelectorMatches h0 h1 h2 h3 h4 h5 h6 h7 h8 h9)
 
 /-- Whole-contract refinement under `storageWF` (no gas bound). -/

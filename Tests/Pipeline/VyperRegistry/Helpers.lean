@@ -149,9 +149,10 @@ theorem evalVar (L : Store) (evm : EVM.State) (name : Ident) (v : Value) (h : L.
 /-- The length of `ids` through the backend, at the initial state. -/
 theorem idsLength_initState {σ σ₀ A I} {g : UInt256} :
     config.storageBackend.length { base := "ids", steps := [] }
-      (.dynamicArray (.elem (.int (.uint ⟨256, by decide⟩)))) (initState σ σ₀ (Sat256.ofUInt256 g) A I) =
+      (.dynamicArray (.elem (.int (.uint ⟨256, by decide⟩))))
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage =
       .ok (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat := by
-  rw [← storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+  rw [← slotLoad_initState_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
     (UInt256.ofNat 2)]
   exact vyperStorageLength_dynamic (elem := .elem (.int (.uint ⟨256, by decide⟩))) (hcheck := rfl) (hbounds := rfl)
     (hanchor := rfl)
@@ -176,7 +177,7 @@ theorem checkOwnerCallee_lookup : lookupCallable? contract "ownable__check_owner
 /-- The owner word as the spec reads it. -/
 theorem evalOwnerRead {L : Store} (evm : EVM.State) (hL : L.get? "ownable_owner" = none) :
     evalExpr? config (frame L) evm (.storage ownerRef) =
-      .ok (.address (AccountAddress.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat)) := by
+      .ok (.address (AccountAddress.ofNat (evm.storage.load ⟨0⟩).toNat)) := by
   rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .address)
       (er := { base := "ownable_owner", steps := [] })
       (loc := vyperWordLoc ⟨0⟩ .address) (hbase := hL)
@@ -187,10 +188,10 @@ theorem evalOwnerRead {L : Store} (evm : EVM.State) (hL : L.get? "ownable_owner"
 
 /-- `msg.sender == ownable_owner`, decided on words for a canonical owner word. -/
 theorem evalCallerEqOwner {L : Store} (evm : EVM.State) (hL : L.get? "ownable_owner" = none)
-    (hcanon : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat < EVM.addressModulus) :
+    (hcanon : (evm.storage.load ⟨0⟩).toNat < EVM.addressModulus) :
     evalExpr? config (frame L) evm (.binary .eq (.env .caller) (.storage ownerRef)) =
       .ok (.bool (decide (UInt256.ofNat evm.executionEnv.source.val =
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩))) := by
+        evm.storage.load ⟨0⟩))) := by
   rw [evalExpr_binary_nonshort (by decide) (by decide), evalOwnerRead evm hL, evalExpr_caller]
   simp only [EvalResult.bind, bind, evalBinaryOp?]
   rw [value_address_beq]
@@ -227,9 +228,9 @@ theorem evalEntriesFieldRef (L : Store) (evm : EVM.State) (w : UInt256) (name f 
 /-- The struct value of `entries[id]`. -/
 abbrev entryValue (evm : EVM.State) (w : UInt256) : Value :=
   .struct "Entry"
-    [("account", .address (AccountAddress.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (entrySlot w)).toNat)),
-     ("weight", uint256Value (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (entrySlot w + UInt256.ofNat 1))),
-     ("active", wordToElem .bool (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (entrySlot w + UInt256.ofNat 2)))]
+    [("account", .address (AccountAddress.ofNat (evm.storage.load (entrySlot w)).toNat)),
+     ("weight", uint256Value (evm.storage.load (entrySlot w + UInt256.ofNat 1))),
+     ("active", wordToElem .bool (evm.storage.load (entrySlot w + UInt256.ofNat 2)))]
 
 theorem evalEntriesRead (L : Store) (evm : EVM.State) (w : UInt256) (name : Ident)
     (hL : L.get? name = some (uint256Value w)) (hb : L.get? "entries" = none) :
@@ -255,42 +256,44 @@ theorem evalEntryLit (L : Store) (evm : EVM.State) (a : AccountAddress) (w : UIn
   rw [evalExpr?]
   simp only [evalStructFields?, evalVar L evm "account" _ h1, evalVar L evm "weight" _ h2, hb, bind, EvalResult.bind, pure]
 
+/-- A single-slot write on a plain state. -/
+abbrev storeSlot (evm : EVM.State) (k v : UInt256) : EVM.State :=
+  evm.setStorage (evm.storage.store k v)
+
 /-- Writing `Entry(account, weight, True)` to `entries[id]`. -/
 theorem assignEntry (L : Store) (evm : EVM.State) (id : UInt256) (a : AccountAddress) (w : UInt256)
     (hL : L.get? "id" = some (uint256Value id)) (hb : L.get? "entries" = none) :
     assignStorageRef? config (frame L) evm .storage { base := "entries", steps := [.mindex (.var "id")] }
       (.struct "Entry" [("account", .address a), ("weight", uint256Value w), ("active", .bool true)]) =
-      .ok (frame L, Stele.EVM.storageStore (Stele.EVM.storageStore (Stele.EVM.storageStore evm
-        evm.executionEnv.codeOwner (entrySlot id) (UInt256.ofNat a.val))
-        evm.executionEnv.codeOwner (entrySlot id + UInt256.ofNat 1) w)
-        evm.executionEnv.codeOwner (entrySlot id + UInt256.ofNat 2) (UInt256.ofNat 1)) := by
+      .ok (frame L, storeSlot (storeSlot (storeSlot evm
+        (entrySlot id) (UInt256.ofNat a.val))
+        (entrySlot id + UInt256.ofNat 1) w)
+        (entrySlot id + UInt256.ofNat 2) (UInt256.ofNat 1)) := by
+  simp only [storeSlot, setStorage_store_setStorage]
   apply assignStorageRef_storage_vyper_of_write (hbackend := rfl) (hcheck := by rfl) (hbase := hb)
     (er := { base := "entries", steps := [.mindex (.int (Int.ofNat id.toNat))] })
     (her := evalEntriesRef L evm id "id" hL) (hty := rfl)
   apply vyperWriteRaw_struct3 (l1 := vyperWordLoc (entrySlot id) .address)
     (l2 := vyperUint256Loc (entrySlot id + UInt256.ofNat 1)) (l3 := vyperWordLoc (entrySlot id + UInt256.ofNat 2) .bool)
     rfl rfl rfl (storageLocStore_vyperWord_address _ _ _)
-  · erw [storageLocStore_uint256, storageStore_executionEnv]
-  · rw [storageLocStore_vyperWord_value _ _ _ _ (UInt256.ofNat 1) rfl, storageStore_executionEnv,
-      storageStore_executionEnv]
+  · erw [storageLocStore_uint256]
+  · rw [storageLocStore_vyperWord_value _ _ _ _ (UInt256.ofNat 1) rfl]
 
 /-- `ids.push(v)` through the backend, below the capacity. -/
 theorem pushIds (L : Store) (evm : EVM.State) (v : UInt256) (hb : L.get? "ids" = none)
-    (hcap : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (UInt256.ofNat 2)).toNat < 16) :
+    (hcap : (evm.storage.load (UInt256.ofNat 2)).toNat < 16) :
     pushArray? config (frame L) evm { base := "ids", steps := [] } (some (uint256Value v)) =
-      .ok (Stele.EVM.storageStore
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
+      .ok (storeSlot
+        (storeSlot evm
           (UInt256.ofNat 2 + UInt256.ofNat 1 + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (UInt256.ofNat 2)).toNat))).toNat * 1)) v)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (UInt256.ofNat 2 + UInt256.ofNat 1 + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (UInt256.ofNat 2)).toNat))).toNat * 1)) v).executionEnv.codeOwner
+            (evm.storage.load (UInt256.ofNat 2)).toNat))).toNat * 1)) v)
         (UInt256.ofNat 2)
-        (UInt256.ofNat ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (UInt256.ofNat 2)).toNat + 1))) :=
-  pushArray_vyper_ok (hbackend := rfl) (hcheck := rfl) (hbounds := rfl) (hanchor := rfl) (hbase := hb)
+        (UInt256.ofNat ((evm.storage.load (UInt256.ofNat 2)).toNat + 1))) := by
+  simp only [storeSlot, setStorage_store_setStorage]
+  exact pushArray_vyper_ok (hbackend := rfl) (hcheck := rfl) (hbounds := rfl) (hanchor := rfl) (hbase := hb)
     (er := { base := "ids", steps := [] }) (elem := .elem (.int (.uint ⟨256, by decide⟩)))
     (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (hty := by show storageTypeAt? contract.storage _ = _; decide) hcap
-    (hwrite := vyperWriteRaw_elem (hloc := rfl) (storageLocStore_uint256 evm _ v)) (hnotrans := rfl)
+    (hwrite := vyperWriteRaw_elem (hloc := rfl) (storageLocStore_uint256 _ _ v)) (hnotrans := rfl)
 
 end Tests.Pipeline.VyperRegistry

@@ -280,11 +280,11 @@ theorem evalExpr_price_or_false_right {evm : EVM.State} {locals : Store}
   simp [evalExpr?, EvalResult.bind, bind, pure, hlhs, hrhs]
 
 theorem evalExpr_priceStep_zero {evm : EVM.State} {I : ExecutionEnv}
-    (hstep : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩) :
+    (hstep : evm.storage.load ⟨1⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := priceLocals I } evm (.storage stepRef) =
       .ok (.int 0) := by
-  have hload : storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨1⟩) = .int 0 := by
-    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own, hstep]
+  have hload : storageLocLoad evm.storage (wordLoc ⟨1⟩) = .int 0 := by
+    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, hstep]
     native_decide
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := priceLocals I }) (evm := evm)
@@ -297,11 +297,11 @@ theorem evalExpr_priceStep_zero {evm : EVM.State} {I : ExecutionEnv}
     (hload := hload)
 
 theorem evalExpr_priceStep_word {evm : EVM.State} {I : ExecutionEnv} {step : UInt256}
-    (hstep : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = step) :
+    (hstep : evm.storage.load ⟨1⟩ = step) :
     evalExpr? config { contract := contract, locals := priceLocals I } evm (.storage stepRef) =
       .ok (.int (Int.ofNat step.toNat)) := by
-  have hload : storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨1⟩) = .int (Int.ofNat step.toNat) := by
-    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own, hstep]
+  have hload : storageLocLoad evm.storage (wordLoc ⟨1⟩) = .int (Int.ofNat step.toNat) := by
+    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, hstep]
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := priceLocals I }) (evm := evm)
     (slot := stepRef) (er := ({ base := "step", steps := [] } : EvaledStorageRef))
@@ -314,11 +314,11 @@ theorem evalExpr_priceStep_word {evm : EVM.State} {I : ExecutionEnv} {step : UIn
 
 theorem evalExpr_priceCut_word {evm : EVM.State} {locals : Store} {cut : UInt256}
     (hbase : locals.get? "cut" = none)
-    (hcut : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = cut) :
+    (hcut : evm.storage.load ⟨2⟩ = cut) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage cutRef) =
       .ok (.int (Int.ofNat cut.toNat)) := by
-  have hload : storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨2⟩) = .int (Int.ofNat cut.toNat) := by
-    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own, hcut]
+  have hload : storageLocLoad evm.storage (wordLoc ⟨2⟩) = .int (Int.ofNat cut.toNat) := by
+    rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, hcut]
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := { contract := contract, locals := locals }) (evm := evm)
     (slot := cutRef) (er := ({ base := "cut", steps := [] } : EvaledStorageRef))
@@ -330,14 +330,14 @@ theorem evalExpr_priceCut_word {evm : EVM.State} {locals : Store} {cut : UInt256
     (hload := hload)
 
 theorem evalExpr_priceDiv_step_zero {evm : EVM.State} {I : ExecutionEnv}
-    (hstep : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩) :
+    (hstep : evm.storage.load ⟨1⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := priceLocals I } evm
       (.binary .div (.var "dur") (.storage stepRef)) = .revert := by
   simp [evalExpr?, EvalResult.bind, bind, evalExpr_priceDur, evalExpr_priceStep_zero hstep,
     evalBinaryOp?]
 
 theorem evalExpr_priceDiv_ok {evm : EVM.State} {I : ExecutionEnv} {step : UInt256}
-    (hstepLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = step)
+    (hstepLoad : evm.storage.load ⟨1⟩ = step)
     (hstep : step ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := priceLocals I } evm
       (.binary .div (.var "dur") (.storage stepRef)) =
@@ -352,7 +352,7 @@ theorem evalExpr_priceDiv_ok {evm : EVM.State} {I : ExecutionEnv} {step : UInt25
 
 theorem stairstepPriceSourceStepZeroReverts {evm : EVM.State} {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hstep : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩) :
+    (hstep : evm.storage.load ⟨1⟩ = ⟨0⟩) :
     ExecTransitionBody config contract evm (priceLocals I) priceTransition.body .reverted := by
   have hlet := evalExpr_priceDiv_step_zero (evm := evm) (I := I) hstep
   have hblock :
@@ -571,7 +571,7 @@ theorem stairstepExecRmulFunctionRevertMul (evm : EVM.State) {x y : UInt256}
   simpa [rmulFunction, checkedMulUintInto, locals] using ExecFuncBody.execBlockRevert hblock
 
 theorem evalExprs_priceRpowArgsNZero {evm : EVM.State} {σ : AccountMap} {I : ExecutionEnv}
-    (hcut : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = priceCutWord σ I)
+    (hcut : evm.storage.load ⟨2⟩ = priceCutWord σ I)
     (hn : priceN σ I = ⟨0⟩) :
     evalExprs? config { contract := contract, locals := priceLocalsN σ I } evm
       [.storage cutRef, .var "n", .intLit RAY] =
@@ -607,7 +607,7 @@ theorem evalExprs_priceRmulRayArgs {evm : EVM.State} {σ : AccountMap} {I : Exec
   simp [evalExprs?, htop, hpow, EvalResult.bind, bind, pure]
 
 theorem evalExprs_priceRpowArgs {evm : EVM.State} {σ : AccountMap} {I : ExecutionEnv}
-    (hcut : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = priceCutWord σ I) :
+    (hcut : evm.storage.load ⟨2⟩ = priceCutWord σ I) :
     evalExprs? config { contract := contract, locals := priceLocalsN σ I } evm
       [.storage cutRef, .var "n", .intLit RAY] =
         .ok [.int (Int.ofNat (priceCutWord σ I).toNat),
@@ -646,9 +646,9 @@ theorem stairstepPriceSourceXZeroNNonzeroReturns {evm : EVM.State} {σ : Account
     {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hstepLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceStepWord σ I)
+      evm.storage.load ⟨1⟩ = priceStepWord σ I)
     (hcutLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = priceCutWord σ I)
+      evm.storage.load ⟨2⟩ = priceCutWord σ I)
     (hstep : priceStepWord σ I ≠ ⟨0⟩)
     (hn : priceN σ I ≠ ⟨0⟩)
     (hcut : priceCutWord σ I = ⟨0⟩) :
@@ -745,9 +745,9 @@ theorem stairstepPriceSourceNZeroReturns {evm : EVM.State} {σ : AccountMap}
     {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hstepLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceStepWord σ I)
+      evm.storage.load ⟨1⟩ = priceStepWord σ I)
     (hcutLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = priceCutWord σ I)
+      evm.storage.load ⟨2⟩ = priceCutWord σ I)
     (hstep : priceStepWord σ I ≠ ⟨0⟩)
     (hn : priceN σ I = ⟨0⟩)
     (hfit : stairstepRay.toNat * (priceTop I).toNat < UInt256.size) :
@@ -844,9 +844,9 @@ theorem stairstepPriceSourceNZeroRmulOverflowReverts {evm : EVM.State} {σ : Acc
     {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hstepLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceStepWord σ I)
+      evm.storage.load ⟨1⟩ = priceStepWord σ I)
     (hcutLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = priceCutWord σ I)
+      evm.storage.load ⟨2⟩ = priceCutWord σ I)
     (hstep : priceStepWord σ I ≠ ⟨0⟩)
     (hn : priceN σ I = ⟨0⟩)
     (hover : UInt256.size ≤ stairstepRay.toNat * (priceTop I).toNat) :
@@ -927,9 +927,9 @@ theorem stairstepPriceSourceRpowReverts {evm : EVM.State} {σ : AccountMap}
     {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hstepLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceStepWord σ I)
+      evm.storage.load ⟨1⟩ = priceStepWord σ I)
     (hcutLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = priceCutWord σ I)
+      evm.storage.load ⟨2⟩ = priceCutWord σ I)
     (hstep : priceStepWord σ I ≠ ⟨0⟩)
     (hrpowBody :
       ExecFuncBody config
@@ -984,9 +984,9 @@ theorem stairstepPriceSourceRpowReturns {evm : EVM.State} {σ : AccountMap}
     {I : ExecutionEnv} {pow : UInt256} {rpowLocals : Store}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hstepLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceStepWord σ I)
+      evm.storage.load ⟨1⟩ = priceStepWord σ I)
     (hcutLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = priceCutWord σ I)
+      evm.storage.load ⟨2⟩ = priceCutWord σ I)
     (hstep : priceStepWord σ I ≠ ⟨0⟩)
     (hrpowBody :
       ExecFuncBody config
@@ -1091,9 +1091,9 @@ theorem stairstepPriceSourceRpowReturnsRmulOverflowReverts
     {pow : UInt256} {rpowLocals : Store}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hstepLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩ = priceStepWord σ I)
+      evm.storage.load ⟨1⟩ = priceStepWord σ I)
     (hcutLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ = priceCutWord σ I)
+      evm.storage.load ⟨2⟩ = priceCutWord σ I)
     (hstep : priceStepWord σ I ≠ ⟨0⟩)
     (hrpowBody :
       ExecFuncBody config

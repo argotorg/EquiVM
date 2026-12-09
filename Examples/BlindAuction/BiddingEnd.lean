@@ -18,7 +18,7 @@ theorem blindAuctionBiddingEndBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody blindAuctionConfig blindAuctionContract evm locals biddingEndGetter.body
       (.returned { contract := blindAuctionContract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat))])) := by
+          (evm.storage.load ⟨1⟩).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       have her : evalStorageRef blindAuctionConfig
@@ -31,7 +31,7 @@ theorem blindAuctionBiddingEndBodyReturns (evm : EVM.State) (locals : Store)
         decide
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := blindAuctionConfig_storage_biddingEnd)]
-      erw [storageLocLoad_uint256_own])
+      erw [storageLocLoad_uint256])
 
 theorem blindAuctionX_biddingEnd {σ σ₀ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -129,10 +129,11 @@ theorem blindAuctionBiddingEndBodyCore {σ σ₀ A I}
           (.returned { contract := blindAuctionContract, locals := ∅ }
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (some [(.int (Int.ofNat (biddingEndWord σ I).toNat))])) := by
-      simpa [biddingEndWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-        blindAuctionBiddingEndBodyReturns
+      have h := blindAuctionBiddingEndBodyReturns
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
           (by simp only [initState]; exact hwv) (by simp)
+      rw [storage_initState_load] at h
+      simpa [biddingEndWord] using h
     exact (blindAuctionX_biddingEnd (g := Sat256.ofUInt256 g) hwv hreach)
       |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
         (returnEquiv_of_encode (uint256ReturnEncoding (biddingEndWord σ I)))

@@ -36,12 +36,11 @@ theorem bidsBase_intOfNatWord (id : UInt256) :
   rw [keyValueToWord_uint256]
 
 
-theorem flipperStorageLocLoad_uint48_offset20 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (uint48Loc slot ⟨20, by decide⟩ (by decide)) =
+theorem flipperStorageLocLoad_uint48_offset20 (s : SlotMap) (slot : UInt256) :
+    storageLocLoad s (uint48Loc slot ⟨20, by decide⟩ (by decide)) =
       .int (Int.ofNat (UInt256.land
-        (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-          uint48Divisor20) uint48Mask).toNat) := by
-  have h := storageLocLoad_uint_offset_own (evm := evm) (slot := slot)
+        (UInt256.div (s.load slot) uint48Divisor20) uint48Mask).toNat) := by
+  have h := storageLocLoad_uint_offset s slot
     (offset := ⟨20, by decide⟩) (size := (⟨6, by decide⟩ : Fin 33))
     (width := (⟨48, by decide⟩ : ABI.BitWidth)) (hbound := by decide)
     (hwidth := by decide) (hoff := by decide) (hsize := by decide)
@@ -53,12 +52,11 @@ theorem flipperStorageLocLoad_uint48_offset20 (evm : EVM.State) (slot : UInt256)
     native_decide
   simpa [uint48Loc, uint48Int, hmask, hdiv] using h
 
-theorem flipperStorageLocLoad_uint48_offset26 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (uint48Loc slot ⟨26, by decide⟩ (by decide)) =
+theorem flipperStorageLocLoad_uint48_offset26 (s : SlotMap) (slot : UInt256) :
+    storageLocLoad s (uint48Loc slot ⟨26, by decide⟩ (by decide)) =
       .int (Int.ofNat (UInt256.land
-        (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-          uint48Divisor26) uint48Mask).toNat) := by
-  have h := storageLocLoad_uint_offset_own (evm := evm) (slot := slot)
+        (UInt256.div (s.load slot) uint48Divisor26) uint48Mask).toNat) := by
+  have h := storageLocLoad_uint_offset s slot
     (offset := ⟨26, by decide⟩) (size := (⟨6, by decide⟩ : Fin 33))
     (width := (⟨48, by decide⟩ : ABI.BitWidth)) (hbound := by decide)
     (hwidth := by decide) (hoff := by decide) (hsize := by decide)
@@ -181,12 +179,12 @@ theorem setUint48Offset20Word_toNat (old val : UInt256) (hval : val.toNat < 2 ^ 
     omega
   rw [Nat.mod_eq_of_lt hlt]
 
-theorem flipperStorageLocStore_uint48_offset20_map (s : SlotMap) (slot val : UInt256)
+theorem flipperStorageLocStore_uint48_offset20 (s : SlotMap) (slot val : UInt256)
     (hval : val.toNat < 2 ^ 48) :
     storageLocStore s (uint48Loc slot ⟨20, by decide⟩ (by decide))
       (.int (Int.ofNat val.toNat)) =
-      some (SlotMap.store s slot
-        (setUint48Offset20Word (SlotMap.load s slot)
+      some (s.store slot
+        (setUint48Offset20Word (s.load slot)
           val)) := by
   unfold storageLocStore storageLocWriteWord uint48Loc
   simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
@@ -195,35 +193,25 @@ theorem flipperStorageLocStore_uint48_offset20_map (s : SlotMap) (slot val : UIn
   show fromBytes'
       (List.take (20 : Fin 32).val _ ++ List.take (6 : Fin 33).val _
         ++ List.drop ((20 : Fin 32).val + (6 : Fin 33).val) _) =
-      (setUint48Offset20Word (SlotMap.load s slot)
+      (setUint48Offset20Word (s.load slot)
         val).toNat
   rw [show (20 : Fin 32).val = 20 from rfl, show (6 : Fin 33).val = 6 from rfl]
   rw [fromBytes'_append, fromBytes'_append, fromBytes'_take_wordLE, fromBytes'_take_wordLE,
     fromBytes'_drop_wordLE]
   have hwordToNat :=
     setUint48Offset20Word_toNat
-      (SlotMap.load s slot) val hval
+      (s.load slot) val hval
   rw [hwordToNat]
   rw [show 256 ^ 20 = (2 : Nat) ^ 160 by norm_num [Nat.pow_add]]
   rw [show 256 ^ 6 = (2 : Nat) ^ 48 by norm_num [Nat.pow_add]]
   rw [Nat.mod_eq_of_lt hval]
   rw [List.length_append]
   rw [List.length_take, (EVM.Word.toBytesLEWithSizeProof
-    (SlotMap.load s slot)).2]
+    (s.load slot)).2]
   rw [List.length_take, (EVM.Word.toBytesLEWithSizeProof val).2]
   rw [show 256 ^ (20 + 6) = (2 : Nat) ^ 208 by norm_num [Nat.pow_add]]
   norm_num [UInt256.size, Nat.pow_add]
   ring
-
-theorem flipperStorageLocStore_uint48_offset20 (evm : EVM.State) (slot val : UInt256)
-    (hval : val.toNat < 2 ^ 48) :
-    (storageLocStore (Stele.EVM.storage evm) (uint48Loc slot ⟨20, by decide⟩ (by decide))
-      (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setUint48Offset20Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-          val)) := by
-  rw [flipperStorageLocStore_uint48_offset20_map _ slot val hval]
-  simp
 
 abbrev setUint48Offset26Word (old val : UInt256) : UInt256 :=
   UInt256.lor
@@ -327,12 +315,12 @@ theorem setUint48Offset26Word_toNat (old val : UInt256) (hval : val.toNat < 2 ^ 
     omega
   exact Nat.mod_eq_of_lt hlt
 
-theorem flipperStorageLocStore_uint48_offset26_map (s : SlotMap) (slot val : UInt256)
+theorem flipperStorageLocStore_uint48_offset26 (s : SlotMap) (slot val : UInt256)
     (hval : val.toNat < 2 ^ 48) :
     storageLocStore s (uint48Loc slot ⟨26, by decide⟩ (by decide))
       (.int (Int.ofNat val.toNat)) =
-      some (SlotMap.store s slot
-        (setUint48Offset26Word (SlotMap.load s slot)
+      some (s.store slot
+        (setUint48Offset26Word (s.load slot)
           val)) := by
   unfold storageLocStore storageLocWriteWord uint48Loc
   simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
@@ -341,39 +329,29 @@ theorem flipperStorageLocStore_uint48_offset26_map (s : SlotMap) (slot val : UIn
   show fromBytes'
       (List.take (26 : Fin 32).val _ ++ List.take (6 : Fin 33).val _
         ++ List.drop ((26 : Fin 32).val + (6 : Fin 33).val) _) =
-      (setUint48Offset26Word (SlotMap.load s slot)
+      (setUint48Offset26Word (s.load slot)
         val).toNat
   rw [show (26 : Fin 32).val = 26 from rfl, show (6 : Fin 33).val = 6 from rfl]
   rw [fromBytes'_append, fromBytes'_append, fromBytes'_take_wordLE, fromBytes'_take_wordLE,
     fromBytes'_drop_wordLE]
   have hwordToNat :=
     setUint48Offset26Word_toNat
-      (SlotMap.load s slot) val hval
+      (s.load slot) val hval
   rw [hwordToNat]
   rw [show 256 ^ 26 = (2 : Nat) ^ 208 by norm_num [Nat.pow_add]]
   rw [show 256 ^ 6 = (2 : Nat) ^ 48 by norm_num [Nat.pow_add]]
   rw [Nat.mod_eq_of_lt hval]
   rw [List.length_append]
   rw [List.length_take, (EVM.Word.toBytesLEWithSizeProof
-    (SlotMap.load s slot)).2]
+    (s.load slot)).2]
   rw [List.length_take, (EVM.Word.toBytesLEWithSizeProof val).2]
   rw [show 256 ^ (26 + 6) = UInt256.size by norm_num [UInt256.size, Nat.pow_add]]
   have hdiv0 :
-      UInt256.toNat (SlotMap.load s slot) /
+      UInt256.toNat (s.load slot) /
           UInt256.size = 0 :=
-    Nat.div_eq_of_lt (SlotMap.load s slot).val.isLt
+    Nat.div_eq_of_lt (s.load slot).val.isLt
   rw [hdiv0]
   norm_num [UInt256.size, Nat.pow_add]
   ring
-
-theorem flipperStorageLocStore_uint48_offset26 (evm : EVM.State) (slot val : UInt256)
-    (hval : val.toNat < 2 ^ 48) :
-    (storageLocStore (Stele.EVM.storage evm) (uint48Loc slot ⟨26, by decide⟩ (by decide))
-      (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setUint48Offset26Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-          val)) := by
-  rw [flipperStorageLocStore_uint48_offset26_map _ slot val hval]
-  simp
 
 end Benchmarks.Dss.Flipper

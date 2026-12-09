@@ -42,22 +42,14 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩)
           ⟨32⟩) ≠ ⟨0⟩)
     (accStele0 : Account)
-    (_haccStele0 :
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I).accountMap.get?
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
-        some accStele0)
+    (haccStele0 : σ.get? I.codeOwner = some accStele0)
     (evmStele1 : EVM.State)
     (hdataWrite :
-      Stele.EVM.storageStore
-        (evmWriteDataWords
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          ⟨0⟩ (setDecodedValueBytes I) 0 (((setDecodedValueBytes I).size + 31) / 32))
-        (evmWriteDataWords
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          ⟨0⟩ (setDecodedValueBytes I) 0
-          (((setDecodedValueBytes I).size + 31) / 32)).executionEnv.codeOwner
-        ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size) =
-          evmStele1) :
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+        ((writeSolidityBytesDataWordsFrom accStele0.storage ⟨0⟩ (setDecodedValueBytes I) 0
+            (((setDecodedValueBytes I).size + 31) / 32)).store
+          ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size)) =
+        evmStele1) :
     (I.perm = true ∧ ∃ evmEvm1,
       EVMStateEquiv evmEvm1 evmStele1 ∧
       RDret stringStoreLiteBytecode (Sat256.ofUInt256 g)
@@ -152,13 +144,11 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
           (solidityDataWordsForwardFrom I.codeOwner σ
             ⟨0⟩ (setDecodedValueBytes I) 0 dataFuel)
           ⟨0⟩ header := by
-    rw [← hdataWrite]
-    simp [header, dataFuel, evmWriteDataWords_accountMap,
-      evmWriteDataWords_executionEnv, storageStore_accountMap, initState]
+    rw [← hdataWrite, setStorage_initState_accountMap haccStele0,
+      solidityDataWordsForwardFrom_of_get? haccStele0, sstoreAccountMap_insert_storage]
   have hsteleEnv : evmStele1.executionEnv = I := by
     rw [← hdataWrite]
-    simp [evmWriteDataWords_executionEnv,
-      storageStore_executionEnv, initState]
+    simp [initState]
   by_cases hmod : len.toNat % 32 = 0
   · refine permSplit_bind (
       stringStoreLiteX_setWriteLongFrom1405NoTail

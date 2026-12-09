@@ -36,7 +36,7 @@ theorem sourceState_high128Write {s0 I σ evm} (hs : SourceState s0 I σ evm)
     SourceState s0 I
       (sstoreAccountMap I.codeOwner σ slot (high128WriteWord (solcSlotWordAt slot σ I) data))
       (storePackedWord evm slot data 16 16) := by
-  have hw := hs.readModifyWrite slot (fun old ↦ packedWriteWord old data 16 16)
+  have hw := hs.slotReadModifyWrite slot (fun old ↦ packedWriteWord old data 16 16)
   change SourceState _ _ _ (storePackedWord evm slot data 16 16) at hw
   rw [high128WriteWord_packed] at hw
   exact hw

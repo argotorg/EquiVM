@@ -570,9 +570,8 @@ theorem stairstepPriceBodyCoreStepZero
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hloadStele :
-      Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evmStele, priceStepWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using hstep
+      evmStele.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evmStele, priceStepWord, solcSlotWordAt, storage_initState_load] using hstep
   have hbody :
       ExecTransitionBody config contract evmStele (priceLocals I)
         priceTransition.body .reverted :=
@@ -614,15 +613,13 @@ theorem stairstepPriceBody {σ σ₀ A I} {g : UInt256}
     · by_cases hn : priceN σ I = ⟨0⟩
       · let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
         have hstepLoadStele :
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩ =
+          evmStele.storage.load ⟨1⟩ =
               priceStepWord σ I := by
-          simp [evmStele, priceStepWord, solcSlotWordAt, initState,
-            Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord]
+          simp [evmStele, priceStepWord, solcSlotWordAt, storage_initState_load]
         have hcutLoadStele :
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩ =
+          evmStele.storage.load ⟨2⟩ =
               priceCutWord σ I := by
-          simp [evmStele, priceCutWord, solcSlotWordAt, initState,
-            Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord]
+          simp [evmStele, priceCutWord, solcSlotWordAt, storage_initState_load]
         obtain ⟨_, _, rd665⟩ := stairstepPriceX_decoded
           (g := Sat256.ofUInt256 g) hsz68 hsize hreach
         obtain ⟨_, _, rd1042⟩ := stairstepPriceX_stepNonzero_toRpow
@@ -666,15 +663,13 @@ theorem stairstepPriceBody {σ σ₀ A I} {g : UInt256}
             (stairstepDecode_price_ok hsz68) hbody
       · let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
         have hstepLoadStele :
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩ =
+          evmStele.storage.load ⟨1⟩ =
               priceStepWord σ I := by
-          simp [evmStele, priceStepWord, solcSlotWordAt, initState,
-            Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord]
+          simp [evmStele, priceStepWord, solcSlotWordAt, storage_initState_load]
         have hcutLoadStele :
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩ =
+          evmStele.storage.load ⟨2⟩ =
               priceCutWord σ I := by
-          simp [evmStele, priceCutWord, solcSlotWordAt, initState,
-            Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord]
+          simp [evmStele, priceCutWord, solcSlotWordAt, storage_initState_load]
         obtain ⟨_, _, rd665⟩ := stairstepPriceX_decoded
           (g := Sat256.ofUInt256 g) hsz68 hsize hreach
         obtain ⟨_, _, rd1042⟩ := stairstepPriceX_stepNonzero_toRpow

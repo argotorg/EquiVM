@@ -5,16 +5,21 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 namespace Auction
 
-theorem assignOwner (evm : EVM.State) (locals : Store) (value : UInt256)
+/-- The storage map after `_owner = value`. -/
+def ownerSlots (s : SlotMap) (value : UInt256) : SlotMap :=
+  s.store ⟨151⟩ (setAddressOffset0Word (s.load ⟨151⟩) value)
+
+theorem assignOwner {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (value : UInt256)
     (hbase : locals.get? "_owner" = none) (hc : value.toNat < EVM.addressModulus) :
-    assignStorageRef? auctionConfig { contract := auctionContract, locals := locals } evm
+    assignStorageRef? auctionConfig { contract := auctionContract, locals := locals }
+      (evm₀.setStorage s)
       .storage ownerRef (.address (AccountAddress.ofNat value.toNat)) =
       .ok ({ contract := auctionContract, locals := locals },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨151⟩
-          (setAddressOffset0Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨151⟩) value)) := by
-  exact scalarWrite evm _ locals "_owner" (.elem .address) (auctionAddrLoc ⟨151⟩) _
-    hbase (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (storageLocStore_address_offset0_own evm ⟨151⟩ value hc)
+        evm₀.setStorage (ownerSlots s value)) :=
+  scalarWrite (evm₀.setStorage s) _ locals "_owner" (.elem .address)
+    (auctionAddrLoc ⟨151⟩) _ hbase (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
+    (storageLocStore_threaded hex (storageLocStore_address_offset0 s ⟨151⟩ value hc))
 
 theorem transferOwnerRoutineSplit {I g s0 value ret R rdata σ k C}
     (h : RD auctionBytecode I g s0 ⟨3574⟩ (value :: ret :: R)

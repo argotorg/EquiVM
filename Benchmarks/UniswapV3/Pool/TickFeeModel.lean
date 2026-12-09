@@ -22,8 +22,8 @@ theorem evalTickAliasFeeGrowth (locals imms : Store) (evm : EVM.State)
     (uint256Loc (tickFieldSlot tick (if second then 2 else 1)))
     locals imms evm bindingName tick hget
     (by cases second <;> rfl) (by cases second <;> rfl)]
-  rw [storageLocLoad_uint256_own,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+  rw [storageLocLoad_uint256,
+    storage_load_eq_solcSlotWord]
   rfl
 
 structure TickFeeArgs where

@@ -56,8 +56,7 @@ theorem gemJoinLiveBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (gemJoinLiveWord σ I).toNat))])) := by
-    simpa [liveTransition, gemJoinLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       gemJoinUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := liveRef) (er := ({ base := "live", steps := [] } : EvaledStorageRef))
@@ -65,6 +64,8 @@ theorem gemJoinLiveBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [liveRef])
         (by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [liveTransition, gemJoinLiveWord, solcSlotWordAt] using h
   exact gemJoinUint256GetterBodyCore (entry := ⟨310⟩) (returnPc := ⟨318⟩)
     (routine := ⟨1347⟩) (slot := ⟨5⟩)
     hcode (gemJoinDispatchLive hsel) (gemJoinDecode_live hsz)

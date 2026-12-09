@@ -1044,7 +1044,7 @@ theorem catBiteBodyImpl {σ σ₀ A I} {g : UInt256}
                                           set eIlk := { S with accountMap := σ', substate := A' } with heIlk
                                           set eUrn := { S with accountMap := σu, substate := AU } with heUrn
                                           set eGrab := { S with accountMap := σg, substate := AG } with heGrab
-                                          set eFess := { S with accountMap := σf, substate := AF } with heFess
+                                          set eFess : EVM.State := { S with accountMap := σf, substate := AF } with heFess
                                           set eKick := { S with accountMap := σk, substate := AK } with heKick
                                           have heUam : eUrn.accountMap = σu := rfl
                                           have heUee : eUrn.executionEnv = I := rfl
@@ -1167,7 +1167,7 @@ theorem catBiteBodyImpl {σ σ₀ A I} {g : UInt256}
                                             (hsz36 := hsz36) (hwv := hwv)
                                             (hret := hret)
                                             (hAccountsFinal := rfl)
-                                            (hLitStore := storageLocStore_uint256_own _ ⟨6⟩ _)
+                                            (hLitStore := storageLocStore_plain (storageLocStore_uint256 _ ⟨6⟩ _))
                                             (hIlksDec := by
                                               have h := catBiteIlksDecode_ok hilkslen
                                               rw [hbr o' 0 (by omega), hbr o' 32 (by omega),
@@ -1293,18 +1293,10 @@ theorem catBiteBodyImpl {σ σ₀ A I} {g : UInt256}
                                             (hflipCode := by
                                               rw [hflipAddr]
                                               refine codePos _ (biteAddrMaskWord.land flipW) ?_
-                                              simp only [storageStore_accountMap, heFam, heFee]
+                                              simp only [setStorage_storage_store_accountMap, heFam, heFee]
                                               rw [hlitternew]; exact hKickCode)
                                             (hKickCall := by
                                               rw [hzk] at hKickCall'
-                                              have storeFlat : ∀ (ev : EVM.State) (aa : AccountAddress)
-                                                  (k v : UInt256), Stele.EVM.storageStore ev aa k v =
-                                                    { ev with accountMap := sstoreAccountMap aa ev.accountMap k v } := by
-                                                intro ev aa k v
-                                                simp only [Stele.EVM.storageStore, sstoreAccountMap, State.lookupAccount]
-                                                cases h : ev.accountMap.get? aa with
-                                                | none => simp [Option.option]
-                                                | some acc => simp [Option.option, State.setAccount, Account.updateStorage]
                                               have hdiv1 : ∀ y : UInt256, UInt256.div y ⟨1⟩ = y := fun y => by
                                                 apply u256_inj
                                                 rw [udiv_toNat, show (⟨1⟩ : UInt256).toNat = 1 from by native_decide,
@@ -1318,19 +1310,19 @@ theorem catBiteBodyImpl {σ σ₀ A I} {g : UInt256}
                                                   (by rw [u256_land_comm]; exact solcAddrMask_result_canonical _),
                                                   u256_land_comm]
                                               have hvowArg :
-                                                  biteVowAddrV (Stele.EVM.storageStore eFess eFess.executionEnv.codeOwner
-                                                      ⟨6⟩ litterNew)
+                                                  biteVowAddrV (eFess.setStorage
+                                                      (eFess.storage.store ⟨6⟩ litterNew))
                                                     = AccountAddress.ofNat
                                                       (seg8VowM (sstoreAccountMap I.codeOwner σf ⟨6⟩ litterNew) I).toNat := by
-                                                simp only [biteVowAddrV, storageStore_accountMap,
-                                                  storageStore_executionEnv, heFam, heFee, solcSlotWordAt]
+                                                simp only [biteVowAddrV, setStorage_storage_store_accountMap,
+                                                  setStorage_executionEnv, heFam, heFee, solcSlotWordAt]
                                                 rw [hvowW]
                                               have h2 : biteUrnVal I = Value.address (AccountAddress.ofNat
                                                   (biteAddrMaskWord.land
                                                     (biteAddrMaskWord.land (calldataWord I.calldata 36))).toNat) := by
                                                 rw [hurn]
                                                 simp only [biteUrnVal, biteUrnWord, biteUrnAddr, hAddrRT]
-                                              rw [hlitternew, hvowArg, storeFlat, addrId, hflipAddr, h2, htabB, hdinkvB]
+                                              rw [hlitternew, hvowArg, catSetStorage_store_eq, addrId, hflipAddr, h2, htabB, hdinkvB]
                                               exact hKickCall')
                                 · -- room underflow (box < litter): reach pc 3762 at grown aw=10, empty revert.
                                   exact catBiteRevertRoomSub hcode hwv hdispatch hdecode hsz36 hdepth

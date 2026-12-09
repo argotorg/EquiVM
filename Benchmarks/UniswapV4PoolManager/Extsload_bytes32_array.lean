@@ -14,6 +14,15 @@ open Benchmarks.UniswapV4PoolManager.Immutables
 namespace Benchmarks.UniswapV4PoolManager
 set_option maxRecDepth 5000
 
+theorem extsloadArrayValue_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) :
+    extsloadArrayValue (initState σ σ₀ g A I) = extsloadTraceValue I σ := by
+  funext i
+  change (initState σ σ₀ g A I).storage.load (wordArraySlot I i) =
+    solcSlotWordAt (wordArraySlot I i) σ I
+  rw [storage_initState_load]
+  try rfl
+
 theorem poolManagerExtsload_bytes32_arrayBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManagerImmutables)
     (hcode : I.code = deployedRuntime v) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (poolManagerSelBytes 8)) :
@@ -49,6 +58,7 @@ theorem poolManagerExtsload_bytes32_arrayBodyCore {σ σ₀ A I} {g : UInt256} (
       have htrace := extsloadArrayTrace v (by simp) hn hb.2.2.1 rdBody
       obtain ⟨frame, hbody⟩ := extsloadArraySource
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) slots (immStore v) hwv hdecoded
+      rw [extsloadArrayValue_initState] at hbody
       exact htrace.reEquivExecution hcode hd hdec hbody
         (returnEquiv_of_encode (wordArrayReturn_encoding _ _))
   · have rdRevert := poolManagerBlocks.poolManager_block_2431_taken (by simp) hwv hjump rdEntry

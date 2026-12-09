@@ -79,8 +79,7 @@ theorem endCatBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (catWord σ I).toNat))])) := by
-    simpa [catTransition, catWord, solcAddressSlotWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       endAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := catRef) (er := ({ base := "cat", steps := [] } : EvaledStorageRef))
@@ -88,6 +87,9 @@ theorem endCatBodyCore
         (by simp only [initState]; exact hwv) (by simp [catRef])
         (by simp [evalStorageRef, evalStorageRefSteps, catRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [catTransition, catWord, solcAddressSlotWord, solcSlotWordAt, initState,
+      State.lookupAccount] using h
   exact endAddressGetterBodyCore (entry := ⟨1208⟩) (returnPc := ⟨572⟩)
     (routine := ⟨9558⟩) (slot := ⟨2⟩)
     hcode hdispatch hdecode hreach

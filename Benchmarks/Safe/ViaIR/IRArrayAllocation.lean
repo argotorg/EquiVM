@@ -28,7 +28,7 @@ def safeIROwnerAllocationAccounts : AccountMap :=
       storage := (default : Storage).insert ⟨3⟩ safeIROwnerAllocationCount |>.insert
         (mapSlot ⟨1⟩ ⟨2⟩) ⟨1⟩ }
 
-def safeIROwnerAllocationState : State :=
+def safeIROwnerAllocationState : EVM.State :=
   initState safeIROwnerAllocationAccounts safeIROwnerAllocationAccounts
     (.ofUInt256 ⟨100000⟩) default safeIROwnerAllocationEnv
 
@@ -41,8 +41,8 @@ theorem safeIROwnerAllocationPremises :
   refine ⟨rfl, ?_, ?_, ?_⟩ <;> native_decide
 
 theorem safeIROwnerAllocationStorage :
-    ownerCount safeIROwnerAllocationState = safeIROwnerAllocationCount ∧
-      ownerLink safeIROwnerAllocationState ⟨1⟩ = ⟨1⟩ := by native_decide
+    ownerCount safeIROwnerAllocationState.storage = safeIROwnerAllocationCount ∧
+      ownerLink safeIROwnerAllocationState.storage ⟨1⟩ = ⟨1⟩ := by native_decide
 
 theorem safeIROwnerAllocationDecoding :
     config.externalABI.decodeCalldata?

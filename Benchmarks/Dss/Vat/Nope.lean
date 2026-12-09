@@ -9,7 +9,7 @@ namespace Benchmarks.Dss.Vat
 /-! ## `nope(address)` -/
 
 def nopePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (hopeStorageSlot I) ⟨0⟩
+  evm.setStorage (evm.storage.store (hopeStorageSlot I) ⟨0⟩)
 
 theorem vatDecode_nope_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     config.externalABI.decodeCalldata? (nopeTransition.params.map Param.name)
@@ -37,7 +37,7 @@ theorem nopeAssign (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
         hopeSourceKey, hopeUsrKey, uint256St])
       (hloc := by rfl)
-  simpa [nopePostState] using storageLocStore_uint256_own evm (hopeStorageSlot I) ⟨0⟩
+  simpa [nopePostState] using storageLocStore_plain (storageLocStore_uint256 evm.storage (hopeStorageSlot I) ⟨0⟩)
 
 theorem vatNopeBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -285,7 +285,7 @@ theorem vatNopeBodyCoreOk
     hsz36 hsize hreach
   exact (vatNopeX_storeOk (I := I) hperm rd6131)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
-      (by simp [nopePostState, evmStele, initState, storageStore_accountMap])
+      (by exact (setStorage_storage_store_accountMap evmStele _ _).symm)
       (by
         simpa [nopeTransition] using
           (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])

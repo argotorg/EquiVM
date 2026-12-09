@@ -24,7 +24,7 @@ abbrev mintFunctionCallStore (recipient : AccountAddress) (value : UInt256) : St
     (mintFunctionToValue recipient)
 
 def mintFunctionTotalSupplyWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
+  evm.storage.load ⟨0⟩
 
 def mintFunctionTotalSupplyNewNat (evm : EVM.State) (value : UInt256) : Nat :=
   (mintFunctionTotalSupplyWord evm).toNat + value.toNat
@@ -36,16 +36,15 @@ abbrev mintFunctionTotalSupplyNewValue (evm : EVM.State) (value : UInt256) : Val
   uniswapUint256Value (mintFunctionTotalSupplyNewWord evm value)
 
 def mintFunctionAfterTotalSupplyState (evm : EVM.State) (value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (mintFunctionTotalSupplyNewWord evm value)
+  evm.setStorage
+    (evm.storage.store ⟨0⟩ (mintFunctionTotalSupplyNewWord evm value))
 
 def mintFunctionToSlot (recipient : AccountAddress) : UInt256 :=
   balanceOfSlot (mintFunctionToKey recipient)
 
 def mintFunctionToBalanceWord (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
     UInt256 :=
-  Stele.EVM.storageLoad (mintFunctionAfterTotalSupplyState evm value)
-    evm.executionEnv.codeOwner (mintFunctionToSlot recipient)
+  (mintFunctionAfterTotalSupplyState evm value).storage.load (mintFunctionToSlot recipient)
 
 def mintFunctionToBalanceNewNat
     (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) : Nat :=
@@ -61,9 +60,7 @@ abbrev mintFunctionToBalanceNewValue
 
 def mintFunctionPostState (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
     EVM.State :=
-  Stele.EVM.storageStore (mintFunctionAfterTotalSupplyState evm value)
-    evm.executionEnv.codeOwner (mintFunctionToSlot recipient)
-    (mintFunctionToBalanceNewWord evm recipient value)
+  (mintFunctionAfterTotalSupplyState evm value).setStorage ((mintFunctionAfterTotalSupplyState evm value).storage.store (mintFunctionToSlot recipient) (mintFunctionToBalanceNewWord evm recipient value))
 
 def mintFunctionToEvaledRef (recipient : AccountAddress) : EvaledStorageRef :=
   { base := "balanceOf", steps := [.mindex (mintFunctionToKey recipient)] }
@@ -119,7 +116,7 @@ theorem evalExpr_mintFunction_totalSupply
     (her := evalStorageRef_mintFunction_totalSupply evm recipient value)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm ⟨0⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage ⟨0⟩)
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_mintFunction_totalSupply_add
@@ -175,16 +172,16 @@ theorem mintFunctionAssignTotalSupply
       (her := evalStorageRef_mintFunction_totalSupply evm recipient value)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  erw [storageLocStore_uint256_own]
-  simp [mintFunctionAfterTotalSupplyState, mintFunctionTotalSupplyNewWord]
+  exact storageLocStore_plain (storageLocStore_uint256 evm.storage _ _)
+
+@[simp] theorem mintFunctionAfterTotalSupplyState_executionEnv (evm : EVM.State) (value : UInt256) :
+    (mintFunctionAfterTotalSupplyState evm value).executionEnv = evm.executionEnv := by
+  simp only [mintFunctionAfterTotalSupplyState, setStorage_executionEnv]
 
 theorem mintFunctionAfterTotalSupply_codeOwner (evm : EVM.State) (value : UInt256) :
     (mintFunctionAfterTotalSupplyState evm value).executionEnv.codeOwner =
       evm.executionEnv.codeOwner := by
-  simp only [mintFunctionAfterTotalSupplyState, Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none => rfl
-  | some acc => simp only [Option.option, State.setAccount, Account.updateStorage]
+  simp only [mintFunctionAfterTotalSupplyState, setStorage_executionEnv]
 
 theorem evalStorageRef_mintFunction_to_balance (evm' : EVM.State)
     (recipient : AccountAddress) (value : UInt256) :
@@ -208,7 +205,7 @@ theorem evalExpr_mintFunction_to_balance
       uint256St, storageTypeStep?])
     (hloc := by rfl)]
   simp [mintFunctionToSlot, mintFunctionToBalanceWord, show wordLoc = uint256Loc from rfl,
-    storageLocLoad_uint256_own,
+    storageLocLoad_uint256,
     mintFunctionAfterTotalSupply_codeOwner]
 
 set_option maxHeartbeats 1000000 in
@@ -275,9 +272,8 @@ theorem mintFunctionAssignToBalance
       (hty := by simp [storageTypeAt?, mintFunctionToEvaledRef, contract, storageDecls,
         uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256_own]
-  simp [mintFunctionPostState, mintFunctionToSlot, mintFunctionToBalanceNewWord,
-    mintFunctionAfterTotalSupply_codeOwner]
+  exact storageLocStore_plain
+    (storageLocStore_uint256 (mintFunctionAfterTotalSupplyState evm value).storage _ _)
 
 theorem uniswapLookupMintFunction :
     lookupCallable? contract "_mint" = some mintFunction.toCallable := by

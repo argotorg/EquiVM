@@ -113,9 +113,8 @@ theorem uniswapSkimBodyDecoded
             (A_in := A_in) (callGas := callGas) hdepth hΘ
         let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
         have hunlockedStele :
-            Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
-          simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-            Account.lookupStorage] using hunlocked
+            evmS.storage.load ⟨12⟩ = ⟨1⟩ := by
+          simpa [storage_load_eq_solcSlotWord, evmS] using hunlocked
         have hguard0 : skimToken0GuardTrue evmS I :=
           skimToken0GuardTrue_initState_of_code htoken0NoCode
         by_cases hz : z = false
@@ -335,7 +334,7 @@ theorem uniswapSkimBodyDecoded
                   (by simpa [evm0E] using hPostAccounts0)
                   (by simp [evm0E, hσ0])
                   (by simp [evm0E, henv0, uniswapLockEnteredState,
-                    uniswapUnlockedState, initState, storageStore_executionEnv])
+                    uniswapUnlockedState, initState, setStorage_executionEnv])
               let evm1S : EVM.State :=
                 { evm0S with
                   accountMap := σ1S
@@ -352,7 +351,7 @@ theorem uniswapSkimBodyDecoded
                 let token0WordS := solcSlotWordAt ⟨6⟩ σLockS I
                 have hLockAccounts : σLockS = (uniswapLockEnteredState evmS).accountMap := by
                   simp [σLockS, evmS, uniswapLockEnteredState, uniswapUnlockedState,
-                    initState, storageStore_accountMap]
+                    initState, setStorage_storage_store_accountMap, setStorage_store_accountMap]
                 have hslot := congrArg
                   (fun accounts : AccountMap =>
                     (accounts.get? I.codeOwner).option (⟨0⟩ : UInt256)
@@ -367,14 +366,7 @@ theorem uniswapSkimBodyDecoded
                       uniswapAddressAtSlot (uniswapLockEnteredState evmS) ⟨6⟩ := by
                   rw [accountAddress_ofUInt256_eq_ofNat_toNat]
                   apply congrArg AccountAddress.ofNat
-                  simp [token0CleanE, token0WordE, token0WordS, σLockS, evmS,
-                    uniswapLockEnteredState, uniswapUnlockedState, initState,
-                    storageStore_accountMap, storageStore_executionEnv, sstoreAccountMap,
-                    State.lookupAccount,
-                    Account.lookupStorage, Stele.EVM.storageLoad, uniswapAddressAtSlot,
-                    solcSlotWordAt, solcSlotWord, hslot, hclean,
-                      accountAddress_ofUInt256_eq_ofNat_toNat,
-                    u256_land_comm]
+                  simp [storage_load_eq_solcSlotWord, token0CleanE, token0WordE, token0WordS, σLockS, evmS, uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv, sstoreAccountMap, uniswapAddressAtSlot, solcSlotWordAt, solcSlotWord, hslot, hclean, accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
                 rw [hclean, haddr]
                 exact (address_of_val (uniswapAddressAtSlot
                   (uniswapLockEnteredState evmS) ⟨6⟩)).symm
@@ -456,7 +448,7 @@ theorem uniswapSkimBodyDecoded
                     rfl
                   have hLockState : σLockS = (uniswapLockEnteredState evmS).accountMap := by
                     simp [σLockS, evmS, uniswapLockEnteredState, uniswapUnlockedState,
-                      initState, storageStore_accountMap]
+                      initState, setStorage_storage_store_accountMap, setStorage_store_accountMap]
                   have hslot := congrArg
                     (fun accounts : AccountMap =>
                       (accounts.get? I.codeOwner).option (⟨0⟩ : UInt256)
@@ -471,14 +463,7 @@ theorem uniswapSkimBodyDecoded
                         uniswapAddressAtSlot (uniswapLockEnteredState evmS) ⟨7⟩ := by
                     rw [accountAddress_ofUInt256_eq_ofNat_toNat]
                     apply congrArg AccountAddress.ofNat
-                    simp [token1CleanE, token1WordE, token1WordS, σLockS, evmS,
-                      uniswapLockEnteredState, uniswapUnlockedState, initState,
-                      storageStore_accountMap, storageStore_executionEnv, sstoreAccountMap,
-                      State.lookupAccount,
-                      Account.lookupStorage, Stele.EVM.storageLoad, uniswapAddressAtSlot,
-                      solcSlotWordAt, solcSlotWord, hslot, hclean,
-                        accountAddress_ofUInt256_eq_ofNat_toNat,
-                      u256_land_comm]
+                    simp [storage_load_eq_solcSlotWord, token1CleanE, token1WordE, token1WordS, σLockS, evmS, uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv, sstoreAccountMap, uniswapAddressAtSlot, solcSlotWordAt, solcSlotWord, hslot, hclean, accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
                   rw [hclean, haddr]
                 have rd6595True : RD uniswapV2PairBytecode I (Sat256.ofUInt256 g)
                     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6595⟩
@@ -561,7 +546,7 @@ theorem uniswapSkimBodyDecoded
                         (sel := uniswapSelWord I) rd5330 ho32 hoSize hdepth htoken1Code
                     have henv1 : evm1S.executionEnv = I := by
                       simpa [evm1S, evmS, uniswapLockEnteredState, uniswapUnlockedState,
-                        initState, storageStore_executionEnv] using henv0
+                        initState, setStorage_executionEnv] using henv0
                     obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2⟩ :=
                       uniswapSkimSecondBalanceTypedCall_source
                         (σ1 := σ1) (σ₀ := σ₀)
@@ -892,7 +877,7 @@ theorem uniswapSkimBodyDecoded
                                 sstoreAccountMap I.codeOwner σ3 ⟨12⟩ ⟨1⟩ =
                                   (uniswapLockExitedState evm3S).accountMap := by
                               simpa [uniswapLockExitedState, uniswapUnlockedState,
-                                storageStore_accountMap, henv3] using
+                                setStorage_storage_store_accountMap, setStorage_store_accountMap, henv3] using
                                   congrArg (sstoreAccountMap I.codeOwner · ⟨12⟩ ⟨1⟩)
                                     hPostTransferAccounts3
                             exact rdRet.reEquivExecutionGen hcode hdispatch
@@ -1286,7 +1271,7 @@ theorem uniswapSkimBodyDecoded
                               hout1Empty hout1Sign hdepth htoken1Code
                           have henv1 : evm1S.executionEnv = I := by
                             simpa [evm1S, evmS, uniswapLockEnteredState,
-                              uniswapUnlockedState, initState, storageStore_executionEnv]
+                              uniswapUnlockedState, initState, setStorage_executionEnv]
                               using henv0
                           obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2⟩ :=
                             uniswapSkimSecondBalanceTypedCall_source_dynamic
@@ -1638,7 +1623,7 @@ theorem uniswapSkimBodyDecoded
                                       sstoreAccountMap I.codeOwner σ3 ⟨12⟩ ⟨1⟩ =
                                         (uniswapLockExitedState evm3S).accountMap := by
                                     simpa [uniswapLockExitedState, uniswapUnlockedState,
-                                      storageStore_accountMap, henv3] using
+                                      setStorage_storage_store_accountMap, setStorage_store_accountMap, henv3] using
                                         congrArg (sstoreAccountMap I.codeOwner · ⟨12⟩ ⟨1⟩)
                                           hPostTransferAccounts3
                                   exact rdRet.reEquivExecutionGen hcode hdispatch

@@ -87,7 +87,7 @@ theorem tickUpdateReturns (imms : Store) (evm : EVM.State) (a : TickUpdateArgs)
   have hg := tickUpdateNetReadyGet imms evm a a.upper
   refine ExecBlock.consNormal (stele' := tickUpdateNetReadyFrame imms a evm a.upper)
     (evm' := tickUpdateFinalState a evm)
-    (ExecStmt.assign (hperm := Or.inr (by simpa only [tickUpdateGrossState, tickLiquidityState, storageStore_executionEnv, tickUpdateInitializedState_executionEnv] using hperm)) (evalExpr_var_get hg.2.2)
+    (ExecStmt.assign (hperm := Or.inr (by simpa only [tickUpdateGrossState, tickLiquidityState, modifyStorageWord_executionEnv, setStorage_executionEnv, tickUpdateInitializedState_executionEnv] using hperm)) (evalExpr_var_get hg.2.2)
       (assignTickLiquidity (tickUpdateNetReadyFrame imms a evm a.upper).locals imms _ "info"
         a.tick true (.int (tickUpdateNetResult a evm a.upper))
         (EVM.wordOfInt (tickUpdateNetResult a evm a.upper)) hg.1 rfl)) ?_

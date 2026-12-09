@@ -5,9 +5,9 @@ namespace Benchmarks.UniswapV4PoolManager
 
 def protocolFeesSlot (currency : AccountAddress) : UInt256 := mappingSlotWord (accountWord currency) ⟨1⟩
 def protocolFeesWord (evm : EVM.State) (currency : AccountAddress) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (protocolFeesSlot currency)
+  evm.storage.load (protocolFeesSlot currency)
 def protocolFeesPost (evm : EVM.State) (currency : AccountAddress) (value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (protocolFeesSlot currency) value
+  evm.setStorage (evm.storage.store (protocolFeesSlot currency) value)
 
 theorem protocolFeesLoc (currency : AccountAddress) :
     config.storageBackend.locate? {base := "protocolFeesAccrued", steps := [.mindex (.address currency)]} =
@@ -26,7 +26,7 @@ theorem protocolFeesRead {f : Frame} {evm : EVM.State} {e : Expr} {currency : Ac
   apply evalExpr_storage_scalar_value hb (evalMappingRef (base := "protocolFeesAccrued") he rfl)
     (hbackend := rfl) (hloc := protocolFeesLoc currency)
   · rw [hf]; exact protocolFeesAccrued_type currency
-  · exact storageLocLoad_uint256_own _ _
+  · exact storageLocLoad_uint256 _ _
 
 theorem protocolFeesWrite {f : Frame} {evm : EVM.State} {e : Expr} {currency : AccountAddress}
     (value : UInt256) (hf : f.contract = contract) (hb : f.locals.get? "protocolFeesAccrued" = none)
@@ -37,6 +37,6 @@ theorem protocolFeesWrite {f : Frame} {evm : EVM.State} {e : Expr} {currency : A
     hb (evalMappingRef (base := "protocolFeesAccrued") he rfl)
     (hbackend := rfl) (hloc := protocolFeesLoc currency) (hleaf := Or.inl ⟨_, rfl⟩)
   · rw [hf]; exact protocolFeesAccrued_type currency
-  · exact storageLocStore_uint256_own _ _ _
+  · exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 end Benchmarks.UniswapV4PoolManager

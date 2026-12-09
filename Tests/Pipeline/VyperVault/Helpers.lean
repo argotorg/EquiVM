@@ -5,8 +5,8 @@ import Reasoning.Immutables
 # VyperVault proof helpers
 
 Hand-written facts shared by the function proofs: the typed-storage precondition (Vyper returns
-storage words unnormalized), the immutable `OWNER` as a value and as the code suffix, the frame
-the bodies run in, and the view of a storage word at the initial state.
+storage words unnormalized), the immutable `OWNER` as a value and as the code suffix, and the
+frame the bodies run in.
 -/
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.VyperDispatch

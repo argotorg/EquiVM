@@ -37,6 +37,6 @@ theorem absorbRepayOutcome_result_perm {evm old next updated}
   split_ifs at hr with hf hs hp hb
   cases hr
   simpa only [supplyBaseTotalsState, supplyBaseSupplyState, storeTotalsPrincipal,
-    storageStore_executionEnv] using hp
+    setStorage_executionEnv] using hp
 
 end Benchmarks.CompoundIII.Comet

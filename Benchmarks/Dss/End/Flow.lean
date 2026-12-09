@@ -201,7 +201,7 @@ abbrev endFlowStoreFixV (σ : AccountMap) (I : ExecutionEnv) (out : ByteArray) :
 
 def endFlowPostState (evm : EVM.State) (I : ExecutionEnv) (fixV : UInt256) :
     EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endFlowFixSlot I) fixV
+  evm.setStorage (evm.storage.store (endFlowFixSlot I) fixV)
 
 def endFlowPostAccountMap (σ : AccountMap) (I : ExecutionEnv) (fixV : UInt256) :
     AccountMap :=
@@ -2392,7 +2392,7 @@ theorem endFlowCheckedVatIlksNoCode {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endFlowStore I).get? "vat" = none := by
       simp [endFlowStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFlowStore I) evm0 hbase
   have hcodeZero :
@@ -2433,7 +2433,7 @@ theorem endFlowCheckedVatIlksFailure {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endFlowStore I).get? "vat" = none := by
       simp [endFlowStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFlowStore I) evm0 hbase
   have hcodePos :
@@ -2488,7 +2488,7 @@ theorem endFlowCheckedVatIlksDecodeRevert {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endFlowStore I).get? "vat" = none := by
       simp [endFlowStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFlowStore I) evm0 hbase
   have hcodePos :
@@ -2545,7 +2545,7 @@ theorem endFlowCheckedVatIlksSuccess {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endFlowStore I).get? "vat" = none := by
       simp [endFlowStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endFlowStore I) evm0 hbase
   have hcodePos :
@@ -2597,7 +2597,7 @@ theorem evalExpr_endFlow_debt (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := endFlowStore I } evm
       (.storage debtRef) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) := by
+          (evm.storage.load ⟨11⟩).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := endFlowStore I })
@@ -2609,14 +2609,14 @@ theorem evalExpr_endFlow_debt (evm : EVM.State) (I : ExecutionEnv) :
     (her := evalStorageRef_endFlow_debt evm I)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm ⟨11⟩)
+    (hload := storageLocLoad_uint256 evm.storage ⟨11⟩)
 
 theorem evalExpr_endFlow_debt_of_base {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
     (hbase : locals.get? "debt" = none) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage debtRef) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) := by
+          (evm.storage.load ⟨11⟩).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := locals })
@@ -2630,10 +2630,10 @@ theorem evalExpr_endFlow_debt_of_base {locals : Store} (evm : EVM.State) (I : Ex
         hbase])
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm ⟨11⟩)
+    (hload := storageLocLoad_uint256 evm.storage ⟨11⟩)
 
 theorem evalExpr_endFlow_debt_ne_false (evm : EVM.State) (I : ExecutionEnv)
-    (hdebt : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩) :
+    (hdebt : evm.storage.load ⟨11⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endFlowStore I } evm
       (.binary .ne (.storage debtRef) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
@@ -2647,14 +2647,14 @@ theorem evalExpr_endFlow_debt_ne_false (evm : EVM.State) (I : ExecutionEnv)
   exact endEvalExpr_ne_int_false hstorage hzero rfl
 
 theorem evalExpr_endFlow_debt_ne_true (evm : EVM.State) (I : ExecutionEnv)
-    (hdebt : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩) :
+    (hdebt : evm.storage.load ⟨11⟩ ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endFlowStore I } evm
       (.binary .ne (.storage debtRef) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endFlowStore I } evm
         (.storage debtRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) :=
+            (evm.storage.load ⟨11⟩).toNat)) :=
     evalExpr_endFlow_debt evm I
   have hzero :
       evalExpr? config { contract := contract, locals := endFlowStore I } evm
@@ -2716,7 +2716,7 @@ theorem evalExpr_endFlow_fix (evm : EVM.State) (I : ExecutionEnv)
     evalExpr? config { contract := contract, locals := endFlowStore I } evm
       (.storage (fixRef (.var "ilk"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (endFlowFixSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -2729,19 +2729,19 @@ theorem evalExpr_endFlow_fix (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endFlow_fix evm I hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endFlowFixSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endFlowFixSlot I))
 
 theorem evalExpr_endFlow_fix_eq_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size)
     (hfix :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowFixSlot I) ≠ ⟨0⟩) :
+      evm.storage.load (endFlowFixSlot I) ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endFlowStore I } evm
       (.binary .eq (.storage (fixRef (.var "ilk"))) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endFlowStore I } evm
         (.storage (fixRef (.var "ilk"))) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (endFlowFixSlot I)).toNat)) :=
     evalExpr_endFlow_fix evm I hsz36
   have hzero :
@@ -2756,7 +2756,7 @@ theorem evalExpr_endFlow_fix_eq_false (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_endFlow_fix_eq_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size)
     (hfix :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowFixSlot I) = ⟨0⟩) :
+      evm.storage.load (endFlowFixSlot I) = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endFlowStore I } evm
       (.binary .eq (.storage (fixRef (.var "ilk"))) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
@@ -2821,7 +2821,7 @@ theorem evalExpr_endFlow_Art_of_get {locals : Store} (evm : EVM.State)
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ArtRef (.var "ilk"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (endFlowArtSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -2834,7 +2834,7 @@ theorem evalExpr_endFlow_Art_of_get {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endFlow_Art_of_get evm I hget hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endFlowArtSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endFlowArtSlot I))
 
 theorem endFlowAssignArtOfGet {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
     (artNew : UInt256)
@@ -2844,7 +2844,8 @@ theorem endFlowAssignArtOfGet {locals : Store} (evm : EVM.State) (I : ExecutionE
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (ArtRef (.var "ilk")) (.int (Int.ofNat artNew.toNat)) =
         .ok ({ contract := contract, locals := locals },
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endFlowArtSlot I) artNew) := by
+          evm.setStorage
+            (evm.storage.store (endFlowArtSlot I) artNew)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (loc := wordLoc (endFlowArtSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -2852,7 +2853,8 @@ theorem endFlowAssignArtOfGet {locals : Store} (evm : EVM.State) (I : ExecutionE
       (her := evalStorageRef_endFlow_Art_of_get evm I hget hsz36)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  exact storageLocStore_uint256_own evm (endFlowArtSlot I) artNew
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (endFlowArtSlot I) artNew)
 
 theorem evalStorageRef_endFlow_tag_of_get {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv)
@@ -2880,7 +2882,7 @@ theorem evalExpr_endFlow_tag_of_get {locals : Store} (evm : EVM.State)
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (tagRef (.var "ilk"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (endFlowTagSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -2893,7 +2895,7 @@ theorem evalExpr_endFlow_tag_of_get {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endFlow_tag_of_get evm I hget hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endFlowTagSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endFlowTagSlot I))
 
 theorem evalStorageRef_endFlow_gap_of_get {locals : Store} (evm : EVM.State)
     (I : ExecutionEnv)
@@ -2921,7 +2923,7 @@ theorem evalExpr_endFlow_gap_of_get {locals : Store} (evm : EVM.State)
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (gapRef (.var "ilk"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (endFlowGapSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -2934,7 +2936,7 @@ theorem evalExpr_endFlow_gap_of_get {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endFlow_gap_of_get evm I hget hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endFlowGapSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endFlowGapSlot I))
 
 theorem endFlowStmtRate (evm : EVM.State) (I : ExecutionEnv) (out : ByteArray) :
     ExecStmt config { contract := contract, locals := endFlowStoreVatIlk I out } evm
@@ -2947,7 +2949,7 @@ theorem endFlowStmtWad0RmulReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hfit : (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat < UInt256.size) :
     ExecStmt config { contract := contract, locals := endFlowStoreRate I out } evm
@@ -3005,7 +3007,7 @@ theorem endFlowStmtWadRmulReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowTagSlot I) =
+      evm.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hfit : (endFlowWad0Word σ I out).toNat * (endFlowTagWord σ I).toNat < UInt256.size) :
     ExecStmt config { contract := contract, locals := endFlowStoreWad0 σ I out } evm
@@ -3064,7 +3066,7 @@ theorem endFlowStmtNum0SubReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowGapSlot I) =
+      evm.storage.load (endFlowGapSlot I) =
         endFlowGapWord σ I)
     (hle : (endFlowGapWord σ I).toNat ≤ (endFlowWadWord σ I out).toNat) :
     ExecStmt config { contract := contract, locals := endFlowStoreWad σ I out } evm
@@ -3170,7 +3172,7 @@ theorem endFlowStmtNumMulReturns (evm : EVM.State) (I : ExecutionEnv)
 theorem endFlowStmtDenLet (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hDebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ =
+      evm.storage.load ⟨11⟩ =
         endFlowDebtWord σ I) :
     ExecStmt config { contract := contract, locals := endFlowStoreNum σ I out } evm
       (.letDecl "den" (some uint256) (.binary .div (.storage debtRef) (.intLit RAY)))
@@ -3271,8 +3273,9 @@ theorem endFlowStmtAssignFixVSplit (evm : EVM.State) (I : ExecutionEnv)
         exact evalStorageRef_endFlow_fix_of_get evm I hget hsz36)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-    simpa [endFlowPostState] using
-      storageLocStore_uint256_own evm (endFlowFixSlot I) (endFlowFixVWord σ I out)
+    exact storageLocStore_plain
+      (storageLocStore_uint256 evm.storage (endFlowFixSlot I)
+        (endFlowFixVWord σ I out))
   exact ⟨fun hperm ↦ ExecStmt.assign (hperm := Or.inr hperm) hfixV hassign,
     fun hperm ↦ ExecStmt.assignStatic hfixV hassign hperm⟩
 
@@ -3280,16 +3283,16 @@ theorem endFlowTailReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowTagSlot I) =
+      evm.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowGapSlot I) =
+      evm.storage.load (endFlowGapSlot I) =
         endFlowGapWord σ I)
     (hDebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ =
+      evm.storage.load ⟨11⟩ =
         endFlowDebtWord σ I)
     (hfitWad0 :
       (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat < UInt256.size)
@@ -3355,16 +3358,16 @@ theorem endFlowTailReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowTagSlot I) =
+      evm.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowGapSlot I) =
+      evm.storage.load (endFlowGapSlot I) =
         endFlowGapWord σ I)
     (hDebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ =
+      evm.storage.load ⟨11⟩ =
         endFlowDebtWord σ I)
     (hfitWad0 :
       (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat < UInt256.size)
@@ -3402,7 +3405,7 @@ theorem endFlowStmtWad0RmulReverts (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hover :
       UInt256.size ≤ (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat) :
@@ -3458,7 +3461,7 @@ theorem endFlowStmtWadRmulReverts (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowTagSlot I) =
+      evm.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hover :
       UInt256.size ≤ (endFlowWad0Word σ I out).toNat * (endFlowTagWord σ I).toNat) :
@@ -3515,7 +3518,7 @@ theorem endFlowStmtNum0SubReverts (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowGapSlot I) =
+      evm.storage.load (endFlowGapSlot I) =
         endFlowGapWord σ I)
     (hlt : (endFlowWadWord σ I out).toNat < (endFlowGapWord σ I).toNat) :
     ExecStmt config { contract := contract, locals := endFlowStoreWad σ I out } evm
@@ -3646,7 +3649,7 @@ theorem endFlowTailReverts_wad0RmulOverflow (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hover :
       UInt256.size ≤ (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat) :
@@ -3668,10 +3671,10 @@ theorem endFlowTailReverts_wadRmulOverflow (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowTagSlot I) =
+      evm.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hfitWad0 :
       (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat < UInt256.size)
@@ -3697,13 +3700,13 @@ theorem endFlowTailReverts_subUnderflow (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowTagSlot I) =
+      evm.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowGapSlot I) =
+      evm.storage.load (endFlowGapSlot I) =
         endFlowGapWord σ I)
     (hfitWad0 :
       (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat < UInt256.size)
@@ -3732,13 +3735,13 @@ theorem endFlowTailReverts_mulOverflow (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowTagSlot I) =
+      evm.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowGapSlot I) =
+      evm.storage.load (endFlowGapSlot I) =
         endFlowGapWord σ I)
     (hfitWad0 :
       (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat < UInt256.size)
@@ -3770,16 +3773,16 @@ theorem endFlowTailReverts_denZero (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (out : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowArtSlot I) =
+      evm.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hTagLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowTagSlot I) =
+      evm.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endFlowGapSlot I) =
+      evm.storage.load (endFlowGapSlot I) =
         endFlowGapWord σ I)
     (hDebtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ =
+      evm.storage.load ⟨11⟩ =
         endFlowDebtWord σ I)
     (hfitWad0 :
       (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat < UInt256.size)
@@ -3816,8 +3819,8 @@ theorem endFlowBodyReverts_debtZero {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endFlowStore I) flowTransition.body .reverted := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨11⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endFlowDebtWord, solcSlotWordAt, solcSlotWord] using hdebt
   have hguard :
       evalExpr? config { contract := contract, locals := endFlowStore I } evm0
@@ -3853,16 +3856,16 @@ theorem endFlowBodyReverts_fixNonzero {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endFlowStore I) flowTransition.body .reverted := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hdebt
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endFlowDebtWord, solcSlotWordAt, solcSlotWord] using hbad
   have hfixLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endFlowFixSlot I) ≠ ⟨0⟩ := by
+      evm0.storage.load (endFlowFixSlot I) ≠ ⟨0⟩ := by
     intro hbad
     apply hfix
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endFlowFixWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguardDebt :
       evalExpr? config { contract := contract, locals := endFlowStore I } evm0
@@ -3895,14 +3898,14 @@ theorem endFlowBodyReverts_vatIlksBlock {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endFlowStore I) flowTransition.body .reverted := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hdebt
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endFlowDebtWord, solcSlotWordAt, solcSlotWord] using hbad
   have hfixLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endFlowFixSlot I) = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load (endFlowFixSlot I) = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endFlowFixWord, solcSlotWordAt, solcSlotWord] using hfix
   have hguardDebt :
       evalExpr? config { contract := contract, locals := endFlowStore I } evm0
@@ -4044,14 +4047,14 @@ theorem endFlowPrefixVatIlksSuccess {σ σ₀ A I} {g : UInt256}
       (.ok { contract := contract, locals := endFlowStoreVatIlk I out } evmVat) := by
   intro evm0
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hdebt
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endFlowDebtWord, solcSlotWordAt, solcSlotWord] using hbad
   have hfixLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endFlowFixSlot I) = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load (endFlowFixSlot I) = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endFlowFixWord, solcSlotWordAt, solcSlotWord] using hfix
   have hguardDebt :
       evalExpr? config { contract := contract, locals := endFlowStore I } evm0
@@ -4237,16 +4240,16 @@ theorem endFlowBodyReturns {σ σ₀ A I} {g : UInt256}
         (true, evmVat, out) true)
     (hlo : 160 ≤ out.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner (endFlowArtSlot I) =
+      evmVat.storage.load (endFlowArtSlot I) =
         endFlowArtWord σ I)
     (hTagLoad :
-      Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner (endFlowTagSlot I) =
+      evmVat.storage.load (endFlowTagSlot I) =
         endFlowTagWord σ I)
     (hGapLoad :
-      Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner (endFlowGapSlot I) =
+      evmVat.storage.load (endFlowGapSlot I) =
         endFlowGapWord σ I)
     (hDebtLoad :
-      Stele.EVM.storageLoad evmVat evmVat.executionEnv.codeOwner ⟨11⟩ =
+      evmVat.storage.load ⟨11⟩ =
         endFlowDebtWord σ I)
     (hfitWad0 :
       (endFlowArtWord σ I).toNat * (endFlowVatIlkRateWord out).toNat < UInt256.size)
@@ -4462,7 +4465,7 @@ theorem endFlowBody {σ σ₀ A I} {g : UInt256}
                     (by simpa [evmStele] using hcallStele)
               exact (endFlowX_vatIlksCallFailed (g := Sat256.ofUInt256 g) rd2964 hout)
                 |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
-            · let evmVatStele :=
+            · let evmVatStele : EVM.State :=
                 { evmStele with
                   accountMap := σ'
                   substate := A' }
@@ -4486,30 +4489,30 @@ theorem endFlowBody {σ σ₀ A I} {g : UInt256}
                 obtain ⟨_, _, rd3010⟩ :=
                   endFlowX_vatIlksReturnDecodeOk rd2982 hlo hout
                 have hArtLoad :
-                    Stele.EVM.storageLoad evmVatStele evmVatStele.executionEnv.codeOwner
+                    evmVatStele.storage.load
                         (endFlowArtSlot I) =
                       endFlowArtWord σ' I := by
-                  simp [evmVatStele, evmStele, initState, Stele.EVM.storageLoad,
+                  simp [evmVatStele, evmStele, initState, storage_load_eq_solcSlotWord,
                     State.lookupAccount, Account.lookupStorage, endFlowArtWord,
                     solcSlotWordAt, solcSlotWord]
                 have hTagLoad :
-                    Stele.EVM.storageLoad evmVatStele evmVatStele.executionEnv.codeOwner
+                    evmVatStele.storage.load
                         (endFlowTagSlot I) =
                       endFlowTagWord σ' I := by
-                  simp [evmVatStele, evmStele, initState, Stele.EVM.storageLoad,
+                  simp [evmVatStele, evmStele, initState, storage_load_eq_solcSlotWord,
                     State.lookupAccount, Account.lookupStorage, endFlowTagWord,
                     solcSlotWordAt, solcSlotWord]
                 have hGapLoad :
-                    Stele.EVM.storageLoad evmVatStele evmVatStele.executionEnv.codeOwner
+                    evmVatStele.storage.load
                         (endFlowGapSlot I) =
                       endFlowGapWord σ' I := by
-                  simp [evmVatStele, evmStele, initState, Stele.EVM.storageLoad,
+                  simp [evmVatStele, evmStele, initState, storage_load_eq_solcSlotWord,
                     State.lookupAccount, Account.lookupStorage, endFlowGapWord,
                     solcSlotWordAt, solcSlotWord]
                 have hDebtLoad :
-                    Stele.EVM.storageLoad evmVatStele evmVatStele.executionEnv.codeOwner ⟨11⟩ =
+                    evmVatStele.storage.load ⟨11⟩ =
                       endFlowDebtWord σ' I := by
-                  simp [evmVatStele, evmStele, initState, Stele.EVM.storageLoad,
+                  simp [evmVatStele, evmStele, initState, storage_load_eq_solcSlotWord,
                     State.lookupAccount, Account.lookupStorage, endFlowDebtWord,
                     solcSlotWordAt, solcSlotWord]
                 obtain ⟨_, _, rdWad0Entry⟩ :=
@@ -4749,7 +4752,7 @@ theorem endFlowBody {σ σ₀ A I} {g : UInt256}
                           exact hret.reEquivExecutionGen
                             hcode hdispatch hdecode hbody
                             (by simp [evmVatStele, evmStele, endFlowPostState,
-                              storageStore_accountMap, endFlowPostAccountMap, initState])
+                              setStorage_storage_store_accountMap, endFlowPostAccountMap, initState])
                             (by
                               simpa [flowTransition] using
                                 (returnEquiv.fallthrough (o := ByteArray.empty) (r := none)

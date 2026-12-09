@@ -14,7 +14,7 @@ def absorbEventsBlock : List Stmt :=
         .internalCall "presentValueSupply" [.storage ⟨"baseSupplyIndex", []⟩, .var "__c15"] "__c16",
         .emit "Transfer" [.cast (.intLit 0) (.elem .address), .var "account", .var "__c16"]] []]
 
-theorem absorbEvents_source (frame : Frame) (evm : State) (absorber account : AccountAddress)
+theorem absorbEvents_source (frame : Frame) (evm : EVM.State) (absorber account : AccountAddress)
     (paid value principal : UInt256) (hc : frame.contract = contract)
     (ha : frame.locals.get? "absorber" = some (.address absorber))
     (hb : frame.locals.get? "account" = some (.address account))
@@ -37,7 +37,7 @@ theorem absorbEvents_source (frame : Frame) (evm : State) (absorber account : Ac
   by_cases hpos : 0 < principal.toNat
   · have hu := unsigned104_call frame evm principal (.var "newPrincipal") "__c15" hc he hbound
     let f1 : Frame := { frame with locals := frame.locals.insert "__c15" (.int principal.toNat) }
-    let index := totalsIndexWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) false
+    let index := totalsIndexWord (evm.storage.load ⟨0⟩) false
     have hi1 : f1.locals.get? "baseSupplyIndex" = none := by
       simpa only [f1, Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem?_insert] using hi
     have hei : evalExpr? config f1 evm (.storage ⟨"baseSupplyIndex", []⟩) =

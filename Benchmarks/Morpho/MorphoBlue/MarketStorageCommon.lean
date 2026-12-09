@@ -20,9 +20,8 @@ theorem evalCastUint128 {cfg : Config} {frame : Frame} {evm : EVM.State}
   rfl
 
 def storeMarketLastUpdate (evm : EVM.State) (id value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (marketFieldSlot id 4)
-    (setUint128LowWord
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (marketFieldSlot id 4)) value)
+  evm.setStorage (evm.storage.store (marketFieldSlot id 4)
+    (setUint128LowWord (evm.storage.load (marketFieldSlot id 4)) value))
 
 theorem assignMarketLastUpdate (evm : EVM.State) (locals imms : Store) (key : Expr)
     (id value : UInt256) (hc : value.toNat < 2 ^ 128)
@@ -43,10 +42,10 @@ theorem assignMarketLastUpdate (evm : EVM.State) (locals imms : Store) (key : Ex
   · rfl
   · exact morphoLayout_marketField id ⟨4, by decide⟩
   · exact Or.inl ⟨_, rfl⟩
-  · exact storageLocStore_uint128Low evm _ value hc
+  · exact storageLocStore_plain (storageLocStore_uint128Low _ _ value hc)
 
 theorem storeMarketLastUpdate_executionEnv (evm : EVM.State) (id value : UInt256) :
     (storeMarketLastUpdate evm id value).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  setStorage_executionEnv _ _
 
 end Benchmarks.Morpho.MorphoBlue

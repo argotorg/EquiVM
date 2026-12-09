@@ -30,18 +30,18 @@ variable (hpv : I.perm = true ∨ aDone.refund = ⟨0⟩)
 variable (hevmStele : evmStele = initState σ σ₀ (Sat256.ofUInt256 g) A I)
 variable (hwvStele : evmStele.executionEnv.weiValue = ⟨0⟩)
 variable (hafterBody :
-  (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
+  (evmStele.storage.load ⟨1⟩).toNat <
     (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat)
 variable (hbeforeBody :
   (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
-    (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat)
+    (evmStele.storage.load ⟨2⟩).toNat)
 variable (hbiddingAbsent : callargs.get? biddingEndRef.base = none)
 variable (hrevealAbsent : callargs.get? revealEndRef.base = none)
 variable (hvaluesGet : callargs.get? "values" = some (.array values))
 variable (hfakesGet : callargs.get? "fakes" = some (.array fakes))
 variable (hsecretsGet : callargs.get? "secrets" = some (.array secrets))
 variable (hlenBodyLoop :
-  Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+  evmStele.storage.load
     (bidsBase (.address evmStele.executionEnv.source)) = loopLen)
 variable (hvaluesLenLoop : values.length = loopLen.toNat)
 variable (hfakesLenLoop : fakes.length = loopLen.toNat)

@@ -37,8 +37,8 @@ theorem poolDonateGrowth0Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (by simp only [poolManagerBlocks.poolManager_block_10246_taken_stack, List.length_cons]; omega)
       hpt (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hr) rd
   refine ⟨k', C', by omega, ?_⟩
-  simpa only [poolDonateStep, if_neg hz, storageStore_accountMap, hI, poolFeeGrowthSlot,
-    Bool.false_eq_true, if_false, poolFeeGrowthWord, Stele.EVM.storageLoad,
+  simpa only [poolDonateStep, if_neg hz, setStorage_storage_store_accountMap, hI, poolFeeGrowthSlot,
+    Bool.false_eq_true, if_false, poolFeeGrowthWord, storage_load_eq_solcSlotWord, solcSlotWord,
     poolDonateGrowth_compiled, poolDonateDelta, balanceDeltaWord,
     poolManagerBlocks.poolManager_block_10246_taken_stack] using hr
 
@@ -71,8 +71,8 @@ theorem poolDonateGrowth1Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hr) rd
   refine ⟨junk, junk, k', C', by omega, ?_⟩
   have hslot : UInt256.ofNat 2 + poolSlot id = poolSlot id + UInt256.ofNat 2 := u256_add_comm ..
-  simpa only [poolDonateStep, if_neg hz, storageStore_accountMap, hI, poolFeeGrowthSlot,
-    if_true, poolFeeGrowthWord, Stele.EVM.storageLoad, poolDonateGrowth_compiled,
+  simpa only [poolDonateStep, if_neg hz, setStorage_storage_store_accountMap, hI, poolFeeGrowthSlot,
+    if_true, poolFeeGrowthWord, storage_load_eq_solcSlotWord, solcSlotWord, poolDonateGrowth_compiled,
     poolManagerBlocks.poolManager_block_10482_stack, hslot] using hr
 
 end Benchmarks.UniswapV4PoolManager

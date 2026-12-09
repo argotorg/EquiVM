@@ -12,13 +12,13 @@ def offchainAccounts (σ : AccountMap) (ee : ExecutionEnv) (revoker : AccountAdd
 
 theorem offchainStore_accounts (evm : EVM.State) (revoker : AccountAddress) (word time : UInt256) :
     (offchainStore evm revoker word time).accountMap = offchainAccounts evm.accountMap evm.executionEnv revoker word time := by
-  rw [offchainStore, storageStore_accountMap, storageLoad_eq_solcSlotWord]
+  rw [offchainStore, setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
   rfl
 
 theorem offchainWord_solc (evm : EVM.State) (revoker : AccountAddress) (word : UInt256) :
     offchainWord evm revoker word = UInt256.land
       (solcSlotWord evm.accountMap evm.executionEnv (offchainSlot (keyValueToWord (.address revoker)) word)) easUint64Mask := by
-  rw [offchainWord, storageLoad_eq_solcSlotWord]
+  rw [offchainWord, storage_load_eq_solcSlotWord]
 
 theorem offchainAddress_clean (revoker : AccountAddress) :
     UInt256.land (UInt256.ofNat 1461501637330902918203684832716283019655932542975)

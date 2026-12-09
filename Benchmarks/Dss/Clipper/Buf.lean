@@ -48,7 +48,7 @@ theorem clipperEvalBuf (v : ClipperImmutables) (evm : EVM.State) (locals : Store
     (hbase : locals.get? "buf" = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
       (.storage bufRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨5⟩).toNat)) := by
   let er : EvaledStorageRef := { base := "buf", steps := [] }
   have her : evalStorageRef config
       { contract := contract, locals := locals, immutables := immStore v } evm bufRef = .ok er := by
@@ -60,14 +60,14 @@ theorem clipperEvalBuf (v : ClipperImmutables) (evm : EVM.State) (locals : Store
   have hloc : config.storageBackend.locate? er = some (.leaf (wordLoc ⟨5⟩)) := by
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl) hbase her hty hloc
-    (storageLocLoad_uint256_own evm ⟨5⟩)
+    (storageLocLoad_uint256 evm.storage ⟨5⟩)
 
 theorem clipperBufBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "buf" = none) :
     ExecTransitionBody config contract evm locals bufTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat))])) (immStore v) := by
+          (evm.storage.load ⟨5⟩).toNat))])) (immStore v) := by
   simpa [bufTransition] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h
       (clipperEvalBuf v evm locals hbase)
@@ -276,10 +276,12 @@ theorem clipperBufBody (v : ClipperImmutables) {code : ByteArray}
         (.returned { contract := contract, locals := ∅, immutables := immStore v }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWord σ I ⟨5⟩).toNat))])) (immStore v) := by
-    simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       clipperBufBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at h
+    simpa [solcSlotWord, initState] using h
   have hreach := clipperReachBufBody
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (v := v) hpatch hcode hwv hsz hsize hsel

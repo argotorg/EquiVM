@@ -8,11 +8,11 @@ open Benchmarks.UniswapV4PoolManager.Immutables
 namespace Benchmarks.UniswapV4PoolManager
 set_option maxRecDepth 5000
 
-def positionFeesStoreStack (evm : State) (id key liquidity fee0 fee1 r0 r1 : UInt256) (R : List UInt256) : List UInt256 :=
+def positionFeesStoreStack (evm : EVM.State) (id key liquidity fee0 fee1 r0 r1 : UInt256) (R : List UInt256) : List UInt256 :=
   positionFeesOwed evm id key liquidity fee1 true :: fee0 :: positionFeeSlot id key true :: fee1 ::
     positionFeesOwed evm id key liquidity fee0 false :: r0 :: r1 :: positionFeeSlot id key false :: R
 
-theorem positionFeesComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem positionFeesComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem rdata : ByteArray} {aw id key liquidity fee0 fee1 r0 r1 : UInt256} {k C : Nat} {R : List UInt256}
     (v : PoolManagerImmutables) (hstack : R.length+18 ≤ 1024) (hI : evm.executionEnv = I)
     (h : RD (deployedRuntime v) I g s0 ⟨5950⟩
@@ -25,8 +25,8 @@ theorem positionFeesComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     else RDrev (deployedRuntime v) g s0 := by
   have hread (slot : UInt256) :
       (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD slot ⟨0⟩)) =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot :=
-    (storageLoad_codeOwner_eq_solcSlotWordAt evm I slot (by rw [hI])).symm
+      evm.storage.load slot :=
+    (storage_load_eq_solcSlotWordAt evm I slot hI).symm
   obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_5950
     (by change R.length+13 ≤ 1024; omega)
     (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h

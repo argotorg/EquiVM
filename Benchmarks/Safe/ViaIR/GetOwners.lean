@@ -23,8 +23,8 @@ theorem safeGetownersBodyCore
     (g := Sat256.ofUInt256 g) ⟨0xa0e67e2b⟩ 14 ⟨4048⟩ hcode hsize hlong hword
     (by native_decide)
   let evm := initState σ σ₀ (.ofUInt256 g) A I
-  have hcount : ownerCount evm = solcSlotWordAt ⟨3⟩ σ I := by
-    rw [ownerCount, storageLoad_eq_solcSlotWord]
+  have hcount : ownerCount evm.storage = solcSlotWordAt ⟨3⟩ σ I := by
+    rw [ownerCount, storage_load_eq_solcSlotWord]
     rfl
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h4055 := safeRuntime_block_4048_fallthrough (by simp) hvalue hentry
@@ -35,17 +35,17 @@ theorem safeGetownersBodyCore
       change RD safeBytecode I (.ofUInt256 g) _ ⟨8950⟩
         (solcSlotWordAt ⟨3⟩ σ I :: ⟨4076⟩ :: ⟨0⟩ :: []) solcFreePtrMem _ _ σ _ _ at h₃
       by_cases hn : (solcSlotWordAt ⟨3⟩ σ I).toNat ≤ 2 ^ 59 - 6
-      · have hbound : (ownerCount evm).toNat ≤ 2 ^ 64 - 1 := by rw [hcount]; omega
-        have hcount' : UInt256.ofNat (ownerCount evm).toNat = solcSlotWordAt ⟨3⟩ σ I := by
+      · have hbound : (ownerCount evm.storage).toNat ≤ 2 ^ 64 - 1 := by rw [hcount]; omega
+        have hcount' : UInt256.ofNat (ownerCount evm.storage).toNat = solcSlotWordAt ⟨3⟩ σ I := by
           rw [u256_ofNat_toNat, hcount]
         rw [← hcount'] at h₃
         obtain ⟨aw₄, k₄, C₄, h₄⟩ := safeGetOwnersAllocate h₃
           (by simp) (by rwa [hcount]) hsize
-        have hlink : ownerLinkAt σ I ⟨1⟩ = ownerLink evm ⟨1⟩ := (ownerLink_eq_at evm ⟨1⟩).symm
+        have hlink : ownerLinkAt σ I ⟨1⟩ = ownerLink evm.storage ⟨1⟩ := (ownerLink_eq_at evm ⟨1⟩).symm
         rw [hlink] at h₄
-        have hmem := (safeGetOwnersAllocated (ownerCount evm).toNat).scratch ⟨1⟩ ⟨2⟩
+        have hmem := (safeGetOwnersAllocated (ownerCount evm.storage).toNat).scratch ⟨1⟩ ⟨2⟩
         have hlocals := safeGetOwnersInitialLocals evm
-        have hwords : ∀ w ∈ List.replicate (ownerCount evm).toNat (⟨0⟩ : UInt256),
+        have hwords : ∀ w ∈ List.replicate (ownerCount evm.storage).toNat (⟨0⟩ : UInt256),
             w.toNat < EVM.addressModulus := by
           intro w hw
           have := (List.mem_replicate.mp hw).2

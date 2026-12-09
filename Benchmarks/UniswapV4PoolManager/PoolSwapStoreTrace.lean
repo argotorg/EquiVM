@@ -25,7 +25,7 @@ theorem poolSwapGrowthStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
       (by change R.length+1+4 ≤ 1024; omega) hperm rd1
     simp only [poolManagerBlocks.poolManager_block_21706_stack, hm] at rd2
     refine ⟨k2, C2, ?_⟩
-    rw [poolSwapGrowthPost, storageStore_accountMap, hI]
+    rw [poolSwapGrowthPost, setStorage_storage_store_accountMap, hI]
     exact rd2
   · have rd1 := poolManagerBlocks.poolManager_block_21698_taken hstack (by decide)
       (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
@@ -35,7 +35,7 @@ theorem poolSwapGrowthStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
       (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
     simp only [poolManagerBlocks.poolManager_block_21798_stack, hm] at rd2
     refine ⟨k2, C2, ?_⟩
-    rw [poolSwapGrowthPost, storageStore_accountMap, hI]
+    rw [poolSwapGrowthPost, setStorage_storage_store_accountMap, hI]
     exact rd2
 
 def poolSwapStoreAW (aw state step : UInt256) : UInt256 :=

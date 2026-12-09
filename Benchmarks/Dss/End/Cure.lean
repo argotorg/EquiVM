@@ -79,8 +79,7 @@ theorem endCureBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (cureWord σ I).toNat))])) := by
-    simpa [cureTransition, cureWord, solcAddressSlotWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       endAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := cureRef) (er := ({ base := "cure", steps := [] } : EvaledStorageRef))
@@ -88,6 +87,9 @@ theorem endCureBodyCore
         (by simp only [initState]; exact hwv) (by simp [cureRef])
         (by simp [evalStorageRef, evalStorageRefSteps, cureRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [cureTransition, cureWord, solcAddressSlotWord, solcSlotWordAt, initState,
+      State.lookupAccount] using h
   exact endAddressGetterBodyCore (entry := ⟨843⟩) (returnPc := ⟨572⟩)
     (routine := ⟨6690⟩) (slot := ⟨7⟩)
     hcode hdispatch hdecode hreach

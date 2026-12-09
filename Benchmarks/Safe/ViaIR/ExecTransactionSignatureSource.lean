@@ -24,7 +24,7 @@ theorem safeExecSignatureCall (p : ExecTransactionInput) (evm : EVM.State) {resu
       (.internalCall "checkSignaturesImpl" [sender, .var "txHash", .var "signatures"] "_sigOk")
       (internalCallResult (execHashFrame p evm) "_sigOk" result) := by
   apply safeInternalCheckSignatures (p := execSignatureInput p evm) rfl rfl
-  · simp only [sender, evalExpr?, envValue, execNonceState, storageStore_executionEnv, pure]
+  · simp only [sender, evalExpr?, envValue, execNonceState, setStorage_executionEnv, pure]
     rfl
   · exact evalLocalValue (by simp [execHashFrame, execSignatureInput, Std.HashMap.getElem_insert])
   · exact evalLocalValue (execHashFrame_locals p evm).signatures

@@ -416,18 +416,16 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
       have hcalcAddrStele :
           clipperStatusCalcAddress evmStele = AccountAddress.ofUInt256 calcAddr := by
         simp [evmStele, clipperStatusCalcAddress, clipperStatusCalcWord, calcAddr,
-          initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+          initState, storage_load_eq_solcSlotWord,
           solcSlotWord]
       have htopWordStele : clipperGetStatusTopWord evmStele I = top := by
-        simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTopWord, Stele.EVM.storageLoad,
-          State.lookupAccount, Account.lookupStorage, solcSlotWord,
+        simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTopWord, storage_load_eq_solcSlotWord, solcSlotWord,
           clipperGetStatusSalesTopSlot, hbaseSlot] using htopStele.symm
       have htopRaw : top = solcSlotWord σ I ((solcMappingSlot ⟨12⟩ id) + ⟨4⟩) := by
         simpa [clipperGetStatusSalesTopSlot, hbaseSlot] using htopStele
       have hticWordStele : clipperGetStatusTicWord evmStele I = tic := by
         have hpackedWord := congrArg clipperSalesPackedTicWord hpackedStele.symm
-        simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTicWord, Stele.EVM.storageLoad,
-          State.lookupAccount, Account.lookupStorage, solcSlotWord,
+        simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTicWord, storage_load_eq_solcSlotWord, solcSlotWord,
           clipperGetStatusSalesPackedSlot, hbaseSlot, tic] using hpackedWord
       have hticPacked : tic = clipperSalesPackedTicWord
           (solcSlotWord σ I ((solcMappingSlot ⟨12⟩ id) + ⟨3⟩)) := by
@@ -667,15 +665,14 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                 (clipperGetStatusTicWord evmStele I).toNat ≤
                   (clipperTimestampWord evmStele).toNat := by
               simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTicWord, clipperTimestampWord,
-                Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                storage_load_eq_solcSlotWord,
                 solcSlotWord, clipperGetStatusSalesPackedSlot, hbaseSlot,
                 tic, packed, hticClean, hticCleanStele] using hle
             have hleDoneStele :
                 (clipperGetStatusTicWord evmStele I).toNat ≤
                   (clipperTimestampWord evmPriceStele).toNat := by
               simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, evmPriceStele, initState, clipperGetStatusTicWord,
-                clipperTimestampWord, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, solcSlotWord, clipperGetStatusSalesPackedSlot,
+                clipperTimestampWord, storage_load_eq_solcSlotWord, solcSlotWord, clipperGetStatusSalesPackedSlot,
                 hbaseSlot, tic, packed, hticClean, hticCleanStele] using hleDone
             have htailSlotStele :
                 solcSlotWord σ' I ⟨6⟩ = solcSlotWord σ'_stele I ⟨6⟩ := by
@@ -685,8 +682,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                   (UInt256.sub (clipperTimestampWord evmPriceStele)
                     (clipperGetStatusTicWord evmStele I)).toNat := by
               simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, evmPriceStele, initState, clipperStatusTailWord,
-                clipperTimestampWord, clipperGetStatusTicWord, Stele.EVM.storageLoad,
-                State.lookupAccount, Account.lookupStorage, solcSlotWord,
+                clipperTimestampWord, clipperGetStatusTicWord, storage_load_eq_solcSlotWord, solcSlotWord,
                 clipperGetStatusSalesPackedSlot, hbaseSlot, htailSlotStele,
                 tic, packed, hticClean, hticCleanStele] using htail
             have hbody :=
@@ -699,21 +695,20 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
               have hslot :=
                 congrArg (fun m => solcSlotWord m I ((solcMappingSlot ⟨12⟩ id) + ⟨2⟩)) hPostAccounts
               simpa [lotWord, evmPriceStele, clipperGetStatusLotWord, initState,
-                Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                storage_load_eq_solcSlotWord,
                 solcSlotWord, clipperGetStatusSalesLotSlot, hbaseSlot] using hslot
             have htabWordStele :
                 tabWord = clipperGetStatusTabWord evmPriceStele I := by
               have hslot :=
                 congrArg (fun m => solcSlotWord m I ((solcMappingSlot ⟨12⟩ id) + ⟨1⟩)) hPostAccounts
               simpa [tabWord, evmPriceStele, clipperGetStatusTabWord, initState,
-                Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                storage_load_eq_solcSlotWord,
                 solcSlotWord, clipperGetStatusSalesTabSlot, hbaseSlot] using hslot
             have hneedsNorm :
                 UInt256.isZero (UInt256.isZero needsWord) =
                   (clipperGetStatusNeedsRedo evmStele I true).toUInt256 := by
               simpa [needsWord, usrWord, evmStele, initState, clipperGetStatusNeedsRedo,
-                clipperGetStatusUsrWord, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, solcSlotWord, clipperGetStatusSalesPackedSlot,
+                clipperGetStatusUsrWord, storage_load_eq_solcSlotWord, solcSlotWord, clipperGetStatusSalesPackedSlot,
                 hbaseSlot, packed] using
                   clipperGetStatusNeedsRedoWord_bool usrWord ⟨1⟩ true (by native_decide)
             have henc :
@@ -738,7 +733,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
               (clipperGetStatusTicWord evmStele I).toNat ≤
                 (clipperTimestampWord evmStele).toNat := by
             simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTicWord, clipperTimestampWord,
-              Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+              storage_load_eq_solcSlotWord,
               solcSlotWord, clipperGetStatusSalesPackedSlot, hbaseSlot,
               tic, packed, hticClean, hticCleanStele] using hle
           by_cases hleDone :
@@ -748,8 +743,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                 (clipperGetStatusTicWord evmStele I).toNat ≤
                   (clipperTimestampWord evmPriceStele).toNat := by
               simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, evmPriceStele, initState, clipperGetStatusTicWord,
-                clipperTimestampWord, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, solcSlotWord, clipperGetStatusSalesPackedSlot,
+                clipperTimestampWord, storage_load_eq_solcSlotWord, solcSlotWord, clipperGetStatusSalesPackedSlot,
                 hbaseSlot, tic, packed, hticClean, hticCleanStele] using
                 hleDone
             by_cases htailLt :
@@ -770,8 +764,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                       (clipperGetStatusTicWord evmStele I)).toNat ≤
                     (clipperStatusTailWord evmPriceStele).toNat := by
                 simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, evmPriceStele, initState, clipperStatusTailWord,
-                  clipperTimestampWord, clipperGetStatusTicWord, Stele.EVM.storageLoad,
-                  State.lookupAccount, Account.lookupStorage, solcSlotWord,
+                  clipperTimestampWord, clipperGetStatusTicWord, storage_load_eq_solcSlotWord, solcSlotWord,
                   clipperGetStatusSalesPackedSlot, hbaseSlot, htailSlotStele,
                   tic, packed, hticClean, hticCleanStele] using htailLe
               by_cases hmul :
@@ -784,7 +777,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                       (by simp only [List.length_cons, List.length_nil]; omega)
                   have htopSteleZero : clipperGetStatusTopWord evmStele I = ⟨0⟩ := by
                     simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTopWord,
-                      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                      storage_load_eq_solcSlotWord,
                       solcSlotWord, clipperGetStatusSalesTopSlot, hbaseSlot,
                       top] using htopZero
                   have hbody :=
@@ -835,7 +828,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                       lotWord, tabWord, packed, id] using _hret
                   have htopWordStele : clipperGetStatusTopWord evmStele I = top := by
                     simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTopWord,
-                      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                      storage_load_eq_solcSlotWord,
                       solcSlotWord, clipperGetStatusSalesTopSlot, hbaseSlot] using htopStele.symm
                   have htopSteleNe : clipperGetStatusTopWord evmStele I ≠ ⟨0⟩ := by
                     intro hzero
@@ -845,20 +838,20 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                     have hslot :=
                       congrArg (fun m => solcSlotWord m I ((solcMappingSlot ⟨12⟩ id) + ⟨2⟩)) hPostAccounts
                     simpa [lotWord, evmPriceStele, clipperGetStatusLotWord, initState,
-                      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                      storage_load_eq_solcSlotWord,
                       solcSlotWord, clipperGetStatusSalesLotSlot, hbaseSlot] using hslot
                   have htabWordStele :
                       tabWord = clipperGetStatusTabWord evmPriceStele I := by
                     have hslot :=
                       congrArg (fun m => solcSlotWord m I ((solcMappingSlot ⟨12⟩ id) + ⟨1⟩)) hPostAccounts
                     simpa [tabWord, evmPriceStele, clipperGetStatusTabWord, initState,
-                      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                      storage_load_eq_solcSlotWord,
                       solcSlotWord, clipperGetStatusSalesTabSlot, hbaseSlot] using hslot
                   have hcuspWordStele : cuspWord = clipperStatusCuspWord evmPriceStele := by
                     have hslot :=
                       congrArg (fun m => solcSlotWord m I ⟨7⟩) hPostAccounts
                     simpa [cuspWord, evmPriceStele, clipperStatusCuspWord, initState,
-                      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+                      storage_load_eq_solcSlotWord,
                       solcSlotWord] using hslot
                   have hratioWordStele :
                       ratioWord =
@@ -899,8 +892,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                         UInt256.isZero (UInt256.isZero needsWord) =
                           (clipperGetStatusNeedsRedo evmStele I true).toUInt256 := by
                       simpa [needsWord, usrWord, evmStele, initState, clipperGetStatusNeedsRedo,
-                        clipperGetStatusUsrWord, Stele.EVM.storageLoad, State.lookupAccount,
-                        Account.lookupStorage, solcSlotWord, clipperGetStatusSalesPackedSlot,
+                        clipperGetStatusUsrWord, storage_load_eq_solcSlotWord, solcSlotWord, clipperGetStatusSalesPackedSlot,
                         hbaseSlot, packed] using
                           clipperGetStatusNeedsRedoWord_bool usrWord doneWord true hdoneNorm
                     have hbody :=
@@ -959,8 +951,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                         UInt256.isZero (UInt256.isZero needsWord) =
                           (clipperGetStatusNeedsRedo evmStele I false).toUInt256 := by
                       simpa [needsWord, usrWord, evmStele, initState, clipperGetStatusNeedsRedo,
-                        clipperGetStatusUsrWord, Stele.EVM.storageLoad, State.lookupAccount,
-                        Account.lookupStorage, solcSlotWord, clipperGetStatusSalesPackedSlot,
+                        clipperGetStatusUsrWord, storage_load_eq_solcSlotWord, solcSlotWord, clipperGetStatusSalesPackedSlot,
                         hbaseSlot, packed] using
                           clipperGetStatusNeedsRedoWord_bool usrWord doneWord false hdoneNorm
                     have hbody :=
@@ -1011,8 +1002,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
                 (clipperTimestampWord evmPriceStele).toNat <
                   (clipperGetStatusTicWord evmStele I).toNat := by
               simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, evmPriceStele, initState, clipperGetStatusTicWord,
-                clipperTimestampWord, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, solcSlotWord, clipperGetStatusSalesPackedSlot,
+                clipperTimestampWord, storage_load_eq_solcSlotWord, solcSlotWord, clipperGetStatusSalesPackedSlot,
                 hbaseSlot, tic, packed, hticClean, hticCleanStele] using
                 hltDone
             have hbody :=
@@ -1039,7 +1029,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
           (clipperGetStatusTicWord evmStele I).toNat ≤
             (clipperTimestampWord evmStele).toNat := by
         simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTicWord, clipperTimestampWord,
-          Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+          storage_load_eq_solcSlotWord,
           solcSlotWord, clipperGetStatusSalesPackedSlot, hbaseSlot,
           tic, packed, hticClean, hticCleanStele] using hle
       by_cases hcalcCode :
@@ -1068,7 +1058,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
           have hcalcAddrStele :
               clipperStatusCalcAddress evmStele = AccountAddress.ofUInt256 calcAddr := by
             simp [evmStele, clipperStatusCalcAddress, clipperStatusCalcWord, calcAddr,
-              initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+              initState, storage_load_eq_solcSlotWord,
               solcSlotWord]
           have hcalcCodeSteleNE :
               Reasoning.Theory.extCodeSizeWord σ calcAddr ≠ ⟨0⟩ := by
@@ -1105,13 +1095,11 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
               simpa [priceCallMem, ageForPrice, top, id] using
                 clipperStatusPriceEncode_eq top ageForPrice hhashMem
             have htopWordStele : clipperGetStatusTopWord evmStele I = top := by
-              simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTopWord, Stele.EVM.storageLoad,
-                State.lookupAccount, Account.lookupStorage, solcSlotWord,
+              simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTopWord, storage_load_eq_solcSlotWord, solcSlotWord,
                 clipperGetStatusSalesTopSlot, hbaseSlot] using htopStele.symm
             have hticWordStele : clipperGetStatusTicWord evmStele I = tic := by
               have hpackedWord := congrArg clipperSalesPackedTicWord hpackedStele.symm
-              simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTicWord, Stele.EVM.storageLoad,
-                State.lookupAccount, Account.lookupStorage, solcSlotWord,
+              simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTicWord, storage_load_eq_solcSlotWord, solcSlotWord,
                 clipperGetStatusSalesPackedSlot, hbaseSlot, tic] using hpackedWord
             have htimestampStele :
                 clipperTimestampWord evmStele = UInt256.ofNat I.header.timestamp := by
@@ -1161,7 +1149,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
         have hcalcAddrStele :
             clipperStatusCalcAddress evmStele = AccountAddress.ofUInt256 calcAddr := by
           simp [evmStele, clipperStatusCalcAddress, clipperStatusCalcWord, calcAddr,
-            initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+            initState, storage_load_eq_solcSlotWord,
             solcSlotWord]
         have hcalcZeroStele :
             Reasoning.Theory.extCodeSizeWord σ calcAddr = ⟨0⟩ := by
@@ -1197,7 +1185,7 @@ theorem clipperGetStatusBody (v : ClipperImmutables) {code : ByteArray}
           (clipperTimestampWord evmStele).toNat <
             (clipperGetStatusTicWord evmStele I).toNat := by
         simpa [-Std.ExtTreeMap.get?_eq_getElem?, evmStele, initState, clipperGetStatusTicWord, clipperTimestampWord,
-          Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+          storage_load_eq_solcSlotWord,
           solcSlotWord, clipperGetStatusSalesPackedSlot, hbaseSlot,
           tic, packed, hticClean, hticCleanStele] using hlt
       have hbody :=

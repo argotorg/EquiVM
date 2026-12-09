@@ -178,18 +178,21 @@ theorem evalExpr_fileWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {locals :
   all_goals decide
 
 
-def fileBegPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ (fileData I)
+/-- The storage map after `beg = data`. -/
+def fileBegSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store ⟨4⟩ (fileData I)
 
-def fileLidPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ (fileData I)
+/-- The storage map after `lid = data`. -/
+def fileLidSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store ⟨8⟩ (fileData I)
 
-def fileTtlStoredWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  setUint48Offset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-    (fileData I)
+/-- The storage map after `ttl = uint48(data)`. -/
+def fileTtlSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store ⟨5⟩ (setUint48Offset0Word (s.load ⟨5⟩) (fileData I))
 
-def fileTtlPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ (fileTtlStoredWord evm I)
+/-- The storage map after `tau = uint48(data)`. -/
+def fileTauSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store ⟨5⟩ (setUint48Offset6Word (s.load ⟨5⟩) (fileData I))
 
 def fileTtlStoredWordMap (I : ExecutionEnv) (σ : AccountMap) : UInt256 :=
   setUint48Offset0Word (solcSlotWord σ I ⟨5⟩) (fileData I)
@@ -197,23 +200,19 @@ def fileTtlStoredWordMap (I : ExecutionEnv) (σ : AccountMap) : UInt256 :=
 def fileTtlPostAccountMap (I : ExecutionEnv) (σ : AccountMap) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨5⟩ (fileTtlStoredWordMap I σ)
 
-def fileTauStoredWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  setUint48Offset6Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-    (fileData I)
-
-def fileTauPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ (fileTauStoredWord evm I)
-
 def fileTauStoredWordMap (I : ExecutionEnv) (σ : AccountMap) : UInt256 :=
   setUint48Offset6Word (solcSlotWord σ I ⟨5⟩) (fileData I)
 
 def fileTauPostAccountMap (I : ExecutionEnv) (σ : AccountMap) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨5⟩ (fileTauStoredWordMap I σ)
 
-theorem assign_fileBegStorage (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := fileLocals I } evm
+theorem assign_fileBegStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileLocals I }
+      (evm₀.setStorage s)
       .storage begRef (.int (Int.ofNat (fileData I).toNat)) =
-        .ok ({ contract := contract, locals := fileLocals I }, fileBegPostState evm I) := by
+        .ok ({ contract := contract, locals := fileLocals I },
+          evm₀.setStorage (fileBegSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "beg", steps := [] } : EvaledStorageRef))
@@ -222,13 +221,15 @@ theorem assign_fileBegStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [begRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [fileBegPostState, wordLoc, uint256Loc] using
-    storageLocStore_uint256_own evm ⟨4⟩ (fileData I)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨4⟩ (fileData I))
 
-theorem assign_fileLidStorage (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := fileLocals I } evm
+theorem assign_fileLidStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileLocals I }
+      (evm₀.setStorage s)
       .storage lidRef (.int (Int.ofNat (fileData I).toNat)) =
-        .ok ({ contract := contract, locals := fileLocals I }, fileLidPostState evm I) := by
+        .ok ({ contract := contract, locals := fileLocals I },
+          evm₀.setStorage (fileLidSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "lid", steps := [] } : EvaledStorageRef))
@@ -237,13 +238,15 @@ theorem assign_fileLidStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [lidRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [fileLidPostState, wordLoc, uint256Loc] using
-    storageLocStore_uint256_own evm ⟨8⟩ (fileData I)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨8⟩ (fileData I))
 
-theorem assign_fileTtlStorage (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := fileLocals I } evm
+theorem assign_fileTtlStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileLocals I }
+      (evm₀.setStorage s)
       .storage ttlRef (.int (Int.ofNat (fileData I).toNat % uint48Modulus)) =
-        .ok ({ contract := contract, locals := fileLocals I }, fileTtlPostState evm I) := by
+        .ok ({ contract := contract, locals := fileLocals I },
+          evm₀.setStorage (fileTtlSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint48St)
       (er := ({ base := "ttl", steps := [] } : EvaledStorageRef))
@@ -252,13 +255,17 @@ theorem assign_fileTtlStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [ttlRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint48St])
       (hloc := by rfl)
-  simpa [fileTtlPostState, fileTtlStoredWord, uint48Loc] using
-    storageLocStore_uint48_offset0_word_own evm ⟨5⟩ (fileData I)
+  have h := storageLocStore_threaded hex
+    (storageLocStore_uint48_offset0_word s ⟨5⟩ (fileData I))
+  simpa [fileTtlSlots, uint48Loc] using h
 
-theorem assign_fileTauStorage (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := fileLocals I } evm
+theorem assign_fileTauStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileLocals I }
+      (evm₀.setStorage s)
       .storage tauRef (.int (Int.ofNat (fileData I).toNat % uint48Modulus)) =
-        .ok ({ contract := contract, locals := fileLocals I }, fileTauPostState evm I) := by
+        .ok ({ contract := contract, locals := fileLocals I },
+          evm₀.setStorage (fileTauSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint48St)
       (er := ({ base := "tau", steps := [] } : EvaledStorageRef))
@@ -267,16 +274,18 @@ theorem assign_fileTauStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [tauRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint48St])
       (hloc := by rfl)
-  simpa [fileTauPostState, fileTauStoredWord, uint48Loc] using
-    storageLocStore_uint48_offset6_word_own evm ⟨5⟩ (fileData I)
+  have h := storageLocStore_threaded hex
+    (storageLocStore_uint48_offset6_word s ⟨5⟩ (fileData I))
+  simpa [fileTauSlots, uint48Loc] using h
 
 theorem flapperFileBegSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
     (hauth : relyAuthWord σ I = ⟨1⟩)
-    (hwhat : fileWhat I = fileBegBytes) :
+    (hwhat : fileWhat I = fileBegBytes)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     let locals := fileLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := fileBegPostState evm0 I
+    let evm1 := evm0.setStorage (fileBegSlots evm0.storage I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -288,9 +297,7 @@ theorem flapperFileBegSourceBodySplit {σ σ₀ A I} {g : UInt256}
     exact evalExpr_auth_true_of_wards_none evm0 I locals
       (by simp [locals])
       (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+      (by rw [storage_initState_load]; exact hauth)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool true) := by
@@ -306,7 +313,12 @@ theorem flapperFileBegSourceBodySplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage begRef (.int (Int.ofNat (fileData I).toNat)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1] using assign_fileBegStorage evm0 I
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have h := assign_fileBegStorage hex acc.storage I
+    rw [hself] at h
+    simpa [locals, evm1, evm0, storage_initState hacc] using h
   have hprefix {result : ExecResult}
       (hwrite : ExecBlock config { contract := contract, locals := locals } evm0
         [.assign .storage begRef (.var "data")] result) :
@@ -329,10 +341,11 @@ theorem flapperFileTtlSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
     (hauth : relyAuthWord σ I = ⟨1⟩)
     (hbeg : fileWhat I ≠ fileBegBytes)
-    (httl : fileWhat I = fileTtlBytes) :
+    (httl : fileWhat I = fileTtlBytes)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     let locals := fileLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := fileTtlPostState evm0 I
+    let evm1 := evm0.setStorage (fileTtlSlots evm0.storage I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -344,9 +357,7 @@ theorem flapperFileTtlSourceBodySplit {σ σ₀ A I} {g : UInt256}
     exact evalExpr_auth_true_of_wards_none evm0 I locals
       (by simp [locals])
       (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+      (by rw [storage_initState_load]; exact hauth)
   have hbegCond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool false) := by
@@ -368,7 +379,12 @@ theorem flapperFileTtlSourceBodySplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage ttlRef (.int (Int.ofNat (fileData I).toNat % uint48Modulus)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1] using assign_fileTtlStorage evm0 I
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have h := assign_fileTtlStorage hex acc.storage I
+    rw [hself] at h
+    simpa [locals, evm1, evm0, storage_initState hacc] using h
   have hprefix {result : ExecResult}
       (hwrite : ExecBlock config { contract := contract, locals := locals } evm0
         [.assign .storage ttlRef (wrap48 (.var "data"))] result) :
@@ -394,10 +410,11 @@ theorem flapperFileTauSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hauth : relyAuthWord σ I = ⟨1⟩)
     (hbeg : fileWhat I ≠ fileBegBytes)
     (httl : fileWhat I ≠ fileTtlBytes)
-    (htau : fileWhat I = fileTauBytes) :
+    (htau : fileWhat I = fileTauBytes)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     let locals := fileLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := fileTauPostState evm0 I
+    let evm1 := evm0.setStorage (fileTauSlots evm0.storage I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -409,9 +426,7 @@ theorem flapperFileTauSourceBodySplit {σ σ₀ A I} {g : UInt256}
     exact evalExpr_auth_true_of_wards_none evm0 I locals
       (by simp [locals])
       (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+      (by rw [storage_initState_load]; exact hauth)
   have hbegCond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool false) := by
@@ -439,7 +454,12 @@ theorem flapperFileTauSourceBodySplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage tauRef (.int (Int.ofNat (fileData I).toNat % uint48Modulus)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1] using assign_fileTauStorage evm0 I
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have h := assign_fileTauStorage hex acc.storage I
+    rw [hself] at h
+    simpa [locals, evm1, evm0, storage_initState hacc] using h
   have hprefix {result : ExecResult}
       (hwrite : ExecBlock config { contract := contract, locals := locals } evm0
         [.assign .storage tauRef (wrap48 (.var "data"))] result) :
@@ -467,10 +487,11 @@ theorem flapperFileLidSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hbeg : fileWhat I ≠ fileBegBytes)
     (httl : fileWhat I ≠ fileTtlBytes)
     (htau : fileWhat I ≠ fileTauBytes)
-    (hlid : fileWhat I = fileLidBytes) :
+    (hlid : fileWhat I = fileLidBytes)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     let locals := fileLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := fileLidPostState evm0 I
+    let evm1 := evm0.setStorage (fileLidSlots evm0.storage I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -482,9 +503,7 @@ theorem flapperFileLidSourceBodySplit {σ σ₀ A I} {g : UInt256}
     exact evalExpr_auth_true_of_wards_none evm0 I locals
       (by simp [locals])
       (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+      (by rw [storage_initState_load]; exact hauth)
   have hbegCond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool false) := by
@@ -518,7 +537,12 @@ theorem flapperFileLidSourceBodySplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage lidRef (.int (Int.ofNat (fileData I).toNat)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1] using assign_fileLidStorage evm0 I
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have h := assign_fileLidStorage hex acc.storage I
+    rw [hself] at h
+    simpa [locals, evm1, evm0, storage_initState hacc] using h
   have hprefix {result : ExecResult}
       (hwrite : ExecBlock config { contract := contract, locals := locals } evm0
         [.assign .storage lidRef (.var "data")] result) :
@@ -553,9 +577,7 @@ theorem flapperFileSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
     exact evalExpr_auth_false_of_wards_none evm0 I locals
       (by simp [locals])
       (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+      (by rw [storage_initState_load]; exact hauth)
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
@@ -596,9 +618,7 @@ theorem flapperFileSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
     exact evalExpr_auth_true_of_wards_none evm0 I locals
       (by simp [locals])
       (by simp [evm0, initState])
-      (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+      (by rw [storage_initState_load]; exact hauth)
   have hbegCond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool false) := by
@@ -1465,12 +1485,13 @@ theorem flapperFileBodyCoreBeg
         (transitionSignature fileTransition).paramTypes I.calldata = some (fileLocals I))
     (hreach : ∃ k C, RD flapperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨362⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let data := fileData I
   let locals := fileLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := fileBegPostState evm0 I
+  let evm1 := evm0.setStorage (fileBegSlots evm0.storage I)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := by
     have hword : relyAuthWord σ I = relyAuthWord σ I :=
       rfl
@@ -1481,9 +1502,9 @@ theorem flapperFileBodyCoreBeg
         (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
         fileTransition.body .staticViolation) := by
-    simpa [evm0, evm1, locals, data] using
+    simpa only [evm0, evm1, locals, data] using
       (flapperFileBegSourceBodySplit (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hwhat)
+        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hwhat hexists)
   obtain ⟨_, _, hdecoded⟩ := flapperFileX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := flapperFileX_authorized (I := I) hauth hdecoded
@@ -1495,7 +1516,11 @@ theorem flapperFileBodyCoreBeg
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
     (by
-      simp [evm1, evm0, initState, fileBegPostState, storageStore_accountMap, data])
+      obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+      simp only [evm1, evm0]
+      rw [sstoreAccountMap_of_get? hacc, storage_initState hacc,
+        setStorage_initState_accountMap hacc]
+      simp only [fileBegSlots, data])
     (by
       simpa [fileTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -1517,12 +1542,13 @@ theorem flapperFileBodyCoreLid
         (transitionSignature fileTransition).paramTypes I.calldata = some (fileLocals I))
     (hreach : ∃ k C, RD flapperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨362⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let data := fileData I
   let locals := fileLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := fileLidPostState evm0 I
+  let evm1 := evm0.setStorage (fileLidSlots evm0.storage I)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := by
     have hword : relyAuthWord σ I = relyAuthWord σ I :=
       rfl
@@ -1533,9 +1559,9 @@ theorem flapperFileBodyCoreLid
         (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
         fileTransition.body .staticViolation) := by
-    simpa [evm0, evm1, locals, data] using
+    simpa only [evm0, evm1, locals, data] using
       (flapperFileLidSourceBodySplit (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hbeg httl htau hwhat)
+        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hbeg httl htau hwhat hexists)
   obtain ⟨_, _, hdecoded⟩ := flapperFileX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := flapperFileX_authorized (I := I) hauth hdecoded
@@ -1554,7 +1580,11 @@ theorem flapperFileBodyCoreLid
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
     (by
-      simp [evm1, evm0, initState, fileLidPostState, storageStore_accountMap, data])
+      obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+      simp only [evm1, evm0]
+      rw [sstoreAccountMap_of_get? hacc, storage_initState hacc,
+        setStorage_initState_accountMap hacc]
+      simp only [fileLidSlots, data])
     (by
       simpa [fileTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -1574,11 +1604,12 @@ theorem flapperFileBodyCoreTtl
         (transitionSignature fileTransition).paramTypes I.calldata = some (fileLocals I))
     (hreach : ∃ k C, RD flapperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨362⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let locals := fileLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := fileTtlPostState evm0 I
+  let evm1 := evm0.setStorage (fileTtlSlots evm0.storage I)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := by
     have hword : relyAuthWord σ I = relyAuthWord σ I :=
       rfl
@@ -1589,9 +1620,9 @@ theorem flapperFileBodyCoreTtl
         (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
         fileTransition.body .staticViolation) := by
-    simpa [evm0, evm1, locals] using
+    simpa only [evm0, evm1, locals] using
       (flapperFileTtlSourceBodySplit (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hbeg hwhat)
+        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hbeg hwhat hexists)
   obtain ⟨_, _, hdecoded⟩ := flapperFileX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := flapperFileX_authorized (I := I) hauth hdecoded
@@ -1605,10 +1636,11 @@ theorem flapperFileBodyCoreTtl
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
     (by
-      simpa [evm1, evm0, initState, fileTtlPostState, fileTtlStoredWord,
-        fileTtlPostAccountMap, fileTtlStoredWordMap, storageStore_accountMap,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-        solcSlotWord])
+      obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+      simp only [evm1, evm0]
+      rw [setStorage_initState_accountMap hacc, storage_initState hacc]
+      simp only [fileTtlPostAccountMap, fileTtlStoredWordMap, fileTtlSlots,
+        sstoreAccountMap_of_get? hacc, solcSlotWord_of_get? hacc])
     (by
       simpa [fileTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -1629,11 +1661,12 @@ theorem flapperFileBodyCoreTau
         (transitionSignature fileTransition).paramTypes I.calldata = some (fileLocals I))
     (hreach : ∃ k C, RD flapperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨362⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let locals := fileLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := fileTauPostState evm0 I
+  let evm1 := evm0.setStorage (fileTauSlots evm0.storage I)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := by
     have hword : relyAuthWord σ I = relyAuthWord σ I :=
       rfl
@@ -1644,9 +1677,9 @@ theorem flapperFileBodyCoreTau
         (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
         fileTransition.body .staticViolation) := by
-    simpa [evm0, evm1, locals] using
+    simpa only [evm0, evm1, locals] using
       (flapperFileTauSourceBodySplit (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hbeg httl hwhat)
+        (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hbeg httl hwhat hexists)
   obtain ⟨_, _, hdecoded⟩ := flapperFileX_decoded (g := Sat256.ofUInt256 g)
     hsz68 hsize hreach
   obtain ⟨_, _, hswitch⟩ := flapperFileX_authorized (I := I) hauth hdecoded
@@ -1662,10 +1695,11 @@ theorem flapperFileBodyCoreTau
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
     (by
-      simpa [evm1, evm0, initState, fileTauPostState, fileTauStoredWord,
-        fileTauPostAccountMap, fileTauStoredWordMap, storageStore_accountMap,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-        solcSlotWord])
+      obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+      simp only [evm1, evm0]
+      rw [setStorage_initState_accountMap hacc, storage_initState hacc]
+      simp only [fileTauPostAccountMap, fileTauStoredWordMap, fileTauSlots,
+        sstoreAccountMap_of_get? hacc, solcSlotWord_of_get? hacc])
     (by
       simpa [fileTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -1762,7 +1796,8 @@ theorem flapperFileBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = flapperBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (flapperSelBytes 5)) :
+    (hsel : selIs I (flapperSelBytes 5))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (flapperSelBytes 5) rfl hsel
@@ -1775,16 +1810,16 @@ theorem flapperFileBodyCore {σ σ₀ A I} {g : UInt256}
   · by_cases hauth : relyAuthWord σ I = ⟨1⟩
     · by_cases hbeg : fileWhat I = fileBegBytes
       · exact flapperFileBodyCoreBeg hcode hsize hwv hsz68 hauth hbeg
-          hdispatch (flapperDecode_file_ok hsz68) hreach
+          hdispatch (flapperDecode_file_ok hsz68) hreach hexists
       · by_cases httl : fileWhat I = fileTtlBytes
         · exact flapperFileBodyCoreTtl hcode hsize hwv hsz68 hauth hbeg httl
-            hdispatch (flapperDecode_file_ok hsz68) hreach
+            hdispatch (flapperDecode_file_ok hsz68) hreach hexists
         · by_cases htau : fileWhat I = fileTauBytes
           · exact flapperFileBodyCoreTau hcode hsize hwv hsz68 hauth hbeg httl htau
-              hdispatch (flapperDecode_file_ok hsz68) hreach
+              hdispatch (flapperDecode_file_ok hsz68) hreach hexists
           · by_cases hlid : fileWhat I = fileLidBytes
             · exact flapperFileBodyCoreLid hcode hsize hwv hsz68 hauth hbeg httl htau
-                hlid hdispatch (flapperDecode_file_ok hsz68) hreach
+                hlid hdispatch (flapperDecode_file_ok hsz68) hreach hexists
             · exact flapperFileBodyCoreUnrecognized hcode hsize hwv hsz68 hauth hbeg httl
                 htau hlid hdispatch (flapperDecode_file_ok hsz68) hreach
     · exact flapperFileBodyCoreUnauthorized hcode hsize hwv hsz68 hauth hdispatch

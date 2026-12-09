@@ -62,8 +62,7 @@ theorem flipperVatBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (vatWord σ I).toNat))])) := by
-    simpa [vatTransition, vatWord, solcAddressSlotWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       flipperAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vatRef) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))
@@ -71,6 +70,8 @@ theorem flipperVatBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [vatRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vatRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vatTransition, vatWord, solcAddressSlotWord, solcSlotWordAt] using h
   exact flipperAddressGetterBodyCore (entry := ⟨444⟩) (returnPc := ⟨452⟩)
     (routine := ⟨2553⟩) (slot := ⟨2⟩)
     hcode (flipperDispatchVat hsel) (flipperDecode_vat hsz)

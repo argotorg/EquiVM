@@ -26,7 +26,7 @@ theorem protocolFeeControllerBodyReturns (evm : EVM.State) (locals imms : Store)
     ExecTransitionBody config contract evm locals protocolFeeControllerTransition.body
       (.returned (calldataFrame contract locals imms evm) evm
         (some [.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
+          (UInt256.land (evm.storage.load ⟨2⟩)
             solcAddrMask).toNat)])) imms :=
   addressGetterBodyReturns evm locals imms "protocolFeeController" ⟨2⟩ hwv hhi (by decide) hbase
     (by decide +kernel) rfl
@@ -68,6 +68,7 @@ theorem poolManagerProtocolFeeControllerBodyCore {σ σ₀ A I} {g : UInt256} (v
           show (UInt256.ofNat 32).toNat = 32 from rfl, entryMemory_returnWord] using hret
       have hbody := protocolFeeControllerBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (immStore v) hwv hhi (store_get_empty _)
+      rw [storage_initState_load] at hbody
       exact hret'.reEquivExecution hcode hd hdec hbody
         (returnEquiv_of_encode (solcAddressReturnEncoding (addrTy := .elem .address) rfl _))
     · have hguard := viaIRStaticLenCheckHuge (words := 0) (Nat.le_of_not_gt hhi) hsize (by decide)

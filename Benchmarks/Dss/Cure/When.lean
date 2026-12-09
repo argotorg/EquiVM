@@ -46,8 +46,7 @@ theorem cureWhenBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (whenWord σ I).toNat))])) := by
-    simpa [whenTransition, whenWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       cureUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := whenRef) (er := ({ base := "when", steps := [] } : EvaledStorageRef))
@@ -55,6 +54,8 @@ theorem cureWhenBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [whenRef])
         (by simp [evalStorageRef, evalStorageRefSteps, whenRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [whenTransition, whenWord, solcSlotWordAt] using h
   exact cureUint256GetterBodyCore (entry := ⟨808⟩) (returnPc := ⟨343⟩)
     (routine := ⟨3603⟩) (slot := ⟨4⟩)
     hcode (cureDispatchWhen hsel) (cureDecode_when hsz)

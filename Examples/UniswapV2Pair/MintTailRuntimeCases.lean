@@ -56,7 +56,7 @@ theorem uniswapMintTailRuntimeCases
   · exact Or.inl hrev
   have henvM : (mintFunctionPostState evm recipient liquidity).executionEnv = I := by
     simp only [mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-      storageStore_executionEnv, henv]
+      setStorage_executionEnv, henv]
   obtain ⟨_, _, rd6959⟩ := uniswapMintRuntimeUpdateEntry rd3914
   have hupdate := uniswapUpdateCallRuntimeCases
     (locals := locals.insert "_mintResult" Value.unit)

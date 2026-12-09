@@ -17,38 +17,86 @@ abbrev flapperCtorLocals (vat gem : AccountAddress) : Store :=
   ((∅ : Store).insert "vat_" (.address vat)).insert "gem_" (.address gem)
 
 abbrev flapperCtorAfterBegState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ flapperCtorBegWord
+  evm.setStorage (evm.storage.store ⟨4⟩ flapperCtorBegWord)
 
 abbrev flapperCtorAfterTtlState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
-    (setUint48Offset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-      flapperCtorTtlWord)
+  evm.setStorage (evm.storage.store ⟨5⟩
+    (setUint48Offset0Word (evm.storage.load ⟨5⟩) flapperCtorTtlWord))
 
 abbrev flapperCtorAfterTauState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
-    (setUint48Offset6Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-      flapperCtorTauWord)
+  evm.setStorage (evm.storage.store ⟨5⟩
+    (setUint48Offset6Word (evm.storage.load ⟨5⟩) flapperCtorTauWord))
 
 abbrev flapperCtorAfterKicksState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨6⟩ ⟨0⟩
+  evm.setStorage (evm.storage.store ⟨6⟩ ⟨0⟩)
 
 abbrev flapperCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+  evm.setStorage (evm.storage.store
+    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
 
 abbrev flapperCtorAfterVatState (evm : EVM.State) (vat : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-      (EVM.word vat.val))
+  evm.setStorage (evm.storage.store ⟨2⟩
+    (setAddressOffset0Word (evm.storage.load ⟨2⟩) (EVM.word vat.val)))
 
 abbrev flapperCtorAfterGemState (evm : EVM.State) (gem : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
-      (EVM.word gem.val))
+  evm.setStorage (evm.storage.store ⟨3⟩
+    (setAddressOffset0Word (evm.storage.load ⟨3⟩) (EVM.word gem.val)))
 
 abbrev flapperCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨7⟩ ⟨1⟩
+  evm.setStorage (evm.storage.store ⟨7⟩ ⟨1⟩)
 
+theorem flapperCtorAfterBegState_accountMap (evm : EVM.State) :
+    (flapperCtorAfterBegState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨4⟩ flapperCtorBegWord :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem flapperCtorAfterTtlState_accountMap (evm : EVM.State) :
+    (flapperCtorAfterTtlState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨5⟩
+        (setUint48Offset0Word (solcSlotWord evm.accountMap evm.executionEnv ⟨5⟩)
+          flapperCtorTtlWord) := by
+  unfold flapperCtorAfterTtlState
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem flapperCtorAfterTauState_accountMap (evm : EVM.State) :
+    (flapperCtorAfterTauState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨5⟩
+        (setUint48Offset6Word (solcSlotWord evm.accountMap evm.executionEnv ⟨5⟩)
+          flapperCtorTauWord) := by
+  unfold flapperCtorAfterTauState
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem flapperCtorAfterKicksState_accountMap (evm : EVM.State) :
+    (flapperCtorAfterKicksState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨6⟩ ⟨0⟩ :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem flapperCtorAfterWardsState_accountMap (evm : EVM.State) :
+    (flapperCtorAfterWardsState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap
+        (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩ :=
+  setStorage_storage_store_accountMap _ _ _
+
+theorem flapperCtorAfterVatState_accountMap (evm : EVM.State) (vat : AccountAddress) :
+    (flapperCtorAfterVatState evm vat).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨2⟩
+        (setAddressOffset0Word (solcSlotWord evm.accountMap evm.executionEnv ⟨2⟩)
+          (EVM.word vat.val)) := by
+  unfold flapperCtorAfterVatState
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem flapperCtorAfterGemState_accountMap (evm : EVM.State) (gem : AccountAddress) :
+    (flapperCtorAfterGemState evm gem).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨3⟩
+        (setAddressOffset0Word (solcSlotWord evm.accountMap evm.executionEnv ⟨3⟩)
+          (EVM.word gem.val)) := by
+  unfold flapperCtorAfterGemState
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+
+theorem flapperCtorAfterLiveState_accountMap (evm : EVM.State) :
+    (flapperCtorAfterLiveState evm).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨7⟩ ⟨1⟩ :=
+  setStorage_storage_store_accountMap _ _ _
 
 theorem evalExpr_flapperCtorLocalVat {evm : EVM.State} (vat gem : AccountAddress) :
     evalExpr? config { contract := contract, locals := flapperCtorLocals vat gem } evm
@@ -76,10 +124,11 @@ theorem assign_flapperCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map evm.setStorage =
         some evm' := by
-    simpa [evm', flapperCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+    simpa [evm', flapperCtorAfterWardsState, wordLoc, uint256Int] using
+      storageLocStore_plain (storageLocStore_uint256 evm.storage
+        (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
@@ -95,7 +144,7 @@ private theorem assign_flapperCtorUint256Storage (evm : EVM.State) (locals : Sto
     (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some uint256St)
     (hloc : config.storageBackend.locate? er = some (.leaf (wordLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot value
+    let evm' := evm.setStorage (evm.storage.store slot value)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage ref (.int (Int.ofNat value.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -108,7 +157,8 @@ private theorem assign_flapperCtorUint256Storage (evm : EVM.State) (locals : Sto
       (her := her)
       (hty := hty)
       (hloc := hloc)
-  simpa [evm'] using storageLocStore_uint256_own evm slot value
+  simpa [evm'] using
+    storageLocStore_plain (storageLocStore_uint256 evm.storage slot value)
 
 theorem assign_flapperCtorBegStorage (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "beg" = none) :
@@ -142,7 +192,8 @@ theorem assign_flapperCtorTtlStorage (evm : EVM.State) (locals : Store)
       (hloc := by
         simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
   simpa [evm', flapperCtorAfterTtlState, defaultTtl, uint48Modulus] using
-    storageLocStore_uint48_offset0_word_own evm ⟨5⟩ flapperCtorTtlWord
+    storageLocStore_plain
+      (storageLocStore_uint48_offset0_word evm.storage ⟨5⟩ flapperCtorTtlWord)
 
 theorem assign_flapperCtorTauStorage (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "tau" = none) :
@@ -161,7 +212,8 @@ theorem assign_flapperCtorTauStorage (evm : EVM.State) (locals : Store)
       (hloc := by
         simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
   simpa [evm', flapperCtorAfterTauState, defaultTau, uint48Modulus] using
-    storageLocStore_uint48_offset6_word_own evm ⟨5⟩ flapperCtorTauWord
+    storageLocStore_plain
+      (storageLocStore_uint48_offset6_word evm.storage ⟨5⟩ flapperCtorTauWord)
 
 private theorem assign_flapperCtorAddressStorage (evm : EVM.State) (locals : Store)
     (ref : StorageRef) (er : EvaledStorageRef) (slot : UInt256) (addrValue : AccountAddress)
@@ -169,9 +221,9 @@ private theorem assign_flapperCtorAddressStorage (evm : EVM.State) (locals : Sto
     (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some (.elem .address))
     (hloc : config.storageBackend.locate? er = some (.leaf (addrLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        (EVM.word addrValue.val))
+    let evm' := evm.setStorage (evm.storage.store slot
+      (setAddressOffset0Word (evm.storage.load slot)
+        (EVM.word addrValue.val)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage ref (.address addrValue) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -182,12 +234,12 @@ private theorem assign_flapperCtorAddressStorage (evm : EVM.State) (locals : Sto
     rw [accountAddress_of_word_val]
   rw [hvalue]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc slot)
+          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map evm.setStorage =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
-        (word_val_addr_canonical addrValue)
+      storageLocStore_plain (storageLocStore_address_offset0 evm.storage slot
+        (EVM.word addrValue.val) (word_val_addr_canonical addrValue))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
@@ -274,19 +326,19 @@ theorem flapperCtorBodySuccess
   intro locals evm0 evm1 evm2 evm3 evm4 evm5 evm6 evm7 evm8
   have hp0 : evm0.executionEnv.perm = true := hperm
   have hp1 : evm1.executionEnv.perm = true := by
-    simpa only [evm1, flapperCtorAfterBegState, storageStore_executionEnv] using hp0
+    simpa only [evm1, flapperCtorAfterBegState, setStorage_executionEnv] using hp0
   have hp2 : evm2.executionEnv.perm = true := by
-    simpa only [evm2, flapperCtorAfterTtlState, storageStore_executionEnv] using hp1
+    simpa only [evm2, flapperCtorAfterTtlState, setStorage_executionEnv] using hp1
   have hp3 : evm3.executionEnv.perm = true := by
-    simpa only [evm3, flapperCtorAfterTauState, storageStore_executionEnv] using hp2
+    simpa only [evm3, flapperCtorAfterTauState, setStorage_executionEnv] using hp2
   have hp4 : evm4.executionEnv.perm = true := by
-    simpa only [evm4, flapperCtorAfterKicksState, storageStore_executionEnv] using hp3
+    simpa only [evm4, flapperCtorAfterKicksState, setStorage_executionEnv] using hp3
   have hp5 : evm5.executionEnv.perm = true := by
-    simpa only [evm5, flapperCtorAfterWardsState, storageStore_executionEnv] using hp4
+    simpa only [evm5, flapperCtorAfterWardsState, setStorage_executionEnv] using hp4
   have hp6 : evm6.executionEnv.perm = true := by
-    simpa only [evm6, flapperCtorAfterVatState, storageStore_executionEnv] using hp5
+    simpa only [evm6, flapperCtorAfterVatState, setStorage_executionEnv] using hp5
   have hp7 : evm7.executionEnv.perm = true := by
-    simpa only [evm7, flapperCtorAfterGemState, storageStore_executionEnv] using hp6
+    simpa only [evm7, flapperCtorAfterGemState, setStorage_executionEnv] using hp6
   have hassignBeg :
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage begRef (.int defaultBeg) =

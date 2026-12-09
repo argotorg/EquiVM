@@ -79,7 +79,7 @@ theorem donateValidationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hword : slot0SqrtPriceWord (solcSlotWordAt (poolSlot (poolKeyId key)) evm.accountMap I) =
       poolSqrtPriceWord evm (poolKeyId key) := by
     unfold poolSqrtPriceWord poolSlot0Word
-    rw [storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])]
+    rw [storage_load_eq_solcSlotWordAt evm I _ hI]
   have hcheck := poolCheckTrace v (by change R.length+11 ≤ 1024; exact hstack)
     (by rw [deployedRuntime_jumps]; jump_dest) rd5
   rw [hword] at hcheck

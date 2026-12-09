@@ -102,7 +102,8 @@ theorem catCageBodyCore
       rw [← hcallerWord]
       exact hauthEvm
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨2⟩ ⟨0⟩
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨2⟩ ⟨0⟩)
     have hbodySplit :
         (I.perm = true → ExecTransitionBody config contract evm0 locals cageTransition.body
           (.returned { contract := contract, locals := locals } evm1 none)) ∧
@@ -122,8 +123,10 @@ theorem catCageBodyCore
               liveRef = .ok ({ base := "live", steps := [] } : EvaledStorageRef) := by
           simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
         have hstore :
-            (storageLocStore (Stele.EVM.storage evm0) (wordLoc ⟨2⟩) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256_own evm0 ⟨2⟩ ⟨0⟩
+            (storageLocStore evm0.storage (wordLoc ⟨2⟩) (.int 0)).map
+              evm0.setStorage = some evm1 :=
+          storageLocStore_plain
+            (storageLocStore_uint256 evm0.storage ⟨2⟩ ⟨0⟩)
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨2⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
           (hbase := by simp [locals, liveRef])
@@ -182,7 +185,7 @@ theorem catCageBodyCore
       RD.stop hretPc' (by native_decide) (by simp)
     have haccounts :
         sstoreAccountMap I.codeOwner σ ⟨2⟩ ⟨0⟩ = evm1.accountMap := by
-      simp [evm1, evm0, initState, storageStore_accountMap]
+      exact (setStorage_storage_store_accountMap evm0 ⟨2⟩ ⟨0⟩).symm
     have henc : returnEquiv ByteArray.empty none cageTransition.returnType := by
       rw [show cageTransition.returnType = [] by rfl]
       exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

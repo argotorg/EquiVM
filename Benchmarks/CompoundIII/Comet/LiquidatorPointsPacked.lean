@@ -66,19 +66,19 @@ theorem liquidatorPointsPacked_eq (old : UInt256) (p : LiquidatorPointsData) :
     BitVec.toFin_and, BitVec.toFin_or, BitVec.toFin_not]
   rfl
 
-theorem storeLiquidatorPoints_eq (evm : State) (addr : AccountAddress)
+theorem storeLiquidatorPoints_eq (evm : EVM.State) (addr : AccountAddress)
     (p : LiquidatorPointsData) :
     storeLiquidatorPoints evm addr p =
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner (liquidatorSlot addr)
-      (liquidatorPointsPackedWord p) := by
+    evm.setStorage (evm.storage.store (liquidatorSlot addr)
+      (liquidatorPointsPackedWord p)) := by
   unfold storeLiquidatorPoints
   change storePackedWord
     (storePackedWord
       (storePackedWord
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (liquidatorSlot addr)
+        (evm.setStorage (evm.storage.store (liquidatorSlot addr)
           (packedWriteWord
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (liquidatorSlot addr))
-            p.absorbs 0 4))
+            (evm.storage.load (liquidatorSlot addr))
+            p.absorbs 0 4)))
         (liquidatorSlot addr) p.absorbed 4 8)
       (liquidatorSlot addr) p.spend 12 16)
     (liquidatorSlot addr) p.reserved 28 4 = _
@@ -96,6 +96,6 @@ theorem sourceState_liquidatorPoints {s0 I σ evm} (hs : SourceState s0 I σ evm
       (sstoreAccountMap I.codeOwner σ (liquidatorSlot addr) (liquidatorPointsPackedWord p))
       (storeLiquidatorPoints evm addr p) := by
   rw [storeLiquidatorPoints_eq]
-  exact hs.readModifyWrite (liquidatorSlot addr) (fun _ ↦ liquidatorPointsPackedWord p)
+  exact hs.slotReadModifyWrite (liquidatorSlot addr) (fun _ ↦ liquidatorPointsPackedWord p)
 
 end Benchmarks.CompoundIII.Comet

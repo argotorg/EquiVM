@@ -3,18 +3,6 @@ import Benchmarks.UniswapV3.Pool.PackedStorage
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace Benchmarks.UniswapV3.Pool
 
--- LIBRARY CANDIDATE: repeated writes at the same account and slot retain the last value.
-theorem storageStore_overwrite (evm : EVM.State) (owner : AccountAddress)
-    (slot first last : UInt256) :
-    EVM.storageStore (EVM.storageStore evm owner slot first) owner slot last =
-      EVM.storageStore evm owner slot last := by
-  have hstate := stateAccountMapUpdate_trans
-    (storageStore_eq_accountMap_update evm owner slot first)
-    (storageStore_eq_accountMap_update (EVM.storageStore evm owner slot first) owner slot last)
-  rw [← hstate, storageStore_accountMap, storageStore_accountMap,
-    ← sstoreAccountMap_self_update]
-  simpa only [storageStore_accountMap] using storageStore_eq_accountMap_update evm owner slot last
-
 -- A low field with the original bits above a boundary retained.
 def packedPrefixWord (old value : UInt256) (bits : Nat) : UInt256 :=
   UInt256.ofNat (value.toNat + 2 ^ bits * (old.toNat / 2 ^ bits))
@@ -53,5 +41,44 @@ theorem packedPrefixWord_div (old value : UInt256) (bits top : Nat)
   rw [packedPrefixWord_toNat old value bits (hb.trans ht) hv, hpow,
     ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul,
     Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt hv, Nat.zero_add]
+
+-- LIBRARY CANDIDATE: append one packed field to an already written low prefix.
+theorem storageLocStore_extendPrefix (s : SlotMap) (loc : StorageLoc)
+    (value : Value) (word low next : UInt256)
+    (hword : valueToWord value = some word) (hbit : loc.bitOffset = none)
+    (hlow : low.toNat < 2 ^ (8 * loc.offset.val))
+    (hnext : next.toNat = low.toNat + 2 ^ (8 * loc.offset.val) *
+      (word.toNat % 2 ^ (8 * loc.size.val))) :
+    let old := s.load loc.slot
+    storageLocStore (s.store loc.slot (packedPrefixWord old low (8 * loc.offset.val)))
+        loc value =
+      some (s.store loc.slot
+        (packedPrefixWord old next (8 * (loc.offset.val + loc.size.val)))) := by
+  dsimp only
+  have hb : loc.offset.val + loc.size.val ≤ 32 := by have h := loc.hbound; omega
+  have hwidth : 8 * (loc.offset.val + loc.size.val) ≤ 256 := by omega
+  have hstart : 8 * loc.offset.val ≤ 8 * (loc.offset.val + loc.size.val) := by omega
+  have hfit : next.toNat < 2 ^ (8 * (loc.offset.val + loc.size.val)) := by
+    rw [hnext, Nat.mul_add, Nat.pow_add]
+    have hp : 0 < 2 ^ (8 * loc.size.val) := by positivity
+    have hm := Nat.mod_lt word.toNat hp
+    calc
+      low.toNat + 2 ^ (8 * loc.offset.val) * (word.toNat % 2 ^ (8 * loc.size.val)) <
+          2 ^ (8 * loc.offset.val) +
+            2 ^ (8 * loc.offset.val) * (word.toNat % 2 ^ (8 * loc.size.val)) :=
+        Nat.add_lt_add_right hlow _
+      _ = 2 ^ (8 * loc.offset.val) * (word.toNat % 2 ^ (8 * loc.size.val) + 1) := by ring
+      _ ≤ 2 ^ (8 * loc.offset.val) * 2 ^ (8 * loc.size.val) :=
+        Nat.mul_le_mul_left _ (Nat.succ_le_of_lt hm)
+  have hs := storageLocStore_packed_of_toNat
+    (s.store loc.slot (packedPrefixWord (s.load loc.slot) low
+      (8 * loc.offset.val))) loc value word
+    (packedPrefixWord (s.load loc.slot) next (8 * (loc.offset.val + loc.size.val)))
+    hword hbit (by
+      rw [packedPrefixWord_toNat _ next _ hwidth hfit, SlotMap.load_store_self]
+      simp only [show (256 : Nat) = 2 ^ 8 from rfl, ← Nat.pow_mul]
+      rw [packedPrefixWord_mod _ low _ (hstart.trans hwidth) hlow,
+        packedPrefixWord_div _ low _ _ hstart hwidth hlow, hnext])
+  rw [hs, SlotMap.store_store_self]
 
 end Benchmarks.UniswapV3.Pool

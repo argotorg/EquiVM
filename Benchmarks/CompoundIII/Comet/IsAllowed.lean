@@ -43,7 +43,7 @@ theorem isAllowed_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
         Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem?_insert]; rfl)
     (by simp only [frame, calldataLocalFrame, twoAddressGetterArgs, addressGetterArgs,
         Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem?_insert]; rfl)
-  simpa only [storageLoad_initState_solcSlotWord, isAllowedWord, solcSlotWordAt] using he
+  simpa only [storage_initState_load, isAllowedWord, solcSlotWordAt] using he
 
 theorem isAllowedX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListImmutables)
     (hcode : I.code = deployedRuntime v) (hsz : 4 ≤ I.calldata.size)

@@ -41,8 +41,7 @@ theorem cureLCountBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (lCountWord σ I).toNat))])) := by
-    simpa [lCountTransition, lCountWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       cureUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := lCountRef) (er := ({ base := "lCount", steps := [] } : EvaledStorageRef))
@@ -50,6 +49,8 @@ theorem cureLCountBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [lCountRef])
         (by simp [evalStorageRef, evalStorageRefSteps, lCountRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [lCountTransition, lCountWord, solcSlotWordAt] using h
   exact cureUint256GetterBodyCore (entry := ⟨562⟩) (returnPc := ⟨343⟩)
     (routine := ⟨2226⟩) (slot := ⟨8⟩)
     hcode (cureDispatchLCount hsel) (cureDecode_lCount hsz)

@@ -49,7 +49,7 @@ theorem balancesDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.si
 theorem vyperVaultBalancesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (vyperVaultSelBytes 2)) :
+    (hsel : selIs I (vyperVaultSelBytes 2)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 2) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -128,7 +128,7 @@ theorem vyperVaultBalancesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
         (hbase := by simp [balancesStore]) (her := her)
         (hty := by simp [storageTypeAt?, storageTypeStep?, contract, Syntax.contractSyntax])
         (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
   exact rd3.reEquivExecution hcode' hd (balancesDecode_ok hsz36 hcanon) hbody
     (returnEquiv_of_encode (uint256ReturnEncoding _))
 

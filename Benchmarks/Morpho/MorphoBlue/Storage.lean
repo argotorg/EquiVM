@@ -16,7 +16,7 @@ theorem evalMorphoAddress (evm : EVM.State) (locals imms : Store) (name : Ident)
         (solcAddressSlotWord slot evm.accountMap evm.executionEnv).toNat)) := by
   exact evalExpr_storage_scalar_value hbase
     (by simp only [evalStorageRef, evalStorageRefSteps, pure, bind, EvalResult.bind]) hty rfl hloc
-    (storageLocLoad_address_offset0_own evm slot)
+    (by rw [storageLocLoad_address_offset0, storage_load_eq_solcSlotWord]; rfl)
 
 -- LIBRARY CANDIDATE: evaluate a single mapping subscript without array bounds.
 theorem evalStorageRef_mindex {cfg : Config} {stele : Frame} {evm : EVM.State}
@@ -47,7 +47,7 @@ theorem evalMorphoLltvEnabled (evm : EVM.State) (locals imms : Store) (key : Exp
   · rfl
   · rfl
   · exact morphoLayout_isLltvEnabled w
-  · exact storageLocLoad_bool_offset0_own evm _
+  · rw [storageLocLoad_bool_offset0, storage_load_eq_solcSlotWord]; rfl
 
 theorem morphoLayout_isIrmEnabled (w : UInt256)
     (hcanon : w.toNat < EVM.addressModulus) :
@@ -72,7 +72,7 @@ theorem evalMorphoIrmEnabled (evm : EVM.State) (locals imms : Store) (key : Expr
   · rfl
   · rfl
   · exact morphoLayout_isIrmEnabled w hcanon
-  · exact storageLocLoad_bool_offset0_own evm _
+  · rw [storageLocLoad_bool_offset0, storage_load_eq_solcSlotWord]; rfl
 
 theorem morphoLayout_nonce (w : UInt256)
     (hcanon : w.toNat < EVM.addressModulus) :
@@ -97,7 +97,7 @@ theorem evalMorphoNonce (evm : EVM.State) (locals imms : Store) (key : Expr) (w 
   · rfl
   · rfl
   · exact morphoLayout_nonce w hcanon
-  · exact storageLocLoad_uint256_own evm _
+  · rw [storageLocLoad_uint256, storage_load_eq_solcSlotWord]; rfl
 
 def authorizationSlot (authorizer authorized : UInt256) : UInt256 :=
   solcMappingSlot (solcMappingSlot ⟨6⟩ authorizer) authorized
@@ -137,7 +137,7 @@ theorem evalMorphoIsAuthorized (evm : EVM.State) (locals imms : Store) (key0 key
   · rfl
   · rfl
   · exact morphoLayout_isAuthorized _ _ hcanon0 hcanon1
-  · exact storageLocLoad_bool_offset0_own evm _
+  · rw [storageLocLoad_bool_offset0, storage_load_eq_solcSlotWord]; rfl
 
 def marketParamsAddressField : Fin 4 → Ident
   | ⟨0, _⟩ => "loanToken"
@@ -194,7 +194,7 @@ theorem evalMorphoMarketParamsAddress (evm : EVM.State) (locals imms : Store)
   · fin_cases i <;> rfl
   · rfl
   · exact morphoLayout_marketParamsAddress id i
-  · exact storageLocLoad_address_offset0_own evm _
+  · rw [storageLocLoad_address_offset0, storage_load_eq_solcSlotWord]; rfl
 
 theorem evalMorphoMarketParamsLltv (evm : EVM.State) (locals imms : Store)
     (key : Expr) (id : UInt256)
@@ -213,7 +213,7 @@ theorem evalMorphoMarketParamsLltv (evm : EVM.State) (locals imms : Store)
   · rfl
   · rfl
   · exact morphoLayout_marketParamsLltv id
-  · exact storageLocLoad_uint256_own evm _
+  · rw [storageLocLoad_uint256, storage_load_eq_solcSlotWord]; rfl
 
 def marketFieldName : Fin 6 → Ident
   | ⟨0, _⟩ => "totalSupplyAssets"
@@ -265,7 +265,7 @@ theorem evalMorphoMarketField (evm : EVM.State) (locals imms : Store)
   · fin_cases i <;> rfl
   · rfl
   · exact morphoLayout_marketField id i
-  · exact storageLocLoad_uint128Half evm _ _
+  · rw [storageLocLoad_uint128Half, storage_load_eq_solcSlotWord]; rfl
 
 def positionSlot (id account : UInt256) : UInt256 :=
   solcMappingSlot (solcMappingSlot ⟨2⟩ id) account
@@ -323,9 +323,9 @@ theorem evalMorphoPositionField (evm : EVM.State) (locals imms : Store)
   · rfl
   · exact morphoLayout_position id account i hcanon
   · fin_cases i
-    · exact storageLocLoad_uint256_own evm _
-    · exact storageLocLoad_uint128Half evm _ false
-    · exact storageLocLoad_uint128Half evm _ true
+    · exact (storageLocLoad_uint256 _ _).trans (by rw [storage_load_eq_solcSlotWord]; rfl)
+    · exact (storageLocLoad_uint128Half _ _ false).trans (by rw [storage_load_eq_solcSlotWord]; rfl)
+    · exact (storageLocLoad_uint128Half _ _ true).trans (by rw [storage_load_eq_solcSlotWord]; rfl)
 
 -- LIBRARY CANDIDATE: address-value equality agrees with equality of canonical words.
 theorem canonicalAddress_beq (a b : UInt256)
@@ -374,12 +374,12 @@ theorem assignMorphoAddress (evm : EVM.State) (locals imms : Store)
     assignStorageRef? config { contract := contract, locals := locals, immutables := imms } evm
       .storage ⟨name, []⟩ (.address (AccountAddress.ofNat value.toNat)) =
       .ok ({ contract := contract, locals := locals, immutables := imms },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-          (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value)) := by
+        evm.setStorage (evm.storage.store slot
+          (setAddressOffset0Word (evm.storage.load slot) value))) := by
   apply assignStorageRef_storage_scalar_value hbase
     (by simp only [evalStorageRef, evalStorageRefSteps, pure, bind, EvalResult.bind])
     hty rfl hloc (Or.inl ⟨_, rfl⟩)
-  exact storageLocStore_address_offset0_own evm slot value hcanon
+  rw [storageLocStore_address_offset0 _ slot value hcanon]; rfl
 
 -- LIBRARY CANDIDATE: negating a storage boolean tests whether its low byte is zero.
 theorem evalNotBoolWord {cfg : Config} {frame : Frame} {evm : EVM.State}
@@ -400,11 +400,12 @@ theorem assignBoolMappingTrue {cfg : Config} {frame : Frame} {evm : EVM.State}
     (hbackend : cfg.storageBackend = solidityStorageBackend layout)
     (hloc : layout ⟨name, [.mindex kv]⟩ = some (.leaf (boolOffset0Loc slot))) :
     assignStorageRef? cfg frame evm .storage ⟨name, [.mindex key]⟩ (.bool true) =
-      .ok (frame, Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (UInt256.lor (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-          (UInt256.lnot ⟨255⟩)) ⟨1⟩)) := by
+      .ok (frame, evm.setStorage (evm.storage.store slot
+        (UInt256.lor (UInt256.land (evm.storage.load slot)
+          (UInt256.lnot ⟨255⟩)) ⟨1⟩))) := by
   exact assignStorageRef_storage_scalar_value hbase (evalStorageRef_mindex hkey hkv)
-    hty hbackend hloc (Or.inl ⟨_, rfl⟩) (storageLocStore_bool_true_offset0_own evm slot)
+    hty hbackend hloc (Or.inl ⟨_, rfl⟩)
+    (by rw [storageLocStore_bool_true_offset0]; rfl)
 
 -- LIBRARY CANDIDATE: boolean values agree exactly when their normalized EVM words agree.
 theorem wordToElemBool_beq (a b : UInt256) :
@@ -457,9 +458,10 @@ theorem assignMorphoIsAuthorized (evm : EVM.State) (locals imms : Store)
     assignStorageRef? config { contract := contract, locals := locals, immutables := imms } evm
       .storage ⟨"isAuthorized", [.mindex key0, .mindex key1]⟩ (wordToElem .bool word) =
       .ok ({ contract := contract, locals := locals, immutables := imms },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner (authorizationSlot authorizer authorized)
-          (setBoolOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (authorizationSlot authorizer authorized)) word)) := by
+        evm.setStorage (evm.storage.store
+          (authorizationSlot authorizer authorized)
+          (setBoolOffset0Word (evm.storage.load
+            (authorizationSlot authorizer authorized)) word))) := by
   apply assignStorageRef_storage_scalar_value hbase
     (er := ⟨"isAuthorized", [.mindex (.address (AccountAddress.ofNat authorizer.toNat)),
       .mindex (.address (AccountAddress.ofNat authorized.toNat))]⟩)
@@ -470,6 +472,6 @@ theorem assignMorphoIsAuthorized (evm : EVM.State) (locals imms : Store)
   · rfl
   · exact morphoLayout_isAuthorized _ _ hcanon0 hcanon1
   · exact Or.inl ⟨_, rfl⟩
-  · exact storageLocStore_bool_word_offset0_own evm _ word
+  · rw [storageLocStore_bool_word_offset0]; rfl
 
 end Benchmarks.Morpho.MorphoBlue

@@ -133,13 +133,15 @@ abbrev permitEvmPostAccountMap (σ : AccountMap) (I : ExecutionEnv) : AccountMap
     (permitAllowanceStorageSlot I) (permitWadWord I)
 
 def permitPostNonceState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (permitNonceStorageSlot I)
-    (UInt256.add (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-      (permitNonceStorageSlot I)) ⟨1⟩)
+  evm.setStorage
+    (evm.storage.store (permitNonceStorageSlot I)
+      (UInt256.add (evm.storage.load
+        (permitNonceStorageSlot I)) ⟨1⟩))
 
 def permitPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (permitPostNonceState evm I) evm.executionEnv.codeOwner
-    (permitAllowanceStorageSlot I) (permitWadWord I)
+  (permitPostNonceState evm I).setStorage
+    ((permitPostNonceState evm I).storage.store
+      (permitAllowanceStorageSlot I) (permitWadWord I))
 
 abbrev permitStructPackedBytes (I : ExecutionEnv) : List UInt8 :=
   permitTypehashBytes ++
@@ -165,12 +167,12 @@ abbrev permitStructHashWord (I : ExecutionEnv) : UInt256 :=
 
 abbrev permitDigestPackedBytes (evm : EVM.State) (I : ExecutionEnv) : List UInt8 :=
   [25, 1] ++
-    EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    EVM.Word.toBytesBE (evm.storage.load
       domainSeparatorStorageSlot) ++
     permitStructHashBytes I
 
 abbrev permitDigestPackedByteArray (evm : EVM.State) (I : ExecutionEnv) : ByteArray :=
-  ([25, 1] ++ EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+  ([25, 1] ++ EVM.Word.toBytesBE (evm.storage.load
     domainSeparatorStorageSlot)).toByteArray ++ (permitStructHashBytes I).toByteArray
 
 abbrev permitDigestBytes (evm : EVM.State) (I : ExecutionEnv) : List UInt8 :=
@@ -351,7 +353,7 @@ theorem permitStructPackedByteArray_eq (I : ExecutionEnv) :
 theorem permitDigestPackedByteArray_eq (evm : EVM.State) (I : ExecutionEnv) :
     ByteArray.mk
         ([25, 1] ++
-          (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (EVM.Word.toBytesBE (evm.storage.load
             domainSeparatorStorageSlot) ++ permitStructHashBytes I)).toArray =
       permitDigestPackedByteArray evm I := by
   unfold permitDigestPackedByteArray
@@ -561,7 +563,7 @@ theorem evalExpr_permit_domainSeparator (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := permitStore I } evm
       (.storage domainSeparatorRef) =
     .ok (.fixedBytes bytes32Width
-      (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (EVM.Word.toBytesBE (evm.storage.load
         domainSeparatorStorageSlot))) := by
   rw [evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -571,7 +573,7 @@ theorem evalExpr_permit_domainSeparator (evm : EVM.State) (I : ExecutionEnv) :
     (t := .bytes bytes32Width)
     (loc := wordLoc domainSeparatorStorageSlot (.bytes bytes32Width))
     (value := .fixedBytes bytes32Width
-      (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (EVM.Word.toBytesBE (evm.storage.load
         domainSeparatorStorageSlot)))
     (hbase := by simp [domainSeparatorRef, permitStore_get_DOMAIN_SEPARATOR])
     (her := by simp [evalStorageRef, domainSeparatorRef, permitStore_get_DOMAIN_SEPARATOR,
@@ -579,7 +581,7 @@ theorem evalExpr_permit_domainSeparator (evm : EVM.State) (I : ExecutionEnv) :
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by rfl)
     (hload := by simpa [wordLoc, bytes32Loc, bytes32Width] using
-      storageLocLoad_bytes32_own evm domainSeparatorStorageSlot)]
+      storageLocLoad_bytes32 evm.storage domainSeparatorStorageSlot)]
 
 theorem evalExpr_permitStructHash (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := permitStore I } evm permitStructHashExpr =
@@ -690,14 +692,14 @@ theorem evalExpr_permitDigest (evm : EVM.State) (I : ExecutionEnv) :
           (bytes32, .storage domainSeparatorRef),
           (bytes32, permitStructHashExpr) ] =
         .ok ([25, 1] ++
-          (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (EVM.Word.toBytesBE (evm.storage.load
             domainSeparatorStorageSlot) ++ permitStructHashBytes I)) := by
     refine evalPackedArgs_cons
       (cfg := config) (stele := { contract := contract, locals := permitStore I })
       (evm := evm) (ty := ABIType.bytes) (e := eip191Prefix)
       (v := .bytes ⟨#[25, 1]⟩) (head := [25, 1])
       (tailBytes :=
-        EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        EVM.Word.toBytesBE (evm.storage.load
           domainSeparatorStorageSlot) ++ permitStructHashBytes I)
       (rest := [(bytes32, .storage domainSeparatorRef), (bytes32, permitStructHashExpr)])
       ?_ (by rw [encodePacked_dynamic_bytes, eip191ByteArray_toList]) ?_
@@ -708,9 +710,9 @@ theorem evalExpr_permitDigest (evm : EVM.State) (I : ExecutionEnv) :
         (cfg := config) (stele := { contract := contract, locals := permitStore I })
         (evm := evm) (ty := bytes32) (e := .storage domainSeparatorRef)
         (v := .fixedBytes bytes32Width
-          (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (EVM.Word.toBytesBE (evm.storage.load
             domainSeparatorStorageSlot)))
-        (head := EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (head := EVM.Word.toBytesBE (evm.storage.load
           domainSeparatorStorageSlot))
         (tailBytes := permitStructHashBytes I)
         ?_ ?_ ?_
@@ -735,7 +737,7 @@ theorem evalExpr_permitDigest (evm : EVM.State) (I : ExecutionEnv) :
       (KEC
         (ByteArray.mk
           ([25, 1] ++
-            (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (EVM.Word.toBytesBE (evm.storage.load
               domainSeparatorStorageSlot) ++ permitStructHashBytes I)).toArray)).toList) =
     EvalResult.ok (Value.fixedBytes bytes32Width (KEC (permitDigestPackedByteArray evm I)).toList)
   rw [permitDigestPackedByteArray_eq]
@@ -1017,7 +1019,7 @@ theorem evalExpr_permitRecoveredStore_nonce_storage
         { contract := contract, locals := permitRecoveredStore evm I out recovered }
         evm' (.storage (noncesRef (.var "holder"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner
+        (evm'.storage.load
           (permitNonceStorageSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -1027,7 +1029,7 @@ theorem evalExpr_permitRecoveredStore_nonce_storage
     (t := .int uint256Int)
     (loc := wordLoc (permitNonceStorageSlot I) (.int uint256Int))
     (value := .int (Int.ofNat
-      (Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner
+      (evm'.storage.load
         (permitNonceStorageSlot I)).toNat))
     (hbase := permitRecoveredStore_get_nonces evm I out recovered)
     (her := evalStorageRef_permitRecoveredStore_nonces evm evm' I out recovered)
@@ -1036,14 +1038,14 @@ theorem evalExpr_permitRecoveredStore_nonce_storage
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc, uint256Int] using
-        storageLocLoad_uint256_own evm' (permitNonceStorageSlot I))
+        storageLocLoad_uint256 evm'.storage (permitNonceStorageSlot I))
 
 theorem evalExpr_permitRecoveredStore_nonce_eq_storage_true
     (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
     (recovered : AccountAddress)
     (hmatch :
       permitNonceWord I =
-        Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I)) :
+        evm'.storage.load (permitNonceStorageSlot I)) :
     evalExpr? config
         { contract := contract, locals := permitRecoveredStore evm I out recovered }
         evm' (.binary .eq (.var "nonce") (.storage (noncesRef (.var "holder")))) =
@@ -1057,7 +1059,7 @@ theorem evalExpr_permitRecoveredStore_nonce_eq_storage_false
     (recovered : AccountAddress)
     (hne :
       permitNonceWord I ≠
-        Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I)) :
+        evm'.storage.load (permitNonceStorageSlot I)) :
     evalExpr? config
         { contract := contract, locals := permitRecoveredStore evm I out recovered }
         evm' (.binary .eq (.var "nonce") (.storage (noncesRef (.var "holder")))) =
@@ -1280,7 +1282,7 @@ theorem permitAssignSavedNonce (evm evm' : EVM.State) (I : ExecutionEnv)
     (out : ByteArray) (recovered : AccountAddress) (oldNonce : UInt256)
     (hmatch :
       oldNonce =
-        Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I)) :
+        evm'.storage.load (permitNonceStorageSlot I)) :
     assignStorageRef? config
         { contract := contract, locals := permitSavedNonceStore evm I out recovered oldNonce }
         evm' .storage (noncesRef (.var "holder"))
@@ -1310,15 +1312,16 @@ theorem permitAssignSavedNonce (evm evm' : EVM.State) (I : ExecutionEnv)
         some (.leaf (wordLoc (permitNonceStorageSlot I) (.int uint256Int))) := by
     rfl
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm') (wordLoc (permitNonceStorageSlot I) (.int uint256Int))
-          (.int (Int.ofNat (oldNonce).toNat + 1))).map (Stele.EVM.setStorage evm') =
+      (storageLocStore evm'.storage (wordLoc (permitNonceStorageSlot I) (.int uint256Int))
+          (.int (Int.ofNat (oldNonce).toNat + 1))).map evm'.setStorage =
         some (permitPostNonceState evm' I) := by
     rw [show wordLoc (permitNonceStorageSlot I) (ElemType.int uint256Int) =
       uint256Loc (permitNonceStorageSlot I) by rfl]
     rw [show Int.ofNat (oldNonce).toNat + 1 =
         Int.ofNat ((oldNonce).toNat + 1) by
           exact Eq.symm (Int.natCast_add (oldNonce).toNat 1)]
-    rw [storageLocStore_uint256_ofNat_own]
+    rw [storageLocStore_uint256_ofNat evm'.storage (permitNonceStorageSlot I),
+      Option.map_some]
     rw [show (Int.ofNat ((oldNonce).toNat + 1)).toNat =
         (oldNonce).toNat + 1 by simp]
     have hword : EVM.word ((oldNonce).toNat + 1) =
@@ -1342,7 +1345,7 @@ theorem evalExpr_permitRecoveredStore_nonce_increment
     (recovered : AccountAddress)
     (hmatch :
       permitNonceWord I =
-        Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I)) :
+        evm'.storage.load (permitNonceStorageSlot I)) :
     evalExpr? config
         { contract := contract, locals := permitRecoveredStore evm I out recovered }
         evm' (uncheckedAdd256 (.storage (noncesRef (.var "holder"))) (.intLit 1)) =
@@ -1358,7 +1361,7 @@ theorem evalExpr_permitRecoveredStore_nonce_increment
     rfl]
   change evalBinaryOp? BinaryOp.add
       (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner
+        (evm'.storage.load
           (permitNonceStorageSlot I)).toNat))
       (.int 1) =
     .ok (.int (Int.ofNat (permitNonceWord I).toNat + 1))
@@ -1369,7 +1372,7 @@ theorem permitAssignNonce (evm evm' : EVM.State) (I : ExecutionEnv)
     (out : ByteArray) (recovered : AccountAddress)
     (hmatch :
       permitNonceWord I =
-        Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I)) :
+        evm'.storage.load (permitNonceStorageSlot I)) :
     assignStorageRef? config
         { contract := contract, locals := permitRecoveredStore evm I out recovered }
         evm' .storage (noncesRef (.var "holder"))
@@ -1394,15 +1397,16 @@ theorem permitAssignNonce (evm evm' : EVM.State) (I : ExecutionEnv)
         some (.leaf (wordLoc (permitNonceStorageSlot I) (.int uint256Int))) := by
     rfl
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm') (wordLoc (permitNonceStorageSlot I) (.int uint256Int))
-          (.int (Int.ofNat (permitNonceWord I).toNat + 1))).map (Stele.EVM.setStorage evm') =
+      (storageLocStore evm'.storage (wordLoc (permitNonceStorageSlot I) (.int uint256Int))
+          (.int (Int.ofNat (permitNonceWord I).toNat + 1))).map evm'.setStorage =
         some (permitPostNonceState evm' I) := by
     rw [show wordLoc (permitNonceStorageSlot I) (ElemType.int uint256Int) =
       uint256Loc (permitNonceStorageSlot I) by rfl]
     rw [show Int.ofNat (permitNonceWord I).toNat + 1 =
         Int.ofNat ((permitNonceWord I).toNat + 1) by
           exact Eq.symm (Int.natCast_add (permitNonceWord I).toNat 1)]
-    rw [storageLocStore_uint256_ofNat_own]
+    rw [storageLocStore_uint256_ofNat evm'.storage (permitNonceStorageSlot I),
+      Option.map_some]
     rw [show (Int.ofNat ((permitNonceWord I).toNat + 1)).toNat =
         (permitNonceWord I).toNat + 1 by simp]
     have hword : EVM.word ((permitNonceWord I).toNat + 1) =
@@ -1572,19 +1576,14 @@ theorem permitAssignAllowance (evm evm' : EVM.State) (I : ExecutionEnv)
         some (.leaf (wordLoc (permitAllowanceStorageSlot I) (.int uint256Int))) := by
     rfl
   have hstore :
-      (storageLocStore (Stele.EVM.storage (permitPostNonceState evm' I))
+      (storageLocStore (permitPostNonceState evm' I).storage
           (wordLoc (permitAllowanceStorageSlot I) (.int uint256Int))
           (.int (Int.ofNat (permitWadWord I).toNat))).map
-          (Stele.EVM.setStorage (permitPostNonceState evm' I)) =
+          (permitPostNonceState evm' I).setStorage =
         some (permitPostState evm' I) := by
     rw [show wordLoc (permitAllowanceStorageSlot I) (ElemType.int uint256Int) =
       uint256Loc (permitAllowanceStorageSlot I) by rfl]
-    rw [storageLocStore_uint256_own]
-    unfold permitPostState
-    rw [show (permitPostNonceState evm' I).executionEnv.codeOwner =
-        evm'.executionEnv.codeOwner by
-      unfold permitPostNonceState
-      rw [storageStore_executionEnv]]
+    exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := permitWadStore evm I out recovered })
@@ -1862,7 +1861,7 @@ theorem daiPermitBodyPrefix (evm evm' : EVM.State) (I : ExecutionEnv)
     {result : ExecResult}
     (htail : ExecBlock config
       { contract := contract, locals := permitSavedNonceStore evm I out recovered
-          (Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I)) }
+          (evm'.storage.load (permitNonceStorageSlot I)) }
       evm' (permitTransition.body.drop 9) result) :
     ExecBlock config { contract := contract, locals := permitStore I } evm
       permitTransition.body result := by
@@ -1940,19 +1939,19 @@ theorem daiPermitBodyReverts_nonceMismatch (evm evm' : EVM.State) (I : Execution
         (UInt256.ofNat evm'.executionEnv.header.timestamp).toNat ≤ (permitExpiryWord I).toNat)
     (hnonce :
       permitNonceWord I ≠
-        Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I))
+        evm'.storage.load (permitNonceStorageSlot I))
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (permitStore I) permitTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   apply daiPermitBodyPrefix evm evm' I out recovered hsz260 hwv hnz hcall hdec heq hexpiryOk
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa only [permitPostNonceState, storageStore_executionEnv, callViaEVM_executionEnv_eq hcall] using hperm))
+    (ExecStmt.assign (hperm := Or.inr (by simpa only [permitPostNonceState, setStorage_executionEnv, callViaEVM_executionEnv_eq hcall] using hperm))
       (evalExpr_permitSavedNonceStore_increment evm evm' I out recovered _)
       (permitAssignSavedNonce evm evm' I out recovered _ rfl)) ?_
   exact ExecBlock.consRevert (ExecStmt.requireFalse (by
     simpa [hnonce] using evalExpr_permitSavedNonceStore_eq evm
       (permitPostNonceState evm' I) I out recovered
-      (Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I))))
+      (evm'.storage.load (permitNonceStorageSlot I))))
 
 set_option maxHeartbeats 10000000
 /-- The Stele `permit(...)` body updates nonce and allowance after successful recovery. -/
@@ -1972,7 +1971,7 @@ theorem daiPermitBodyReturns_success (evm evm' : EVM.State) (I : ExecutionEnv)
         (UInt256.ofNat evm'.executionEnv.header.timestamp).toNat ≤ (permitExpiryWord I).toNat)
     (hnonce :
       permitNonceWord I =
-        Stele.EVM.storageLoad evm' evm'.executionEnv.codeOwner (permitNonceStorageSlot I))
+        evm'.storage.load (permitNonceStorageSlot I))
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (permitStore I) permitTransition.body
       (.returned { contract := contract, locals := permitWadStore evm I out recovered }
@@ -1981,7 +1980,7 @@ theorem daiPermitBodyReturns_success (evm evm' : EVM.State) (I : ExecutionEnv)
   apply daiPermitBodyPrefix evm evm' I out recovered hsz260 hwv hnz hcall hdec heq hexpiryOk
   rw [← hnonce]
   refine ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa only [permitPostNonceState, storageStore_executionEnv, callViaEVM_executionEnv_eq hcall] using hperm))
+    (ExecStmt.assign (hperm := Or.inr (by simpa only [permitPostNonceState, setStorage_executionEnv, callViaEVM_executionEnv_eq hcall] using hperm))
       (evalExpr_permitSavedNonceStore_increment evm evm' I out recovered _)
       (permitAssignSavedNonce evm evm' I out recovered _ hnonce)) ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (by
@@ -1991,7 +1990,7 @@ theorem daiPermitBodyReturns_success (evm evm' : EVM.State) (I : ExecutionEnv)
     (ExecStmt.letDecl (evalExpr_permitSavedNonceStore_wad evm
       (permitPostNonceState evm' I) I out recovered (permitNonceWord I)))
     (ExecBlock.consNormal
-      (ExecStmt.assign (hperm := Or.inr (by simpa only [permitPostNonceState, storageStore_executionEnv, callViaEVM_executionEnv_eq hcall] using hperm))
+      (ExecStmt.assign (hperm := Or.inr (by simpa only [permitPostNonceState, setStorage_executionEnv, callViaEVM_executionEnv_eq hcall] using hperm))
         (evalExpr_permitWadStore_wad evm (permitPostNonceState evm' I) I out recovered)
         (permitAssignAllowance evm evm' I out recovered)) ExecBlock.nil)
 
@@ -3037,13 +3036,11 @@ theorem permitDigestMem11_read418 (I : ExecutionEnv) (domainWord : UInt256) :
 
 theorem permitDigestMem11_read384_66_eq (σ σ₀ A I) (g : Sat256) :
     ((permitDigestMem11 I
-      (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner domainSeparatorStorageSlot))
+      ((initState σ σ₀ g A I).storage.load domainSeparatorStorageSlot))
         |>.readWithPadding 384 66) =
       permitDigestPackedByteArray (initState σ σ₀ g A I) I := by
   let domainWord :=
-    Stele.EVM.storageLoad (initState σ σ₀ g A I)
-      (initState σ σ₀ g A I).executionEnv.codeOwner domainSeparatorStorageSlot
+    (initState σ σ₀ g A I).storage.load domainSeparatorStorageSlot
   change (permitDigestMem11 I domainWord).readWithPadding 384 66 =
     permitDigestPackedByteArray (initState σ σ₀ g A I) I
   have hstructBytes :
@@ -3082,8 +3079,7 @@ theorem permitDigestMem11_read384_66_eq (σ σ₀ A I) (g : Sat256) :
 
 theorem permitDigestMem13_read384_66_eq (σ σ₀ A I) (g : Sat256) :
     ((permitDigestMem13 I
-      (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner domainSeparatorStorageSlot))
+      ((initState σ σ₀ g A I).storage.load domainSeparatorStorageSlot))
         |>.readWithPadding 384 66) =
       permitDigestPackedByteArray (initState σ σ₀ g A I) I := by
   rw [permitDigestMem13_read384_66]
@@ -3092,8 +3088,7 @@ theorem permitDigestMem13_read384_66_eq (σ σ₀ A I) (g : Sat256) :
 theorem permitDigestWord_from_mem13 (σ σ₀ A I) (g : Sat256) :
     UInt256.ofNat (fromByteArrayBigEndian
         (KEC ((permitDigestMem13 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)).readWithPadding 384 66))) =
       permitDigestWord (initState σ σ₀ g A I) I := by
   rw [permitDigestMem13_read384_66_eq]
@@ -3394,13 +3389,12 @@ theorem permitEcrecoverMem5_read578
 theorem permitEcrecoverMem5_read482_128 {σ σ₀ A I} {g : Sat256}
     (hsz260 : 260 ≤ I.calldata.size) :
     (permitEcrecoverMem5 I
-      (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner domainSeparatorStorageSlot)
+      ((initState σ σ₀ g A I).storage.load domainSeparatorStorageSlot)
       (permitDigestWord (initState σ σ₀ g A I) I)).readWithPadding 482 128 =
       permitEcrecoverCalldata (initState σ σ₀ g A I) I := by
   let evm := initState σ σ₀ g A I
   let domainWord :=
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner domainSeparatorStorageSlot
+    evm.storage.load domainSeparatorStorageSlot
   let digestWord := permitDigestWord evm I
   let mem := permitEcrecoverMem5 I domainWord digestWord
   change mem.readWithPadding 482 128 = permitEcrecoverCalldata evm I
@@ -3475,11 +3469,8 @@ theorem daiPermitX_holderZeroRevert {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd2432raw⟩ := (evm_run rd2428 with [
     raw jumpdest (by native_decide) (by evm_ov),
     raw push1 ⟨5⟩ (by native_decide) (by evm_ov)]).sload (by native_decide) (by evm_ov)
-  have rd2432 := by
-    simpa [domainSeparatorStorageSlot, initState, Stele.EVM.storageLoad] using rd2432raw
-  let domainWord :=
-    Stele.EVM.storageLoad (initState σ σ₀ g A I)
-      (initState σ σ₀ g A I).executionEnv.codeOwner domainSeparatorStorageSlot
+  have rd2432 := rd2432raw
+  let domainWord := solcSlotWord σ I domainSeparatorStorageSlot
   let mem1 := permitStructMem1 I
   let mem2 := permitStructMem2 I
   let mem3 := permitStructMem3 I
@@ -3862,19 +3853,16 @@ theorem daiPermitX_nonzeroHolderReach2684 {σ σ₀ A I} {g : Sat256}
         permitExpiryWord I, permitNonceWord I, permitSpenderMaskedWord I,
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitDigestMem13 I
-        (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-          (initState σ σ₀ g A I).executionEnv.codeOwner
+        ((initState σ σ₀ g A I).storage.load
           domainSeparatorStorageSlot))
       (UInt256.ofNat 15) ByteArray.empty σ k C := by
+  rw [storage_initState_load]
   obtain ⟨_, _, rd2428⟩ := daiPermitX_decoded hsz260 hsize hreach
   obtain ⟨_, _, rd2432raw⟩ := (evm_run rd2428 with [
     raw jumpdest (by native_decide) (by evm_ov),
     raw push1 ⟨5⟩ (by native_decide) (by evm_ov)]).sload (by native_decide) (by evm_ov)
-  have rd2432 := by
-    simpa [domainSeparatorStorageSlot, initState, Stele.EVM.storageLoad] using rd2432raw
-  let domainWord :=
-    Stele.EVM.storageLoad (initState σ σ₀ g A I)
-      (initState σ σ₀ g A I).executionEnv.codeOwner domainSeparatorStorageSlot
+  have rd2432 := rd2432raw
+  let domainWord := solcSlotWord σ I domainSeparatorStorageSlot
   let mem1 := permitStructMem1 I
   let mem2 := permitStructMem2 I
   let mem3 := permitStructMem3 I
@@ -4104,7 +4092,7 @@ theorem daiPermitX_nonzeroHolderReach2684 {σ σ₀ A I} {g : Sat256}
       digestWord = permitDigestWord (initState σ σ₀ g A I) I := by
     unfold digestWord
     rw [← permitDigestMem13_read384_66 I domainWord]
-    simpa [domainWord] using permitDigestWord_from_mem13 σ σ₀ A I g
+    simpa [domainWord, storage_initState_load] using permitDigestWord_from_mem13 σ σ₀ A I g
   rw [hdigest] at rd2611hash
   have rd2615 := evm_run rd2611hash with [
     raw swap1 (by native_decide) (by evm_ov),
@@ -4120,8 +4108,7 @@ theorem daiPermitX_nonzeroHolderToStaticcallFrom2684 {σ σ₀ A I} {g : Sat256}
         permitExpiryWord I, permitNonceWord I, permitSpenderMaskedWord I,
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitDigestMem13 I
-        (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-          (initState σ σ₀ g A I).executionEnv.codeOwner
+        ((initState σ σ₀ g A I).storage.load
           domainSeparatorStorageSlot))
       (UInt256.ofNat 15) ByteArray.empty σ k C) :
     ∃ gasArg k' C', RD daiBytecode I g (initState σ σ₀ g A I) ⟨2757⟩
@@ -4131,14 +4118,13 @@ theorem daiPermitX_nonzeroHolderToStaticcallFrom2684 {σ σ₀ A I} {g : Sat256}
         permitExpiryWord I, permitNonceWord I, permitSpenderMaskedWord I,
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitEcrecoverMem5 I
-        (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-          (initState σ σ₀ g A I).executionEnv.codeOwner
+        ((initState σ σ₀ g A I).storage.load
           domainSeparatorStorageSlot)
         (permitDigestWord (initState σ σ₀ g A I) I))
       (UInt256.ofNat 20) ByteArray.empty σ k' C' := by
   let evm := initState σ σ₀ g A I
   let domainWord :=
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner domainSeparatorStorageSlot
+    evm.storage.load domainSeparatorStorageSlot
   let digestWord := permitDigestWord evm I
   let mem0 := permitEcrecoverMem0 I domainWord
   let mem1 := permitEcrecoverMem1 I domainWord
@@ -4262,8 +4248,7 @@ theorem daiPermitX_nonzeroHolderStaticcallFrom2684 {σ σ₀ A I} {g : Sat256}
         permitExpiryWord I, permitNonceWord I, permitSpenderMaskedWord I,
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitDigestMem13 I
-        (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-          (initState σ σ₀ g A I).executionEnv.codeOwner
+        ((initState σ σ₀ g A I).storage.load
           domainSeparatorStorageSlot))
       (UInt256.ofNat 15) ByteArray.empty σ k C) :
     ∃ (σ' : AccountMap)
@@ -4284,8 +4269,7 @@ theorem daiPermitX_nonzeroHolderStaticcallFrom2684 {σ σ₀ A I} {g : Sat256}
               permitHolderMaskedWord I, ⟨686⟩, daiSelWord I])
           (o.write 0
             (permitEcrecoverMem5 I
-              (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-                (initState σ σ₀ g A I).executionEnv.codeOwner
+              ((initState σ σ₀ g A I).storage.load
                 domainSeparatorStorageSlot)
               (permitDigestWord (initState σ σ₀ g A I) I))
             (⟨450⟩ : UInt256).toNat
@@ -4299,7 +4283,7 @@ theorem daiPermitX_nonzeroHolderStaticcallFrom2684 {σ σ₀ A I} {g : Sat256}
       ∧ o.size < UInt256.size := by
   let evm := initState σ σ₀ g A I
   let domainWord :=
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner domainSeparatorStorageSlot
+    evm.storage.load domainSeparatorStorageSlot
   let digestWord := permitDigestWord evm I
   let mem0 := permitEcrecoverMem0 I domainWord
   let mem1 := permitEcrecoverMem1 I domainWord
@@ -4729,8 +4713,7 @@ theorem daiPermitX_nonzeroHolderEcrecoverSuccessToRecoveredBranchAfter2758
           permitHolderMaskedWord I, ⟨686⟩, daiSelWord I])
       (permitEcrecoverReturnMem
         (permitEcrecoverMem5 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)
           (permitDigestWord (initState σ σ₀ g A I) I))
         o)
@@ -4743,8 +4726,7 @@ theorem daiPermitX_nonzeroHolderEcrecoverSuccessToRecoveredBranchAfter2758
             (permitMloadWord
               (permitEcrecoverReturnMem
                 (permitEcrecoverMem5 I
-                  (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-                    (initState σ σ₀ g A I).executionEnv.codeOwner
+                  ((initState σ σ₀ g A I).storage.load
                     domainSeparatorStorageSlot)
                   (permitDigestWord (initState σ σ₀ g A I) I))
                 o)
@@ -4755,14 +4737,13 @@ theorem daiPermitX_nonzeroHolderEcrecoverSuccessToRecoveredBranchAfter2758
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitEcrecoverReturnMem
         (permitEcrecoverMem5 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)
           (permitDigestWord (initState σ σ₀ g A I) I))
         o)
       permitEcrecoverStaticcallAw o σ' k' C' := by
   let evm := initState σ σ₀ g A I
-  let domainWord := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner domainSeparatorStorageSlot
+  let domainWord := evm.storage.load domainSeparatorStorageSlot
   let digestWord := permitDigestWord evm I
   let baseMem := permitEcrecoverMem5 I domainWord digestWord
   let memRet := permitEcrecoverReturnMem baseMem o
@@ -4835,8 +4816,7 @@ theorem daiPermitX_nonzeroHolderRecoveredOkAfter2808
             (permitMloadWord
               (permitEcrecoverReturnMem
                 (permitEcrecoverMem5 I
-                  (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-                    (initState σ σ₀ g A I).executionEnv.codeOwner
+                  ((initState σ σ₀ g A I).storage.load
                     domainSeparatorStorageSlot)
                   (permitDigestWord (initState σ σ₀ g A I) I))
                 o)
@@ -4847,8 +4827,7 @@ theorem daiPermitX_nonzeroHolderRecoveredOkAfter2808
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitEcrecoverReturnMem
         (permitEcrecoverMem5 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)
           (permitDigestWord (initState σ σ₀ g A I) I))
         o)
@@ -4859,8 +4838,7 @@ theorem daiPermitX_nonzeroHolderRecoveredOkAfter2808
           (permitMloadWord
             (permitEcrecoverReturnMem
               (permitEcrecoverMem5 I
-                (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-                  (initState σ σ₀ g A I).executionEnv.codeOwner
+                ((initState σ σ₀ g A I).storage.load
                   domainSeparatorStorageSlot)
                 (permitDigestWord (initState σ σ₀ g A I) I))
               o)
@@ -4872,8 +4850,7 @@ theorem daiPermitX_nonzeroHolderRecoveredOkAfter2808
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitEcrecoverReturnMem
         (permitEcrecoverMem5 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)
           (permitDigestWord (initState σ σ₀ g A I) I))
         o)
@@ -4891,8 +4868,7 @@ theorem daiPermitX_nonzeroHolderExpiryOkAfter2874
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitEcrecoverReturnMem
         (permitEcrecoverMem5 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)
           (permitDigestWord (initState σ σ₀ g A I) I))
         o)
@@ -4907,8 +4883,7 @@ theorem daiPermitX_nonzeroHolderExpiryOkAfter2874
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitEcrecoverReturnMem
         (permitEcrecoverMem5 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)
           (permitDigestWord (initState σ σ₀ g A I) I))
         o)
@@ -4978,8 +4953,7 @@ theorem daiPermitX_nonzeroHolderExpiredAfter2874
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitEcrecoverReturnMem
         (permitEcrecoverMem5 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)
           (permitDigestWord (initState σ σ₀ g A I) I))
         o)
@@ -4990,7 +4964,7 @@ theorem daiPermitX_nonzeroHolderExpiredAfter2874
       (permitExpiryWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat) :
     RDrev daiBytecode g (initState σ σ₀ g A I) := by
   let evm := initState σ σ₀ g A I
-  let domainWord := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner domainSeparatorStorageSlot
+  let domainWord := evm.storage.load domainSeparatorStorageSlot
   let digestWord := permitDigestWord evm I
   let baseMem := permitEcrecoverMem5 I domainWord digestWord
   let memRet := permitEcrecoverReturnMem baseMem o
@@ -5121,8 +5095,7 @@ theorem daiPermitX_nonzeroHolderBadRecoveredAfter2808
             (permitMloadWord
               (permitEcrecoverReturnMem
                 (permitEcrecoverMem5 I
-                  (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-                    (initState σ σ₀ g A I).executionEnv.codeOwner
+                  ((initState σ σ₀ g A I).storage.load
                     domainSeparatorStorageSlot)
                   (permitDigestWord (initState σ σ₀ g A I) I))
                 o)
@@ -5133,8 +5106,7 @@ theorem daiPermitX_nonzeroHolderBadRecoveredAfter2808
         permitHolderMaskedWord I, ⟨686⟩, daiSelWord I]
       (permitEcrecoverReturnMem
         (permitEcrecoverMem5 I
-          (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-            (initState σ σ₀ g A I).executionEnv.codeOwner
+          ((initState σ σ₀ g A I).storage.load
             domainSeparatorStorageSlot)
           (permitDigestWord (initState σ σ₀ g A I) I))
         o)
@@ -5146,15 +5118,14 @@ theorem daiPermitX_nonzeroHolderBadRecoveredAfter2808
           (permitMloadWord
             (permitEcrecoverReturnMem
               (permitEcrecoverMem5 I
-                (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-                  (initState σ σ₀ g A I).executionEnv.codeOwner
+                ((initState σ σ₀ g A I).storage.load
                   domainSeparatorStorageSlot)
                 (permitDigestWord (initState σ σ₀ g A I) I))
               o)
             permitEcrecoverStaticcallAw ⟨450⟩)) = ⟨0⟩) :
     RDrev daiBytecode g (initState σ σ₀ g A I) := by
   let evm := initState σ σ₀ g A I
-  let domainWord := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner domainSeparatorStorageSlot
+  let domainWord := evm.storage.load domainSeparatorStorageSlot
   let digestWord := permitDigestWord evm I
   let baseMem := permitEcrecoverMem5 I domainWord digestWord
   let memRet := permitEcrecoverReturnMem baseMem o
@@ -6030,11 +6001,11 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
         by_cases hzcall : z = true
         · let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
           let domainWord :=
-            Stele.EVM.storageLoad evmE evmE.executionEnv.codeOwner domainSeparatorStorageSlot
+            evmE.storage.load domainSeparatorStorageSlot
           let digestWord := permitDigestWord evmE I
           let baseMem := permitEcrecoverMem5 I domainWord digestWord
           let memRet := permitEcrecoverReturnMem baseMem o
-          let evmPostStele :=
+          let evmPostStele : EVM.State :=
             { evmStele with
               accountMap := σ'_stele, substate := A'_stele }
           have hcallSucceeded :
@@ -6043,11 +6014,11 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
             simpa [evmPostStele, evmStele, hzcall] using hcallStele
           have hnonceLoad :
             permitEvmNonceWord σ' I =
-                Stele.EVM.storageLoad evmPostStele evmPostStele.executionEnv.codeOwner
+                evmPostStele.storage.load
                   (permitNonceStorageSlot I) := by
             simp [permitEvmNonceWord, permitNonceStoredWord, evmPostStele, evmStele,
-              σ'_stele, initState, Stele.EVM.storageLoad, State.lookupAccount,
-              Account.lookupStorage]
+              σ'_stele, initState, storage_load_eq_solcSlotWord]
+            rfl
           have hrd2758 :
               RD daiBytecode I (Sat256.ofUInt256 g) evmE ⟨2758⟩
                 (⟨1⟩ ::
@@ -6118,7 +6089,7 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
                       (permitMloadWord
                         (permitEcrecoverReturnMem
                           (permitEcrecoverMem5 I
-                            (Stele.EVM.storageLoad evmE evmE.executionEnv.codeOwner
+                            (evmE.storage.load
                               domainSeparatorStorageSlot)
                             (permitDigestWord evmE I))
                           o)
@@ -6154,8 +6125,7 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
                 by_cases hnonce : permitNonceWord I = permitEvmNonceWord σ' I
                 · have hnonceStele :
                     permitNonceWord I =
-                      Stele.EVM.storageLoad evmPostStele
-                        evmPostStele.executionEnv.codeOwner (permitNonceStorageSlot I) :=
+                      evmPostStele.storage.load (permitNonceStorageSlot I) :=
                     hnonce.trans hnonceLoad
                   have hbody :
                       ExecTransitionBody config contract evmStele (permitStore I)
@@ -6170,20 +6140,25 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
                   have hAccountsAfterNonce :
                       permitEvmAfterNonceAccountMap σ' I =
                         (permitPostNonceState evmPostStele I).accountMap := by
-                    rw [permitPostNonceState, storageStore_accountMap]
+                    rw [permitPostNonceState, setStorage_storage_store_accountMap]
                     change sstoreAccountMap I.codeOwner σ' (permitNonceStorageSlot I)
                         (permitEvmNonceWord σ' I + ⟨1⟩) =
                       sstoreAccountMap I.codeOwner σ' (permitNonceStorageSlot I)
                         (UInt256.add
-                          (Stele.EVM.storageLoad evmPostStele evmPostStele.executionEnv.codeOwner
+                          (evmPostStele.storage.load
                             (permitNonceStorageSlot I)) ⟨1⟩)
-                    congr 1
+                    rw [hnonceLoad]
+                    rfl
                   have hAccountsPost :
                       permitEvmPostAccountMap σ' I =
                         (permitPostState evmPostStele I).accountMap := by
-                    simp [permitEvmPostAccountMap, permitPostState, permitPostNonceState,
-                      evmPostStele, evmStele, σ'_stele, A'_stele, initState, storageStore_accountMap,
-                      hAccountsAfterNonce]
+                    have hownerPost :
+                        (permitPostNonceState evmPostStele I).executionEnv.codeOwner =
+                          I.codeOwner := by
+                      simp [permitPostNonceState, evmPostStele, evmStele, initState]
+                    unfold permitPostState
+                    rw [setStorage_storage_store_accountMap, hownerPost,
+                      ← hAccountsAfterNonce]
                   exact
                     (daiPermitX_successAfter2957
                     (g := Sat256.ofUInt256 g) hperm hmemRet hread64 hnonce rd2957)
@@ -6196,8 +6171,7 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
                             (by native_decide)))
                 · have hnonceSteleNe :
                     permitNonceWord I ≠
-                      Stele.EVM.storageLoad evmPostStele
-                        evmPostStele.executionEnv.codeOwner (permitNonceStorageSlot I) := by
+                      evmPostStele.storage.load (permitNonceStorageSlot I) := by
                     intro hbad
                     exact hnonce (hbad.trans hnonceLoad.symm)
                   have hbody :
@@ -6263,7 +6237,7 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
                       (permitMloadWord
                         (permitEcrecoverReturnMem
                           (permitEcrecoverMem5 I
-                            (Stele.EVM.storageLoad evmE evmE.executionEnv.codeOwner
+                            (evmE.storage.load
                               domainSeparatorStorageSlot)
                             (permitDigestWord evmE I))
                           o)
@@ -6308,7 +6282,7 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
                     (permitMloadWord
                       (permitEcrecoverReturnMem
                         (permitEcrecoverMem5 I
-                          (Stele.EVM.storageLoad evmE evmE.executionEnv.codeOwner
+                          (evmE.storage.load
                             domainSeparatorStorageSlot)
                           (permitDigestWord evmE I))
                         o)
@@ -6337,9 +6311,7 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
                     daiSelWord I])
                 (o.write 0
                   (permitEcrecoverMem5 I
-                    (Stele.EVM.storageLoad
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+                    ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
                       domainSeparatorStorageSlot)
                     (permitDigestWord
                       (initState σ σ₀ (Sat256.ofUInt256 g) A I) I))
@@ -6352,7 +6324,7 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
                     (⟨450⟩ : UInt256).toNat (⟨32⟩ : UInt256).toNat))
                 o σ' k' C' := by
             simpa [hzcall] using rd2758
-          let evmPostStele :=
+          let evmPostStele : EVM.State :=
             { evmStele with
               accountMap := σ'_stele, substate := A'_stele }
           have hcallFailed :
@@ -6377,7 +6349,7 @@ theorem daiPermitBodyCore {σ σ₀ A I} {g : UInt256}
         have hdepthEq : I.depth = (1024 : Fin 1025) := Fin.ext hdepthEqVal
         obtain ⟨_kStatic, _CStatic, rd2758⟩ :=
           RD.solcStaticcallDepthLimit rd2757 (by native_decide) hdepthEq (by simp)
-        let evmPostStele :=
+        let evmPostStele : EVM.State :=
           { evmStele with
             substate := (evmStele.addAccessedAccount
               (EVM.address (AccountAddress.ofNat 1))).substate }

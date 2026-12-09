@@ -585,7 +585,7 @@ theorem tickRuntimeAfterLotMap_source_eq
       (tickAfterLotStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         I).accountMap := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  simp [evmStele, initState, tickAfterLotStore, storageStore_accountMap,
+  simp [evmStele, initState, tickAfterLotStore, setStorage_storage_store_accountMap,
     tickRuntimeAfterLotMap, tickRuntimeLotPostWord, tickRuntimeLotBaseWord,
     tickLotPostWord, tickLotBaseWord, tickPadWord, tickLotWord, solcSlotWordAt]
 
@@ -647,10 +647,10 @@ theorem tickRuntimeSuccessAccountMap_eq_postState
     simpa [EVM.twoPow] using haddFitStele
   have hold :
       runtimeOld =
-        Stele.EVM.storageLoad (tickAfterLotStore evmStele I)
-          (tickAfterLotStore evmStele I).executionEnv.codeOwner packedSlot := by
+        (tickAfterLotStore evmStele I).storage.load packedSlot := by
     have hslot :=
       congrArg (fun accounts => solcSlotWordAt packedSlot accounts I) hAfter
+    rw [storage_load_eq_solcSlotWord]
     simpa [runtimeOld, packedSlot, solcSlotWordAt, solcSlotWord, evmStele,
       initState, tickAfterLotStore_executionEnv] using hslot
   have hstored :
@@ -660,7 +660,7 @@ theorem tickRuntimeSuccessAccountMap_eq_postState
     apply u256_inj
     rw [setUint48Offset26Word_toNat, setUint48Offset26Word_toNat]
     rw [hold, hmaskedRuntime, hsourceClean]
-  simpa [evmStele, initState, storageStore_accountMap, tickAfterLotStore_executionEnv,
+  simpa [evmStele, initState, setStorage_storage_store_accountMap, tickAfterLotStore_executionEnv,
     packedSlot, runtimeOld, runtimeAdd, tickRuntimeSuccessAccountMap, tickPostState,
     hstored] using
     congrArg

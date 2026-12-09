@@ -859,17 +859,11 @@ theorem cBindFArg (I : ExecutionEnv) :
     some ((∅ : Store).insert "v" (cArgValue I))
   rfl
 
-theorem cStorageLocStore_uint256 (evm : EVM.State) (val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) Reuse.sLoc
-        (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ val) := by
-  exact storageLocStore_uint256_own evm ⟨0⟩ val
-
-theorem cAssignS (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? cConfig { contract := Reuse.cContract, locals := cGStoreAfterF I } evm
-        .storage Reuse.sRef (cFResultValue I) =
+theorem cAssignS {evm : EVM.State} (hex : CodeOwnerExists evm) (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? cConfig { contract := Reuse.cContract, locals := cGStoreAfterF I }
+        (evm.setStorage s) .storage Reuse.sRef (cFResultValue I) =
       .ok ({ contract := Reuse.cContract, locals := cGStoreAfterF I },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ (cFResultWord I)) := by
+        evm.setStorage (s.store ⟨0⟩ (cFResultWord I))) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
     (hleaf := Or.inl ⟨_, rfl⟩)
     (er := ({ base := "s", steps := [] } : EvaledStorageRef))
@@ -878,57 +872,69 @@ theorem cAssignS (evm : EVM.State) (I : ExecutionEnv) :
   · simp [evalStorageRef, evalStorageRefSteps, Reuse.sRef, EvalResult.bind, bind, pure]
   · simp [storageTypeAt?, Reuse.cContract]
   · rfl
-  · exact cStorageLocStore_uint256 evm (cFResultWord I)
+  · exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨0⟩ (cFResultWord I))
 
-theorem cGBodyReturns (evm : EVM.State) (I : ExecutionEnv)
+theorem cGBodyReturns {evm : EVM.State} (hex : CodeOwnerExists evm) (s : SlotMap)
+    (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hbound : 2 * (cArgWord I).toNat + 1 < UInt256.size)
     (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody cConfig Reuse.cContract evm (cArgStore I) Reuse.gTransition.body
+    ExecTransitionBody cConfig Reuse.cContract (evm.setStorage s) (cArgStore I)
+      Reuse.gTransition.body
       (.returned { contract := Reuse.cContract, locals := cGStoreAfterF I }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ (cFResultWord I)) none) := by
+        (evm.setStorage (s.store ⟨0⟩ (cFResultWord I))) none) := by
+  have hwv' : (evm.setStorage s).executionEnv.weiValue = ⟨0⟩ := by simpa using hwv
   refine ExecFuncBody.execBlockOK ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  have hcall : ExecStmt cConfig { contract := Reuse.cContract, locals := cArgStore I } evm
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv')) ?_
+  have hcall : ExecStmt cConfig { contract := Reuse.cContract, locals := cArgStore I }
+      (evm.setStorage s)
       (.internalCall "f" [.var "v"] "r")
-      (.ok { contract := Reuse.cContract, locals := cGStoreAfterF I } evm) := by
+      (.ok { contract := Reuse.cContract, locals := cGStoreAfterF I }
+        (evm.setStorage s)) := by
     simpa [cGStoreAfterF] using
       internalCallTransitionReturn (cfg := cConfig)
         (caller := { contract := Reuse.cContract, locals := cArgStore I })
-        (evm := evm) (calleeEvm := evm) (name := "f") (args := [.var "v"])
+        (evm := evm.setStorage s) (calleeEvm := evm.setStorage s)
+        (name := "f") (args := [.var "v"])
         (retVar := "r") (argVals := [cArgValue I]) (callee := Reuse.fTransition)
         (locals := cArgStore I)
         (calleeStele := { contract := Reuse.cContract, locals := cArgStore I })
         (value := cFResultValue I)
-        (cEvalArgs_v evm I) cLookupF (cBindFArg I) (cFBodyReturns evm I hwv hbound)
+        (cEvalArgs_v _ I) cLookupF (cBindFArg I) (cFBodyReturns _ I hwv' hbound)
   refine ExecBlock.consNormal hcall ?_
   exact ExecBlock.consNormal (ExecStmt.assign
-    (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl)
-    (cEvalR evm I) (cAssignS evm I)) ExecBlock.nil
+    (hperm := Or.inr (by simpa using hperm))
+    (cEvalR _ I) (cAssignS hex s I)) ExecBlock.nil
 
 /-- Static mode: `g` halts at its storage write. -/
-theorem cGBodyStatic (evm : EVM.State) (I : ExecutionEnv)
+theorem cGBodyStatic {evm : EVM.State} (hex : CodeOwnerExists evm) (s : SlotMap)
+    (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hbound : 2 * (cArgWord I).toNat + 1 < UInt256.size)
     (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody cConfig Reuse.cContract evm (cArgStore I) Reuse.gTransition.body
-      .staticViolation := by
+    ExecTransitionBody cConfig Reuse.cContract (evm.setStorage s) (cArgStore I)
+      Reuse.gTransition.body .staticViolation := by
+  have hwv' : (evm.setStorage s).executionEnv.weiValue = ⟨0⟩ := by simpa using hwv
   refine ExecFuncBody.execBlockStatic ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-  have hcall : ExecStmt cConfig { contract := Reuse.cContract, locals := cArgStore I } evm
+  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv')) ?_
+  have hcall : ExecStmt cConfig { contract := Reuse.cContract, locals := cArgStore I }
+      (evm.setStorage s)
       (.internalCall "f" [.var "v"] "r")
-      (.ok { contract := Reuse.cContract, locals := cGStoreAfterF I } evm) := by
+      (.ok { contract := Reuse.cContract, locals := cGStoreAfterF I }
+        (evm.setStorage s)) := by
     simpa [cGStoreAfterF] using
       internalCallTransitionReturn (cfg := cConfig)
         (caller := { contract := Reuse.cContract, locals := cArgStore I })
-        (evm := evm) (calleeEvm := evm) (name := "f") (args := [.var "v"])
+        (evm := evm.setStorage s) (calleeEvm := evm.setStorage s)
+        (name := "f") (args := [.var "v"])
         (retVar := "r") (argVals := [cArgValue I]) (callee := Reuse.fTransition)
         (locals := cArgStore I)
         (calleeStele := { contract := Reuse.cContract, locals := cArgStore I })
         (value := cFResultValue I)
-        (cEvalArgs_v evm I) cLookupF (cBindFArg I) (cFBodyReturns evm I hwv hbound)
+        (cEvalArgs_v _ I) cLookupF (cBindFArg I) (cFBodyReturns _ I hwv' hbound)
   refine ExecBlock.consNormal hcall ?_
-  exact ExecBlock.consStatic (ExecStmt.assignStatic (cEvalR evm I) (cAssignS evm I) hperm)
+  exact ExecBlock.consStatic (ExecStmt.assignStatic (cEvalR _ I) (cAssignS hex s I)
+    (by simpa using hperm))
 
 theorem cGBodyReverts_overflow (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -1000,7 +1006,7 @@ theorem cNonPayable {σ σ₀ A I} {g : UInt256}
 /-- Runtime equivalence when the global non-payable guard accepts the call. -/
 theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = cBytecode) (hsize : I.calldata.size < UInt256.size)
-    (hwv : I.weiValue = ⟨0⟩) :
+    (hwv : I.weiValue = ⟨0⟩) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor cConfig Reuse.cContract
       σ σ₀ g A I := by
   by_cases hselShort : I.calldata.size < 4
@@ -1040,18 +1046,25 @@ theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
           · have hdec := cDecode_g_ok (I := I) hsz36 hbig
             by_cases hbound : 2 * (cArgWord I).toNat + 1 < UInt256.size
             · by_cases hperm : I.perm = true
-              · have hbody := cGBodyReturns (hperm := hperm)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+              · obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+                have hbody := cGBodyReturns (hperm := hperm)
+                  (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+                  acc.storage I
                   (by simp only [initState]; exact hwv) hbound
+                rw [setStorage_initState_self hacc] at hbody
                 exact (permSplit_true hperm (cX_g_success (g := Sat256.ofUInt256 g) hcode hwv
                     hsz36 hbig hsize hf hg hbound)).reEquivExecutionGen hcode hd hdec hbody
-                  (by rw [storageStore_accountMap]; simp [initState])
+                  (by
+                    rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc])
                   (returnEquiv.fallthrough rfl rfl (by native_decide))
               · have hpf : I.perm = false := by simpa using hperm
+                obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
                 have hbody := cGBodyStatic
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+                  (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+                  acc.storage I
                   (by simp only [initState]; exact hwv) hbound
                   (by simp only [initState]; exact hpf)
+                rw [setStorage_initState_self hacc] at hbody
                 exact (permSplit_false hpf (cX_g_success (g := Sat256.ofUInt256 g) hcode hwv
                     hsz36 hbig hsize hf hg hbound)).reEquivStaticHalt hcode hd hdec hbody
             · have hover : UInt256.size ≤ 2 * (cArgWord I).toNat + 1 := by omega
@@ -1078,9 +1091,9 @@ theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
 
 /-- **Correctness of `C`.** -/
 theorem cCorrect : runtimeRefinement cConfig cBytecode Reuse.cContract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hexists => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
-  · exact cReEquiv_callvalueZero hcode hsize hwv
+  · exact cReEquiv_callvalueZero hcode hsize hwv hexists
   · exact cNonPayable hcode hwv
 
 /-! ## Constructor and full-contract equivalence -/

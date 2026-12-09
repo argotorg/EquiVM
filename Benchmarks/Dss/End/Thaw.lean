@@ -2665,7 +2665,7 @@ theorem evalExpr_endThaw_vat {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "vat" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage vatRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+        (UInt256.land (evm.storage.load ⟨1⟩)
           solcAddrMask).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -2678,13 +2678,13 @@ theorem evalExpr_endThaw_vat {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_vat hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0_own evm ⟨1⟩)
+    (hload := storageLocLoad_address_offset0 evm.storage ⟨1⟩)
 
 theorem evalExpr_endThaw_vow {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "vow" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage vowRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩)
+        (UInt256.land (evm.storage.load ⟨4⟩)
           solcAddrMask).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -2697,13 +2697,13 @@ theorem evalExpr_endThaw_vow {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_vow hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0_own evm ⟨4⟩)
+    (hload := storageLocLoad_address_offset0 evm.storage ⟨4⟩)
 
 theorem evalExpr_endThaw_cure {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "cure" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage cureRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩)
+        (UInt256.land (evm.storage.load ⟨7⟩)
           solcAddrMask).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -2716,12 +2716,12 @@ theorem evalExpr_endThaw_cure {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_cure hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0_own evm ⟨7⟩)
+    (hload := storageLocLoad_address_offset0 evm.storage ⟨7⟩)
 
 theorem evalExpr_endThaw_when {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "when" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage whenRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨9⟩).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := locals })
@@ -2733,12 +2733,12 @@ theorem evalExpr_endThaw_when {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_when hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm ⟨9⟩)
+    (hload := storageLocLoad_uint256 evm.storage ⟨9⟩)
 
 theorem evalExpr_endThaw_wait {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "wait" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage waitRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨10⟩).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := locals })
@@ -2750,7 +2750,7 @@ theorem evalExpr_endThaw_wait {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endThaw_wait hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm ⟨10⟩)
+    (hload := storageLocLoad_uint256 evm.storage ⟨10⟩)
 
 theorem evalExpr_endThaw_timestamp {locals : Store} (evm : EVM.State) :
     evalExpr? config { contract := contract, locals := locals } evm nowT =
@@ -2758,14 +2758,14 @@ theorem evalExpr_endThaw_timestamp {locals : Store} (evm : EVM.State) :
   simp [nowT, evalExpr?, envValue, endThawTimestampWord, pure]
 
 theorem evalExpr_endThaw_live_zero_false (evm : EVM.State)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ ≠ ⟨0⟩) :
+    (hload : evm.storage.load ⟨8⟩ ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := (∅ : Store) } evm
       (.binary .eq (.storage liveRef) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm
         (.storage liveRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
+            (evm.storage.load ⟨8⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := (∅ : Store) })
@@ -2777,10 +2777,10 @@ theorem evalExpr_endThaw_live_zero_false (evm : EVM.State)
       (her := evalStorageRef_endThaw_live evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
+      (hload := by exact storageLocLoad_uint256 evm.storage ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
+          (evm.storage.load ⟨8⟩).toNat) ≠
         Value.int 0 := by
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -2788,13 +2788,13 @@ theorem evalExpr_endThaw_live_zero_false (evm : EVM.State)
     exact uint256_toNat_eq_zero (Int.ofNat.inj hbad)
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ==
+          (evm.storage.load ⟨8⟩).toNat) ==
         Value.int 0) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat))
+        (evm.storage.load ⟨8⟩).toNat))
       (Value.int 0) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
@@ -2806,10 +2806,10 @@ theorem endThawBodyReverts_liveNonzero {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (∅ : Store) thawTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨8⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hlive
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawLiveWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
@@ -2838,14 +2838,14 @@ theorem endThawBodyReverts_liveNonzero {σ σ₀ A I} {g : UInt256}
       hguard
 
 theorem evalExpr_endThaw_debt_zero_false (evm : EVM.State)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩) :
+    (hload : evm.storage.load ⟨11⟩ ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := (∅ : Store) } evm
       (.binary .eq (.storage debtRef) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm
         (.storage debtRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) := by
+            (evm.storage.load ⟨11⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := (∅ : Store) })
@@ -2857,7 +2857,7 @@ theorem evalExpr_endThaw_debt_zero_false (evm : EVM.State)
       (her := evalStorageRef_endThaw_debt evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm ⟨11⟩)
+      (hload := by exact storageLocLoad_uint256 evm.storage ⟨11⟩)
   have hzero :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm
         (.intLit 0) = .ok (.int 0) := by
@@ -2875,14 +2875,14 @@ theorem endThawBodyReverts_debtNonzero {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (∅ : Store) thawTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hdebt
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawDebtWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguardLive :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
@@ -2902,7 +2902,7 @@ theorem endThawBodyReverts_debtNonzero {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0.storage ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -2932,12 +2932,12 @@ theorem endThawBodyReverts_daiNoCode {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (∅ : Store) thawTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨11⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawDebtWord, solcSlotWordAt, solcSlotWord] using hdebt
   have hguardLive :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
@@ -2957,7 +2957,7 @@ theorem endThawBodyReverts_daiNoCode {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0.storage ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -2981,7 +2981,7 @@ theorem endThawBodyReverts_daiNoCode {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0.storage ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -2990,7 +2990,7 @@ theorem endThawBodyReverts_daiNoCode {σ σ₀ A I} {g : UInt256}
   have hreceiver :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         (.storage vatRef) = .ok (.address (endThawVatAddr σ I)) := by
-      simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vat (locals := (∅ : Store)) evm0 (by simp)
   have hcodeZero :
@@ -3065,12 +3065,12 @@ theorem endThawBodyReverts_daiCallFailed {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (∅ : Store) thawTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨11⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawDebtWord, solcSlotWordAt, solcSlotWord] using hdebt
   have hguardLive :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
@@ -3090,7 +3090,7 @@ theorem endThawBodyReverts_daiCallFailed {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0.storage ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3114,7 +3114,7 @@ theorem endThawBodyReverts_daiCallFailed {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0.storage ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3123,7 +3123,7 @@ theorem endThawBodyReverts_daiCallFailed {σ σ₀ A I} {g : UInt256}
   have hreceiver :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         (.storage vatRef) = .ok (.address (endThawVatAddr σ I)) := by
-      simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vat (locals := (∅ : Store)) evm0 (by simp)
   have hcodePos :
@@ -3140,7 +3140,7 @@ theorem endThawBodyReverts_daiCallFailed {σ σ₀ A I} {g : UInt256}
   have hvow :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         vowAddr = .ok (.address (endThawVowAddr σ I)) := by
-      simpa [vowAddr, evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [vowAddr, evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVowAddr, endThawVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vow (locals := (∅ : Store)) evm0 (by simp)
   have hargs :
@@ -3207,12 +3207,12 @@ theorem endThawBodyReverts_daiBlockReverted {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (∅ : Store) thawTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨11⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawDebtWord, solcSlotWordAt, solcSlotWord] using hdebt
   have hguardLive :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
@@ -3232,7 +3232,7 @@ theorem endThawBodyReverts_daiBlockReverted {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0.storage ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3256,7 +3256,7 @@ theorem endThawBodyReverts_daiBlockReverted {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0.storage ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3315,7 +3315,7 @@ theorem endThawBodyReverts_daiDecodeShort {σ σ₀ A I} {g : UInt256}
   have hreceiver :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         (.storage vatRef) = .ok (.address (endThawVatAddr σ I)) := by
-      simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vat (locals := (∅ : Store)) evm0 (by simp)
   have hcodePos :
@@ -3332,7 +3332,7 @@ theorem endThawBodyReverts_daiDecodeShort {σ σ₀ A I} {g : UInt256}
   have hvow :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         vowAddr = .ok (.address (endThawVowAddr σ I)) := by
-      simpa [vowAddr, evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [vowAddr, evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVowAddr, endThawVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vow (locals := (∅ : Store)) evm0 (by simp)
   have hargs :
@@ -3382,12 +3382,12 @@ theorem endThawBodyReverts_daiOkTailReverted {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (∅ : Store) thawTransition.body .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨11⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawDebtWord, solcSlotWordAt, solcSlotWord] using hdebt
   have hguardLive :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
@@ -3407,7 +3407,7 @@ theorem endThawBodyReverts_daiOkTailReverted {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0.storage ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3431,7 +3431,7 @@ theorem endThawBodyReverts_daiOkTailReverted {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0.storage ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -3491,7 +3491,7 @@ theorem endThawBodyReverts_daiNonzero {σ σ₀ A I} {g : UInt256}
   have hreceiver :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         (.storage vatRef) = .ok (.address (endThawVatAddr σ I)) := by
-      simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vat (locals := (∅ : Store)) evm0 (by simp)
   have hcodePos :
@@ -3508,7 +3508,7 @@ theorem endThawBodyReverts_daiNonzero {σ σ₀ A I} {g : UInt256}
   have hvow :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         vowAddr = .ok (.address (endThawVowAddr σ I)) := by
-      simpa [vowAddr, evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [vowAddr, evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVowAddr, endThawVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vow (locals := (∅ : Store)) evm0 (by simp)
   have hargs :
@@ -3593,15 +3593,15 @@ theorem endThawBodyReverts_deadlineAddOverflow {σ σ₀ A I} {g : UInt256}
     (hdai : endThawDaiWord out = ⟨0⟩)
     (hover :
       UInt256.size ≤
-        (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩).toNat +
-          (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat) :
+        (evmDai.storage.load ⟨9⟩).toNat +
+          (evmDai.storage.load ⟨10⟩).toNat) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 (∅ : Store) thawTransition.body .reverted := by
   intro evm0
   have hreceiver :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         (.storage vatRef) = .ok (.address (endThawVatAddr σ I)) := by
-      simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vat (locals := (∅ : Store)) evm0 (by simp)
   have hcodePos :
@@ -3618,7 +3618,7 @@ theorem endThawBodyReverts_deadlineAddOverflow {σ σ₀ A I} {g : UInt256}
   have hvow :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         vowAddr = .ok (.address (endThawVowAddr σ I)) := by
-      simpa [vowAddr, evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [vowAddr, evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVowAddr, endThawVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vow (locals := (∅ : Store)) evm0 (by simp)
   have hargs :
@@ -3657,8 +3657,8 @@ theorem endThawBodyReverts_deadlineAddOverflow {σ σ₀ A I} {g : UInt256}
       evalExpr? config { contract := contract, locals := endThawStoreVatDai out } evmDai
         (.binary .eq (.var "vatDai") (.intLit 0)) = .ok (.bool true) :=
     endEvalExpr_eq_int_true hvatDai hzero rfl
-  let whenWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩
-  let waitWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩
+  let whenWord := evmDai.storage.load ⟨9⟩
+  let waitWord := evmDai.storage.load ⟨10⟩
   have hwhen :
       evalExpr? config { contract := contract, locals := endThawStoreVatDai out } evmDai
         (.storage whenRef) = .ok (.int (Int.ofNat whenWord.toNat)) := by
@@ -3743,20 +3743,20 @@ theorem endThawBodyReverts_waitNotFinished {σ σ₀ A I} {g : UInt256}
     (hlo : 32 ≤ out.size)
     (hdai : endThawDaiWord out = ⟨0⟩)
     (hfit :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩).toNat +
-          (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat <
+      (evmDai.storage.load ⟨9⟩).toNat +
+          (evmDai.storage.load ⟨10⟩).toNat <
         UInt256.size)
     (hwait :
       (endThawTimestampWord evmDai.executionEnv).toNat <
-        (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ +
-          Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat) :
+        (evmDai.storage.load ⟨9⟩ +
+          evmDai.storage.load ⟨10⟩).toNat) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 (∅ : Store) thawTransition.body .reverted := by
   intro evm0
   have hreceiver :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         (.storage vatRef) = .ok (.address (endThawVatAddr σ I)) := by
-      simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vat (locals := (∅ : Store)) evm0 (by simp)
   have hcodePos :
@@ -3773,7 +3773,7 @@ theorem endThawBodyReverts_waitNotFinished {σ σ₀ A I} {g : UInt256}
   have hvow :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
         vowAddr = .ok (.address (endThawVowAddr σ I)) := by
-      simpa [vowAddr, evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      simpa [vowAddr, evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawVowAddr, endThawVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endThaw_vow (locals := (∅ : Store)) evm0 (by simp)
   have hargs :
@@ -3812,8 +3812,8 @@ theorem endThawBodyReverts_waitNotFinished {σ σ₀ A I} {g : UInt256}
       evalExpr? config { contract := contract, locals := endThawStoreVatDai out } evmDai
         (.binary .eq (.var "vatDai") (.intLit 0)) = .ok (.bool true) :=
     endEvalExpr_eq_int_true hvatDai hzero rfl
-  let whenWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩
-  let waitWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩
+  let whenWord := evmDai.storage.load ⟨9⟩
+  let waitWord := evmDai.storage.load ⟨10⟩
   let deadlineWord := whenWord + waitWord
   have hwhen :
       evalExpr? config { contract := contract, locals := endThawStoreVatDai out } evmDai
@@ -3910,15 +3910,15 @@ theorem endThawBodyReverts_waitNotFinished {σ σ₀ A I} {g : UInt256}
 theorem endThawTailReadyPrefix (evmDai : EVM.State) (out : ByteArray)
     (hdai : endThawDaiWord out = ⟨0⟩)
     (hfit :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩).toNat +
-          (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat <
+      (evmDai.storage.load ⟨9⟩).toNat +
+          (evmDai.storage.load ⟨10⟩).toNat <
         UInt256.size)
     (hready :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ +
-          Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat ≤
+      (evmDai.storage.load ⟨9⟩ +
+          evmDai.storage.load ⟨10⟩).toNat ≤
         (endThawTimestampWord evmDai.executionEnv).toNat) :
-    let whenWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩
-    let waitWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩
+    let whenWord := evmDai.storage.load ⟨9⟩
+    let waitWord := evmDai.storage.load ⟨10⟩
     let deadlineWord := whenWord + waitWord
     ExecBlock config { contract := contract, locals := endThawStoreVatDai out } evmDai
       [ .require (.binary .eq (.var "vatDai") (.intLit 0)),
@@ -4066,7 +4066,7 @@ theorem evalStorageRef_endThaw_debt_of_locals {locals : Store}
     EvalResult.bind, pure, bind]
 
 def endThawPostState (evm : EVM.State) (debtNew : UInt256) : EVM.State :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨11⟩ debtNew
+    evm.setStorage (evm.storage.store ⟨11⟩ debtNew)
 
 theorem endThawAssignDebt {locals : Store} (evm : EVM.State) (debtNew : UInt256)
     (hbase : locals.get? "debt" = none) :
@@ -4081,7 +4081,8 @@ theorem endThawAssignDebt {locals : Store} (evm : EVM.State) (debtNew : UInt256)
       (her := evalStorageRef_endThaw_debt_of_locals hbase evm)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (by simpa [endThawPostState] using storageLocStore_uint256_own evm ⟨11⟩ debtNew)
+      (storageLocStore_plain
+        (storageLocStore_uint256 evm.storage ⟨11⟩ debtNew))
 
 theorem endThawCheckedDebtNoCode (evm : EVM.State) (out : ByteArray)
     (deadline : UInt256)
@@ -4096,7 +4097,7 @@ theorem endThawCheckedDebtNoCode (evm : EVM.State) (out : ByteArray)
         evm (.storage vatRef) =
           .ok (.address (endThawVatAddr evm.accountMap evm.executionEnv)) := by
       simpa [endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+      storage_load_eq_solcSlotWord, State.lookupAccount] using
       evalExpr_endThaw_vat (locals := endThawStoreDeadlineWord out deadline) evm
         (by simp [endThawStoreDeadlineWord, endThawStoreVatDai])
   have hguard :
@@ -4128,7 +4129,7 @@ theorem endThawCheckedDebtFailure {evm evm' : EVM.State} {out debtOut : ByteArra
         evm (.storage vatRef) =
           .ok (.address (endThawVatAddr evm.accountMap evm.executionEnv)) := by
       simpa [endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+      storage_load_eq_solcSlotWord, State.lookupAccount] using
       evalExpr_endThaw_vat (locals := endThawStoreDeadlineWord out deadline) evm
         (by simp [endThawStoreDeadlineWord, endThawStoreVatDai])
   have hguard :
@@ -4167,7 +4168,7 @@ theorem endThawCheckedDebtDecodeRevert {evm evm' : EVM.State} {out debtOut : Byt
         evm (.storage vatRef) =
           .ok (.address (endThawVatAddr evm.accountMap evm.executionEnv)) := by
       simpa [endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+      storage_load_eq_solcSlotWord, State.lookupAccount] using
       evalExpr_endThaw_vat (locals := endThawStoreDeadlineWord out deadline) evm
         (by simp [endThawStoreDeadlineWord, endThawStoreVatDai])
   have hguard :
@@ -4207,7 +4208,7 @@ theorem endThawCheckedDebtSuccess {evm evm' : EVM.State} {out debtOut : ByteArra
         evm (.storage vatRef) =
           .ok (.address (endThawVatAddr evm.accountMap evm.executionEnv)) := by
       simpa [endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+      storage_load_eq_solcSlotWord, State.lookupAccount] using
       evalExpr_endThaw_vat (locals := endThawStoreDeadlineWord out deadline) evm
         (by simp [endThawStoreDeadlineWord, endThawStoreVatDai])
   have hguard :
@@ -4243,7 +4244,7 @@ theorem endThawCheckedTellNoCode (evm : EVM.State) (out debtOut : ByteArray)
         evm (.storage cureRef) =
           .ok (.address (endThawCureAddr evm.accountMap evm.executionEnv)) := by
       simpa [endThawCureAddr, endThawCureWord, solcSlotWordAt, solcSlotWord,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+      storage_load_eq_solcSlotWord, State.lookupAccount] using
       evalExpr_endThaw_cure (locals := endThawStoreVatDebt out debtOut deadline) evm
         (by simp [endThawStoreVatDebt, endThawStoreDeadlineWord, endThawStoreVatDai])
   have hguard :
@@ -4275,7 +4276,7 @@ theorem endThawCheckedTellFailure {evm evm' : EVM.State}
         evm (.storage cureRef) =
           .ok (.address (endThawCureAddr evm.accountMap evm.executionEnv)) := by
       simpa [endThawCureAddr, endThawCureWord, solcSlotWordAt, solcSlotWord,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+      storage_load_eq_solcSlotWord, State.lookupAccount] using
       evalExpr_endThaw_cure (locals := endThawStoreVatDebt out debtOut deadline) evm
         (by simp [endThawStoreVatDebt, endThawStoreDeadlineWord, endThawStoreVatDai])
   have hguard :
@@ -4314,7 +4315,7 @@ theorem endThawCheckedTellDecodeRevert {evm evm' : EVM.State}
         evm (.storage cureRef) =
           .ok (.address (endThawCureAddr evm.accountMap evm.executionEnv)) := by
       simpa [endThawCureAddr, endThawCureWord, solcSlotWordAt, solcSlotWord,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+      storage_load_eq_solcSlotWord, State.lookupAccount] using
       evalExpr_endThaw_cure (locals := endThawStoreVatDebt out debtOut deadline) evm
         (by simp [endThawStoreVatDebt, endThawStoreDeadlineWord, endThawStoreVatDai])
   have hguard :
@@ -4355,7 +4356,7 @@ theorem endThawCheckedTellSuccess {evm evm' : EVM.State}
         evm (.storage cureRef) =
           .ok (.address (endThawCureAddr evm.accountMap evm.executionEnv)) := by
       simpa [endThawCureAddr, endThawCureWord, solcSlotWordAt, solcSlotWord,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+      storage_load_eq_solcSlotWord, State.lookupAccount] using
       evalExpr_endThaw_cure (locals := endThawStoreVatDebt out debtOut deadline) evm
         (by simp [endThawStoreVatDebt, endThawStoreDeadlineWord, endThawStoreVatDai])
   have hguard :
@@ -4562,12 +4563,12 @@ theorem endThawBodyBlock_daiOkTail {σ σ₀ A I} {g : UInt256}
       thawTransition.body result := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have hdebtLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨11⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endThawDebtWord, solcSlotWordAt, solcSlotWord] using hdebt
   have hguardLive :
       evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
@@ -4587,7 +4588,7 @@ theorem endThawBodyBlock_daiOkTail {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_live evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0.storage ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -4611,7 +4612,7 @@ theorem endThawBodyBlock_daiOkTail {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endThaw_debt evm0)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256_own evm0 ⟨11⟩)]
+        (hload := by simpa [hdebtLoad] using storageLocLoad_uint256 evm0.storage ⟨11⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := (∅ : Store) } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -4825,15 +4826,15 @@ theorem endThawTellCallMadeBridge {evmE evmS : EVM.State}
 theorem endThawReadyTailRevertsAtDebt (evmDai : EVM.State) (out : ByteArray)
     (hdai : endThawDaiWord out = ⟨0⟩)
     (hfit :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩).toNat +
-          (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat <
+      (evmDai.storage.load ⟨9⟩).toNat +
+          (evmDai.storage.load ⟨10⟩).toNat <
         UInt256.size)
     (hready :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ +
-          Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat ≤
+      (evmDai.storage.load ⟨9⟩ +
+          evmDai.storage.load ⟨10⟩).toNat ≤
         (endThawTimestampWord evmDai.executionEnv).toNat) :
-    let whenWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩
-    let waitWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩
+    let whenWord := evmDai.storage.load ⟨9⟩
+    let waitWord := evmDai.storage.load ⟨10⟩
     let deadlineWord := whenWord + waitWord
     ExecBlock config { contract := contract, locals := endThawStoreDeadlineWord out deadlineWord }
       evmDai (checkedExternalCallStmts (.storage vatRef) "debt" (.intLit 0) [] "vatDebt")
@@ -4880,15 +4881,15 @@ theorem endThawReadyTailRevertsAfterDebt (evmDai evmDebt : EVM.State)
     (out debtOut : ByteArray)
     (hdai : endThawDaiWord out = ⟨0⟩)
     (hfit :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩).toNat +
-          (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat <
+      (evmDai.storage.load ⟨9⟩).toNat +
+          (evmDai.storage.load ⟨10⟩).toNat <
         UInt256.size)
     (hready :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ +
-          Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat ≤
+      (evmDai.storage.load ⟨9⟩ +
+          evmDai.storage.load ⟨10⟩).toNat ≤
         (endThawTimestampWord evmDai.executionEnv).toNat) :
-    let whenWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩
-    let waitWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩
+    let whenWord := evmDai.storage.load ⟨9⟩
+    let waitWord := evmDai.storage.load ⟨10⟩
     let deadlineWord := whenWord + waitWord
     ExecBlock config { contract := contract, locals := endThawStoreDeadlineWord out deadlineWord }
       evmDai (checkedExternalCallStmts (.storage vatRef) "debt" (.intLit 0) [] "vatDebt")
@@ -4944,16 +4945,16 @@ theorem endThawReadyTailReturnsAfterDebtSplit (evmDai evmDebt evmTell : EVM.Stat
     (out debtOut tellOut : ByteArray)
     (hdai : endThawDaiWord out = ⟨0⟩)
     (hfit :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩).toNat +
-          (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat <
+      (evmDai.storage.load ⟨9⟩).toNat +
+          (evmDai.storage.load ⟨10⟩).toNat <
         UInt256.size)
     (hready :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ +
-          Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat ≤
+      (evmDai.storage.load ⟨9⟩ +
+          evmDai.storage.load ⟨10⟩).toNat ≤
         (endThawTimestampWord evmDai.executionEnv).toNat)
     (hle : (endThawReturnWord tellOut).toNat ≤ (endThawReturnWord debtOut).toNat) :
-    let whenWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩
-    let waitWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩
+    let whenWord := evmDai.storage.load ⟨9⟩
+    let waitWord := evmDai.storage.load ⟨10⟩
     let deadlineWord := whenWord + waitWord
     let debtNew := UInt256.sub (endThawReturnWord debtOut) (endThawReturnWord tellOut)
     let postLocals := endThawStoreDebtNew out debtOut tellOut deadlineWord debtNew
@@ -5055,17 +5056,17 @@ theorem endThawReadyTailReturnsAfterDebt (evmDai evmDebt evmTell : EVM.State)
     (out debtOut tellOut : ByteArray)
     (hdai : endThawDaiWord out = ⟨0⟩)
     (hfit :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩).toNat +
-          (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat <
+      (evmDai.storage.load ⟨9⟩).toNat +
+          (evmDai.storage.load ⟨10⟩).toNat <
         UInt256.size)
     (hready :
-      (Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ +
-          Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩).toNat ≤
+      (evmDai.storage.load ⟨9⟩ +
+          evmDai.storage.load ⟨10⟩).toNat ≤
         (endThawTimestampWord evmDai.executionEnv).toNat)
     (hle : (endThawReturnWord tellOut).toNat ≤ (endThawReturnWord debtOut).toNat)
     (hperm : evmTell.executionEnv.perm = true) :
-    let whenWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩
-    let waitWord := Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨10⟩
+    let whenWord := evmDai.storage.load ⟨9⟩
+    let waitWord := evmDai.storage.load ⟨10⟩
     let deadlineWord := whenWord + waitWord
     let debtNew := UInt256.sub (endThawReturnWord debtOut) (endThawReturnWord tellOut)
     let postLocals := endThawStoreDebtNew out debtOut tellOut deadlineWord debtNew
@@ -5227,7 +5228,7 @@ theorem endThawBody {σ σ₀ A I} {g : UInt256}
                   (by simpa [evmStele] using hcallStele)
             exact (endThawX_daiCallFailed (g := g) rd4753 hout)
               |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
-          · let evmDaiStele :=
+          · let evmDaiStele : EVM.State :=
                 { evmStele with
                   accountMap := σ'_stele
                   substate := A'_stele }
@@ -5256,25 +5257,24 @@ theorem endThawBody {σ σ₀ A I} {g : UInt256}
                 obtain ⟨_, _, rdAddEntry⟩ := endThawX_deadlineAddEntry rd4866
                 have hwhenCouple :
                     endThawWhenWord σ' I =
-                      Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
+                      evmDaiStele.storage.load
                         ⟨9⟩ := by
-                    simp [evmDaiStele, evmStele, σ'_stele, initState, Stele.EVM.storageLoad,
+                    simp [evmDaiStele, evmStele, σ'_stele, initState, storage_load_eq_solcSlotWord,
                       State.lookupAccount, Account.lookupStorage, endThawWhenWord, solcSlotWordAt, solcSlotWord]
                 have hwaitCouple :
                     endThawWaitWord σ' I =
-                      Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
+                      evmDaiStele.storage.load
                         ⟨10⟩ := by
-                    simp [evmDaiStele, evmStele, σ'_stele, initState, Stele.EVM.storageLoad,
+                    simp [evmDaiStele, evmStele, σ'_stele, initState, storage_load_eq_solcSlotWord,
                       State.lookupAccount, Account.lookupStorage, endThawWaitWord, solcSlotWordAt, solcSlotWord]
                 by_cases hoverDeadline :
                     UInt256.size ≤
                       (endThawWhenWord σ' I).toNat + (endThawWaitWord σ' I).toNat
                 · have hoverStele :
                       UInt256.size ≤
-                        (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
+                        (evmDaiStele.storage.load
                             ⟨9⟩).toNat +
-                          (Stele.EVM.storageLoad evmDaiStele
-                            evmDaiStele.executionEnv.codeOwner ⟨10⟩).toNat := by
+                          (evmDaiStele.storage.load ⟨10⟩).toNat := by
                       rw [← hwhenCouple, ← hwaitCouple]
                       exact hoverDeadline
                   have hbody :
@@ -5298,25 +5298,21 @@ theorem endThawBody {σ σ₀ A I} {g : UInt256}
                       (endThawDeadlineWord σ' I).toNat ≤ (endThawTimestampWord I).toNat
                   · obtain ⟨_, _, rd4956⟩ := endThawX_deadlineReady hready rd4880
                     let whenStele :=
-                      Stele.EVM.storageLoad evmDaiStele
-                        evmDaiStele.executionEnv.codeOwner ⟨9⟩
+                      evmDaiStele.storage.load ⟨9⟩
                     let waitStele :=
-                      Stele.EVM.storageLoad evmDaiStele
-                        evmDaiStele.executionEnv.codeOwner ⟨10⟩
+                      evmDaiStele.storage.load ⟨10⟩
                     let deadlineStele := whenStele + waitStele
                     have hfitStele :
-                        (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
+                        (evmDaiStele.storage.load
                             ⟨9⟩).toNat +
-                            (Stele.EVM.storageLoad evmDaiStele
-                              evmDaiStele.executionEnv.codeOwner ⟨10⟩).toNat <
+                            (evmDaiStele.storage.load ⟨10⟩).toNat <
                           UInt256.size := by
                         rw [← hwhenCouple, ← hwaitCouple]
                         exact hfitDeadline
                     have hreadyStele :
-                        (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
+                        (evmDaiStele.storage.load
                             ⟨9⟩ +
-                            Stele.EVM.storageLoad evmDaiStele
-                              evmDaiStele.executionEnv.codeOwner ⟨10⟩).toNat ≤
+                            evmDaiStele.storage.load ⟨10⟩).toNat ≤
                           (endThawTimestampWord evmDaiStele.executionEnv).toNat := by
                         simpa [evmDaiStele, evmStele, initState, endThawDeadlineWord,
                         hwhenCouple, hwaitCouple] using hready
@@ -5339,7 +5335,7 @@ theorem endThawBody {σ σ₀ A I} {g : UInt256}
                           evalExpr? config { contract := contract, locals := (∅ : Store) }
                             evmStele (.storage vatRef) =
                               .ok (.address (endThawVatAddr σ I)) := by
-                          simpa [evmStele, initState, Stele.EVM.storageLoad, State.lookupAccount,
+                          simpa [evmStele, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
                           endThawVatAddr, endThawVatWord, solcSlotWordAt, solcSlotWord] using
                           evalExpr_endThaw_vat (locals := (∅ : Store)) evmStele (by simp)
                         have hcodePos :
@@ -5361,7 +5357,7 @@ theorem endThawBody {σ σ₀ A I} {g : UInt256}
                             evalExpr? config { contract := contract, locals := (∅ : Store) }
                               evmStele vowAddr =
                                 .ok (.address (endThawVowAddr σ I)) := by
-                            simpa [vowAddr, evmStele, initState, Stele.EVM.storageLoad,
+                            simpa [vowAddr, evmStele, initState, storage_load_eq_solcSlotWord,
                             State.lookupAccount, endThawVowAddr, endThawVowWord,
                             solcSlotWordAt, solcSlotWord] using
                             evalExpr_endThaw_vow (locals := (∅ : Store)) evmStele (by simp)
@@ -6025,15 +6021,14 @@ theorem endThawBody {σ σ₀ A I} {g : UInt256}
                                       EVMStateEquiv (endThawPostState evmTellEvm debtNew)
                                         (endThawPostState evmTellStele debtNew) := by
                                       simpa [endThawPostState] using
-                                      hStateTell.storageStore_codeOwner ⟨11⟩
-                                        (rfl : debtNew = debtNew)
+                                      hStateTell.setStorage_slot ⟨11⟩ debtNew
                                   exact hret.reEquivExecutionGen
                                     hcode hdispatch hdecode hbody
                                     (by
                                       calc
                                         _ = (endThawPostState evmTellEvm debtNew).accountMap := by
                                           simp [evmTellEvm, evmDebtEvm, evmDaiEvm,
-                                            endThawPostState, initState, storageStore_accountMap,
+                                            endThawPostState, initState, setStorage_storage_store_accountMap,
                                             debtNew]
                                         _ = (endThawPostState evmTellStele debtNew).accountMap :=
                                           hStatePost.accountMap)
@@ -6120,19 +6115,17 @@ theorem endThawBody {σ σ₀ A I} {g : UInt256}
                         (endThawTimestampWord I).toNat < (endThawDeadlineWord σ' I).toNat := by
                         omega
                     have hfitStele :
-                        (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
+                        (evmDaiStele.storage.load
                             ⟨9⟩).toNat +
-                            (Stele.EVM.storageLoad evmDaiStele
-                              evmDaiStele.executionEnv.codeOwner ⟨10⟩).toNat <
+                            (evmDaiStele.storage.load ⟨10⟩).toNat <
                           UInt256.size := by
                         rw [← hwhenCouple, ← hwaitCouple]
                         exact hfitDeadline
                     have hwaitStele :
                         (endThawTimestampWord evmDaiStele.executionEnv).toNat <
-                          (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
+                          (evmDaiStele.storage.load
                               ⟨9⟩ +
-                            Stele.EVM.storageLoad evmDaiStele
-                              evmDaiStele.executionEnv.codeOwner ⟨10⟩).toNat := by
+                            evmDaiStele.storage.load ⟨10⟩).toNat := by
                         simpa [evmDaiStele, evmStele, initState, endThawDeadlineWord,
                           hwhenCouple, hwaitCouple] using hwaitEvm
                     have hbody :

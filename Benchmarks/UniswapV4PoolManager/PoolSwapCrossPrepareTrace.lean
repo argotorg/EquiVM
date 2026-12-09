@@ -24,7 +24,7 @@ theorem poolSwapCrossPrepareTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
       mem (M aw (step+UInt256.ofNat 224) ⟨32⟩) rdata evm.accountMap k' C' := by
   have hload (second : Bool) : poolFeeGrowthWord evm id second =
       solcSlotWordAt (poolFeeGrowthSlot id second) evm.accountMap I :=
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])
+    storage_load_eq_solcSlotWordAt evm I _ hI
   apply RD_retainCost ?_ h
   intro budget first rd
   cases zeroForOne with

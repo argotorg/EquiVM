@@ -12,7 +12,7 @@ namespace Benchmarks.CompoundIII.Comet
 set_option maxRecDepth 2000
 
 theorem cometSupplyCollateralBalance {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem out : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem out : ByteArray}
     {aw ptr totalPtr amount ret : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
     (sender dst asset : AccountAddress) (hstack : R.length + 28 ≤ 1024)
     (ha : amount.toNat < 2^128) (hs : SourceState s0 ee σ evm)
@@ -42,8 +42,8 @@ theorem cometSupplyCollateralBalance {v : CometWithExtendedAssetListImmutables}
     (immWords := wordsOf (immStore v)) (by change R.length + 18 + 5 ≤ 1024; omega)
     (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
   have hread : solcSlotWordAt (userCollateralSlot dst asset) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userCollateralSlot dst asset) := by
-    simpa only [hs.env] using (hs.storageRead (userCollateralSlot dst asset)).symm
+      evm.storage.load (userCollateralSlot dst asset) := by
+    simpa only [hs.env] using (hs.slotRead (userCollateralSlot dst asset)).symm
   change RD _ _ _ _ _ (UInt256.land _ (solcSlotWordAt (userCollateralSlot dst asset) σ ee) :: _)
     _ _ _ _ _ _ at r5
   rw [hread, u256_land_comm] at r5

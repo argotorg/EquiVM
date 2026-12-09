@@ -1092,7 +1092,7 @@ def body_signature(c: Contract, t: Transition, global_guard: bool) -> str:
     hwv = "\n    (hwv : I.weiValue = ⟨0⟩)" if global_guard else ""
     return (f"theorem {p}{t.cap}Body {{σ σ₀ A I}} {{g : UInt256}}{c.v_binder}\n"
             f"    (hcode : I.code = {c.code_term}) (hsize : I.calldata.size < UInt256.size){hwv}\n"
-            f"    (hsel : selIs I ({p}SelBytes {t.index})) :\n"
+            f"    (hsel : selIs I ({p}SelBytes {t.index})) (hexists : σ.get? I.codeOwner ≠ none) :\n"
             f"    runtimeRefinementFor config contract σ σ₀ g A I{c.imm_store_arg}")
 
 
@@ -1204,7 +1204,7 @@ def render_correct(c: Contract, global_guard: bool) -> str:
     runtime_name = f"{p}Correct"
     out += [f"theorem {runtime_name}{v} :",
             f"    runtimeRefinement config ({code}) contract{imm} := by",
-            "  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩"]
+            "  refine ⟨fun σ σ₀ g A I hcode hsize hexists ↦ ?_⟩"]
     indent = "  "
     if global_guard:
         out += ["  by_cases hwv : I.weiValue = ⟨0⟩"]
@@ -1213,7 +1213,7 @@ def render_correct(c: Contract, global_guard: bool) -> str:
     for t in c.transitions:
         prev = " ".join(f"h{u.index}" for u in c.transitions if u.index < t.index)
         out += [f"{line_indent}by_cases h{t.index} : selIs I ({p}SelBytes {t.index})",
-                f"{line_indent.replace('·', ' ')}· exact {p}{t.cap}Body{vv} hcode hsize{hwv_a} h{t.index}"]
+                f"{line_indent.replace('·', ' ')}· exact {p}{t.cap}Body{vv} hcode hsize{hwv_a} h{t.index} hexists"]
         line_indent = line_indent.replace("·", " ") + "· "
     all_h = " ".join(f"h{t.index}" for t in c.transitions)
     out += [f"{line_indent}exact {p}NoDispatch{vv} hcode hsize{hwv_a} ({p}NoSelectorMatches {all_h})"]
@@ -1631,7 +1631,7 @@ def render_function_vyper(c: Contract, t: Transition, arm: tuple[int, int] | Non
             f"/-- `{t.signature}`: the theorem `Correct.lean` routes selector {t.index} to. -/",
             f"theorem {p}{t.cap}Body {{σ σ₀ A I}} {{g : UInt256}}{binders}{wf_binder}",
             f"    (hcode : I.code = {code}) (hsize : I.calldata.size < UInt256.size)",
-            f"    (hsel : selIs I ({p}SelBytes {t.index})) :",
+            f"    (hsel : selIs I ({p}SelBytes {t.index})) (hexists : σ.get? I.codeOwner ≠ none) :",
             f"    runtimeRefinementFor config contract σ σ₀ g A I{imm} := by",
             f"  have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I ({p}SelBytes {t.index}) rfl hsel"]
     if c.immutables:
@@ -1686,16 +1686,16 @@ def render_correct_vyper(c: Contract) -> str:
                 "storage; every writer stores validated words.  No gas bound. -/",
                 f"theorem {p}Correct{binders} :",
                 f"    runtimeRefinementWithWF {wf} noGasBound config ({code}) contract{imm} := by",
-                "  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ ↦ ?_⟩"]
+                "  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ hexists ↦ ?_⟩"]
     else:
         out += [f"theorem {p}Correct{binders} :",
                 f"    runtimeRefinement config ({code}) contract{imm} := by",
-                "  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩"]
+                "  refine ⟨fun σ σ₀ g A I hcode hsize hexists ↦ ?_⟩"]
     hwf_a = " hwf" if wf else ""
     line_indent = "  "
     for t in c.transitions:
         out += [f"{line_indent}by_cases h{t.index} : selIs I ({p}SelBytes {t.index})",
-                f"{line_indent.replace('·', ' ')}· exact {p}{t.cap}Body{args}{hwf_a} hcode hsize h{t.index}"]
+                f"{line_indent.replace('·', ' ')}· exact {p}{t.cap}Body{args}{hwf_a} hcode hsize h{t.index} hexists"]
         line_indent = line_indent.replace("·", " ") + "· "
     all_h = " ".join(f"h{t.index}" for t in c.transitions)
     out += [f"{line_indent}exact {p}NoDispatch{args} hcode hsize ({p}NoSelectorMatches {all_h})", ""]

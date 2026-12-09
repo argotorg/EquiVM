@@ -71,9 +71,9 @@ theorem safeExecTransactionPrepare (evm : EVM.State)
         (by change 96 ≤ mem.size; omega) (by omega)
         (by change ptr + 352 < 2 ^ 256; omega) (by omega)
       have hee₁ : (execNonceState evm).executionEnv = I := by
-        simpa only [execNonceState, storageStore_executionEnv] using hee
+        simpa only [execNonceState, setStorage_executionEnv] using hee
       have hw₁ : (execNonceState evm).σ₀ = s0.σ₀ := by
-        simpa only [execNonceState, storageStore_σ₀] using hworld
+        simpa only [execNonceState, setStorage_σ₀] using hworld
       have hdata : tx.payload.size = dataLen := by
         change (I.calldata.extract (execTransactionDataStart I.calldata)
           (execTransactionDataStart I.calldata + dataLen)).size = dataLen

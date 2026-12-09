@@ -62,8 +62,7 @@ theorem flipperTauBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (tauWord σ I).toNat))])) := by
-    simpa [tauTransition, tauWord, flipperUint48Offset6Word, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       flipperUint48Offset6GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := tauRef) (er := ({ base := "tau", steps := [] } : EvaledStorageRef))
@@ -71,6 +70,8 @@ theorem flipperTauBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [tauRef])
         (by simp [evalStorageRef, evalStorageRefSteps, tauRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [tauTransition, tauWord, flipperUint48Offset6Word, solcSlotWordAt] using h
   exact flipperUint48Offset6GetterBodyCore (entry := ⟨870⟩) (routine := ⟨5794⟩)
     (slot := ⟨5⟩)
     hcode (flipperDispatchTau hsel) (flipperDecode_tau hsz)

@@ -635,9 +635,9 @@ abbrev uniswapCodeOwnerStorageWord (ee : ExecutionEnv) (σ : AccountMap)
 
 theorem uniswapCodeOwnerStorageWord_initState {σ σ₀ A I} {g : Sat256}
     (slot : UInt256) :
-    Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner slot =
+    (initState σ σ₀ g A I).storage.load slot =
       uniswapCodeOwnerStorageWord I σ slot := by
-  exact codeOwnerStorageWord_initState slot
+  exact storage_initState_load σ σ₀ g A I slot
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapTransferInternalFromBalanceLoadMem {g : Sat256} {s0 : State}

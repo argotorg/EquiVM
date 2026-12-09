@@ -11,7 +11,7 @@ def poolFeeGrowthSlot (id : UInt256) (second : Bool) : UInt256 :=
 def poolFeeGrowthRef (id : UInt256) (second : Bool) : EvaledStorageRef :=
   {base := "_pools", steps := (poolRef id).steps ++ [.field (poolFeeGrowthName second)]}
 def poolFeeGrowthWord (evm : EVM.State) (id : UInt256) (second : Bool) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (poolFeeGrowthSlot id second)
+  evm.storage.load (poolFeeGrowthSlot id second)
 
 theorem poolFeeGrowth_type (second : Bool) :
     storageTypeStep? poolStateType (.field (poolFeeGrowthName second)) =
@@ -33,6 +33,6 @@ theorem poolFeeGrowth_read {f : Frame} {evm : EVM.State} {name : Ident} {id : UI
       .ok (.int (Int.ofNat (poolFeeGrowthWord evm id second).toNat)) := by
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasField hs (poolFeeGrowth_type second)) rfl (poolFeeGrowth_loc id second)
-  simpa only [storageLocLoad_uint256_own] using hr
+  simpa only [storageLocLoad_uint256] using hr
 
 end Benchmarks.UniswapV4PoolManager

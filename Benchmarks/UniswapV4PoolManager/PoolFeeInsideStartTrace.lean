@@ -39,7 +39,7 @@ theorem poolFeeInsideStartExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : S
       (memLoad (UInt256.ofNat 128) (poolManager_block_5722_fallthrough_memory
         (mem := mem) (x6 := upper) (x8 := lower))) evm.accountMap I = poolSlot0Word evm id := by
     rw [hmem', hm']
-    exact (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    exact (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   dsimp only [solcSlotWordAt, solcSlotWord, poolManager_block_5722_fallthrough_memory] at hslot
   have hlohash := tickHashMem_slot id lower mem
   have hhihash := tickHashMem_slot id upper (twoWordHashMem lower (poolSlot id+⟨4⟩) mem)

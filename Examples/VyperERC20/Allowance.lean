@@ -105,7 +105,7 @@ theorem erc20AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       ERC20.allowanceTransition.body
       (.returned { contract := erc20Contract, locals := allowanceStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (allowanceSlot I)).toNat))])) := by
+          (evm.storage.load (allowanceSlot I)).toNat))])) := by
   have hgowner := allowanceStore_owner_getElem? I
   have hgspender := allowanceStore_spender_getElem? I
   have her : evalStorageRef vyperERC20Config { contract := erc20Contract, locals := allowanceStore I }
@@ -138,7 +138,7 @@ theorem erc20AllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (her := her)
         (hty := hty)
         (hloc := hloc)]
-      erw [storageLocLoad_uint256_own])
+      erw [storageLocLoad_uint256])
 
 def allowanceDispatchMem : ByteArray :=
   vyperERC20Bytecode.write 817 ByteArray.empty 30 2
@@ -790,10 +790,11 @@ theorem erc20AllowanceBodyCore
         (.returned { contract := erc20Contract, locals := allowanceStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
-    simpa [allowanceWord, allowanceSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using erc20AllowanceBodyReturns
+    have h := erc20AllowanceBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    rw [storage_initState_load] at h
+    exact h
   have hsz4 := erc20AllowanceSelector_size hsel
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus

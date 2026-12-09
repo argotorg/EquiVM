@@ -1,4 +1,5 @@
 import Benchmarks.CurveVault.StringLoop
+import Benchmarks.CurveVault.Storage
 import Reasoning.ExternalCall
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.VyperDispatch
@@ -25,10 +26,10 @@ theorem vaultStringCopyWord_append (I : ExecutionEnv) (σ : AccountMap) (slot : 
   unfold vaultStringCopyWord
   rw [hoff, ← hsize, write_at_end_eq _ _ 32 (by omega) (by rw [toByteArray_size]), toByteArray_extract0_32]
 
-theorem vaultStringCopyMemory_data {s0 : State} {I : ExecutionEnv} {σ : AccountMap} {evm : State}
+theorem vaultStringCopyMemory_data {s0 : State} {I : ExecutionEnv} {σ : AccountMap} {evm : EVM.State}
     (hs : SourceState s0 I σ evm) (slot : UInt256) (count : Nat) :
     ∀ (index : Nat) (mem : ByteArray), index + count ≤ 2 → mem.size = 128 + 32 * index →
-      vaultStringCopyMemory I σ slot mem (index + 1) count = mem ++ vyperReadDataWords (Stele.EVM.storage evm) slot index count := by
+      vaultStringCopyMemory I σ slot mem (index + 1) count = mem ++ vyperReadDataWords evm.storage slot index count := by
   induction count with
   | zero =>
       intro index mem hbound hsize
@@ -40,20 +41,20 @@ theorem vaultStringCopyMemory_data {s0 : State} {I : ExecutionEnv} {σ : Account
       have hm : (mem ++ (codeOwnerStorageWord I σ (slot + UInt256.ofNat (index + 1))).toByteArray).size =
           128 + 32 * (index + 1) := by rw [ByteArray.size_append, toByteArray_size, hsize]; omega
       rw [ih (index + 1) _ (by omega) hm, vyperReadDataWords]
-      rw [Stele.EVM.storage_load, hs.storageRead, show 1 + index = index + 1 by omega]
+      rw [SourceState.slotRead hs, show 1 + index = index + 1 by omega]
       exact ByteArray.append_assoc
 
-theorem vaultStringCopyMemory_header {s0 : State} {I : ExecutionEnv} {σ : AccountMap} {evm : State}
+theorem vaultStringCopyMemory_header {s0 : State} {I : ExecutionEnv} {σ : AccountMap} {evm : EVM.State}
     (hs : SourceState s0 I σ evm) (slot : UInt256) (mem : ByteArray) (count : Nat)
     (hsize : mem.size = 96) (hcount : count ≤ 2) :
     vaultStringCopyMemory I σ slot mem 0 (count + 1) =
-      (mem ++ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toByteArray) ++
-        vyperReadDataWords (Stele.EVM.storage evm) slot 0 count := by
+      (mem ++ (evm.storage.load slot).toByteArray) ++
+        vyperReadDataWords evm.storage slot 0 count := by
   rw [vaultStringCopyMemory, vaultStringCopyWord_append I σ slot mem 0 (by omega) (by omega)]
   change vaultStringCopyMemory I σ slot (mem ++ (codeOwnerStorageWord I σ (slot + ⟨0⟩)).toByteArray) 1 count = _
   rw [uint256_add_zero_right]
   rw [vaultStringCopyMemory_data hs slot count 0 _ (by omega) (by rw [ByteArray.size_append, toByteArray_size, hsize])]
-  rw [hs.storageRead]
+  rw [SourceState.slotRead hs]
 
 -- LIBRARY CANDIDATE: loading the word immediately after any memory prefix.
 theorem memLoad_append_word (front suffix : ByteArray) (word : UInt256)

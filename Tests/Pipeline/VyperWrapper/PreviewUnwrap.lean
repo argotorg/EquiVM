@@ -43,7 +43,7 @@ theorem pDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort :
 theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (wrapperSelBytes 3)) :
+    (hsel : selIs I (wrapperSelBytes 3)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 3) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -73,7 +73,7 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
     evalCallvalueEq_true (by simpa [initState] using hwv)
   have hts : evalExpr? config (frame imms (pStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.storage tsRef) (.intLit 0)) = .ok (.bool (decide ((solcSlotWordAt (UInt256.ofNat 2) σ I).toNat = 0))) := by
-    rw [evalExpr_eq_zero_word (evalTsRead imms _ _ (by simp)), storageLoad_initState_ofUInt256_solcSlotWordAt]
+    rw [evalExpr_eq_zero_word (evalTsRead imms _ _ (by simp)), slotLoad_initState_solcSlotWordAt]
   by_cases hts0 : solcSlotWordAt (UInt256.ofNat 2) σ I = ⟨0⟩
   · -- `totalShares == 0`: return 0
     obtain ⟨_, _, rd2⟩ := wrapperBlocks.wrapper_block_1508_fallthrough (by simp) (by rw [slotWord_eq, hts0]; rfl) rd1
@@ -184,7 +184,7 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
       evalVar imms _ _ "held" _ (by rw [hL2]; exact store_get_self _ _ _)
     have htsPost : evalExpr? config (frame imms L2) evm' (.storage tsRef) =
         .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 2) σ' I)) := by
-      rw [evalTsRead imms _ _ (by simp [hL2, hL1]), hs'.storageRead]; rfl
+      rw [evalTsRead imms _ _ (by simp [hL2, hL1]), hs'.slotRead]; rfl
     -- pc 1580: `sharesOut * held`
     by_cases hfit : (argWord I).toNat * hw.toNat < UInt256.size
     swap

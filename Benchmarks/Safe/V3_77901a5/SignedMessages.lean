@@ -19,7 +19,7 @@ theorem safeSignedMessagesSource (evm : EVM.State) (key : UInt256)
     ExecTransitionBody config contract evm (signedMessagesArgs key) signedmessagesTransition.body
       (.returned { contract := contract, locals := signedMessagesArgs key } evm
         (some [.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mapSlot key ⟨7⟩)).toNat)])) := by
+          (evm.storage.load (mapSlot key ⟨7⟩)).toNat)])) := by
   apply uint256GetterBodyReturns evm (signedMessagesArgs key)
     (er := { base := "signedMessages", steps := [.mindex
       (.fixedBytes abiBytes32Width (EVM.Word.toBytesBE key))] }) hvalue
@@ -73,11 +73,11 @@ theorem safeSignedmessagesBodyCore
         have hret := safeSignedMessagesTrace h957 (by simp)
         have hbody := safeSignedMessagesSource (initState σ σ₀ (.ofUInt256 g) A I)
           (calldataWord I.calldata 4) hvalue
+        rw [storage_initState_load] at hbody
         refine RDret.reEquivElim hcode hret fun _ _ hsuccess ↦ ?_
         exact reEquivSelectorExecution hdispatch (decodeCalldataBytes32Word hlen hbig) hbody
           (.success hsuccess rfl rfl (.abi (returnEquiv_of_encode
-            (by simpa [uint256, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-              State.lookupAccount] using
+            (by simpa [uint256, solcSlotWordAt] using
                 (uint256ReturnEncoding
                   (solcSlotWordAt (mapSlot (calldataWord I.calldata 4) ⟨7⟩) σ I))))))
       · have hrev := safeDecodeWordRevert h9894 (by simp)

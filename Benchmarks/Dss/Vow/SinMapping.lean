@@ -116,8 +116,7 @@ theorem vowSinMappingBodyCore
         (.returned { contract := contract, locals := locals }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (sinMappingSlotFor I) σ I).toNat))])) := by
-    simpa [sinTransition, sinMappingSlotFor, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, locals, key] using
+    simpa [sinTransition, sinMappingSlotFor, solcSlotWordAt, storage_initState_load, locals, key] using
       vowUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := sinRef (.var "arg0")) (er := sinMappingEvaledRef I)

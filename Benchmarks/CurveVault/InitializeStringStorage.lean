@@ -5,9 +5,9 @@ import Benchmarks.CurveVault.StringSource
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.VyperDispatch
 namespace Benchmarks.CurveVault
 
-def vaultStringState (evm : State) (slot : UInt256) (length : Nat) (data : ByteArray) : State :=
-  Stele.EVM.setStorage evm
-    (vyperWriteDataWords ((Stele.EVM.storage evm).store slot (UInt256.ofNat length))
+def vaultStringState (evm : EVM.State) (slot : UInt256) (length : Nat) (data : ByteArray) : State :=
+  evm.setStorage
+    (vyperWriteDataWords (evm.storage.store slot (UInt256.ofNat length))
       slot data 0 ((length + 31) / 32))
 
 def vaultStringAccounts (I : ExecutionEnv) (σ : AccountMap) (slot : UInt256)
@@ -17,7 +17,7 @@ def vaultStringAccounts (I : ExecutionEnv) (σ : AccountMap) (slot : UInt256)
   if length ≤ 32 then σ1 else
     sstoreAccountMap I.codeOwner σ1 (slot + ⟨2⟩) (uInt256OfByteArray (data.readWithPadding 32 32))
 
-theorem vaultAssignString (isName : Bool) (evm : State) (locals : Store) (length : Nat) (data : ByteArray)
+theorem vaultAssignString (isName : Bool) (evm : EVM.State) (locals : Store) (length : Nat) (data : ByteArray)
     (hbase : locals.get? (if isName then "name" else "symbol") = none)
     (hcap : length ≤ if isName then 64 else 34) (hdata : data.size = 64) :
     assignStorageRef? config {contract := contract, locals := locals} evm .storage
@@ -36,22 +36,20 @@ theorem vaultAssignString (isName : Bool) (evm : State) (locals : Store) (length
       (show ("symbol" == "name") = false from rfl),
       EvalResult.bind, bind, pure] <;> rfl
 
-theorem vaultStringState_source {s0 evm : State} {I : ExecutionEnv} {σ : AccountMap}
+theorem vaultStringState_source {s0 evm : EVM.State} {I : ExecutionEnv} {σ : AccountMap}
     (hs : SourceState s0 I σ evm) (slot : UInt256) (length : Nat) (data : ByteArray)
     (hpos : 0 < length) (hcap : length ≤ 64) :
     SourceState s0 I (vaultStringAccounts I σ slot length data) (vaultStringState evm slot length data) := by
-  have hs0 := hs.storageWrite slot (UInt256.ofNat length)
-  have hs1 := hs0.storageWrite (slot + ⟨1⟩) (uInt256OfByteArray (data.readWithPadding 0 32))
+  have hs0 := SourceState.slotWrite hs slot (UInt256.ofNat length)
+  have hs1 := SourceState.slotWrite hs0 (slot + ⟨1⟩) (uInt256OfByteArray (data.readWithPadding 0 32))
   by_cases hshort : length ≤ 32
   · have hc : (length + 31) / 32 = 1 := by omega
     simpa only [vaultStringAccounts, if_pos hshort, vaultStringState, hc, vyperWriteDataWords,
-      setStorage_slotStore, Stele.EVM.setStorage_store, setStorage_storage,
-      storageStore_executionEnv, hs.env] using hs1
+      setStorage_store_setStorage] using hs1
   · have hc : (length + 31) / 32 = 2 := by omega
-    have hs2 := hs1.storageWrite (slot + ⟨2⟩) (uInt256OfByteArray (data.readWithPadding 32 32))
+    have hs2 := SourceState.slotWrite hs1 (slot + ⟨2⟩) (uInt256OfByteArray (data.readWithPadding 32 32))
     simpa only [vaultStringAccounts, if_neg hshort, vaultStringState, hc, vyperWriteDataWords,
-      setStorage_slotStore, Stele.EVM.setStorage_store, setStorage_storage,
-      storageStore_executionEnv, hs.env] using hs2
+      setStorage_store_setStorage] using hs2
 
 theorem vaultStringPayload_word (mem data : ByteArray) (off : Nat)
     (hmem : 448 ≤ mem.size) (hoff : off ≤ 32) (hdata : mem.readWithPadding 384 64 = data) :

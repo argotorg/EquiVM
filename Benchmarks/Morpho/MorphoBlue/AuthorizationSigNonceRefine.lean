@@ -89,7 +89,7 @@ theorem morphoAuthorizationNonceRefine {v : MorphoImmutables} {ee : ExecutionEnv
   obtain ⟨a3, k3, C3, rd3⟩ := morphoAuthorizationNonceStoreOk (v := v) a hstack hperm hn rd2
   have hs1 : SourceState s0 ee (authorizationNonceAccounts a n σ ee) evm1 := by
     simpa only [evm1, storeAuthorizationNonce, hs.env] using
-      hs.storageWrite (authorizationNonceSlot a) (n + UInt256.ofNat 1)
+      SourceState.slotWrite hs (authorizationNonceSlot a) (n + UInt256.ofNat 1)
   exact .ok (pref2.step (ExecStmt.requireTrue (by simpa only [hn, decide_true] using hnEval)))
     hl1 hs1 hperm rd3
 

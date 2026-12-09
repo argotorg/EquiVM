@@ -38,8 +38,8 @@ theorem verifyRevokeRun {L : Store} {ee : ExecutionEnv} {g : Sat256} {s0 evm : E
         (.ok {contract := contract,locals := L1,immutables := immStore v} (nonceStore evm r.revoker)) :=
       ExecBlock.consNormal hw ExecBlock.nil
     refine HeapReturnOrStatic.prepend ?_ hwb (MemoryPrefix.refl _ _) (le_refl _)
-    have hs' := hs.readModifyWrite (nonceSlot r.revoker) (fun w => w+UInt256.ofNat 1)
-    have hnonce : solcSlotWord σ ee (nonceSlot r.revoker) = nonce := (hs.storageRead _).symm
+    have hs' := hs.slotReadModifyWrite (nonceSlot r.revoker) (fun w => w+UInt256.ofNat 1)
+    have hnonce : solcSlotWord σ ee (nonceSlot r.revoker) = nonce := (hs.slotRead _).symm
     have hr := verifyRevokeHashEVM v hstack hp hv hh hheap rd
     rw [hnonce] at hr hs'
     have hb : heap.toNat < UInt256.size := heap.val.isLt

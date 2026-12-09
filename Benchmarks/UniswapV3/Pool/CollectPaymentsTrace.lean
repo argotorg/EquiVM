@@ -18,7 +18,7 @@ theorem SourceState.collectPaymentState {s0 ee σ evm} (hs : SourceState s0 ee �
     (key : UInt256) (second : Bool) (amount : UInt256) :
     SourceState s0 ee (collectPaymentMap σ ee key second amount)
       (collectPaymentState evm key second amount) := by
-  have h := hs.readModifyWrite (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3)
+  have h := hs.slotReadModifyWrite (solcMappingSlot ⟨7⟩ key + UInt256.ofNat 3)
     (fun old => protocolFeeUpdateWord second old (UInt256.sub (positionOwedWord key second σ ee) amount))
   simpa only [collectPaymentMap, Benchmarks.UniswapV3.Pool.collectPaymentState,
     storePositionOwed, hs.accounts, hs.env, solcSlotWordAt] using h

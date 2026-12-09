@@ -30,7 +30,7 @@ theorem cometAbsorbSeizeUser {v : CometWithExtendedAssetListImmutables}
       UInt256.land (UInt256.ofNat (2^128-1))
         (solcSlotWord σ ee (userCollateralSlot account asset)) :: assetPtr :: R)
     _ _ _ _ _ _ at r1
-  rw [u256_land_comm (UInt256.ofNat (2^128-1)), ← hs.storageRead] at r1
+  rw [u256_land_comm (UInt256.ofNat (2^128-1)), ← hs.slotRead] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 4 + 6 ≤ 1024; omega) (addressWord_val_canonical account)
     (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1

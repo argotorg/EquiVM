@@ -74,7 +74,7 @@ theorem easGetTimestampBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
             (by simp only [easEntryLocals,
                   store_get_ne _ _ (by decide : ("__calldata" == "data") = false),
                   store_get_ne _ _ (by decide : ("$EAS.freeMemory" == "data") = false), store_get_self])
-          exact hread
+          simpa only [timestampWord, storage_initState_load] using hread
         · exact returnEquiv_of_encode (uintReturnEncoding ⟨64, by decide⟩ value
             (u256LandMaskToNatLtOfToNat _ _ (by decide)))
       · have rd2 := easBlocks.eas_block_2180_taken (immWords := wordsOf (immStore v)) (by simp)

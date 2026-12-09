@@ -56,8 +56,7 @@ theorem gemJoinIlkBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.fixedBytes bytes32Width (EVM.Word.toBytesBE (gemJoinIlkWord σ I)))])) := by
-    simpa [ilkTransition, gemJoinIlkWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       gemJoinBytes32GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := ilkRef) (er := ({ base := "ilk", steps := [] } : EvaledStorageRef))
@@ -65,6 +64,8 @@ theorem gemJoinIlkBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [ilkRef])
         (by simp [evalStorageRef, evalStorageRefSteps, ilkRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [ilkTransition, gemJoinIlkWord, solcSlotWordAt] using h
   exact gemJoinBytes32GetterBodyCore (entry := ⟨420⟩) (returnPc := ⟨318⟩)
     (routine := ⟨1538⟩) (slot := ⟨2⟩)
     hcode (gemJoinDispatchIlk hsel) (gemJoinDecode_ilk hsz)

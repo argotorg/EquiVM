@@ -14,7 +14,7 @@ def feeGrowthWord (second : Bool) (σ : AccountMap) (ee : ExecutionEnv) : UInt25
   solcSlotWordAt (feeGrowthSlot second) σ ee
 
 def storeFeeGrowth (evm : EVM.State) (second : Bool) (value : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner (feeGrowthSlot second) value
+  evm.setStorage (evm.storage.store (feeGrowthSlot second) value)
 
 theorem evalFeeGrowth (locals imms : Store) (evm : EVM.State) (second : Bool)
     (hbase : locals.get? (feeGrowthName second) = none) :
@@ -36,7 +36,8 @@ theorem assignFeeGrowth (locals imms : Store) (evm : EVM.State) (second : Bool) 
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, bind, pure])
     (by cases second <;> dsimp only <;> decide +kernel) poolStorageBackend_eq
     (by cases second <;> rfl) (Or.inl ⟨_, rfl⟩)
-  exact storageLocStore_uint256_own evm (feeGrowthSlot second) value
+  rw [storageLocStore_uint256]
+  rfl
 
 def addFeeGrowth (evm : EVM.State) (second : Bool) (amount : UInt256) : EVM.State :=
   storeFeeGrowth evm second (feeGrowthWord second evm.accountMap evm.executionEnv + amount)
@@ -48,8 +49,9 @@ def addFeeGrowthMap (σ : AccountMap) (ee : ExecutionEnv) (second : Bool)
 theorem SourceState.addFeeGrowth {s0 ee σ evm} (hs : SourceState s0 ee σ evm)
     (second : Bool) (amount : UInt256) :
     SourceState s0 ee (addFeeGrowthMap σ ee second amount) (addFeeGrowth evm second amount) := by
-  have h := hs.readModifyWrite (feeGrowthSlot second) (fun old ↦ old + amount)
-  simpa only [addFeeGrowthMap, Benchmarks.UniswapV3.Pool.addFeeGrowth, storeFeeGrowth,
-    feeGrowthWord, hs.accounts, hs.env, solcSlotWordAt] using h
+  have h := hs.slotWrite (feeGrowthSlot second) (feeGrowthWord second σ ee + amount)
+  obtain ⟨_, he, ha⟩ := hs
+  subst ha he
+  exact h
 
 end Benchmarks.UniswapV3.Pool

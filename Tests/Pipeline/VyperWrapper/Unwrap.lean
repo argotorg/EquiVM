@@ -53,7 +53,7 @@ theorem uDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort :
 /-- `shares[msg.sender] := v` through the backend. -/
 theorem assignSharesCaller (imms L : Store) (evm : EVM.State) (v : UInt256) (hL : L.get? "shares" = none) :
     assignStorageRef? config (frame imms L) evm .storage shRef (uint256Value v) =
-      .ok (frame imms L, Stele.EVM.storageStore evm evm.executionEnv.codeOwner (sharesSlot evm.executionEnv.source) v) := by
+      .ok (frame imms L, storeSlot evm (sharesSlot evm.executionEnv.source) v) := by
   apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
     (er := { base := "shares", steps := [.mindex (.address evm.executionEnv.source)] })
     (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (sharesSlot evm.executionEnv.source))
@@ -61,17 +61,19 @@ theorem assignSharesCaller (imms L : Store) (evm : EVM.State) (v : UInt256) (hL 
     (her := by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, valueToKey?,
       EvalResult.bind, EvalResult.ofOption, bind, pure, evalExpr?, envValue])
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, Syntax.contractSyntax]) (hloc := rfl)
+  apply storageLocStore_plain
   erw [storageLocStore_uint256]
 
 /-- `totalShares := v` through the backend. -/
 theorem assignTs (imms L : Store) (evm : EVM.State) (v : UInt256) (hL : L.get? "totalShares" = none) :
     assignStorageRef? config (frame imms L) evm .storage tsRef (uint256Value v) =
-      .ok (frame imms L, Stele.EVM.storageStore evm evm.executionEnv.codeOwner (UInt256.ofNat 2) v) := by
+      .ok (frame imms L, storeSlot evm (UInt256.ofNat 2) v) := by
   apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
     (er := { base := "totalShares", steps := [] })
     (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 2))
     (hbase := hL) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
+  apply storageLocStore_plain
   erw [storageLocStore_uint256]
 
 /-! ### The memories along the body -/
@@ -108,7 +110,7 @@ theorem uM6_read96 (t : UInt256) (I : ExecutionEnv) (hw amt : UInt256) :
 theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (wrapperSelBytes 5)) :
+    (hsel : selIs I (wrapperSelBytes 5)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 5) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -141,7 +143,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
     fun evm => evalVar imms _ _ "sharesOut" _ (store_get_self _ _ _)
   have hsh0 : evalExpr? config (frame imms (uStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.storage shRef) =
       .ok (uint256Value (solcSlotWordAt (sharesSlot I.source) σ I)) := by
-    rw [evalSharesCallerRead imms _ _ (by simp), storageLoad_initState_ofUInt256_solcSlotWordAt]
+    rw [evalSharesCallerRead imms _ _ (by simp), slotLoad_initState_solcSlotWordAt]
     rfl
   have hge := evalExpr_ge_words hsh0 (hso0 _)
   -- pc 919: `shares[msg.sender] >= sharesOut`
@@ -243,7 +245,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
     evalVar imms _ _ "held" _ (by rw [hL2]; exact store_get_self _ _ _)
   have htsPost : evalExpr? config (frame imms L2) evm' (.storage tsRef) =
       .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 2) σ' I)) := by
-    rw [evalTsRead imms _ _ (by simp [hL2, hL1]), hs'.storageRead]; rfl
+    rw [evalTsRead imms _ _ (by simp [hL2, hL1]), hs'.slotRead]; rfl
   -- pc 1106: `sharesOut * held`
   by_cases hfit : (argWord I).toNat * hw.toNat < UInt256.size
   swap
@@ -301,7 +303,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
     evalVar imms _ _ "sharesOut" _ (by rw [hL3, store_get_ne _ _ (by decide), hL2, store_get_ne _ _ (by decide), hL1, store_get_ne _ _ (by decide)]; exact store_get_self _ _ _)
   have hsh' : evalExpr? config (frame imms L3) evm' (.storage shRef) =
       .ok (uint256Value (solcSlotWordAt (sharesSlot I.source) σ' I)) := by
-    rw [evalSharesCallerRead imms _ _ (by simp [hL3, hL2, hL1]), hs'.storageRead, hs'.env]
+    rw [evalSharesCallerRead imms _ _ (by simp [hL3, hL2, hL1]), hs'.slotRead, hs'.env]
     rfl
   obtain ⟨-, -, -, -, hu4, hu5⟩ := uM_sizes (addrWord a) I hw amt
   have hkec5 := keccak_hashMem_ge (uM5 (addrWord a) I hw amt) I (by rw [hu4]; decide)
@@ -341,11 +343,11 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
   have hsub1 := evalExpr_uint256_sub hsh' (hso3 _) hund
   set sh1 := UInt256.sub (solcSlotWordAt (sharesSlot I.source) σ' I) (argWord I) with hsh1
   have hassign1 : assignStorageRef? config (frame imms L3) evm' .storage shRef (uint256Value sh1) =
-      .ok (frame imms L3, Stele.EVM.storageStore evm' I.codeOwner (sharesSlot I.source) sh1) := by
+      .ok (frame imms L3, storeSlot evm' (sharesSlot I.source) sh1) := by
     rw [assignSharesCaller imms _ _ _ (by simp [hL3, hL2, hL1]), hs'.env]
-  set evm1 := Stele.EVM.storageStore evm' I.codeOwner (sharesSlot I.source) sh1 with hevm1
+  set evm1 := storeSlot evm' (sharesSlot I.source) sh1 with hevm1
   have hs1 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) evm1 :=
-    hs'.storageWrite _ _
+    hs'.slotWrite _ _
   by_cases hperm : I.perm = true
   swap
   · -- static mode: the `shares` store (pc 1191) halts
@@ -373,7 +375,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
   -- pc 1186: the `shares` store, then `totalShares - sharesOut`
   have hts1 : evalExpr? config (frame imms L3) evm1 (.storage tsRef) =
       .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 2) (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) I)) := by
-    rw [evalTsRead imms _ _ (by simp [hL3, hL2, hL1]), hs1.storageRead]; rfl
+    rw [evalTsRead imms _ _ (by simp [hL3, hL2, hL1]), hs1.slotRead]; rfl
   set ts1 := solcSlotWordAt (UInt256.ofNat 2) (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) I with hts1def
   by_cases hund2 : (argWord I).toNat ≤ ts1.toNat
   swap
@@ -409,12 +411,12 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
   have hsub2 := evalExpr_uint256_sub hts1 (hso3 _) hund2
   set ts2 := UInt256.sub ts1 (argWord I) with hts2
   have hassign2 : assignStorageRef? config (frame imms L3) evm1 .storage tsRef (uint256Value ts2) =
-      .ok (frame imms L3, Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 2) ts2) := by
-    rw [assignTs imms _ _ _ (by simp [hL3, hL2, hL1]), hs1.env]
-  set evm2 := Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 2) ts2 with hevm2
+      .ok (frame imms L3, storeSlot evm1 (UInt256.ofNat 2) ts2) := by
+    rw [assignTs imms _ _ _ (by simp [hL3, hL2, hL1])]
+  set evm2 := storeSlot evm1 (UInt256.ofNat 2) ts2 with hevm2
   have hs2 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
       (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) (UInt256.ofNat 2) ts2) evm2 :=
-    hs1.storageWrite _ _
+    hs1.slotWrite _ _
   -- pc 1209: the `totalShares` store and the `CALL` at 1254
   obtain ⟨_, _, _, rd12⟩ := wrapperBlocks.wrapper_block_1209 (immWords := wordsOf imms) (by simp) hperm rd11
   simp only [wrapperBlocks.wrapper_block_1209_stack, wrapperBlocks.wrapper_block_1209_memory, wordsOf_TOKEN' hget,

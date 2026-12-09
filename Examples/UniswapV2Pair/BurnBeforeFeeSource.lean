@@ -32,7 +32,7 @@ theorem evalExpr_burn_liquidity (evm : EVM.State) (locals : Store)
       uint256St, storageTypeStep?]) (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, burnLiquidityWord, burnFunctionFromSlot,
     burnFunctionFromBalanceWord,
-    storageLocLoad_uint256_own]
+    storageLocLoad_uint256]
 
 theorem burnLiquidityStore_reserve0
     (reserveEvm callEvm : EVM.State) (I : ExecutionEnv) (balance0 balance1 : UInt256) :
@@ -94,7 +94,7 @@ abbrev burnBeforeFeePrefix : List Stmt :=
 theorem uniswapBurnBeforeFeePrefix
     (evm evm0 evm1 : EVM.State) (I : ExecutionEnv) (balance0 balance1 : UInt256)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩)
+    (hunlocked : evm.storage.load ⟨12⟩ = ⟨1⟩)
     (hfirst : ExecBlock config
       { contract := contract, locals := burnCacheStore (uniswapLockEnteredState evm) I }
       (uniswapLockEnteredState evm) (balanceOfThisStmts (.var "_token0") "balance0")

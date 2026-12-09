@@ -186,6 +186,10 @@ theorem poolManagerTransferBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManage
             hwv hhi hcanon hsp hid (store_get_self _ _ _) hbase
           rw [transferResult, show evm0.executionEnv = I from rfl] at hbody
           obtain ⟨aws, ks, Cs, rdSub⟩ := transferLoadTrace v (by simp) entryMemory_size rdReturn
+          have hload : balanceWord evm0 (accountWord I.source) id =
+              solcSlotWordAt (balanceSlot (accountWord I.source) id) σ I :=
+            storage_load_eq_solcSlotWordAt evm0 I _ rfl
+          rw [← hload] at rdSub
           have hmem1 := nestedMappingMemory_size (accountWord I.source) id ⟨4⟩ entryMemory_size
           by_cases hsub : amount.toNat ≤ (balanceWord evm0 (accountWord I.source) id).toNat
           · have hjumpStore : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11188) = true := by
@@ -202,19 +206,13 @@ theorem poolManagerTransferBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManage
               obtain ⟨awr, kr, Cr, rdAdd⟩ := transferCreditLoadTrace v (by simp) hmem1 hcanon hperm rdStore
               have hacc1 : sstoreAccountMap I.codeOwner σ (balanceSlot (accountWord I.source) id)
                   (UInt256.sub (balanceWord evm0 (accountWord I.source) id) amount) = evm1.accountMap :=
-                (storageStore_accountMap evm0 I.codeOwner (balanceSlot (accountWord I.source) id)
-                  (UInt256.sub (balanceWord evm0 (accountWord I.source) id) amount)).symm
+                (setStorage_storage_store_accountMap evm0 _ _).symm
               have hload2 : balanceWord evm1 receiver id =
                   solcSlotWordAt (balanceSlot receiver id)
                     (sstoreAccountMap I.codeOwner σ (balanceSlot (accountWord I.source) id)
                       (UInt256.sub (balanceWord evm0 (accountWord I.source) id) amount)) I := by
-                unfold balanceWord
-                change Stele.EVM.storageLoad (balancePost evm0 (accountWord I.source) id
-                  (UInt256.sub (balanceWord evm0 (accountWord I.source) id) amount))
-                  (balancePost evm0 (accountWord I.source) id
-                    (UInt256.sub (balanceWord evm0 (accountWord I.source) id) amount)).executionEnv.codeOwner _ = _
-                rw [balancePost_env]
-                exact storageLoad_after_initState_store _ _ _
+                rw [hacc1]
+                exact storage_load_eq_solcSlotWordAt evm1 I _ (balancePost_env _ _ _ _)
               rw [← hload2] at rdAdd
               by_cases hadd : (balanceWord evm1 receiver id).toNat + amount.toNat < UInt256.size
               · rw [if_pos hadd] at hbody
@@ -233,11 +231,8 @@ theorem poolManagerTransferBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManage
                     (balanceSlot receiver id) (balanceWord evm1 receiver id + amount) =
                     (transferPost evm0 receiver id amount).accountMap := by
                   rw [hacc1]
-                  change _ = (Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-                    (balanceSlot receiver id) (balanceWord evm1 receiver id + amount)).accountMap
-                  rw [show evm1.executionEnv = I from balancePost_env _ _ _ _]
-                  exact (storageStore_accountMap evm1 I.codeOwner (balanceSlot receiver id)
-                    (balanceWord evm1 receiver id + amount)).symm
+                  change _ = (evm1.setStorage (evm1.storage.store (balanceSlot receiver id) (balanceWord evm1 receiver id + amount))).accountMap
+                  rw [setStorage_storage_store_accountMap, show evm1.executionEnv = I from balancePost_env _ _ _ _]
                 exact hret.reEquivExecutionGen hcode hd hdec hbody hacc2
                   (returnEquiv_of_encode (boolReturnEncoding true))
               · rw [if_neg hadd] at hbody

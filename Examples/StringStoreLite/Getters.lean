@@ -517,35 +517,24 @@ proofs below can keep reasoning about account maps. -/
 /-- `stringLength?` applied to the executing account's storage. -/
 abbrev stringLengthEvm? (cfg : Config) (evm : EVM.State) (ref : EvaledStorageRef) :
     EvalResult Nat :=
-  stringLength? cfg (Stele.EVM.storage evm) ref
+  stringLength? cfg evm.storage ref
 
 /-- `stringWrite?` applied to the executing account's storage, written back to the state. -/
 def stringWriteEvm? (cfg : Config) (evm : EVM.State) (ref : EvaledStorageRef)
     (ty : StorageType) (value : Value) : EvalResult EVM.State :=
-  (stringWrite? cfg (Stele.EVM.storage evm) ref ty value).bind
-    (fun s => .ok (Stele.EVM.setStorage evm s))
-
-/-- Solidity data-word writes on the executing account's storage. -/
-def evmWriteDataWords (evm : EVM.State) (baseSlot : UInt256) (bytes : ByteArray)
-    (idx fuel : Nat) : EVM.State :=
-  Stele.EVM.setStorage evm
-    (writeSolidityBytesDataWordsFrom (Stele.EVM.storage evm) baseSlot bytes idx fuel)
-
-/-- Solidity data-word clears on the executing account's storage. -/
-def evmClearDataWords (evm : EVM.State) (baseSlot : UInt256) (idx fuel : Nat) : EVM.State :=
-  Stele.EVM.setStorage evm
-    (clearSolidityBytesDataWordsFrom (Stele.EVM.storage evm) baseSlot idx fuel)
+  (stringWrite? cfg evm.storage ref ty value).bind
+    (fun s => .ok (evm.setStorage s))
 
 theorem stringWriteEvm?_ok {cfg : Config} {evm : EVM.State} {ref : EvaledStorageRef}
     {ty : StorageType} {value : Value} {s : SlotMap}
-    (h : stringWrite? cfg (Stele.EVM.storage evm) ref ty value = .ok s) :
-    stringWriteEvm? cfg evm ref ty value = .ok (Stele.EVM.setStorage evm s) := by
+    (h : stringWrite? cfg evm.storage ref ty value = .ok s) :
+    stringWriteEvm? cfg evm ref ty value = .ok (evm.setStorage s) := by
   simp only [stringWriteEvm?] at h ⊢
   rw [h]; rfl
 
 theorem stringWriteEvm?_revert {cfg : Config} {evm : EVM.State} {ref : EvaledStorageRef}
     {ty : StorageType} {value : Value}
-    (h : stringWrite? cfg (Stele.EVM.storage evm) ref ty value = .revert) :
+    (h : stringWrite? cfg evm.storage ref ty value = .revert) :
     stringWriteEvm? cfg evm ref ty value = .revert := by
   simp only [stringWriteEvm?] at h ⊢
   rw [h]; rfl
@@ -553,72 +542,72 @@ theorem stringWriteEvm?_revert {cfg : Config} {evm : EVM.State} {ref : EvaledSto
 theorem stringWriteEvm?_eq_ok {cfg : Config} {evm evm' : EVM.State} {ref : EvaledStorageRef}
     {ty : StorageType} {value : Value}
     (h : stringWriteEvm? cfg evm ref ty value = .ok evm') :
-    ∃ s, cfg.storageBackend.write ref ty value (Stele.EVM.storage evm) = .ok s ∧
-      Stele.EVM.setStorage evm s = evm' := by
+    ∃ s, cfg.storageBackend.write ref ty value evm.storage = .ok s ∧
+      evm.setStorage s = evm' := by
   unfold stringWriteEvm? at h
-  cases hw : stringWrite? cfg (Stele.EVM.storage evm) ref ty value <;>
+  cases hw : stringWrite? cfg evm.storage ref ty value <;>
     simp only [hw, EvalResult.bind, EvalResult.ok.injEq, reduceCtorEq] at h
   exact ⟨_, hw, h⟩
 
 theorem stringWriteEvm?_eq_revert {cfg : Config} {evm : EVM.State} {ref : EvaledStorageRef}
     {ty : StorageType} {value : Value}
     (h : stringWriteEvm? cfg evm ref ty value = .revert) :
-    cfg.storageBackend.write ref ty value (Stele.EVM.storage evm) = .revert := by
+    cfg.storageBackend.write ref ty value evm.storage = .revert := by
   unfold stringWriteEvm? at h
-  cases hw : stringWrite? cfg (Stele.EVM.storage evm) ref ty value <;>
+  cases hw : stringWrite? cfg evm.storage ref ty value <;>
     simp only [hw, EvalResult.bind, reduceCtorEq] at h
   exact hw
 
-/-- Re-lifting a function of the storage just written collapses to a single lift. -/
-theorem setStorage_setStorage_comp (evm : EVM.State) (s : SlotMap)
-    (f : SlotMap → SlotMap) :
-    Stele.EVM.setStorage (Stele.EVM.setStorage evm s)
-        (f (Stele.EVM.storage (Stele.EVM.setStorage evm s))) =
-      Stele.EVM.setStorage evm (f s) := by
-  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none =>
-      rw [setStorage_of_get?_none hacc, setStorage_of_get?_none hacc,
-        setStorage_of_get?_none hacc]
-  | some acc =>
-      rw [storage_setStorage (by rw [hacc]; exact Option.some_ne_none _),
-        setStorage_setStorage]
+/-- A backend write on the slot map `s` of a threaded state. -/
+theorem stringWriteEvm?_threaded {cfg : Config} {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    {s s' : SlotMap} {ref : EvaledStorageRef} {ty : StorageType} {value : Value}
+    (h : stringWrite? cfg s ref ty value = .ok s') :
+    stringWriteEvm? cfg (evm₀.setStorage s) ref ty value =
+      .ok (evm₀.setStorage s') := by
+  rw [stringWriteEvm?_ok (s := s') (by rwa [storage_setStorage hex]), setStorage_setStorage]
 
-/-- A storage write on the executing account, as a lift of a slot-map store. -/
-theorem storageStore_eq_setStorage (evm : EVM.State) (key value : UInt256) :
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner key value =
-      Stele.EVM.setStorage evm (SlotMap.store (Stele.EVM.storage evm) key value) :=
-  (Stele.EVM.setStorage_store evm key value).symm
+theorem accountMap_insert_self_of_get? {σ : AccountMap} {a : AccountAddress} {acc : Account}
+    (hacc : σ.get? a = some acc) : σ.insert a acc = σ := by
+  apply Std.ExtTreeMap.ext_getElem?
+  intro k
+  by_cases hk : a = k
+  · subst hk
+    simp only [Std.ExtTreeMap.getElem?_insert_self]
+    rw [← Std.ExtTreeMap.get?_eq_getElem?, hacc]
+  · have hcmp : compare a k ≠ .eq := fun h => hk (Std.LawfulEqCmp.eq_of_compare h)
+    simp [Std.ExtTreeMap.getElem?_insert, hcmp]
 
-@[simp] theorem evmWriteDataWords_executionEnv (evm : EVM.State) (baseSlot : UInt256)
-    (bytes : ByteArray) (idx fuel : Nat) :
-    (evmWriteDataWords evm baseSlot bytes idx fuel).executionEnv = evm.executionEnv := by
-  simp [evmWriteDataWords]
+theorem solidityDataWordsForwardFrom_insert_storage (owner : AccountAddress) (σ : AccountMap)
+    (acc : Account) (base : UInt256) (bytes : ByteArray) :
+    ∀ (s : SlotMap) (idx fuel : Nat),
+      solidityDataWordsForwardFrom owner (σ.insert owner { acc with storage := s }) base bytes
+          idx fuel =
+        σ.insert owner
+          { acc with storage := writeSolidityBytesDataWordsFrom s base bytes idx fuel }
+  | _, _, 0 => rfl
+  | s, idx, n + 1 => by
+      simp only [solidityDataWordsForwardFrom, writeSolidityBytesDataWordsFrom]
+      rw [sstoreAccountMap_insert_storage]
+      exact solidityDataWordsForwardFrom_insert_storage owner σ acc base bytes _ (idx + 1) n
 
-theorem evmWriteDataWords_accountMap (evm : EVM.State) (baseSlot : UInt256)
-    (bytes : ByteArray) (idx fuel : Nat) :
-    (evmWriteDataWords evm baseSlot bytes idx fuel).accountMap =
-      solidityDataWordsForwardFrom evm.executionEnv.codeOwner evm.accountMap
-        baseSlot bytes idx fuel :=
-  writeSolidityBytesDataWordsFrom_accountMap evm baseSlot bytes idx fuel
-
-@[simp] theorem evmClearDataWords_executionEnv (evm : EVM.State) (baseSlot : UInt256)
+theorem solidityDataWordsForwardFrom_of_get? {σ : AccountMap} {owner : AccountAddress}
+    {acc : Account} (hacc : σ.get? owner = some acc) (base : UInt256) (bytes : ByteArray)
     (idx fuel : Nat) :
-    (evmClearDataWords evm baseSlot idx fuel).executionEnv = evm.executionEnv := by
-  simp [evmClearDataWords]
+    solidityDataWordsForwardFrom owner σ base bytes idx fuel =
+      σ.insert owner
+        { acc with storage := writeSolidityBytesDataWordsFrom acc.storage base bytes idx fuel } := by
+  have h := solidityDataWordsForwardFrom_insert_storage owner σ acc base bytes acc.storage idx fuel
+  rwa [show ({ acc with storage := acc.storage } : Account) = acc from rfl,
+    accountMap_insert_self_of_get? hacc] at h
 
-theorem evmClearDataWords_accountMap (evm : EVM.State) (baseSlot : UInt256)
-    (idx fuel : Nat) :
-    (evmClearDataWords evm baseSlot idx fuel).accountMap =
-      clearDataWordsForwardFrom evm.executionEnv.codeOwner evm.accountMap
-        (solidityBytesDataBaseSlot baseSlot) (UInt256.ofNat idx) fuel :=
-  clearSolidityBytesDataWordsFrom_accountMap evm baseSlot idx fuel
-
-theorem setStorage_store_eq_storageStore (evm : EVM.State) (s : SlotMap)
-    (key value : UInt256) :
-    Stele.EVM.setStorage evm (SlotMap.store s key value) =
-      Stele.EVM.storageStore (Stele.EVM.setStorage evm s) evm.executionEnv.codeOwner
-        key value :=
-  setStorage_slotStore evm s key value
+theorem clearDataWordsForwardFrom_of_get? {σ : AccountMap} {owner : AccountAddress}
+    {acc : Account} (hacc : σ.get? owner = some acc) (baseSlot : UInt256) (idx fuel : Nat) :
+    clearDataWordsForwardFrom owner σ (solidityBytesDataBaseSlot baseSlot) (UInt256.ofNat idx) fuel =
+      σ.insert owner
+        { acc with storage := clearSolidityBytesDataWordsFrom acc.storage baseSlot idx fuel } := by
+  have h := clearDataWordsForwardFrom_insert_storage owner σ acc baseSlot acc.storage idx fuel
+  rwa [show ({ acc with storage := acc.storage } : Account) = acc from rfl,
+    accountMap_insert_self_of_get? hacc] at h
 
 /-! ## Stele-side string length facts -/
 
@@ -638,7 +627,7 @@ theorem currentLengthBodyReturns {evm : EVM.State} {n : Nat}
     (hlen : stringLengthEvm? stringStoreLiteConfig evm { base := "current" } = .ok n) :
     ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract evm ∅ currentLengthGetter.body
       (.returned { contract := stringStoreLiteContract, locals := ∅ } evm (some [(.int n)])) := by
-  change stringStoreLiteConfig.storageBackend.length { base := "current" } .string (Stele.EVM.storage evm) =
+  change stringStoreLiteConfig.storageBackend.length { base := "current" } .string evm.storage =
     .ok n at hlen
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true hwv)).returns (by
@@ -652,7 +641,7 @@ theorem currentLengthBodyReverts {evm : EVM.State}
     (hlen : stringLengthEvm? stringStoreLiteConfig evm { base := "current" } = .revert) :
     ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract evm ∅ currentLengthGetter.body
       .reverted := by
-  change stringStoreLiteConfig.storageBackend.length { base := "current" } .string (Stele.EVM.storage evm) =
+  change stringStoreLiteConfig.storageBackend.length { base := "current" } .string evm.storage =
     .revert at hlen
   exact ExecFuncBody.execBlockRevert <|
     (ABlock.start.requireStep (evalCallvalueEq_true hwv)).run
@@ -674,32 +663,64 @@ theorem currentLengthBodyRevertsOfLength {evm : EVM.State}
       .reverted :=
   currentLengthBodyReverts hwv (currentLengthResolve evm) hlen
 
+theorem currentResolve (evm : EVM.State) (locals : Store) (hl : locals["current"]? = none) :
+    resolveStorageRef? stringStoreLiteConfig
+      { contract := stringStoreLiteContract, locals := locals } evm currentRef =
+        .ok ({ base := "current", steps := [] }, .string) := by
+  simp [resolveStorageRef?, evalStorageRef, evalStorageRefSteps, currentRef,
+    storageTypeAt?, stringStoreLiteConfig, stringStoreLiteContract, storageDecls, stringSt,
+    EvalResult.ofOption, EvalResult.bind, bind, pure, hl]
+
+/-- A string read on the slot map `s` that reverts, given that its length read reverts. -/
+theorem currentRead_revert_of_length {s : SlotMap}
+    (hlen : stringLength? stringStoreLiteConfig s { base := "current" } = .revert) :
+    stringStoreLiteConfig.storageBackend.read { base := "current", steps := [] } .string s =
+      .revert := by
+  simp [stringLength?, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?,
+    solidityReadBytesLength?, stringStoreLiteLayout, stringStoreLiteGeneratedLayout,
+    solidityNatResultToEval, bind] at hlen
+  have hdecode : solidityDecodeBytesLengthHeader (s.load ⟨0⟩) = .revert := by
+    cases h : solidityDecodeBytesLengthHeader (s.load ⟨0⟩) <;>
+      simp [h] at hlen
+    rfl
+  simp [solidityReadStorage?, stringStoreLiteConfig, solidityStorageBackend,
+    solidityStorageLength?, stringStoreLiteGeneratedLayout, solidityReadBytesValue?,
+    solidityBytesBaseSlotAndLength?, solidityValueResultToEval,
+    stringStoreLiteLayout, hdecode]
+
+theorem readCurrentZero {s : SlotMap} (hload : s.load ⟨0⟩ = ⟨0⟩) :
+    stringStoreLiteConfig.storageBackend.read { base := "current", steps := [] } .string s =
+      .ok (.bytes ByteArray.empty) := by
+  simp [solidityReadStorage?, stringStoreLiteConfig, solidityStorageBackend,
+    solidityStorageLength?, stringStoreLiteGeneratedLayout, solidityReadBytesValue?,
+    solidityBytesBaseSlotAndLength?, solidityValueResultToEval, stringStoreLiteLayout, hload,
+    solidityDecodeBytesLengthHeader_zero, EvalResult.bind, bind, pure]
+
+theorem evalCurrent_of_read {evm : EVM.State} {locals : Store} {v : Value}
+    (hl : locals["current"]? = none)
+    (h : stringStoreLiteConfig.storageBackend.read { base := "current", steps := [] } .string
+      evm.storage = .ok v) :
+    evalExpr? stringStoreLiteConfig { contract := stringStoreLiteContract, locals := locals }
+      evm (.storage currentRef) = .ok v := by
+  simp [evalExpr?, currentResolve evm locals hl, h, EvalResult.bind, bind]
+
+theorem evalCurrent_revert_of_read {evm : EVM.State} {locals : Store}
+    (hl : locals["current"]? = none)
+    (h : stringStoreLiteConfig.storageBackend.read { base := "current", steps := [] } .string
+      evm.storage = .revert) :
+    evalExpr? stringStoreLiteConfig { contract := stringStoreLiteContract, locals := locals }
+      evm (.storage currentRef) = .revert := by
+  simp [evalExpr?, currentResolve evm locals hl, h, EvalResult.bind, bind]
+
 theorem clearCurrentBodyRevertsOfRead {evm : EVM.State}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hlen : stringLengthEvm? stringStoreLiteConfig evm { base := "current" } = .revert) :
     ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract evm ∅ clearCurrentTransition.body
-      .reverted := by
-  have hresolve := currentLengthResolve evm
-  exact ExecFuncBody.execBlockRevert <|
+      .reverted :=
+  ExecFuncBody.execBlockRevert <|
     (ABlock.start.requireStep (evalCallvalueEq_true hwv)).run
-      (ExecBlock.consRevert (ExecStmt.letDeclRevert (by
-        rw [evalExpr?, hresolve]
-        simp [stringLengthEvm?, stringLength?, stringStoreLiteConfig, solidityStorageBackend,
-          solidityStorageLength?, solidityReadBytesLength?,
-          stringStoreLiteLayout, stringStoreLiteGeneratedLayout,
-          solidityNatResultToEval, bind] at hlen
-        have hdecode :
-            solidityDecodeBytesLengthHeader
-              (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) = .revert := by
-          cases h :
-              solidityDecodeBytesLengthHeader
-                (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) <;>
-            simp [h, solidityNatResultToEval] at hlen
-          rfl
-        simp [solidityReadStorage?, stringStoreLiteConfig, solidityStorageBackend,
-          solidityStorageLength?, stringStoreLiteGeneratedLayout, solidityReadBytesValue?,
-          solidityBytesBaseSlotAndLength?, solidityValueResultToEval,
-          stringStoreLiteLayout, hdecode, EvalResult.bind, bind])))
+      (ExecBlock.consRevert (ExecStmt.letDeclRevert
+        (evalCurrent_revert_of_read (by simp) (currentRead_revert_of_length hlen))))
 
 theorem clearCurrentBodyReturnsZero {evm evm' : EVM.State}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -996,276 +1017,201 @@ theorem currentLengthBaseSlot :
     stringStoreLiteLayout { base := "current" } = some (.anchor ⟨0⟩) :=
   stringStoreLiteLayout_current
 
-theorem deleteCurrentShortZero {evm : EVM.State}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = ⟨0⟩) :
+theorem currentLengthHeaderWord_load (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) :
+    (initState σ σ₀ g A I).storage.load ⟨0⟩ = currentLengthHeaderWord σ I := by
+  rw [storage_initState_load]
+  rfl
+
+theorem currentLengthRevert_of_header {s : SlotMap} {header : UInt256}
+    (hload : s.load ⟨0⟩ = header)
+    (hdec : solidityDecodeBytesLengthHeader header = .revert) :
+    stringLength? stringStoreLiteConfig s { base := "current" } = .revert := by
+  simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend,
+    solidityStorageLength?, stringStoreLiteGeneratedLayout, solidityReadBytesLength?,
+    stringStoreLiteLayout, hload, hdec]
+
+theorem currentLengthOk_of_header {s : SlotMap} {header : UInt256} {n : Nat}
+    (hload : s.load ⟨0⟩ = header)
+    (hdec : solidityDecodeBytesLengthHeader header = .ok n) :
+    stringLength? stringStoreLiteConfig s { base := "current" } = .ok n := by
+  simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend,
+    solidityStorageLength?, stringStoreLiteGeneratedLayout, solidityReadBytesLength?,
+    stringStoreLiteLayout, hload, hdec]
+
+/-- `delete current` on a threaded state, from the backend clear on its slot map. -/
+theorem deleteCurrent_of_clear {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    {s s' : SlotMap} (copy : ByteArray)
+    (hclear : stringStoreLiteConfig.storageBackend.clear { base := "current", steps := [] }
+      .string s = .ok s') :
+    deleteStorage? stringStoreLiteConfig
+      { contract := stringStoreLiteContract,
+        locals := (∅ : Store).insert "copy" (.bytes copy) }
+      (evm₀.setStorage s) currentRef =
+        .ok (evm₀.setStorage s') := by
+  have hresolve := currentResolve (evm₀.setStorage s)
+    ((∅ : Store).insert "copy" (.bytes copy)) (by simp)
+  simp only [deleteStorage?, usesTransientStorage_of_resolveStorageRef hresolve,
+    Bool.false_eq_true, ↓reduceIte, hresolve, EvalResult.bind, bind, storage_setStorage hex,
+    hclear, pure, setStorage_setStorage]
+
+theorem deleteCurrentShortZero {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hload : s.load ⟨0⟩ = ⟨0⟩) :
     deleteStorage? stringStoreLiteConfig
       { contract := stringStoreLiteContract,
         locals := (∅ : Store).insert "copy" (.bytes ByteArray.empty) }
-      evm currentRef =
-        .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ ⟨0⟩) := by
-  let stele : Frame :=
-    { contract := stringStoreLiteContract, locals := (∅ : Store).insert "copy" (.bytes ByteArray.empty) }
-  have hresolve :
-      resolveStorageRef? stringStoreLiteConfig stele evm currentRef =
-        .ok ({ base := "current", steps := [] }, .string) := by
-    simp [resolveStorageRef?, evalStorageRef, evalStorageRefSteps, currentRef,
-      storageTypeAt?, stringStoreLiteConfig, stringStoreLiteContract, storageDecls, stringSt,
-      EvalResult.ofOption, EvalResult.bind, bind, pure, stele]
-  exact deleteSolidityStringShortZero
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (stele := stele)
-    (evm := evm) (ref := currentRef) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) rfl hresolve currentLengthBaseSlot hload
+      (evm₀.setStorage s) currentRef =
+        .ok (evm₀.setStorage (s.store ⟨0⟩ ⟨0⟩)) :=
+  deleteCurrent_of_clear hex _ (clearSolidityStringShortZero
+    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout) (s := s)
+    (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩)
+    rfl currentLengthBaseSlot hload)
 
-theorem deleteCurrentShortPacked {evm : EVM.State} {header len : UInt256} {copy : ByteArray}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
-    (hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evm) = true)
+theorem deleteCurrentShortPacked {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {header len : UInt256} {copy : ByteArray}
+    (hload : s.load ⟨0⟩ = header)
+    (hpacked : checkBytesPacked ⟨0⟩ s = true)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     deleteStorage? stringStoreLiteConfig
       { contract := stringStoreLiteContract,
         locals := (∅ : Store).insert "copy" (.bytes copy) }
-      evm currentRef =
-        .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ ⟨0⟩) := by
-  let stele : Frame :=
-    { contract := stringStoreLiteContract, locals := (∅ : Store).insert "copy" (.bytes copy) }
-  have hresolve :
-      resolveStorageRef? stringStoreLiteConfig stele evm currentRef =
-        .ok ({ base := "current", steps := [] }, .string) := by
-    simp [resolveStorageRef?, evalStorageRef, evalStorageRefSteps, currentRef,
-      storageTypeAt?, stringStoreLiteConfig, stringStoreLiteContract, storageDecls, stringSt,
-      EvalResult.ofOption, EvalResult.bind, bind, pure, stele]
-  exact deleteSolidityStringShortPacked
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (stele := stele)
-    (evm := evm) (ref := currentRef) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) (header := header) (len := len)
-    rfl hresolve currentLengthBaseSlot hload hpacked hflag hlen hvalid
+      (evm₀.setStorage s) currentRef =
+        .ok (evm₀.setStorage (s.store ⟨0⟩ ⟨0⟩)) :=
+  deleteCurrent_of_clear hex _ (clearSolidityStringShortPacked
+    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout) (s := s)
+    (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩) (header := header)
+    (len := len) rfl currentLengthBaseSlot hload hpacked hflag hlen hvalid)
 
-theorem deleteCurrentLongPrepared {evm : EVM.State} {header len : UInt256} {copy : ByteArray}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
+theorem deleteCurrentLongPrepared {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {header len : UInt256} {copy : ByteArray}
+    (hload : s.load ⟨0⟩ = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hlen : len = UInt256.div header ⟨2⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     deleteStorage? stringStoreLiteConfig
       { contract := stringStoreLiteContract,
         locals := (∅ : Store).insert "copy" (.bytes copy) }
-      evm currentRef =
-        .ok (evmClearDataWords
-          (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ ⟨0⟩)
-          ⟨0⟩ 0 ((len.toNat + 31) / 32)) := by
-  let stele : Frame :=
-    { contract := stringStoreLiteContract, locals := (∅ : Store).insert "copy" (.bytes copy) }
-  have hresolve :
-      resolveStorageRef? stringStoreLiteConfig stele evm currentRef =
-        .ok ({ base := "current", steps := [] }, .string) := by
-    simp [resolveStorageRef?, evalStorageRef, evalStorageRefSteps, currentRef,
-      storageTypeAt?, stringStoreLiteConfig, stringStoreLiteContract, storageDecls, stringSt,
-      EvalResult.ofOption, EvalResult.bind, bind, pure, stele]
-  rw [deleteSolidityStringLongPrepared
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (stele := stele)
-    (evm := evm) (ref := currentRef) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) (header := header) (len := len)
-    rfl hresolve currentLengthBaseSlot hload hflag hlen hvalid]
-  unfold evmClearDataWords
-  rw [storageStore_eq_setStorage]
-  exact congrArg EvalResult.ok (setStorage_setStorage_comp evm _
-    (fun s => clearSolidityBytesDataWordsFrom s ⟨0⟩ 0 ((len.toNat + 31) / 32))).symm
+      (evm₀.setStorage s) currentRef =
+        .ok (evm₀.setStorage
+          (clearSolidityBytesDataWordsFrom (s.store ⟨0⟩ ⟨0⟩) ⟨0⟩ 0
+            ((len.toNat + 31) / 32))) :=
+  deleteCurrent_of_clear hex _ (clearSolidityStringLongPrepared
+    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout) (s := s)
+    (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩) (header := header)
+    (len := len) rfl currentLengthBaseSlot hload hflag hlen hvalid)
 
-theorem writeCurrentShortPacked {evm : EVM.State} {header len : UInt256}
-    {value : ByteArray}
+theorem writeCurrentShortPacked {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {header len : UInt256} {value : ByteArray}
     (hvalueSize : value.size < 32)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
-    (hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evm) = true)
+    (hload : s.load ⟨0⟩ = header)
+    (hpacked : checkBytesPacked ⟨0⟩ s = true)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
-    stringWriteEvm? stringStoreLiteConfig evm { base := "current", steps := [] }
-      .string (.bytes value) =
-        .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-          (solidityShortBytesWord value)) := by
-  rw [storageStore_eq_setStorage]
-  exact stringWriteEvm?_ok (writeSolidityStringShortPacked
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (s := Stele.EVM.storage evm) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) (header := header) (len := len) (value := value)
-    rfl currentLengthBaseSlot hvalueSize
-    (by rw [Stele.EVM.storage_load]; exact hload) hpacked hflag hlen hvalid)
+    stringWriteEvm? stringStoreLiteConfig (evm₀.setStorage s)
+      { base := "current", steps := [] } .string (.bytes value) =
+        .ok (evm₀.setStorage (s.store ⟨0⟩ (solidityShortBytesWord value))) :=
+  stringWriteEvm?_threaded hex (writeSolidityStringShortPacked
+    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout) (s := s)
+    (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩) (header := header)
+    (len := len) (value := value) rfl currentLengthBaseSlot hvalueSize hload hpacked hflag hlen
+    hvalid)
 
-theorem writeCurrentShortFromLongPrepared {evm : EVM.State} {header len : UInt256}
-    {value : ByteArray}
+theorem writeCurrentShortFromLongPrepared {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) {header len : UInt256} {value : ByteArray}
     (hvalueSize : value.size < 32)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
+    (hload : s.load ⟨0⟩ = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hlen : len = UInt256.div header ⟨2⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
-    stringWriteEvm? stringStoreLiteConfig evm { base := "current", steps := [] }
-      .string (.bytes value) =
-        .ok (Stele.EVM.storageStore
-          (evmClearDataWords evm ⟨0⟩ 0 ((len.toNat + 31) / 32))
-          (evmClearDataWords evm ⟨0⟩ 0
-            ((len.toNat + 31) / 32)).executionEnv.codeOwner
-          ⟨0⟩ (solidityShortBytesWord value)) := by
-  rw [evmClearDataWords_executionEnv, evmClearDataWords, ← setStorage_slotStore]
-  exact stringWriteEvm?_ok (writeSolidityStringShortFromLongPrepared
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (s := Stele.EVM.storage evm) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) (header := header) (len := len) (value := value)
-    rfl currentLengthBaseSlot hvalueSize
-    (by rw [Stele.EVM.storage_load]; exact hload) hflag hlen hvalid)
+    stringWriteEvm? stringStoreLiteConfig (evm₀.setStorage s)
+      { base := "current", steps := [] } .string (.bytes value) =
+        .ok (evm₀.setStorage
+          ((clearSolidityBytesDataWordsFrom s ⟨0⟩ 0 ((len.toNat + 31) / 32)).store
+            ⟨0⟩ (solidityShortBytesWord value))) :=
+  stringWriteEvm?_threaded hex (writeSolidityStringShortFromLongPrepared
+    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout) (s := s)
+    (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩) (header := header)
+    (len := len) (value := value) rfl currentLengthBaseSlot hvalueSize hload hflag hlen hvalid)
 
-theorem writeCurrentLongPacked {evm : EVM.State} {header len : UInt256}
-    {value : ByteArray}
+theorem writeCurrentLongPacked {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {header len : UInt256} {value : ByteArray}
     (hvalueSize : ¬ value.size < 32)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
-    (hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evm) = true)
+    (hload : s.load ⟨0⟩ = header)
+    (hpacked : checkBytesPacked ⟨0⟩ s = true)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
-    stringWriteEvm? stringStoreLiteConfig evm { base := "current", steps := [] }
-      .string (.bytes value) =
-        .ok (Stele.EVM.storageStore
-          (evmWriteDataWords evm ⟨0⟩ value 0
-            (solidityBytesDataWordCount value.size))
-          (evmWriteDataWords evm ⟨0⟩ value 0
-            (solidityBytesDataWordCount value.size)).executionEnv.codeOwner
-          ⟨0⟩ (solidityBytesHeaderWord value.size)) := by
-  rw [evmWriteDataWords_executionEnv, evmWriteDataWords, ← setStorage_slotStore]
-  exact stringWriteEvm?_ok (writeSolidityStringLongPacked
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (s := Stele.EVM.storage evm) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) (header := header) (len := len) (value := value)
-    rfl currentLengthBaseSlot hvalueSize
-    (by rw [Stele.EVM.storage_load]; exact hload) hpacked hflag hlen hvalid)
+    stringWriteEvm? stringStoreLiteConfig (evm₀.setStorage s)
+      { base := "current", steps := [] } .string (.bytes value) =
+        .ok (evm₀.setStorage
+          ((writeSolidityBytesDataWordsFrom s ⟨0⟩ value 0
+              (solidityBytesDataWordCount value.size)).store
+            ⟨0⟩ (solidityBytesHeaderWord value.size))) :=
+  stringWriteEvm?_threaded hex (writeSolidityStringLongPacked
+    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout) (s := s)
+    (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩) (header := header)
+    (len := len) (value := value) rfl currentLengthBaseSlot hvalueSize hload hpacked hflag hlen
+    hvalid)
 
-theorem writeCurrentLongPackedAbsent {evm : EVM.State} {header len : UInt256}
-    {value : ByteArray}
+theorem writeCurrentLongFromLongPrepared {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) {header len : UInt256} {value : ByteArray}
     (hvalueSize : ¬ value.size < 32)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
-    (hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evm) = true)
-    (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
-    (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
-    (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩)
-    (hmissing : evm.accountMap.get? evm.executionEnv.codeOwner = none) :
-    stringWriteEvm? stringStoreLiteConfig evm { base := "current", steps := [] }
-      .string (.bytes value) = .ok evm := by
-  have h := stringWriteEvm?_ok (writeSolidityStringLongPacked
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (s := Stele.EVM.storage evm) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) (header := header) (len := len) (value := value)
-    rfl currentLengthBaseSlot hvalueSize
-    (by rw [Stele.EVM.storage_load]; exact hload) hpacked hflag hlen hvalid)
-  rwa [setStorage_of_get?_none hmissing] at h
-
-theorem writeCurrentLongFromLongPrepared {evm : EVM.State} {header len : UInt256}
-    {value : ByteArray}
-    (hvalueSize : ¬ value.size < 32)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
+    (hload : s.load ⟨0⟩ = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hlen : len = UInt256.div header ⟨2⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
-    stringWriteEvm? stringStoreLiteConfig evm { base := "current", steps := [] }
-      .string (.bytes value) =
-        .ok (Stele.EVM.storageStore
-          (evmWriteDataWords
-            (evmClearDataWords evm ⟨0⟩
-              (solidityBytesDataWordCount value.size)
-              (solidityBytesDataWordCount len.toNat - solidityBytesDataWordCount value.size))
-            ⟨0⟩ value 0 (solidityBytesDataWordCount value.size))
-          (evmWriteDataWords
-              (evmClearDataWords evm ⟨0⟩
+    stringWriteEvm? stringStoreLiteConfig (evm₀.setStorage s)
+      { base := "current", steps := [] } .string (.bytes value) =
+        .ok (evm₀.setStorage
+          ((writeSolidityBytesDataWordsFrom
+              (clearSolidityBytesDataWordsFrom s ⟨0⟩
                 (solidityBytesDataWordCount value.size)
                 (solidityBytesDataWordCount len.toNat - solidityBytesDataWordCount value.size))
-              ⟨0⟩ value 0 (solidityBytesDataWordCount value.size)).executionEnv.codeOwner
-          ⟨0⟩ (solidityBytesHeaderWord value.size)) := by
-  have hcomp := setStorage_setStorage_comp evm
-    (clearSolidityBytesDataWordsFrom (Stele.EVM.storage evm) ⟨0⟩
-      (solidityBytesDataWordCount value.size)
-      (solidityBytesDataWordCount len.toNat - solidityBytesDataWordCount value.size))
-    (fun s => writeSolidityBytesDataWordsFrom s ⟨0⟩ value 0
-      (solidityBytesDataWordCount value.size))
-  beta_reduce at hcomp
-  rw [evmWriteDataWords_executionEnv, evmClearDataWords_executionEnv, evmWriteDataWords,
-    evmClearDataWords, hcomp, ← setStorage_slotStore]
-  exact stringWriteEvm?_ok (writeSolidityStringLongFromLongPrepared
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (s := Stele.EVM.storage evm) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) (header := header) (len := len) (value := value)
-    rfl currentLengthBaseSlot hvalueSize
-    (by rw [Stele.EVM.storage_load]; exact hload) hflag hlen hvalid)
+              ⟨0⟩ value 0 (solidityBytesDataWordCount value.size)).store
+            ⟨0⟩ (solidityBytesHeaderWord value.size))) :=
+  stringWriteEvm?_threaded hex (writeSolidityStringLongFromLongPrepared
+    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout) (s := s)
+    (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩) (header := header)
+    (len := len) (value := value) rfl currentLengthBaseSlot hvalueSize hload hflag hlen hvalid)
 
 theorem writeCurrentMalformedLong {evm : EVM.State} {header : UInt256} {value : ByteArray}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
+    (hload : evm.storage.load ⟨0⟩ = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.div header ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
     stringWriteEvm? stringStoreLiteConfig evm { base := "current", steps := [] }
-      .string (.bytes value) = .revert := by
-  have hbase :
-      stringStoreLiteLayout { base := "current" } = some (.anchor ⟨0⟩) :=
-    currentLengthBaseSlot
-  exact stringWriteEvm?_revert (writeSolidityStringMalformedLong
+      .string (.bytes value) = .revert :=
+  stringWriteEvm?_revert (writeSolidityStringMalformedLong
     (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (s := Stele.EVM.storage evm) (er := { base := "current", steps := [] })
+    (s := evm.storage) (er := { base := "current", steps := [] })
     (baseSlot := ⟨0⟩) (header := header) (value := value)
-    rfl hbase (by rw [Stele.EVM.storage_load]; exact hload) hflag hbad)
+    rfl currentLengthBaseSlot hload hflag hbad)
 
 theorem writeCurrentMalformedShort {evm : EVM.State} {header : UInt256} {value : ByteArray}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
+    (hload : evm.storage.load ⟨0⟩ = header)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩) :
     stringWriteEvm? stringStoreLiteConfig evm { base := "current", steps := [] }
-      .string (.bytes value) = .revert := by
-  have hbase :
-      stringStoreLiteLayout { base := "current" } = some (.anchor ⟨0⟩) :=
-    currentLengthBaseSlot
-  exact stringWriteEvm?_revert (writeSolidityStringMalformedShort
+      .string (.bytes value) = .revert :=
+  stringWriteEvm?_revert (writeSolidityStringMalformedShort
     (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (s := Stele.EVM.storage evm) (er := { base := "current", steps := [] })
+    (s := evm.storage) (er := { base := "current", steps := [] })
     (baseSlot := ⟨0⟩) (header := header) (value := value)
-    rfl hbase (by rw [Stele.EVM.storage_load]; exact hload) hflag hbad)
+    rfl currentLengthBaseSlot hload hflag hbad)
 
-theorem writeCurrentEmptyFromZero {evm : EVM.State}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = ⟨0⟩) :
-    stringWriteEvm? stringStoreLiteConfig evm { base := "current", steps := [] }
-      .string (.bytes ByteArray.empty) =
-        .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ ⟨0⟩) := by
-  rw [storageStore_eq_setStorage]
-  exact stringWriteEvm?_ok (writeSolidityStringEmptyFromZero
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (s := Stele.EVM.storage evm) (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩)
-    rfl currentLengthBaseSlot (by rw [Stele.EVM.storage_load]; exact hload))
-
-theorem assignCurrentEmptyFromZero {evm : EVM.State}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = ⟨0⟩) :
-    assignStorageRef? stringStoreLiteConfig
-      { contract := stringStoreLiteContract
-        locals := ((∅ : Store).insert "value" (.bytes ByteArray.empty)).insert "copy"
-          (.bytes ByteArray.empty) }
-      evm .storage currentRef (.bytes ByteArray.empty) =
-        .ok
-          ({ contract := stringStoreLiteContract
-             locals := ((∅ : Store).insert "value" (.bytes ByteArray.empty)).insert "copy"
-               (.bytes ByteArray.empty) },
-           Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ ⟨0⟩) := by
-  let stele : Frame :=
-    { contract := stringStoreLiteContract
-      locals := ((∅ : Store).insert "value" (.bytes ByteArray.empty)).insert "copy"
-        (.bytes ByteArray.empty) }
-  have hresolve :
-      resolveStorageRef? stringStoreLiteConfig stele evm currentRef =
-        .ok ({ base := "current", steps := [] }, .string) := by
-    simp [resolveStorageRef?, evalStorageRef, evalStorageRefSteps, currentRef,
-      storageTypeAt?, stringStoreLiteConfig, stringStoreLiteContract, storageDecls, stringSt,
-      EvalResult.ofOption, EvalResult.bind, bind, pure, stele]
-  exact assignSolidityStringEmptyFromZero
-    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (stele := stele)
-    (evm := evm) (ref := currentRef) (er := { base := "current", steps := [] })
-    (baseSlot := ⟨0⟩) rfl hresolve currentLengthBaseSlot hload
+theorem writeCurrentEmptyFromZero {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hload : s.load ⟨0⟩ = ⟨0⟩) :
+    stringWriteEvm? stringStoreLiteConfig (evm₀.setStorage s)
+      { base := "current", steps := [] } .string (.bytes ByteArray.empty) =
+        .ok (evm₀.setStorage (s.store ⟨0⟩ ⟨0⟩)) :=
+  stringWriteEvm?_threaded hex (writeSolidityStringEmptyFromZero
+    (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout) (s := s)
+    (er := { base := "current", steps := [] }) (baseSlot := ⟨0⟩)
+    rfl currentLengthBaseSlot hload)
 
 
 theorem setDecodedValueBytes_size_ne_zero {I : ExecutionEnv}
@@ -1422,34 +1368,36 @@ theorem currentLengthFreePtr_eq_192_of_short_nonzero {len : UInt256}
   exact solcBytesReturnFreePtr_eq_192_of_short_nonzero hnonzero hlt32
 
 theorem readCurrentShortPackedExists {evm : EVM.State} {header len : UInt256}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
+    (hload : evm.storage.load ⟨0⟩ = header)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     ∃ copy : ByteArray,
       evalExpr? stringStoreLiteConfig { contract := stringStoreLiteContract, locals := ∅ }
         evm (.storage currentRef) = .ok (.bytes copy) ∧ copy.size = len.toNat := by
-  exact evalSolidityStringShortPackedExists
+  obtain ⟨copy, hread, hcopy⟩ := readSolidityStringShortPackedExists
     (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (stele := { contract := stringStoreLiteContract, locals := ∅ })
-    (evm := evm) (ref := currentRef) (er := { base := "current", steps := [] })
+    (s := evm.storage) (er := { base := "current", steps := [] })
     (baseSlot := ⟨0⟩) (header := header) (len := len)
-    rfl (currentLengthResolve evm) currentLengthBaseSlot hload hflag hlen hvalid
+    rfl currentLengthBaseSlot hload hflag hlen hvalid
+  refine ⟨copy, ?_, hcopy⟩
+  exact evalCurrent_of_read (by simp) hread
 
 theorem readCurrentLongExists {evm : EVM.State} {header len : UInt256}
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = header)
+    (hload : evm.storage.load ⟨0⟩ = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hlen : len = UInt256.div header ⟨2⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     ∃ copy : ByteArray,
       evalExpr? stringStoreLiteConfig { contract := stringStoreLiteContract, locals := ∅ }
         evm (.storage currentRef) = .ok (.bytes copy) ∧ copy.size = len.toNat := by
-  exact evalSolidityStringLongExists
+  obtain ⟨copy, hread, hcopy⟩ := readSolidityStringLongExists
     (cfg := stringStoreLiteConfig) (layout := stringStoreLiteLayout)
-    (stele := { contract := stringStoreLiteContract, locals := ∅ })
-    (evm := evm) (ref := currentRef) (er := { base := "current", steps := [] })
+    (s := evm.storage) (er := { base := "current", steps := [] })
     (baseSlot := ⟨0⟩) (header := header) (len := len)
-    rfl (currentLengthResolve evm) currentLengthBaseSlot hload hflag hlen hvalid
+    rfl currentLengthBaseSlot hload hflag hlen hvalid
+  refine ⟨copy, ?_, hcopy⟩
+  exact evalCurrent_of_read (by simp) hread
 
 theorem currentLengthZeroAllocMem_eq :
     currentLengthZeroAllocMem =
@@ -5003,8 +4951,8 @@ theorem clearCurrentBaseWord_eq_solidityBytesDataBaseSlot :
 theorem storageLocStore_currentPackedByte_absent_same
     {evm : EVM.State} {off : Fin 32} {byte : UInt8}
     (hmissing : evm.accountMap.get? evm.executionEnv.codeOwner = none) :
-    (storageLocStore (Stele.EVM.storage evm) (uint8Loc ⟨0⟩ off) (.int byte.toNat)).map
-      (Stele.EVM.setStorage evm) = some evm := by
+    (storageLocStore evm.storage (uint8Loc ⟨0⟩ off) (.int byte.toNat)).map
+      evm.setStorage = some evm := by
   unfold storageLocStore
   simp [uint8Loc, storageLocWriteWord, valueToWord, setStorage_of_get?_none hmissing]
 
@@ -5389,29 +5337,15 @@ theorem stringStoreLiteCurrentLengthLongMalformedBodyCore {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_currentLength (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_currentLength (I := I) hsz
   have hload :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
-      currentLengthHeaderWord]
-  have hload' :
-      Stele.EVM.storageLoad
-        { (default : EVM.State) with
-          accountMap := σ
-          σ₀ := σ₀
-          executionEnv := I
-          substate := A
-          machineState.gasAvailable := .ofUInt256 g
-        }
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simpa [initState] using hload
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨0⟩ =
+        currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hlen :
       stringLengthEvm? stringStoreLiteConfig
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .revert := by
-    simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
-      solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
-      initState, hload', hflag, hbad]
+    exact currentLengthRevert_of_header hload
+      (by simp [solidityDecodeBytesLengthHeader, hflag, hbad])
   have hbody :
       ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
@@ -5444,22 +5378,9 @@ theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_currentLength (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_currentLength (I := I) hsz
   have hload :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
-      currentLengthHeaderWord]
-  have hload' :
-      Stele.EVM.storageLoad
-        { (default : EVM.State) with
-          accountMap := σ
-          σ₀ := σ₀
-          executionEnv := I
-          substate := A
-          machineState.gasAvailable := .ofUInt256 g
-        }
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simpa [initState] using hload
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨0⟩ =
+        currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hbad0 :
       UInt256.sub ⟨0⟩
         (UInt256.lt
@@ -5469,9 +5390,8 @@ theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ σ₀ A I}
       stringLengthEvm? stringStoreLiteConfig
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .revert := by
-    simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
-      solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
-      initState, hload', hflag, hbad0]
+    exact currentLengthRevert_of_header hload
+      (by simp [solidityDecodeBytesLengthHeader, hflag, hbad0])
   have hbody :
       ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
@@ -5503,29 +5423,15 @@ theorem stringStoreLiteCurrentLengthLongValidBodyCore {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_currentLength (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_currentLength (I := I) hsz
   have hload :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
-      currentLengthHeaderWord]
-  have hload' :
-      Stele.EVM.storageLoad
-        { (default : EVM.State) with
-          accountMap := σ
-          σ₀ := σ₀
-          executionEnv := I
-          substate := A
-          machineState.gasAvailable := .ofUInt256 g
-        }
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simpa [initState] using hload
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨0⟩ =
+        currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hlen :
       stringLengthEvm? stringStoreLiteConfig
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .ok (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat := by
-    simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
-      solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
-      initState, hload', hflag, hvalid]
+    exact currentLengthOk_of_header hload
+      (by simp [solidityDecodeBytesLengthHeader, hflag, hvalid])
   have hbody :
       ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
@@ -5563,22 +5469,9 @@ theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_currentLength (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_currentLength (I := I) hsz
   have hload :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
-      currentLengthHeaderWord]
-  have hload' :
-      Stele.EVM.storageLoad
-        { (default : EVM.State) with
-          accountMap := σ
-          σ₀ := σ₀
-          executionEnv := I
-          substate := A
-          machineState.gasAvailable := .ofUInt256 g
-        }
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simpa [initState] using hload
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨0⟩ =
+        currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hvalid0 :
       UInt256.sub ⟨0⟩
         (UInt256.lt
@@ -5588,9 +5481,8 @@ theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ σ₀ A I}
       stringLengthEvm? stringStoreLiteConfig
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .ok (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩).toNat := by
-    simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
-      solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
-      initState, hload', hflag, hvalid0]
+    exact currentLengthOk_of_header hload
+      (by simp [solidityDecodeBytesLengthHeader, hflag, hvalid0])
   have hbody :
       ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
@@ -5674,29 +5566,15 @@ theorem stringStoreLiteClearCurrentLongMalformedRuntime {σ σ₀ A I}
     hcode hwv hsz hsize hsel
   have hrev := stringStoreLiteX_clearCurrentLongMalformed hreach hflag hbad
   have hload :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
-      currentLengthHeaderWord]
-  have hload' :
-      Stele.EVM.storageLoad
-        { (default : EVM.State) with
-          accountMap := σ
-          σ₀ := σ₀
-          executionEnv := I
-          substate := A
-          machineState.gasAvailable := .ofUInt256 g
-        }
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simpa [initState] using hload
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨0⟩ =
+        currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hlen :
       stringLengthEvm? stringStoreLiteConfig
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .revert := by
-    simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
-      solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
-      initState, hload', hflag, hbad]
+    exact currentLengthRevert_of_header hload
+      (by simp [solidityDecodeBytesLengthHeader, hflag, hbad])
   have hbody :
       ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
@@ -5727,22 +5605,9 @@ theorem stringStoreLiteClearCurrentShortMalformedRuntime {σ σ₀ A I}
     hcode hwv hsz hsize hsel
   have hrev := stringStoreLiteX_clearCurrentShortMalformed hreach hflag hbad
   have hload :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
-      currentLengthHeaderWord]
-  have hload' :
-      Stele.EVM.storageLoad
-        { (default : EVM.State) with
-          accountMap := σ
-          σ₀ := σ₀
-          executionEnv := I
-          substate := A
-          machineState.gasAvailable := .ofUInt256 g
-        }
-        I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
-    simpa [initState] using hload
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨0⟩ =
+        currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hbad0 :
       UInt256.sub ⟨0⟩
         (UInt256.lt
@@ -5752,9 +5617,8 @@ theorem stringStoreLiteClearCurrentShortMalformedRuntime {σ σ₀ A I}
       stringLengthEvm? stringStoreLiteConfig
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .revert := by
-    simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
-      solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
-      initState, hload', hflag, hbad0]
+    exact currentLengthRevert_of_header hload
+      (by simp [solidityDecodeBytesLengthHeader, hflag, hbad0])
   have hbody :
       ExecTransitionBody stringStoreLiteConfig stringStoreLiteContract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
@@ -5768,11 +5632,16 @@ theorem stringStoreLiteClearCurrentShortZeroRuntime {σ σ₀ A I}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩)
-    (hheader : currentLengthHeaderWord σ I = ⟨0⟩) :
+    (hheader : currentLengthHeaderWord σ I = ⟨0⟩)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor stringStoreLiteConfig stringStoreLiteContract
       σ σ₀ g A I := by
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex : CodeOwnerExists evmStele0 := codeOwnerExists_initState hacc
+  have hself : evmStele0.setStorage acc.storage = evmStele0 :=
+    setStorage_initState_self hacc
+  let evmStele1 := evmStele0.setStorage (SlotMap.store acc.storage ⟨0⟩ ⟨0⟩)
   have hsel' : ((⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5796,38 +5665,23 @@ theorem stringStoreLiteClearCurrentShortZeroRuntime {σ σ₀ A I}
     decide
   have hsplit := stringStoreLiteX_clearCurrentShortZeroValid
     (g := Sat256.ofUInt256 g) hreach hflag hvalid hzero
-  have hload :
-      Stele.EVM.storageLoad evmStele0 I.codeOwner ⟨0⟩ = ⟨0⟩ := by
-    have hload' :
-        Stele.EVM.storageLoad evmStele0 I.codeOwner ⟨0⟩ =
-          currentLengthHeaderWord σ I := by
-      simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-        Account.lookupStorage, currentLengthHeaderWord]
-    simpa [hheader] using hload'
-  have hloadBytes :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ = ⟨0⟩ := by
-    simpa [evmStele0, initState] using hload
-  have hlen :
-      stringLengthEvm? stringStoreLiteConfig evmStele0 { base := "current" } = .ok 0 := by
-    simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
-      solidityReadBytesLength?, solidityDecodeBytesLengthHeader_zero, stringStoreLiteLayout,
-      hloadBytes]
+  have hloadAcc : SlotMap.load acc.storage ⟨0⟩ = ⟨0⟩ := by
+    rw [← solcSlotWord_of_get? hacc ⟨0⟩]
+    exact hheader
+  have hloadBytes : evmStele0.storage.load ⟨0⟩ = ⟨0⟩ := by
+    rw [storage_initState hacc]
+    exact hloadAcc
   have hread :
       evalExpr? stringStoreLiteConfig { contract := stringStoreLiteContract, locals := ∅ }
-        evmStele0 (.storage currentRef) = .ok (.bytes ByteArray.empty) := by
-    rw [evalExpr?, currentLengthResolve]
-    set_option linter.unusedSimpArgs false in
-    simp [solidityReadStorage?, stringStoreLiteConfig,
-      solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
-      solidityReadBytesValue?, solidityBytesBaseSlotAndLength?, solidityValueResultToEval,
-      stringStoreLiteLayout, hloadBytes, solidityDecodeBytesLengthHeader_zero,
-      EvalResult.bind, bind, pure]
+        evmStele0 (.storage currentRef) = .ok (.bytes ByteArray.empty) :=
+    evalCurrent_of_read (by simp) (readCurrentZero hloadBytes)
   have hdel :
       deleteStorage? stringStoreLiteConfig
         { contract := stringStoreLiteContract,
           locals := (∅ : Store).insert "copy" (.bytes ByteArray.empty) }
         evmStele0 currentRef = .ok evmStele1 := by
-    simpa [evmStele0, evmStele1, initState] using deleteCurrentShortZero (evm := evmStele0) hload
+    have h := deleteCurrentShortZero hex acc.storage hloadAcc
+    rwa [hself] at h
   by_cases hperm : I.perm = true
   swap
   · have hpf : I.perm = false := by simpa using hperm
@@ -5846,7 +5700,8 @@ theorem stringStoreLiteClearCurrentShortZeroRuntime {σ σ₀ A I}
   exact (permSplit_true hperm hsplit).reEquivExecutionGen
     (cfg := stringStoreLiteConfig) hcode hd hdec hbody
     (by
-      simp [evmStele1, evmStele0, initState, storageStore_accountMap])
+      simp only [evmStele1, evmStele0]
+      rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
 
 theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
@@ -5859,11 +5714,16 @@ theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) ≠ ⟨0⟩)
     (hzero : UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩ =
-        ⟨0⟩) :
+        ⟨0⟩)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor stringStoreLiteConfig stringStoreLiteContract
       σ σ₀ g A I := by
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex : CodeOwnerExists evmStele0 := codeOwnerExists_initState hacc
+  have hself : evmStele0.setStorage acc.storage = evmStele0 :=
+    setStorage_initState_self hacc
+  let evmStele1 := evmStele0.setStorage (SlotMap.store acc.storage ⟨0⟩ ⟨0⟩)
   have hsel' : ((⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5875,15 +5735,12 @@ theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
     hcode hwv hsz hsize hsel
   have hsplit := stringStoreLiteX_clearCurrentShortZeroValid
     (g := Sat256.ofUInt256 g) hreach hflag hvalid hzero
-  have hload :
-      Stele.EVM.storageLoad evmStele0 I.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
+  have hloadAcc : SlotMap.load acc.storage ⟨0⟩ = currentLengthHeaderWord σ I :=
+    (solcSlotWord_of_get? hacc ⟨0⟩).symm
   have hloadBytes :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simpa [evmStele0, initState] using hload
+      evmStele0.storage.load ⟨0⟩ = currentLengthHeaderWord σ I := by
+    rw [storage_initState hacc]
+    exact hloadAcc
   have hvalidLen :
       UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (⟨0⟩ : UInt256) ⟨32⟩) ≠ ⟨0⟩ := by
@@ -5892,18 +5749,17 @@ theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
     readCurrentShortPackedExists (evm := evmStele0)
       (header := currentLengthHeaderWord σ I) (len := ⟨0⟩)
       hloadBytes hflag hzero.symm hvalidLen
-  have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
-    checkBytesPacked_of_storageLoad_land_one_zero
-      (by rw [Stele.EVM.storage_load]; exact hloadBytes) hflag
+  have hpacked : checkBytesPacked ⟨0⟩ acc.storage = true :=
+    checkBytesPacked_of_load_land_one_zero hloadAcc hflag
   have hdel :
       deleteStorage? stringStoreLiteConfig
         { contract := stringStoreLiteContract,
           locals := (∅ : Store).insert "copy" (.bytes copy) }
         evmStele0 currentRef = .ok evmStele1 := by
-    simpa [evmStele0, evmStele1, initState] using
-      deleteCurrentShortPacked (evm := evmStele0)
-        (header := currentLengthHeaderWord σ I) (len := ⟨0⟩) (copy := copy)
-        hloadBytes hpacked hflag hzero.symm hvalidLen
+    have h := deleteCurrentShortPacked hex acc.storage (copy := copy)
+      (header := currentLengthHeaderWord σ I) (len := ⟨0⟩) hloadAcc hpacked hflag hzero.symm
+      hvalidLen
+    rwa [hself] at h
   by_cases hperm : I.perm = true
   swap
   · have hpf : I.perm = false := by simpa using hperm
@@ -5923,7 +5779,8 @@ theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
   exact (permSplit_true hperm hsplit).reEquivExecutionGen
     (cfg := stringStoreLiteConfig) hcode hd hdec hbody
     (by
-      simp [evmStele1, evmStele0, initState, storageStore_accountMap])
+      simp only [evmStele1, evmStele0]
+      rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
 
 theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
@@ -5936,11 +5793,16 @@ theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
       UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩)
-    (hnonzero : len ≠ ⟨0⟩) :
+    (hnonzero : len ≠ ⟨0⟩)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor stringStoreLiteConfig stringStoreLiteContract
       σ σ₀ g A I := by
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex : CodeOwnerExists evmStele0 := codeOwnerExists_initState hacc
+  have hself : evmStele0.setStorage acc.storage = evmStele0 :=
+    setStorage_initState_self hacc
+  let evmStele1 := evmStele0.setStorage (SlotMap.store acc.storage ⟨0⟩ ⟨0⟩)
   have hsel' : ((⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5952,31 +5814,26 @@ theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
     hcode hwv hsz hsize hsel
   have hsplit := stringStoreLiteX_clearCurrentShortValid
     (g := Sat256.ofUInt256 g) hreach hflag hlen hvalid hnonzero
-  have hload :
-      Stele.EVM.storageLoad evmStele0 I.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
+  have hloadAcc : SlotMap.load acc.storage ⟨0⟩ = currentLengthHeaderWord σ I :=
+    (solcSlotWord_of_get? hacc ⟨0⟩).symm
   have hloadBytes :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simpa [evmStele0, initState] using hload
+      evmStele0.storage.load ⟨0⟩ = currentLengthHeaderWord σ I := by
+    rw [storage_initState hacc]
+    exact hloadAcc
   obtain ⟨copy, hread, hcopySize⟩ :=
     readCurrentShortPackedExists (evm := evmStele0)
       (header := currentLengthHeaderWord σ I) (len := len)
       hloadBytes hflag hlen hvalid
-  have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
-    checkBytesPacked_of_storageLoad_land_one_zero
-      (by rw [Stele.EVM.storage_load]; exact hloadBytes) hflag
+  have hpacked : checkBytesPacked ⟨0⟩ acc.storage = true :=
+    checkBytesPacked_of_load_land_one_zero hloadAcc hflag
   have hdel :
       deleteStorage? stringStoreLiteConfig
         { contract := stringStoreLiteContract,
           locals := (∅ : Store).insert "copy" (.bytes copy) }
         evmStele0 currentRef = .ok evmStele1 := by
-    simpa [evmStele0, evmStele1, initState] using
-      deleteCurrentShortPacked (evm := evmStele0)
-        (header := currentLengthHeaderWord σ I) (len := len) (copy := copy)
-        hloadBytes hpacked hflag hlen hvalid
+    have h := deleteCurrentShortPacked hex acc.storage (copy := copy)
+      (header := currentLengthHeaderWord σ I) (len := len) hloadAcc hpacked hflag hlen hvalid
+    rwa [hself] at h
   by_cases hperm : I.perm = true
   swap
   · have hpf : I.perm = false := by simpa using hperm
@@ -5996,7 +5853,8 @@ theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
   exact (permSplit_true hperm hsplit).reEquivExecutionGen
     (cfg := stringStoreLiteConfig) hcode hd hdec hbody
     (by
-      simp [evmStele1, evmStele0, initState, storageStore_accountMap])
+      simp only [evmStele1, evmStele0]
+      rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc])
     (returnEquiv_of_encode (uint256ReturnEncoding len))
 
 theorem stringStoreLiteSetShortEmptyRuntime {σ σ₀ A I}
@@ -6012,11 +5870,16 @@ theorem stringStoreLiteSetShortEmptyRuntime {σ σ₀ A I}
       uInt256OfByteArray
         (I.calldata.readBytes
           ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32) = ⟨0⟩)
-    (hheader : currentLengthHeaderWord σ I = ⟨0⟩) :
+    (hheader : currentLengthHeaderWord σ I = ⟨0⟩)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor stringStoreLiteConfig stringStoreLiteContract
       σ σ₀ g A I := by
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex : CodeOwnerExists evmStele0 := codeOwnerExists_initState hacc
+  have hself : evmStele0.setStorage acc.storage = evmStele0 :=
+    setStorage_initState_self hacc
+  let evmStele1 := evmStele0.setStorage (SlotMap.store acc.storage ⟨0⟩ ⟨0⟩)
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -6030,29 +5893,22 @@ theorem stringStoreLiteSetShortEmptyRuntime {σ σ₀ A I}
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hsize hwv hsel hsz36 hhi hoffMax hlenWord
     hsizeSign hlenZero hheader
-  have hload :
-      Stele.EVM.storageLoad evmStele0 I.codeOwner ⟨0⟩ = ⟨0⟩ := by
-    have hload' :
-        Stele.EVM.storageLoad evmStele0 I.codeOwner ⟨0⟩ =
-          currentLengthHeaderWord σ I := by
-      simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-        Account.lookupStorage, currentLengthHeaderWord]
-    simpa [hheader] using hload'
-  have hloadBytes :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ = ⟨0⟩ := by
-    simpa [evmStele0, initState] using hload
+  have hloadAcc : SlotMap.load acc.storage ⟨0⟩ = ⟨0⟩ := by
+    rw [← solcSlotWord_of_get? hacc ⟨0⟩]
+    exact hheader
   have hwrite :
       stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
         .string (.bytes ByteArray.empty) = .ok evmStele1 := by
-    simpa [evmStele0, evmStele1, initState] using
-      writeCurrentEmptyFromZero (evm := evmStele0) hloadBytes
+    have h := writeCurrentEmptyFromZero hex acc.storage hloadAcc
+    rwa [hself] at h
   by_cases hperm : I.perm = true
   swap
   · have hpf : I.perm = false := by simpa using hperm
     exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
   exact setRuntimeOfWriteAccountMapEq (hperm := by assumption) hcode hwv (permSplit_true hperm hsplit) hd hdec hwrite
     (by
-      simp [evmStele1, evmStele0, initState, storageStore_accountMap])
+      simp only [evmStele1, evmStele0]
+      rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
 
 theorem stringStoreLiteSetEmptyShortValidRuntime {σ σ₀ A I}
@@ -6072,11 +5928,16 @@ theorem stringStoreLiteSetEmptyShortValidRuntime {σ σ₀ A I}
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) ≠
-        ⟨0⟩) :
+        ⟨0⟩)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor stringStoreLiteConfig stringStoreLiteContract
       σ σ₀ g A I := by
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex : CodeOwnerExists evmStele0 := codeOwnerExists_initState hacc
+  have hself : evmStele0.setStorage acc.storage = evmStele0 :=
+    setStorage_initState_self hacc
+  let evmStele1 := evmStele0.setStorage (SlotMap.store acc.storage ⟨0⟩ ⟨0⟩)
   let len : UInt256 :=
     UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
   let payloadStart : UInt256 :=
@@ -6125,35 +5986,29 @@ theorem stringStoreLiteSetEmptyShortValidRuntime {σ σ₀ A I}
       (payloadStart := payloadStart) (len := len) rd1350 hflag rfl
       (by simpa [len] using hvalid))
     fun _ h => stringStoreLiteX_setEmptyReturnFromWrite (payloadStart := payloadStart) h
-  have hload :
-      Stele.EVM.storageLoad evmStele0 I.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
-  have hloadBytes :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simpa [evmStele0, initState] using hload
-  have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
-    checkBytesPacked_of_storageLoad_land_one_zero
-      (by rw [Stele.EVM.storage_load]; exact hloadBytes) hflag
+  have hloadAcc : SlotMap.load acc.storage ⟨0⟩ = currentLengthHeaderWord σ I :=
+    (solcSlotWord_of_get? hacc ⟨0⟩).symm
+  have hpacked : checkBytesPacked ⟨0⟩ acc.storage = true :=
+    checkBytesPacked_of_load_land_one_zero hloadAcc hflag
   have hshortEmpty : solidityShortBytesWord ByteArray.empty = ⟨0⟩ := by
     rw [solidityShortBytesWord, empty_readWithPadding_word_zero]
     rfl
   have hwrite :
       stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
         .string (.bytes ByteArray.empty) = .ok evmStele1 := by
-    have hwrite₀ := writeCurrentShortPacked (evm := evmStele0)
+    have hwrite₀ := writeCurrentShortPacked hex acc.storage
       (header := currentLengthHeaderWord σ I) (len := len) (value := ByteArray.empty)
-      (by decide) hloadBytes hpacked hflag rfl (by simpa [len] using hvalid)
-    simpa [evmStele1, hshortEmpty] using hwrite₀
+      (by decide) hloadAcc hpacked hflag rfl (by simpa [len] using hvalid)
+    rw [hself, hshortEmpty] at hwrite₀
+    exact hwrite₀
   by_cases hperm : I.perm = true
   swap
   · have hpf : I.perm = false := by simpa using hperm
     exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
   exact setRuntimeOfWriteAccountMapEq (hperm := by assumption) hcode hwv (permSplit_true hperm hsplit) hd hdec hwrite
     (by
-      simp [evmStele1, evmStele0, initState, storageStore_accountMap])
+      simp only [evmStele1, evmStele0]
+      rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
 
 theorem stringStoreLiteSetEmptyLongMalformedRuntime {σ σ₀ A I}
@@ -6220,10 +6075,8 @@ theorem stringStoreLiteSetEmptyLongMalformedRuntime {σ σ₀ A I}
   have hrev := stringStoreLiteX_setEmptyWriteLongMalformed
     (payloadStart := payloadStart) rd1350 hflag hbad
   have hload :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
+      evmStele0.storage.load ⟨0⟩ = currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hwrite :
       stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
         .string (.bytes ByteArray.empty) = .revert :=
@@ -6302,10 +6155,8 @@ theorem stringStoreLiteSetEmptyShortMalformedRuntime {σ σ₀ A I}
   have hrev := stringStoreLiteX_setEmptyWriteShortMalformed
     (payloadStart := payloadStart) rd1350 hflag hbad
   have hload :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
+      evmStele0.storage.load ⟨0⟩ = currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hwrite :
       stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
         .string (.bytes ByteArray.empty) = .revert :=
@@ -6411,10 +6262,8 @@ theorem stringStoreLiteSetShortNonemptyLongMalformedRuntime
   have hrev := stringStoreLiteX_setShortNonemptyWriteLongMalformed
     (payloadStart := payloadStart) (len := len) hnz hlenMaxLen hsrc rd1350 hflag hbad
   have hload :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
+      evmStele0.storage.load ⟨0⟩ = currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hwrite :
       stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
         .string (.bytes (setDecodedValueBytes I)) = .revert :=
@@ -6523,10 +6372,8 @@ theorem stringStoreLiteSetShortNonemptyShortMalformedRuntime
   have hrev := stringStoreLiteX_setShortNonemptyWriteShortMalformed
     (payloadStart := payloadStart) (len := len) hnz hlenMaxLen hsrc rd1350 hflag hbad
   have hload :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
+      evmStele0.storage.load ⟨0⟩ = currentLengthHeaderWord σ I :=
+    currentLengthHeaderWord_load σ σ₀ _ A I
   have hwrite :
       stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
         .string (.bytes (setDecodedValueBytes I)) = .revert :=

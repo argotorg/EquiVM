@@ -164,7 +164,7 @@ The body runs on the threaded state `setStorage evm₀ s`; `henv` pins its envir
 
 /-- The storage map after `vow = data`. -/
 def fileVowSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
-  SlotMap.store s ⟨3⟩ (setAddressOffset0Word (SlotMap.load s ⟨3⟩) (fileVowDataMaskedWord I))
+  s.store ⟨3⟩ (setAddressOffset0Word (s.load ⟨3⟩) (fileVowDataMaskedWord I))
 
 section Stele
 
@@ -172,10 +172,10 @@ variable {evm₀ : EVM.State}
 
 theorem assign_fileVowStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileVowLocals I }
-      (Stele.EVM.setStorage evm₀ s)
+      (evm₀.setStorage s)
       .storage vowRef (.address (fileVowData I)) =
         .ok ({ contract := contract, locals := fileVowLocals I },
-          Stele.EVM.setStorage evm₀ (fileVowSlots s I)) := by
+          evm₀.setStorage (fileVowSlots s I)) := by
   rw [fileVowData_value_masked I]
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := addrSt)
@@ -192,11 +192,11 @@ theorem assign_fileVowStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : 
 theorem jugFileVowSourceBodySplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileVowWhat I = fileVowBytes) :
     let locals := fileVowLocals I
-    let evm0 := Stele.EVM.setStorage evm₀ s
-    let evm1 := Stele.EVM.setStorage evm₀ (fileVowSlots s I)
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (fileVowSlots s I)
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileVowTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -243,12 +243,12 @@ theorem jugFileVowSourceBodySplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
 theorem jugFileVowSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileVowLocals I)
+    (hauth : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileVowLocals I)
       fileVowTransition.body .reverted := by
   have hguard :
       evalExpr? config { contract := contract, locals := fileVowLocals I }
-        (Stele.EVM.setStorage evm₀ s)
+        (evm₀.setStorage s)
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
     evalExpr_auth_false_of_wards_none hex s I (fileVowLocals I)
       (fileVowLocals_get_wards I) (by rw [henv]) hauth
@@ -257,7 +257,7 @@ theorem jugFileVowSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : Slot
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := fileVowLocals I })
-      (evm := Stele.EVM.setStorage evm₀ s)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.ite (.binary .eq (.var "what") vowParamLit)
         [.assign .storage vowRef (.var "data")] [.require (.boolLit false)]])
@@ -267,12 +267,12 @@ theorem jugFileVowSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : Slot
 theorem jugFileVowSourceBodyUnrecognized (hex : CodeOwnerExists evm₀) (s : SlotMap)
     {I : ExecutionEnv} (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileVowWhat I ≠ fileVowBytes) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (fileVowLocals I)
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileVowLocals I)
       fileVowTransition.body .reverted := by
   let locals := fileVowLocals I
-  let evm0 := Stele.EVM.setStorage evm₀ s
+  let evm0 := evm₀.setStorage s
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
@@ -687,7 +687,7 @@ theorem jugFileVowBodyCoreOk
         (sstoreAccountMap I.codeOwner σ ⟨3⟩ stored) ByteArray.empty := by
     simpa [stored, data] using hret
   have hMap : sstoreAccountMap I.codeOwner σ ⟨3⟩ stored =
-      (Stele.EVM.setStorage (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
         (fileVowSlots acc.storage I)).accountMap := by
     rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc,
       show stored = setAddressOffset0Word (SlotMap.load acc.storage ⟨3⟩) data from by

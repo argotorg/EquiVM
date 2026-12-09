@@ -32,7 +32,7 @@ theorem refUIDRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g : Sat256}
     exact ⟨mem,r.refUID,aw1,k1,C1,MemoryPrefix.refl mem,rfl,hsol,hr1⟩
   · rw [if_neg hz] at hr1
     obtain ⟨aw2,k2,C2,hr2⟩ := easRefUIDRead v site hstack hr1
-    have hw : dbUIDWord evm r.refUID = solcSlotWord σ ee (dbSlot r.refUID) := hs.storageRead _
+    have hw : dbUIDWord evm r.refUID = solcSlotWord σ ee (dbSlot r.refUID) := hs.slotRead _
     rw [← hw] at hr2
     have hreq := easRefUIDRequire v site
       (by cases site <;> simp only [refUIDReadSaved,List.length_cons] <;> omega) hr2

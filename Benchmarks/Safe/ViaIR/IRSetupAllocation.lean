@@ -160,16 +160,16 @@ theorem safeIRSetupAllocationExecution :
           out == (⟨#[0x4e, 0x48, 0x7b, 0x71]⟩ ++ (⟨0x41⟩ : UInt256).toByteArray)
       | _ => false) = true := by native_decide
 
-theorem safeIRSetupAllocationSourceReturns (evm : State)
-    (he : moduleLink evm ⟨1⟩ = ⟨0⟩)
+theorem safeIRSetupAllocationSourceReturns (evm : EVM.State)
+    (he : moduleLink evm.storage ⟨1⟩ = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     let p : SetupModulesInput := ⟨⟨0⟩, ByteArray.zeroes safeIRSetupAllocationLength⟩
     ExecFuncBody config p.frame evm setupModulesFunction.body
       (.returned p.frame (p.state evm) none) := by
   exact safeSetupModulesZero (hperm := by assumption) _ evm he rfl
 
-theorem safeIRSetupAllocationSourceCannotRevert (evm : State)
-    (he : moduleLink evm ⟨1⟩ = ⟨0⟩) :
+theorem safeIRSetupAllocationSourceCannotRevert (evm : EVM.State)
+    (he : moduleLink evm.storage ⟨1⟩ = ⟨0⟩) :
     let p : SetupModulesInput := ⟨⟨0⟩, ByteArray.zeroes safeIRSetupAllocationLength⟩
     ¬ExecFuncBody config p.frame evm setupModulesFunction.body .reverted := by
   let p : SetupModulesInput := ⟨⟨0⟩, ByteArray.zeroes safeIRSetupAllocationLength⟩
@@ -177,7 +177,7 @@ theorem safeIRSetupAllocationSourceCannotRevert (evm : State)
       (eqE (.storage (modulesRef sentinelAddr)) zeroAddr) = .ok (.bool true) := by
     simpa only [he, decide_true] using safeSetupModulesEmpty p evm
   have hv := safeEvalModuleSentinel evm p.args
-  have hs := safeAssignModuleLink evm p.args sentinelAddr ⟨1⟩ ⟨1⟩
+  have hs := safeAssignModuleLinkOn evm p.args sentinelAddr ⟨1⟩ ⟨1⟩
     (by simp [SetupModulesInput.args])
     (by decide) (by decide) hv
   have hc : evalExpr? config p.frame (p.state evm)
@@ -224,7 +224,7 @@ theorem safeIRSetupAllocationFirstRejected :
   decide +kernel
 
 /-- The approved local guard rejects the allocation-boundary input in the source semantics. -/
-theorem safeIRSetupAllocationGuardReverts (evm : State)
+theorem safeIRSetupAllocationGuardReverts (evm : EVM.State)
     (hv : evm.executionEnv.weiValue = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     let p := setupCalldataInput safeIRSetupAllocationCalldata 1 safeIRSetupAllocationLength
@@ -270,7 +270,7 @@ theorem safeIRSetupTokenAllocationExecution :
       | _ => false) = true := by native_decide
 
 /-- The conditional guard rejects the additional token-encoder allocation boundary. -/
-theorem safeIRSetupTokenAllocationGuardReverts (evm : State) (payload : ByteArray)
+theorem safeIRSetupTokenAllocationGuardReverts (evm : EVM.State) (payload : ByteArray)
     (hlen : payload.size = 2 ^ 64 - 256)
     (hv : evm.executionEnv.weiValue = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :

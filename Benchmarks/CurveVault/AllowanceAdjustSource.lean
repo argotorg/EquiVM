@@ -50,12 +50,12 @@ theorem vaultAdjustPrefixLocals_other (locals : Store) (increase : Bool) (old de
   · rw [store_get_ne _ _ ha', store_get_ne _ _ ha', store_get_ne _ _ hc']
   · rw [store_get_ne _ _ ha', store_get_ne _ _ hc']
 
-theorem vaultAdjustPrefixSource (increase : Bool) (evm : State) (locals : Store)
+theorem vaultAdjustPrefixSource (increase : Bool) (evm : EVM.State) (locals : Store)
     (spender : AccountAddress) (old delta : UInt256)
     (hbase : locals.get? "allowance" = none)
     (hspender : locals.get? "_spender" = some (.address spender))
     (hdelta : locals.get? (vaultAdjustDeltaName increase) = some (.int (Int.ofNat delta.toNat)))
-    (hold : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hold : evm.storage.load
       (vaultAllowanceSlot evm.executionEnv.source spender) = old) :
     ExecBlock config {contract := contract, locals := locals} evm ((vaultAdjustFunction increase).body.take 3)
       (.ok {contract := contract, locals := vaultAdjustPrefixLocals locals increase old delta} evm) := by

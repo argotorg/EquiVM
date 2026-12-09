@@ -70,7 +70,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
     (hlenL : L.get? "length" = some (.int (Int.ofNat loopLen.toNat)))
     (hrefundL : L.get? "refund" = some (.int (Int.ofNat a.refund.toNat)))
     (hlenSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundValues : a.idx.toNat < values.length)
     (hboundFakes : a.idx.toNat < fakes.length)
@@ -203,11 +203,11 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
         ((accOf a).get? I.codeOwner).option ⟨0⟩
           (fun ac => ac.storage.getD ((⟨0⟩ : UInt256) + slot) ⟨0⟩) = blinded := rfl
     have hblindedSrc :
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        evm.storage.load
           (scratch_revealBidBlindedSlot evm (idx a)) = blinded := by
       dsimp [blinded]
-      simpa [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-        scratch_revealBidBlindedSlot, slot, u256_zero_add, henv, haccounts, accOf]
+      rw [storage_load_eq_solcSlotWord]
+      simpa [solcSlotWord, scratch_revealBidBlindedSlot, slot, u256_zero_add, henv, haccounts, accOf]
     let hashWord : UInt256 :=
       uInt256OfByteArray
         (KEC
@@ -312,10 +312,10 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
             (fun ac => ac.storage.getD (slot + ⟨1⟩) ⟨0⟩) =
             deposit := rfl
       have hdepositSrc :
-          Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          evm.storage.load
             (scratch_revealBidDepositSlot evm (idx a)) = deposit := by
-        simpa [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-          scratch_revealBidDepositSlot, scratch_revealBidBlindedSlot,
+        rw [storage_load_eq_solcSlotWord]
+        simpa [solcSlotWord, scratch_revealBidDepositSlot, scratch_revealBidBlindedSlot,
           slot, deposit, u256_zero_add, henv, haccounts, accOf] using hdepositEvm
       by_cases hfit :
           (refundOf a).toNat + deposit.toNat < UInt256.size
@@ -395,10 +395,10 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
           let high : UInt256 :=
             scratch_placeBidHighestBidWord (accOf a) I
           have hhighSrc :
-              Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+              evm.storage.load
                 ⟨6⟩ = high := by
-            simp [Stele.EVM.storageLoad, State.lookupAccount,
-              Account.lookupStorage, high, scratch_placeBidHighestBidWord,
+            rw [storage_load_eq_solcSlotWord]
+            simp [solcSlotWord, high, scratch_placeBidHighestBidWord,
               henv, haccounts, accOf]
           by_cases hplaceFalse : value.toNat ≤ high.toNat
           · rcases
@@ -480,10 +480,10 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
             let old : UInt256 :=
               scratch_placeBidHighestBidderWord (accOf a) I
             have holdSrc :
-                Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+                evm.storage.load
                   ⟨5⟩ = old := by
-              simp [Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, old, scratch_placeBidHighestBidderWord,
+              rw [storage_load_eq_solcSlotWord]
+              simp [solcSlotWord, old, scratch_placeBidHighestBidderWord,
                 henv, haccounts, accOf]
             by_cases hzero :
                 UInt256.land old solcAddrMask = ⟨0⟩
@@ -573,8 +573,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
                     AccountAddress.ofNat
                       (UInt256.land old solcAddrMask).toNat := rfl
               have hpendingSrc :
-                  Stele.EVM.storageLoad evm
-                      evm.executionEnv.codeOwner
+                  evm.storage.load
                       (pendingReturnsSlot (.address oldAddr)) =
                     pending := by
                 have hslotPending :
@@ -582,9 +581,8 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
                       pendingReturnsSlot (.address oldAddr) := by
                   unfold scratch_placeBidPendingSlot
                   simp [old, oldAddr]
-                unfold Stele.EVM.storageLoad State.lookupAccount
-                rw [henv, ← haccounts]
-                simp [Account.lookupStorage, pending, scratch_placeBidPendingWord,
+                rw [storage_load_eq_solcSlotWord, henv, ← haccounts]
+                simp [solcSlotWord, pending, scratch_placeBidPendingWord,
                   hslotPending, accOf]
               by_cases hsum :
                   pending.toNat + high.toNat < UInt256.size

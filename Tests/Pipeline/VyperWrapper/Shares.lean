@@ -62,7 +62,7 @@ theorem shH_size (I : ExecutionEnv) : (shH I).size = 96 := by
 theorem wrapperSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (wrapperSelBytes 4)) :
+    (hsel : selIs I (wrapperSelBytes 4)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 4) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -118,7 +118,7 @@ theorem wrapperSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
         (hbase := by simp [sharesStore]) (her := her)
         (hty := by simp [storageTypeAt?, storageTypeStep?, contract, Syntax.contractSyntax])
         (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
   exact rd3.reEquivExecution hcode' hd (sharesDecode_ok hsz36 hcanon) hbody
     (returnEquiv_of_encode (uint256ReturnEncoding _))
 

@@ -49,20 +49,14 @@ theorem uniswapTransferFromX_allowanceFiniteAfterDebit_masked {σ σ₀ A I}
   have hstateMap :
       (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
         σAllowance := by
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
-    rfl
-  have hcodeOwner :
-      (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).executionEnv.codeOwner =
-        I.codeOwner := by
-    rw [transferFromAfterAllowance_codeOwner]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hallowanceSlot]
     rfl
   have hbalanceWord :
       uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromMaskedWord I) ⟨1⟩) =
         transferFromFromBalanceWord (transferFromAfterAllowanceState
           (initState σ σ₀ g A I) I) I := by
-    unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord Stele.EVM.storageLoad
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
-      Account.lookupStorage, hstateMap, hfromSlot, hcodeOwner]
+    unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord, hstateMap, hfromSlot]
   have hbalanceEvm : (transferFromValueWord I).toNat ≤
       (uniswapCodeOwnerStorageWord I σAllowance
         (mapSlot (transferFromFromMaskedWord I) ⟨1⟩)).toNat := by
@@ -193,23 +187,21 @@ theorem uniswapTransferFromX_allowanceFiniteAfterCreditCalc_masked {σ σ₀ A I
   have hallowanceMap :
       (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
         σAllowance := by
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hallowanceSlot]
     rfl
   have hbalanceMap :
       (transferFromAfterBalanceState (initState σ σ₀ g A I) I).accountMap =
         σDebit := by
-    simp only [transferFromAfterBalanceState, storageStore_accountMap, hfromSlot]
-    rw [hallowanceMap]
+    simp only [transferFromAfterBalanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hfromSlot]
+    rw [hallowanceMap, transferFromAfterAllowanceState_executionEnv]
     rfl
   have hinitCodeOwner : (initState σ σ₀ g A I).executionEnv.codeOwner =
       I.codeOwner := rfl
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToMaskedWord I) ⟨1⟩) =
         transferFromToBalanceWord (initState σ σ₀ g A I) I := by
-    unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord Stele.EVM.storageLoad
-    rw [hinitCodeOwner]
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
-      Account.lookupStorage, hbalanceMap, htoSlot]
+    unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord, hbalanceMap, htoSlot]
   have hfitWord :
       (uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToMaskedWord I) ⟨1⟩)).toNat +
         (transferFromValueWord I).toNat < UInt256.size := by
@@ -452,20 +444,14 @@ theorem uniswapTransferFromX_balanceFiniteAllowance_masked {σ σ₀ A I}
   have hstateMap :
       (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
         σAllowance := by
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
-    rfl
-  have hcodeOwner :
-      (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).executionEnv.codeOwner =
-        I.codeOwner := by
-    rw [transferFromAfterAllowance_codeOwner]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hallowanceSlot]
     rfl
   have hbalanceWord :
       uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromMaskedWord I) ⟨1⟩) =
         transferFromFromBalanceWord (transferFromAfterAllowanceState
           (initState σ σ₀ g A I) I) I := by
-    unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord Stele.EVM.storageLoad
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
-      Account.lookupStorage, hstateMap, hfromSlot, hcodeOwner]
+    unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord, hstateMap, hfromSlot]
   have hltWord :
       (uniswapCodeOwnerStorageWord I σAllowance
         (mapSlot (transferFromFromMaskedWord I) ⟨1⟩)).toNat < (transferFromValueWord I).toNat := by
@@ -565,21 +551,19 @@ theorem uniswapTransferFromX_overflowFiniteAllowance_masked {σ σ₀ A I}
   have hallowanceMap :
       (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
         σAllowance := by
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hallowanceSlot]
     rfl
   have hbalanceMap :
       (transferFromAfterBalanceState (initState σ σ₀ g A I) I).accountMap =
         σDebit := by
-    simp only [transferFromAfterBalanceState, storageStore_accountMap, hfromSlot]
-    rw [hallowanceMap]
+    simp only [transferFromAfterBalanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, hfromSlot]
+    rw [hallowanceMap, transferFromAfterAllowanceState_executionEnv]
     rfl
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToMaskedWord I) ⟨1⟩) =
         transferFromToBalanceWord (initState σ σ₀ g A I) I := by
-    unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord Stele.EVM.storageLoad
-    rw [show (initState σ σ₀ g A I).executionEnv.codeOwner = I.codeOwner from rfl]
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
-      Account.lookupStorage, hbalanceMap, htoSlot]
+    unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord, hbalanceMap, htoSlot]
   have hoverWord :
       UInt256.size ≤
         (uniswapCodeOwnerStorageWord I σDebit
@@ -704,12 +688,12 @@ theorem uniswapTransferFromBodyCoreOk_finiteAllowance_masked
           (mapSlot (transferFromToMaskedWord I) ⟨1⟩)
           (transferFromNewToWord evmE I)) =
         (transferFromPostState evmE I).accountMap := by
-    simp only [transferFromPostState, storageStore_accountMap]
-    simp only [transferFromAfterBalanceState, storageStore_accountMap]
-    simp only [transferFromAfterAllowanceState, storageStore_accountMap]
+    simp only [transferFromPostState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
+    simp only [transferFromAfterBalanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
+    simp only [transferFromAfterAllowanceState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
     rw [hallowanceSlot, transferFromFromSlot_eq_mapSlot_masked I,
       transferFromToSlot_eq_mapSlot_masked I]
-    simp only [evmE, initState]
+    simp only [evmE, initState, setStorage_executionEnv]
   exact (uniswapX_transferFrom_finiteAllowance_masked (g := Sat256.ofUInt256 g)
       hsz100 hsize hperm hnotMax hallowance hbalance hfit hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody

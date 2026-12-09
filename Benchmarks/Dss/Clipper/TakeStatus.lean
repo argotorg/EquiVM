@@ -74,24 +74,24 @@ abbrev clipperTakeSalesTopRef (I : ExecutionEnv) : EvaledStorageRef :=
 
 abbrev clipperTakeSalesUsrEVMWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.land
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperTakeSalesPackedSlot I))
+    (evm.storage.load (clipperTakeSalesPackedSlot I))
     solcAddrMask
 
 abbrev clipperTakeSalesTicEVMWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.land
     (UInt256.div
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperTakeSalesPackedSlot I))
+      (evm.storage.load (clipperTakeSalesPackedSlot I))
       (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
     (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨96⟩) ⟨1⟩)
 
 abbrev clipperTakeSalesTopEVMWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperTakeSalesTopSlot I)
+  evm.storage.load (clipperTakeSalesTopSlot I)
 
 abbrev clipperTakeSalesTabEVMWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperTakeSalesTabSlot I)
+  evm.storage.load (clipperTakeSalesTabSlot I)
 
 abbrev clipperTakeSalesLotEVMWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperTakeSalesLotSlot I)
+  evm.storage.load (clipperTakeSalesLotSlot I)
 
 abbrev clipperTakeDogTarget (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   UInt256.land (solcSlotWord σ I ⟨1⟩) solcAddrMask
@@ -305,7 +305,7 @@ theorem clipperEvalTakeSalesLotAtPrice (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperTakeSalesLotEVMWord, clipperTakeSalesLotSlot,
       clipperTakeSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256_own evmRead (clipperTakeSalesLotSlot I))
+      storageLocLoad_uint256 evmRead.storage (clipperTakeSalesLotSlot I))
 
 theorem clipperEvalTakeVarIdAtLot (v : ClipperImmutables)
     (evmLoc evmRead evmEval : EVM.State) (I : ExecutionEnv)
@@ -350,7 +350,7 @@ theorem clipperEvalTakeSalesTabAfterLot (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperTakeSalesTabEVMWord, clipperTakeSalesTabSlot,
       clipperTakeSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256_own evmRead (clipperTakeSalesTabSlot I))
+      storageLocLoad_uint256 evmRead.storage (clipperTakeSalesTabSlot I))
 
 theorem clipperEvalTakeVarLotAtTab (v : ClipperImmutables)
     (evmLoc evmRead evmEval : EVM.State) (I : ExecutionEnv)
@@ -1155,8 +1155,7 @@ theorem clipperTakePostLotWord_eq {σ τ : AccountMap} {evm : EVM.State}
       (fun m => solcSlotWord m I (solcMappingSlot ⟨12⟩ (clipperTakeIdWord I) + ⟨2⟩))
       hAccounts
   simpa [clipperTakeSalesLotEVMWord, clipperTakeSalesLotSlot,
-    clipperTakeSalesBaseSlot_eq I, solcSlotWord, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, hacc, howner] using hslot
+    clipperTakeSalesBaseSlot_eq I, solcSlotWord, storage_load_eq_solcSlotWord, hacc, howner] using hslot
 
 theorem clipperTakePostTabWord_eq {σ τ : AccountMap} {evm : EVM.State}
     {I : ExecutionEnv} (hAccounts : σ = τ)
@@ -1168,8 +1167,7 @@ theorem clipperTakePostTabWord_eq {σ τ : AccountMap} {evm : EVM.State}
       (fun m => solcSlotWord m I (solcMappingSlot ⟨12⟩ (clipperTakeIdWord I) + ⟨1⟩))
       hAccounts
   simpa [clipperTakeSalesTabEVMWord, clipperTakeSalesTabSlot,
-    clipperTakeSalesBaseSlot_eq I, solcSlotWord, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, hacc, howner] using hslot
+    clipperTakeSalesBaseSlot_eq I, solcSlotWord, storage_load_eq_solcSlotWord, hacc, howner] using hslot
 
 abbrev clipperTakeSalesHashMem (I : ExecutionEnv) : ByteArray :=
   twoWordHashMem (clipperTakeIdWord I) ⟨12⟩ solcFreePtrMem
@@ -1229,7 +1227,7 @@ theorem clipperEvalTakeSalesUsr (v : ClipperImmutables) (evm : EVM.State)
     (by rfl)
     (by simpa [clipperTakeSalesUsrEVMWord, clipperTakeSalesPackedSlot,
       clipperTakeSalesBaseSlot] using
-      storageLocLoad_address_offset0_own evm (clipperTakeSalesPackedSlot I))
+      storageLocLoad_address_offset0 evm.storage (clipperTakeSalesPackedSlot I))
 
 theorem clipperEvalTakeVarIdAfterUsr (v : ClipperImmutables)
     (evmLoc evmRead : EVM.State) (I : ExecutionEnv) :
@@ -1310,7 +1308,7 @@ theorem clipperEvalTakeUsrNeZeroAfterTic_true (v : ClipperImmutables)
       AccountAddress.ofNat 0 := by
     simpa [clipperTakeSalesUsrEVMWord] using
       maskedAddress_ne_zero_of_mask_ne_zero
-        (w := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (w := evm.storage.load
           (clipperTakeSalesPackedSlot I))
         (by simpa [clipperTakeSalesUsrEVMWord] using husr)
   simp [evalBinaryOp?, haddr]
@@ -1361,7 +1359,7 @@ theorem clipperEvalTakeSalesTopAfterTic (v : ClipperImmutables)
     (by rfl)
     (by simpa [clipperTakeSalesTopEVMWord, clipperTakeSalesTopSlot,
       clipperTakeSalesBaseSlot, wordLoc, uint256Loc] using
-      storageLocLoad_uint256_own evm (clipperTakeSalesTopSlot I))
+      storageLocLoad_uint256 evm.storage (clipperTakeSalesTopSlot I))
 
 theorem clipperEvalTakeStatusArgs (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv) :

@@ -37,22 +37,22 @@ namespace Benchmarks.Dss.Cure
 theorem cureCorrect :
     runtimeRefinementWithWF cureStorageWF noGasBound config cureBytecode contract := by
   refine runtimeRefinementWithWF.intro ?_
-  intro σ σ₀ g A I hcode hsize hStorageWF _ _hacc
+  intro σ σ₀ g A I hcode hsize hStorageWF _ hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hamt : selIs I (cureSelBytes 0)
     · exact cureAmtBodyCore hcode hsize hwv hamt
     · by_cases hcage : selIs I (cureSelBytes 1)
-      · exact cureCageBodyCore hcode hsize hwv hcage
+      · exact cureCageBodyCore hcode hsize hwv hcage hexists
       · by_cases hdeny : selIs I (cureSelBytes 2)
-        · exact cureDenyBodyCore hcode hsize hwv hdeny
+        · exact cureDenyBodyCore hcode hsize hwv hdeny hexists
         · by_cases hdrop : selIs I (cureSelBytes 3)
           · exact cureDropBodyCore hcode hsize hwv hdrop hStorageWF
           · by_cases hfile : selIs I (cureSelBytes 4)
-            · exact cureFileBodyCore hcode hsize hwv hfile
+            · exact cureFileBodyCore hcode hsize hwv hfile hexists
             · by_cases hlCount : selIs I (cureSelBytes 5)
               · exact cureLCountBodyCore hcode hsize hwv hlCount
               · by_cases hlift : selIs I (cureSelBytes 6)
-                · exact cureLiftBodyCore hcode hsize hwv hlift
+                · exact cureLiftBodyCore hcode hsize hwv hlift hexists
                 · by_cases hlist : selIs I (cureSelBytes 7)
                   · exact cureListBodyCore hcode hsize hwv hlist hStorageWF
                   · by_cases hlive : selIs I (cureSelBytes 8)
@@ -64,7 +64,7 @@ theorem cureCorrect :
                         · by_cases hpos : selIs I (cureSelBytes 11)
                           · exact curePosBodyCore hcode hsize hwv hpos
                           · by_cases hrely : selIs I (cureSelBytes 12)
-                            · exact cureRelyBodyCore hcode hsize hwv hrely
+                            · exact cureRelyBodyCore hcode hsize hwv hrely hexists
                             · by_cases hsay : selIs I (cureSelBytes 13)
                               · exact cureSayBodyCore hcode hsize hwv hsay
                               · by_cases hsrcs : selIs I (cureSelBytes 14)

@@ -1,3 +1,4 @@
+import Reasoning.ExternalCall
 import Benchmarks.Morpho.MorphoBlue.AuthorizationSigSourceDecode
 import Benchmarks.Morpho.MorphoBlue.StateBlock
 import Benchmarks.Morpho.MorphoBlue.Storage
@@ -91,7 +92,7 @@ theorem morphoAuthorizationNonceSourceStart (evm : EVM.State) (v : MorphoImmutab
   exact p0.letStep (hl.evalNonce (immStore v) evm hb.2.2)
 
 def storeAuthorizationNonce (evm : EVM.State) (a : AuthorizationWords) (value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (authorizationNonceSlot a) value
+  evm.setStorage (evm.storage.store (authorizationNonceSlot a) value)
 
 theorem AuthorizationLocals.assignNonce {a cd locals} (hl : AuthorizationLocals a cd locals)
     (imms : Store) (evm : EVM.State) (hc : a.Canonical) (value : UInt256) :
@@ -111,7 +112,7 @@ theorem AuthorizationLocals.assignNonce {a cd locals} (hl : AuthorizationLocals 
   · rfl
   · exact morphoLayout_nonce a.authorizer hc.1
   · exact Or.inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256_own evm _ value
+  · exact storageLocStore_plain (storageLocStore_uint256 _ _ value)
 
 theorem authorizationUsedFrame_eval (frame : Frame) (evm : EVM.State) (n : UInt256) :
     evalExpr? config (authorizationUsedFrame frame n) evm (.var "usedNonce") =

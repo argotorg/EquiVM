@@ -26,7 +26,7 @@ private theorem clipperKickLockAssignSplit (v : ClipperImmutables) (evm : EVM.St
         .ok ({ contract := contract, locals := clipperKickStore I, immutables := immStore v },
           clipperKickLockedState evm) := by
     simpa [clipperKickLockedState] using
-      assign_clipperLocked v evm (clipperKickStore I)
+      assign_clipperLockedPlain v evm (clipperKickStore I)
         (clipperKickStore_get_locked I) ⟨1⟩
   constructor
   · intro hperm
@@ -69,7 +69,7 @@ theorem clipperKickSourceRevertsUnauthorized (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩) :
     ExecBlock config { contract := contract, locals := clipperKickStore I, immutables := immStore v }
       evm kickTransition.body .reverted := by
@@ -83,9 +83,9 @@ theorem clipperKickSourceRevertsLocked (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ ≠ ⟨0⟩) :
+    (hlocked : evm.storage.load ⟨13⟩ ≠ ⟨0⟩) :
     ExecBlock config { contract := contract, locals := clipperKickStore I, immutables := immStore v }
       evm kickTransition.body .reverted := by
   have hauthEval := evalExpr_clipperAuth_true v evm I (clipperKickStore I) hsrc
@@ -101,12 +101,11 @@ theorem clipperKickSourceRevertsStoppedSplit (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩) :
+    (hlocked : evm.storage.load ⟨13⟩ = ⟨0⟩) :
     (evm.executionEnv.perm = true →
-     1 ≤ (Stele.EVM.storageLoad (clipperKickLockedState evm)
-      (clipperKickLockedState evm).executionEnv.codeOwner ⟨14⟩).toNat →
+     1 ≤ ((clipperKickLockedState evm).storage.load ⟨14⟩).toNat →
     ExecBlock config { contract := contract, locals := clipperKickStore I, immutables := immStore v }
       evm kickTransition.body .reverted) ∧
     (evm.executionEnv.perm = false →
@@ -139,11 +138,10 @@ theorem clipperKickSourceRevertsStopped (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩)
-    (hstopped : 1 ≤ (Stele.EVM.storageLoad (clipperKickLockedState evm)
-      (clipperKickLockedState evm).executionEnv.codeOwner ⟨14⟩).toNat)
+    (hlocked : evm.storage.load ⟨13⟩ = ⟨0⟩)
+    (hstopped : 1 ≤ ((clipperKickLockedState evm).storage.load ⟨14⟩).toNat)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config { contract := contract, locals := clipperKickStore I, immutables := immStore v }
       evm kickTransition.body .reverted :=
@@ -153,11 +151,10 @@ theorem clipperKickSourceRevertsTab (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩)
-    (hstopped : (Stele.EVM.storageLoad (clipperKickLockedState evm)
-      (clipperKickLockedState evm).executionEnv.codeOwner ⟨14⟩).toNat < 1)
+    (hlocked : evm.storage.load ⟨13⟩ = ⟨0⟩)
+    (hstopped : ((clipperKickLockedState evm).storage.load ⟨14⟩).toNat < 1)
     (htab : ¬ 0 < (clipperKickTabWord I).toNat)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config { contract := contract, locals := clipperKickStore I, immutables := immStore v }
@@ -181,11 +178,10 @@ theorem clipperKickSourceRevertsLot (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩)
-    (hstopped : (Stele.EVM.storageLoad (clipperKickLockedState evm)
-      (clipperKickLockedState evm).executionEnv.codeOwner ⟨14⟩).toNat < 1)
+    (hlocked : evm.storage.load ⟨13⟩ = ⟨0⟩)
+    (hstopped : ((clipperKickLockedState evm).storage.load ⟨14⟩).toNat < 1)
     (htab : 0 < (clipperKickTabWord I).toNat)
     (hlot : ¬ 0 < (clipperKickLotWord I).toNat)
     (hperm : evm.executionEnv.perm = true) :
@@ -212,11 +208,10 @@ theorem clipperKickSourceRevertsUsr (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩)
-    (hstopped : (Stele.EVM.storageLoad (clipperKickLockedState evm)
-      (clipperKickLockedState evm).executionEnv.codeOwner ⟨14⟩).toNat < 1)
+    (hlocked : evm.storage.load ⟨13⟩ = ⟨0⟩)
+    (hstopped : ((clipperKickLockedState evm).storage.load ⟨14⟩).toNat < 1)
     (htab : 0 < (clipperKickTabWord I).toNat)
     (hlot : 0 < (clipperKickLotWord I).toNat)
     (husr : clipperKickUsrMaskedWord I = ⟨0⟩)
@@ -246,11 +241,10 @@ theorem clipperKickSourceRevertsId (v : ClipperImmutables)
     (evm : EVM.State) (I : ExecutionEnv)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm.executionEnv.source = I.source)
-    (hauth : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hauth : evm.storage.load
       (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩)
-    (hstopped : (Stele.EVM.storageLoad (clipperKickLockedState evm)
-      (clipperKickLockedState evm).executionEnv.codeOwner ⟨14⟩).toNat < 1)
+    (hlocked : evm.storage.load ⟨13⟩ = ⟨0⟩)
+    (hstopped : ((clipperKickLockedState evm).storage.load ⟨14⟩).toNat < 1)
     (htab : 0 < (clipperKickTabWord I).toNat)
     (hlot : 0 < (clipperKickLotWord I).toNat)
     (husr : clipperKickUsrMaskedWord I ≠ ⟨0⟩)
@@ -266,7 +260,7 @@ theorem clipperKickSourceRevertsId (v : ClipperImmutables)
   have hstoppedEval := evalExpr_clipperStopped_lt_one v evmLock (clipperKickStore I)
     (clipperKickStore_get_stopped I) (by simpa [evmLock] using hstopped)
   have hidAssign := clipperKickIdAssign (hperm := by
-    simpa only [evmLock, clipperKickLockedState, storageStore_executionEnv] using hperm) v evmLock I
+    simpa only [evmLock, clipperKickLockedState, setStorage_executionEnv] using hperm) v evmLock I
   simpa [kickTransition, nonpayable, auth, lockPrefix, isStopped, evmLock] using
     ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hvalue))
       (ExecBlock.consNormal (ExecStmt.requireTrue hauthEval)

@@ -14,7 +14,7 @@ theorem vaultAssetFunctionReturns (evm : EVM.State) (locals : Store)
     ExecFuncBody config {contract := contract, locals := locals} evm vaultAssetFunction.body
       (.returned {contract := contract, locals := locals} evm
         (some [.address (AccountAddress.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat)])) := by
+          (evm.storage.load ⟨0⟩).toNat)])) := by
   have heval := vaultEvalScalar evm locals "_borrowed_token" .address ⟨0⟩ hbase rfl rfl
   exact ExecFuncBody.execBlockRet <| ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton heval))
 
@@ -56,8 +56,8 @@ theorem vaultAssetBodyCore {σ σ₀ A I} {g : UInt256}
     rw [vaultWordReturn_read] at hret
     have hcallee := vaultAssetFunctionReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ (by simp)
     change ExecFuncBody config _ _ _ (.returned _ _ (some [.address (AccountAddress.ofNat
-      (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩).toNat)])) at hcallee
-    rw [codeOwnerStorageWord_initState] at hcallee
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨0⟩).toNat)])) at hcallee
+    rw [storage_initState_load] at hcallee
     have hsource := vaultViewBodyReturns (fn := vaultAssetFunction) (locals := ∅) (args := []) (argVals := [])
       hvalue (by rw [hload]; exact hlocked)
       (by simp [evalExprs?, pure]) rfl rfl hcallee

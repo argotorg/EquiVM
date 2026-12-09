@@ -26,7 +26,7 @@ theorem extsloadWordBodyReturns (evm : EVM.State) (locals imms : Store) (slot : 
     (hbase : locals.get? "rawSlots" = none) :
     ExecTransitionBody config contract evm locals extsload_bytes32Transition.body
       (.returned (calldataFrame contract locals imms evm) evm
-        (some [wordBytes32Value (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)]))
+        (some [wordBytes32Value (evm.storage.load slot)]))
       imms := by
   apply guardedReturnBody hwv hhi
   apply evalCastValue (rawSlots_read rfl ?_ ?_) (castUint256ToBytes32 _)
@@ -73,6 +73,7 @@ theorem poolManagerExtsload_bytes32BodyCore {σ σ₀ A I} {g : UInt256} (v : Po
           ((∅ : Store).insert "slot" (wordBytes32Value (calldataWord I.calldata 4)))
           (immStore v) (calldataWord I.calldata 4) hwv hhi (store_get_self _ _ _)
           ((store_get_ne ∅ _ (by decide : ("slot" == "rawSlots") = false)).trans (store_get_empty _))
+        rw [storage_initState_load] at hbody
         exact hret'.reEquivExecution hcode hd hdec hbody
           (returnEquiv_of_encode (bytes32ReturnEncoding _))
       · have hguard := viaIRStaticLenCheckHuge (words := 1) (Nat.le_of_not_gt hhi) hsize (by decide)

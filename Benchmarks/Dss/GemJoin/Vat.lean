@@ -56,8 +56,7 @@ theorem gemJoinVatBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (gemJoinVatWord σ I).toNat))])) := by
-    simpa [vatTransition, gemJoinVatWord, solcAddressSlotWord, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       gemJoinAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vatRef) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))
@@ -65,6 +64,8 @@ theorem gemJoinVatBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [vatRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vatRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vatTransition, gemJoinVatWord, solcAddressSlotWord] using h
   exact gemJoinAddressGetterBodyCore (entry := ⟨174⟩) (returnPc := ⟨182⟩)
     (routine := ⟨472⟩) (slot := ⟨1⟩)
     hcode (gemJoinDispatchVat hsel) (gemJoinDecode_vat hsz)

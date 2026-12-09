@@ -75,8 +75,7 @@ theorem cureLoadedBodyCoreOk
         (.returned { contract := contract, locals := locals }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (loadedMappingSlotFor I) σ I).toNat))])) := by
-    simpa [loadedTransition, loadedMappingSlotFor, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, locals, key] using
+    have h :=
       cureUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := loadedRef (.var "arg0")) (er := loadedMappingEvaledRef I)
@@ -88,6 +87,8 @@ theorem cureLoadedBodyCoreOk
             EvalResult.bind, pure, bind, locals])
         (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [loadedTransition, loadedMappingSlotFor, solcSlotWordAt, locals, key] using h
   obtain ⟨_, _, hdecoded⟩ := RD.solcOneAddressExternalLenOk
     (code := cureBytecode) (sel := sel) (entry := ⟨873⟩) (ret := ⟨343⟩)
     (decoded := ⟨895⟩) hreach

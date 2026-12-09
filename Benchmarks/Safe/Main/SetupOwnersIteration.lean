@@ -25,11 +25,11 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
     ∃ mem' aw' k' C',
       ExecBlock config { contract := contract, locals := locals } evm setupOwnersLoopBody
         (.ok { contract := contract, locals := setupOwnersNextLocals locals p.owners[i] i }
-          (writeOwnerLink evm current p.owners[i])) ∧
+          (writeOwnerLinkOn evm current p.owners[i])) ∧
       RD safeBytecode I g s0 ⟨8057⟩
         (UInt256.ofNat (i + 1) :: UInt256.ofNat p.owners.length :: p.owners[i] :: p.threshold ::
           UInt256.ofNat ptr :: ret :: R) mem' aw' rdata
-        (writeOwnerLink evm current p.owners[i]).accountMap k' C' ∧
+        (writeOwnerLinkOn evm current p.owners[i]).accountMap k' C' ∧
       mem'.size = mem.size ∧
       (∀ off count, 64 ≤ off → off + count ≤ mem.size →
         mem'.readWithPadding off count = mem.readWithPadding off count) := by
@@ -75,7 +75,7 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
         rw [twoWordHashRead _ _ _ _ _ (by omega) hlo, hr₄ off count hlo hin]
     · exact .inl ⟨safeCanAddOwnerHeapTraceExisting h₃ (by simp; omega) ho hsize hv he0,
         safeSetupOwnersGuardRevert evm hl hi hc ho he
-          (safeCanAddOwnerSourceExisting evm p.owners[i] ho
+          (safeCanAddOwnerSourceExisting evm rfl p.owners[i] ho
             (by simpa only [hee, hacc] using hv)
             (by simpa only [ownerLink_eq_at, hee, hacc] using he0))⟩
   · exact .inl ⟨safeCanAddOwnerTraceInvalid h₃ (by simp; omega) ho (by omega) hv,

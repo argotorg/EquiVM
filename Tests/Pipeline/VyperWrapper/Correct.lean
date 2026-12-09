@@ -59,23 +59,23 @@ the only writer, stores a validated word. -/
 theorem wrapperCorrect (imms : Store) (hfit : immutablesFit contract imms) :
     runtimeRefinementWithWF storageWF noGasBound config (immutableLayout.deployed wrapperBytecode imms) contract
       (restrictImmutables contract imms) := by
-  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hwf _ hexists ↦ ?_⟩
   by_cases h0 : selIs I (wrapperSelBytes 0)
-  · exact wrapperTotalSharesBody imms hfit hwf hcode hsize h0
+  · exact wrapperTotalSharesBody imms hfit hwf hcode hsize h0 hexists
   · by_cases h1 : selIs I (wrapperSelBytes 1)
-    · exact wrapperSetHookBody imms hfit hwf hcode hsize h1
+    · exact wrapperSetHookBody imms hfit hwf hcode hsize h1 hexists
     · by_cases h2 : selIs I (wrapperSelBytes 2)
-      · exact wrapperHookBody imms hfit hwf hcode hsize h2
+      · exact wrapperHookBody imms hfit hwf hcode hsize h2 hexists
       · by_cases h3 : selIs I (wrapperSelBytes 3)
-        · exact wrapperPreviewUnwrapBody imms hfit hwf hcode hsize h3
+        · exact wrapperPreviewUnwrapBody imms hfit hwf hcode hsize h3 hexists
         · by_cases h4 : selIs I (wrapperSelBytes 4)
-          · exact wrapperSharesBody imms hfit hwf hcode hsize h4
+          · exact wrapperSharesBody imms hfit hwf hcode hsize h4 hexists
           · by_cases h5 : selIs I (wrapperSelBytes 5)
-            · exact wrapperUnwrapBody imms hfit hwf hcode hsize h5
+            · exact wrapperUnwrapBody imms hfit hwf hcode hsize h5 hexists
             · by_cases h6 : selIs I (wrapperSelBytes 6)
-              · exact wrapperWrapBody imms hfit hwf hcode hsize h6
+              · exact wrapperWrapBody imms hfit hwf hcode hsize h6 hexists
               · by_cases h7 : selIs I (wrapperSelBytes 7)
-                · exact wrapperTokenBody imms hfit hwf hcode hsize h7
+                · exact wrapperTokenBody imms hfit hwf hcode hsize h7 hexists
                 · exact wrapperNoDispatch imms hfit hcode hsize (wrapperNoSelectorMatches h0 h1 h2 h3 h4 h5 h6 h7)
 
 /-- Whole-contract refinement under `storageWF` (no gas bound). -/

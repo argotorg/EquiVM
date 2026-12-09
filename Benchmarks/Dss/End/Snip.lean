@@ -511,7 +511,7 @@ theorem endSnipStoreArtNew_get_vow_none (σ : AccountMap) (I : ExecutionEnv)
 
 def endSnipPostArtState (evm : EVM.State) (I : ExecutionEnv)
     (artNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endSnipArtSlot I) artNew
+  evm.setStorage (evm.storage.store (endSnipArtSlot I) artNew)
 
 def endSnipPostArtAccountMap (σ : AccountMap) (I : ExecutionEnv) (artNew : UInt256) :
     AccountMap :=
@@ -5977,7 +5977,7 @@ theorem evalExpr_endSnip_tag (evm : EVM.State) (I : ExecutionEnv)
     evalExpr? config { contract := contract, locals := endSnipStore I } evm
       (.storage (tagRef (.var "ilk"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (endSnipTagSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -5990,12 +5990,12 @@ theorem evalExpr_endSnip_tag (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endSnip_tag evm I hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endSnipTagSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endSnipTagSlot I))
 
 theorem evalExpr_endSnip_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (htag :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSnipTagSlot I) = ⟨0⟩) :
+      evm.storage.load (endSnipTagSlot I) = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endSnipStore I } evm
       (.binary .ne (.storage (tagRef (.var "ilk"))) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
@@ -6011,14 +6011,14 @@ theorem evalExpr_endSnip_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_endSnip_tag_ne_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (htag :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSnipTagSlot I) ≠ ⟨0⟩) :
+      evm.storage.load (endSnipTagSlot I) ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endSnipStore I } evm
       (.binary .ne (.storage (tagRef (.var "ilk"))) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endSnipStore I } evm
         (.storage (tagRef (.var "ilk"))) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (endSnipTagSlot I)).toNat)) :=
     evalExpr_endSnip_tag evm I hsz68
   have hzero :
@@ -6064,7 +6064,7 @@ theorem evalExpr_endSnip_dog {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "dog" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage dogRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
+        (UInt256.land (evm.storage.load ⟨3⟩)
           solcAddrMask).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -6077,7 +6077,7 @@ theorem evalExpr_endSnip_dog {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endSnip_dog hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0_own evm ⟨3⟩)
+    (hload := storageLocLoad_address_offset0 evm.storage ⟨3⟩)
 
 theorem endSnipCheckedDogIlksNoCode {σ σ₀ A I} {g : UInt256}
     (hcodeSize :
@@ -6092,7 +6092,7 @@ theorem endSnipCheckedDogIlksNoCode {σ σ₀ A I} {g : UInt256}
         (.storage dogRef) = .ok (.address (endSnipDogAddr σ I)) := by
     have hbase : (endSnipStore I).get? "dog" = none := by
       simp [endSnipStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSnipDogAddr, endSnipDogWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endSnip_dog (locals := endSnipStore I) evm0 hbase
   have hcodeZero :
@@ -6133,7 +6133,7 @@ theorem endSnipCheckedDogIlksFailure {σ σ₀ A I} {g : UInt256}
         (.storage dogRef) = .ok (.address (endSnipDogAddr σ I)) := by
     have hbase : (endSnipStore I).get? "dog" = none := by
       simp [endSnipStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSnipDogAddr, endSnipDogWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endSnip_dog (locals := endSnipStore I) evm0 hbase
   have hcodePos :
@@ -6181,7 +6181,7 @@ theorem endSnipCheckedDogIlksDecodeRevert {σ σ₀ A I} {g : UInt256}
         (.storage dogRef) = .ok (.address (endSnipDogAddr σ I)) := by
     have hbase : (endSnipStore I).get? "dog" = none := by
       simp [endSnipStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSnipDogAddr, endSnipDogWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endSnip_dog (locals := endSnipStore I) evm0 hbase
   have hcodePos :
@@ -6231,7 +6231,7 @@ theorem endSnipCheckedDogIlksSuccess {σ σ₀ A I} {g : UInt256}
         (.storage dogRef) = .ok (.address (endSnipDogAddr σ I)) := by
     have hbase : (endSnipStore I).get? "dog" = none := by
       simp [endSnipStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSnipDogAddr, endSnipDogWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endSnip_dog (locals := endSnipStore I) evm0 hbase
   have hcodePos :
@@ -6309,10 +6309,10 @@ theorem endSnipBodyReverts_dogIlksBlock {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endSnipStore I) snipTransition.body .reverted := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSnipTagSlot I) ≠ ⟨0⟩ := by
+      evm0.storage.load (endSnipTagSlot I) ≠ ⟨0⟩ := by
     intro hbad
     apply htag
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSnipTagWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endSnipStore I } evm0
@@ -6473,10 +6473,10 @@ theorem endSnipPrefixClipSuccess {σ σ₀ A I} {g : UInt256}
       (.ok { contract := contract, locals := endSnipStoreClip I out } evmDog) := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSnipTagSlot I) ≠ ⟨0⟩ := by
+      evm0.storage.load (endSnipTagSlot I) ≠ ⟨0⟩ := by
     intro hbad
     apply htag
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSnipTagWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endSnipStore I } evm0
@@ -6516,7 +6516,7 @@ theorem endSnipVatReceiver_afterClip {σ I dogOut evm}
       (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
   have hbase : (endSnipStoreClip I dogOut).get? "vat" = none := by
     simp [endSnipStoreClip, endSnipStoreDogIlk, endSnipStore]
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat (locals := endSnipStoreClip I dogOut) evm hbase
 
@@ -7198,7 +7198,7 @@ theorem endSnipVatReceiver_afterUsr {σ I dogOut vatOut saleOut evm}
       endSnipStore, store_get_ne _ _ (by native_decide),
       store_get_ne _ _ (by native_decide)]
     simp
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat (locals := endSnipStoreUsr I dogOut vatOut saleOut) evm hbase
 
@@ -7224,7 +7224,7 @@ theorem evalExprs_endSnip_suckArgs_afterUsr (evm : EVM.State) (I : ExecutionEnv)
         endSnipStore, store_get_ne _ _ (by native_decide),
         store_get_ne _ _ (by native_decide)]
       simp
-    simpa [vowAddr, hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [vowAddr, hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vow (locals := endSnipStoreUsr I dogOut vatOut saleOut) evm hbase
   have htab :
@@ -7606,7 +7606,7 @@ theorem endSnipStmtArtNewAddReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (dogOut vatOut saleOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSnipArtSlot I) =
+      evm.storage.load (endSnipArtSlot I) =
         endSnipArtOldWord σ I)
     (hfit :
       (endSnipArtOldWord σ I).toNat + (endSnipArtWord vatOut saleOut).toNat <
@@ -7665,7 +7665,7 @@ theorem endSnipStmtArtNewAddReverts (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (dogOut vatOut saleOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSnipArtSlot I) =
+      evm.storage.load (endSnipArtSlot I) =
         endSnipArtOldWord σ I)
     (hover :
       UInt256.size ≤
@@ -8237,7 +8237,7 @@ theorem endSnipTailAfterUsrReturnsSplit {I σLoc}
     {dogOut vatOut saleOut : ByteArray} {evmUsr evmSuck evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSnipArtSlot I) =
+      evmYank.storage.load (endSnipArtSlot I) =
         endSnipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hfit :
@@ -8345,7 +8345,7 @@ theorem endSnipTailAfterUsrReturns {I σLoc}
     {dogOut vatOut saleOut : ByteArray} {evmUsr evmSuck evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSnipArtSlot I) =
+      evmYank.storage.load (endSnipArtSlot I) =
         endSnipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hfit :
@@ -8500,7 +8500,7 @@ theorem endSnipTailReverts_artAddOverflow {I σLoc}
     {dogOut vatOut saleOut : ByteArray} {evmUsr evmSuck evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSnipArtSlot I) =
+      evmYank.storage.load (endSnipArtSlot I) =
         endSnipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hover :
@@ -8554,7 +8554,7 @@ theorem endSnipTailReverts_intGuardLot {I σLoc}
     {dogOut vatOut saleOut : ByteArray} {evmUsr evmSuck evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSnipArtSlot I) =
+      evmYank.storage.load (endSnipArtSlot I) =
         endSnipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hfit :
@@ -8617,7 +8617,7 @@ theorem endSnipTailReverts_intGuardArt {I σLoc}
     {dogOut vatOut saleOut : ByteArray} {evmUsr evmSuck evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSnipArtSlot I) =
+      evmYank.storage.load (endSnipArtSlot I) =
         endSnipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hfit :
@@ -8978,8 +8978,8 @@ theorem endSnipBodyReverts_tagZero {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endSnipStore I) snipTransition.body .reverted := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSnipTagSlot I) = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load (endSnipTagSlot I) = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSnipTagWord, solcSlotWordAt, solcSlotWord] using htag
   have hguard :
       evalExpr? config { contract := contract, locals := endSnipStore I } evm0
@@ -9850,7 +9850,7 @@ theorem endSnipBody {σ σ₀ A I} {g : UInt256}
                                     hloDog hloVat hloSale)
                                   (by simpa [evmSuckStele, evmSalesStele, evmVatStele,
                                     evmDogStele, evmStele, initState] using hΘYankEq)
-                                let evmYankStele :=
+                                let evmYankStele : EVM.State :=
                                   { evmSuckStele with
                                     accountMap := σ_yank_stele
                                     substate := A_yank_stele
@@ -9917,11 +9917,10 @@ theorem endSnipBody {σ σ₀ A I} {g : UInt256}
                                         endSnipArtOldWord σ_yank_stele I := by
                                     exact congrArg (fun m => endSnipArtOldWord m I) hAccountsYank
                                   have hArtLoadStele :
-                                      Stele.EVM.storageLoad evmYankStele
-                                        evmYankStele.executionEnv.codeOwner
+                                      evmYankStele.storage.load
                                         (endSnipArtSlot I) =
                                           endSnipArtOldWord σ_yank_stele I := by
-                                    simp [evmYankStele, Stele.EVM.storageLoad,
+                                    simp [evmYankStele, storage_load_eq_solcSlotWord,
                                       State.lookupAccount, evmSuckStele, evmSalesStele,
                                       evmVatStele, evmDogStele, evmStele, initState,
                                       endSnipArtOldWord, solcSlotWordAt, solcSlotWord,
@@ -10072,14 +10071,14 @@ theorem endSnipBody {σ σ₀ A I} {g : UInt256}
                                               EVMStateEquiv evmPostEvm evmPostStele := by
                                             simpa [evmPostEvm, evmPostStele,
                                               endSnipPostArtState] using
-                                              hStateYank.storageStore_codeOwner
+                                              hStateYank.setStorage_slot_of_eq
                                                 (endSnipArtSlot I) hArtNewCouple
                                           have hAccountsPost :
                                               Eq σ_post σ_post_stele := by
                                             simpa [evmPostEvm, evmPostStele, σ_post,
                                               σ_post_stele, endSnipPostArtState,
                                               endSnipPostArtAccountMap,
-                                              storageStore_accountMap] using
+                                              setStorage_storage_store_accountMap] using
                                               hStatePost.accountMap
                                           have hmapPostStele : evmPostStele.accountMap = σ_post_stele := by
                                             calc
@@ -10090,7 +10089,7 @@ theorem endSnipBody {σ σ₀ A I} {g : UInt256}
                                                   endSnipPostArtAccountMap, σ_post,
                                                   evmYankEvm, evmSuckEvm, evmSalesEvm,
                                                   evmVatEvm, evmDogEvm, evmStele, initState,
-                                                  storageStore_accountMap]
+                                                  setStorage_storage_store_accountMap]
                                               _ = σ_post_stele := hAccountsPost
                                           have hownerPostStele : evmPostStele.executionEnv.codeOwner = I.codeOwner := by
                                             calc
@@ -10101,7 +10100,7 @@ theorem endSnipBody {σ σ₀ A I} {g : UInt256}
                                                 simp [evmPostEvm, endSnipPostArtState,
                                                   evmYankEvm, evmSuckEvm, evmSalesEvm,
                                                   evmVatEvm, evmDogEvm, evmStele, initState,
-                                                  storageStore_executionEnv]
+                                                  setStorage_executionEnv]
                                           have hgrabCode :
                                               Reasoning.Theory.extCodeSizeWord σ_post
                                                 (endPackVatWord σ_post I) = ⟨0⟩ ∨
@@ -10206,7 +10205,7 @@ theorem endSnipBody {σ σ₀ A I} {g : UInt256}
                                               simpa [evmPostEvm, endSnipPostArtState,
                                                 evmYankEvm, evmSuckEvm, evmSalesEvm,
                                                 evmVatEvm, evmDogEvm, evmStele, initState,
-                                                storageStore_executionEnv] using hdepthNe
+                                                setStorage_executionEnv] using hdepthNe
                                             have hEnvPostStele : evmPostStele.executionEnv = I := by
                                               calc
                                                 evmPostStele.executionEnv = evmPostEvm.executionEnv :=
@@ -10215,7 +10214,7 @@ theorem endSnipBody {σ σ₀ A I} {g : UInt256}
                                                   simp [evmPostEvm, endSnipPostArtState,
                                                     evmYankEvm, evmSuckEvm, evmSalesEvm,
                                                     evmVatEvm, evmDogEvm, evmStele, initState,
-                                                    storageStore_executionEnv]
+                                                    setStorage_executionEnv]
                                             have hEnvCodeOwnerPost :=
                                               congrArg (fun env : ExecutionEnv => env.codeOwner)
                                                 hEnvPostStele
@@ -10245,10 +10244,11 @@ theorem endSnipBody {σ σ₀ A I} {g : UInt256}
                                               rw [hEnvPostStele]
                                               exact hperm
                                             have hSigma0PostStele : evmPostStele.σ₀ = σ₀ := by
-                                              change (Stele.EVM.storageStore evmYankStele
-                                                I.codeOwner (endSnipArtSlot I)
-                                                (endSnipArtNewWord σ_yank_stele I vatOut saleOut)).σ₀ = σ₀
-                                              rw [storageStore_σ₀]
+                                              change (evmYankStele.setStorage
+                                                (evmYankStele.storage.store
+                                                  (endSnipArtSlot I)
+                                                  (endSnipArtNewWord σ_yank_stele I vatOut saleOut))).σ₀ = σ₀
+                                              rw [setStorage_σ₀]
                                               simp [evmYankStele, evmSuckStele, evmSalesStele,
                                                 evmVatStele, evmDogStele, evmStele, initState]
                                             have hgrabCallSteleRaw := callCoincides (cfg := config)

@@ -7,16 +7,8 @@ import Benchmarks.CurveVault.RuntimeBlocks_002
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.VyperDispatch Reasoning.VyperCalls
 namespace Benchmarks.CurveVault
 
-def vaultInitializeConfigState (I : ExecutionEnv) (evm : State) (amm controller collateral precision : UInt256) : State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore
-      (Stele.EVM.storageStore
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore evm I.codeOwner ⟨1⟩ collateral)
-          I.codeOwner ⟨4⟩ (UInt256.ofNat I.source.val))
-        I.codeOwner ⟨2⟩ amm)
-      I.codeOwner ⟨3⟩ controller)
-    I.codeOwner ⟨15⟩ precision
+def vaultInitializeConfigState (I : ExecutionEnv) (evm : EVM.State) (amm controller collateral precision : UInt256) : State :=
+  ((((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).setStorage ((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).storage.store ⟨4⟩ (UInt256.ofNat I.source.val))).setStorage (((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).setStorage ((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).storage.store ⟨4⟩ (UInt256.ofNat I.source.val))).storage.store ⟨2⟩ amm)).setStorage ((((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).setStorage ((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).storage.store ⟨4⟩ (UInt256.ofNat I.source.val))).setStorage (((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).setStorage ((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).storage.store ⟨4⟩ (UInt256.ofNat I.source.val))).storage.store ⟨2⟩ amm)).storage.store ⟨3⟩ controller)).setStorage (((((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).setStorage ((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).storage.store ⟨4⟩ (UInt256.ofNat I.source.val))).setStorage (((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).setStorage ((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).storage.store ⟨4⟩ (UInt256.ofNat I.source.val))).storage.store ⟨2⟩ amm)).setStorage ((((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).setStorage ((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).storage.store ⟨4⟩ (UInt256.ofNat I.source.val))).setStorage (((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).setStorage ((evm.setStorage (evm.storage.store ⟨1⟩ collateral)).storage.store ⟨4⟩ (UInt256.ofNat I.source.val))).storage.store ⟨2⟩ amm)).storage.store ⟨3⟩ controller)).storage.store ⟨15⟩ precision)
 
 def vaultInitializeConfigAccounts (I : ExecutionEnv) (σ : AccountMap) (amm controller collateral precision : UInt256) : AccountMap :=
   sstoreAccountMap I.codeOwner
@@ -26,7 +18,7 @@ def vaultInitializeConfigAccounts (I : ExecutionEnv) (σ : AccountMap) (amm cont
           (sstoreAccountMap I.codeOwner σ ⟨1⟩ collateral) ⟨4⟩ (UInt256.ofNat I.source.val))
         ⟨2⟩ amm) ⟨3⟩ controller) ⟨15⟩ precision
 
-theorem vaultInitializeConfigSource {I : ExecutionEnv} {s0 evm : State} {σ : AccountMap}
+theorem vaultInitializeConfigSource {I : ExecutionEnv} {s0 evm : EVM.State} {σ : AccountMap}
     {locals : Store} {amm controller collateral precision : UInt256}
     (hs : SourceState s0 I σ evm)
     (ha : locals.get? "_amm_" = some (.address (AccountAddress.ofNat amm.toNat)))
@@ -41,19 +33,19 @@ theorem vaultInitializeConfigSource {I : ExecutionEnv} {s0 evm : State} {σ : Ac
       (.ok {contract := contract, locals := locals} (vaultInitializeConfigState I evm amm controller collateral precision)) ∧
     SourceState s0 I (vaultInitializeConfigAccounts I σ amm controller collateral precision)
       (vaultInitializeConfigState I evm amm controller collateral precision) := by
-  let evm1 := Stele.EVM.storageStore evm I.codeOwner ⟨1⟩ collateral
-  let evm2 := Stele.EVM.storageStore evm1 I.codeOwner ⟨4⟩ (UInt256.ofNat I.source.val)
-  let evm3 := Stele.EVM.storageStore evm2 I.codeOwner ⟨2⟩ amm
-  let evm4 := Stele.EVM.storageStore evm3 I.codeOwner ⟨3⟩ controller
-  have hs1 := hs.storageWrite ⟨1⟩ collateral
-  have hs2 := hs1.storageWrite ⟨4⟩ (UInt256.ofNat I.source.val)
-  have hs3 := hs2.storageWrite ⟨2⟩ amm
-  have hs4 := hs3.storageWrite ⟨3⟩ controller
+  let evm1 := evm.setStorage (evm.storage.store ⟨1⟩ collateral)
+  let evm2 := evm1.setStorage (evm1.storage.store ⟨4⟩ (UInt256.ofNat I.source.val))
+  let evm3 := evm2.setStorage (evm2.storage.store ⟨2⟩ amm)
+  let evm4 := evm3.setStorage (evm3.storage.store ⟨3⟩ controller)
+  have hs1 := SourceState.slotWrite hs ⟨1⟩ collateral
+  have hs2 := SourceState.slotWrite hs1 ⟨4⟩ (UInt256.ofNat I.source.val)
+  have hs3 := SourceState.slotWrite hs2 ⟨2⟩ amm
+  have hs4 := SourceState.slotWrite hs3 ⟨3⟩ controller
   have he1 : evm1.executionEnv = I := hs1.env
   have he2 : evm2.executionEnv = I := hs2.env
   have he3 : evm3.executionEnv = I := hs3.env
   have he4 : evm4.executionEnv = I := hs4.env
-  refine ⟨?_, hs4.storageWrite ⟨15⟩ precision⟩
+  refine ⟨?_, SourceState.slotWrite hs4 ⟨15⟩ precision⟩
   have hw (w : UInt256) (hcanon : w.toNat < EVM.addressModulus) :
       UInt256.ofNat (AccountAddress.ofNat w.toNat).val = w := by
     simpa only [keyValueToWord_address] using keyValueToWord_address_of_canonical w hcanon
@@ -84,7 +76,7 @@ theorem vaultInitializeConfigSource {I : ExecutionEnv} {s0 evm : State} {σ : Ac
   exact ExecBlock.consNormal sl (ExecBlock.consNormal sf (ExecBlock.consNormal sa
     (ExecBlock.consNormal sc (ExecBlock.consNormal sp ExecBlock.nil))))
 
-theorem vaultInitializeConfigWrites {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem vaultInitializeConfigWrites {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap}
     {k C : Nat} {R : List UInt256} {locals : Store} {amm controller collateral token exponent : UInt256}
     (hs : SourceState s0 I σ evm)

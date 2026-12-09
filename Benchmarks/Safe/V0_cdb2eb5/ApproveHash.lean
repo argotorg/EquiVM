@@ -44,14 +44,15 @@ theorem safeApproveHashGuard (evm : EVM.State) (key : UInt256) :
       (keyValueToWord (.address evm.executionEnv.source)) ⟨2⟩))) = _
     rw [keyValueToWord_address]
     rfl
-  · exact storageLocLoad_address_offset0_own evm (mapSlot (solcSourceWord evm.executionEnv) ⟨2⟩)
+  · rw [storageLocLoad_address_offset0, storage_load_eq_solcSlotWord]
+    rfl
 
 theorem safeAssignApprovedHash (evm : EVM.State) (key : UInt256) :
     assignStorageRef? config (approveHashFrame key) evm .storage
       (approvedHashesRef sender (.var "hashToApprove")) (.int 1) =
       .ok (approveHashFrame key,
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner (approveHashSlot evm.executionEnv
-          key) ⟨1⟩) := by
+        evm.setStorage
+          (evm.storage.store (approveHashSlot evm.executionEnv key) ⟨1⟩)) := by
   apply assignStorageRef_storage_scalar_value (er := { base := "approvedHashes", steps :=
       [.mindex (.address evm.executionEnv.source),
         .mindex (.fixedBytes abiBytes32Width (EVM.Word.toBytesBE key))] })
@@ -70,7 +71,8 @@ theorem safeAssignApprovedHash (evm : EVM.State) (key : UInt256) :
       from keyValueToWord_fixedBytes32 key, keyValueToWord_address]
     rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256_own evm (approveHashSlot evm.executionEnv key) ⟨1⟩
+  · exact storageLocStore_plain
+      (storageLocStore_uint256 evm.storage (approveHashSlot evm.executionEnv key) ⟨1⟩)
 
 theorem safeApproveHashSource (evm : EVM.State) (key : UInt256)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
@@ -78,13 +80,13 @@ theorem safeApproveHashSource (evm : EVM.State) (key : UInt256)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (approveHashArgs key) approvehashTransition.body
       (.returned (approveHashFrame key)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (approveHashSlot evm.executionEnv
-          key) ⟨1⟩)
+        (evm.setStorage
+          (evm.storage.store (approveHashSlot evm.executionEnv key) ⟨1⟩))
         none) := by
   refine .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
     (.consNormal (.requireTrue (by simpa [howner] using safeApproveHashGuard evm key))
       (.consNormal (.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) (safeAssignApprovedHash evm key))
-        (.consNormal (.emit (hperm := by simpa only [storageStore_executionEnv] using hperm) (vals := [wordBytes32Value key, .address evm.executionEnv.source]) ?_)
+        (.consNormal (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (vals := [wordBytes32Value key, .address evm.executionEnv.source]) ?_)
           .nil))))
   simp [evalExprs?, evalExpr?, sender, envValue, approveHashFrame, approveHashArgs,
     EvalResult.bind, EvalResult.ofOption, bind, pure]
@@ -209,7 +211,7 @@ theorem safeApprovehashBodyCore
                 (calldataWord I.calldata 4) hvalue howner
               refine reEquivReturnElim hcode hret fun _ _ hsuccess ↦ ?_
               exact reEquivSelectorExecution hdispatch hdec hbody
-                (.success hsuccess rfl (by simp only [storageStore_accountMap]; rfl)
+                (.success hsuccess rfl (by rw [setStorage_storage_store_accountMap]; rfl)
                   (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
       · have hrev := safeDecodeWordRevert h9894 (by simp)
           (solcDecodeLenCheckShort_4_32 hlong (by omega) hsize)

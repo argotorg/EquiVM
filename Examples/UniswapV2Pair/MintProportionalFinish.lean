@@ -206,13 +206,12 @@ theorem uniswapMintFinishProportionalFeeOffCumulative
         hfitSupplySource hbalanceFitSource
   have henvMint : postMint.executionEnv = I := by
     simp [postMint, mintFunctionPostState, mintFunctionAfterTotalSupplyState, henvFeeI,
-      storageStore_executionEnv]
+      setStorage_executionEnv]
   have hslot8 :
-      Stele.EVM.storageLoad postMint postMint.executionEnv.codeOwner ⟨8⟩ =
+      postMint.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σAfterMint I := by
     have hword := congrArg (fun m => solcSlotWordAt ⟨8⟩ m I) hMintAccounts
-    simpa [postMint, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henvMint] using hword.symm
+    simpa [storage_load_eq_solcSlotWord, postMint, solcSlotWordAt, solcSlotWord, henvMint] using hword.symm
   have hreserve0Lt : reserve0.toNat < 2 ^ 112 := by
     rw [← hclean0]
     simpa [u256_land_comm] using uniswapUint112Masked_lt reserve0
@@ -365,13 +364,12 @@ theorem uniswapMintFinishProportionalFeeOnCumulativeKLastUpdated
         hfitSupplySource hbalanceFitSource
   have henvMint : postMint.executionEnv = I := by
     simp [postMint, mintFunctionPostState, mintFunctionAfterTotalSupplyState, henvFeeI,
-      storageStore_executionEnv]
+      setStorage_executionEnv]
   have hslot8 :
-      Stele.EVM.storageLoad postMint postMint.executionEnv.codeOwner ⟨8⟩ =
+      postMint.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σAfterMint I := by
     have hword := congrArg (fun m => solcSlotWordAt ⟨8⟩ m I) hMintAccounts
-    simpa [postMint, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henvMint] using hword.symm
+    simpa [storage_load_eq_solcSlotWord, postMint, solcSlotWordAt, solcSlotWord, henvMint] using hword.symm
   have hreserve0Lt : reserve0.toNat < 2 ^ 112 := by
     rw [← hclean0]
     simpa [u256_land_comm] using uniswapUint112Masked_lt reserve0
@@ -379,11 +377,11 @@ theorem uniswapMintFinishProportionalFeeOnCumulativeKLastUpdated
     rw [← hclean1]
     simpa [u256_land_comm] using uniswapUint112Masked_lt reserve1
   let evmP0 :=
-    Stele.EVM.storageStore postMint I.codeOwner ⟨9⟩
-      (EVM.wordOfInt (syncPrice0CumulativeIntAtWith postMint postMint reserve0 reserve1))
+    postMint.setStorage
+      (postMint.storage.store ⟨9⟩ (EVM.wordOfInt (syncPrice0CumulativeIntAtWith postMint postMint reserve0 reserve1)))
   let evmP1 :=
-    Stele.EVM.storageStore evmP0 I.codeOwner ⟨10⟩
-      (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 postMint reserve0 reserve1))
+    evmP0.setStorage
+      (evmP0.storage.store ⟨10⟩ (EVM.wordOfInt (syncPrice1CumulativeIntAtWith evmP0 postMint reserve0 reserve1)))
   let σP1 : AccountMap := uniswapUpdatePrice1CumulativeMapWith σAfterMint I reserve0 reserve1
   let packedCumulative : UInt256 :=
     uniswapUpdateCumulativePackedWordWith σAfterMint I balance0 balance1 reserve0 reserve1
@@ -392,15 +390,14 @@ theorem uniswapMintFinishProportionalFeeOnCumulativeKLastUpdated
       uniswapUpdatePrice1CumulativeMapWith_accounts_eq hMintAccounts henvMint hslot8
         hreserve0Lt hreserve1Lt
   have henvP0 : evmP0.executionEnv = I := by
-    simp [evmP0, storageStore_executionEnv, henvMint]
+    simp [evmP0, setStorage_executionEnv, henvMint]
   have henvP1 : evmP1.executionEnv = I := by
-    simp [evmP1, storageStore_executionEnv, henvP0]
+    simp [evmP1, setStorage_executionEnv, henvP0]
   have hslot8P1 :
-      Stele.EVM.storageLoad evmP1 evmP1.executionEnv.codeOwner ⟨8⟩ =
+      evmP1.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σP1 I := by
     have h := congrArg (fun m => solcSlotWordAt ⟨8⟩ m I) hP1Accounts
-    simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      solcSlotWordAt, solcSlotWord, henvP1] at h ⊢
+    simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henvP1] at h ⊢
     exact h.symm
   have hPackedAccountsStep :
       Eq
@@ -412,16 +409,15 @@ theorem uniswapMintFinishProportionalFeeOnCumulativeKLastUpdated
     simpa [σCumulative, syncState, uniswapUpdateCumulativePackedMapWith,
       uniswapUpdateCumulativePackedWordWith, syncUpdateCumulativePackedReserveStateWith,
       syncUpdatePackedReserveState, evmP0, evmP1, σP1, packedCumulative,
-      storageStore_executionEnv, henvMint, henvP0] using hPackedAccountsStep
+      setStorage_executionEnv, henvMint, henvP0] using hPackedAccountsStep
   have henvSync : syncState.executionEnv = I := by
     simp [syncState, syncUpdateCumulativePackedReserveStateWith, syncUpdatePackedReserveState,
-      postMint, henvMint, storageStore_executionEnv]
+      postMint, henvMint, setStorage_executionEnv]
   have hslot8Sync :
-      Stele.EVM.storageLoad syncState syncState.executionEnv.codeOwner ⟨8⟩ =
+      syncState.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σCumulative I := by
     have hword := congrArg (fun m => solcSlotWordAt ⟨8⟩ m I) hPackedAccounts
-    simpa [syncState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henvSync, henvMint] using hword.symm
+    simpa [storage_load_eq_solcSlotWord, syncState, solcSlotWordAt, solcSlotWord, henvSync, henvMint] using hword.symm
   have hsyncReserve0 :
       uniswapReserve0Word syncState =
         UInt256.land (solcSlotWordAt ⟨8⟩ σCumulative I) reserve112Mask := by
@@ -443,7 +439,7 @@ theorem uniswapMintFinishProportionalFeeOnCumulativeKLastUpdated
       Eq (sstoreAccountMap I.codeOwner σCumulative ⟨11⟩ kLastWord)
         (mintKLastUpdatedState syncState).accountMap := by
     have hs := congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨11⟩ kLastWord) hPackedAccounts
-    simpa [mintKLastUpdatedState, storageStore_accountMap, henvSync, hkLastValue] using hs
+    simpa [mintKLastUpdatedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, henvSync, hkLastValue] using hs
   have hAccountsRet :
       Eq
         (sstoreAccountMap I.codeOwner
@@ -451,8 +447,8 @@ theorem uniswapMintFinishProportionalFeeOnCumulativeKLastUpdated
           (⟨1⟩ : UInt256))
         (uniswapLockExitedState (mintKLastUpdatedState syncState)).accountMap := by
     have hs := congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) hKLastAccounts
-    simpa [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap,
-      storageStore_executionEnv, mintKLastUpdatedState, henvSync] using hs
+    simpa [uniswapLockExitedState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap,
+      setStorage_executionEnv, mintKLastUpdatedState, henvSync] using hs
   have rdRet :
       RDret uniswapV2PairBytecode (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -588,24 +584,22 @@ theorem uniswapMintFinishProportionalFeeOnKLastUpdated
         hfitSupplySource hbalanceFitSource
   have henvMint : postMint.executionEnv = I := by
     simp [postMint, mintFunctionPostState, mintFunctionAfterTotalSupplyState, henvFeeI,
-      storageStore_executionEnv]
+      setStorage_executionEnv]
   have hslot8 :
-      Stele.EVM.storageLoad postMint postMint.executionEnv.codeOwner ⟨8⟩ =
+      postMint.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σAfterMint I := by
     have hword := congrArg (fun m => solcSlotWordAt ⟨8⟩ m I) hMintAccounts
-    simpa [postMint, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henvMint] using hword.symm
+    simpa [storage_load_eq_solcSlotWord, postMint, solcSlotWordAt, solcSlotWord, henvMint] using hword.symm
   have hPackedAccounts : Eq σPacked syncState.accountMap := by
     exact syncUpdatePackedReserveState_accountMap_eq hMintAccounts henvMint hslot8 rfl
   have henvSync : syncState.executionEnv = I := by
     simp [syncState, postMint, syncUpdatePackedReserveState, henvMint,
-      storageStore_executionEnv]
+      setStorage_executionEnv]
   have hslot8Sync :
-      Stele.EVM.storageLoad syncState syncState.executionEnv.codeOwner ⟨8⟩ =
+      syncState.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σPacked I := by
     have hword := congrArg (fun m => solcSlotWordAt ⟨8⟩ m I) hPackedAccounts
-    simpa [syncState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, henvSync, henvMint] using hword.symm
+    simpa [storage_load_eq_solcSlotWord, syncState, solcSlotWordAt, solcSlotWord, henvSync, henvMint] using hword.symm
   have hsyncReserve0 :
       uniswapReserve0Word syncState =
         UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask := by
@@ -627,15 +621,15 @@ theorem uniswapMintFinishProportionalFeeOnKLastUpdated
       Eq (sstoreAccountMap I.codeOwner σPacked ⟨11⟩ kLastWord)
         (mintKLastUpdatedState syncState).accountMap := by
     have hs := congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨11⟩ kLastWord) hPackedAccounts
-    simpa [mintKLastUpdatedState, storageStore_accountMap, henvSync, hkLastValue] using hs
+    simpa [mintKLastUpdatedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, henvSync, hkLastValue] using hs
   have hAccountsRet :
       Eq
         (sstoreAccountMap I.codeOwner
           (sstoreAccountMap I.codeOwner σPacked ⟨11⟩ kLastWord) ⟨12⟩ (⟨1⟩ : UInt256))
         (uniswapLockExitedState (mintKLastUpdatedState syncState)).accountMap := by
     have hs := congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) hKLastAccounts
-    simpa [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap,
-      storageStore_executionEnv, mintKLastUpdatedState, henvSync] using hs
+    simpa [uniswapLockExitedState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap,
+      setStorage_executionEnv, mintKLastUpdatedState, henvSync] using hs
   have rdRet :
       RDret uniswapV2PairBytecode (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -670,9 +664,7 @@ theorem uniswapMintFeeOnKLastNonzeroNoMintCase
     (hfeeToWord : feeToWord = UInt256.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
     (hfeeTo : feeTo = AccountAddress.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -973,9 +965,7 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveNoLiquidityCase
     (hfeeToWord : feeToWord = UInt256.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
     (hfeeTo : feeTo = AccountAddress.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -1303,9 +1293,7 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveWithLiquidityCase
           (uniswapInternalMintBalanceHashMem feeToWord
             (uniswapInternalMintBalanceHashMem feeToWord memFee)))
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -1549,7 +1537,7 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveWithLiquidityCase
     simpa [evmAfterFee, feeLiquidity, hσAfterFee] using hraw
   have henvAfterFee : evmAfterFee.executionEnv = I := by
     simp [evmAfterFee, feeLiquidity, mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-      henvFeeI, storageStore_executionEnv]
+      henvFeeI, setStorage_executionEnv]
   have htotalEqAfterFee :
       mintFunctionTotalSupplyWord evmAfterFee = totalSupply := by
     have hslot :=
@@ -1664,9 +1652,7 @@ theorem uniswapMintFeeOnKLastNonzeroSmallNoMintCase
     (hfeeToWord : feeToWord = UInt256.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
     (hfeeTo : feeTo = AccountAddress.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
     (hunlockedStele :
-      Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :

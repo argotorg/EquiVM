@@ -138,13 +138,13 @@ theorem safeIRNonceSourceReturns {I : ExecutionEnv} {σ σ₀ : AccountMap} {A :
     ExecTransitionBody config contract (initState σ σ₀ g A I) ∅ nonceTransition.body
       (.returned { contract := contract, locals := ∅ } (initState σ σ₀ g A I)
         (some [.int (Int.ofNat (solcSlotWordAt ⟨5⟩ σ I).toNat)])) := by
-  simpa only [nonceTransition, nonpayable, solcSlotWordAt, initState,
-    Stele.EVM.storageLoad, State.lookupAccount] using
-    uint256GetterBodyReturns (cfg := config) (c := contract)
-      (initState σ σ₀ g A I) ∅ (ref := nonceRef) (er := { base := "nonce" }) (slot := ⟨5⟩)
-      hvalue (by simp)
-      (by simp [evalStorageRef, evalStorageRefSteps, nonceRef, EvalResult.bind, pure, bind])
-      (by decide) rfl (by rfl)
+  have h := uint256GetterBodyReturns (cfg := config) (c := contract) (imms := ∅)
+    (initState σ σ₀ g A I) ∅ (ref := nonceRef) (er := { base := "nonce" }) (slot := ⟨5⟩)
+    hvalue (by simp)
+    (by simp [evalStorageRef, evalStorageRefSteps, nonceRef, EvalResult.bind, pure, bind])
+    (by decide) rfl (by rfl)
+  rw [storage_initState_load] at h
+  simpa only [nonceTransition, nonpayable, solcSlotWordAt] using h
 
 private theorem nonpayableReturnCannotRevert {cfg : Config} {frame : Frame} {evm : State}
     {exprs : List Expr} {values : List Value}
@@ -181,7 +181,8 @@ theorem safeIRNonceSourceCannotRevert {I : ExecutionEnv} {σ σ₀ : AccountMap}
     (t := .int (.uint ⟨256, by decide⟩))
     (by simp)
     (by simp [evalStorageRef, evalStorageRefSteps, nonceRef, EvalResult.bind, pure, bind])
-    (by decide) rfl (by rfl) (storageLocLoad_uint256_own (initState σ σ₀ g A I) ⟨5⟩)
+    (by decide) rfl (by rfl)
+    (by rw [storageLocLoad_uint256, storage_initState_load])
   simp only [evalExprs?, hload, EvalResult.bind, pure, bind]
   rfl
 

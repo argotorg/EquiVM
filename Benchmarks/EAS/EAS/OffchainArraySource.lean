@@ -47,6 +47,6 @@ theorem offchainArrayIteration_static {evm : EVM.State} {locals imms : Store}
 
 theorem offchainStore_env (evm : EVM.State) (word time : UInt256) :
     (offchainStore evm evm.executionEnv.source word time).executionEnv = evm.executionEnv := by
-  exact storageStore_executionEnv _ _ _ _
+  exact setStorage_executionEnv _ _
 
 end Benchmarks.EAS.EAS

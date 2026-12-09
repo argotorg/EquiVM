@@ -69,8 +69,12 @@ theorem flipperDenyBodyCoreOk
         (transitionSignature denyTransition).paramTypes I.calldata = some (flipperUsrStore I))
     (hreach : ∃ k C, RD flipperBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨757⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   let key := flipperUsrKey I
   let slot := solcMappingSlot ⟨0⟩ key
   let callerSlot := flipperCallerWardsSlot I
@@ -92,59 +96,66 @@ theorem flipperDenyBodyCoreOk
     (by native_decide) (by native_decide) (by native_decide) (by jump_dest) (by simp)
   by_cases hauthEvm : solcSlotWordAt callerSlot σ I = ⟨1⟩
   · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (flipperUsrSlotFor I) ⟨0⟩
+    let evm1 := evm0.setStorage (SlotMap.store acc.storage slot ⟨0⟩)
+    have hauthS : SlotMap.load acc.storage callerSlot = ⟨1⟩ :=
+      (solcSlotWord_of_get? hacc callerSlot).symm.trans hauthEvm
     have hbodySplit :
-        (I.perm = true → ExecTransitionBody config contract evm0 locals denyTransition.body
+        (I.perm = true → ExecTransitionBody config contract
+          (evm0.setStorage acc.storage) locals denyTransition.body
           (.returned { contract := contract, locals := locals } evm1 none)) ∧
         (I.perm = false → ExecTransitionBody config contract
-          evm0 locals denyTransition.body .staticViolation) := by
-      have hguard := flipperAuthGuardEval_true
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (locals := locals) (by simp [locals, flipperUsrStore]) hauthEvm
+          (evm0.setStorage acc.storage) locals denyTransition.body
+          .staticViolation) := by
+      have hguard := flipperAuthGuardEval_true_threaded hex acc.storage
+        (I := I) (locals := locals) (by simp [locals, flipperUsrStore])
+        (by simp [evm0, initState]) hauthS
       have hassign :
-          assignStorageRef? config { contract := contract, locals := locals } evm0
+          assignStorageRef? config { contract := contract, locals := locals }
+            (evm0.setStorage acc.storage)
             .storage (wardsRef (.var "usr")) (.int 0) =
               .ok ({ contract := contract, locals := locals }, evm1) := by
         have her :
-            evalStorageRef config { contract := contract, locals := locals } evm0
+            evalStorageRef config { contract := contract, locals := locals }
+              (evm0.setStorage acc.storage)
               (wardsRef (.var "usr")) = .ok (flipperUsrEvaledRef I) := by
           simp [evm0, flipperUsrEvaledRef, flipperUsr, flipperUsrStore, wardsRef,
             evalStorageRef, evalStorageRefSteps, evalStorageRefStep, evalExpr?,
             valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
-        have hstore :
-            (storageLocStore (Stele.EVM.storage evm0) (wordLoc (flipperUsrSlotFor I)) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256_own evm0 (flipperUsrSlotFor I) ⟨0⟩
+        have hstore := storageLocStore_threaded (evm₀ := evm0) hex
+          (storageLocStore_uint256 acc.storage (flipperUsrSlotFor I) ⟨0⟩)
+        rw [hslot] at hstore
         exact assignStorageRef_storage_scalar (hbackend := rfl)
-          (ty := .elem (.int uint256Int)) (loc := wordLoc (flipperUsrSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+          (ty := .elem (.int uint256Int)) (loc := wordLoc slot) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
           (hbase := by simp [locals, flipperUsrStore, wardsRef])
           (her := her)
           (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
           (hloc := by
             simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
-              flipperUsrEvaledRef, flipperUsrSlotFor])
+              flipperUsrEvaledRef, hslot])
           (hstore := hstore)
       constructor
       · intro hperm
-        have hblock := nonpayableRequireAssignStorageBlock (hperm := hperm)
+        have hblock := nonpayableRequireAssignStorageBlock (hperm := by simpa [evm0, initState] using hperm)
           (cfg := config) (stele := { contract := contract, locals := locals })
-          (evm := evm0) (evm' := evm1)
+          (evm := evm0.setStorage acc.storage) (evm' := evm1)
           (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
           (rhs := .intLit 0) (ref := wardsRef (.var "usr")) (value := .int 0)
           (by simp [evm0, initState]; exact hwv)
           hguard (by simp [evalExpr?, pure]) hassign
-        simpa [ExecTransitionBody, denyTransition, nonpayable, auth, evm0, evm1, locals,
+        simpa [ExecTransitionBody, denyTransition, nonpayable, auth, evm0, locals,
           flipperUsrStore] using ExecFuncBody.execBlockOK hblock
       · intro hperm
         have hblock := nonpayableRequireAssignStorageBlockStatic
           (cfg := config) (stele := { contract := contract, locals := locals })
-          (evm := evm0) (rest := [])
+          (evm := evm0.setStorage acc.storage) (rest := [])
           (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
           (rhs := .intLit 0) (ref := wardsRef (.var "usr")) (value := .int 0)
           (by simp [evm0, initState]; exact hwv)
           hguard (by simp [evalExpr?, pure]) hassign
-          (by simp only [evm0, initState]; exact hperm)
+          (by simp only [evm0, initState]; simpa using hperm)
         simpa [ExecTransitionBody, denyTransition, nonpayable, auth, evm0, locals,
           flipperUsrStore] using ExecFuncBody.execBlockStatic hblock
+    rw [hself] at hbodySplit
     have hauthSolc :
         solcSlotWord σ I (solcMappingSlot ⟨0⟩ (solcSourceWord I)) = ⟨1⟩ := by
       simpa [callerSlot, flipperCallerWardsSlot, solcSlotWordAt] using hauthEvm
@@ -181,26 +192,31 @@ theorem flipperDenyBodyCoreOk
       simpa [slot] using RD.stop hretPc' (by native_decide) (by simp)
     have haccounts :
         sstoreAccountMap I.codeOwner σ slot ⟨0⟩ = evm1.accountMap := by
-      simp [evm1, evm0, initState, storageStore_accountMap, hslot]
+      rw [sstoreAccountMap_of_get? hacc]
+      exact (setStorage_initState_accountMap hacc _).symm
     have henc : returnEquiv ByteArray.empty none denyTransition.returnType := by
       rw [show denyTransition.returnType = [] by rfl]
       exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
     exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 hperm)
       haccounts henc
   · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    have hbody : ExecTransitionBody config contract evm0 locals denyTransition.body .reverted := by
-      have hguard := flipperAuthGuardEval_false
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
-        (locals := locals) (by simp [locals, flipperUsrStore]) hauthEvm
+    have hauthS : SlotMap.load acc.storage callerSlot ≠ ⟨1⟩ := by
+      rw [← solcSlotWord_of_get? hacc]; exact hauthEvm
+    have hbody : ExecTransitionBody config contract (evm0.setStorage acc.storage)
+        locals denyTransition.body .reverted := by
+      have hguard := flipperAuthGuardEval_false_threaded hex acc.storage
+        (I := I) (locals := locals) (by simp [locals, flipperUsrStore])
+        (by simp [evm0, initState]) hauthS
       have hblock := nonpayableSecondRequireReverts
         (cfg := config) (stele := { contract := contract, locals := locals })
-        (evm := evm0)
+        (evm := evm0.setStorage acc.storage)
         (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
         (rest := [.assign .storage (wardsRef (.var "usr")) (.intLit 0)])
         (by simp [evm0, initState]; exact hwv)
         hguard
       simpa [ExecTransitionBody, denyTransition, nonpayable, auth, evm0, locals,
         flipperUsrStore] using ExecFuncBody.execBlockRevert hblock
+    rw [hself] at hbody
     have hauthSolc :
         solcSlotWord σ I (solcMappingSlot ⟨0⟩ (solcSourceWord I)) ≠ ⟨1⟩ := by
       simpa [callerSlot, flipperCallerWardsSlot, solcSlotWordAt] using hauthEvm
@@ -245,7 +261,8 @@ theorem flipperDenyBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = flipperBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (flipperSelBytes 5)) :
+    (hsel : selIs I (flipperSelBytes 5))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (flipperSelBytes 5) rfl hsel
@@ -256,7 +273,7 @@ theorem flipperDenyBodyCore {σ σ₀ A I} {g : UInt256}
     hcode hwv hsz4 hsize hsel
   by_cases hsz36 : 36 ≤ I.calldata.size
   · exact flipperDenyBodyCoreOk hcode hwv hsz36 hsize hdispatch
-      (flipperDecode_deny_ok hsz36) hreach
+      (flipperDecode_deny_ok hsz36) hreach hexists
   · exact flipperDenyBodyCoreDecodeFailed_short hcode hsize hsz4 (by omega)
       hdispatch hreach
 

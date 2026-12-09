@@ -412,11 +412,11 @@ theorem clipperTakeOweLtTabSliceLtLotChostNoAdjustIte (v : ClipperImmutables)
     (hlt : (UInt256.mul slice price).toNat < (clipperTakeSalesTabEVMWord evmRead I).toNat)
     (hsliceLt : slice.toNat < (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hchostLe :
-      (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat ≤
+      (evmRead.storage.load ⟨9⟩).toNat ≤
         (UInt256.sub (clipperTakeSalesTabEVMWord evmRead I)
           (UInt256.mul slice price)).toNat) :
     let owe0 := UInt256.mul slice price
-    let chost := Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+    let chost := evmRead.storage.load ⟨9⟩
     let remainingTab := UInt256.sub (clipperTakeSalesTabEVMWord evmRead I) owe0
     ExecStmt config
       (Frame.mk contract (clipperTakeLocalsOwe evmLoc evmRead I false price slice owe0 owe0) (immStore v))
@@ -555,13 +555,13 @@ theorem clipperTakeOweLtTabSliceLtLotChostAdjustIte (v : ClipperImmutables)
     (hremainingLt :
       (UInt256.sub (clipperTakeSalesTabEVMWord evmRead I)
           (UInt256.mul slice price)).toNat <
-        (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat)
+        (evmRead.storage.load ⟨9⟩).toNat)
     (hchostTab :
-      (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat <
+      (evmRead.storage.load ⟨9⟩).toNat <
         (clipperTakeSalesTabEVMWord evmRead I).toNat)
     (hprice : price ≠ ⟨0⟩) :
     let owe0 := UInt256.mul slice price
-    let chost := Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+    let chost := evmRead.storage.load ⟨9⟩
     let remainingTab := UInt256.sub (clipperTakeSalesTabEVMWord evmRead I) owe0
     let oweAdjusted := UInt256.sub (clipperTakeSalesTabEVMWord evmRead I) chost
     let sliceAdjusted := UInt256.div oweAdjusted price
@@ -753,16 +753,16 @@ theorem clipperTakeOweLtTabSliceLtLotChostRequireReverts (v : ClipperImmutables)
     (hremainingLt :
       (UInt256.sub (clipperTakeSalesTabEVMWord evmRead I)
           (UInt256.mul slice price)).toNat <
-        (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat)
+        (evmRead.storage.load ⟨9⟩).toNat)
     (htabLeChost :
       (clipperTakeSalesTabEVMWord evmRead I).toNat ≤
-        (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat) :
+        (evmRead.storage.load ⟨9⟩).toNat) :
     let owe0 := UInt256.mul slice price
     ExecStmt config
       (Frame.mk contract (clipperTakeLocalsOwe evmLoc evmRead I false price slice owe0 owe0) (immStore v))
       evmRead clipperTakeOweAdjustmentStmt .reverted := by
   intro owe0
-  let chost := Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+  let chost := evmRead.storage.load ⟨9⟩
   let remainingTab := UInt256.sub (clipperTakeSalesTabEVMWord evmRead I) owe0
   let oweFrame : Frame :=
     Frame.mk contract (clipperTakeLocalsOwe evmLoc evmRead I false price slice owe0 owe0) (immStore v)

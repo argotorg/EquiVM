@@ -49,7 +49,7 @@ theorem supplyBaseTotals_source (frame : Frame) (evm : EVM.State) (supplied repa
           simpa only [← hc] using assignTotalsPrincipal evm' frame.locals frame.immutables true
             (UInt256.sub (withdrawBaseTotal evm' true) repaid) hBT
         exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hp) hadd hwS)
-          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm', supplyBaseSupplyState, storeTotalsPrincipal, storageStore_executionEnv] using hp)) hsub hwB) ExecBlock.nil)
+          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm', supplyBaseSupplyState, storeTotalsPrincipal, setStorage_executionEnv] using hp)) hsub hwB) ExecBlock.nil)
       · simp only [supplyBaseTotalsResult, supplyBaseTotalsOutcome, if_pos hs, hp,
           if_true, if_neg hb]
         have hsub := checkedNarrowSubSourceUnderflow ⟨104, by decide⟩ htB heB

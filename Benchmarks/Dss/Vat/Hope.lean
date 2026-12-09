@@ -33,7 +33,7 @@ def hopeStorageSlot (I : ExecutionEnv) : UInt256 :=
   canSlot (hopeSourceKey I) (hopeUsrKey I)
 
 def hopePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (hopeStorageSlot I) ⟨1⟩
+  evm.setStorage (evm.storage.store (hopeStorageSlot I) ⟨1⟩)
 
 abbrev hopeEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "can", steps := [.mindex (hopeSourceKey I), .mindex (hopeUsrKey I)] }
@@ -102,7 +102,7 @@ theorem hopeAssign (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
         hopeSourceKey, hopeUsrKey, uint256St])
       (hloc := by rfl)
-  simpa [hopePostState] using storageLocStore_uint256_own evm (hopeStorageSlot I) ⟨1⟩
+  simpa [hopePostState] using storageLocStore_plain (storageLocStore_uint256 evm.storage (hopeStorageSlot I) ⟨1⟩)
 
 theorem vatHopeBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -379,7 +379,7 @@ theorem vatHopeBodyCoreOk
     hsz36 hsize hreach
   exact (vatHopeX_storeOk (I := I) hperm rd5540)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
-      (by simp [hopePostState, evmStele, initState, storageStore_accountMap])
+      (by exact (setStorage_storage_store_accountMap evmStele _ _).symm)
       (by
         simpa [hopeTransition] using
           (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])

@@ -32,8 +32,7 @@ theorem safeExecNonceStart (evm : EVM.State) {I g s0 σ k C aw mem rdata len}
         execHashStack I.calldata len ptr (execNonce evm) R) mem aw rdata σ k' C' := by
   have hload : (σ.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac ↦ ac.storage.getD (UInt256.ofNat 5) ⟨0⟩)) = execNonce evm := by
-    simp only [execNonce, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      hee, hacc]
+    rw [execNonce, storage_load_eq_solcSlotWord, hee, hacc]
     rfl
   obtain ⟨k', C', h₁⟩ := safeRuntime_block_3439 (by simp; omega) (by jump_dest) h
   simp only [safeRuntime_block_3439_stack, hload] at h₁
@@ -48,7 +47,8 @@ theorem safeExecNonceStore (evm : EVM.State) {I g s0 σ k C aw mem rdata}
     ∃ k' C', RD safeBytecode I g s0 ⟨5217⟩ R
       mem aw rdata (execNonceState evm).accountMap k' C' := by
   obtain ⟨k', C', h₁⟩ := safeRuntime_block_3472 hov hp (by jump_dest) h
-  exact ⟨k', C', by simpa only [execNonceState, storageStore_accountMap, hee, hacc] using h₁⟩
+  exact ⟨k', C', by
+    rw [execNonceState, setStorage_storage_store_accountMap, hee, hacc]; exact h₁⟩
 
 theorem safeExecNonceStatic {I g s0 σ k C aw mem rdata} {value : UInt256}
     {R : List UInt256}

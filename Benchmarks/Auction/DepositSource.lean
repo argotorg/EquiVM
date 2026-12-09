@@ -13,9 +13,7 @@ theorem wethSourceRead {s0 I σ evm locals}
       .ok (.address (AccountAddress.ofUInt256 (wethWord σ I))) := by
   rw [wethRef, scalarRead evm locals "weth" .address (auctionAddrLoc ⟨202⟩)
     hb (by native_decide) rfl, loadAddress]
-  have hw : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨202⟩ = solcSlotWord σ I ⟨202⟩ := by
-    exact hs.storageRead _
-  rw [hw, addressOfWord_eq]
+  rw [hs.slotRead, addressOfWord_eq]
   rfl
 
 

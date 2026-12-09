@@ -57,11 +57,11 @@ theorem jugAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (SlotMap.load (Stele.EVM.storage evm) slot)
+          (UInt256.land (evm.storage.load slot)
             solcAddrMask).toNat))])) := by
   exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 (Stele.EVM.storage evm) slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage slot))
 
 theorem jugUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -73,10 +73,10 @@ theorem jugUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (SlotMap.load (Stele.EVM.storage evm) slot).toNat))])) := by
+          (evm.storage.load slot).toNat))])) := by
   exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256 (Stele.EVM.storage evm) slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem jugAddressGetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

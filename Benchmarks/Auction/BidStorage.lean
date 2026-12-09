@@ -6,11 +6,11 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace Auction
 
 def bidAmountState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨208⟩ evm.executionEnv.weiValue
+  slotUpdate evm ⟨208⟩ evm.executionEnv.weiValue
 
 def bidWinnerState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨211⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨211⟩)
+  slotUpdate evm ⟨211⟩
+    (setAddressOffset0Word (evm.storage.load ⟨211⟩)
       (solcSourceWord evm.executionEnv))
 
 def bidStoredState (evm : EVM.State) : EVM.State := bidWinnerState (bidAmountState evm)
@@ -24,8 +24,8 @@ theorem SourceState.bidStores {s0 I σ evm} (hs : SourceState s0 I σ evm) :
     SourceState s0 I (bidStoredAccounts σ I) (bidStoredState evm) := by
   have hs1 : SourceState s0 I (sstoreAccountMap I.codeOwner σ ⟨208⟩ I.weiValue)
       (bidAmountState evm) := by
-    simpa only [bidAmountState, hs.env] using hs.storageWrite ⟨208⟩ I.weiValue
-  have hs2 := hs1.readModifyWrite ⟨211⟩ (fun old ↦ setAddressOffset0Word old (solcSourceWord I))
+    simpa only [bidAmountState, hs.env] using hs.slotWrite ⟨208⟩ I.weiValue
+  have hs2 := hs1.slotReadModifyWrite ⟨211⟩ (fun old ↦ setAddressOffset0Word old (solcSourceWord I))
   simpa only [bidStoredAccounts, bidStoredState, bidWinnerState, hs1.env] using hs2
 
 def bidStoreStmts : List Stmt :=
@@ -41,16 +41,17 @@ theorem bidStoresSource {evm locals} (ha : locals.get? "auction" = none)
     (by simp only [evalExpr?, envValue, pure]; rfl)
     (auctionFieldWrite evm _ locals "amount" (.elem (.int uint256Int)) (auctionUint256Loc ⟨208⟩)
       _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-      (storageLocStore_uint256_own evm ⟨208⟩ evm.executionEnv.weiValue)))
+      (storageLocStore_plain (storageLocStore_uint256 _ ⟨208⟩ evm.executionEnv.weiValue))))
   change ExecBlock _ _ (bidAmountState evm) _ _
-  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [bidAmountState, storageStore_executionEnv] using hperm))
+  apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [bidAmountState, slotUpdate_executionEnv] using hperm))
     (value := .address (bidAmountState evm).executionEnv.source)
     (by simp only [sender, evalExpr?, envValue, pure])
     (auctionFieldWrite _ _ locals "bidder" (.elem .address) (auctionAddrLoc ⟨211⟩)
       _ ha (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩) (by
-        have hw := storageLocStore_address_offset0_own (bidAmountState evm) ⟨211⟩
-          (solcSourceWord (bidAmountState evm).executionEnv)
-          (solcSourceWord_canonical (bidAmountState evm).executionEnv)
+        have hw := storageLocStore_plain (evm := bidAmountState evm)
+          (storageLocStore_address_offset0 (bidAmountState evm).storage ⟨211⟩
+            (solcSourceWord (bidAmountState evm).executionEnv)
+            (solcSourceWord_canonical (bidAmountState evm).executionEnv))
         rwa [solcSource_ofNat] at hw)))
   exact ExecBlock.nil
 

@@ -34,17 +34,13 @@ abbrev initializeStore (I : ExecutionEnv) : Store :=
     (initializeToken1Value I)
 
 def initializeToken0State (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨6⟩
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩)
-      (initializeToken0MaskedWord I))
+  evm.setStorage
+    (evm.storage.store ⟨6⟩ (setAddressOffset0Word (evm.storage.load ⟨6⟩) (initializeToken0MaskedWord I)))
 
 def initializePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
   let evm0 := initializeToken0State evm I
-  Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨7⟩
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩)
-      (initializeToken1MaskedWord I))
+  evm0.setStorage
+    (evm0.storage.store ⟨7⟩ (setAddressOffset0Word (evm0.storage.load ⟨7⟩) (initializeToken1MaskedWord I)))
 
 abbrev initializeFactoryWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   solcSlotWordAt ⟨5⟩ σ I
@@ -122,7 +118,7 @@ theorem evalExpr_initialize_factory (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := initializeStore I } evm
       (.storage factoryRef) =
         .ok (.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
+          (UInt256.land (evm.storage.load ⟨5⟩)
             solcAddrMask).toNat)) := by
   have hty : storageTypeAt? contract.storage
       ({ base := "factory", steps := [] } : EvaledStorageRef) = some addrSt := by
@@ -136,11 +132,11 @@ theorem evalExpr_initialize_factory (evm : EVM.State) (I : ExecutionEnv) :
       bind, pure])
     (hty := hty)
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm ⟨5⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage ⟨5⟩)
 
 theorem evalExpr_initialize_factory_eq_sender_true (evm : EVM.State) (I : ExecutionEnv)
     (hfactory :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩) solcAddrMask =
+      UInt256.land (evm.storage.load ⟨5⟩) solcAddrMask =
         uniswapSourceWord evm.executionEnv) :
     evalExpr? config { contract := contract, locals := initializeStore I } evm
       (.binary .eq sender (.storage factoryRef)) = .ok (.bool true) := by
@@ -166,7 +162,7 @@ theorem initializeMaskedAddress_ne_source_of_word_ne {w : UInt256} {I : Executio
 
 theorem evalExpr_initialize_factory_eq_sender_false (evm : EVM.State) (I : ExecutionEnv)
     (hfactory :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩) solcAddrMask ≠
+      UInt256.land (evm.storage.load ⟨5⟩) solcAddrMask ≠
         uniswapSourceWord evm.executionEnv) :
     evalExpr? config { contract := contract, locals := initializeStore I } evm
       (.binary .eq sender (.storage factoryRef)) = .ok (.bool false) := by
@@ -176,12 +172,12 @@ theorem evalExpr_initialize_factory_eq_sender_false (evm : EVM.State) (I : Execu
   have hbeq :
       ((.address evm.executionEnv.source : Value) ==
           .address (AccountAddress.ofNat
-            (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
+            (UInt256.land (evm.storage.load ⟨5⟩)
               solcAddrMask).toNat)) = false := by
     have hne' :
         evm.executionEnv.source ≠
           AccountAddress.ofNat
-            (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
+            (UInt256.land (evm.storage.load ⟨5⟩)
               solcAddrMask).toNat := by
       intro hbad
       exact hne hbad.symm
@@ -223,12 +219,12 @@ theorem initializeAssignToken0 (evm : EVM.State) (I : ExecutionEnv) :
       ({ base := "token0", steps := [] } : EvaledStorageRef) = some addrSt := by
     decide
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨6⟩) (initializeToken0Value I)).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc ⟨6⟩) (initializeToken0Value I)).map evm.setStorage =
         some (initializeToken0State evm I) := by
     rw [initializeToken0Value_masked I]
-    simpa [initializeToken0State] using
-      storageLocStore_address_offset0_own evm ⟨6⟩ (initializeToken0MaskedWord I)
-        (initializeToken0MaskedWord_canonical I)
+    exact storageLocStore_plain
+      (storageLocStore_address_offset0 evm.storage ⟨6⟩ (initializeToken0MaskedWord I)
+        (initializeToken0MaskedWord_canonical I))
   exact assignStorageRef_storage_scalar_value (cfg := config) (hbackend := rfl)
     (hleaf := Or.inl ⟨_, rfl⟩)
     (stele := { contract := contract, locals := initializeStore I }) (evm := evm)
@@ -249,13 +245,13 @@ theorem initializeAssignToken1 (evm : EVM.State) (I : ExecutionEnv) :
       ({ base := "token1", steps := [] } : EvaledStorageRef) = some addrSt := by
     decide
   have hstore :
-      (storageLocStore (Stele.EVM.storage (initializeToken0State evm I)) (addrLoc ⟨7⟩)
-          (initializeToken1Value I)).map (Stele.EVM.setStorage (initializeToken0State evm I)) =
+      (storageLocStore (initializeToken0State evm I).storage (addrLoc ⟨7⟩)
+          (initializeToken1Value I)).map (initializeToken0State evm I).setStorage =
         some (initializePostState evm I) := by
     rw [initializeToken1Value_masked I]
-    simpa [initializePostState] using
-      storageLocStore_address_offset0_own (initializeToken0State evm I) ⟨7⟩
-        (initializeToken1MaskedWord I) (initializeToken1MaskedWord_canonical I)
+    exact storageLocStore_plain
+      (storageLocStore_address_offset0 (initializeToken0State evm I).storage ⟨7⟩
+        (initializeToken1MaskedWord I) (initializeToken1MaskedWord_canonical I))
   exact assignStorageRef_storage_scalar_value (cfg := config) (hbackend := rfl)
     (hleaf := Or.inl ⟨_, rfl⟩)
     (stele := { contract := contract, locals := initializeStore I })
@@ -285,7 +281,7 @@ theorem uniswapDecode_initialize_none_short {I : ExecutionEnv}
 theorem uniswapInitializeBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hfactory :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩) solcAddrMask =
+      UInt256.land (evm.storage.load ⟨5⟩) solcAddrMask =
         uniswapSourceWord evm.executionEnv)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm (initializeStore I) initializeTransition.body
@@ -309,7 +305,7 @@ theorem uniswapInitializeBodyReturns (evm : EVM.State) (I : ExecutionEnv)
 theorem uniswapInitializeBodyReverts_forbidden (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hfactory :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩) solcAddrMask ≠
+      UInt256.land (evm.storage.load ⟨5⟩) solcAddrMask ≠
         uniswapSourceWord evm.executionEnv) :
     ExecTransitionBody config contract evm (initializeStore I) initializeTransition.body
       .reverted := by
@@ -321,7 +317,7 @@ theorem uniswapInitializeBodyReverts_forbidden (evm : EVM.State) (I : ExecutionE
 theorem uniswapInitializeBodyStatic (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hfactory :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩) solcAddrMask =
+      UInt256.land (evm.storage.load ⟨5⟩) solcAddrMask =
         uniswapSourceWord evm.executionEnv)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody config contract evm (initializeStore I) initializeTransition.body
@@ -445,8 +441,7 @@ theorem uniswapX_initialize_split {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
-      simpa [initializeFactoryWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using rd3143₀⟩
+      simpa [storage_load_eq_solcSlotWord, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using rd3143₀⟩
   have rd3154₀ := evm_run rd3143 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and, caller, eq, push2 ⟨3225⟩]
   have rd3154 := rd3154₀
@@ -472,8 +467,7 @@ theorem uniswapX_initialize_split {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         initializeToken0MaskedWord I, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
-      simpa [initializeToken0OldWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using rd3230₀⟩
+      simpa [storage_load_eq_solcSlotWord, initializeToken0OldWord, solcSlotWordAt, solcSlotWord] using rd3230₀⟩
   have rd3256₀ := evm_run rd3230 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, swap4, dup5, and,
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, not, swap2, dup3, and, or,
@@ -508,8 +502,7 @@ theorem uniswapX_initialize_split {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         initializeToken1MaskedWord I, solcAddrMask, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty (initializeToken0Map σ I) k C := by
     exact ⟨_, _, by
-      simpa [initializeToken1OldWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using rd3261₀⟩
+      simpa [storage_load_eq_solcSlotWord, initializeToken1OldWord, solcSlotWordAt, solcSlotWord] using rd3261₀⟩
   have rd3268₀ := evm_run rd3261 with [swap3, swap1, swap4, and, swap2, and, or, swap1]
   have hset1 :
       UInt256.lor
@@ -576,8 +569,7 @@ theorem uniswapX_initialize_forbidden {σ σ₀ A I} {g : Sat256} {sel : UInt256
         ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
-      simpa [initializeFactoryWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using rd3143₀⟩
+      simpa [storage_load_eq_solcSlotWord, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using rd3143₀⟩
   have rd3154₀ := evm_run rd3143 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and, caller, eq, push2 ⟨3225⟩]
   have rd3154 := rd3154₀
@@ -623,10 +615,10 @@ theorem uniswapInitializeBodyCoreOk
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hfactoryS :
-      UInt256.land (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨5⟩)
+      UInt256.land (evmS.storage.load ⟨5⟩)
           solcAddrMask =
         uniswapSourceWord evmS.executionEnv := by
-    simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using hfactory
+    simpa [evmS, storage_load_eq_solcSlotWord, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using hfactory
   have hbody :
       ExecTransitionBody config contract evmS (initializeStore I) initializeTransition.body
         (.returned { contract := contract, locals := initializeStore I }
@@ -635,11 +627,7 @@ theorem uniswapInitializeBodyCoreOk
       (by simp only [evmS, initState]; exact hwv) hfactoryS
   have hAccountsPost :
       initializePostMap σ I = (initializePostState evmS I).accountMap := by
-    simp [initializePostState, initializeToken0State, initializePostMap,
-      initializeToken0Map, initializeToken1StoredWord, initializeToken1OldWord,
-      initializeToken0StoredWord, initializeToken0OldWord, evmS, initState,
-      storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcSlotWordAt, solcSlotWord]
+    simp [storage_load_eq_solcSlotWord, initializePostState, initializeToken0State, initializePostMap, initializeToken0Map, initializeToken1StoredWord, initializeToken1OldWord, initializeToken0StoredWord, initializeToken0OldWord, evmS, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv, solcSlotWordAt, solcSlotWord]
   exact (uniswapX_initialize_success (g := Sat256.ofUInt256 g)
       hperm hsz68 hsize hfactory hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
@@ -663,10 +651,10 @@ theorem uniswapInitializeBodyCoreRevert_forbidden
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hfactoryS :
-      UInt256.land (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨5⟩)
+      UInt256.land (evmS.storage.load ⟨5⟩)
           solcAddrMask ≠
         uniswapSourceWord evmS.executionEnv := by
-    simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using hfactory
+    simpa [evmS, storage_load_eq_solcSlotWord, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using hfactory
   have hbody :
       ExecTransitionBody config contract evmS (initializeStore I) initializeTransition.body
         .reverted := by
@@ -767,10 +755,10 @@ theorem uniswapInitializeBodyAnyPerm
       UInt256.land (initializeFactoryWord σ I) solcAddrMask = uniswapSourceWord I
     · let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hfactoryS :
-          UInt256.land (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨5⟩)
+          UInt256.land (evmS.storage.load ⟨5⟩)
               solcAddrMask =
             uniswapSourceWord evmS.executionEnv := by
-        simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt] using hfactory
+        simpa [evmS, storage_load_eq_solcSlotWord, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using hfactory
       exact (uniswapX_initialize_static hperm hsz68 hsize hfactory hreach)
         |>.reEquivStaticHalt hcode hdispatch (uniswapDecode_initialize_ok hsz68)
           (uniswapInitializeBodyStatic evmS I (by simp only [evmS, initState]; exact hwv)

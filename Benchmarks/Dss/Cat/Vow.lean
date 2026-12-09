@@ -72,13 +72,14 @@ theorem catVowBody {σ σ₀ A I} {g : UInt256}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat
             (solcAddressSlotWord ⟨4⟩ σ I).toNat))])) := by
-    simpa [vowTransition, solcAddressSlotWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, solcSlotWord] using
+    have h :=
       catAddressGetterBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vowRef) (er := ({ base := "vow", steps := [] } : EvaledStorageRef)) (slot := ⟨4⟩)
         (by simp only [initState]; exact hwv) (by simp [vowRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vowRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vowTransition, solcAddressSlotWord, solcSlotWordAt, initState] using h
   exact catAddressGetterBodyCore (entry := ⟨437⟩) (routine := ⟨2700⟩) (slot := ⟨4⟩)
     hcode (catDispatch_vow hsel) (catDecode_vow hsz)
     (catReachVowBody (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hsel)

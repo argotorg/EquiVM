@@ -125,8 +125,7 @@ theorem endOutBodyCoreOk
         (.returned { contract := contract, locals := locals }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (endOutSlotFor I) σ I).toNat))])) := by
-    simpa [outTransition, endOutSlotFor, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, locals, endOutLocals, owner, spender] using
+    have h :=
       endUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := outRef (.var "arg0") (.var "arg1")) (er := endOutEvaledRef I)
@@ -146,6 +145,8 @@ theorem endOutBodyCoreOk
             locals, endOutLocals_index_arg0, hargLen])
         (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [outTransition, endOutSlotFor, solcSlotWordAt, initState, State.lookupAccount, locals, endOutLocals, owner, spender] using h
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOkUnsigned (by simpa using hsz68) hsize

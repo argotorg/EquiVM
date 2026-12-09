@@ -18,9 +18,8 @@ theorem unpauseCreateSource {s0 I σ evm locals} (hs : SourceState s0 I σ evm)
     (ha : locals.get? "auction" = none) :
     evalExpr? auctionConfig { contract := auctionContract, locals := locals } evm
       unpauseCreateExpr = .ok (.bool (decide (UnpauseCreates σ I))) := by
-  have hw (slot : UInt256) : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot =
-      solcSlotWord σ I slot := by
-    exact hs.storageRead _
+  have hw (slot : UInt256) : evm.storage.load slot =
+      solcSlotWord σ I slot := hs.slotRead slot
   have ht := auctionFieldRead evm locals "startTime" (.int uint256Int)
     (auctionUint256Loc ⟨209⟩) ha (by native_decide) rfl
   rw [loadUint256, hw] at ht

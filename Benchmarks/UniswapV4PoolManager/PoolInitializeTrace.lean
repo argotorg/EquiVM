@@ -91,7 +91,7 @@ theorem poolInitializeStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     simp only [poolManagerBlocks.poolManager_block_4418_stack, hs] at rd1
     have hm : (poolInitializePost evm id price tick fee).accountMap =
         sstoreAccountMap I.codeOwner evm.accountMap (poolSlot id) (poolInitializeWord price tick fee) := by
-      rw [poolInitializePost, storageStore_accountMap, hI]
+      rw [poolInitializePost, setStorage_storage_store_accountMap, hI]
     rw [hm]
     refine ⟨aw1, k1, C1, ?_⟩
     simpa only [initializeEventMemory, poolManagerBlocks.poolManager_block_4418_memory, hs] using rd1

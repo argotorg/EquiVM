@@ -61,7 +61,7 @@ theorem cometTrackingSupplyUpdate {v : CometWithExtendedAssetListImmutables}
       have hs' := sourceState_storeTrackingIndex hs false (idx + inc)
       rw [if_pos (show TrackingAccrualValid v false w0 w1 elapsed from ⟨hv, hadd⟩)]
       refine ⟨σ', _, _, _, ?_, r6⟩
-      simpa only [trackingAccrualState, hs.storageRead] using hs'
+      simpa only [trackingAccrualState, hs.slotRead] using hs'
     · rw [if_neg (show ¬ TrackingAccrualValid v false w0 w1 elapsed from fun h ↦ hadd h.2)]
       exact cometCheckedAdd64_revert (v := v) (by simp only [List.length_cons]; omega)
         (trackingIndexWord_lt _ _) hv.2.2 (le_of_not_gt hadd) r3
@@ -119,7 +119,7 @@ theorem cometTrackingBorrowUpdate {v : CometWithExtendedAssetListImmutables}
       have hs' := sourceState_storeTrackingIndex hs true (idx + inc)
       rw [if_pos (show TrackingAccrualValid v true w0 w1 elapsed from ⟨hv, hadd⟩)]
       refine ⟨σ', _, _, _, _, _, ?_, r6⟩
-      simpa only [trackingAccrualState, hs.storageRead] using hs'
+      simpa only [trackingAccrualState, hs.slotRead] using hs'
     · rw [if_neg (show ¬ TrackingAccrualValid v true w0 w1 elapsed from fun h ↦ hadd h.2)]
       exact cometCheckedAdd64_revert (v := v) (by simp only [List.length_cons]; omega)
         (trackingIndexWord_lt _ _) hv.2.2 (le_of_not_gt hadd) r3

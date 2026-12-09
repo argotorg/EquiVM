@@ -30,7 +30,7 @@ theorem cometAccountBorrowReward {v : CometWithExtendedAssetListImmutables}
   have hcurrent : UInt256.shiftRight
       (σ.get? ee.codeOwner |>.option ⟨0⟩ (fun ac ↦ ac.storage.getD ⟨0⟩ ⟨0⟩))
       (UInt256.ofNat 192) = accountRewardIndex evm true := by
-    rw [accountRewardIndex, hs.storageRead, trackingIndexWord_eq]
+    rw [accountRewardIndex, hs.slotRead, trackingIndexWord_eq]
     rfl
   obtain ⟨_, _, r1⟩ := cometWithExtendedAssetList_block_12003
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 17 ≤ 1024; omega)

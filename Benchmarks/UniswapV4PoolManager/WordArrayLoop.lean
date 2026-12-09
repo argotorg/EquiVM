@@ -22,7 +22,7 @@ def wordArrayRead (transient : Bool) (index : Expr) : Expr :=
   else .storage {base := "rawSlots", steps := [.aindex index]}
 def wordArrayLoad (transient : Bool) (evm : EVM.State) (slot : UInt256) : UInt256 :=
   if transient then Stele.EVM.transientLoad evm evm.executionEnv.codeOwner slot
-  else Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot
+  else evm.storage.load slot
 
 theorem wordArrayRead_eval (transient : Bool) {f : Frame} {evm : EVM.State} {index : Expr} {slot : UInt256}
     (hf : f.contract = contract) (hraw : f.locals.get? "rawSlots" = none)

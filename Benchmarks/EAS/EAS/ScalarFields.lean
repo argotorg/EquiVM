@@ -12,33 +12,11 @@ structure ScalarFieldWrite where
   valueWord : valueToWord value = some word
   byteAligned : loc.bitOffset = none
 
-def ScalarFieldWrite.apply (f : ScalarFieldWrite) (evm : EVM.State) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner f.loc.slot
-    (packedSliceWord (EVM.storageLoad evm evm.executionEnv.codeOwner f.loc.slot) f.word
-      (8*f.loc.offset.val) (8*f.loc.size.val))
-
 def ScalarFieldWrite.applySlot (f : ScalarFieldWrite) (s : SlotMap) : SlotMap :=
   s.store f.loc.slot (packedSliceWord (s.load f.loc.slot) f.word (8*f.loc.offset.val) (8*f.loc.size.val))
 
--- LIBRARY CANDIDATE: reading the executing account's storage after replacing it.
-theorem storageLoad_setStorage_present {evm : EVM.State}
-    (hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none) (s : SlotMap) (key : UInt256) :
-    EVM.storageLoad (Stele.EVM.setStorage evm s) evm.executionEnv.codeOwner key = s.load key := by
-  have h := Stele.EVM.storage_load (Stele.EVM.setStorage evm s) key
-  rw [setStorage_executionEnv, storage_setStorage hex s] at h
-  exact h.symm
-
-theorem setStorage_applySlot (f : ScalarFieldWrite) (evm : EVM.State) (s : SlotMap) :
-    Stele.EVM.setStorage evm (f.applySlot s) = f.apply (Stele.EVM.setStorage evm s) := by
-  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none =>
-      rw [setStorage_of_get?_none hacc, setStorage_of_get?_none hacc, ScalarFieldWrite.apply,
-        storageStore_absent evm _ hacc]
-  | some acc =>
-      have hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none := by
-        rw [hacc]; exact Option.some_ne_none _
-      rw [ScalarFieldWrite.applySlot, setStorage_slotStore, ScalarFieldWrite.apply,
-        setStorage_executionEnv, storageLoad_setStorage_present hex]
+def ScalarFieldWrite.apply (f : ScalarFieldWrite) (evm : EVM.State) : EVM.State :=
+  evm.setStorage (f.applySlot evm.storage)
 
 def ScalarFieldWrite.accounts (f : ScalarFieldWrite) (σ : AccountMap) (ee : ExecutionEnv) : AccountMap :=
   sstoreAccountMap ee.codeOwner σ f.loc.slot
@@ -55,15 +33,6 @@ def writeScalarSlots : List ScalarFieldWrite → SlotMap → SlotMap
   | [],s => s
   | f::fs,s => writeScalarSlots fs (f.applySlot s)
 
-theorem setStorage_writeScalarSlots (fs : List ScalarFieldWrite) (evm : EVM.State) (s : SlotMap) :
-    Stele.EVM.setStorage evm (writeScalarSlots fs s) =
-      writeScalarFields fs (Stele.EVM.setStorage evm s) := by
-  induction fs generalizing s with
-  | nil => rfl
-  | cons f fs ih =>
-    simp only [writeScalarSlots, writeScalarFields]
-    rw [ih, setStorage_applySlot]
-
 def writeScalarAccounts : List ScalarFieldWrite → AccountMap → ExecutionEnv → AccountMap
   | [],σ,_ => σ
   | f::fs,σ,ee => writeScalarAccounts fs (f.accounts σ ee) ee
@@ -72,7 +41,7 @@ theorem writeScalarFields_sourceState {s0 ee σ evm} (hs : SourceState s0 ee σ 
     SourceState s0 ee (writeScalarAccounts fs σ ee) (writeScalarFields fs evm) := by
   induction fs generalizing evm σ with
   | nil => exact hs
-  | cons f fs ih => exact ih (hs.readModifyWrite f.loc.slot
+  | cons f fs ih => exact ih (hs.slotReadModifyWrite f.loc.slot
       (fun old => packedSliceWord old f.word (8*f.loc.offset.val) (8*f.loc.size.val)))
 
 theorem solidityWriteFields_scalarPrefix (layout : StorageLayout) (er : EvaledStorageRef)

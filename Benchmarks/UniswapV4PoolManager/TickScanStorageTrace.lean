@@ -20,7 +20,7 @@ theorem tickScanStorageLoad {evm : EVM.State} {I : ExecutionEnv} (hI : evm.execu
     solcSlotWordAt (keccakWord ⟨0⟩ (UInt256.ofNat 64) (tickScanMemory mem id compressed)) evm.accountMap I =
       tickBitmapWord evm id (EVM.signed (tickPositionWord compressed)) := by
   rw [tickScanMemory_hash]
-  exact (storageLoad_codeOwner_eq_solcSlotWordAt _ I _ (by rw [hI])).symm
+  exact (storage_load_eq_solcSlotWordAt _ I _ hI).symm
 
 theorem tickScanStorageLoad_compiled {evm : EVM.State} {I : ExecutionEnv} (hI : evm.executionEnv = I)
     (mem : ByteArray) (id compressed : UInt256) :

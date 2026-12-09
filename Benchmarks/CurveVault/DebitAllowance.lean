@@ -43,7 +43,7 @@ theorem vaultDebitAllowance (isWithdraw : Bool) {I : ExecutionEnv} {g : Sat256} 
     (AccountAddress.ofNat owner.toNat) I.source hbase
     (by rw [evalExpr?]; simp only [ho, EvalResult.ofOption])
     (by simp only [evalExpr?, envValue, hs.env, pure])
-  rw [hs.storageRead] at hread
+  rw [SourceState.slotRead hs] at hread
   have hlet : ExecStmt config {contract := contract, locals := locals} evm (vaultDebitAllowanceBody isWithdraw)[0]!
       (.ok {contract := contract, locals := locals0} evm) := ExecStmt.letDecl hread
   have ha0 : locals0.get? "allowance_" = some (.int (Int.ofNat old.toNat)) := store_get_self _ _ _

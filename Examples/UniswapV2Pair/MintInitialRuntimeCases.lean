@@ -59,7 +59,7 @@ theorem uniswapMintInitialRuntimeCases
   · exact Or.inl ⟨ExecBlock.consRevert hrev, rdRev⟩
   have henvMin : (mintFunctionPostState evm (AccountAddress.ofNat 0) ⟨1000⟩).executionEnv = I := by
     simp only [mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-      storageStore_executionEnv, henv]
+      setStorage_executionEnv, henv]
   have htail := uniswapMintTailRuntimeCases
     (locals := ((locals.insert "rootLiquidity" (.int root)).insert
       "liquidity" (uniswapUint256Value liquidity)).insert "_minimumMint" Value.unit)

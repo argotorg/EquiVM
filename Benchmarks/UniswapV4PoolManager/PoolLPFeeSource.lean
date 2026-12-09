@@ -12,7 +12,7 @@ def poolSetFeeFrame (f : Frame) (evm : EVM.State) (id fee : UInt256) : Frame :=
   {f with locals := (((f.locals.insert poolSetFeeAlias (poolRefValue id)).insert "__c0" .unit).insert
     "__c1" (wordBytes32Value (slot0LPFeeWord (poolSlot0Word evm id) fee)))}
 def poolSetFeePost (evm : EVM.State) (id fee : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (poolSlot id) (slot0LPFeeWord (poolSlot0Word evm id) fee)
+  evm.setStorage (evm.storage.store (poolSlot id) (slot0LPFeeWord (poolSlot0Word evm id) fee))
 
 def poolSetFeeResult (f : Frame) (evm : EVM.State) (id fee : UInt256) : ExecResult :=
   if poolSqrtPriceWord evm id = ⟨0⟩ then .reverted else

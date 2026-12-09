@@ -8,9 +8,9 @@ namespace Benchmarks.CompoundIII.Comet
 theorem readUserBasicPrincipal (evm : EVM.State) (addr : AccountAddress) :
     config.storageBackend.read
       ⟨"userBasic", [.mindex (.address addr), .field "principal"]⟩
-      (.elem (.int (.sint ⟨104, by decide⟩))) (Stele.EVM.storage evm) =
+      (.elem (.int (.sint ⟨104, by decide⟩))) evm.storage =
     .ok (.int (signed104
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)))) := by
+      (evm.storage.load (userBasicSlot addr)))) := by
   rw [readStorage?_elem (hbackend := rfl)
     (loc := { slot := userBasicSlot addr, offset := 0, size := 13, hbound := by decide,
               type := .int (.sint ⟨104, by decide⟩) })
@@ -21,9 +21,9 @@ theorem readUserBasicPrincipal (evm : EVM.State) (addr : AccountAddress) :
 theorem readUserBasicField (evm : EVM.State) (addr : AccountAddress) (i : Fin 4) :
     config.storageBackend.read
       ⟨"userBasic", [.mindex (.address addr), .field (userBasicFieldName i)]⟩
-      (.elem (.int (.uint (userBasicFieldWidth i)))) (Stele.EVM.storage evm) =
+      (.elem (.int (.uint (userBasicFieldWidth i)))) evm.storage =
     .ok (.int (userBasicFieldWord
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)) i).toNat) := by
+      (evm.storage.load (userBasicSlot addr)) i).toNat) := by
   have hbound : (userBasicFieldOffset i).val + (userBasicFieldSize i).val - 1 < 32 := by
     fin_cases i <;> decide
   rw [readStorage?_elem (hbackend := rfl)
@@ -37,14 +37,14 @@ theorem readUserBasicField (evm : EVM.State) (addr : AccountAddress) (i : Fin 4)
   rfl
 
 theorem readUserBasic (evm : EVM.State) (addr : AccountAddress) :
-    config.storageBackend.read ⟨"userBasic", [.mindex (.address addr)]⟩ userBasicType (Stele.EVM.storage evm) =
+    config.storageBackend.read ⟨"userBasic", [.mindex (.address addr)]⟩ userBasicType evm.storage =
       .ok (userBasicValue (userBasicData
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)))) := by
-  change solidityReadStorage? config.storageBackend.locate? (Stele.EVM.storage evm) _ _ = _
-  have hf := solidityReadFields_from_fields config.storageBackend.locate? (Stele.EVM.storage evm)
+        (evm.storage.load (userBasicSlot addr)))) := by
+  change solidityReadStorage? config.storageBackend.locate? evm.storage _ _ = _
+  have hf := solidityReadFields_from_fields config.storageBackend.locate? evm.storage
     ⟨"userBasic", [.mindex (.address addr)]⟩ userBasicTypes
     (userBasicValues (userBasicData
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))))
+      (evm.storage.load (userBasicSlot addr))))
     (.cons ⟨rfl, readUserBasicPrincipal evm addr⟩
       (.cons ⟨rfl, readUserBasicField evm addr 0⟩
         (.cons ⟨rfl, readUserBasicField evm addr 1⟩
@@ -58,7 +58,7 @@ theorem evalUserBasic (frame : Frame) (evm : EVM.State) (addr : AccountAddress) 
     (harg : evalExpr? config frame evm arg = .ok (.address addr)) :
     evalExpr? config frame evm (.storage ⟨"userBasic", [.mindex arg]⟩) =
       .ok (userBasicValue (userBasicData
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)))) := by
+        (evm.storage.load (userBasicSlot addr)))) := by
   apply evalExpr_storage_typed hlocal
     (er := ⟨"userBasic", [.mindex (.address addr)]⟩) (ty := userBasicType)
   · simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, harg,
@@ -73,7 +73,7 @@ theorem evalUserBasicFieldOf (frame : Frame) (evm : EVM.State) (addr : AccountAd
     evalExpr? config frame evm
       (.storage ⟨"userBasic", [.mindex arg, .field (userBasicFieldName i)]⟩) =
       .ok (.int (userBasicFieldWord
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr)) i).toNat) := by
+        (evm.storage.load (userBasicSlot addr)) i).toNat) := by
   apply evalExpr_storage_typed hlocal
     (er := ⟨"userBasic", [.mindex (.address addr), .field (userBasicFieldName i)]⟩)
     (ty := .elem (.int (.uint (userBasicFieldWidth i))))

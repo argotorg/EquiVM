@@ -11,7 +11,7 @@ theorem safeConstructorSource (evm : EVM.State) (hv : evm.executionEnv.weiValue 
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody config contract evm ∅ contract.ctor.body
       (.returned { contract := contract, locals := ∅ }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ ⟨1⟩) none) := by
+        (evm.setStorage (evm.storage.store ⟨4⟩ ⟨1⟩)) none) := by
   apply ExecFuncBody.execBlockOK
   exact .consNormal (.requireTrue (evalCallvalueEq_true hv))
     (.consNormal (.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]; rfl)

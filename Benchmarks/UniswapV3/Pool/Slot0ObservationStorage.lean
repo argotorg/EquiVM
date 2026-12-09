@@ -38,11 +38,11 @@ theorem slot0ObservationWord_evm (old value : UInt256) (cardinality : Bool) :
 
 theorem storageLocStore_slot0ObservationField (evm : EVM.State) (cardinality : Bool)
     (value : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (slot0ObservationLoc cardinality) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
+    (storageLocStore evm.storage (slot0ObservationLoc cardinality) (.int (Int.ofNat value.toNat))).map evm.setStorage =
       some (storeSlot0ObservationField evm cardinality value) := by
-  have h := storageLocStore_packedValue evm (slot0ObservationLoc cardinality)
+  have h := storageLocStore_packedValue evm.storage (slot0ObservationLoc cardinality)
     (.int (Int.ofNat value.toNat)) value (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
-  cases cardinality <;> exact h
+  cases cardinality <;> exact storageLocStore_plain h
 
 theorem assignSlot0ObservationField (evm : EVM.State) (locals imms : Store) (cardinality : Bool)
     (value : UInt256) (hbase : locals.get? "slot0" = none) :

@@ -264,39 +264,39 @@ theorem evalExpr_move_src_dai_old {evm : EVM.State} {I : ExecutionEnv} :
     evalExpr? config { contract := contract, locals := moveStore I } evm
       (.storage (daiRef (.var "src"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveSrcDaiSlot I)).toNat)) := by
+        (evm.storage.load (moveSrcDaiSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := moveStore_dai I)
     (her := evalStorageRef_move_src_dai evm I)
     (hty := moveStorageType_src_dai I)
     (hloc := moveStorageLayout_src_dai I)
-    (hload := storageLocLoad_uint256_own evm (moveSrcDaiSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (moveSrcDaiSlot I))
 
 theorem evalExpr_move_dst_dai_after_src {evm : EVM.State} {I : ExecutionEnv}
     (srcDaiNew : UInt256) :
     evalExpr? config { contract := contract, locals := moveStoreSrcDaiNew I srcDaiNew } evm
       (.storage (daiRef (.var "dst"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveDstDaiSlot I)).toNat)) := by
+        (evm.storage.load (moveDstDaiSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := moveStoreSrcDaiNew_dai I srcDaiNew)
     (her := evalStorageRef_move_dst_dai_after_src evm I srcDaiNew)
     (hty := moveStorageType_dst_dai I)
     (hloc := moveStorageLayout_dst_dai I)
-    (hload := storageLocLoad_uint256_own evm (moveDstDaiSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (moveDstDaiSlot I))
 
 theorem evalExpr_move_src_dai_after_src {evm : EVM.State} {I : ExecutionEnv}
     (srcDaiNew : UInt256) :
     evalExpr? config { contract := contract, locals := moveStoreSrcDaiNew I srcDaiNew } evm
       (.storage (daiRef (.var "src"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveSrcDaiSlot I)).toNat)) := by
+        (evm.storage.load (moveSrcDaiSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := moveStoreSrcDaiNew_dai I srcDaiNew)
     (her := evalStorageRef_move_src_dai_after_src evm I srcDaiNew)
     (hty := moveStorageType_src_dai I)
     (hloc := moveStorageLayout_src_dai I)
-    (hload := storageLocLoad_uint256_own evm (moveSrcDaiSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (moveSrcDaiSlot I))
 
 theorem evalExpr_move_dst_dai_after_dst {evm : EVM.State} {I : ExecutionEnv}
     (srcDaiNew dstDaiNew : UInt256) :
@@ -304,26 +304,26 @@ theorem evalExpr_move_dst_dai_after_dst {evm : EVM.State} {I : ExecutionEnv}
       { contract := contract, locals := moveStoreDstDaiNew I srcDaiNew dstDaiNew } evm
       (.storage (daiRef (.var "dst"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveDstDaiSlot I)).toNat)) := by
+        (evm.storage.load (moveDstDaiSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := moveStoreDstDaiNew_dai I srcDaiNew dstDaiNew)
     (her := evalStorageRef_move_dst_dai_after_dst evm I srcDaiNew dstDaiNew)
     (hty := moveStorageType_dst_dai I)
     (hloc := moveStorageLayout_dst_dai I)
-    (hload := storageLocLoad_uint256_own evm (moveDstDaiSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (moveDstDaiSlot I))
 
 theorem evalExpr_move_can {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source) :
     evalExpr? config { contract := contract, locals := moveStore I } evm
       (.storage (canRef (.var "src") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveWishSlot I)).toNat)) := by
+        (evm.storage.load (moveWishSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := moveStore_can I)
     (her := evalStorageRef_move_can evm I hsrc)
     (hty := moveStorageType_can I)
     (hloc := moveStorageLayout_can I)
-    (hload := storageLocLoad_uint256_own evm (moveWishSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (moveWishSlot I))
 
 theorem evalExpr_move_src_sender_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
@@ -376,7 +376,7 @@ theorem evalExpr_move_src_sender_eq_false {evm : EVM.State} {I : ExecutionEnv}
 
 theorem evalExpr_move_can_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (moveWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := moveStore I } evm
       (.binary .eq (.storage (canRef (.var "src") sender)) (.intLit 1)) =
       .ok (.bool true) := by
@@ -386,12 +386,12 @@ theorem evalExpr_move_can_eq_true {evm : EVM.State} {I : ExecutionEnv}
 
 theorem evalExpr_move_can_eq_false {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (moveWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := moveStore I } evm
       (.binary .eq (.storage (canRef (.var "src") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (moveWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -413,7 +413,7 @@ theorem evalExpr_move_wish_true_src {evm : EVM.State} {I : ExecutionEnv}
 theorem evalExpr_move_wish_true_can {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hne : moveSrcMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (moveWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := moveStore I } evm
       (wishExpr (.var "src") sender) = .ok (.bool true) := by
   exact fluxEvalExpr_or_false_right
@@ -425,7 +425,7 @@ theorem evalExpr_move_wish_true_can {evm : EVM.State} {I : ExecutionEnv}
 theorem evalExpr_move_wish_false {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hne : moveSrcMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (moveWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (moveWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := moveStore I } evm
       (wishExpr (.var "src") sender) = .ok (.bool false) := by
   exact fluxEvalExpr_or_false_right
@@ -469,17 +469,16 @@ theorem moveWishWord_false {σ : AccountMap} {I : ExecutionEnv}
 theorem assignStorageRef_move_src_dai {evm evm' : EVM.State} {I : ExecutionEnv}
     {srcDaiNew : UInt256}
     (hevm' :
-      evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-        (moveSrcDaiSlot I) srcDaiNew) :
+      evm' = evm.setStorage (evm.storage.store (moveSrcDaiSlot I) srcDaiNew)) :
     assignStorageRef? config
       { contract := contract, locals := moveStoreSrcDaiNew I srcDaiNew } evm .storage
       (daiRef (.var "src")) (.int (Int.ofNat srcDaiNew.toNat)) =
       .ok ({ contract := contract, locals := moveStoreSrcDaiNew I srcDaiNew }, evm') := by
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (moveSrcDaiSlot I)) (.int (Int.ofNat srcDaiNew.toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (moveSrcDaiSlot I)) (.int (Int.ofNat srcDaiNew.toNat))).map evm.setStorage =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256_own evm (moveSrcDaiSlot I) srcDaiNew
+    exact storageLocStore_plain (storageLocStore_uint256 evm.storage (moveSrcDaiSlot I) srcDaiNew)
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := moveStoreSrcDaiNew_dai I srcDaiNew)
     (her := evalStorageRef_move_src_dai_after_src evm I srcDaiNew)
@@ -490,18 +489,17 @@ theorem assignStorageRef_move_src_dai {evm evm' : EVM.State} {I : ExecutionEnv}
 theorem assignStorageRef_move_dst_dai {evm evm' : EVM.State} {I : ExecutionEnv}
     {srcDaiNew dstDaiNew : UInt256}
     (hevm' :
-      evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-        (moveDstDaiSlot I) dstDaiNew) :
+      evm' = evm.setStorage (evm.storage.store (moveDstDaiSlot I) dstDaiNew)) :
     assignStorageRef? config
       { contract := contract, locals := moveStoreDstDaiNew I srcDaiNew dstDaiNew } evm .storage
       (daiRef (.var "dst")) (.int (Int.ofNat dstDaiNew.toNat)) =
       .ok ({ contract := contract, locals := moveStoreDstDaiNew I srcDaiNew dstDaiNew },
         evm') := by
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (moveDstDaiSlot I)) (.int (Int.ofNat dstDaiNew.toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (moveDstDaiSlot I)) (.int (Int.ofNat dstDaiNew.toNat))).map evm.setStorage =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256_own evm (moveDstDaiSlot I) dstDaiNew
+    exact storageLocStore_plain (storageLocStore_uint256 evm.storage (moveDstDaiSlot I) dstDaiNew)
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := moveStoreDstDaiNew_dai I srcDaiNew dstDaiNew)
     (her := evalStorageRef_move_dst_dai_after_dst evm I srcDaiNew dstDaiNew)
@@ -516,8 +514,7 @@ theorem vatMoveSourceStoreSrcSplit
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     let srcOld := solcSlotWordAt (moveSrcDaiSlot I) σ I
     let srcDaiNew := UInt256.sub srcOld (moveRadWord I)
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (moveSrcDaiSlot I) srcDaiNew
+    let evm1 := evm0.setStorage (evm0.storage.store (moveSrcDaiSlot I) srcDaiNew)
     evalExpr? config { contract := contract, locals := moveStore I } evm0
         (wishExpr (.var "src") sender) = .ok (.bool true) →
     (moveRadWord I).toNat ≤ srcOld.toNat →
@@ -533,9 +530,8 @@ theorem vatMoveSourceStoreSrcSplit
         .staticViolation) := by
   intro evm0 srcOld srcDaiNew evm1 hwish hsrcEnough
   have hsrcLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (moveSrcDaiSlot I) = srcOld := by
-    simp [evm0, srcOld, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (moveSrcDaiSlot I) = srcOld := by
+    simp [evm0, srcOld, solcSlotWordAt, storage_initState_load]
   have hrad :
       evalExpr? config { contract := contract, locals := moveStore I } evm0 (.var "rad") =
         .ok (.int (Int.ofNat (moveRadWord I).toNat)) :=
@@ -621,9 +617,8 @@ theorem vatMoveSourceOk
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     let srcOld := solcSlotWordAt (moveSrcDaiSlot I) σ I
     let srcDaiNew := UInt256.sub srcOld (moveRadWord I)
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (moveSrcDaiSlot I) srcDaiNew
-    let dstOld := Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (moveDstDaiSlot I)
+    let evm1 := evm0.setStorage (evm0.storage.store (moveSrcDaiSlot I) srcDaiNew)
+    let dstOld := evm1.storage.load (moveDstDaiSlot I)
     let dstDaiNew := dstOld + moveRadWord I
     evalExpr? config { contract := contract, locals := moveStore I } evm0
         (wishExpr (.var "src") sender) = .ok (.bool true) →
@@ -631,11 +626,10 @@ theorem vatMoveSourceOk
     dstOld.toNat + (moveRadWord I).toNat < UInt256.size →
     ExecTransitionBody config contract evm0 (moveStore I) moveTransition.body
       (.returned { contract := contract, locals := moveStoreDstDaiNew I srcDaiNew dstDaiNew }
-        (Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-          (moveDstDaiSlot I) dstDaiNew) none) := by
+        (evm1.setStorage (evm1.storage.store (moveDstDaiSlot I) dstDaiNew)) none) := by
   intro evm0 srcOld srcDaiNew evm1 dstOld dstDaiNew hwish hsrcEnough hdstFit
   have hdstLoad :
-      Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (moveDstDaiSlot I) = dstOld := by
+      evm1.storage.load (moveDstDaiSlot I) = dstOld := by
     simp [dstOld]
   have hradAfterSrc :
       evalExpr? config { contract := contract, locals := moveStoreSrcDaiNew I srcDaiNew }
@@ -684,17 +678,15 @@ theorem vatMoveSourceOk
         { contract := contract, locals := moveStoreDstDaiNew I srcDaiNew dstDaiNew } evm1 .storage
         (daiRef (.var "dst")) (.int (Int.ofNat dstDaiNew.toNat)) =
         .ok ({ contract := contract, locals := moveStoreDstDaiNew I srcDaiNew dstDaiNew },
-          Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-            (moveDstDaiSlot I) dstDaiNew) :=
+          evm1.setStorage (evm1.storage.store (moveDstDaiSlot I) dstDaiNew)) :=
     assignStorageRef_move_dst_dai (evm := evm1)
-      (evm' := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (moveDstDaiSlot I) dstDaiNew)
+      (evm' := evm1.setStorage (evm1.storage.store (moveDstDaiSlot I) dstDaiNew))
       (I := I) (srcDaiNew := srcDaiNew) (dstDaiNew := dstDaiNew) rfl
   simpa [ExecTransitionBody, evm0, evm1] using ExecFuncBody.execBlockOK
     ((vatMoveSourceStoreSrcSplit (g := g) hwv hwish hsrcEnough).1 hperm _
       (ExecBlock.consNormal (ExecStmt.letDecl hadd)
         (ExecBlock.consNormal (ExecStmt.requireTrue hreqAdd)
-          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, storageStore_executionEnv] using hperm)) hdstDaiNewEval hassignDst) ExecBlock.nil))))
+          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, setStorage_executionEnv] using hperm)) hdstDaiNewEval hassignDst) ExecBlock.nil))))
 
 theorem vatMoveSourceRevertWish
     {σ σ₀ A I} {g : UInt256}
@@ -747,9 +739,8 @@ theorem vatMoveSourceRevertSrcUnderflow
     ExecTransitionBody config contract evm0 (moveStore I) moveTransition.body .reverted := by
   intro evm0 srcOld hwish hunder
   have hsrcLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (moveSrcDaiSlot I) = srcOld := by
-    simp [evm0, srcOld, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (moveSrcDaiSlot I) = srcOld := by
+    simp [evm0, srcOld, solcSlotWordAt, storage_initState_load]
   have hrad :
       evalExpr? config { contract := contract, locals := moveStore I } evm0 (.var "rad") =
         .ok (.int (Int.ofNat (moveRadWord I).toNat)) :=
@@ -804,9 +795,8 @@ theorem vatMoveSourceRevertDstOverflow
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     let srcOld := solcSlotWordAt (moveSrcDaiSlot I) σ I
     let srcDaiNew := UInt256.sub srcOld (moveRadWord I)
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (moveSrcDaiSlot I) srcDaiNew
-    let dstOld := Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (moveDstDaiSlot I)
+    let evm1 := evm0.setStorage (evm0.storage.store (moveSrcDaiSlot I) srcDaiNew)
+    let dstOld := evm1.storage.load (moveDstDaiSlot I)
     evalExpr? config { contract := contract, locals := moveStore I } evm0
         (wishExpr (.var "src") sender) = .ok (.bool true) →
     (moveRadWord I).toNat ≤ srcOld.toNat →
@@ -814,11 +804,10 @@ theorem vatMoveSourceRevertDstOverflow
     ExecTransitionBody config contract evm0 (moveStore I) moveTransition.body .reverted := by
   intro evm0 srcOld srcDaiNew evm1 dstOld hwish hsrcEnough hover
   have hsrcLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (moveSrcDaiSlot I) = srcOld := by
-    simp [evm0, srcOld, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (moveSrcDaiSlot I) = srcOld := by
+    simp [evm0, srcOld, solcSlotWordAt, storage_initState_load]
   have hdstLoad :
-      Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (moveDstDaiSlot I) = dstOld := by
+      evm1.storage.load (moveDstDaiSlot I) = dstOld := by
     simp [dstOld]
   have hrad :
       evalExpr? config { contract := contract, locals := moveStore I } evm0 (.var "rad") =
@@ -1683,6 +1672,9 @@ theorem vatMoveAuthorizedPath
         ((vatMoveSourceStoreSrcSplit (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv
           (by simpa [evm0] using hwishStele) (by simpa [srcOld] using hsrcEnough)).2 hpf)
     let σSrc := sstoreAccountMap I.codeOwner σ (moveSrcDaiSlot I) srcDaiNew
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (moveSrcDaiSlot I) srcDaiNew)
+    have c1 : EvmAt evm1 σSrc I := (EvmAt.init σ σ₀ _ A I).store _ _
     have hsrcSlotEq :
         solcMappingSlot ⟨5⟩ (moveSrcMaskedWord I) = moveSrcDaiSlot I := by
       exact (moveSrcDaiSlot_eq I).symm
@@ -1703,21 +1695,9 @@ theorem vatMoveAuthorizedPath
           srcDaiNew := by
       simp [srcDaiNew, srcOld]
     have hloadDstStele :
-        Stele.EVM.storageLoad
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-              (moveSrcDaiSlot I)
-              (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                (moveRadWord I)))
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-              (moveSrcDaiSlot I)
-              (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                (moveRadWord I))).executionEnv.codeOwner
-            (moveDstDaiSlot I) =
+        evm1.storage.load (moveDstDaiSlot I) =
           solcSlotWordAt (moveDstDaiSlot I) σSrc I := by
-      rw [hsrcDaiNewStele]
-      simp [evm0, σSrc, initState, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage, storageStore_executionEnv,
-        storageStore_accountMap, solcSlotWordAt, solcSlotWord]
+      exact c1.load _
     let memDestIn :=
       twoWordHashMem (moveSrcMaskedWord I) ⟨5⟩
         (twoWordHashMem (moveSrcMaskedWord I) ⟨5⟩ memWish)
@@ -1732,16 +1712,7 @@ theorem vatMoveAuthorizedPath
     by_cases hdstOverflow : UInt256.size ≤ dstOld.toNat + (moveRadWord I).toNat
     · have hdstOverflowStele :
           UInt256.size ≤
-            (Stele.EVM.storageLoad
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (moveSrcDaiSlot I)
-                  (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                    (moveRadWord I)))
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (moveSrcDaiSlot I)
-                  (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                    (moveRadWord I))).executionEnv.codeOwner
-                (moveDstDaiSlot I)).toNat + (moveRadWord I).toNat := by
+            (evm1.storage.load (moveDstDaiSlot I)).toNat + (moveRadWord I).toNat := by
         rw [hloadDstStele]
         have htmp :
             UInt256.size ≤ (solcSlotWordAt (moveDstDaiSlot I) σSrc I).toNat +
@@ -1804,16 +1775,7 @@ theorem vatMoveAuthorizedPath
             ByteArray.empty := by
         exact RD.stop hretPc' (by native_decide) (by simp)
       have hdstFitStele :
-          (Stele.EVM.storageLoad
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                (moveSrcDaiSlot I)
-                (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                  (moveRadWord I)))
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                (moveSrcDaiSlot I)
-                (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                  (moveRadWord I))).executionEnv.codeOwner
-              (moveDstDaiSlot I)).toNat + (moveRadWord I).toNat < UInt256.size := by
+          (evm1.storage.load (moveDstDaiSlot I)).toNat + (moveRadWord I).toNat < UInt256.size := by
         rw [hloadDstStele]
         have htmp :
             (solcSlotWordAt (moveDstDaiSlot I) σSrc I).toNat +
@@ -1828,47 +1790,11 @@ theorem vatMoveAuthorizedPath
         hdstFitStele
       have haccountsFinal :
           sstoreAccountMap I.codeOwner σSrc (moveDstDaiSlot I) dstDaiNew =
-            (Stele.EVM.storageStore
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (moveSrcDaiSlot I)
-                  (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                    (moveRadWord I)))
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (moveSrcDaiSlot I)
-                  (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                    (moveRadWord I))).executionEnv.codeOwner
-                (moveDstDaiSlot I)
-                ((Stele.EVM.storageLoad
-                    (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                      (moveSrcDaiSlot I)
-                      (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                        (moveRadWord I)))
-                    (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                      (moveSrcDaiSlot I)
-                      (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                        (moveRadWord I))).executionEnv.codeOwner
-                    (moveDstDaiSlot I)) + moveRadWord I)).accountMap := by
-        have hloadDstSteleOwner :
-            Stele.EVM.storageLoad
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (moveSrcDaiSlot I)
-                  (UInt256.sub (solcSlotWordAt (moveSrcDaiSlot I) σ I)
-                    (moveRadWord I)))
-                evm0.executionEnv.codeOwner
-                (moveDstDaiSlot I) =
-              solcSlotWordAt (moveDstDaiSlot I) σSrc I := by
-          simpa [storageStore_executionEnv] using hloadDstStele
+            (evm1.setStorage (evm1.storage.store (moveDstDaiSlot I) ((evm1.storage.load (moveDstDaiSlot I)) + moveRadWord I))).accountMap := by
         have hdstDaiNewSteleOwner :
             solcSlotWordAt (moveDstDaiSlot I) σSrc I + moveRadWord I = dstDaiNew := by
           simp [dstDaiNew, dstOld]
-        rw [storageStore_accountMap, storageStore_executionEnv]
-        rw [hloadDstSteleOwner, hdstDaiNewSteleOwner]
-        rw [storageStore_accountMap]
-        rw [hsrcDaiNewStele]
-        change
-          (sstoreAccountMap I.codeOwner σSrc (moveDstDaiSlot I) dstDaiNew)
-            = (sstoreAccountMap evm0.executionEnv.codeOwner σSrc (moveDstDaiSlot I) dstDaiNew)
-        rw [show evm0.executionEnv.codeOwner = I.codeOwner by simp [evm0, initState]]
+        rw [(c1.store _ _).accountMap, hloadDstStele, hdstDaiNewSteleOwner]
       have henc : returnEquiv ByteArray.empty none moveTransition.returnType := by
         rw [show moveTransition.returnType = [] by rfl]
         exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
@@ -1939,9 +1865,8 @@ theorem vatMoveBodyCore : VatBodyTheoremAnyPerm 19 := by
         (by simpa [evm0] using hwishStele) h5951
     · by_cases hcanEvm : solcSlotWordAt (moveWishSlot I) σ I = ⟨1⟩
       · have hcanStele :
-            Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (moveWishSlot I) = ⟨1⟩ := by
-          simpa [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-            State.lookupAccount, Account.lookupStorage] using hcanEvm
+            evm0.storage.load (moveWishSlot I) = ⟨1⟩ := by
+          simpa [evm0, solcSlotWordAt, storage_initState_load] using hcanEvm
         have hwishStele :
             evalExpr? config { contract := contract, locals := moveStore I } evm0
               (wishExpr (.var "src") sender) = .ok (.bool true) :=
@@ -1956,11 +1881,10 @@ theorem vatMoveBodyCore : VatBodyTheoremAnyPerm 19 := by
           hdispatch hdecode hmemWish
           (by simpa [evm0] using hwishStele) h5951
       · have hcanStele :
-            Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (moveWishSlot I) ≠ ⟨1⟩ := by
+            evm0.storage.load (moveWishSlot I) ≠ ⟨1⟩ := by
           intro hbad
           apply hcanEvm
-          simpa [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-            State.lookupAccount, Account.lookupStorage] using hbad
+          simpa [evm0, solcSlotWordAt, storage_initState_load] using hbad
         have hwishStele :
             evalExpr? config { contract := contract, locals := moveStore I } evm0
               (wishExpr (.var "src") sender) = .ok (.bool false) :=

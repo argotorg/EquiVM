@@ -300,8 +300,7 @@ theorem vowCtorPrefixAccountMapEquiv
   simpa [-Std.ExtTreeMap.get?_eq_getElem?, evm4e, evm3e, evm2e, evm1e, evm0e, σFlopper, flopperStored, σFlapper,
     flapperStored, σVat, vatStored, σWards, vowCtorAfterFlopperState,
     vowCtorAfterFlapperState, vowCtorAfterVatState, vowCtorAfterWardsState, initState,
-    storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, solcSlotWord, hslot] using hmap
+    setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, setStorage_executionEnv, storage_load_eq_solcSlotWord, solcSlotWord, hslot] using hmap
 
 
 set_option maxHeartbeats 0 in
@@ -412,11 +411,11 @@ theorem vowConstructorCorrect :
             evm4e.σ₀ = (initState σ σ₀ (Sat256.ofUInt256 g) A I).σ₀ := by
           simp [evm4e, evm3e, evm2e, evm1e, evm0e, vowCtorAfterFlopperState,
             vowCtorAfterFlapperState, vowCtorAfterVatState, vowCtorAfterWardsState,
-            storageStore_σ₀, initState]
+            setStorage_σ₀, initState]
         have hEnv4 : evm4e.executionEnv = I := by
           simp [evm4e, evm3e, evm2e, evm1e, evm0e, vowCtorAfterFlopperState,
             vowCtorAfterFlapperState, vowCtorAfterVatState, vowCtorAfterWardsState,
-            storageStore_executionEnv, initState]
+            setStorage_executionEnv, initState]
         have htgt : EVM.address vat = AccountAddress.ofUInt256 targetWord := by
           rw [htargetWord, accountAddress_of_word_val_tail, eVM_address_id]
         have hslot : wardsSlot (.address I.source) = vowCtorCallerWardsSlot I :=
@@ -427,7 +426,7 @@ theorem vowConstructorCorrect :
           have hEqI : I.depth = 1024 := by
             simpa [evm4e, evm3e, evm2e, evm1e, evm0e, vowCtorAfterFlopperState,
               vowCtorAfterFlapperState, vowCtorAfterVatState, vowCtorAfterWardsState,
-              storageStore_executionEnv, initState] using hEq
+              setStorage_executionEnv, initState] using hEq
           have hnot : ¬ I.depth.val < 1024 := by
             rw [hEqI]
             decide
@@ -479,7 +478,7 @@ theorem vowConstructorCorrect :
               vowCtorAfterVatState, vowCtorAfterWardsState, initState])
             (by simp [evm4e, evm4s, evm3e, evm3s, evm2e, evm2s, evm1e, evm1s,
               evm0e, evm0s, vowCtorAfterFlopperState, vowCtorAfterFlapperState,
-              vowCtorAfterVatState, vowCtorAfterWardsState, storageStore_executionEnv,
+              vowCtorAfterVatState, vowCtorAfterWardsState, setStorage_executionEnv,
               initState])
         let evmHopeStele : EVM.State :=
           { evm4s with
@@ -512,7 +511,7 @@ theorem vowConstructorCorrect :
                 (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨12⟩ ⟨1⟩)
                 hPostAccounts
               simpa [evmHopeStele, evm4s, evm3s, evm2s, evm1s, evm0s, vowCtorAfterLiveState,
-                storageStore_accountMap, storageStore_executionEnv, vowCtorAfterFlopperState,
+                setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, setStorage_executionEnv, vowCtorAfterFlopperState,
                 vowCtorAfterFlapperState, vowCtorAfterVatState, vowCtorAfterWardsState, initState]
                 using hbase
             refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hSuccess)
@@ -538,7 +537,7 @@ theorem vowConstructorCorrect :
           have hcallDepth :
               typedCallViaEVM config evm4s (EVM.address vat) "hope" 0 [.address flapper]
                 (false, { evm4s with substate := A_hope }, ByteArray.empty) true := by
-            simpa [A_hope, evm4s, evm3s, evm2s, evm1s, evm0s, storageStore_executionEnv,
+            simpa [A_hope, evm4s, evm3s, evm2s, evm1s, evm0s, setStorage_executionEnv,
               vowCtorAfterFlopperState, vowCtorAfterFlapperState, vowCtorAfterVatState,
               vowCtorAfterWardsState, initState] using
               (callNotMade_depthLimit (cfg := config) (evm := evm4s)
@@ -551,7 +550,7 @@ theorem vowConstructorCorrect :
                 (vowCtorHopeEncode_eq flapper
                   (vowCtorWardsHashMem_size I vat flapper flopper))
                 (by
-                  simpa [evm4s, evm3s, evm2s, evm1s, evm0s, storageStore_executionEnv,
+                  simpa [evm4s, evm3s, evm2s, evm1s, evm0s, setStorage_executionEnv,
                     vowCtorAfterFlopperState, vowCtorAfterFlapperState, vowCtorAfterVatState,
                     vowCtorAfterWardsState, initState] using hdepthEq))
           refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hRev)

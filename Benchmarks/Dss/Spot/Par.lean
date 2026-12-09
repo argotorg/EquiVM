@@ -55,8 +55,7 @@ theorem spotParBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (spotParWord σ I).toNat))])) := by
-    simpa [parTransition, spotParWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       spotUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := parRef) (er := ({ base := "par", steps := [] } : EvaledStorageRef))
@@ -64,6 +63,8 @@ theorem spotParBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [parRef])
         (by simp [evalStorageRef, evalStorageRefSteps, parRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [parTransition, spotParWord, solcSlotWordAt] using h
   exact spotUint256GetterBodyCore (entry := ⟨328⟩) (returnPc := ⟨336⟩)
     (routine := ⟨1462⟩) (slot := ⟨3⟩)
     hcode (spotDispatchPar hsel) (spotDecode_par hsz)

@@ -70,14 +70,14 @@ theorem slot0ProtocolFeeCall {f : Frame} {evm : EVM.State} {ep ef : Expr} {packe
     ((store_get_ne _ _ (by decide : ("_packed" == "_protocolFee") = false)).trans (store_get_self _ _ _)) hc
 
 def protocolControllerWord (evm : EVM.State) : UInt256 :=
-  UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) solcAddrMask
+  UInt256.land (evm.storage.load ⟨2⟩) solcAddrMask
 def protocolControllerAuthorized (evm : EVM.State) : Prop := accountWord evm.executionEnv.source = protocolControllerWord evm
 instance (evm : EVM.State) : Decidable (protocolControllerAuthorized evm) := inferInstanceAs (Decidable (_ = _))
 
 theorem protocolControllerWord_accountMap {evm : EVM.State} {I : ExecutionEnv} (hI : evm.executionEnv = I) :
     UInt256.land (solcSlotWordAt ⟨2⟩ evm.accountMap I) solcAddrMask = protocolControllerWord evm := by
   unfold protocolControllerWord
-  rw [storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])]
+  rw [storage_load_eq_solcSlotWordAt evm I _ hI]
 
 theorem protocolControllerGuard {f : Frame} {evm : EVM.State}
     (hf : f.contract = contract) (hb : f.locals.get? "protocolFeeController" = none) :

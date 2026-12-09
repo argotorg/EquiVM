@@ -36,7 +36,7 @@ open Auction
 
 theorem auctionCorrect :
     runtimeRefinement auctionConfig auctionBytecode Auction.auctionContract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize _hacc ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hexists ↦ ?_⟩
   by_cases hsz : 4 ≤ I.calldata.size
   swap
   · exact auctionShortRevert hcode (by omega)
@@ -47,7 +47,7 @@ theorem auctionCorrect :
   · exact nounsBodyCore hcode hsize h1
       (auctionReachEntry 1 hcode hsz hsize h1)
   by_cases h2 : selIs I (entryBytes 2)
-  · exact setMinBidIncrementPercentageBodyCore hcode hsize h2
+  · exact setMinBidIncrementPercentageBodyCore (hexists := hexists) hcode hsize h2
       (auctionReachEntry 2 hcode hsz hsize h2)
   by_cases h3 : selIs I (entryBytes 3)
   · exact unpauseBodyCore hcode hsize h3
@@ -62,19 +62,19 @@ theorem auctionCorrect :
   · exact createBidBodyCore hcode hsize h6
       (auctionReachEntry 6 hcode hsz hsize h6)
   by_cases h7 : selIs I (entryBytes 7)
-  · exact setTimeBufferBodyCore hcode hsize h7
+  · exact setTimeBufferBodyCore (hexists := hexists) hcode hsize h7
       (auctionReachEntry 7 hcode hsz hsize h7)
   by_cases h8 : selIs I (entryBytes 8)
-  · exact renounceOwnershipBodyCore hcode hsize h8
+  · exact renounceOwnershipBodyCore (hexists := hexists) hcode hsize h8
       (auctionReachEntry 8 hcode hsz hsize h8)
   by_cases h9 : selIs I (entryBytes 9)
   · exact auctionBodyCore hcode hsize h9
       (auctionReachEntry 9 hcode hsz hsize h9)
   by_cases h10 : selIs I (entryBytes 10)
-  · exact pauseBodyCore hcode hsize h10
+  · exact pauseBodyCore (hexists := hexists) hcode hsize h10
       (auctionReachEntry 10 hcode hsz hsize h10)
   by_cases h11 : selIs I (entryBytes 11)
-  · exact initializeBodyCore hcode hsize h11
+  · exact initializeBodyCore (hexists := hexists) hcode hsize h11
       (auctionReachEntry 11 hcode hsz hsize h11)
   by_cases h12 : selIs I (entryBytes 12)
   · exact ownerBodyCore hcode hsize h12
@@ -86,7 +86,7 @@ theorem auctionCorrect :
   · exact minBidIncrementPercentageBodyCore hcode hsize h14
       (auctionReachEntry 14 hcode hsz hsize h14)
   by_cases h15 : selIs I (entryBytes 15)
-  · exact setReservePriceBodyCore hcode hsize h15
+  · exact setReservePriceBodyCore (hexists := hexists) hcode hsize h15
       (auctionReachEntry 15 hcode hsz hsize h15)
   by_cases h16 : selIs I (entryBytes 16)
   · exact reservePriceBodyCore hcode hsize h16
@@ -98,7 +98,7 @@ theorem auctionCorrect :
   · exact settleCurrentAndCreateNewAuctionBodyCore hcode hsize h18
       (auctionReachEntry 18 hcode hsz hsize h18)
   by_cases h19 : selIs I (entryBytes 19)
-  · exact transferOwnershipBodyCore hcode hsize h19
+  · exact transferOwnershipBodyCore (hexists := hexists) hcode hsize h19
       (auctionReachEntry 19 hcode hsz hsize h19)
   apply auctionNoDispatch hcode hsz hsize
   rintro ⟨i, hi⟩

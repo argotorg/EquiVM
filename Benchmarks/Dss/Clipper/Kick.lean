@@ -77,7 +77,7 @@ private theorem clipperKickSourceInitializedState_originalAccounts
     clipperKickSourceSalesLotState, clipperKickSourceSalesTabState,
     clipperKickSourceSalesPosState, clipperKickSourceActiveState,
     clipperKickSourceActiveLengthState, clipperKickSourceIdState,
-    storageStore_σ₀]
+    setStorage_σ₀]
 
 private theorem clipperKickSourceInitializedState_executionEnv
     (evm : EVM.State) (I : ExecutionEnv) :
@@ -86,7 +86,7 @@ private theorem clipperKickSourceInitializedState_executionEnv
     clipperKickSourceSalesLotState, clipperKickSourceSalesTabState,
     clipperKickSourceSalesPosState, clipperKickSourceActiveState,
     clipperKickSourceActiveLengthState, clipperKickSourceIdState,
-    storageStore_executionEnv]
+    setStorage_executionEnv]
 
 set_option maxHeartbeats 8000000 in
 theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
@@ -116,10 +116,10 @@ theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
     have hInitialAccounts : σ = evmStele.accountMap := by
       simp [evmStele, initState]
     have hauthEq : clipperRelyAuthWord σ I =
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
+        evmStele.storage.load
           (clipperRelyAuthStorageSlot I) := by
       simpa [clipperRelyAuthWord] using
-        slotWord_eq_of_accounts_eq evmStele I
+        clipperSlotWord_eq_of_accounts_eq evmStele I
           (clipperRelyAuthStorageSlot I) (by simp [evmStele, initState])
           hInitialAccounts
     have connectRevert
@@ -136,18 +136,16 @@ theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
       simpa [evmStele] using
         hevm.reEquivExecutionRevert hcode hdispatch hdecode hbody
     by_cases hauth : clipperRelyAuthWord σ I = ⟨1⟩
-    · have hauthSource : Stele.EVM.storageLoad evmStele
-          evmStele.executionEnv.codeOwner (clipperRelyAuthStorageSlot I) = ⟨1⟩ := by
+    · have hauthSource : evmStele.storage.load (clipperRelyAuthStorageSlot I) = ⟨1⟩ := by
         rw [← hauthEq]
         exact hauth
       obtain ⟨_, _, rd5443⟩ := clipperKickX_authorized v hpatch hauth rd5361
       have hlockEq : solcSlotWord σ I ⟨13⟩ =
-          Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨13⟩ :=
-        slotWord_eq_of_accounts_eq evmStele I ⟨13⟩
+          evmStele.storage.load ⟨13⟩ :=
+        clipperSlotWord_eq_of_accounts_eq evmStele I ⟨13⟩
           (by simp [evmStele, initState]) hInitialAccounts
       by_cases hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩
-      · have hlockedSource : Stele.EVM.storageLoad evmStele
-            evmStele.executionEnv.codeOwner ⟨13⟩ = ⟨0⟩ := by
+      · have hlockedSource : evmStele.storage.load ⟨13⟩ = ⟨0⟩ := by
           rw [← hlockEq]
           exact hlocked
         obtain ⟨_, _, rd5520⟩ := clipperKickX_lockOpen v hpatch hlocked rd5443
@@ -163,20 +161,20 @@ theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
         let σLock := sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩
         let evmLock := clipperKickLockedState evmStele
         have hLockAccounts : σLock = evmLock.accountMap := by
-          simpa [σLock, evmLock, clipperKickLockedState, storageStore_accountMap,
+          simpa [σLock, evmLock, clipperKickLockedState, setStorage_storage_store_accountMap,
             evmStele, initState] using
             congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨13⟩ ⟨1⟩)
               hInitialAccounts
         have henvLock : evmLock.executionEnv = I := by
           simp [evmLock, clipperKickLockedState, evmStele, initState,
-            storageStore_executionEnv]
+            setStorage_executionEnv]
         have hstoppedEq : solcSlotWord σLock I ⟨14⟩ =
-            Stele.EVM.storageLoad evmLock evmLock.executionEnv.codeOwner ⟨14⟩ :=
-          slotWord_eq_of_accounts_eq evmLock I ⟨14⟩
+            evmLock.storage.load ⟨14⟩ :=
+          clipperSlotWord_eq_of_accounts_eq evmLock I ⟨14⟩
             henvLock hLockAccounts
         by_cases hstopped : (solcSlotWord σLock I ⟨14⟩).toNat < 1
         · have hstoppedSource :
-              (Stele.EVM.storageLoad evmLock evmLock.executionEnv.codeOwner ⟨14⟩).toNat < 1 := by
+              (evmLock.storage.load ⟨14⟩).toNat < 1 := by
             rw [← hstoppedEq]
             exact hstopped
           obtain ⟨_, _, rd5609⟩ := clipperKickX_lockAndStoppedOpen
@@ -193,7 +191,7 @@ theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
                 have hidEq : clipperKickSourceIdWord evmLock =
                     clipperKickIdWord σLock I := by
                   simp only [clipperKickSourceIdWord, clipperKickIdWord]
-                  rw [← slotWord_eq_of_accounts_eq evmLock I ⟨10⟩
+                  rw [← clipperSlotWord_eq_of_accounts_eq evmLock I ⟨10⟩
                     henvLock hLockAccounts]
                 by_cases hid : clipperKickIdWord σLock I ≠ ⟨0⟩
                 · obtain ⟨_, _, rd5913⟩ := clipperKickX_idPositive
@@ -205,14 +203,17 @@ theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
                       solcSlotWord σ I ⟨11⟩ := by
                     calc
                       clipperKickSourceActiveLengthWord evmLock =
-                          Stele.EVM.storageLoad evmLock
-                            evmLock.executionEnv.codeOwner ⟨11⟩ := by
+                          evmLock.storage.load ⟨11⟩ := by
                         simp only [clipperKickSourceActiveLengthWord,
                           clipperKickSourceIdState]
-                        exact storageLoad_storageStore_ne evmLock
-                          evmLock.executionEnv.codeOwner (by decide)
+                        rw [storage_load_eq_solcSlotWord
+                            (evmLock.setStorage (evmLock.storage.store
+                              ⟨10⟩ (clipperKickSourceIdWord evmLock))),
+                          setStorage_storage_store_accountMap, setStorage_executionEnv,
+                          solcSlotWord_sstore_ne _ _ _ _ _ (by decide)]
+                        exact (storage_load_eq_solcSlotWord evmLock ⟨11⟩).symm
                       _ = solcSlotWord σLock I ⟨11⟩ :=
-                        (slotWord_eq_of_accounts_eq evmLock I ⟨11⟩
+                        (clipperSlotWord_eq_of_accounts_eq evmLock I ⟨11⟩
                           henvLock hLockAccounts).symm
                       _ = solcSlotWord σ I ⟨11⟩ := by
                         simpa [σLock, solcSlotWord] using
@@ -233,24 +234,27 @@ theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
                         have hacc' : evmStele.accountMap.get?
                             evmStele.executionEnv.codeOwner = none := by
                           simpa [hownerStele] using hacc
-                        have hzeroLoad : Stele.EVM.storageLoad evmStele
-                            evmStele.executionEnv.codeOwner
+                        have hzeroLoad : evmStele.storage.load
                               (clipperRelyAuthStorageSlot I) = ⟨0⟩ := by
-                          unfold Stele.EVM.storageLoad State.lookupAccount
+                          rw [storage_load_eq_solcSlotWord]
+                          unfold solcSlotWord
                           rw [hacc']
                           rfl
                         rw [hzeroLoad] at hauthSource
                         exact (by decide : (⟨0⟩ : UInt256) ≠ ⟨1⟩) hauthSource
                     | some acc => exact ⟨acc, rfl⟩
                   obtain ⟨accStele, haccStele⟩ := hpresentStele
-                  obtain ⟨accLock, haccLock⟩ := storageStore_present
-                    evmStele evmStele.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
-                      (by simpa [evmStele, initState] using haccStele)
+                  have hexStele : CodeOwnerExists evmStele := by
+                    unfold CodeOwnerExists
+                    rw [show evmStele.executionEnv.codeOwner = I.codeOwner by
+                      simp [evmStele, initState], haccStele]
+                    exact Option.some_ne_none _
                   have hpresentLock : ∃ acc,
                       evmLock.accountMap.get? I.codeOwner = some acc := by
-                    exact ⟨accLock, by
-                      simpa [evmLock, clipperKickLockedState, evmStele, initState,
-                        storageStore_executionEnv] using haccLock⟩
+                    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1
+                      (show CodeOwnerExists evmLock from hexStele.setStorage _)
+                    rw [henvLock] at hacc
+                    exact ⟨acc, hacc⟩
                   have hInitAccounts :
                       clipperKickInitializedMap σLock I = sourceInit.accountMap := by
                     simpa [sourceInit] using
@@ -267,8 +271,8 @@ theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
                           _ = evmStele.σ₀ := rfl
                           _ = evmLock.σ₀ := by
                             simpa [evmLock, clipperKickLockedState] using
-                              (storageStore_σ₀ evmStele
-                                evmStele.executionEnv.codeOwner ⟨13⟩ ⟨1⟩).symm
+                              (setStorage_σ₀ evmStele
+                                (evmStele.storage.store ⟨13⟩ ⟨1⟩)).symm
                           _ = sourceInit.σ₀ := by
                             simpa [sourceInit] using
                               (clipperKickSourceInitializedState_originalAccounts
@@ -366,16 +370,14 @@ theorem clipperKickBody (v : ClipperImmutables) {code : ByteArray}
           have hevm := clipperKickX_stopped (σ := σ) v hpatch hperm
             (by simpa [σLock] using hstoppedGe) rd5520
           exact connectRevert hsource hevm
-      · have hlockedSource : Stele.EVM.storageLoad evmStele
-            evmStele.executionEnv.codeOwner ⟨13⟩ ≠ ⟨0⟩ := by
+      · have hlockedSource : evmStele.storage.load ⟨13⟩ ≠ ⟨0⟩ := by
           intro hz
           exact hlocked (by rw [hlockEq, hz])
         have hsource := clipperKickSourceRevertsLocked v evmStele I hvalue hsrc
           hauthSource hlockedSource
         have hevm := clipperKickX_locked v hpatch hlocked rd5443
         exact connectRevert hsource hevm
-    · have hauthSource : Stele.EVM.storageLoad evmStele
-          evmStele.executionEnv.codeOwner (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩ := by
+    · have hauthSource : evmStele.storage.load (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩ := by
         intro hone
         exact hauth (by rw [hauthEq, hone])
       have hsource := clipperKickSourceRevertsUnauthorized v evmStele I hvalue hsrc

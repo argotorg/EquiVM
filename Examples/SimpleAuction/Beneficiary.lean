@@ -22,7 +22,7 @@ theorem simpleAuctionBeneficiaryBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm locals beneficiaryGetter.body
       (.returned { contract := simpleAuctionContract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (SlotMap.load (Stele.EVM.storage evm) ⟨0⟩)
+          (UInt256.land (evm.storage.load ⟨0⟩)
             solcAddrMask).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -35,7 +35,7 @@ theorem simpleAuctionBeneficiaryBodyReturns (evm : EVM.State) (locals : Store)
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := simpleAuctionConfig_storage_beneficiary)]
       simpa [simpleAuctionAddrLoc] using
-        congrArg EvalResult.ok (storageLocLoad_address_offset0 (Stele.EVM.storage evm) ⟨0⟩))
+        congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage ⟨0⟩))
 
 theorem simpleAuctionX_beneficiary {σ σ₀ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)

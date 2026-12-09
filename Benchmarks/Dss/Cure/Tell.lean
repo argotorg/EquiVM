@@ -75,7 +75,8 @@ theorem evalExpr_tellLiveStorage {σ σ₀ A I} {g : Sat256} {locals : Store}
         .ok (.int (Int.ofNat (tellLiveWord σ I).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := tellLiveEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨1⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨1⟩)
+  · exact congrArg EvalResult.ok
+      ((storageLocLoad_uint256 _ ⟨1⟩).trans (by rw [storage_initState_load]; rfl))
   · exact hbase
   · simp [tellLiveEvaledRef, liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
@@ -90,7 +91,8 @@ theorem evalExpr_tellWhenStorage {σ σ₀ A I} {g : Sat256} {locals : Store}
         .ok (.int (Int.ofNat (tellWhenWord σ I).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := tellWhenEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨4⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨4⟩)
+  · exact congrArg EvalResult.ok
+      ((storageLocLoad_uint256 _ ⟨4⟩).trans (by rw [storage_initState_load]; rfl))
   · exact hbase
   · simp [tellWhenEvaledRef, whenRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
@@ -105,7 +107,8 @@ theorem evalExpr_tellLCountStorage {σ σ₀ A I} {g : Sat256} {locals : Store}
         .ok (.int (Int.ofNat (tellLCountWord σ I).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := tellLCountEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨8⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨8⟩)
+  · exact congrArg EvalResult.ok
+      ((storageLocLoad_uint256 _ ⟨8⟩).trans (by rw [storage_initState_load]; rfl))
   · exact hbase
   · simp [tellLCountEvaledRef, lCountRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
@@ -120,7 +123,8 @@ theorem evalExpr_tellSayStorage {σ σ₀ A I} {g : Sat256} {locals : Store}
         .ok (.int (Int.ofNat (tellSayWord σ I).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := tellSayEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨9⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨9⟩)
+  · exact congrArg EvalResult.ok
+      ((storageLocLoad_uint256 _ ⟨9⟩).trans (by rw [storage_initState_load]; rfl))
   · exact hbase
   · simp [tellSayEvaledRef, sayRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
@@ -137,8 +141,9 @@ theorem evalExpr_tellSrcsLength {σ σ₀ A I} {g : Sat256} :
     resolveStorageRef?, storageTypeAt?, evalStorageRef,
     evalStorageRefSteps, wordLoc, EvalResult.ofOption, EvalResult.bind, pure, bind]
   rw [cureSrcsLength]
-  simp [storageLocLoad_uint256_own, solcSlotWordAt, solcSlotWord, initState,
-    Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+  have h := storage_initState_load σ σ₀ g A I ⟨2⟩
+  simp only [initState] at h
+  simp [h]
 
 theorem evalExpr_tellTimestamp {σ σ₀ A I} {g : Sat256} {locals : Store} :
     evalExpr? config { contract := contract, locals := locals }

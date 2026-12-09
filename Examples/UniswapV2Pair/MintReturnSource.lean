@@ -28,8 +28,8 @@ abbrev mintKLastProductValue (evm : EVM.State) : Value :=
   mintFeeReserveProductValue (uniswapReserve0Word evm) (uniswapReserve1Word evm)
 
 abbrev mintKLastUpdatedState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨11⟩
-    (mintFeeReserveProductWord (uniswapReserve0Word evm) (uniswapReserve1Word evm))
+  evm.setStorage
+    (evm.storage.store ⟨11⟩ (mintFeeReserveProductWord (uniswapReserve0Word evm) (uniswapReserve1Word evm)))
 
 theorem evalExpr_mint_kLastReserveProduct_of_storage
     {locals : Store} (evm : EVM.State)
@@ -90,10 +90,7 @@ theorem mintAssignKLastProduct
   · simp [evalStorageRef, evalStorageRefSteps, kLastRef, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, uint256St]
   · rfl
-  · simpa [mintKLastUpdatedState, mintKLastProductValue, mintFeeReserveProductValue,
-      uniswapUint256Value, uint256Value] using
-      storageLocStore_uint256_own evm ⟨11⟩
-        (mintFeeReserveProductWord (uniswapReserve0Word evm) (uniswapReserve1Word evm))
+  · exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨11⟩ _)
 
 theorem uniswapMintAfterUpdateFeeOffReturn
     {locals : Store} (evm : EVM.State) (liquidity : UInt256)

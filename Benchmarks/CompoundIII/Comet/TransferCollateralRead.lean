@@ -61,7 +61,7 @@ theorem cometTransferCollateralRead {v : CometWithExtendedAssetListImmutables}
   change RD _ _ _ _ _ (transferCollateralSubStack src dst asset amount
     (low128 (solcSlotWord σ ee (userCollateralSlot src asset)))
     (low128 (solcSlotWord σ ee (userCollateralSlot dst asset))) ret R) _ _ _ _ _ _ at r5
-  rw [← hs.storageRead, ← hs.storageRead] at r5
+  rw [← hs.slotRead, ← hs.slotRead] at r5
   exact ⟨_, _, _, r5⟩
 
 end Benchmarks.CompoundIII.Comet

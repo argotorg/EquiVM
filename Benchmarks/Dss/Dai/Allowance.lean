@@ -104,7 +104,7 @@ theorem daiAllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (allowanceStore I) allowanceTransition.body
       (.returned { contract := contract, locals := allowanceStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (allowanceStorageSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -116,7 +116,7 @@ theorem daiAllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (t := .int uint256Int)
         (loc := wordLoc (allowanceStorageSlot I) (.int uint256Int))
         (value := .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (allowanceStorageSlot I)).toNat))
         (hbase := by
           simp [allowanceStore, allowanceRef])
@@ -131,7 +131,7 @@ theorem daiAllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256_own evm (allowanceStorageSlot I))])
+            storageLocLoad_uint256 evm.storage (allowanceStorageSlot I))])
 
 /-! ## EVM trace -/
 
@@ -232,11 +232,12 @@ theorem daiAllowanceBodyCoreOk
         (.returned { contract := contract, locals := allowanceStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
-    simpa [allowanceWord, allowanceStorageSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       daiAllowanceBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    rw [storage_initState_load] at h
+    simpa [allowanceWord, allowanceStorageSlot] using h
   exact (daiX_allowance_ok (g := Sat256.ofUInt256 g) hsz68 hsize hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

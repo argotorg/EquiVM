@@ -126,7 +126,7 @@ theorem erc20X_transferFromAfterAllowanceLoad {σ σ₀ A I} {g : Sat256}
 
 theorem erc20X_transferFromAfterAllowanceGuard {σ σ₀ A I} {g : Sat256}
     (hallowance : (transferFromValueWord I).toNat ≤
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromCurrentAllowanceWord σ I).toNat)
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨412⟩
       [transferFromSelectorWord]
       (transferFromAllowanceMem
@@ -144,12 +144,11 @@ theorem erc20X_transferFromAfterAllowanceGuard {σ σ₀ A I} {g : Sat256}
   obtain ⟨k, C, rd412⟩ := hreach
   let evm0 := initState σ σ₀ g A I
   have hallowanceGuard :
-      UInt256.lt (transferFromCurrentAllowanceWord evm0 I) (transferFromValueWord I) = ⟨0⟩ := by
+      UInt256.lt (transferFromCurrentAllowanceWord σ I) (transferFromValueWord I) = ⟨0⟩ := by
     exact ult_zero (by simpa [evm0] using hallowance)
   have hallowanceGuardRaw :
       UInt256.lt (transferFromCurrentAllowanceRaw σ I) (transferFromValueWord I) = ⟨0⟩ := by
-    rw [transferFromCurrentAllowanceRaw_initState
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)]
+    rw [transferFromCurrentAllowanceRaw_eq σ I]
     exact hallowanceGuard
   have rd423 := evm_run rd412 with [
     push1 ⟨68⟩, calldataload,
@@ -171,7 +170,7 @@ theorem erc20X_transferFromAfterAllowanceGuard {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd423⟩
 
 theorem erc20TransferFromX_insufficientAllowance {σ σ₀ A I} {g : Sat256}
-    (hlt : (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat <
+    (hlt : (transferFromCurrentAllowanceWord σ I).toNat <
       (transferFromValueWord I).toNat)
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨412⟩
       [transferFromSelectorWord]
@@ -184,12 +183,11 @@ theorem erc20TransferFromX_insufficientAllowance {σ σ₀ A I} {g : Sat256}
   obtain ⟨k, C, rd412⟩ := hreach
   let evm0 := initState σ σ₀ g A I
   have hallowanceGuard :
-      UInt256.lt (transferFromCurrentAllowanceWord evm0 I) (transferFromValueWord I) = ⟨1⟩ := by
+      UInt256.lt (transferFromCurrentAllowanceWord σ I) (transferFromValueWord I) = ⟨1⟩ := by
     exact ult_one (by simpa [evm0] using hlt)
   have hallowanceGuardRaw :
       UInt256.lt (transferFromCurrentAllowanceRaw σ I) (transferFromValueWord I) = ⟨1⟩ := by
-    rw [transferFromCurrentAllowanceRaw_initState
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)]
+    rw [transferFromCurrentAllowanceRaw_eq σ I]
     exact hallowanceGuard
   have rd801 := evm_run rd412 with [
     push1 ⟨68⟩, calldataload,

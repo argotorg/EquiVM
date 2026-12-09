@@ -67,8 +67,7 @@ theorem flapperFillBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (fillWord σ I).toNat))])) := by
-    simpa [fillTransition, fillWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       flapperUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := fillRef) (er := ({ base := "fill", steps := [] } : EvaledStorageRef))
@@ -76,6 +75,8 @@ theorem flapperFillBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [fillRef])
         (by simp [evalStorageRef, evalStorageRefSteps, fillRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [fillTransition, fillWord, solcSlotWordAt] using h
   exact flapperUint256GetterBodyCore (entry := ⟨847⟩) (returnPc := ⟨313⟩)
     (routine := ⟨4580⟩) (slot := ⟨9⟩)
     hcode (flapperDispatchFill hsel) (flapperDecode_fill hsz)

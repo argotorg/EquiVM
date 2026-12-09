@@ -75,14 +75,10 @@ theorem pausableEventMem_mload64 (I : ExecutionEnv) :
     (pausableEventMem_read64 I)
 
 theorem pausableEvalPausedFalse (evm : EVM.State) (locals : Store)
-    (hzero : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩)
+    (hzero : pausedStoredWord evm = ⟨0⟩)
     (hlocals : locals.get? "_paused" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage pausedRef) =
       .ok (.bool false) := by
-  have hstorageZero :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) ⟨255⟩ =
-        ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hzero
   have her : evalStorageRef config { contract := contract, locals := locals } evm pausedRef =
       .ok { base := "_paused", steps := [] } := by
     simp [evalStorageRef, evalStorageRefSteps, pausedRef, EvalResult.bind, pure, bind]
@@ -90,17 +86,13 @@ theorem pausableEvalPausedFalse (evm : EVM.State) (locals : Store)
       ({ base := "_paused", steps := [] } : EvaledStorageRef) = some (.elem .bool) := by
     decide
   erw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := hlocals) (her := her) (hty := hty)
-    (hloc := by rfl), storageLocLoad_bool_offset0_false_own evm ⟨0⟩ hstorageZero]
+    (hloc := by rfl), storageLocLoad_bool_offset0_false evm.storage ⟨0⟩ hzero]
 
 theorem pausableEvalPausedTrue (evm : EVM.State) (locals : Store)
-    (hnz : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩)
+    (hnz : pausedStoredWord evm ≠ ⟨0⟩)
     (hlocals : locals.get? "_paused" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage pausedRef) =
       .ok (.bool true) := by
-  have hstorageNz :
-      UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) ⟨255⟩ ≠
-        ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hnz
   have her : evalStorageRef config { contract := contract, locals := locals } evm pausedRef =
       .ok { base := "_paused", steps := [] } := by
     simp [evalStorageRef, evalStorageRefSteps, pausedRef, EvalResult.bind, pure, bind]
@@ -108,10 +100,10 @@ theorem pausableEvalPausedTrue (evm : EVM.State) (locals : Store)
       ({ base := "_paused", steps := [] } : EvaledStorageRef) = some (.elem .bool) := by
     decide
   erw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := hlocals) (her := her) (hty := hty)
-    (hloc := by rfl), storageLocLoad_bool_offset0_true_own evm ⟨0⟩ hstorageNz]
+    (hloc := by rfl), storageLocLoad_bool_offset0_true evm.storage ⟨0⟩ hnz]
 
 theorem pausableEvalWhenNotPausedTrue (evm : EVM.State) (locals : Store)
-    (hzero : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩)
+    (hzero : pausedStoredWord evm = ⟨0⟩)
     (hlocals : locals.get? "_paused" = none) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.unary .not (.storage pausedRef)) = .ok (.bool true) := by
@@ -120,7 +112,7 @@ theorem pausableEvalWhenNotPausedTrue (evm : EVM.State) (locals : Store)
   rfl
 
 theorem pausableEvalWhenNotPausedFalse (evm : EVM.State) (locals : Store)
-    (hnz : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩)
+    (hnz : pausedStoredWord evm ≠ ⟨0⟩)
     (hlocals : locals.get? "_paused" = none) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.unary .not (.storage pausedRef)) = .ok (.bool false) := by

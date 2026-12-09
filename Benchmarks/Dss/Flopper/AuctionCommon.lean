@@ -152,34 +152,19 @@ theorem resolveStorageRef_auction_bid (evm : EVM.State) (locals : Store) (id : U
   simp [contract, storageDecls, storageTypeAt?, storageTypeStep?, BidStructTy,
     EvalResult.ofOption, EvalResult.bind, bind, pure]
 
-def auctionDeleteAfterBid (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (auctionBidSlot id) ⟨0⟩
-
-def auctionDeleteAfterLot (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (auctionDeleteAfterBid id evm)
-    (auctionDeleteAfterBid id evm).executionEnv.codeOwner (auctionLotSlot id) ⟨0⟩
-
-def auctionDeleteAfterGuy (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (auctionDeleteAfterLot id evm)
-    (auctionDeleteAfterLot id evm).executionEnv.codeOwner (auctionPackedSlot id)
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterLot id evm)
-        (auctionDeleteAfterLot id evm).executionEnv.codeOwner (auctionPackedSlot id))
-      ⟨0⟩)
-
-def auctionDeleteAfterTic (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (auctionDeleteAfterGuy id evm)
-    (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id)
-    (clearUint48Offset20Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-        (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id)))
+/-- The storage map after `delete bids[id]`: each field is cleared in declaration order. -/
+def auctionDeleteSlots (s : SlotMap) (id : UInt256) : SlotMap :=
+  let s0 := s.store (auctionBidSlot id) ⟨0⟩
+  let s1 := s0.store (auctionLotSlot id) ⟨0⟩
+  let s2 := s1.store (auctionPackedSlot id)
+    (setAddressOffset0Word (s1.load (auctionPackedSlot id)) ⟨0⟩)
+  let s3 := s2.store (auctionPackedSlot id)
+    (clearUint48Offset20Word (s2.load (auctionPackedSlot id)))
+  s3.store (auctionPackedSlot id)
+    (clearUint48Offset26Word (s3.load (auctionPackedSlot id)))
 
 def auctionDeletePostState (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (auctionDeleteAfterTic id evm)
-    (auctionDeleteAfterTic id evm).executionEnv.codeOwner (auctionPackedSlot id)
-    (clearUint48Offset26Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterTic id evm)
-        (auctionDeleteAfterTic id evm).executionEnv.codeOwner (auctionPackedSlot id)))
+  evm.setStorage (auctionDeleteSlots evm.storage id)
 
 def auctionRuntimeDeleteAccountMap (owner : AccountAddress) (id : UInt256)
     (σ : AccountMap) : AccountMap :=
@@ -199,8 +184,8 @@ theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt2
   simp only [EvalResult.bind, bind]
   have hfields : config.storageBackend.clear
       { base := "bids", steps := [.mindex (auctionIdKey id)] } BidStructTy
-        (Stele.EVM.storage evm) =
-      solidityClearFields? config.storageBackend.locate? (Stele.EVM.storage evm)
+        evm.storage =
+      solidityClearFields? config.storageBackend.locate? evm.storage
         { base := "bids", steps := [.mindex (auctionIdKey id)] }
         [("bid", uint256St), ("lot", uint256St), ("guy", addrSt),
           ("tic", uint48St), ("end", uint48St)] := by
@@ -230,151 +215,25 @@ theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt2
   rw [solidityClearStorage_uint48_offset26_zero (slot := auctionPackedSlot id)
     (hloc := auctionEndLayout evm id)]
   simp only [solidityClearFields?, EvalResult.bind, bind]
-  exact congrArg EvalResult.ok
-    ((((((StorageRel.refl evm).store (auctionBidSlot id) (fun _ => ⟨0⟩)).store
-      (auctionLotSlot id) (fun _ => ⟨0⟩)).store
-      (auctionPackedSlot id) (fun w => setAddressOffset0Word w ⟨0⟩)).store
-      (auctionPackedSlot id) clearUint48Offset20Word).store
-      (auctionPackedSlot id) clearUint48Offset26Word).1
+  rfl
 
-theorem auctionDeletePackedFinalWord_zero (id : UInt256) (evm : EVM.State) :
-    clearUint48Offset26Word
-        (Stele.EVM.storageLoad (auctionDeleteAfterTic id evm)
-          (auctionDeleteAfterTic id evm).executionEnv.codeOwner (auctionPackedSlot id)) =
-      ⟨0⟩ := by
-  by_cases hacc0 : evm.accountMap.get? evm.executionEnv.codeOwner = none
-  · have hbid : auctionDeleteAfterBid id evm = evm := by
-      exact storageStore_absent evm evm.executionEnv.codeOwner hacc0 (auctionBidSlot id) ⟨0⟩
-    have hlot : auctionDeleteAfterLot id evm = evm := by
-      simp [auctionDeleteAfterLot, hbid,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0 (auctionLotSlot id) ⟨0⟩]
-    have hguy : auctionDeleteAfterGuy id evm = evm := by
-      simp [auctionDeleteAfterGuy, hlot,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0
-          (auctionPackedSlot id)
-          (setAddressOffset0Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot id)) ⟨0⟩)]
-    have htic : auctionDeleteAfterTic id evm = evm := by
-      simp [auctionDeleteAfterTic, hguy,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0
-          (auctionPackedSlot id)
-          (clearUint48Offset20Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot id)))]
-    have hload :
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot id) = ⟨0⟩ := by
-      rw [Std.ExtTreeMap.get?_eq_getElem?] at hacc0
-      simp [Stele.EVM.storageLoad, State.lookupAccount, hacc0, Option.option]
-    rw [htic, hload]
-    exact clearUint48Offset26Word_zero
-  · obtain ⟨_, hacc0some⟩ := Option.ne_none_iff_exists'.mp hacc0
-    have hacc0someElem := hacc0some
-    rw [Std.ExtTreeMap.get?_eq_getElem?] at hacc0someElem
-    have haccLotExists :
-        ∃ acc, (auctionDeleteAfterLot id evm).accountMap.get?
-          (auctionDeleteAfterLot id evm).executionEnv.codeOwner = some acc := by
-      simp [auctionDeleteAfterLot, auctionDeleteAfterBid, Stele.EVM.storageStore,
-        State.lookupAccount, hacc0someElem, Option.option, State.setAccount,
-        Std.ExtTreeMap.getElem?_insert_self]
-    obtain ⟨_, haccLot⟩ := haccLotExists
-    have haccLotElem := haccLot
-    rw [Std.ExtTreeMap.get?_eq_getElem?] at haccLotElem
-    have hloadGuy :
-        Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-            (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id) =
-          setAddressOffset0Word
-            (Stele.EVM.storageLoad (auctionDeleteAfterLot id evm)
-              (auctionDeleteAfterLot id evm).executionEnv.codeOwner (auctionPackedSlot id))
-            ⟨0⟩ := by
-      rw [show (auctionDeleteAfterGuy id evm).executionEnv =
-          (auctionDeleteAfterLot id evm).executionEnv by
-        simp [auctionDeleteAfterGuy, storageStore_executionEnv]]
-      exact storageLoad_storageStore_same_present (auctionDeleteAfterLot id evm)
-        (auctionDeleteAfterLot id evm).executionEnv.codeOwner haccLot
-        (auctionPackedSlot id)
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad (auctionDeleteAfterLot id evm)
-            (auctionDeleteAfterLot id evm).executionEnv.codeOwner (auctionPackedSlot id)) ⟨0⟩)
-    have haccGuyExists :
-        ∃ acc, (auctionDeleteAfterGuy id evm).accountMap.get?
-          (auctionDeleteAfterGuy id evm).executionEnv.codeOwner = some acc := by
-      simp [auctionDeleteAfterGuy, haccLotElem, Stele.EVM.storageStore, State.lookupAccount,
-        Option.option, State.setAccount, Std.ExtTreeMap.getElem?_insert_self]
-    obtain ⟨_, haccGuy⟩ := haccGuyExists
-    have hloadTic :
-        Stele.EVM.storageLoad (auctionDeleteAfterTic id evm)
-            (auctionDeleteAfterTic id evm).executionEnv.codeOwner (auctionPackedSlot id) =
-          clearUint48Offset20Word
-            (Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-              (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id)) := by
-      rw [show (auctionDeleteAfterTic id evm).executionEnv =
-          (auctionDeleteAfterGuy id evm).executionEnv by
-        simp [auctionDeleteAfterTic, storageStore_executionEnv]]
-      exact storageLoad_storageStore_same_present (auctionDeleteAfterGuy id evm)
-        (auctionDeleteAfterGuy id evm).executionEnv.codeOwner haccGuy
-        (auctionPackedSlot id)
-        (clearUint48Offset20Word
-          (Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-            (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id)))
-    rw [hloadTic, hloadGuy]
-    exact clearUint48Offset26_after_offset20_after_address_zero _
+/-- The runtime clears the three slots of the struct; the packed fields collapse to one store. -/
+theorem auctionDeleteSlots_eq (s : SlotMap) (id : UInt256) :
+    auctionDeleteSlots s id =
+      ((s.store (auctionBidSlot id) ⟨0⟩).store
+        (auctionLotSlot id) ⟨0⟩).store (auctionPackedSlot id) ⟨0⟩ := by
+  unfold auctionDeleteSlots
+  simp only [SlotMap.load_store_self, SlotMap.store_store_self,
+    clearUint48Offset26_after_offset20_after_address_zero]
 
-set_option maxHeartbeats 1000000 in
 theorem auctionDeletePostState_accountMapEq (id : UInt256) (evm : EVM.State)
     (owner : AccountAddress) (howner : evm.executionEnv.codeOwner = owner) :
     auctionRuntimeDeleteAccountMap owner id evm.accountMap =
       (auctionDeletePostState id evm).accountMap := by
-  let srcOwner := evm.executionEnv.codeOwner
-  let bidSlot := auctionBidSlot id
-  let lotSlot := auctionLotSlot id
-  let packedSlot := auctionPackedSlot id
-  let m2 :=
-    sstoreAccountMap srcOwner (sstoreAccountMap srcOwner evm.accountMap bidSlot ⟨0⟩)
-      lotSlot ⟨0⟩
-  let vGuy :=
-    setAddressOffset0Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterLot id evm)
-        (auctionDeleteAfterLot id evm).executionEnv.codeOwner packedSlot) ⟨0⟩
-  let vTic :=
-    clearUint48Offset20Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-        (auctionDeleteAfterGuy id evm).executionEnv.codeOwner packedSlot)
-  let vEnd :=
-    clearUint48Offset26Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterTic id evm)
-        (auctionDeleteAfterTic id evm).executionEnv.codeOwner packedSlot)
-  have hfinal : vEnd = ⟨0⟩ := by
-    simpa [vEnd, packedSlot] using auctionDeletePackedFinalWord_zero id evm
-  have h1 :
-      sstoreAccountMap srcOwner m2 packedSlot vEnd =
-        sstoreAccountMap srcOwner (sstoreAccountMap srcOwner m2 packedSlot vGuy)
-          packedSlot vEnd :=
-    sstoreAccountMap_self_update m2 srcOwner packedSlot vGuy vEnd
-  have h2 :
-      sstoreAccountMap srcOwner (sstoreAccountMap srcOwner m2 packedSlot vGuy)
-          packedSlot vEnd =
-        sstoreAccountMap srcOwner
-          (sstoreAccountMap srcOwner
-            (sstoreAccountMap srcOwner m2 packedSlot vGuy) packedSlot vTic)
-          packedSlot vEnd :=
-    sstoreAccountMap_self_update
-      (sstoreAccountMap srcOwner m2 packedSlot vGuy) srcOwner packedSlot vTic vEnd
-  have h := h1.trans h2
-  have hleftEq :
-      sstoreAccountMap srcOwner m2 packedSlot vEnd =
-        sstoreAccountMap srcOwner m2 packedSlot ⟨0⟩ := by
-    rw [hfinal]
-  have h' :
-      sstoreAccountMap srcOwner m2 packedSlot ⟨0⟩ =
-        (sstoreAccountMap srcOwner
-          (sstoreAccountMap srcOwner
-            (sstoreAccountMap srcOwner m2 packedSlot vGuy) packedSlot vTic)
-          packedSlot vEnd) := by
-    simpa [hleftEq] using h
-  simpa [auctionRuntimeDeleteAccountMap, auctionDeletePostState, auctionDeleteAfterTic,
-    auctionDeleteAfterGuy, auctionDeleteAfterLot, auctionDeleteAfterBid, m2, srcOwner, bidSlot,
-    lotSlot, packedSlot, vGuy, vTic, vEnd, howner, storageStore_accountMap,
-    storageStore_executionEnv] using h'
-
+  subst howner
+  rw [auctionDeletePostState, auctionDeleteSlots_eq, setStorage_store_accountMap,
+    setStorage_store_accountMap, setStorage_store_accountMap, setStorage_storage]
+  rfl
 
 theorem RD.flopperCheckedMulReturns
     {s0 : EVM.State} {I : ExecutionEnv} {g : Sat256}

@@ -26,7 +26,7 @@ theorem settleAuctionBodyCore {σ σ₀ A I} {g : UInt256}
     obtain ⟨_, _, rd778⟩ := entryGuardZero 13 (by decide) rd765 hwv
     have rd2351 := evm_run rd778 with [push2 ⟨413⟩, push2 ⟨2351⟩, jump (by jump_dest)]
     by_cases hp : pausedWord σ I = ⟨0⟩
-    · have he := readPausedFalse evm0 ∅ (by simp) hp
+    · have he := readPausedFalse evm0 ∅ (by simp) (by rw [pausedWordOf_source hs0]; exact hp)
       have hbody : ExecTransitionBody auctionConfig auctionContract evm0 ∅
           settleAuctionTransition.body .reverted := by
         apply ExecFuncBody.execBlockRevert
@@ -34,7 +34,7 @@ theorem settleAuctionBodyCore {σ σ₀ A I} {g : UInt256}
           (ExecBlock.consRevert (ExecStmt.requireFalse he))
       exact (settleNotPaused rd2351 hp (by evm_ov)).reEquivExecutionRevert hcode hd hdec hbody
     · obtain ⟨_, _, rd2424⟩ := settlePaused rd2351 hp (by evm_ov)
-      have hpaused := readPausedTrue evm0 ∅ (by simp) hp
+      have hpaused := readPausedTrue evm0 ∅ (by simp) (by rw [pausedWordOf_source hs0]; exact hp)
       have hstatus := statusGuardSource (locals := ∅) hs0 (by simp)
       by_cases hentered : solcSlotWord σ I ⟨101⟩ = ⟨2⟩
       · rw [decide_eq_false (not_not_intro hentered)] at hstatus

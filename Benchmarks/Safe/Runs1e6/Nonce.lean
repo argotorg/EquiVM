@@ -32,14 +32,14 @@ theorem safeNonceBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (.ofUInt256 g) A I)
           (some [.int (Int.ofNat (solcSlotWordAt ⟨5⟩ σ I).toNat)])) := by
-      simpa only [nonceTransition, nonpayable, solcSlotWordAt, initState,
-        Stele.EVM.storageLoad, State.lookupAccount] using
-        uint256GetterBodyReturns (cfg := config) (c := contract)
+      have h := uint256GetterBodyReturns (cfg := config) (c := contract) (imms := ∅)
           (initState σ σ₀ (.ofUInt256 g) A I) ∅
           (ref := nonceRef) (er := { base := "nonce" }) (slot := ⟨5⟩)
           hvalue (by simp)
           (by simp [evalStorageRef, evalStorageRefSteps, nonceRef, EvalResult.bind, pure, bind])
           (by decide) rfl (by rfl)
+      rw [storage_initState_load] at h
+      simpa only [nonceTransition, nonpayable, solcSlotWordAt] using h
     refine RDret.reEquivElim hcode hret fun _ _ hsuccess ↦ ?_
     exact reEquivSelectorExecution hdispatch (decodeCalldata_empty_ok hlong) hbody
       (.success hsuccess rfl rfl (.abi (returnEquiv_of_encode

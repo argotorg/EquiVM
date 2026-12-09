@@ -16,21 +16,19 @@ theorem setLowWord_eq (old data : UInt256) (bits : Nat) :
   unfold setLowWord
   rw [u256_land_comm (UInt256.ofNat (2^256-2^bits))]
 
-theorem storageLocStore_uint_offset0_word (evm : EVM.State) (slot data : UInt256)
+theorem storageLocStore_uint_offset0_word_slot (s : SlotMap) (slot data : UInt256)
     (size : Fin 33) (width : ABI.BitWidth) (hwidth : width.val = 8 * size.val)
     (hbound : 0 + size.val - 1 < 32) :
-    (storageLocStore (Stele.EVM.storage evm) {slot := slot, offset := 0, size := size, hbound := hbound, type := .int (.uint width)}
-      (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) =
-      some (EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setLowWord (EVM.storageLoad evm evm.executionEnv.codeOwner slot) data width.val)) := by
+    storageLocStore s {slot := slot, offset := 0, size := size, hbound := hbound, type := .int (.uint width)}
+      (.int (Int.ofNat data.toNat)) =
+      some (s.store slot (setLowWord (s.load slot) data width.val)) := by
   unfold storageLocStore storageLocWriteWord
   simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind]
-  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
-  change fromBytes' ((EVM.Word.toBytesLEWithSizeProof (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.take (0 : Fin 32).val ++
+  change fromBytes' ((EVM.Word.toBytesLEWithSizeProof (s.load slot)).1.take (0 : Fin 32).val ++
     ((EVM.Word.toBytesLEWithSizeProof data).1.take size.val) ++
-    (EVM.Word.toBytesLEWithSizeProof (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.drop ((0 : Fin 32).val + size.val)) = _
+    (EVM.Word.toBytesLEWithSizeProof (s.load slot)).1.drop ((0 : Fin 32).val + size.val)) = _
   simp only [show (0 : Fin 32).val = 0 from rfl, List.take_zero, List.nil_append, Nat.zero_add]
   rw [fromBytes'_append, fromBytes'_take_wordLE, fromBytes'_drop_wordLE,
     List.length_take, (EVM.Word.toBytesLEWithSizeProof data).2, Nat.min_eq_left (by omega)]
@@ -49,5 +47,15 @@ theorem storageLocStore_uint_offset0_word (evm : EVM.State) (slot data : UInt256
   change _ = Nat.lor (_ / 2^width.val * 2^width.val) (data.toNat % 2^width.val)
   rw [nat_lor_comm, nat_lor_shift_add _ _ width.val (Nat.mod_lt _ (by positivity))]
   rw [Nat.mul_comm]
+
+theorem storageLocStore_uint_offset0_word (evm : EVM.State) (slot data : UInt256)
+    (size : Fin 33) (width : ABI.BitWidth) (hwidth : width.val = 8 * size.val)
+    (hbound : 0 + size.val - 1 < 32) :
+    (storageLocStore evm.storage {slot := slot, offset := 0, size := size, hbound := hbound, type := .int (.uint width)}
+      (.int (Int.ofNat data.toNat))).map evm.setStorage =
+      some (evm.setStorage (evm.storage.store slot
+        (setLowWord (evm.storage.load slot) data width.val))) := by
+  rw [storageLocStore_uint_offset0_word_slot _ slot data size width hwidth hbound]
+  rfl
 
 end Benchmarks.EAS.EAS

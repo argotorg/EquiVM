@@ -20,7 +20,7 @@ theorem uniswapDomainSeparatorBodyReturns (evm : EVM.State) (locals : Store)
       (.returned { contract := contract, locals := locals } evm
         (some [(.fixedBytes ⟨31, by decide⟩
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)))])) := by
+            (evm.storage.load ⟨3⟩)))])) := by
   simpa [domainSeparatorTransition] using
     uniswapBytes32GetterBodyReturns (slot := ⟨3⟩) (ref := domainSeparatorRef)
       (er := ({ base := "DOMAIN_SEPARATOR", steps := [] } : EvaledStorageRef)) evm locals h
@@ -65,11 +65,12 @@ theorem uniswapDomainSeparatorBodyCore
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.fixedBytes ⟨31, by decide⟩
             (EVM.Word.toBytesBE (domainSeparatorWord σ I)))])) := by
-    simpa [domainSeparatorWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have hb :=
       uniswapDomainSeparatorBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at hb
+    simpa [domainSeparatorWord, solcSlotWordAt, solcSlotWord, initState] using hb
   exact uniswapBytes32GetterBodyCore (entry := ⟨971⟩) (routine := ⟨3133⟩) (slot := ⟨3⟩)
     hcode hdispatch hdecode hreach uniswap_word_getter_entry_wf
     uniswap_word_slot_getter_wf (by jump_dest) (by rfl)

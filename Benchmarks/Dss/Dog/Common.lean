@@ -189,12 +189,12 @@ theorem dogAddressGetterBodyReturns (v : DogImmutables) (evm : EVM.State) (local
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          (UInt256.land (evm.storage.load slot)
             solcAddrMask).toNat))])) (immStore v) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage slot))
 
 theorem dogUint256GetterBodyReturns (v : DogImmutables) (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -206,11 +206,11 @@ theorem dogUint256GetterBodyReturns (v : DogImmutables) (evm : EVM.State) (local
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) (immStore v) := by
+          (evm.storage.load slot).toNat))])) (immStore v) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem dogAddressGetterBodyCore
     {v : DogImmutables} {code : ByteArray}
@@ -374,9 +374,9 @@ theorem dogAuthGuardEval_true {v : DogImmutables}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have her := dogCallerWardsEvaledRef_ok (v := v)
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  have hload : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  have hload : (initState σ σ₀ g A I).storage.load
       (dogCallerWardsSlot I) = ⟨1⟩ := by
-    simpa [solcSlotWordAt] using hauth
+    rw [storage_initState_load]; exact hauth
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -388,8 +388,7 @@ theorem dogAuthGuardEval_true {v : DogImmutables}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         dogCallerWardsEvaledRef, dogCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
   all_goals native_decide
@@ -403,11 +402,11 @@ theorem dogAuthGuardEval_false {v : DogImmutables}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have her := dogCallerWardsEvaledRef_ok (v := v)
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  let w := (initState σ σ₀ g A I).storage.load
       (dogCallerWardsSlot I)
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hauth (by simpa [w, solcSlotWordAt] using hw)
+    exact hauth ((storage_initState_load σ σ₀ g A I _).symm.trans hw)
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -419,8 +418,7 @@ theorem dogAuthGuardEval_false {v : DogImmutables}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         dogCallerWardsEvaledRef, dogCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
     apply hload

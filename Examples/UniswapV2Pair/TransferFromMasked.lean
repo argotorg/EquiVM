@@ -415,10 +415,7 @@ theorem uniswapTransferFromX_allowanceMaxAfterCreditCalc_masked {σ σ₀ A I}
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToMaskedWord I) ⟨1⟩) =
         transferFromToBalanceWordMax (initState σ σ₀ g A I) I := by
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord,
-      transferFromToBalanceWordMax,
-      transferFromAfterBalanceStateMax, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, storageStore_accountMap, hfromSlot, htoSlot]
+    simp [storage_load_eq_solcSlotWord, -Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord, transferFromToBalanceWordMax, transferFromAfterBalanceStateMax, setStorage_storage_store_accountMap, setStorage_store_accountMap, hfromSlot, htoSlot]
   have hfitWord :
       (uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToMaskedWord I) ⟨1⟩)).toNat +
         (transferFromValueWord I).toNat < UInt256.size := by
@@ -608,10 +605,7 @@ theorem uniswapTransferFromX_overflowMaxAllowance_masked {σ σ₀ A I}
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToMaskedWord I) ⟨1⟩) =
         transferFromToBalanceWordMax (initState σ σ₀ g A I) I := by
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord,
-      transferFromToBalanceWordMax,
-      transferFromAfterBalanceStateMax, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, storageStore_accountMap, hfromSlot, htoSlot]
+    simp [storage_load_eq_solcSlotWord, -Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord, transferFromToBalanceWordMax, transferFromAfterBalanceStateMax, setStorage_storage_store_accountMap, setStorage_store_accountMap, hfromSlot, htoSlot]
   have hoverWord :
       UInt256.size ≤
         (uniswapCodeOwnerStorageWord I σDebit
@@ -896,10 +890,10 @@ theorem uniswapTransferFromBodyCoreOk_maxAllowance_masked
           (mapSlot (transferFromToMaskedWord I) ⟨1⟩)
           (transferFromNewToWordMax evmE I)) =
         (transferFromPostStateMax evmE I).accountMap := by
-    simp only [transferFromPostStateMax, storageStore_accountMap]
-    simp only [transferFromAfterBalanceStateMax, storageStore_accountMap]
+    simp only [transferFromPostStateMax, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
+    simp only [transferFromAfterBalanceStateMax, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
     rw [transferFromFromSlot_eq_mapSlot_masked I, transferFromToSlot_eq_mapSlot_masked I]
-    simp only [evmE, initState]
+    simp only [evmE, initState, setStorage_executionEnv]
   exact (uniswapX_transferFrom_maxAllowance_masked (g := Sat256.ofUInt256 g)
       hsz100 hsize hperm hmax hbalance hfit hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody

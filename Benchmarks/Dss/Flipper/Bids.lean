@@ -145,9 +145,10 @@ theorem evalExpr_bidsBid {σ σ₀ A I} {g : Sat256} :
         bidsBaseWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  simpa [initState, bidsBidWord, solcSlotWordAt] using
-    congrArg EvalResult.ok
-      (storageLocLoad_uint256_own (initState σ σ₀ g A I) (bidsBaseWord I))
+  have h := congrArg EvalResult.ok
+    (storageLocLoad_uint256 (initState σ σ₀ g A I).storage (bidsBaseWord I))
+  rw [storage_initState_load] at h
+  simpa [bidsBidWord, solcSlotWordAt] using h
 
 theorem evalExpr_bidsLot {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := bidsLocals I }
@@ -167,10 +168,10 @@ theorem evalExpr_bidsLot {σ σ₀ A I} {g : Sat256} :
         bidsBaseWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  simpa [initState, bidsLotWord, solcSlotWordAt] using
-    congrArg EvalResult.ok
-      (storageLocLoad_uint256_own (initState σ σ₀ g A I)
-        (bidsBaseWord I + ⟨1⟩))
+  have h := congrArg EvalResult.ok
+    (storageLocLoad_uint256 (initState σ σ₀ g A I).storage (bidsBaseWord I + ⟨1⟩))
+  rw [storage_initState_load] at h
+  simpa [bidsLotWord, solcSlotWordAt] using h
 
 theorem evalExpr_bidsGuy {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := bidsLocals I }
@@ -190,10 +191,10 @@ theorem evalExpr_bidsGuy {σ σ₀ A I} {g : Sat256} :
         bidsPackedSlot, bidPackedSlotOfWord, bidsBaseWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  simpa [initState, bidsGuyWord, bidsPackedWord, solcSlotWordAt] using
-    congrArg EvalResult.ok
-      (storageLocLoad_address_offset0_own (initState σ σ₀ g A I)
-        (bidsPackedSlot I))
+  have h := congrArg EvalResult.ok
+    (storageLocLoad_address_offset0 (initState σ σ₀ g A I).storage (bidsPackedSlot I))
+  rw [storage_initState_load] at h
+  simpa [bidsGuyWord, bidsPackedWord, solcSlotWordAt] using h
 
 theorem evalExpr_bidsTic {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := bidsLocals I }
@@ -213,11 +214,10 @@ theorem evalExpr_bidsTic {σ σ₀ A I} {g : Sat256} :
         bidsPackedSlot, bidPackedSlotOfWord, bidsBaseWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  simpa [initState, bidsTicWord, flipperUint48Offset20Word, bidsPackedWord,
-    solcSlotWordAt] using
-    congrArg EvalResult.ok
-      (flipperStorageLocLoad_uint48_offset20 (initState σ σ₀ g A I)
-        (bidsPackedSlot I))
+  have h := congrArg EvalResult.ok
+    (flipperStorageLocLoad_uint48_offset20 (initState σ σ₀ g A I).storage (bidsPackedSlot I))
+  rw [storage_initState_load] at h
+  simpa [bidsTicWord, flipperUint48Offset20Word, bidsPackedWord, solcSlotWordAt] using h
 
 theorem evalExpr_bidsEnd {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := bidsLocals I }
@@ -237,11 +237,10 @@ theorem evalExpr_bidsEnd {σ σ₀ A I} {g : Sat256} :
         bidsPackedSlot, bidPackedSlotOfWord, bidsBaseWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  simpa [initState, bidsEndWord, flipperUint48Offset26Word, bidsPackedWord,
-    solcSlotWordAt] using
-    congrArg EvalResult.ok
-      (flipperStorageLocLoad_uint48_offset26 (initState σ σ₀ g A I)
-        (bidsPackedSlot I))
+  have h := congrArg EvalResult.ok
+    (flipperStorageLocLoad_uint48_offset26 (initState σ σ₀ g A I).storage (bidsPackedSlot I))
+  rw [storage_initState_load] at h
+  simpa [bidsEndWord, flipperUint48Offset26Word, bidsPackedWord, solcSlotWordAt] using h
 
 theorem evalExpr_bidsUsr {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := bidsLocals I }
@@ -261,10 +260,10 @@ theorem evalExpr_bidsUsr {σ σ₀ A I} {g : Sat256} :
         bidsBaseWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  simpa [initState, bidsUsrWord, solcSlotWordAt] using
-    congrArg EvalResult.ok
-      (storageLocLoad_address_offset0_own (initState σ σ₀ g A I)
-        (bidsBaseWord I + ⟨3⟩))
+  have h := congrArg EvalResult.ok
+    (storageLocLoad_address_offset0 (initState σ σ₀ g A I).storage (bidsBaseWord I + ⟨3⟩))
+  rw [storage_initState_load] at h
+  simpa [bidsUsrWord, solcSlotWordAt] using h
 
 theorem evalExpr_bidsGal {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := bidsLocals I }
@@ -284,10 +283,10 @@ theorem evalExpr_bidsGal {σ σ₀ A I} {g : Sat256} :
         bidsBaseWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  simpa [initState, bidsGalWord, solcSlotWordAt] using
-    congrArg EvalResult.ok
-      (storageLocLoad_address_offset0_own (initState σ σ₀ g A I)
-        (bidsBaseWord I + ⟨4⟩))
+  have h := congrArg EvalResult.ok
+    (storageLocLoad_address_offset0 (initState σ σ₀ g A I).storage (bidsBaseWord I + ⟨4⟩))
+  rw [storage_initState_load] at h
+  simpa [bidsGalWord, solcSlotWordAt] using h
 
 theorem evalExpr_bidsTab {σ σ₀ A I} {g : Sat256} :
     evalExpr? config { contract := contract, locals := bidsLocals I }
@@ -307,10 +306,10 @@ theorem evalExpr_bidsTab {σ σ₀ A I} {g : Sat256} :
         bidsBaseWord, bidBaseOfWord]
       unfold bidsBase mapSlot solcMappingSlot
       rw [keyValueToWord_uint256_natCast])]
-  simpa [initState, bidsTabWord, solcSlotWordAt] using
-    congrArg EvalResult.ok
-      (storageLocLoad_uint256_own (initState σ σ₀ g A I)
-        (bidsBaseWord I + ⟨5⟩))
+  have h := congrArg EvalResult.ok
+    (storageLocLoad_uint256 (initState σ σ₀ g A I).storage (bidsBaseWord I + ⟨5⟩))
+  rw [storage_initState_load] at h
+  simpa [bidsTabWord, solcSlotWordAt] using h
 
 theorem evalExprs_bidsReturn {σ σ₀ A I} {g : Sat256} :
     evalExprs? config { contract := contract, locals := bidsLocals I }

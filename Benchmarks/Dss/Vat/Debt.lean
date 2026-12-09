@@ -58,8 +58,7 @@ theorem vatDebtBodyCore : VatBodyTheoremAnyPerm 4 := by
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (debtWord σ I).toNat))])) := by
-    simpa [debtTransition, debtWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [debtTransition, debtWord, solcSlotWordAt, storage_initState_load] using
       vatUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := debtRef) (er := ({ base := "debt", steps := [] } : EvaledStorageRef))

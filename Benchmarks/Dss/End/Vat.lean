@@ -79,8 +79,7 @@ theorem endVatBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (vatWord σ I).toNat))])) := by
-    simpa [vatTransition, vatWord, solcAddressSlotWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       endAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := vatRef) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))
@@ -88,6 +87,9 @@ theorem endVatBodyCore
         (by simp only [initState]; exact hwv) (by simp [vatRef])
         (by simp [evalStorageRef, evalStorageRefSteps, vatRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [vatTransition, vatWord, solcAddressSlotWord, solcSlotWordAt, initState,
+      State.lookupAccount] using h
   exact endAddressGetterBodyCore (entry := endVatEntryPc) (returnPc := endAddressReturnPc)
     (routine := endVatRoutinePc) (slot := ⟨1⟩)
     hcode hdispatch hdecode hreach

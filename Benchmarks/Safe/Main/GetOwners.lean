@@ -23,8 +23,8 @@ theorem safeGetownersBodyCore
     (g := Sat256.ofUInt256 g) ⟨0xa0e67e2b⟩ 3 ⟨1154⟩ hcode hsize hlong hword
     (by native_decide)
   let evm := initState σ σ₀ (.ofUInt256 g) A I
-  have hcount : ownerCount evm = solcSlotWordAt ⟨3⟩ σ I := by
-    rw [ownerCount, storageLoad_eq_solcSlotWord]
+  have hcount : ownerCount evm.storage = solcSlotWordAt ⟨3⟩ σ I := by
+    rw [ownerCount, storage_load_eq_solcSlotWord]
     rfl
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h₁ := safeRuntime_block_1154_taken (by simp) (by rw [hvalue]; decide)
@@ -32,17 +32,17 @@ theorem safeGetownersBodyCore
     have h₂ := safeRuntime_block_1165 (by simp) (by jump_dest) h₁
     by_cases hn : (solcSlotWordAt ⟨3⟩ σ I).toNat ≤ 2 ^ 64 - 1
     · obtain ⟨k₃, C₃, h₃⟩ := safeGetOwnersCountCheck h₂ (by simp [safeRuntime_block_1165_stack]) hn
-      have hcount' : UInt256.ofNat (ownerCount evm).toNat = solcSlotWordAt ⟨3⟩ σ I := by
+      have hcount' : UInt256.ofNat (ownerCount evm.storage).toNat = solcSlotWordAt ⟨3⟩ σ I := by
         rw [u256_ofNat_toNat, hcount]
       rw [← hcount'] at h₃
       obtain ⟨aw₄, k₄, C₄, h₄⟩ := safeGetOwnersAllocate h₃
         (by simp [safeRuntime_block_1165_stack]) (by rwa [hcount]) hsize
-      have hlink : ownerLinkAt σ I ⟨1⟩ = ownerLink evm ⟨1⟩ := (ownerLink_eq_at evm ⟨1⟩).symm
+      have hlink : ownerLinkAt σ I ⟨1⟩ = ownerLink evm.storage ⟨1⟩ := (ownerLink_eq_at evm ⟨1⟩).symm
       rw [hlink] at h₄
-      have hmem := (safeAddressArrayAllocated solcFreePtrMem (ownerCount evm).toNat
+      have hmem := (safeAddressArrayAllocated solcFreePtrMem (ownerCount evm.storage).toNat
         solcFreePtrMem_size).scratch ⟨1⟩ ⟨2⟩
       have hlocals := safeGetOwnersInitialLocals evm
-      have hwords : ∀ w ∈ List.replicate (ownerCount evm).toNat (⟨0⟩ : UInt256),
+      have hwords : ∀ w ∈ List.replicate (ownerCount evm.storage).toNat (⟨0⟩ : UInt256),
           w.toNat < EVM.addressModulus := by
         intro w hw
         have := (List.mem_replicate.mp hw).2

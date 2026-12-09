@@ -11,7 +11,7 @@ namespace VyperERC20
 theorem erc20TransferFromX_balanceDebitUnderflow {σ σ₀ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hltDebit : (transferFromFromBalanceWord
-      (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I).toNat <
+      (transferFromAllowanceMap σ I) I).toNat <
       (transferFromValueWord I).toNat)
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨493⟩
       [transferFromSelectorWord]
@@ -20,10 +20,10 @@ theorem erc20TransferFromX_balanceDebitUnderflow {σ σ₀ A I} {g : Sat256}
         (transferFromCurrentAllowanceRaw σ I))
       (UInt256.ofNat 5) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
-        (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I)) k C) :
+        (transferFromAllowanceDebitWord σ I)) k C) :
     RDrev vyperERC20Bytecode g (initState σ σ₀ g A I) := by
   let evm0 := initState σ σ₀ g A I
-  let evm1 := transferFromAfterAllowanceState evm0 I
+  let evm1 := transferFromAllowanceMap σ I
   have hreach493 :
       ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨493⟩
         [transferFromSelectorWord]
@@ -77,8 +77,7 @@ theorem erc20TransferFromX_balanceDebitUnderflow {σ σ₀ A I} {g : Sat256}
         (transferFromAllowanceDebitI σ σ₀ A I g)).toNat <
         (transferFromValueWord I).toNat := by
     rw [transferFromAllowanceDebitI]
-    rw [transferFromFromBalanceRawAfterAllowance_initState
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)]
+    rw [transferFromFromBalanceRawAfterAllowance_eq σ I]
     simpa [evm0, evm1] using hltDebit
   have hsubNat :
       (UInt256.sub

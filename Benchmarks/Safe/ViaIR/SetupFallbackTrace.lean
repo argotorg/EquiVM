@@ -44,12 +44,13 @@ theorem safeSetupFallbackTrace (p : SetupInput) (evm : EVM.State)
   obtain ⟨k', C', h₄⟩ := safeInternalFallbackTrace h₃ (by simp; omega) hperm (by jump_dest)
   have h₅ := safeRuntime_block_3680 (by simp; omega) (by jump_dest) h₄
   refine .inr ⟨locals.insert "_fallbackSet" .unit,
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner fallbackHandlerSlot p.fallbackHandler,
+    evm.setStorage
+      (evm.storage.store fallbackHandlerSlot p.fallbackHandler),
     k' + 4, C' + 14, safeSetupFallbackCall p evm hl hc hz
       (safeInternalSetFallbackHandlerSource (hperm := by simpa only [hee] using hperm) evm p.fallbackHandler hc (by rwa [hee])),
     hl.set _ _ (by decide), ?_, ?_, ?_⟩
-  · simpa only [storageStore_executionEnv] using hee
-  · exact storageStore_σ₀ _ _ _ _
-  · simpa only [storageStore_accountMap, hee, hacc, safeRuntime_block_3680_stack] using h₅
+  · simpa only [setStorage_executionEnv] using hee
+  · exact setStorage_σ₀ _ _
+  · simpa only [setStorage_storage_store_accountMap, hee, hacc, safeRuntime_block_3680_stack] using h₅
 
 end Benchmarks.Safe.ViaIR

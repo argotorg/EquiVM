@@ -22,7 +22,7 @@ theorem simpleAuctionHighestBidderBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm locals highestBidderGetter.body
       (.returned { contract := simpleAuctionContract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (SlotMap.load (Stele.EVM.storage evm) ⟨2⟩)
+          (UInt256.land (evm.storage.load ⟨2⟩)
             solcAddrMask).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by

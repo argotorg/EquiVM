@@ -18,7 +18,7 @@ def accountMagnitudeExpr (borrow : Bool) : Expr :=
     (.elem (.int (.uint ⟨104, by decide⟩)))
 
 def accountRewardIndex (evm : EVM.State) (borrow : Bool) : UInt256 :=
-  trackingIndexWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) borrow
+  trackingIndexWord (evm.storage.load ⟨0⟩) borrow
 
 def accountRewardDelta (evm : EVM.State) (basic : UserBasicData) (borrow : Bool) : UInt256 :=
   UInt256.sub (accountRewardIndex evm borrow) basic.index

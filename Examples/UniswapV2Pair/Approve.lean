@@ -37,8 +37,8 @@ def approveStorageSlot (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   allowanceSlot (.address evm.executionEnv.source) (approveSpenderKey I)
 
 def approvePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (approveStorageSlot evm I)
-    (approveValueWord I)
+  evm.setStorage
+    (evm.storage.store (approveStorageSlot evm I) (approveValueWord I))
 
 abbrev approveEvaledRef (evm : EVM.State) (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "allowance",
@@ -101,8 +101,7 @@ theorem approveAssign (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by
         simp [storageTypeAt?, contract, storageDecls, uint256St, storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256_own]
-  simp [approvePostState, approveStorageSlot]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 theorem uniswapDecode_approve_ok {I : ExecutionEnv}
     (hsz68 : 68 ≤ I.calldata.size) :
@@ -413,10 +412,7 @@ theorem uniswapApproveBodyCoreOk
         (approveValueWord I)) σ₀ (Sat256.ofUInt256 g) A I := by
     unfold approvePostState
     rw [hslotS]
-    dsimp [EVM.storageStore, State.lookupAccount, evmS, initState]
-    cases hfind : σ.get? I.codeOwner <;>
-      simp_all [Std.ExtTreeMap.get?_eq_getElem?, Option.option, State.setAccount,
-        sstoreAccountMap, Account.updateStorage]
+    exact setStorage_store_initState σ σ₀ _ A I _ _
   exact (uniswapApproveX_success (g := Sat256.ofUInt256 g)
       hperm hsz68 hsize hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody

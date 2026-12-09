@@ -142,7 +142,7 @@ theorem flopperFileBodyCoreBeg
   swap
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
-    (by simp [evm1, evm0, initState, fileBegPostState, storageStore_accountMap, data])
+    (by simp [evm1, evm0, initState, fileBegPostState, setStorage_storage_store_accountMap, data])
     (by
       simpa [fileTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -189,7 +189,7 @@ theorem flopperFileBodyCorePad
   swap
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
-    (by simp [evm1, evm0, initState, filePadPostState, storageStore_accountMap, data])
+    (by simp [evm1, evm0, initState, filePadPostState, setStorage_storage_store_accountMap, data])
     (by
       simpa [fileTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -240,8 +240,8 @@ theorem flopperFileBodyCoreTtl
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
     (by
       simp [evm1, evm0, initState, fileTtlPostState, fileTtlPostAccountMap,
-        fileTtlStoredWord, fileTtlStoredWordMap, storageStore_accountMap,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord])
+        fileTtlStoredWord, fileTtlStoredWordMap, setStorage_storage_store_accountMap,
+        storage_load_eq_solcSlotWord, solcSlotWord])
     (by
       simpa [fileTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -296,8 +296,8 @@ theorem flopperFileBodyCoreTau
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
     (by
       simp [evm1, evm0, initState, fileTauPostState, fileTauPostAccountMap,
-        fileTauStoredWord, fileTauStoredWordMap, storageStore_accountMap,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWord])
+        fileTauStoredWord, fileTauStoredWordMap, setStorage_storage_store_accountMap,
+        storage_load_eq_solcSlotWord, solcSlotWord])
     (by
       simpa [fileTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])

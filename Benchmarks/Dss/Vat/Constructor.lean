@@ -311,11 +311,10 @@ theorem vatCtorInitcodeRevert_nonpayable
 abbrev vatCtorLocals : Store := ∅
 
 abbrev vatCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+  evm.setStorage (evm.storage.store (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
 
 abbrev vatCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨10⟩ ⟨1⟩
+  evm.setStorage (evm.storage.store ⟨10⟩ ⟨1⟩)
 
 theorem assign_vatCtorWardsCaller (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "wards" = none) :
@@ -331,10 +330,10 @@ theorem assign_vatCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map evm.setStorage =
         some evm' := by
     simpa [evm', vatCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
@@ -355,8 +354,8 @@ theorem assign_vatCtorLiveStorage (evm : EVM.State) {locals : Store}
       evalStorageRef config { contract := contract, locals := locals } evm liveRef =
         .ok { base := "live", steps := [] } := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  have hstore : (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨10⟩) (.int 1)).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm', vatCtorAfterLiveState] using storageLocStore_uint256_own evm ⟨10⟩ ⟨1⟩
+  have hstore : (storageLocStore evm.storage (wordLoc ⟨10⟩) (.int 1)).map evm.setStorage = some evm' := by
+    simpa [evm', vatCtorAfterLiveState] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨10⟩ ⟨1⟩)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨10⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [liveRef] using hbase)
@@ -400,7 +399,7 @@ theorem vatCtorBodySuccess
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
   · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, vatCtorAfterWardsState, storageStore_executionEnv, evm0, initState] using hperm)) (by simp [evalExpr?, pure]) hassignLive)
+  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, vatCtorAfterWardsState, setStorage_executionEnv, evm0, initState] using hperm)) (by simp [evalExpr?, pure]) hassignLive)
     ExecBlock.nil
 
 theorem vatSteleCtorExecSuccess
@@ -486,9 +485,10 @@ theorem vatConstructorBodyCore :
           have hslot : wardsSlot (.address I.source) = solcMappingSlot ⟨0⟩ (vatCtorSourceWord I) :=
             vatCtorCallerWardsSlot_eq I
           have hAccountsLive : σLive = evm2s.accountMap := by
-            simp [σLive, σWards, evm2s, evm1s, evm0s, vatCtorAfterLiveState,
-              vatCtorAfterWardsState, initState, storageStore_accountMap,
-              storageStore_executionEnv, hslot]
+            simp only [σLive, σWards, evm2s, evm1s, evm0s, vatCtorAfterLiveState,
+              vatCtorAfterWardsState]
+            rw [setStorage_storage_store_accountMap, setStorage_storage_store_accountMap]
+            simp [initState, setStorage_executionEnv, hslot]
           refine typedConstructorRefinementFor.execution hsuccess
             (by
               simpa [evm0s, evm1s, evm2s] using
@@ -497,7 +497,7 @@ theorem vatConstructorBodyCore :
                   (g := g) hwv)
             ?_
           refine ctorResultEquiv.success rfl rfl ?_ rfl
-          simpa [σLive, evm2s] using hAccountsLive
+          simpa [σLive, evm2s, evm1s] using hAccountsLive
       · have hrd := vatCtorInitcodeRevert_nonpayable
           (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
           (g := Sat256.ofUInt256 g) hcode hwv

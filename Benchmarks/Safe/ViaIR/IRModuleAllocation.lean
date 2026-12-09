@@ -28,7 +28,7 @@ def safeIRModuleAllocationAccounts : AccountMap :=
     { (default : Account) with
       storage := (default : Storage).insert (mapSlot ⟨1⟩ ⟨1⟩) ⟨1⟩ }
 
-def safeIRModuleAllocationState : State :=
+def safeIRModuleAllocationState : EVM.State :=
   initState safeIRModuleAllocationAccounts safeIRModuleAllocationAccounts
     (.ofUInt256 ⟨100000⟩) default safeIRModuleAllocationEnv
 
@@ -41,7 +41,7 @@ theorem safeIRModuleAllocationPremises :
   refine ⟨rfl, ?_, ?_, ?_⟩ <;> native_decide
 
 theorem safeIRModuleAllocationStorage :
-    moduleLink safeIRModuleAllocationState ⟨1⟩ = ⟨1⟩ := by native_decide
+    moduleLink safeIRModuleAllocationState.storage ⟨1⟩ = ⟨1⟩ := by native_decide
 
 theorem safeIRModuleAllocationDecoding :
     config.externalABI.decodeCalldata?

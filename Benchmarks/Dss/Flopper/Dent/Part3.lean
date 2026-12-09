@@ -1443,7 +1443,7 @@ theorem flopperDentBodyMoveSuccessTicNonzeroToLotSplit
           [.assign .storage (bidsF (.var "id") "lot") (.var "lot")]
           (.ok { contract := contract, locals := dentMoveLocals evm I } evmLot) := by
       exact ExecBlock.consNormal
-        (ExecStmt.assign (hperm := Or.inr (by simpa only [evmGuy, dentAfterGuyStore, storageStore_executionEnv] using hp)) (evalExpr_dent_lot_var_moveLocals evm evmGuy I)
+        (ExecStmt.assign (hperm := Or.inr (by simpa only [evmGuy, dentAfterGuyStore, setStorage_executionEnv] using hp)) (evalExpr_dent_lot_var_moveLocals evm evmGuy I)
           (by
             simpa [evmLot] using
               assign_dentLotStorage_of_locals evmGuy I
@@ -1671,7 +1671,7 @@ theorem flopperDentBodyMoveAshKissSuccessTicZeroToLotSplit
           [.assign .storage (bidsF (.var "id") "lot") (.var "lot")]
           (.ok { contract := contract, locals := dentKissRetLocals evm I outAsh } evmLot) := by
       exact ExecBlock.consNormal
-        (ExecStmt.assign (hperm := Or.inr (by simpa only [evmGuy, dentAfterGuyStore, storageStore_executionEnv] using hp)) (evalExpr_dent_lot_var_kissRetLocals evm evmGuy I outAsh)
+        (ExecStmt.assign (hperm := Or.inr (by simpa only [evmGuy, dentAfterGuyStore, setStorage_executionEnv] using hp)) (evalExpr_dent_lot_var_kissRetLocals evm evmGuy I outAsh)
           (by
             simpa [evmLot] using
               assign_dentLotStorage_of_locals evmGuy I

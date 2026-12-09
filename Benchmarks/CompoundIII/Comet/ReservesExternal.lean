@@ -24,7 +24,7 @@ theorem getReserves_early_revert {σ σ₀ A I} {g : Sat256}
   apply (calldataPrologue_ok hv hhi).run
   apply ExecBlock.consRevert
   exact reserves_call_early_revert v frame (initState σ σ₀ g A I) "__r" rfl rfl
-    (by simpa only [storageLoad_initState_solcSlotWord, solcSlotWordAt] using hvalid)
+    (by simpa only [storage_initState_load, solcSlotWordAt] using hvalid)
 
 theorem getReserves_returns {σ σ₀ A I} {g : Sat256}
     (v : CometWithExtendedAssetListImmutables) (evm' : EVM.State) (z : Bool) (out : ByteArray)
@@ -42,9 +42,9 @@ theorem getReserves_returns {σ σ₀ A I} {g : Sat256}
   let frame := calldataLocalFrame { contract := contract, locals := ∅, immutables := immStore v }
     (initState σ σ₀ g A I)
   have hs := reserves_call_result v frame (initState σ σ₀ g A I) evm' "__r" z out rfl rfl
-    (by simpa only [storageLoad_initState_solcSlotWord] using hindices) hc hsize
+    (by simpa only [storage_initState_load] using hindices) hc hsize
   dsimp only at hs
-  simp only [storageLoad_initState_solcSlotWord] at hs
+  simp only [storage_initState_load] at hs
   simp only [show (initState σ σ₀ g A I).executionEnv = I from rfl] at hs
   simp only [solcSlotWordAt] at hvalid
   rw [if_pos hvalid] at hs
@@ -73,9 +73,9 @@ theorem getReserves_reverts {σ σ₀ A I} {g : Sat256}
   let frame := calldataLocalFrame { contract := contract, locals := ∅, immutables := immStore v }
     (initState σ σ₀ g A I)
   have hs := reserves_call_result v frame (initState σ σ₀ g A I) evm' "__r" z out rfl rfl
-    (by simpa only [storageLoad_initState_solcSlotWord] using hindices) hc hsize
+    (by simpa only [storage_initState_load] using hindices) hc hsize
   dsimp only at hs
-  simp only [storageLoad_initState_solcSlotWord] at hs
+  simp only [storage_initState_load] at hs
   simp only [show (initState σ σ₀ g A I).executionEnv = I from rfl] at hs
   simp only [solcSlotWordAt] at hvalid
   rw [if_neg hvalid] at hs

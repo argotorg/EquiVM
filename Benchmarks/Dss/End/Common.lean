@@ -44,12 +44,11 @@ theorem endAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          (UInt256.land (evm.storage.load slot)
             solcAddrMask).toNat))])) := by
-  simpa [nonpayable] using
-    nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
+  exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage slot))
 
 theorem endUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -61,11 +60,10 @@ theorem endUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) := by
-  simpa [nonpayable] using
-    nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
+          (evm.storage.load slot).toNat))])) := by
+  exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem endAddressGetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

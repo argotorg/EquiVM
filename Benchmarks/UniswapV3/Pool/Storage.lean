@@ -1,9 +1,48 @@
 import Benchmarks.UniswapV3.Pool.Common
+import Reasoning.ExternalCall
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 open Reasoning.Immutables Benchmarks.UniswapV3.Pool.Immutables
 
 namespace Benchmarks.UniswapV3.Pool
+
+/-- Rewrite one word of the executing account's storage as a function of its old value. -/
+def modifyStorageWord (evm : EVM.State) (slot : UInt256) (f : UInt256 → UInt256) : EVM.State :=
+  evm.setStorage (evm.storage.store slot
+    (f (evm.storage.load slot)))
+
+@[simp] theorem modifyStorageWord_executionEnv (evm : EVM.State) (slot : UInt256)
+    (f : UInt256 → UInt256) : (modifyStorageWord evm slot f).executionEnv = evm.executionEnv :=
+  setStorage_executionEnv _ _
+
+@[simp] theorem modifyStorageWord_σ₀ (evm : EVM.State) (slot : UInt256) (f : UInt256 → UInt256) :
+    (modifyStorageWord evm slot f).σ₀ = evm.σ₀ :=
+  setStorage_σ₀ _ _
+
+theorem modifyStorageWord_accountMap (evm : EVM.State) (slot : UInt256) (f : UInt256 → UInt256) :
+    (modifyStorageWord evm slot f).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap slot
+        (f (solcSlotWordAt slot evm.accountMap evm.executionEnv)) := by
+  unfold modifyStorageWord
+  rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+  rfl
+
+theorem _root_.Reasoning.Theory.SourceState.modifyWord {s0 I σ evm} (hs : SourceState s0 I σ evm)
+    (slot : UInt256) (f : UInt256 → UInt256) :
+    SourceState s0 I (sstoreAccountMap I.codeOwner σ slot (f (solcSlotWord σ I slot)))
+      (modifyStorageWord evm slot f) :=
+  hs.slotReadModifyWrite slot f
+
+-- LIBRARY CANDIDATE: successive word updates at one slot compose, including absent accounts.
+theorem modifyStorageWord_comp (evm : EVM.State) (slot : UInt256) (f g : UInt256 → UInt256) :
+    modifyStorageWord (modifyStorageWord evm slot f) slot g =
+      modifyStorageWord evm slot (fun old ↦ g (f old)) := by
+  unfold modifyStorageWord
+  cases ha : evm.accountMap.get? evm.executionEnv.codeOwner with
+  | none => simp only [setStorage_of_get?_none ha]
+  | some acc =>
+    rw [storage_setStorage (by rw [ha]; exact Option.some_ne_none _), setStorage_setStorage,
+      SlotMap.load_store_self, SlotMap.store_store_self]
 
 theorem poolStorageBackend_eq :
     config.storageBackend = solidityStorageBackend storageBackend.locate? := rfl
@@ -20,7 +59,8 @@ theorem evalExpr_storage_uint256_base {cfg : Config} {layout : StorageLayout}
       .ok (.int (Int.ofNat (solcSlotWordAt slot evm.accountMap evm.executionEnv).toNat)) := by
   apply evalExpr_storage_scalar_value hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, bind, pure]) htype hbackend hloc
-  rw [storageLocLoad_uint256_own, storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv slot rfl]
+  rw [storageLocLoad_uint256, storage_load_eq_solcSlotWord]
+  rfl
 
 theorem evalFeeGrowthGlobal0X128 (locals imms : Store) (evm : EVM.State)
     (hbase : locals.get? "feeGrowthGlobal0X128" = none) :
@@ -48,8 +88,7 @@ theorem evalLiquidity (locals imms : Store) (evm : EVM.State)
               type := .int (.uint ⟨128, by decide⟩), hbound := by decide }) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint_offset0_own _ _ _ _ rfl (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨4⟩ rfl]
+  rw [storageLocLoad_uint_offset0 _ _ _ _ rfl (by decide), storage_load_eq_solcSlotWord]
   rfl
 
 def protocolFeesToken0Word (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
@@ -70,8 +109,7 @@ theorem evalProtocolFeesToken0 (locals imms : Store) (evm : EVM.State)
               type := .int (.uint ⟨128, by decide⟩), hbound := by decide }) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint_offset0_own _ _ _ _ rfl (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨3⟩ rfl]
+  rw [storageLocLoad_uint_offset0 _ _ _ _ rfl (by decide), storage_load_eq_solcSlotWord]
   rfl
 
 theorem evalProtocolFeesToken1 (locals imms : Store) (evm : EVM.State)
@@ -85,26 +123,25 @@ theorem evalProtocolFeesToken1 (locals imms : Store) (evm : EVM.State)
               type := .int (.uint ⟨128, by decide⟩), hbound := by decide }) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨3⟩ rfl]
+  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+    storage_load_eq_solcSlotWord]
   rfl
 
 -- LIBRARY CANDIDATE: Reasoning.Storage, extract any byte-aligned scalar storage field.
-theorem storageLocLoad_elem_offset (evm : EVM.State) (slot : UInt256)
+theorem storageLocLoad_elem_offset (s : SlotMap) (slot : UInt256)
     (offset : Fin 32) (size : Fin 33) (ty : ABI.ElemType)
     {hbound : offset.val + size.val - 1 < 32}
     (hoff : 8 * offset.val < 256) (hsize : 8 * size.val ≤ 256) :
-    storageLocLoad (Stele.EVM.storage evm)
+    storageLocLoad s
         { slot := slot, offset := offset, size := size, hbound := hbound, type := ty } =
       wordToElem ty (UInt256.land
-        (UInt256.div (EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+        (UInt256.div (s.load slot)
           (UInt256.ofNat (256 ^ offset.val))) (UInt256.ofNat (256 ^ size.val - 1))) := by
   unfold storageLocLoad
   dsimp only
   congr
-  rw [Stele.EVM.storage_load]
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof
-    (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract
+    (s.load slot)).1.extract
       offset.val (offset.val + size.val)) = _
   rw [List.extract_eq_take_drop, Nat.add_sub_cancel_left]
   exact fromBytes'_drop_take_wordLE_land_div_mask _ offset.val size.val hoff hsize
@@ -124,8 +161,8 @@ theorem evalTickBitmap (locals imms : Store) (evm : EVM.State) (key : Int)
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, hkey, valueToKey?, EvalResult.bind, bind, pure, EvalResult.ofOption])
     (by rfl) poolStorageBackend_eq rfl
-  rw [storageLocLoad_uint256_own,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+  rw [storageLocLoad_uint256, storage_load_eq_solcSlotWord]
+  rfl
 
 
 end Benchmarks.UniswapV3.Pool

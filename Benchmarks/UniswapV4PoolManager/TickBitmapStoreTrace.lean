@@ -46,7 +46,7 @@ theorem tickBitmapStoreExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
     rw [hhash, hmask] at rd1
     have hload : solcSlotWordAt (tickBitmapSlot id (tickBitmapPosition (EVM.signed tick) (EVM.signed spacing)))
         evm.accountMap I = tickBitmapWord evm id (tickBitmapPosition (EVM.signed tick) (EVM.signed spacing)) :=
-      (storageLoad_codeOwner_eq_solcSlotWordAt _ I _ (by rw [hI])).symm
+      (storage_load_eq_solcSlotWordAt _ I _ hI).symm
     dsimp only [solcSlotWordAt, solcSlotWord] at hload
     rw [hload] at rd1
     have hσ : (tickBitmapPost evm id (EVM.signed tick) (EVM.signed spacing)).accountMap =
@@ -54,7 +54,7 @@ theorem tickBitmapStoreExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
           (tickBitmapSlot id (tickBitmapPosition (EVM.signed tick) (EVM.signed spacing)))
           (UInt256.xor (tickBitmapWord evm id (tickBitmapPosition (EVM.signed tick) (EVM.signed spacing)))
             (tickBitmapMask (tickBitmapCompressed (EVM.signed tick) (EVM.signed spacing)))) := by
-      rw [tickBitmapPost, storageStore_accountMap, hI]
+      rw [tickBitmapPost, setStorage_storage_store_accountMap, hI]
     rw [← hσ] at rd1
     simp only [poolManagerBlocks.poolManager_block_16670_stack,
       poolManagerBlocks.poolManager_block_16670_memory, ← hkey] at rd1

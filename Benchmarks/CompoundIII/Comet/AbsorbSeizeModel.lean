@@ -38,7 +38,7 @@ theorem absorbSeizeOutcome_result_perm {evm updated : State} {account asset : Ac
   unfold absorbSeizeOutcome absorbSeizeTotalOutcome at h
   split_ifs at h with hp hs
   cases h
-  simpa only [absorbSeizeUserState, storePackedWord, storageStore_executionEnv] using hp
+  simpa only [absorbSeizeUserState, storePackedWord, setStorage_executionEnv] using hp
 
 def absorbSeizeBlock : List Stmt :=
   [.letDecl "seizeAmount" (some (.elem (.int (.uint ⟨128, by decide⟩))))

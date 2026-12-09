@@ -12,23 +12,13 @@ theorem assignStorageRef_backend {cfg : Config} {frame : Frame} {evm evm' : EVM.
     (hbase : frame.locals.get? ref.base = none)
     (her : evalStorageRef cfg frame evm ref = .ok er)
     (hty : storageTypeAt? frame.contract.storage er = some ty)
-    (hwrite : cfg.storageBackend.write er ty value (Stele.EVM.storage evm) = .ok s')
-    (hlift : Stele.EVM.setStorage evm s' = evm') :
+    (hwrite : cfg.storageBackend.write er ty value evm.storage = .ok s')
+    (hlift : evm.setStorage s' = evm') :
     assignStorageRef? cfg frame evm .storage ref value = .ok (frame, evm') := by
   subst hlift
   simp only [assignStorageRef?, resolveStorageRef?_ok hbase her hty,
     hwrite, bind, pure, EvalResult.bind]
 
--- LIBRARY CANDIDATE: a named struct write threads the state in field order.
-theorem solidityWriteFields_cons {layout : StorageLayout} {s s' s'' : SlotMap}
-    {er : EvaledStorageRef} {name : Ident} {ty : StorageType} {value : Value}
-    {types : List (Ident × StorageType)} {values : List (Ident × Value)}
-    (hhead : solidityWriteStorage? layout s
-      { er with steps := er.steps ++ [.field name] } ty value = .ok s')
-    (htail : solidityWriteFields? layout s' er types values = .ok s'') :
-    solidityWriteFields? layout s er ((name, ty) :: types) ((name, value) :: values) =
-      .ok s'' := by
-  simp only [solidityWriteFields?, if_pos rfl, ↓reduceIte, hhead, bind, EvalResult.bind, htail]
 
 def marketParamsStorageType : StorageType := .struct "MarketParams"
   [("loanToken", .elem .address), ("collateralToken", .elem .address),
@@ -53,17 +43,6 @@ theorem evalMarketParamsStruct {cfg : Config} {frame : Frame} {evm : EVM.State}
     MarketParamsWords.value, tupleGetValue?, bind, pure, EvalResult.bind, EvalResult.ofOption]
   rfl
 
-def storeAddressWord (evm : EVM.State) (slot value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value)
-
-def storeMarketParams (evm : EVM.State) (id : UInt256) (p : MarketParamsWords) : EVM.State :=
-  let s1 := storeAddressWord evm (marketParamsFieldSlot id 0) p.loanToken
-  let s2 := storeAddressWord s1 (marketParamsFieldSlot id 1) p.collateralToken
-  let s3 := storeAddressWord s2 (marketParamsFieldSlot id 2) p.oracle
-  let s4 := storeAddressWord s3 (marketParamsFieldSlot id 3) p.irm
-  Stele.EVM.storageStore s4 s4.executionEnv.codeOwner (marketParamsFieldSlot id 4) p.lltv
-
 def storeAddressSlot (s : SlotMap) (slot value : UInt256) : SlotMap :=
   s.store slot (setAddressOffset0Word (s.load slot) value)
 
@@ -74,38 +53,8 @@ def storeMarketParamsSlot (s : SlotMap) (id : UInt256) (p : MarketParamsWords) :
   let s4 := storeAddressSlot s3 (marketParamsFieldSlot id 3) p.irm
   s4.store (marketParamsFieldSlot id 4) p.lltv
 
--- LIBRARY CANDIDATE: reading the executing account's storage after replacing it.
-theorem storageLoad_setStorage_own {evm : EVM.State}
-    (hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none) (s : SlotMap) (key : UInt256) :
-    Stele.EVM.storageLoad (Stele.EVM.setStorage evm s) evm.executionEnv.codeOwner key =
-      s.load key := by
-  have h := Stele.EVM.storage_load (Stele.EVM.setStorage evm s) key
-  rw [setStorage_executionEnv, storage_setStorage hex s] at h
-  exact h.symm
-
-theorem setStorage_storeAddressSlot (evm : EVM.State) (s : SlotMap) (slot value : UInt256) :
-    Stele.EVM.setStorage evm (storeAddressSlot s slot value) =
-      storeAddressWord (Stele.EVM.setStorage evm s) slot value := by
-  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none =>
-      rw [setStorage_of_get?_none hacc, setStorage_of_get?_none hacc, storeAddressWord,
-        storageStore_absent evm _ hacc]
-  | some acc =>
-      have hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none := by
-        rw [hacc]; exact Option.some_ne_none _
-      rw [storeAddressSlot, setStorage_slotStore, storeAddressWord, setStorage_executionEnv,
-        storageLoad_setStorage_own hex]
-
-theorem storeAddressWord_executionEnv (evm : EVM.State) (slot value : UInt256) :
-    (storeAddressWord evm slot value).executionEnv = evm.executionEnv := by
-  simp only [storeAddressWord, storageStore_executionEnv]
-
-theorem setStorage_storeMarketParamsSlot (evm : EVM.State) (id : UInt256)
-    (p : MarketParamsWords) :
-    Stele.EVM.setStorage evm (storeMarketParamsSlot (Stele.EVM.storage evm) id p) =
-      storeMarketParams evm id p := by
-  simp only [storeMarketParamsSlot, storeMarketParams, setStorage_slotStore,
-    setStorage_storeAddressSlot, setStorage_storage, storeAddressWord_executionEnv]
+def storeMarketParams (evm : EVM.State) (id : UInt256) (p : MarketParamsWords) : EVM.State :=
+  evm.setStorage (storeMarketParamsSlot evm.storage id p)
 
 theorem writeMarketParamsAddress (s : SlotMap) (id value : UInt256) (i : Fin 4)
     (hc : value.toNat < EVM.addressModulus) :
@@ -145,12 +94,12 @@ theorem assignMarketParams (evm : EVM.State) (locals imms : Store) (key : Expr)
       .ok ({ contract := contract, locals := locals, immutables := imms },
         storeMarketParams evm id p) := by
   apply assignStorageRef_backend hbase (evalStorageRef_mindex hkey ?_) rfl
-    (writeMarketParams _ id p hc) (setStorage_storeMarketParamsSlot evm id p)
+    (writeMarketParams _ id p hc) rfl
   simp only [valueToKey?, word_toBytesBE_length_32,
     if_pos (by decide : (32 : Nat) = 31 + 1), ↓reduceIte, pure]
 
 theorem storeMarketParams_executionEnv (evm : EVM.State) (id : UInt256) (p : MarketParamsWords) :
     (storeMarketParams evm id p).executionEnv = evm.executionEnv := by
-  simp only [storeMarketParams, storeAddressWord, storageStore_executionEnv]
+  exact setStorage_executionEnv _ _
 
 end Benchmarks.Morpho.MorphoBlue

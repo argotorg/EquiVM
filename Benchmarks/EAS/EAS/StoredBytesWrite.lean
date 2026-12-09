@@ -14,17 +14,16 @@ theorem storedBytesPacked_iff_slot {s : SlotMap} {slot : UInt256}
         intro hz
         exact hv (hf.trans hz.symm)
       exact ult_ne_zero_toNat_lt hne
-    rw [checkBytesPacked_of_storageLoad_land_one_zero rfl hf,decide_eq_true hl]
+    rw [checkBytesPacked_of_load_land_one_zero rfl hf,decide_eq_true hl]
   · have hl : ¬ (storedBytesLengthWord header).toNat < 32 := by
       intro hlt
       exact hv ((land_one_eq_one_of_ne_zero hf).trans (ult_one hlt).symm)
-    rw [checkBytesPacked_of_storageLoad_land_one_ne_zero rfl hf,decide_eq_false hl]
+    rw [checkBytesPacked_of_load_land_one_ne_zero rfl hf,decide_eq_false hl]
 
 theorem storedBytesPacked_iff {evm : EVM.State} {slot : UInt256}
-    (hv : storedBytesValid (EVM.storageLoad evm evm.executionEnv.codeOwner slot)) :
-    checkBytesPacked slot (Stele.EVM.storage evm) =
-      decide ((storedBytesLengthWord (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).toNat < 32) := by
-  rw [← Stele.EVM.storage_load] at hv ⊢
+    (hv : storedBytesValid (evm.storage.load slot)) :
+    checkBytesPacked slot evm.storage =
+      decide ((storedBytesLengthWord (evm.storage.load slot)).toNat < 32) := by
   exact storedBytesPacked_iff_slot hv
 
 -- LIBRARY CANDIDATE: ordered slot-map, state and account-map forms of a bytes assignment.
@@ -42,7 +41,7 @@ def bytesWriteSlots (s : SlotMap) (slot : UInt256) (bytes : ByteArray) (oldLen :
       slot (solidityBytesHeaderWord bytes.size)
 
 def bytesWriteState (evm : EVM.State) (slot : UInt256) (bytes : ByteArray) (oldLen : Nat) : EVM.State :=
-  Stele.EVM.setStorage evm (bytesWriteSlots (Stele.EVM.storage evm) slot bytes oldLen)
+  evm.setStorage (bytesWriteSlots evm.storage slot bytes oldLen)
 
 def bytesCleanAccounts (σ : AccountMap) (ee : ExecutionEnv) (slot : UInt256) (oldLen newLen : Nat) : AccountMap :=
   if oldLen < 32 then σ else
@@ -78,11 +77,11 @@ theorem storedBytesWrite_slot {cfg : Config} {layout : StorageLayout} {s : SlotM
 theorem storedBytesWrite {cfg : Config} {layout : StorageLayout} {evm : EVM.State}
     {er : EvaledStorageRef} {slot : UInt256} (bytes : ByteArray)
     (hcfg : cfg.storageBackend = solidityStorageBackend layout) (hloc : layout er = some (.anchor slot)) :
-    cfg.storageBackend.write er .bytes (.bytes bytes) (Stele.EVM.storage evm) =
-      if storedBytesValid (EVM.storageLoad evm evm.executionEnv.codeOwner slot) then
-        .ok (bytesWriteSlots (Stele.EVM.storage evm) slot bytes
-          (storedBytesLengthWord (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).toNat)
+    cfg.storageBackend.write er .bytes (.bytes bytes) evm.storage =
+      if storedBytesValid (evm.storage.load slot) then
+        .ok (bytesWriteSlots evm.storage slot bytes
+          (storedBytesLengthWord (evm.storage.load slot)).toNat)
       else .revert := by
-  rw [storedBytesWrite_slot bytes hcfg hloc, Stele.EVM.storage_load]
+  rw [storedBytesWrite_slot bytes hcfg hloc]
 
 end Benchmarks.EAS.EAS

@@ -109,7 +109,7 @@ theorem vaultMaxRedeemRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have hh := vaultBalanceEval evm1 locals1 "_owner" (AccountAddress.ofNat owner.toNat)
       (by rw [store_get_ne _ _ (by decide +kernel), store_get_ne _ _ (by decide +kernel)]; exact hbase)
       (by rw [store_get_ne _ _ (by decide +kernel), store_get_ne _ _ (by decide +kernel)]; exact harg)
-    simpa only [hs1.storageRead] using hh
+    simpa only [SourceState.slotRead hs1] using hh
   let locals2 := locals1.insert "__v2" (.int (Int.ofNat balance.toNat))
   have hmin := evalExpr_min256 (cfg := config) (stele := {contract := contract, locals := locals2}) (evm := evm1)
     (lhs := .var "__c1") (rhs := .var "__v2")

@@ -196,7 +196,7 @@ theorem scratch_revealLoopBody_fakeTrue_fromLoopStart {I} {g : Sat256}
     (hiL : L.get? "i" = some (.int (Int.ofNat a.idx.toNat)))
     (hrefundL : L.get? "refund" = some (.int (Int.ofNat a.refund.toNat)))
     (hlenSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundValues : a.idx.toNat < values.length)
     (hboundFakes : a.idx.toNat < fakes.length)
@@ -298,11 +298,11 @@ theorem scratch_revealLoopBody_fakeTrue_fromLoopStart {I} {g : Sat256}
       (a.acc.get? I.codeOwner).option ⟨0⟩
         (fun ac => ac.storage.getD ((⟨0⟩ : UInt256) + slot) ⟨0⟩) = blinded := rfl
   have hblindedSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm a.idx) = blinded := by
     dsimp [blinded]
-    simpa [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      scratch_revealBidBlindedSlot, slot, u256_zero_add, henv, haccounts]
+    rw [storage_load_eq_solcSlotWord]
+    simpa [solcSlotWord, scratch_revealBidBlindedSlot, slot, u256_zero_add, henv, haccounts]
   let hashWord : UInt256 :=
     uInt256OfByteArray
       (KEC (ByteArray.mk (packedUint256BoolBytes32Bytes value true secret).toArray))
@@ -400,10 +400,10 @@ theorem scratch_revealLoopBody_fakeTrue_fromLoopStart {I} {g : Sat256}
         (a.acc.get? I.codeOwner).option ⟨0⟩
           (fun ac => ac.storage.getD (slot + ⟨1⟩) ⟨0⟩) = deposit := rfl
     have hdepositSrc :
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        evm.storage.load
           (scratch_revealBidDepositSlot evm a.idx) = deposit := by
-      simpa [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-        scratch_revealBidDepositSlot, scratch_revealBidBlindedSlot, slot, deposit,
+      rw [storage_load_eq_solcSlotWord]
+      simpa [solcSlotWord, scratch_revealBidDepositSlot, scratch_revealBidBlindedSlot, slot, deposit,
         u256_zero_add, henv, haccounts] using hdepositEvm
     by_cases hfit : a.refund.toNat + deposit.toNat < UInt256.size
     · rcases
@@ -552,7 +552,7 @@ theorem scratch_revealLoopBody_fakeInvalid_fromLoopStart {I} {g : Sat256}
     (hfakesL : L.get? "fakes" = some (.array fakes))
     (hiL : L.get? "i" = some (.int (Int.ofNat a.idx.toNat)))
     (hlenSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen)
     (hboundValues : a.idx.toNat < values.length)
     (hboundFakes : a.idx.toNat < fakes.length)
@@ -602,7 +602,7 @@ theorem scratch_revealLoopBody_bounds_fromLoopStart {I} {g : Sat256} {s0 : State
     (hbidsL : L.get? "bids" = none)
     (hiL : L.get? "i" = some (.int (Int.ofNat a.idx.toNat)))
     (hlenSrc :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = curLen) :
     ExecBlock blindAuctionConfig { contract := blindAuctionContract, locals := L } evm
         scratch_revealLoopBodyStmts .reverted ∧
@@ -761,10 +761,10 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero_pendi
 theorem scratch_blindAuctionPlaceBidBodyReverts_true_nonzero_pendingOverflow
     (evm : EVM.State) (bidder oldAddr : AccountAddress)
     (value high old pending : UInt256)
-    (hhigh : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩ = high)
-    (hold : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩ = old)
+    (hhigh : evm.storage.load ⟨6⟩ = high)
+    (hold : evm.storage.load ⟨5⟩ = old)
     (holdAddr : oldAddr = AccountAddress.ofNat (UInt256.land old solcAddrMask).toNat)
-    (hpending : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (hpending : evm.storage.load
         (pendingReturnsSlot (.address oldAddr)) = pending)
     (hlt : high.toNat < value.toNat)
     (hnonzero : UInt256.land old solcAddrMask ≠ ⟨0⟩)
@@ -811,7 +811,7 @@ theorem scratch_revealLoopBody_revert_placeBid_pendingOverflow_of_get (evm : EVM
     (hi : locals.get? "i" = some (.int (Int.ofNat i.toNat)))
     (hrefund : locals.get? "refund" = some (.int (Int.ofNat refund.toNat)))
     (hlen :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (bidsBase (.address evm.executionEnv.source)) = len)
     (hboundBids : i.toNat < len.toNat)
     (hboundValues : i.toNat < values.length)
@@ -825,10 +825,10 @@ theorem scratch_revealLoopBody_revert_placeBid_pendingOverflow_of_get (evm : EVM
       lookupNth? secrets i.toNat =
         some (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE secret)))
     (hblinded :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidBlindedSlot evm i) = blinded)
     (hdeposit :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      evm.storage.load
         (scratch_revealBidDepositSlot evm i) = deposit)
     (hhash :
       evalExpr? blindAuctionConfig

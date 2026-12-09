@@ -42,9 +42,8 @@ theorem uniswapBurnAfterUpdateRuntimeReturns {g : Sat256} {s0 : State} {I : Exec
       obtain ⟨_, _, rd4933⟩ := RD.uniswapBurnAfterUpdateFeeOff rd hflag (by simp only [List.length_cons]; omega)
       exact ⟨σ, _, _, hAccounts, rd4933⟩
     | true =>
-      have hslot8 : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = solcSlotWordAt ⟨8⟩ σ I := by
-        simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-          solcSlotWordAt, solcSlotWord, henv, hAccounts]
+      have hslot8 : evm.storage.load ⟨8⟩ = solcSlotWordAt ⟨8⟩ σ I := by
+        simp [storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, henv, hAccounts]
       have hkValue : mintFeeReserveProductWord (uniswapReserve0Word evm) (uniswapReserve1Word evm) =
           UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σ I) reserve112Mask)
             (UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σ I) reserve112Shift) reserve112Mask) := by
@@ -54,11 +53,11 @@ theorem uniswapBurnAfterUpdateRuntimeReturns {g : Sat256} {s0 : State} {I : Exec
         (mintFeeReserveProductNat_masked_lt _) hperm (by simp only [List.length_cons]; omega)
       refine ⟨_, _, _, ?_, rd4933⟩
       simp [uniswapKLastIfFeeState, mintKLastUpdatedState,
-        storageStore_accountMap, henv, hkValue, hAccounts]
+        setStorage_storage_store_accountMap, setStorage_store_accountMap, henv, hkValue, hAccounts]
   obtain ⟨σK, _, _, hAccountsK, rd4933⟩ := hKLast
   have heK : (uniswapKLastIfFeeState evm fee).executionEnv = I := by
     cases fee <;> simp only [uniswapKLastIfFeeState, Bool.false_eq_true, ↓reduceIte,
-      mintKLastUpdatedState, storageStore_executionEnv, henv]
+      mintKLastUpdatedState, setStorage_executionEnv, henv]
   obtain ⟨_, _, rd5006⟩ := RD.uniswapBurnEmitEvent rd4933 hin hlo hgap hfit haw hcover hread hperm (by omega)
   obtain ⟨_, _, rd1201⟩ := RD.uniswapBurnUnlockAndJump rd5006 hperm (by native_decide) (by omega)
   have hsLog := (pairDynamicMem_sizes ptr amount0 amount1 hgap (by omega)).2
@@ -70,7 +69,7 @@ theorem uniswapBurnAfterUpdateRuntimeReturns {g : Sat256} {s0 : State} {I : Exec
   have rdRet := RD.uniswapBurnReturnPair rd1201 (by rw [hsLog]; omega) hlo hgLog hfit haw hcover hreadLog (by omega)
   refine ⟨uniswapLockExitedState (uniswapKLastIfFeeState evm fee), _,
     uniswapBurnAfterUpdateSourceReturns (hperm := by simpa only [henv] using hperm) evm fee amount0 amount1 hfee ha0 ha1 hr0 hr1 hk hu, ?_, rdRet⟩
-  · simpa only [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap, heK] using
+  · simpa only [uniswapLockExitedState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, heK] using
       congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) hAccountsK
 
 end UniswapV2Pair

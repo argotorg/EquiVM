@@ -37,6 +37,6 @@ theorem timestampArrayIteration_static {evm : EVM.State} {locals imms : Store}
 
 theorem timestampStore_env (evm : EVM.State) (word time : UInt256) :
     (timestampStore evm word time).executionEnv = evm.executionEnv := by
-  exact storageStore_executionEnv _ _ _ _
+  exact setStorage_executionEnv _ _
 
 end Benchmarks.EAS.EAS

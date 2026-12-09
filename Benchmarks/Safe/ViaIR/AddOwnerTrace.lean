@@ -20,26 +20,21 @@ def addOwnerLinkAccounts (σ : AccountMap) (I : ExecutionEnv) (key : UInt256) : 
 def addOwnerCountAccounts (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨3⟩ ((solcSlotWordAt ⟨3⟩ σ I) + ⟨1⟩)
 
-theorem safeAddOwnerLinkAccounts (evm : EVM.State) (key : UInt256) :
-    (addOwnerLinks evm key).accountMap = addOwnerLinkAccounts evm.accountMap evm.executionEnv key
-      := by
-  simp only [addOwnerLinks, writeOwnerLink, ownerLink, storageStore_executionEnv,
-    storageLoad_eq_solcSlotWord, storageStore_accountMap]
+theorem safeAddOwnerLinkAccounts {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) (key : UInt256) :
+    addOwnerLinkAccounts σ I key =
+      σ.insert I.codeOwner { acc with storage := addOwnerLinks acc.storage key } := by
+  simp only [addOwnerLinkAccounts, addOwnerLinks, writeOwnerLink, ownerLink, ownerLinkAt,
+    solcSlotWordAt, solcSlotWord_of_get? hacc, sstoreAccountMap_of_get? hacc,
+    sstoreAccountMap_insert_storage, solcSlotWord_insert_storage]
+
+theorem safeAddOwnerCountAccounts (σ : AccountMap) (I : ExecutionEnv) (acc : Account)
+    (s : SlotMap) :
+    addOwnerCountAccounts (σ.insert I.codeOwner { acc with storage := s }) I =
+      σ.insert I.codeOwner { acc with storage := addOwnerCountSlots s } := by
+  simp only [addOwnerCountAccounts, addOwnerCountSlots, ownerCount, solcSlotWordAt,
+    solcSlotWord_insert_storage, sstoreAccountMap_insert_storage]
   rfl
-
-theorem safeAddOwnerLinksEnv (evm : EVM.State) (key : UInt256) :
-    (addOwnerLinks evm key).executionEnv = evm.executionEnv := by
-  simp only [addOwnerLinks, writeOwnerLink, storageStore_executionEnv]
-
-theorem safeAddOwnerCountAccounts (evm : EVM.State) :
-    (addOwnerCountState evm).accountMap = addOwnerCountAccounts evm.accountMap evm.executionEnv :=
-      by
-  simp only [addOwnerCountState, ownerCount, storageStore_accountMap, storageLoad_eq_solcSlotWord]
-  rfl
-
-theorem safeAddOwnerCountEnv (evm : EVM.State) :
-    (addOwnerCountState evm).executionEnv = evm.executionEnv := by
-  simp only [addOwnerCountState, storageStore_executionEnv]
 
 theorem safeAddOwnerLinksTrace {I g s0 σ k C aw mem rdata} {key threshold : UInt256}
     {R : List UInt256}
@@ -116,14 +111,6 @@ theorem safeAddOwnerLinkAccountPresent (σ : AccountMap) (I : ExecutionEnv) (key
   obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.mp hacc
   simp only [Std.ExtTreeMap.get?_eq_getElem?] at hacc
   simp [addOwnerLinkAccounts, sstoreAccountMap, hacc, Option.option]
-
-theorem safeAddOwnerCountValue (evm : EVM.State)
-    (hacc : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none) :
-    ownerCount (addOwnerCountState evm) = ownerCount evm + ⟨1⟩ := by
-  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.mp hacc
-  simpa only [ownerCount, addOwnerCountState, storageStore_executionEnv] using
-    storageLoad_storageStore_same_present evm evm.executionEnv.codeOwner hacc ⟨3⟩
-      (ownerCount evm + ⟨1⟩)
 
 theorem safeAddOwnerThresholdTrace {I g s0 σ k C aw mem rdata} {count value : UInt256}
     {R : List UInt256}

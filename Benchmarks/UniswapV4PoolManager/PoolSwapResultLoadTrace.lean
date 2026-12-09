@@ -28,7 +28,7 @@ theorem poolSwapResultLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (fun ac => ac.storage.getD (poolSlot id+UInt256.ofNat 3) ⟨0⟩))
       (UInt256.ofNat 340282366920938463463374607431768211455) = poolLiquidityWord evm id :=
     congrArg (fun word => UInt256.land word (UInt256.ofNat 340282366920938463463374607431768211455))
-      (storageLoad_codeOwner_eq_solcSlotWordAt evm I (poolSlot id+UInt256.ofNat 3) (by rw [hI])).symm
+      (storage_load_eq_solcSlotWordAt evm I (poolSlot id+UInt256.ofNat 3) hI).symm
   have hprice : UInt256.land (UInt256.ofNat 1461501637330902918203684832716283019655932542975) packed =
       slot0SqrtPriceWord packed := u256_land_comm _ _
   have hoRaw : memLoad (params+UInt256.ofNat 128)

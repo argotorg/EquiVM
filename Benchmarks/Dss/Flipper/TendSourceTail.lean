@@ -423,18 +423,14 @@ theorem flipperTendSourceBodySuccessSameCallerSplit {σ σ₀ A I}
     (hpayOwner : evmPay.executionEnv.codeOwner = I.codeOwner) :
     let locals := tendLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmBid := Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-      (bidBaseOfWord (tendId I)) (tendBid I)
-    let evmTic := Stele.EVM.storageStore evmBid evmBid.executionEnv.codeOwner
-      (bidPackedSlotOfWord (tendId I))
-      (setUint48Offset20Word
-        (Stele.EVM.storageLoad evmBid evmBid.executionEnv.codeOwner
+    let evmBid := evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))
+    let evmTic := evmBid.setStorage (evmBid.storage.store (bidPackedSlotOfWord (tendId I)) (setUint48Offset20Word
+        (evmBid.storage.load
           (bidPackedSlotOfWord (tendId I)))
-        (tendTicNewWord evmBid.accountMap I))
+        (tendTicNewWord evmBid.accountMap I)))
     (I.perm = true → ((tendNow48 I).toNat +
           (tendTtlWord
-            (Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-              (bidBaseOfWord (tendId I)) (tendBid I)).accountMap I).toNat <
+            (evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))).accountMap I).toNat <
         2 ^ 48) →
       ExecTransitionBody config contract evm0 locals tendTransition.body
       (.returned { contract := contract, locals := tendLocalsWithTicFrom σ evmBid.accountMap I }
@@ -539,15 +535,15 @@ theorem flipperTendSourceBodySuccessSameCallerSplit {σ σ₀ A I}
             .ok (.int (Int.ofNat (tendTicNewWord evmBid.accountMap I).toNat)) := by
       exact evalExpr_tendTicNew (evm := evmBid) (locals := tendLocalsAfterPay σ I) (I := I)
         (tendLocalsAfterPay_get_ttl σ I)
-        (by simpa [evmBid, storageStore_executionEnv] using hpayTs)
-        (by simpa [evmBid, storageStore_executionEnv] using hpayOwner)
+        (by simpa [evmBid, setStorage_executionEnv] using hpayTs)
+        (by simpa [evmBid, setStorage_executionEnv] using hpayOwner)
     have hgeTic :
         evalExpr? config
             { contract := contract, locals := tendLocalsWithTicFrom σ evmBid.accountMap I }
           evmBid (.binary .ge (.var "tic_") now48) = .ok (.bool true) := by
       exact evalExpr_tendTicNewGeNow_true_from (evm := evmBid)
         (σpre := σ) (σtic := evmBid.accountMap) (I := I)
-        (by simpa [evmBid, storageStore_executionEnv] using hpayTs)
+        (by simpa [evmBid, setStorage_executionEnv] using hpayTs)
         (by simpa [evmBid] using hfitTic)
     have hticVar :
         evalExpr? config
@@ -579,7 +575,7 @@ theorem flipperTendSourceBodySuccessSameCallerSplit {σ σ₀ A I}
       simp only [checkedAdd48Into]
       refine ExecBlock.consNormal (ExecStmt.letDecl hletTic) ?_
       refine ExecBlock.consNormal (ExecStmt.requireTrue hgeTic) ?_
-      exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmBid, storageStore_executionEnv] using hpPay)) hticVar hassignTic) ExecBlock.nil
+      exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmBid, setStorage_executionEnv] using hpPay)) hticVar hassignTic) ExecBlock.nil
     exact ExecFuncBody.execBlockOK (hprefix hpost)
   · intro hperm
     have hp : evmPay.executionEnv.perm = false := by
@@ -645,20 +641,16 @@ theorem flipperTendSourceBodySuccessSameCaller {σ σ₀ A I}
     (hfitTic :
       (tendNow48 I).toNat +
           (tendTtlWord
-            (Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-              (bidBaseOfWord (tendId I)) (tendBid I)).accountMap I).toNat <
+            (evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))).accountMap I).toNat <
         2 ^ 48)
     (hperm : I.perm = true) :
     let locals := tendLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmBid := Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-      (bidBaseOfWord (tendId I)) (tendBid I)
-    let evmTic := Stele.EVM.storageStore evmBid evmBid.executionEnv.codeOwner
-      (bidPackedSlotOfWord (tendId I))
-      (setUint48Offset20Word
-        (Stele.EVM.storageLoad evmBid evmBid.executionEnv.codeOwner
+    let evmBid := evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))
+    let evmTic := evmBid.setStorage (evmBid.storage.store (bidPackedSlotOfWord (tendId I)) (setUint48Offset20Word
+        (evmBid.storage.load
           (bidPackedSlotOfWord (tendId I)))
-        (tendTicNewWord evmBid.accountMap I))
+        (tendTicNewWord evmBid.accountMap I)))
     ExecTransitionBody config contract evm0 locals tendTransition.body
       (.returned { contract := contract, locals := tendLocalsWithTicFrom σ evmBid.accountMap I }
         evmTic none) :=
@@ -724,15 +716,13 @@ theorem flipperTendSourceBodyAdd48OverflowSameCaller {σ σ₀ A I}
       2 ^ 48 ≤
         (tendNow48 I).toNat +
           (tendTtlWord
-            (Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-              (bidBaseOfWord (tendId I)) (tendBid I)).accountMap I).toNat)
+            (evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))).accountMap I).toNat)
     (hperm : I.perm = true) :
     let locals := tendLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals tendTransition.body .reverted := by
   intro locals evm0
-  let evmBid := Stele.EVM.storageStore evmPay evmPay.executionEnv.codeOwner
-    (bidBaseOfWord (tendId I)) (tendBid I)
+  let evmBid := evmPay.setStorage (evmPay.storage.store (bidBaseOfWord (tendId I)) (tendBid I))
   have hvat :
       evalExpr? config { contract := contract, locals := tendLocalsBidOneBegBid σ I } evm0
         (.storage vatRef) = .ok (.address (flipperVatAddress evm0.accountMap evm0.executionEnv)) := by
@@ -793,8 +783,8 @@ theorem flipperTendSourceBodyAdd48OverflowSameCaller {σ σ₀ A I}
           .ok (.int (Int.ofNat (tendTicNewWord evmBid.accountMap I).toNat)) := by
     exact evalExpr_tendTicNew (evm := evmBid) (locals := tendLocalsAfterPay σ I) (I := I)
       (tendLocalsAfterPay_get_ttl σ I)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayTs)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayOwner)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayTs)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayOwner)
   have hgeTicFalse :
       evalExpr? config { contract := contract, locals := tendLocalsWithTicFrom σ evmBid.accountMap I }
         evmBid (.binary .ge (.var "tic_") now48) = .ok (.bool false) := by
@@ -802,7 +792,7 @@ theorem flipperTendSourceBodyAdd48OverflowSameCaller {σ σ₀ A I}
       (σpre := σ) (σtic := evmBid.accountMap) (I := I)
     have hnow := evalExpr_tendNow48
       (evm := evmBid) (locals := tendLocalsWithTicFrom σ evmBid.accountMap I) (I := I)
-      (by simpa [evmBid, storageStore_executionEnv] using hpayTs)
+      (by simpa [evmBid, setStorage_executionEnv] using hpayTs)
     have hlt : (tendTicNewWord evmBid.accountMap I).toNat < (tendNow48 I).toNat :=
       tendTicNewWord_lt_now48_overflow (by simpa [evmBid] using hoverTic)
     exact evalExpr_ge_uint256_false htic hnow hlt

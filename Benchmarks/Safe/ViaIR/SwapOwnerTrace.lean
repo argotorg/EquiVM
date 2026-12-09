@@ -16,12 +16,13 @@ def swapOwnerAccounts (σ : AccountMap) (I : ExecutionEnv) (prev old new : UInt2
   sstoreAccountMap I.codeOwner σ₂ (mapSlot old ⟨2⟩)
     (setAddressOffset0Word (solcSlotWordAt (mapSlot old ⟨2⟩) σ₂ I) ⟨0⟩)
 
-theorem safeSwapOwnerAccounts (evm : EVM.State) (prev old new : UInt256) :
-    (swapOwnerState evm prev old new).accountMap =
-      swapOwnerAccounts evm.accountMap evm.executionEnv prev old new := by
-  simp only [swapOwnerState, writeOwnerLink, ownerLink, storageStore_executionEnv,
-    storageLoad_eq_solcSlotWord, storageStore_accountMap]
-  rfl
+theorem safeSwapOwnerAccounts {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) (prev old new : UInt256) :
+    swapOwnerAccounts σ I prev old new =
+      σ.insert I.codeOwner { acc with storage := swapOwnerLinks acc.storage prev old new } := by
+  simp only [swapOwnerAccounts, swapOwnerLinks, writeOwnerLink, ownerLink, ownerLinkAt,
+    solcSlotWordAt, solcSlotWord_of_get? hacc, sstoreAccountMap_of_get? hacc,
+    sstoreAccountMap_insert_storage, solcSlotWord_insert_storage]
 
 theorem safeSwapOwnerTrace {I g s0 σ k C aw mem rdata} {prev old new : UInt256}
     {R : List UInt256}

@@ -10,7 +10,7 @@ namespace Benchmarks.Safe.Runs1e6
 def fallbackArgs (cd : ByteArray) : Store := (∅ : Store).insert "calldata" (.bytes cd)
 
 def fallbackHandler (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner fallbackHandlerSlot
+  evm.storage.load fallbackHandlerSlot
 
 def fallbackLocals (cd : ByteArray) (handler : UInt256) : Store :=
   ((fallbackArgs cd).insert "handlerWord" (.int (Int.ofNat handler.toNat))).insert

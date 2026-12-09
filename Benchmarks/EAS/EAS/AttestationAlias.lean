@@ -35,12 +35,12 @@ theorem attestationScalarWrites_fieldType (slot : UInt256) (a : AttestationRecor
 
 theorem storedAttestationRecord_scalar (evm : EVM.State) (word : UInt256) :
     ∀ f ∈ attestationScalarWrites (dbSlot word) (storedAttestationRecord evm word),
-      storageLocLoad (Stele.EVM.storage evm) f.loc = f.value := by
+      storageLocLoad evm.storage f.loc = f.value := by
   intro f hf
   simp only [attestationScalarWrites,List.mem_cons,List.not_mem_nil,or_false] at hf
   rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals simp only [attestationWordWrite,attestationTimeWrite,attestationAddressWrite,
-    storageLocLoad_bytes32_own,attestationU64_read,storageLocLoad_address_offset0_own,attestationBool_read,
+    storageLocLoad_bytes32,attestationU64_read,storageLocLoad_address_offset0,attestationBool_read,
     wordToElemBool,show (8*(0 : Fin 32).val) = 0 from rfl,wordShiftRight_zero]
   all_goals rfl
 

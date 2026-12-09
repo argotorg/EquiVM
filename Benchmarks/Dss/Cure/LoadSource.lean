@@ -14,8 +14,8 @@ theorem cureLoadSourceBodyStillLiveRevert {σ σ₀ A I} {g : UInt256}
       loadTransition.body .reverted := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ ≠ ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ ≠ ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hguard := evalExpr_loadLiveEqZero_false evm0 I hliveLoad
   have hblock := nonpayableSecondRequireReverts
     (cfg := config) (stele := { contract := contract, locals := loadLocals I })
@@ -48,11 +48,11 @@ theorem cureLoadSourceBodyPosZeroRevert {σ σ₀ A I} {g : UInt256}
       loadTransition.body .reverted := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hposLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadPosSlotFor I) = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hpos
+      evm0.storage.load (loadPosSlotFor I) = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hpos
   have hguardLive := evalExpr_loadLiveEqZero_true evm0 I hliveLoad
   have hguardPos := evalExpr_loadPosGtZero_false evm0 I hposLoad
   have hblock :
@@ -89,17 +89,17 @@ theorem cureLoadSourceBodyNoCodeRevert {σ σ₀ A I} {g : UInt256}
       loadTransition.body .reverted := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hposLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadPosSlotFor I) ≠ ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hpos
+      evm0.storage.load (loadPosSlotFor I) ≠ ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hpos
   have hguardLive := evalExpr_loadLiveEqZero_true evm0 I hliveLoad
   have hguardPos := evalExpr_loadPosGtZero_true evm0 I hposLoad
   have holdAmt := evalExpr_loadAmtStorage evm0 I
   let oldAmtVal : Value :=
     .int (Int.ofNat
-      (Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)).toNat)
+      (evm0.storage.load (loadAmtSlotFor I)).toNat)
   let localsOld : Store := (loadLocals I).insert "oldAmt_" oldAmtVal
   have hguardCall :
       evalExpr? config { contract := contract, locals := localsOld } evm0
@@ -181,17 +181,17 @@ theorem cureLoadSourceBodyCallFailureRevert {σ σ₀ A I} {g : UInt256}
       loadTransition.body .reverted := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hposLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadPosSlotFor I) ≠ ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hpos
+      evm0.storage.load (loadPosSlotFor I) ≠ ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hpos
   have hguardLive := evalExpr_loadLiveEqZero_true evm0 I hliveLoad
   have hguardPos := evalExpr_loadPosGtZero_true evm0 I hposLoad
   have holdAmt := evalExpr_loadAmtStorage evm0 I
   let oldAmtVal : Value :=
     .int (Int.ofNat
-      (Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)).toNat)
+      (evm0.storage.load (loadAmtSlotFor I)).toNat)
   let localsOld : Store := (loadLocals I).insert "oldAmt_" oldAmtVal
   have hsrc : localsOld.get? "src" = some (.address (loadSrc I)) := by
     change ((loadLocals I).insert "oldAmt_" oldAmtVal).get? "src" =
@@ -277,17 +277,17 @@ theorem cureLoadSourceBodyReturnDecodeRevert {σ σ₀ A I} {g : UInt256}
       loadTransition.body .reverted := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hposLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadPosSlotFor I) ≠ ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hpos
+      evm0.storage.load (loadPosSlotFor I) ≠ ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hpos
   have hguardLive := evalExpr_loadLiveEqZero_true evm0 I hliveLoad
   have hguardPos := evalExpr_loadPosGtZero_true evm0 I hposLoad
   have holdAmt := evalExpr_loadAmtStorage evm0 I
   let oldAmtVal : Value :=
     .int (Int.ofNat
-      (Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)).toNat)
+      (evm0.storage.load (loadAmtSlotFor I)).toNat)
   let localsOld : Store := (loadLocals I).insert "oldAmt_" oldAmtVal
   have hsrc : localsOld.get? "src" = some (.address (loadSrc I)) := by
     change ((loadLocals I).insert "oldAmt_" oldAmtVal).get? "src" =
@@ -372,13 +372,8 @@ theorem cureLoadSourceBodySubRevertSplit {σ σ₀ A I} {g : UInt256}
     (hdec :
       config.externalABI.decode? "cure" out =
         some [.int (Int.ofNat newAmt.toNat)]) :
-    (evmCall.executionEnv.perm = true → (Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner (loadAmtSlotFor I)
-          newAmt)
-        evmCall.executionEnv.codeOwner ⟨9⟩).toNat <
-        (Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          I.codeOwner (loadAmtSlotFor I)).toNat →
+    (evmCall.executionEnv.perm = true → ((evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩).toNat <
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I)).toNat →
     ExecTransitionBody config contract
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) (loadLocals I)
       loadTransition.body .reverted) ∧
@@ -388,21 +383,20 @@ theorem cureLoadSourceBodySubRevertSplit {σ σ₀ A I} {g : UInt256}
         loadTransition.body .staticViolation) := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hposLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadPosSlotFor I) ≠ ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hpos
+      evm0.storage.load (loadPosSlotFor I) ≠ ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hpos
   have hguardLive := evalExpr_loadLiveEqZero_true evm0 I hliveLoad
   have hguardPos := evalExpr_loadPosGtZero_true evm0 I hposLoad
   have holdAmt := evalExpr_loadAmtStorage evm0 I
   let oldAmt :=
-    Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)
+    evm0.storage.load (loadAmtSlotFor I)
   let oldAmtVal : Value := .int (Int.ofNat oldAmt.toNat)
   let localsOld : Store := (loadLocals I).insert "oldAmt_" oldAmtVal
   let localsNew : Store := localsOld.insert "newAmt_" (.int (Int.ofNat newAmt.toNat))
-  let evmAmt := Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-    (loadAmtSlotFor I) newAmt
+  let evmAmt := evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)
   have hsrc : localsOld.get? "src" = some (.address (loadSrc I)) := by
     change ((loadLocals I).insert "oldAmt_" oldAmtVal).get? "src" =
       some (.address (loadSrc I))
@@ -486,7 +480,7 @@ theorem cureLoadSourceBodySubRevertSplit {σ σ₀ A I} {g : UInt256}
     have hsay :
         evalExpr? config { contract := contract, locals := localsNew } evmAmt (.storage sayRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩).toNat)) := by
+            (evmAmt.storage.load ⟨9⟩).toNat)) := by
       have hbase : localsNew.get? "say" = none := by
         change (((loadLocals I).insert "oldAmt_" oldAmtVal).insert "newAmt_"
           (.int (Int.ofNat newAmt.toNat))).get? "say" = none
@@ -500,17 +494,17 @@ theorem cureLoadSourceBodySubRevertSplit {σ σ₀ A I} {g : UInt256}
           [.storage sayRef, .var "oldAmt_"] =
             .ok
               [.int (Int.ofNat
-                (Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩).toNat),
+                (evmAmt.storage.load ⟨9⟩).toNat),
                .int (Int.ofNat oldAmt.toNat)] := by
       simp [evalExprs?, hsay, holdVar, EvalResult.bind, bind, pure]
     have hbindSub :
         bindParams? subFunction.params
             [.int (Int.ofNat
-              (Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩).toNat),
+              (evmAmt.storage.load ⟨9⟩).toNat),
              .int (Int.ofNat oldAmt.toNat)] =
           some
             (uintBinaryLocals
-              (Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩)
+              (evmAmt.storage.load ⟨9⟩)
               oldAmt) := by
       simp [subFunction, uint256, bindParams?, uintBinaryLocals]
     have hsubStmt :
@@ -518,11 +512,9 @@ theorem cureLoadSourceBodySubRevertSplit {σ σ₀ A I} {g : UInt256}
           (.internalCall "_sub" [.storage sayRef, .var "oldAmt_"] "withoutOld") .reverted := by
       have hownerAmt : evmAmt.executionEnv.codeOwner = evmCall.executionEnv.codeOwner := by
         dsimp [evmAmt]
-        simp only [Stele.EVM.storageStore, State.lookupAccount]
-        cases evmCall.accountMap.get? evmCall.executionEnv.codeOwner <;>
-          simp only [Option.option, State.setAccount]
+        simp only [setStorage_executionEnv]
       have hbody := execSubFunctionRevert (evm := evmAmt)
-        (x := Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩)
+        (x := evmAmt.storage.load ⟨9⟩)
         (y := oldAmt)
         (by simpa [evmAmt, oldAmt, evm0, hownerAmt] using hunder)
       exact internalCallFunctionRevert
@@ -531,17 +523,17 @@ theorem cureLoadSourceBodySubRevertSplit {σ σ₀ A I} {g : UInt256}
         (args := [.storage sayRef, .var "oldAmt_"])
         (argVals :=
           [.int (Int.ofNat
-            (Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩).toNat),
+            (evmAmt.storage.load ⟨9⟩).toNat),
            .int (Int.ofNat oldAmt.toNat)])
         (callee := subFunction)
         (locals :=
           uintBinaryLocals
-            (Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩)
+            (evmAmt.storage.load ⟨9⟩)
             oldAmt)
         hargsSub (by rfl) hbindSub hbody
     exact ExecFuncBody.execBlockRevert (hprefix
       (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-        simpa only [evmAmt, storageStore_executionEnv] using hperm)) hnewVar hassignAmt)
+        simpa only [evmAmt, setStorage_executionEnv] using hperm)) hnewVar hassignAmt)
         (ExecBlock.consRevert hsubStmt)))
   · intro hperm
     exact ExecFuncBody.execBlockStatic (hprefix
@@ -562,13 +554,8 @@ theorem cureLoadSourceBodySubRevert {σ σ₀ A I} {g : UInt256}
       config.externalABI.decode? "cure" out =
         some [.int (Int.ofNat newAmt.toNat)])
     (hunder :
-      (Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner (loadAmtSlotFor I)
-          newAmt)
-        evmCall.executionEnv.codeOwner ⟨9⟩).toNat <
-        (Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          I.codeOwner (loadAmtSlotFor I)).toNat)
+      ((evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩).toNat <
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I)).toNat)
     (hperm : evmCall.executionEnv.perm = true) :
     ExecTransitionBody config contract
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) (loadLocals I)
@@ -590,45 +577,34 @@ theorem cureLoadSourceBodyAddRevert {σ σ₀ A I} {g : UInt256}
       config.externalABI.decode? "cure" out =
         some [.int (Int.ofNat newAmt.toNat)])
     (hsubOk :
-      (Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner (loadAmtSlotFor I)).toNat ≤
-        (Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-            (loadAmtSlotFor I) newAmt)
-          evmCall.executionEnv.codeOwner ⟨9⟩).toNat)
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I)).toNat ≤
+        ((evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩).toNat)
     (hover :
       UInt256.size ≤
         (UInt256.sub
-          (Stele.EVM.storageLoad
-            (Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-              (loadAmtSlotFor I) newAmt)
-            evmCall.executionEnv.codeOwner ⟨9⟩)
-          (Stele.EVM.storageLoad
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            I.codeOwner (loadAmtSlotFor I))).toNat + newAmt.toNat)
+          ((evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩)
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I))).toNat + newAmt.toNat)
     (hperm : evmCall.executionEnv.perm = true) :
     ExecTransitionBody config contract
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) (loadLocals I)
       loadTransition.body .reverted := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hposLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadPosSlotFor I) ≠ ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hpos
+      evm0.storage.load (loadPosSlotFor I) ≠ ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hpos
   have hguardLive := evalExpr_loadLiveEqZero_true evm0 I hliveLoad
   have hguardPos := evalExpr_loadPosGtZero_true evm0 I hposLoad
   have holdAmt := evalExpr_loadAmtStorage evm0 I
   let oldAmt :=
-    Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)
+    evm0.storage.load (loadAmtSlotFor I)
   let oldAmtVal : Value := .int (Int.ofNat oldAmt.toNat)
   let localsOld : Store := (loadLocals I).insert "oldAmt_" oldAmtVal
   let localsNew : Store := localsOld.insert "newAmt_" (.int (Int.ofNat newAmt.toNat))
-  let evmAmt := Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-    (loadAmtSlotFor I) newAmt
-  let sayAfter := Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩
+  let evmAmt := evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)
+  let sayAfter := evmAmt.storage.load ⟨9⟩
   let withoutOld := UInt256.sub sayAfter oldAmt
   let localsWithout : Store :=
     localsNew.insert "withoutOld" (.int (Int.ofNat withoutOld.toNat))
@@ -725,9 +701,7 @@ theorem cureLoadSourceBodyAddRevert {σ σ₀ A I} {g : UInt256}
         (.ok { contract := contract, locals := localsWithout } evmAmt) := by
     have hownerAmt : evmAmt.executionEnv.codeOwner = evmCall.executionEnv.codeOwner := by
       dsimp [evmAmt]
-      simp only [Stele.EVM.storageStore, State.lookupAccount]
-      cases evmCall.accountMap.get? evmCall.executionEnv.codeOwner <;>
-        simp only [Option.option, State.setAccount]
+      simp only [setStorage_executionEnv]
     have hle : oldAmt.toNat ≤ sayAfter.toNat := by
       simpa [evmAmt, oldAmt, evm0, sayAfter, hownerAmt] using hsubOk
     have hbody := execSubFunctionReturn (evm := evmAmt)
@@ -778,9 +752,7 @@ theorem cureLoadSourceBodyAddRevert {σ σ₀ A I} {g : UInt256}
     simp [addFunction, uint256, bindParams?, uintBinaryLocals]
   have hownerAmtLocal : evmAmt.executionEnv.codeOwner = evmCall.executionEnv.codeOwner := by
     dsimp [evmAmt]
-    simp only [Stele.EVM.storageStore, State.lookupAccount]
-    cases evmCall.accountMap.get? evmCall.executionEnv.codeOwner <;>
-      simp only [Option.option, State.setAccount]
+    simp only [setStorage_executionEnv]
   have howner0Local : evm0.executionEnv.codeOwner = I.codeOwner := by
     simp [evm0, initState]
   have hoverLocal : UInt256.size ≤ withoutOld.toNat + newAmt.toNat := by
@@ -825,7 +797,7 @@ theorem cureLoadSourceBodyAddRevert {σ σ₀ A I} {g : UInt256}
               [] ]
           .reverted := by
       refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-        simpa only [evmAmt, storageStore_executionEnv] using hperm)) hnewVar hassignAmt) ?_
+        simpa only [evmAmt, setStorage_executionEnv] using hperm)) hnewVar hassignAmt) ?_
       refine ExecBlock.consNormal hsubStmt ?_
       exact ExecBlock.consRevert haddStmt
     exact execBlock_append hcallBlock hrest
@@ -871,48 +843,37 @@ theorem cureLoadSourceBodyOkLoadedNonzero {σ σ₀ A I} {g : UInt256}
       config.externalABI.decode? "cure" out =
         some [.int (Int.ofNat newAmt.toNat)])
     (hsubOk :
-      (Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner (loadAmtSlotFor I)).toNat ≤
-        (Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-            (loadAmtSlotFor I) newAmt)
-          evmCall.executionEnv.codeOwner ⟨9⟩).toNat)
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I)).toNat ≤
+        ((evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩).toNat)
     (haddOk :
       (UInt256.sub
-        (Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-            (loadAmtSlotFor I) newAmt)
-          evmCall.executionEnv.codeOwner ⟨9⟩)
-        (Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          I.codeOwner (loadAmtSlotFor I))).toNat + newAmt.toNat < UInt256.size)
+        ((evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I))).toNat + newAmt.toNat < UInt256.size)
     (hperm : evmCall.executionEnv.perm = true) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let oldAmt := Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)
+    let oldAmt := evm0.storage.load (loadAmtSlotFor I)
     let oldAmtVal : Value := .int (Int.ofNat oldAmt.toNat)
     let localsOld : Store := (loadLocals I).insert "oldAmt_" oldAmtVal
     let localsNew : Store := localsOld.insert "newAmt_" (.int (Int.ofNat newAmt.toNat))
-    let evmAmt := Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-      (loadAmtSlotFor I) newAmt
-    let sayAfter := Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩
+    let evmAmt := evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)
+    let sayAfter := evmAmt.storage.load ⟨9⟩
     let withoutOld := UInt256.sub sayAfter oldAmt
     let localsWithout : Store :=
       localsNew.insert "withoutOld" (.int (Int.ofNat withoutOld.toNat))
     let sayNew := withoutOld + newAmt
     let localsSay : Store := localsWithout.insert "sayNew" (.int (Int.ofNat sayNew.toNat))
-    let evmSay := Stele.EVM.storageStore evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩ sayNew
-    Stele.EVM.storageLoad evmSay evmSay.executionEnv.codeOwner (loadLoadedSlotFor I) ≠ ⟨0⟩ →
+    let evmSay := evmAmt.setStorage (evmAmt.storage.store ⟨9⟩ sayNew)
+    evmSay.storage.load (loadLoadedSlotFor I) ≠ ⟨0⟩ →
     ExecTransitionBody config contract evm0 (loadLocals I) loadTransition.body
       (.returned { contract := contract, locals := localsSay } evmSay none) := by
   intro evm0 oldAmt oldAmtVal localsOld localsNew evmAmt sayAfter withoutOld localsWithout
     sayNew localsSay evmSay hloaded
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hposLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadPosSlotFor I) ≠ ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hpos
+      evm0.storage.load (loadPosSlotFor I) ≠ ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hpos
   have hguardLive := evalExpr_loadLiveEqZero_true evm0 I hliveLoad
   have hguardPos := evalExpr_loadPosGtZero_true evm0 I hposLoad
   have holdAmt := evalExpr_loadAmtStorage evm0 I
@@ -1009,9 +970,7 @@ theorem cureLoadSourceBodyOkLoadedNonzero {σ σ₀ A I} {g : UInt256}
         (.ok { contract := contract, locals := localsWithout } evmAmt) := by
     have hownerAmt : evmAmt.executionEnv.codeOwner = evmCall.executionEnv.codeOwner := by
       dsimp [evmAmt]
-      simp only [Stele.EVM.storageStore, State.lookupAccount]
-      cases evmCall.accountMap.get? evmCall.executionEnv.codeOwner <;>
-        simp only [Option.option, State.setAccount]
+      simp only [setStorage_executionEnv]
     have hle : oldAmt.toNat ≤ sayAfter.toNat := by
       simpa [evmAmt, oldAmt, evm0, sayAfter, hownerAmt] using hsubOk
     have hbody := execSubFunctionReturn (evm := evmAmt)
@@ -1061,9 +1020,7 @@ theorem cureLoadSourceBodyOkLoadedNonzero {σ σ₀ A I} {g : UInt256}
     simp [addFunction, uint256, bindParams?, uintBinaryLocals]
   have hownerAmtLocal : evmAmt.executionEnv.codeOwner = evmCall.executionEnv.codeOwner := by
     dsimp [evmAmt]
-    simp only [Stele.EVM.storageStore, State.lookupAccount]
-    cases evmCall.accountMap.get? evmCall.executionEnv.codeOwner <;>
-      simp only [Option.option, State.setAccount]
+    simp only [setStorage_executionEnv]
   have howner0Local : evm0.executionEnv.codeOwner = I.codeOwner := by
     simp [evm0, initState]
   have haddOkLocal : withoutOld.toNat + newAmt.toNat < UInt256.size := by
@@ -1157,11 +1114,11 @@ theorem cureLoadSourceBodyOkLoadedNonzero {σ σ₀ A I} {g : UInt256}
               [] ]
           (.ok { contract := contract, locals := localsSay } evmSay) := by
       refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-        simpa only [evmAmt, storageStore_executionEnv] using hperm)) hnewVar hassignAmt) ?_
+        simpa only [evmAmt, setStorage_executionEnv] using hperm)) hnewVar hassignAmt) ?_
       refine ExecBlock.consNormal hsubStmt ?_
       refine ExecBlock.consNormal haddStmt ?_
       refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-        simpa only [evmAmt, storageStore_executionEnv] using hperm)) hsayNewVar hassignSay) ?_
+        simpa only [evmAmt, setStorage_executionEnv] using hperm)) hsayNewVar hassignSay) ?_
       exact ExecBlock.consNormal (ExecStmt.iteFalse hcond ExecBlock.nil) ExecBlock.nil
     exact execBlock_append hcallBlock hrest
   have hblock :
@@ -1206,53 +1163,40 @@ theorem cureLoadSourceBodyOkLoadedZero {σ σ₀ A I} {g : UInt256}
       config.externalABI.decode? "cure" out =
         some [.int (Int.ofNat newAmt.toNat)])
     (hsubOk :
-      (Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner (loadAmtSlotFor I)).toNat ≤
-        (Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-            (loadAmtSlotFor I) newAmt)
-          evmCall.executionEnv.codeOwner ⟨9⟩).toNat)
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I)).toNat ≤
+        ((evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩).toNat)
     (haddOk :
       (UInt256.sub
-        (Stele.EVM.storageLoad
-          (Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-            (loadAmtSlotFor I) newAmt)
-          evmCall.executionEnv.codeOwner ⟨9⟩)
-        (Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          I.codeOwner (loadAmtSlotFor I))).toNat + newAmt.toNat < UInt256.size)
+        ((evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)).storage.load ⟨9⟩)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (loadAmtSlotFor I))).toNat + newAmt.toNat < UInt256.size)
     (hperm : evmCall.executionEnv.perm = true) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let oldAmt := Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadAmtSlotFor I)
+    let oldAmt := evm0.storage.load (loadAmtSlotFor I)
     let oldAmtVal : Value := .int (Int.ofNat oldAmt.toNat)
     let localsOld : Store := (loadLocals I).insert "oldAmt_" oldAmtVal
     let localsNew : Store := localsOld.insert "newAmt_" (.int (Int.ofNat newAmt.toNat))
-    let evmAmt := Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-      (loadAmtSlotFor I) newAmt
-    let sayAfter := Stele.EVM.storageLoad evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩
+    let evmAmt := evmCall.setStorage (evmCall.storage.store (loadAmtSlotFor I) newAmt)
+    let sayAfter := evmAmt.storage.load ⟨9⟩
     let withoutOld := UInt256.sub sayAfter oldAmt
     let localsWithout : Store :=
       localsNew.insert "withoutOld" (.int (Int.ofNat withoutOld.toNat))
     let sayNew := withoutOld + newAmt
     let localsSay : Store := localsWithout.insert "sayNew" (.int (Int.ofNat sayNew.toNat))
-    let evmSay := Stele.EVM.storageStore evmAmt evmAmt.executionEnv.codeOwner ⟨9⟩ sayNew
-    let evmLoaded := Stele.EVM.storageStore evmSay evmSay.executionEnv.codeOwner
-      (loadLoadedSlotFor I) ⟨1⟩
-    let count := Stele.EVM.storageLoad evmLoaded evmLoaded.executionEnv.codeOwner ⟨8⟩
-    let evmCount := Stele.EVM.storageStore evmLoaded evmLoaded.executionEnv.codeOwner
-      ⟨8⟩ (count + ⟨1⟩)
-    Stele.EVM.storageLoad evmSay evmSay.executionEnv.codeOwner (loadLoadedSlotFor I) = ⟨0⟩ →
+    let evmSay := evmAmt.setStorage (evmAmt.storage.store ⟨9⟩ sayNew)
+    let evmLoaded := evmSay.setStorage (evmSay.storage.store (loadLoadedSlotFor I) ⟨1⟩)
+    let count := evmLoaded.storage.load ⟨8⟩
+    let evmCount := evmLoaded.setStorage (evmLoaded.storage.store ⟨8⟩ (count + ⟨1⟩))
+    evmSay.storage.load (loadLoadedSlotFor I) = ⟨0⟩ →
     ExecTransitionBody config contract evm0 (loadLocals I) loadTransition.body
       (.returned { contract := contract, locals := localsSay } evmCount none) := by
   intro evm0 oldAmt oldAmtVal localsOld localsNew evmAmt sayAfter withoutOld localsWithout
     sayNew localsSay evmSay evmLoaded count evmCount hloaded
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨1⟩ = ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hlive
+      evm0.storage.load ⟨1⟩ = ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive
   have hposLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (loadPosSlotFor I) ≠ ⟨0⟩ := by
-    simpa [evm0, solcSlotWordAt] using hpos
+      evm0.storage.load (loadPosSlotFor I) ≠ ⟨0⟩ := by
+    simpa [evm0, solcSlotWordAt, storage_initState_load] using hpos
   have hguardLive := evalExpr_loadLiveEqZero_true evm0 I hliveLoad
   have hguardPos := evalExpr_loadPosGtZero_true evm0 I hposLoad
   have holdAmt := evalExpr_loadAmtStorage evm0 I
@@ -1349,9 +1293,7 @@ theorem cureLoadSourceBodyOkLoadedZero {σ σ₀ A I} {g : UInt256}
         (.ok { contract := contract, locals := localsWithout } evmAmt) := by
     have hownerAmt : evmAmt.executionEnv.codeOwner = evmCall.executionEnv.codeOwner := by
       dsimp [evmAmt]
-      simp only [Stele.EVM.storageStore, State.lookupAccount]
-      cases evmCall.accountMap.get? evmCall.executionEnv.codeOwner <;>
-        simp only [Option.option, State.setAccount]
+      simp only [setStorage_executionEnv]
     have hle : oldAmt.toNat ≤ sayAfter.toNat := by
       simpa [evmAmt, oldAmt, evm0, sayAfter, hownerAmt] using hsubOk
     have hbody := execSubFunctionReturn (evm := evmAmt)
@@ -1401,9 +1343,7 @@ theorem cureLoadSourceBodyOkLoadedZero {σ σ₀ A I} {g : UInt256}
     simp [addFunction, uint256, bindParams?, uintBinaryLocals]
   have hownerAmtLocal : evmAmt.executionEnv.codeOwner = evmCall.executionEnv.codeOwner := by
     dsimp [evmAmt]
-    simp only [Stele.EVM.storageStore, State.lookupAccount]
-    cases evmCall.accountMap.get? evmCall.executionEnv.codeOwner <;>
-      simp only [Option.option, State.setAccount]
+    simp only [setStorage_executionEnv]
   have howner0Local : evm0.executionEnv.codeOwner = I.codeOwner := by
     simp [evm0, initState]
   have haddOkLocal : withoutOld.toNat + newAmt.toNat < UInt256.size := by
@@ -1482,7 +1422,7 @@ theorem cureLoadSourceBodyOkLoadedZero {σ σ₀ A I} {g : UInt256}
       simp [loadLocals]
     simpa [evmLoaded, count, evmCount] using
       execLoadLoadedZeroTail (hperm := by
-        simpa only [evmSay, evmAmt, storageStore_executionEnv] using hperm) (evm := evmSay) (locals := localsSay) I
+        simpa only [evmSay, evmAmt, setStorage_executionEnv] using hperm) (evm := evmSay) (locals := localsSay) I
         hbaseLoaded hbaseLCount hsrcSay hloaded
   have hcallTail :
       ExecBlock config { contract := contract, locals := localsOld } evm0
@@ -1511,11 +1451,11 @@ theorem cureLoadSourceBodyOkLoadedZero {σ σ₀ A I} {g : UInt256}
               [] ]
           (.ok { contract := contract, locals := localsSay } evmCount) := by
       refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-        simpa only [evmAmt, storageStore_executionEnv] using hperm)) hnewVar hassignAmt) ?_
+        simpa only [evmAmt, setStorage_executionEnv] using hperm)) hnewVar hassignAmt) ?_
       refine ExecBlock.consNormal hsubStmt ?_
       refine ExecBlock.consNormal haddStmt ?_
       refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-        simpa only [evmAmt, storageStore_executionEnv] using hperm)) hsayNewVar hassignSay) ?_
+        simpa only [evmAmt, setStorage_executionEnv] using hperm)) hsayNewVar hassignSay) ?_
       exact ExecBlock.consNormal htail ExecBlock.nil
     exact execBlock_append hcallBlock hrest
   have hblock :

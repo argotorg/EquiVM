@@ -17,7 +17,7 @@ theorem vaultSetMaxAdminCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     (hfactory : (codeOwnerStorageWord I σ ⟨4⟩).toNat < EVM.addressModulus)
     (hperm : I.perm = true) (hstack : R.length + 7 ≤ 1024)
     (h : RD vaultBytecode I g s0 (UInt256.ofNat 861) R mem aw rdata σ k C) :
-    (∃ (evm' : State) (σ' : AccountMap) (out : ByteArray) (aw' : UInt256) (k' C' : Nat),
+    (∃ (evm' : EVM.State) (σ' : AccountMap) (out : ByteArray) (aw' : UInt256) (k' C' : Nat),
       (retWord out).toNat < EVM.addressModulus ∧ (codeOwnerStorageWord I σ' ⟨4⟩).toNat < EVM.addressModulus ∧
       ExecStmt config {contract := contract, locals := locals} (vaultSetLock evm ⟨1⟩) vaultSetMaxAdminStmt
         (.ok {contract := contract, locals := locals.insert "factory_admin" (.address (AccountAddress.ofNat (retWord out).toNat))} evm') ∧
@@ -34,7 +34,7 @@ theorem vaultSetMaxAdminCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     rw [hs.env]
     exact sourceStateTransientWrite hs ⟨0⟩ ⟨1⟩
   have hreceiver := vaultFactoryEval evm0 locals hbase
-  rw [hs0.storageRead] at hreceiver
+  rw [SourceState.slotRead hs0] at hreceiver
   change evalExpr? config {contract := contract, locals := locals} evm0
     (.storage {base := "_factory", steps := []}) =
       .ok (.address (AccountAddress.ofUInt256 (codeOwnerStorageWord I σ0 ⟨4⟩))) at hreceiver

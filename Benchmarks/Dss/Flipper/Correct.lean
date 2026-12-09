@@ -80,7 +80,7 @@ theorem flipperNoSelectorMatches {I : ExecutionEnv}
 theorem flipperCorrect :
     runtimeRefinement config flipperBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hbeg : selIs I (flipperSelBytes 0)
     · exact flipperBegBodyCore hcode hsize hwv hbeg
@@ -93,12 +93,12 @@ theorem flipperCorrect :
           · by_cases hdent : selIs I (flipperSelBytes 4)
             · exact flipperDentBodyCore hcode hsize hwv hdent
             · by_cases hdeny : selIs I (flipperSelBytes 5)
-              · exact flipperDenyBodyCore hcode hsize hwv hdeny
+              · exact flipperDenyBodyCore hcode hsize hwv hdeny hexists
               · by_cases hfileAddress : selIs I (flipperSelBytes 6)
-                · exact flipperFileAddressBodyCore hcode hsize hwv hfileAddress
+                · exact flipperFileAddressBodyCore hcode hsize hwv hfileAddress hexists
 
                 · by_cases hfileUint : selIs I (flipperSelBytes 7)
-                  · exact flipperFileUintBodyCore hcode hsize hwv hfileUint
+                  · exact flipperFileUintBodyCore hcode hsize hwv hfileUint hexists
 
                   · by_cases hilk : selIs I (flipperSelBytes 8)
                     · exact flipperIlkBodyCore hcode hsize hwv hilk
@@ -107,14 +107,14 @@ theorem flipperCorrect :
                       · by_cases hkicks : selIs I (flipperSelBytes 10)
                         · exact flipperKicksBodyCore hcode hsize hwv hkicks
                         · by_cases hrely : selIs I (flipperSelBytes 11)
-                          · exact flipperRelyBodyCore hcode hsize hwv hrely
+                          · exact flipperRelyBodyCore hcode hsize hwv hrely hexists
                           · by_cases htau : selIs I (flipperSelBytes 12)
                             · exact flipperTauBodyCore hcode hsize hwv htau
                             · by_cases htend : selIs I (flipperSelBytes 13)
                               · exact flipperTendBodyCore hcode hsize hwv htend
 
                               · by_cases htick : selIs I (flipperSelBytes 14)
-                                · exact flipperTickBodyCore hcode hsize hwv htick
+                                · exact flipperTickBodyCore hcode hsize hwv htick hexists
 
                                 · by_cases httl : selIs I (flipperSelBytes 15)
                                   · exact flipperTtlBodyCore hcode hsize hwv httl

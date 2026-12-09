@@ -9,54 +9,59 @@ def thresholdChangeStmt : Stmt :=
   .ite (neE (.storage thresholdRef) (.var "_threshold"))
     [.internalCall "changeThresholdBody" [.var "_threshold"] "_thresholdChanged"] []
 
-theorem safeThresholdChangeGuard (evm : EVM.State) (locals : Store) (value : UInt256)
+theorem safeThresholdChangeGuard (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (locals : Store) (value : UInt256)
     (hb : locals["threshold"]? = none)
     (he : evalExpr? config { contract := contract, locals := locals } evm (.var "_threshold") =
       .ok (.int (Int.ofNat value.toNat))) :
     evalExpr? config { contract := contract, locals := locals } evm
       (neE (.storage thresholdRef) (.var "_threshold")) =
-      .ok (.bool (decide (storedThreshold evm ≠ value))) := by
-  rw [neE, evalExpr_binary_nonshort (by decide) (by decide), safeEvalStoredThreshold evm locals
+      .ok (.bool (decide (storedThreshold s ≠ value))) := by
+  rw [neE, evalExpr_binary_nonshort (by decide) (by decide), safeEvalStoredThreshold evm hs locals
     hb, he]
   simp [evalBinaryOp?, EvalResult.bind, bind, pure]
   apply Bool.eq_iff_iff.mpr
   simp only [beq_iff_eq, Value.int.injEq, Int.natCast_inj, decide_eq_true_eq]
   exact ⟨u256_inj, congrArg UInt256.toNat⟩
 
-theorem safeThresholdChangeUnchanged (evm : EVM.State) (locals : Store) (value : UInt256)
+theorem safeThresholdChangeUnchanged (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (locals : Store) (value : UInt256)
     (hb : locals["threshold"]? = none)
     (he : evalExpr? config { contract := contract, locals := locals } evm (.var "_threshold") =
       .ok (.int (Int.ofNat value.toNat)))
-    (ht : storedThreshold evm = value) :
+    (ht : storedThreshold s = value) :
     ExecStmt config { contract := contract, locals := locals } evm thresholdChangeStmt
       (.ok { contract := contract, locals := locals } evm) :=
   .iteFalse (by simpa only [ht, ne_eq, not_true_eq_false, decide_false] using
-    safeThresholdChangeGuard evm locals value hb he) .nil
+    safeThresholdChangeGuard evm hs locals value hb he) .nil
 
-theorem safeThresholdChangeChanged (evm : EVM.State) (locals : Store) (value : UInt256)
+theorem safeThresholdChangeChanged {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (value : UInt256)
     (hb : locals["threshold"]? = none)
-    (he : evalExpr? config { contract := contract, locals := locals } evm (.var "_threshold") =
-      .ok (.int (Int.ofNat value.toNat)))
-    (ht : storedThreshold evm ≠ value)
-    (hle : value.toNat ≤ (ownerCount evm).toNat) (hnz : value ≠ ⟨0⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecStmt config { contract := contract, locals := locals } evm thresholdChangeStmt
+    (he : evalExpr? config { contract := contract, locals := locals } (evm₀.setStorage s)
+      (.var "_threshold") = .ok (.int (Int.ofNat value.toNat)))
+    (ht : storedThreshold s ≠ value)
+    (hle : value.toNat ≤ (ownerCount s).toNat) (hnz : value ≠ ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecStmt config { contract := contract, locals := locals } (evm₀.setStorage s)
+      thresholdChangeStmt
       (.ok (resumeAfterInternalCall { contract := contract, locals := locals }
         "_thresholdChanged" none)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ value)) := by
+        (evm₀.setStorage (s.store ⟨4⟩ value))) := by
   have hcall := internalCallFunctionReturn
     (caller := { contract := contract, locals := locals })
     (name := "changeThresholdBody") (retVar := "_thresholdChanged")
     (callee := changeThresholdBodyFunction) (evalExprs?_singleton he) rfl rfl
-    (safeThresholdSource (hperm := by assumption) evm value hle hnz)
-  exact .iteTrue (by simpa [ht] using safeThresholdChangeGuard evm locals value hb he)
+    (safeThresholdSource (hperm := hperm) hex s value hle hnz)
+  exact .iteTrue (by simpa [ht] using safeThresholdChangeGuard _ (storage_setStorage hex s) locals value hb he)
     (.consNormal hcall .nil)
 
-theorem safeThresholdChangeRevert (evm : EVM.State) (locals : Store) (value : UInt256)
+theorem safeThresholdChangeRevert (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (locals : Store) (value : UInt256)
     (hb : locals["threshold"]? = none)
     (he : evalExpr? config { contract := contract, locals := locals } evm (.var "_threshold") =
       .ok (.int (Int.ofNat value.toNat)))
-    (ht : storedThreshold evm ≠ value)
+    (ht : storedThreshold s ≠ value)
     (hbody : ExecFuncBody config (thresholdFrame value) evm changeThresholdBodyFunction.body
       .reverted) :
     ExecStmt config { contract := contract, locals := locals } evm thresholdChangeStmt
@@ -65,7 +70,7 @@ theorem safeThresholdChangeRevert (evm : EVM.State) (locals : Store) (value : UI
     (caller := { contract := contract, locals := locals })
     (name := "changeThresholdBody") (retVar := "_thresholdChanged")
     (callee := changeThresholdBodyFunction) (evalExprs?_singleton he) rfl rfl hbody
-  exact .iteTrue (by simpa [ht] using safeThresholdChangeGuard evm locals value hb he)
+  exact .iteTrue (by simpa [ht] using safeThresholdChangeGuard evm hs locals value hb he)
     (.consRevert hcall)
 
 end Benchmarks.Safe.V0_cdb2eb5

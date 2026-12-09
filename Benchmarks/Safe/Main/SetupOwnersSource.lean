@@ -49,12 +49,12 @@ theorem safeSetupOwnersWrite (evm : EVM.State) {p locals i current}
     ExecBlock config { contract := contract, locals := setupOwnersCheckedLocals locals owner } evm
       (setupOwnersLoopBody.drop 3)
       (.ok { contract := contract, locals := setupOwnersNextLocals locals owner i }
-        (writeOwnerLink evm current owner)) := by
+        (writeOwnerLinkOn evm current owner)) := by
   have hh := h.checked owner
   have howner : (setupOwnersCheckedLocals locals owner)["owner"]? =
       some (addressArrayValue owner) := by
     simp [setupOwnersCheckedLocals, Std.HashMap.getElem?_insert, Std.HashMap.getElem_insert]
-  have hassign := safeAssignOwnerLink evm _ (.var "currentOwner") current owner
+  have hassign := safeAssignOwnerLinkOn evm _ (.var "currentOwner") current owner
     hh.ownersAbsent hc ho (evalLocalValue hh.current)
   have hindex : ((setupOwnersCheckedLocals locals owner).insert "currentOwner"
       (addressArrayValue owner))["i"]? = some (.int (Int.ofNat i)) := by
@@ -69,16 +69,16 @@ theorem safeSetupOwnersStep (evm : EVM.State) {p locals i current}
     (hc : current.toNat < EVM.addressModulus) (ho : p.owners[i].toNat < EVM.addressModulus)
     (he : p.owners[i] ≠ current) (hfit : i + 1 < UInt256.size)
     (hv : validOwner evm.accountMap evm.executionEnv p.owners[i])
-    (hempty : ownerLink evm p.owners[i] = ⟨0⟩)
+    (hempty : ownerLink evm.storage p.owners[i] = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock config { contract := contract, locals := locals } evm setupOwnersLoopBody
       (.ok { contract := contract, locals := setupOwnersNextLocals locals p.owners[i] i }
-        (writeOwnerLink evm current p.owners[i])) := by
+        (writeOwnerLinkOn evm current p.owners[i])) := by
   have hcall := safeInternalCanAddOwner (caller := {
       contract := contract
       locals := locals.insert "owner" (addressArrayValue p.owners[i]) })
     (expr := .var "owner") (retVar := "_ok") rfl rfl (evalLocalValue (by simp))
-    (safeCanAddOwnerSource evm p.owners[i] ho hv hempty)
+    (safeCanAddOwnerSource evm rfl p.owners[i] ho hv hempty)
   exact .consNormal (.letDecl (safeSetupOwnersIndex evm h hi))
     (.consNormal (.requireTrue (by
       have hg := safeSetupOwnersDifferent evm h p.owners[i] hc ho

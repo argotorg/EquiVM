@@ -107,7 +107,7 @@ theorem uniswapAllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (allowanceStore I) allowanceTransition.body
       (.returned { contract := contract, locals := allowanceStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (allowanceStorageSlot I)).toNat))])) := by
   have hgowner := allowanceStore_owner_getElem? I
   have hgspender := allowanceStore_spender_getElem? I
@@ -124,7 +124,7 @@ theorem uniswapAllowanceBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             allowanceOwnerValue, allowanceSpenderValue, allowanceOwnerKey, allowanceSpenderKey])
         (hty := by rfl)
         (hloc := by rfl)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (allowanceStorageSlot I)))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (allowanceStorageSlot I)))
 
 /-! ## EVM trace -/
 
@@ -244,11 +244,12 @@ theorem uniswapAllowanceBodyCoreOk
         (.returned { contract := contract, locals := allowanceStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
-    simpa [allowanceWord, allowanceStorageSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have hb :=
       uniswapAllowanceBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    simp only [storage_initState_load] at hb
+    simpa [allowanceWord, allowanceStorageSlot, initState] using hb
   exact (uniswapX_allowance_ok (g := Sat256.ofUInt256 g) hsz68 hsize hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

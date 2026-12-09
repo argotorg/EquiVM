@@ -642,22 +642,22 @@ map at entry. -/
 /-- The storage map after `beneficiary = beneficiaryAddress`. -/
 def simpleAuctionCtorBeneficiarySlots (s : SlotMap) (beneficiaryAddress : AccountAddress) :
     SlotMap :=
-  SlotMap.store s ⟨0⟩
-    (setAddressOffset0Word (SlotMap.load s ⟨0⟩) (EVM.word beneficiaryAddress))
+  s.store ⟨0⟩
+    (setAddressOffset0Word (s.load ⟨0⟩) (EVM.word beneficiaryAddress))
 
 /-- The storage map after `beneficiary = beneficiaryAddress; auctionEndTime = auctionEnd`. -/
 def simpleAuctionCtorSlots (s : SlotMap) (beneficiaryAddress : AccountAddress)
     (auctionEnd : UInt256) : SlotMap :=
-  SlotMap.store (simpleAuctionCtorBeneficiarySlots s beneficiaryAddress) ⟨1⟩ auctionEnd
+  (simpleAuctionCtorBeneficiarySlots s beneficiaryAddress).store ⟨1⟩ auctionEnd
 
 theorem simpleAuctionCtorAssignBeneficiary {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
     (s : SlotMap) (biddingTime : Int) (beneficiaryAddress : AccountAddress) :
     assignStorageRef? simpleAuctionConfig
       { contract := simpleAuctionContract, locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
-      (Stele.EVM.setStorage evm₀ s) .storage beneficiaryRef (.address beneficiaryAddress) =
+      (evm₀.setStorage s) .storage beneficiaryRef (.address beneficiaryAddress) =
         .ok ({ contract := simpleAuctionContract,
                locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress },
-             Stele.EVM.setStorage evm₀
+             evm₀.setStorage
                (simpleAuctionCtorBeneficiarySlots s beneficiaryAddress)) := by
   apply assignStorageRef_storage_scalar_value (hbackend := rfl) (ty := addrSt)
       (hbase := by simp [simpleAuctionCtorLocals, beneficiaryRef, simpleAuctionContract,
@@ -779,10 +779,10 @@ theorem simpleAuctionCtorAssignAuctionEndTime {evm₀ : EVM.State} (hex : CodeOw
     (s : SlotMap) (biddingTime : Int) (beneficiaryAddress : AccountAddress) (w : UInt256) :
     assignStorageRef? simpleAuctionConfig
       { contract := simpleAuctionContract, locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
-      (Stele.EVM.setStorage evm₀ s) .storage auctionEndTimeRef (.int (Int.ofNat w.toNat)) =
+      (evm₀.setStorage s) .storage auctionEndTimeRef (.int (Int.ofNat w.toNat)) =
         .ok ({ contract := simpleAuctionContract,
                locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress },
-             Stele.EVM.setStorage evm₀ (SlotMap.store s ⟨1⟩ w)) := by
+             evm₀.setStorage (s.store ⟨1⟩ w)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256St)
       (hbase := by
         unfold simpleAuctionCtorLocals
@@ -834,7 +834,7 @@ theorem simpleAuctionSteleCtorExecReverts_overflow
       { contract := simpleAuctionContract,
         locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.setStorage evm0
+    let evm1 := evm0.setStorage
       (simpleAuctionCtorBeneficiarySlots acc.storage beneficiaryAddress)
     refine ExecBlock.consNormal (stele' := frame) (evm' := evm0)
       (ExecStmt.requireTrue (evalCallvalueEq_true (cfg := simpleAuctionConfig)
@@ -910,7 +910,7 @@ theorem simpleAuctionSteleCtorExecSuccess
       (.returned
         { contract := simpleAuctionContract,
           locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
-        (Stele.EVM.setStorage (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
           (simpleAuctionCtorSlots acc.storage beneficiaryAddress
             (EVM.word ((UInt256.ofNat I.header.timestamp).toNat + biddingTime.toNat))))
         none) := by
@@ -928,7 +928,7 @@ theorem simpleAuctionSteleCtorExecSuccess
         locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     let s₁ := simpleAuctionCtorBeneficiarySlots acc.storage beneficiaryAddress
-    let evm1 := Stele.EVM.setStorage evm0 s₁
+    let evm1 := evm0.setStorage s₁
     let auctionEndWord : UInt256 :=
       EVM.word ((UInt256.ofNat I.header.timestamp).toNat + biddingTime.toNat)
     refine ExecBlock.consNormal (stele' := frame) (evm' := evm0)

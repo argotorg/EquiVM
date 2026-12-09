@@ -20,8 +20,8 @@ theorem evalExpr_pokeStorageVatOfLocals {evm : EVM.State} {locals : Store}
     (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, vatRef, addrSt])
     (by rfl)
     (by
-      simpa [pokeVatAddress, pokeVatTargetWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm ⟨2⟩)
+      simpa [pokeVatAddress, pokeVatTargetWord, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
+        storageLocLoad_address_offset0 evm.storage ⟨2⟩)
 
 theorem evalExpr_pokeVatCodeGuard_false_ofLocals {evm : EVM.State} {locals : Store}
     (hvat :
@@ -239,8 +239,8 @@ theorem evalExpr_pokeStoragePip {evm : EVM.State} {I : ExecutionEnv}
     (by rfl)
     (by
       cases henv
-      simpa [pokePipAddress, pokePipTargetWord, pokePipRawWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm (pokePipSlotFor evm.executionEnv))
+      simpa [pokePipAddress, pokePipTargetWord, pokePipRawWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
+        storageLocLoad_address_offset0 evm.storage (pokePipSlotFor evm.executionEnv))
 
 theorem evalExpr_pokePipCodeGuard_false {evm : EVM.State} {I : ExecutionEnv}
     (_hsz36 : 36 ≤ I.calldata.size)

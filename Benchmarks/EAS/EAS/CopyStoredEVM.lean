@@ -40,7 +40,7 @@ theorem easCopyStored {evm : EVM.State} {g : Sat256} {s0 : State}
   by_cases hg : allocateNext heap.toNat 320 ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat 320
   · obtain ⟨aw1, k1, C1, rd1⟩ := easCopyStored_fields v (by omega) hh hlo hg rd
     have hd : solcSlotWord evm.accountMap evm.executionEnv (dbSlot word + ⟨6⟩) = attestationHeader evm word :=
-      (storageLoad_eq_solcSlotWord evm evm.executionEnv _).symm
+      (storage_load_eq_solcSlotWord evm _).symm
     simp only [hd] at rd1
     have rdl := easStoredLength v (by simp only [List.length_cons]; omega)
       (by rw [easPatchedValidJumps v]; jump_dest) rd1

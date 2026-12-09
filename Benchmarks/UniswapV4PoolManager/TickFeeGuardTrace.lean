@@ -22,7 +22,7 @@ theorem tickLowerFeeGuardExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
       (x0 :: x1 :: tickSlot id (EVM.signed tick) :: R) mem (M aw (UInt256.ofNat 128) ⟨32⟩) rdata evm.accountMap k' C' := by
   have hword : solcSlotWordAt (memLoad (UInt256.ofNat 128) mem) evm.accountMap I = poolSlot0Word evm id := by
     rw [hm]
-    exact (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    exact (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   have hg : UInt256.isZero (UInt256.slt
       (UInt256.signextend (UInt256.ofNat 2) (UInt256.shiftRight
         (solcSlotWordAt (memLoad (UInt256.ofNat 128) mem) evm.accountMap I) (UInt256.ofNat 160))) tick) =
@@ -68,7 +68,7 @@ theorem tickUpperFeeGuardExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
       mem (M aw (UInt256.ofNat 128) ⟨32⟩) rdata evm.accountMap k' C' := by
   have hword : solcSlotWordAt (memLoad (UInt256.ofNat 128) mem) evm.accountMap I = poolSlot0Word evm id := by
     rw [hm]
-    exact (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    exact (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   have hg : UInt256.sgt tick
       (UInt256.signextend (UInt256.ofNat 2) (UInt256.shiftRight
         (solcSlotWordAt (memLoad (UInt256.ofNat 128) mem) evm.accountMap I) (UInt256.ofNat 160))) =

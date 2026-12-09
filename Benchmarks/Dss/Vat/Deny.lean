@@ -211,7 +211,7 @@ theorem vatDenyBodyCoreOk
       hauthSolc (by jump_dest) (by simp)
     by_cases hliveEvm : solcSlotWordAt ⟨10⟩ σ I = ⟨1⟩
     · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (relySlotFor I) ⟨0⟩
+      let evm1 := evm0.setStorage (evm0.storage.store (relySlotFor I) ⟨0⟩)
       have hguardAuth := vatAuthGuardEval_true
         (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
         (g := Sat256.ofUInt256 g) (locals := locals)
@@ -231,8 +231,8 @@ theorem vatDenyBodyCoreOk
             evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
         have hstore :
-            (storageLocStore (Stele.EVM.storage evm0) (wordLoc (relySlotFor I)) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256_own evm0 (relySlotFor I) ⟨0⟩
+            (storageLocStore evm0.storage (wordLoc (relySlotFor I)) (.int 0)).map evm0.setStorage = some evm1 := by
+          simpa [evm1] using storageLocStore_plain (storageLocStore_uint256 evm0.storage (relySlotFor I) ⟨0⟩)
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (hleaf := Or.inl ⟨_, rfl⟩)
           (ty := .elem (.int uint256Int)) (loc := wordLoc (relySlotFor I))
@@ -303,7 +303,8 @@ theorem vatDenyBodyCoreOk
         simpa [slot] using RD.stop hretPc' (by native_decide) (by simp)
       have haccounts :
           sstoreAccountMap I.codeOwner σ slot ⟨0⟩ = evm1.accountMap := by
-        simp [evm1, evm0, initState, storageStore_accountMap, hslot]
+        rw [← hslot]
+        exact (setStorage_storage_store_accountMap evm0 _ _).symm
       have henc : returnEquiv ByteArray.empty none denyTransition.returnType := by
         rw [show denyTransition.returnType = [] by rfl]
         exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

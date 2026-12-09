@@ -19,9 +19,8 @@ theorem clipperKickVowAddress_eq_of_aligned
     clipperKickSourceVowAddress evm =
       AccountAddress.ofNat (clipperRedoVowTarget σ I).toNat := by
   have hword : solcSlotWord σ I ⟨2⟩ =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩ := by
-    simpa [solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, halign.executionEnv, halign.accounts]
+      evm.storage.load ⟨2⟩ := by
+    simpa [solcSlotWord, storage_load_eq_solcSlotWord, halign.executionEnv, halign.accounts]
   simp only [clipperKickSourceVowAddress, clipperRedoVowTarget]
   rw [← hword]
   rw [u256_land_comm]
@@ -63,12 +62,10 @@ theorem clipperKickAfterFeedTopPrefix
       sourceInit (.internalCall "getFeedPrice" [] "feedPrice")
       (.ok (Frame.mk contract (clipperKickLocalsFeedPrice evmLock I feedPrice) (immStore v)) sourceAfter))
     (hmul : feedPrice.toNat *
-      (Stele.EVM.storageLoad sourceAfter
-        sourceAfter.executionEnv.codeOwner ⟨5⟩).toNat < UInt256.size)
+      (sourceAfter.storage.load ⟨5⟩).toNat < UInt256.size)
     (htopEq : UInt256.div
       (UInt256.mul feedPrice
-        (Stele.EVM.storageLoad sourceAfter
-          sourceAfter.executionEnv.codeOwner ⟨5⟩)) clipperRayWord = top)
+        (sourceAfter.storage.load ⟨5⟩)) clipperRayWord = top)
     (htopPos : 0 < top.toNat) {result : ExecResult}
     (htail : ExecBlock config
       (Frame.mk contract (clipperKickLocalsCoinZero evmLock evmTop I feedPrice top) (immStore v))
@@ -254,8 +251,7 @@ theorem clipperKickFinishActive
             (hperm := (congrArg ExecutionEnv.perm halignSuck.executionEnv).trans hperm)
             v evmLock evmTop evmSuck I feedPrice top hactiveSource
               hwmulSource haddSource hsuck
-          let sourceFinal := Stele.EVM.storageStore evmSuck
-            evmSuck.executionEnv.codeOwner ⟨13⟩ ⟨0⟩
+          let sourceFinal := evmSuck.setStorage (evmSuck.storage.store ⟨13⟩ ⟨0⟩)
           have hFinalAccounts := clipperKickUnlockedState_accounts_eq
             evmSuck I halignSuck.executionEnv halignSuck.accounts
           exact .returned
@@ -296,7 +292,7 @@ theorem clipperKickFinishAfterFeedPrice
       hread64 =>
     obtain ⟨k9233, C9233, rd9233⟩ := RD.clipperKickGetFeedPriceToRmul
       v hpatch hrd (by omega)
-    have hbuf := slotWord_eq_of_accounts_eq sourceAfter I ⟨5⟩
+    have hbuf := clipperSlotWord_eq_of_accounts_eq sourceAfter I ⟨5⟩
       halign.executionEnv halign.accounts
     by_cases hoverRmul : UInt256.size ≤
         (solcSlotWord σ I ⟨5⟩).toNat * feedPrice.toNat
@@ -304,7 +300,7 @@ theorem clipperKickFinishAfterFeedPrice
         v hpatch rd9233 hoverRmul
           (by simp only [List.length_cons]; omega)
       have hoverSource : UInt256.size ≤ feedPrice.toNat *
-          (Stele.EVM.storageLoad sourceAfter sourceAfter.executionEnv.codeOwner ⟨5⟩).toNat := by
+          (sourceAfter.storage.load ⟨5⟩).toNat := by
         rw [← hbuf, Nat.mul_comm]
         exact hoverRmul
       exact .reverted
@@ -320,11 +316,11 @@ theorem clipperKickFinishAfterFeedPrice
         clipperRayWord
       have htopSource : UInt256.div
           (UInt256.mul feedPrice
-            (Stele.EVM.storageLoad sourceAfter sourceAfter.executionEnv.codeOwner ⟨5⟩))
+            (sourceAfter.storage.load ⟨5⟩))
           clipperRayWord = top := by
         simp only [top, ← hbuf, u256_mul_comm]
       have hmulSource : feedPrice.toNat *
-          (Stele.EVM.storageLoad sourceAfter sourceAfter.executionEnv.codeOwner ⟨5⟩).toNat <
+          (sourceAfter.storage.load ⟨5⟩).toNat <
           UInt256.size := by
         rw [← hbuf, Nat.mul_comm]
         exact hmulRmul
@@ -354,11 +350,11 @@ theorem clipperKickFinishAfterFeedPrice
                 s0.σ₀ = sourceAfter.σ₀ := halign.originalAccounts
                 _ = evmTop.σ₀ := by
                   symm
-                  exact storageStore_σ₀ _ _ _ _
+                  exact setStorage_σ₀ _ _
             executionEnv := by
               calc
                 evmTop.executionEnv = sourceAfter.executionEnv :=
-                  storageStore_executionEnv _ _ _ _
+                  setStorage_executionEnv _ _
                 _ = I := halign.executionEnv }
         have htip : clipperKickTipWord σTop I = clipperRedoTipSteleWord evmTop := by
           simpa [clipperKickTipWord, clipperRedoTipWord] using
@@ -399,8 +395,7 @@ theorem clipperKickFinishAfterFeedPrice
               v evmLock evmTop I feedPrice top (htip.symm.trans htipZero)
                 (hchip.symm.trans hchipZero)
             have hsource := hprefix htail
-            let sourceFinal := Stele.EVM.storageStore evmTop
-              evmTop.executionEnv.codeOwner ⟨13⟩ ⟨0⟩
+            let sourceFinal := evmTop.setStorage (evmTop.storage.store ⟨13⟩ ⟨0⟩)
             have hFinalAccounts := clipperKickUnlockedState_accounts_eq
               evmTop I halignTop.executionEnv halignTop.accounts
             exact .returned

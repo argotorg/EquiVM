@@ -8,7 +8,7 @@ namespace Benchmarks.CompoundIII.Comet
 set_option maxRecDepth 2000
 
 theorem cometSupplyBaseRead {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem rdata : ByteArray}
     {aw free sender amount ret : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
     (dst : AccountAddress) (hstack : R.length + 15 ≤ 1024)
     (hfree : memLoad (UInt256.ofNat 64) mem = free) (hmem : 96 ≤ mem.size)
@@ -39,8 +39,8 @@ theorem cometSupplyBaseRead {v : CometWithExtendedAssetListImmutables}
   have hread : solcSlotWordAt (solcMappingSlot (UInt256.ofNat 5) (EVM.word dst.val)) σ ee =
       (withdrawBaseBasic evm dst).principal := by
     change solcSlotWordAt (userBasicSlot dst) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot dst)
-    simpa only [hs.env] using (hs.storageRead (userBasicSlot dst)).symm
+      evm.storage.load (userBasicSlot dst)
+    simpa only [hs.env] using (hs.slotRead (userBasicSlot dst)).symm
   rw [hread] at hm4 r4
   change UserBasicMemory (withdrawBaseReadMemory mem free evm dst) free
     (withdrawBaseBasic evm dst) at hm4

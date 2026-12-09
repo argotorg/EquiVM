@@ -83,22 +83,25 @@ theorem votersBaseSlot_spec (I : ExecutionEnv)
 
 theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩)
-    (howner : evm.executionEnv.codeOwner = I.codeOwner)
     (_hcanon : (votersArgWord I).toNat < EVM.addressModulus) :
     ExecTransitionBody ballotConfig ballotContract evm (votersStore I) votersGetter.body
       (.returned { contract := ballotContract, locals := votersStore I } evm
         (some  [
-          .int (Int.ofNat (votersWeightWord evm.accountMap I).toNat),
-          wordToElem .bool (votersVotedWord evm.accountMap I),
-          .address (AccountAddress.ofNat (votersDelegateWord evm.accountMap I).toNat),
-          .int (Int.ofNat (votersVoteWord evm.accountMap I).toNat)])) := by
+          .int (Int.ofNat (evm.storage.load (votersBaseSlot I)).toNat),
+          wordToElem .bool (UInt256.land
+            (evm.storage.load (votersPackedSlot I)) ⟨255⟩),
+          .address (AccountAddress.ofNat (UInt256.land (UInt256.div
+            (evm.storage.load (votersPackedSlot I)) ⟨256⟩)
+            solcAddrMask).toNat),
+          .int (Int.ofNat (evm.storage.load (votersVoteSlot I)).toNat)])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).run <|
       ExecBlock.consReturn <| ExecStmt.return (by
       have hweight :
           evalExpr? ballotConfig { contract := ballotContract, locals := votersStore I } evm
             (.storage (voterF (.var "a") "weight")) =
-              .ok (.int (Int.ofNat (votersWeightWord evm.accountMap I).toNat)) := by
+              .ok (.int (Int.ofNat
+                (evm.storage.load (votersBaseSlot I)).toNat)) := by
         rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int)
           (hbase := by simp [votersStore, voterF])
           (her := evalStorageRef_votersField evm I "weight")
@@ -106,13 +109,13 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             voterStructTy, uint256St, storageTypeStep?])
           (hloc := by simpa only [votersEvaledRef, votersBaseSlot] using
             (ballotStorageLayout_voterWeight (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
-          show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-        simp [votersWeightWord, votersBaseSlot, howner, Stele.EVM.storageLoad,
-          State.lookupAccount, Account.lookupStorage]
+          show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+        rfl
       have hvoted :
           evalExpr? ballotConfig { contract := ballotContract, locals := votersStore I } evm
             (.storage (voterF (.var "a") "voted")) =
-              .ok (wordToElem .bool (votersVotedWord evm.accountMap I)) := by
+              .ok (wordToElem .bool (UInt256.land
+                (evm.storage.load (votersPackedSlot I)) ⟨255⟩)) := by
         rw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool)
           (hbase := by simp [votersStore, voterF])
           (her := evalStorageRef_votersField evm I "voted")
@@ -121,12 +124,13 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
           (hloc := by simpa only [votersEvaledRef, votersPackedSlot, votersBaseSlot] using
             (ballotStorageLayout_voterVoted (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
           storageLocLoad_bool_offset0']
-        simp [Stele.EVM.storage_load, votersVotedWord, votersPackedWord, votersPackedSlot, votersBaseSlot, howner,
-          Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+        rfl
       have hdelegate :
           evalExpr? ballotConfig { contract := ballotContract, locals := votersStore I } evm
             (.storage (voterF (.var "a") "delegate")) =
-              .ok (.address (AccountAddress.ofNat (votersDelegateWord evm.accountMap I).toNat)) := by
+              .ok (.address (AccountAddress.ofNat (UInt256.land (UInt256.div
+                (evm.storage.load (votersPackedSlot I)) ⟨256⟩)
+                solcAddrMask).toNat)) := by
         rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address)
           (hbase := by simp [votersStore, voterF])
           (her := evalStorageRef_votersField evm I "delegate")
@@ -134,13 +138,13 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             voterStructTy, addrSt, storageTypeStep?])
           (hloc := by simpa only [votersEvaledRef, votersPackedSlot, votersBaseSlot] using
             (ballotStorageLayout_voterDelegate (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
-          storageLocLoad_address_offset1_own]
-        simp [votersDelegateWord, votersPackedWord, votersPackedSlot, votersBaseSlot, howner,
-          Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+          storageLocLoad_address_offset1]
+        rfl
       have hvote :
           evalExpr? ballotConfig { contract := ballotContract, locals := votersStore I } evm
             (.storage (voterF (.var "a") "vote")) =
-              .ok (.int (Int.ofNat (votersVoteWord evm.accountMap I).toNat)) := by
+              .ok (.int (Int.ofNat
+                (evm.storage.load (votersVoteSlot I)).toNat)) := by
         rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int)
           (hbase := by simp [votersStore, voterF])
           (her := evalStorageRef_votersField evm I "vote")
@@ -148,9 +152,8 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             voterStructTy, uint256St, storageTypeStep?])
           (hloc := by simpa only [votersEvaledRef, votersVoteSlot, votersBaseSlot] using
             (ballotStorageLayout_voterVote (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
-          show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-        simp [votersVoteWord, votersVoteSlot, votersBaseSlot, howner, Stele.EVM.storageLoad,
-          State.lookupAccount, Account.lookupStorage]
+          show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+        rfl
       simp only [Stele.evalExprs?.eq_def, EvalResult.bind, bind, pure,
         hweight, hvoted, hdelegate, hvote])
 
@@ -907,9 +910,11 @@ theorem ballotVotersBodyCore
                   wordToElem .bool (votersVotedWord σ I),
                   .address (AccountAddress.ofNat (votersDelegateWord σ I).toNat),
                   .int (Int.ofNat (votersVoteWord σ I).toNat)])) := by
-          simpa [initState] using ballotVotersBodyReturns
+          have h := ballotVotersBodyReturns
             (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
-            (by simp only [initState]; exact hwv) (by simp [initState]) hcanon
+            (by simp only [initState]; exact hwv) hcanon
+          simp only [storage_initState_load] at h
+          exact h
         exact (ballotX_voters_ok (g := Sat256.ofUInt256 g) hsz36 hsize hbig hcanon hreach)
           |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
             (returnEquiv.returned rfl

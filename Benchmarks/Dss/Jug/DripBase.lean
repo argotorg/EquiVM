@@ -847,14 +847,14 @@ theorem dripVatCode_pos_of_codeSize_ne_zero {σ σ₀ A I} {g : UInt256}
 `vat.fold`); such a state is described by its account map, not by a threaded slot map. -/
 
 theorem storageLocLoad_wordLoc_solcSlotWordAt (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (wordLoc slot) =
+    storageLocLoad evm.storage (wordLoc slot) =
       .int (Int.ofNat (solcSlotWordAt slot evm.accountMap evm.executionEnv).toNat) := by
   rw [show wordLoc slot = uint256Loc slot from rfl, storageLocLoad_uint256,
     storage_load_eq_solcSlotWord]
   rfl
 
 theorem storageLocLoad_addrLoc_solcSlotWordAt (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (addrLoc slot) =
+    storageLocLoad evm.storage (addrLoc slot) =
       .address (AccountAddress.ofNat
         (UInt256.land (solcSlotWordAt slot evm.accountMap evm.executionEnv)
           solcAddrMask).toNat) := by
@@ -1288,8 +1288,8 @@ theorem assign_dripRhoStorageOfLocals {evm : EVM.State} {I : ExecutionEnv}
     (hilks : locals.get? "ilks" = none)
     (hilk : locals.get? "ilk" = some (.fixedBytes bytes32Width (fileDutyIlkBytes I))) :
     let timestamp := UInt256.ofNat evm.executionEnv.header.timestamp
-    let evm' := Stele.EVM.setStorage evm
-      (SlotMap.store (Stele.EVM.storage evm) (fileDutyRhoSlotFor I) timestamp)
+    let evm' := evm.setStorage
+      (evm.storage.store (fileDutyRhoSlotFor I) timestamp)
     assignStorageRef? config { contract := contract, locals := locals } evm
         .storage (ilksF (.var "ilk") "rho") (.int (Int.ofNat timestamp.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -1311,7 +1311,7 @@ theorem assign_dripRhoStorageOfLocals {evm : EVM.State} {I : ExecutionEnv}
           IlkStructTy, uint256St])
       (hloc := by rfl)
   rw [show wordLoc (fileDutyRhoSlotFor I) = uint256Loc (fileDutyRhoSlotFor I) from rfl,
-    storageLocStore_uint256 (Stele.EVM.storage evm) (fileDutyRhoSlotFor I) timestamp]
+    storageLocStore_uint256 evm.storage (fileDutyRhoSlotFor I) timestamp]
   rfl
 
 theorem evalExprs_dripRpowNZeroArgs (evm : EVM.State) (I : ExecutionEnv)

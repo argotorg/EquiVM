@@ -584,22 +584,22 @@ theorem vowKissSourceHealNoCode
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (kissRad I).toNat ≤ vatDai.toNat)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ =
+      evmDai.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ σ I)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hAshNew : AshNew = UInt256.sub (solcSlotWordAt ⟨6⟩ σ I) (kissRad I))
     (hvatNoCodeHeal :
       (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (kissVatAddress σ I)).option 0 (fun acc => acc.code.size))).toNat = 0)
     (hperm : I.perm = true) :
     let locals := kissLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals kissTransition.body .reverted := by
   intro locals evm0
-  let evmAsh := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew
+  let evmAsh := evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)
   let locals1 := kissLocalsVatDai I vatDai
   let locals2 := kissLocalsVatDaiAshNew I vatDai AshNew
   have hrad :
@@ -611,7 +611,7 @@ theorem vowKissSourceHealNoCode
   have hash :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage AshRef) =
         .ok (.int (Int.ofNat (solcSlotWordAt ⟨6⟩ σ I).toNat)) := by
-    simpa [evm0, initState, solcSlotWordAt] using
+    simpa [evm0, initState, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissAshStorage (evm := evm0) (locals := locals)
         (by simp [locals, kissLocals])
   have hreqAsh :
@@ -621,7 +621,7 @@ theorem vowKissSourceHealNoCode
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, kissLocals])
   have hguard :
@@ -680,16 +680,14 @@ theorem vowKissSourceHealNoCode
       assign_kissAshStorage evmDai (locals := locals2) AshNew
         (by simp [locals2, kissLocalsVatDaiAshNew, kissLocalsVatDai, kissLocals])
   have hvatLoadAsh :
-      Stele.EVM.storageLoad evmAsh evmAsh.executionEnv.codeOwner ⟨1⟩ =
+      evmAsh.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I := by
     calc
-      Stele.EVM.storageLoad evmAsh evmAsh.executionEnv.codeOwner ⟨1⟩
-          = Stele.EVM.storageLoad
-              (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-              evmDai.executionEnv.codeOwner ⟨1⟩ := by
-            simp [evmAsh, storageStore_executionEnv]
-      _ = Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ := by
-            exact storageLoad_storageStore_ne evmDai evmDai.executionEnv.codeOwner
+      evmAsh.storage.load ⟨1⟩
+          = (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load ⟨1⟩ := by
+            simp [evmAsh, setStorage_executionEnv]
+      _ = evmDai.storage.load ⟨1⟩ := by
+            exact load_setStorage_store_ne evmDai _
               (by decide : (⟨1⟩ : UInt256) ≠ ⟨6⟩)
       _ = solcSlotWordAt ⟨1⟩ σ I := hvatLoadDai
   have hvatHeal :
@@ -745,19 +743,19 @@ theorem vowKissSourceHealCallFailure
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (kissRad I).toNat ≤ vatDai.toNat)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ =
+      evmDai.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ σ I)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hAshNew : AshNew = UInt256.sub (solcSlotWordAt ⟨6⟩ σ I) (kissRad I))
     (hvatCodeHeal :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (kissVatAddress σ I)).option 0 (fun acc => acc.code.size))).toNat)
     (hcallHeal :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address (kissVatAddress σ I)) "heal" 0
         [.int (Int.ofNat (kissRad I).toNat)] (false, evmHeal, outHeal) true)
     (hperm : I.perm = true) :
@@ -765,7 +763,7 @@ theorem vowKissSourceHealCallFailure
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 locals kissTransition.body .reverted := by
   intro locals evm0
-  let evmAsh := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew
+  let evmAsh := evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)
   let locals1 := kissLocalsVatDai I vatDai
   let locals2 := kissLocalsVatDaiAshNew I vatDai AshNew
   have hrad :
@@ -777,7 +775,7 @@ theorem vowKissSourceHealCallFailure
   have hash :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage AshRef) =
         .ok (.int (Int.ofNat (solcSlotWordAt ⟨6⟩ σ I).toNat)) := by
-    simpa [evm0, initState, solcSlotWordAt] using
+    simpa [evm0, initState, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissAshStorage (evm := evm0) (locals := locals)
         (by simp [locals, kissLocals])
   have hreqAsh :
@@ -787,7 +785,7 @@ theorem vowKissSourceHealCallFailure
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals)
         (by simp [locals, kissLocals])
   have hguard :
@@ -846,16 +844,14 @@ theorem vowKissSourceHealCallFailure
       assign_kissAshStorage evmDai (locals := locals2) AshNew
         (by simp [locals2, kissLocalsVatDaiAshNew, kissLocalsVatDai, kissLocals])
   have hvatLoadAsh :
-      Stele.EVM.storageLoad evmAsh evmAsh.executionEnv.codeOwner ⟨1⟩ =
+      evmAsh.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I := by
     calc
-      Stele.EVM.storageLoad evmAsh evmAsh.executionEnv.codeOwner ⟨1⟩
-          = Stele.EVM.storageLoad
-              (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-              evmDai.executionEnv.codeOwner ⟨1⟩ := by
-            simp [evmAsh, storageStore_executionEnv]
-      _ = Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ := by
-            exact storageLoad_storageStore_ne evmDai evmDai.executionEnv.codeOwner
+      evmAsh.storage.load ⟨1⟩
+          = (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load ⟨1⟩ := by
+            simp [evmAsh, setStorage_executionEnv]
+      _ = evmDai.storage.load ⟨1⟩ := by
+            exact load_setStorage_store_ne evmDai _
               (by decide : (⟨1⟩ : UInt256) ≠ ⟨6⟩)
       _ = solcSlotWordAt ⟨1⟩ σ I := hvatLoadDai
   have hvatHeal :
@@ -939,15 +935,15 @@ theorem vowKissHealNoCodeBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (kissRad I).toNat ≤ vatDai.toNat)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ =
+      evmDai.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ σ I)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hAshNew : AshNew = UInt256.sub (solcSlotWordAt ⟨6⟩ σ I) (kissRad I))
     (hvatNoCodeHeal :
       (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (kissVatAddress σ I)).option 0 (fun acc => acc.code.size))).toNat = 0)
     (hperm : I.perm = true) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
@@ -989,19 +985,19 @@ theorem vowKissHealCallFailureBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (kissRad I).toNat ≤ vatDai.toNat)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ =
+      evmDai.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ σ I)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hAshNew : AshNew = UInt256.sub (solcSlotWordAt ⟨6⟩ σ I) (kissRad I))
     (hvatCodeHeal :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (kissVatAddress σ I)).option 0 (fun acc => acc.code.size))).toNat)
     (hcallHeal :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address (kissVatAddress σ I)) "heal" 0
         [.int (Int.ofNat (kissRad I).toNat)] (false, evmHeal, outHeal) true)
     (hperm : I.perm = true) :
@@ -1043,19 +1039,19 @@ theorem vowKissHealSuccessBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiEnough : (kissRad I).toNat ≤ vatDai.toNat)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ =
+      evmDai.storage.load ⟨6⟩ =
         solcSlotWordAt ⟨6⟩ σ I)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hAshNew : AshNew = UInt256.sub (solcSlotWordAt ⟨6⟩ σ I) (kissRad I))
     (hvatCodeHeal :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (kissVatAddress σ I)).option 0 (fun acc => acc.code.size))).toNat)
     (hcallHeal :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address (kissVatAddress σ I)) "heal" 0
         [.int (Int.ofNat (kissRad I).toNat)] (true, evmHeal, outHeal) true)
     (hdecHeal : config.externalABI.decode? "heal" outHeal = some [])
@@ -1212,7 +1208,7 @@ theorem vowKissBody {σ σ₀ A I} {g : UInt256}
         have hAshNewEvm :
             UInt256.sub (solcSlotWordAt ⟨6⟩ σ_dai I) (kissRad I) = AshNew := by
           simp [AshNew, hAshDaiEvm]
-        let evmDaiStele :=
+        let evmDaiStele : EVM.State :=
           { initState σ σ₀ (Sat256.ofUInt256 g) A I with
               accountMap := σ_dai
               substate := A_dai
@@ -1227,24 +1223,24 @@ theorem vowKissBody {σ σ₀ A I} {g : UInt256}
               some [.int (Int.ofNat vatDai.toNat)] := by
           simpa [vatDai] using kissDaiDecode_ok (o := oDai) ho32
         have hAshLoadDai :
-            Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨6⟩ =
+            evmDaiStele.storage.load ⟨6⟩ =
               solcSlotWordAt ⟨6⟩ σ I := by
           have h := typedCallViaEVM_static_storage_getD_of_accounts_eq
             (cfg := config) (σ := σ)
             (slot := ⟨6⟩) (default := ⟨0⟩)
             (hAccounts := by simp [initState])
             hcallDaiStele
-          simpa [evmDaiStele, initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord]
+          simpa [evmDaiStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord]
             using h
         have hvatLoadDai :
-            Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨1⟩ =
+            evmDaiStele.storage.load ⟨1⟩ =
               solcSlotWordAt ⟨1⟩ σ I := by
           have h := typedCallViaEVM_static_storage_getD_of_accounts_eq
             (cfg := config) (σ := σ)
             (slot := ⟨1⟩) (default := ⟨0⟩)
             (hAccounts := by simp [initState])
             hcallDaiStele
-          simpa [evmDaiStele, initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord]
+          simpa [evmDaiStele, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord]
             using h
         rcases RD.vowKissSurplusEnoughStoresAshSplit rd1745 hvatDaiEnough hashEnoughDai with
           ⟨hperm, k1839, C1839, rd1839Raw⟩ | ⟨hpf, hstatic⟩
@@ -1260,9 +1256,9 @@ theorem vowKissBody {σ σ₀ A I} {g : UInt256}
             (UInt256.ofNat 6) oDai σAshEvm k1839 C1839 := by
           simpa [σAshEvm, hAshNewEvm] using rd1839Raw
         let evmAshStele :=
-          Stele.EVM.storageStore evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨6⟩ AshNew
+          evmDaiStele.setStorage (evmDaiStele.storage.store ⟨6⟩ AshNew)
         have rflAsh : Eq σAshEvm evmAshStele.accountMap := by
-          simp [σAshEvm, evmAshStele, evmDaiStele, storageStore_accountMap, initState]
+          simp [σAshEvm, evmAshStele, evmDaiStele, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, initState]
         have hTargetDaiEvm : kissDaiTargetWord σ_dai I = kissDaiTargetWord σ I := by
           simp [kissDaiTargetWord, hVatDaiEvm]
         have hTargetAshEvm : kissDaiTargetWord σAshEvm I = kissDaiTargetWord σ I := by
@@ -1297,8 +1293,7 @@ theorem vowKissBody {σ σ₀ A I} {g : UInt256}
             exact kissVatAddress_eq_daiTarget_account σ I
           have hvatNoCodeHeal :
               (UInt256.ofNat
-                (((Stele.EVM.storageStore evmDaiStele evmDaiStele.executionEnv.codeOwner
-                    ⟨6⟩ AshNew).lookupAccount
+                (((evmDaiStele.setStorage (evmDaiStele.storage.store ⟨6⟩ AshNew)).lookupAccount
                   (kissVatAddress σ I)).option 0 (fun acc => acc.code.size))).toNat = 0 := by
             simpa [evmAshStele, State.lookupAccount] using
               extCodeSizeWord_zero_lookup_code_zero
@@ -1324,8 +1319,7 @@ theorem vowKissBody {σ σ₀ A I} {g : UInt256}
           exact kissVatAddress_eq_daiTarget_account σ I
         have hvatCodeHealStele :
             0 < (UInt256.ofNat
-              (((Stele.EVM.storageStore evmDaiStele evmDaiStele.executionEnv.codeOwner
-                  ⟨6⟩ AshNew).lookupAccount
+              (((evmDaiStele.setStorage (evmDaiStele.storage.store ⟨6⟩ AshNew)).lookupAccount
                 (kissVatAddress σ I)).option 0 (fun acc => acc.code.size))).toNat := by
           simpa [evmAshStele, State.lookupAccount] using
             extCodeSizeWord_ne_zero_lookup_code_pos
@@ -1354,8 +1348,9 @@ theorem vowKissBody {σ σ₀ A I} {g : UInt256}
         have hHealInput : evmAshSteleBase = evmHealEvmIn := by
           cases hFind : σ_dai.get? I.codeOwner <;>
             simp [-Std.ExtTreeMap.get?_eq_getElem?, evmAshSteleBase, evmHealEvmIn, evmAshStele, evmDaiStele,
-              initState, Stele.EVM.storageStore, State.setAccount, State.lookupAccount,
-              σAshEvm, sstoreAccountMap, Account.updateStorage, Option.option, hFind]
+              initState, EVM.State.setStorage, EVM.State.storage, SlotMap.store, State.setAccount, State.lookupAccount,
+              σAshEvm, sstoreAccountMap, Account.updateStorage, Option.option, hFind] <;>
+            (split <;> rfl)
         have hcallHealSteleBase :
             typedCallViaEVM config evmAshSteleBase
               (EVM.address (kissVatAddress σ I)) "heal" 0

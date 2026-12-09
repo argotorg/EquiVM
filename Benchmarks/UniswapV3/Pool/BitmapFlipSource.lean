@@ -40,7 +40,7 @@ theorem bitmapFlipAssign (imms : Store) (evm : EVM.State) (tick spacing : Int) :
     (bitmapFlippedWord evm.accountMap evm.executionEnv
       (bitmapWordPos (tick.tdiv spacing)) (bitmapFlipMask tick spacing)) hb (evalExpr_var_get hw)
   simpa only [flipBitmap, bitmapFlippedWord,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl] using ha
+    storage_load_eq_solcSlotWord] using ha
 
 theorem bitmapFlipReturns (imms : Store) (evm : EVM.State) (tick spacing : Int)
     (hn : spacing ≠ 0) (hr : tick.tmod spacing = 0)

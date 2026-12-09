@@ -49,8 +49,7 @@ theorem clipperTakeOweGtTabCallbackTailRevertEquivFromPostWords
       (true, evmVat, outVat) true)
     (hcallback :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0
-        evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       let slice := clipperMinWord
         (clipperTakeSalesLotEVMWord evmPrice I) (clipperTakeAmtWord I)
       let owe0 := UInt256.mul slice price
@@ -77,8 +76,7 @@ theorem clipperTakeOweGtTabCallbackTailRevertEquivFromPostWords
         clipperTakeAfterMoveStmts) .reverted)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0
-        evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config
         { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
         evmLock
@@ -88,8 +86,7 @@ theorem clipperTakeOweGtTabCallbackTailRevertEquivFromPostWords
     runtimeRefinementFor config contract
       σ σ₀ g A I (immStore v) := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLock := Stele.EVM.storageStore evm0
-    evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let slice := clipperMinWord
     (clipperTakeSalesLotEVMWord evmPrice I) (clipperTakeAmtWord I)
   have hsrcMul : slice.toNat * price.toNat < UInt256.size := by

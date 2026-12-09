@@ -11,8 +11,8 @@ namespace Benchmarks.UniswapV4PoolManager
 set_option maxRecDepth 2000000
 
 def transferOwnershipPost (evm : EVM.State) (newOwner : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) newOwner)
+  evm.setStorage (evm.storage.store ⟨0⟩
+    (setAddressOffset0Word (evm.storage.load ⟨0⟩) newOwner))
 
 theorem transferOwnershipAssign (evm : EVM.State) (locals imms : Store) (newOwner : UInt256)
     (hc : newOwner.toNat < EVM.addressModulus) (hbase : locals.get? "owner" = none) :
@@ -40,10 +40,10 @@ theorem transferOwnershipBodyReturns (evm : EVM.State) (locals imms : Store) (ne
       (by rw [decide_eq_true hauth])
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (evalLocalValue hn)
     (transferOwnershipAssign evm locals imms newOwner hc hbase)) ?_
-  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [transferOwnershipPost, storageStore_executionEnv] using hperm)
+  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [transferOwnershipPost, setStorage_executionEnv] using hperm)
     (vals := [.address evm.executionEnv.source, .address (AccountAddress.ofNat newOwner.toNat)]) ?_) ExecBlock.nil
   simp only [evalExprs?, evalExpr?, calldataFrame, hn, EvalResult.ofOption,
-    bind, EvalResult.bind, pure, envValue, transferOwnershipPost, storageStore_executionEnv]
+    bind, EvalResult.bind, pure, envValue, transferOwnershipPost, setStorage_executionEnv]
 
 theorem transferOwnershipBodyStatic (evm : EVM.State) (locals imms : Store) (newOwner : UInt256)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -131,17 +131,16 @@ theorem poolManagerTransferOwnershipBodyCore {σ σ₀ A I} {g : UInt256} (v : P
               have hstatic := transferOwnershipStaticTrace (by simp) hperm rdStore
               exact hstatic.reEquivStaticHalt hcode hd hdec
                 (transferOwnershipBodyStatic (initState σ σ₀ (Sat256.ofUInt256 g) A I) args (immStore v)
-                  _ hwv hhi hcanon (store_get_self _ _ _) hbase hauth hperm)
+                  _ hwv hhi hcanon (store_get_self _ _ _) hbase (ownerAuthorized_initState_iff.2 hauth) hperm)
             | true =>
               have hret := poolManagerBlocks.poolManager_block_2245 (by simp) hperm rdStore
               have hbody := transferOwnershipBodyReturns (hperm := by assumption) (initState σ σ₀ (Sat256.ofUInt256 g) A I) args
-                (immStore v) _ hwv hhi hcanon (store_get_self _ _ _) hbase hauth
+                (immStore v) _ hwv hhi hcanon (store_get_self _ _ _) hbase (ownerAuthorized_initState_iff.2 hauth)
               exact hret.reEquivExecutionGen hcode hd hdec hbody
-                (storageStore_accountMap (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩
-                  (setAddressOffset0Word (solcSlotWordAt ⟨0⟩ σ I) (calldataWord I.calldata 4))).symm
+                (by rw [transferOwnershipPost, setStorage_storage_store_accountMap, storage_initState_load] <;> rfl)
                 (.fallthrough rfl rfl (by native_decide))
           · exact (requireAuthorizedReverts v (by simp) hauth rdAuth).reEquivExecutionRevert hcode hd hdec
-              (ownerGuardReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I) args (immStore v) _ hwv hhi hbase hauth)
+              (ownerGuardReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I) args (immStore v) _ hwv hhi hbase (fun h => hauth (ownerAuthorized_initState_iff.1 h)))
         · exact (decodeAddress4Reverts v (by simp) hcanon rdAddr).reEquivDecodingFailed hcode hd
             (decodeCalldata_address_none_noncanon hlen hhi hcanon)
       · have hguard := viaIRStaticLenCheckHuge (words := 1) (Nat.le_of_not_gt hhi) hsize (by decide)

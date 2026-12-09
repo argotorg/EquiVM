@@ -62,7 +62,7 @@ theorem clipperTakeChostNoAdjustNonzeroEquiv
     (hmax : price.toNat ≤ (clipperTakeMaxWord I).toNat)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config (Frame.mk contract (clipperTakeLocalsTic evmLock I) (immStore v))
         evmLock (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
         (.ok (Frame.mk contract (clipperTakeLocalsSt evmLock I false price) (immStore v)) evmPrice))
@@ -70,11 +70,11 @@ theorem clipperTakeChostNoAdjustNonzeroEquiv
     runtimeRefinementFor config contract
       σ σ₀ g A I (immStore v) := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let sourceSlice := clipperMinWord
     (clipperTakeSalesLotEVMWord evmPrice I) (clipperTakeAmtWord I)
   let owe := UInt256.mul slice price
-  let chost := Stele.EVM.storageLoad evmPrice evmPrice.executionEnv.codeOwner ⟨9⟩
+  let chost := evmPrice.storage.load ⟨9⟩
   let remainingTab := UInt256.sub (clipperTakeSalesTabEVMWord evmPrice I) owe
   let arithmeticLocals := clipperTakeLocalsRemainingTab evmLock evmPrice I price
     slice owe owe chost remainingTab
@@ -82,7 +82,7 @@ theorem clipperTakeChostNoAdjustNonzeroEquiv
     (UInt256.sub tab owe) (UInt256.sub lot slice)
   have hchostEq : chost = solcSlotWord σPost I ⟨9⟩ := by
     have hslot := congrArg (fun m => solcSlotWord m I ⟨9⟩) hAccountsPost
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, chost, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, chost, storage_load_eq_solcSlotWord,
       solcSlotWord, hevmPriceEnv, hslot]
   have hmul' : (UInt256.mul slice price).toNat ≤
       (clipperTakeSalesTabEVMWord evmPrice I).toNat := by
@@ -202,8 +202,8 @@ theorem clipperTakeChostNoAdjustNonzeroEquiv
       clipperTakeLocalsDone, clipperTakeLocalsSt, clipperTakeLocalsTic,
       clipperTakeLocalsUsr, clipperTakeSalesUsrEVMWord,
       clipperTakeSalesUsrWord, evmLock, evm0, initState,
-      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      solcSlotWord, storageStore_accountMap, storageStore_executionEnv,
+      storage_load_eq_solcSlotWord,
+      solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv,
       hpackedWord, Std.HashMap.get?_eq_getElem?,
       Std.HashMap.getElem_insert]
   have hfluxData : fluxLocals.get? "data" = some (clipperTakeDataValue I) := by

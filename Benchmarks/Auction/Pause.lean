@@ -7,43 +7,49 @@ set_option maxRecDepth 100000
 
 namespace Auction
 
-theorem pauseBodySplit (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
-    (hp : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩) :
-    (evm.executionEnv.perm = true → ExecTransitionBody auctionConfig auctionContract evm ∅ pauseTransition.body
+theorem pauseBodySplit {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (ho : solcSourceWord evm₀.executionEnv = ownerWordOf s)
+    (hp : pausedWordOf s = ⟨0⟩) :
+    (evm₀.executionEnv.perm = true → ExecTransitionBody auctionConfig auctionContract
+      (evm₀.setStorage s) ∅ pauseTransition.body
       (.returned { contract := auctionContract, locals := ∅ }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨51⟩
-          (pauseWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨51⟩))) none)) ∧
-      (evm.executionEnv.perm = false →
-        ExecTransitionBody auctionConfig auctionContract evm ∅
+        (evm₀.setStorage (pauseSlots s)) none)) ∧
+      (evm₀.executionEnv.perm = false →
+        ExecTransitionBody auctionConfig auctionContract (evm₀.setStorage s) ∅
           pauseTransition.body .staticViolation) := by
+  have hwv' : (evm₀.setStorage s).executionEnv.weiValue = ⟨0⟩ := by
+    simpa only [setStorage_executionEnv] using hwv
   have hprefix {result : ExecResult}
-      (htail : ExecBlock auctionConfig { contract := auctionContract, locals := ∅ } evm
-        (pauseTransition.body.drop 2) result) :
-      ExecBlock auctionConfig { contract := auctionContract, locals := ∅ } evm
-        pauseTransition.body result :=
-    ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv))
-      (ExecBlock.consNormal (ExecStmt.requireTrue (evalOwnerEq_true evm ∅ (by simp) ho)) htail)
-  have hblock := pauseBlockSplit evm ∅ (by simp) hp
+      (htail : ExecBlock auctionConfig { contract := auctionContract, locals := ∅ }
+        (evm₀.setStorage s) (pauseTransition.body.drop 2) result) :
+      ExecBlock auctionConfig { contract := auctionContract, locals := ∅ }
+        (evm₀.setStorage s) pauseTransition.body result :=
+    ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv'))
+      (ExecBlock.consNormal (ExecStmt.requireTrue
+        (evalOwnerEq_true (evm₀.setStorage s) ∅ (by simp)
+          (by rw [storage_setStorage hex, setStorage_executionEnv]; exact ho))) htail)
+  have hblock := pauseBlockSplit (evm₀.setStorage s) ∅ (by simp)
+    (by rw [storage_setStorage hex]; exact hp)
+  rw [storage_setStorage hex, setStorage_setStorage, setStorage_executionEnv] at hblock
   exact ⟨fun hperm ↦ ExecFuncBody.execBlockOK (hprefix (hblock.1 hperm)),
     fun hperm ↦ ExecFuncBody.execBlockStatic (hprefix (hblock.2 hperm))⟩
 
-theorem pauseBody (evm : EVM.State)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
-    (hp : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody auctionConfig auctionContract evm ∅ pauseTransition.body
+theorem pauseBody {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (ho : solcSourceWord evm₀.executionEnv = ownerWordOf s)
+    (hp : pausedWordOf s = ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody auctionConfig auctionContract (evm₀.setStorage s) ∅
+      pauseTransition.body
       (.returned { contract := auctionContract, locals := ∅ }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨51⟩
-          (pauseWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨51⟩))) none) :=
-  (pauseBodySplit evm hwv ho hp).1 hperm
+        (evm₀.setStorage (pauseSlots s)) none) :=
+  (pauseBodySplit hex s hwv ho hp).1 hperm
 
 theorem pauseBodyAlreadyPaused (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
-    (hp : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩) :
+    (ho : solcSourceWord evm.executionEnv = ownerWordOf evm.storage)
+    (hp : pausedWordOf evm.storage ≠ ⟨0⟩) :
     ExecTransitionBody auctionConfig auctionContract evm ∅ pauseTransition.body .reverted := by
   apply ExecFuncBody.execBlockRevert
   exact ((ABlock.start.requireStep (evalCallvalueEq_true hwv)).requireStep
@@ -52,8 +58,12 @@ theorem pauseBodyAlreadyPaused (evm : EVM.State)
 theorem pauseBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = auctionBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (entryBytes 10))
-    (hreach : EntryReached 10 σ σ₀ A I g) :
+    (hreach : EntryReached 10 σ σ₀ A I g)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor auctionConfig auctionContract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · have hd := dispatchEntry 10 hsel
     have hsz := calldata_size_ge_of_selIs I (entryBytes 10) (entryBytes_size 10) hsel
@@ -69,28 +79,35 @@ theorem pauseBodyCore {σ σ₀ A I} {g : UInt256}
       have rd3655 := evm_run rd2122 with [
         jumpdest, push2 ⟨1163⟩, push2 ⟨3655⟩, jump (by jump_dest) ]
       by_cases hp : pausedWord σ I = ⟨0⟩
-      · rcases pauseRoutineOkSplit rd3655 hp (by jump_dest) (by evm_ov) with
+      · have hoS : solcSourceWord I = ownerWordOf acc.storage := by
+          rw [← ownerWord_of_get? hacc]; exact ho
+        have hpS : pausedWordOf acc.storage = ⟨0⟩ := by
+          rw [← pausedWord_of_get? hacc]; exact hp
+        rcases pauseRoutineOkSplit rd3655 hp (by jump_dest) (by evm_ov) with
           ⟨_hperm, _, _, rd1163⟩ | ⟨hperm, hstatic⟩
         swap
-        · exact hstatic.reEquivStaticHalt hcode hd hdec
-            ((pauseBodySplit
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv ho hp).2 hperm)
+        · have hs := (pauseBodySplit hex acc.storage hwv hoS hpS).2 hperm
+          rw [hself] at hs
+          exact hstatic.reEquivStaticHalt hcode hd hdec hs
         obtain ⟨_, _, rd413⟩ := auctionInternalReturn rd1163 (by jump_dest) (by evm_ov)
-        have hbody := pauseBody (hperm := _hperm)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv ho hp
+        have hbody := pauseBody (hperm := _hperm) hex acc.storage hwv hoS hpS
+        rw [hself] at hbody
         exact (auctionStop rd413 (by evm_ov)).reEquivExecutionGen
-          hcode hd hdec hbody (by simp [storageStore_accountMap, initState,
-            solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage])
+          hcode hd hdec hbody
+          (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc,
+            solcSlotWord_of_get? hacc]; rfl)
           (.fallthrough rfl rfl (by native_decide))
       · have hbody := pauseBodyAlreadyPaused
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv ho hp
+          (initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv
+          (by rw [ownerWordOf_initState]; exact ho)
+          (by rw [pausedWordOf_initState]; exact hp)
         exact (pauseRoutineRevert rd3655 hp (by evm_ov)).reEquivExecutionRevert
           hcode hd hdec hbody
     · have hbody : ExecTransitionBody auctionConfig auctionContract
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
           pauseTransition.body .reverted := by
         apply ownerBodyReverts _ _ _ hwv
-        · exact ho
+        · rw [ownerWordOf_initState]; exact ho
         · simp
       exact (ownerDenied 4 rd2080 ho (by evm_ov)).reEquivExecutionRevert hcode hd hdec hbody
   · exact entryNonpayableRevert 10 (by decide) hcode hsel hreach hwv

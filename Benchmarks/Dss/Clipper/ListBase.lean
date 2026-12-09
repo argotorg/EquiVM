@@ -78,7 +78,7 @@ theorem clipperDecode_list {I : ExecutionEnv}
 theorem clipperEvalActiveArray (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "active" = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm (.storage activeRef) =
-      solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm) ({ base := "active", steps := [] } : EvaledStorageRef)
+      solidityReadStorage? storageLayoutRaw evm.storage ({ base := "active", steps := [] } : EvaledStorageRef)
         (.dynamicArray uint256St) := by
   let er : EvaledStorageRef := { base := "active", steps := [] }
   have her : evalStorageRef config
@@ -100,18 +100,18 @@ theorem clipperEvalActiveArray (v : ClipperImmutables) (evm : EVM.State) (locals
 def clipperActiveArrayValuesFrom (evm : EVM.State) : Nat → Nat → List Value
   | _, 0 => []
   | k, n + 1 =>
-      .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .int (Int.ofNat (evm.storage.load
         (activeSlot (.int (Int.ofNat k)))).toNat) ::
       clipperActiveArrayValuesFrom evm (k + 1) n
 
 abbrev clipperActiveArrayValues (evm : EVM.State) : List Value :=
   clipperActiveArrayValuesFrom evm 0
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat
+    (evm.storage.load ⟨11⟩).toNat
 
 def clipperActiveArrayWordBytesFrom (evm : EVM.State) : Nat → Nat → List UInt8
   | _, 0 => []
   | k, n + 1 =>
-      EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      EVM.Word.toBytesBE (evm.storage.load
         (activeSlot (.int (Int.ofNat k)))) ++
       clipperActiveArrayWordBytesFrom evm (k + 1) n
 
@@ -119,7 +119,7 @@ abbrev clipperActiveArrayReturnBytes (evm : EVM.State) : ByteArray :=
   ⟨(ABI.natBytes 32 ++
     (ABI.natBytes (clipperActiveArrayValues evm).length ++
       clipperActiveArrayWordBytesFrom evm 0
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)).toArray⟩
+        (evm.storage.load ⟨11⟩).toNat)).toArray⟩
 
 theorem clipperActiveArrayValuesFrom_length (evm : EVM.State) :
     ∀ k n, (clipperActiveArrayValuesFrom evm k n).length = n
@@ -165,50 +165,50 @@ theorem clipperListReturnEquiv (evm : EVM.State) :
   exact returnEquiv_of_encode (clipperActiveArrayReturnEncoding evm)
 
 theorem clipperReadActiveElemAt (evm : EVM.State) (k : Nat) :
-    solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm)
+    solidityReadStorage? storageLayoutRaw evm.storage
       ({ base := "active", steps := [.aindex (.int (Int.ofNat k))] } : EvaledStorageRef)
       uint256St =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (activeSlot (.int (Int.ofNat k)))).toNat)) := by
   simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
     solidityReadStorage?, solidityLeafLoc?, EvalResult.ofOption,
-    storageLocLoad_uint256_own, uint256St]
+    storageLocLoad_uint256, uint256St]
   simp only [EvalResult.bind, bind, pure]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   rfl
 
 theorem clipperReadActiveArrayElemsFrom (v : ClipperImmutables) (evm : EVM.State) :
     ∀ k n,
-      solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm) ({ base := "active", steps := [] } : EvaledStorageRef)
+      solidityReadArray? storageLayoutRaw evm.storage ({ base := "active", steps := [] } : EvaledStorageRef)
         uint256St k n = .ok (clipperActiveArrayValuesFrom evm k n)
   | _k, 0 => by
-      change solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
+      change solidityReadArray? storageLayoutRaw evm.storage
         ({ base := "active", steps := [] } : EvaledStorageRef) uint256St _k 0 =
           .ok (clipperActiveArrayValuesFrom evm _k 0)
       simp [solidityReadArray?, clipperActiveArrayValuesFrom]
   | k, n + 1 => by
-      change solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
+      change solidityReadArray? storageLayoutRaw evm.storage
         ({ base := "active", steps := [] } : EvaledStorageRef) uint256St k (n + 1) =
           .ok (clipperActiveArrayValuesFrom evm k (n + 1))
       rw [solidityReadArray?]
       change (do
-          let elem ← solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm)
+          let elem ← solidityReadStorage? storageLayoutRaw evm.storage
             ({ base := "active",
                steps := [EvaledStorageRefStep.aindex (KeyValue.int (Int.ofNat k))] } :
               EvaledStorageRef)
             uint256St
-          let vrest ← solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
+          let vrest ← solidityReadArray? storageLayoutRaw evm.storage
             ({ base := "active", steps := [] } : EvaledStorageRef) uint256St (k + 1) n
           pure (elem :: vrest)) = .ok (clipperActiveArrayValuesFrom evm k (n + 1))
-      have hread : solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm)
+      have hread : solidityReadStorage? storageLayoutRaw evm.storage
           ({ base := "active", steps := [.aindex (.int (Int.ofNat k))] } : EvaledStorageRef)
           uint256St =
-            .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            .ok (.int (Int.ofNat (evm.storage.load
               (activeSlot (.int (Int.ofNat k)))).toNat)) := by
         exact clipperReadActiveElemAt evm k
       rw [hread]
       simp only [bind, EvalResult.bind, pure]
-      have hrest : solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
+      have hrest : solidityReadArray? storageLayoutRaw evm.storage
           ({ base := "active", steps := [] } : EvaledStorageRef) uint256St (k + 1) n =
             .ok (clipperActiveArrayValuesFrom evm (k + 1) n) := by
         exact clipperReadActiveArrayElemsFrom v evm (k + 1) n
@@ -216,25 +216,25 @@ theorem clipperReadActiveArrayElemsFrom (v : ClipperImmutables) (evm : EVM.State
       rfl
 
 theorem clipperReadActiveArray (v : ClipperImmutables) (evm : EVM.State) :
-    solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm) ({ base := "active", steps := [] } : EvaledStorageRef)
+    solidityReadStorage? storageLayoutRaw evm.storage ({ base := "active", steps := [] } : EvaledStorageRef)
       (.dynamicArray uint256St) = .ok (.array (clipperActiveArrayValues evm)) := by
-  change solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm)
+  change solidityReadStorage? storageLayoutRaw evm.storage
     ({ base := "active", steps := [] } : EvaledStorageRef) (.dynamicArray uint256St) =
       .ok (.array (clipperActiveArrayValues evm))
   rw [solidityReadStorage?, clipperActiveDynamicLength]
-  have harray : solidityReadArray? storageLayoutRaw (Stele.EVM.storage evm)
+  have harray : solidityReadArray? storageLayoutRaw evm.storage
       ({ base := "active", steps := [] } : EvaledStorageRef) uint256St 0
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat =
+      (evm.storage.load ⟨11⟩).toNat =
         .ok (clipperActiveArrayValues evm) := by
     exact clipperReadActiveArrayElemsFrom v evm 0
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat
+      (evm.storage.load ⟨11⟩).toNat
   simp only [harray, EvalResult.bind, bind, pure]
 
 theorem clipperListBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩) (hbase : locals.get? "active" = none)
     {value : Value}
     (hread :
-      solidityReadStorage? storageLayoutRaw (Stele.EVM.storage evm) ({ base := "active", steps := [] } : EvaledStorageRef)
+      solidityReadStorage? storageLayoutRaw evm.storage ({ base := "active", steps := [] } : EvaledStorageRef)
         (.dynamicArray uint256St) = .ok value) :
     ExecTransitionBody config contract evm locals listTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm (some [value])) (immStore v) := by

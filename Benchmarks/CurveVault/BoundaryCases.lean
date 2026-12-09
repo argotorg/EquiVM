@@ -11,7 +11,7 @@ def withSlots (t : Target) (slots : List (Nat × Nat)) : AccountMap := Id.run do
   let I := t.env t.runtime (EVM.address 0x2000) 0 .empty true
   let mut evm := initialState t.world t.world (UInt256.ofNat t.gas) default I
   for (slot, value) in slots do
-    evm := EVM.storageStore evm t.selfAddress (UInt256.ofNat slot) (UInt256.ofNat value)
+    evm := evm.setStorage (evm.storage.store (UInt256.ofNat slot) (UInt256.ofNat value))
   return evm.accountMap
 
 def initializedSlots : List (Nat × Nat) :=

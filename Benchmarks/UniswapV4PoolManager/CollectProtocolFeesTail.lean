@@ -76,7 +76,7 @@ theorem collectDebitTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
       ⟨1954⟩ :: amount :: ⟨32⟩ :: R) nextMem aw' rdata evm.accountMap k' C' at rdSub
   have hslot : keccakWord ⟨0⟩ ⟨64⟩ nextMem = protocolFeesSlot currency := mappingMemory_slot _ _ hmem
   have hload : protocolFeesWord evm currency = solcSlotWordAt (protocolFeesSlot currency) evm.accountMap I :=
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])
+    storage_load_eq_solcSlotWordAt evm I _ hI
   rw [hslot, ← hload] at rdSub
   have hread := protocolFeesRead (evm := evm) hf hb (evalLocalValue hc)
   by_cases hfit : amount.toNat ≤ (protocolFeesWord evm currency).toNat
@@ -100,10 +100,10 @@ theorem collectDebitTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
       have hm : evm'.accountMap = sstoreAccountMap I.codeOwner evm.accountMap (protocolFeesSlot currency)
           (UInt256.sub (protocolFeesWord evm currency) amount) := by
         dsimp only [evm', protocolFeesPost]
-        rw [storageStore_accountMap, hI]
+        rw [setStorage_storage_store_accountMap, hI]
       rw [← hm] at rdTransfer
       obtain ⟨result, hb', hr⟩ := collectTransferTrace (f := f) v hstack
-        ((storageStore_executionEnv _ _ _ _).trans hI) ((storageStore_σ₀ _ _ _ _).trans hσ0) hf hc ht ha
+        ((setStorage_executionEnv _ _).trans hI) ((setStorage_σ₀ _ _).trans hσ0) hf hc ht ha
         (twoWordHashMem_size_96 _ _ hmem) ((mappingMemory_load64 _ _ hmem).trans hfree) rdTransfer
       exact ⟨result, execFuncBody_prepend (execBlock_singleton (ExecStmt.assign (hperm := Or.inr (by simpa only [hI] using Bool.eq_true_of_not_eq_false hp)) heval hwrite)) hb', hr⟩
   · exact ⟨.reverted, .execBlockRevert (ExecBlock.consRevert (ExecStmt.assignExprRevert

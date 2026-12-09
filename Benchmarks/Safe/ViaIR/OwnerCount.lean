@@ -4,29 +4,33 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 namespace Benchmarks.Safe.ViaIR
 
-def ownerCount (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩
+def ownerCount (s : SlotMap) : UInt256 :=
+  s.load ⟨3⟩
 
-def storedThreshold (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩
+def storedThreshold (s : SlotMap) : UInt256 :=
+  s.load ⟨4⟩
 
-theorem safeEvalOwnerCount (evm : EVM.State) (locals : Store)
+theorem safeEvalOwnerCount (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s)
+    (locals : Store)
     (hb : locals["ownerCount"]? = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage ownerCountRef) =
-      .ok (.int (Int.ofNat (ownerCount evm).toNat)) := by
+      .ok (.int (Int.ofNat (ownerCount s).toNat)) := by
   apply evalExpr_storage_scalar_value (er := { base := "ownerCount" }) (loc := uint256Loc ⟨3⟩)
   · exact hb
   · simp [evalStorageRef, evalStorageRefSteps, ownerCountRef, EvalResult.bind, bind, pure]
   · rfl
   · rfl
   · rfl
-  · exact storageLocLoad_uint256_own evm ⟨3⟩
+  · rw [hs]
+    exact storageLocLoad_uint256 s ⟨3⟩
 
-theorem safeAssignOwnerCount (evm : EVM.State) (locals : Store) (value : UInt256)
+theorem safeAssignOwnerCount {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (value : UInt256)
     (hb : locals["ownerCount"]? = none) :
-    assignStorageRef? config { contract := contract, locals := locals } evm .storage ownerCountRef
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage ownerCountRef
       (.int (Int.ofNat value.toNat)) = .ok ({ contract := contract, locals := locals },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ value) := by
+        evm₀.setStorage (s.store ⟨3⟩ value)) := by
   apply assignStorageRef_storage_scalar_value (er := { base := "ownerCount" })
     (loc := uint256Loc ⟨3⟩)
   · exact hb
@@ -35,19 +39,36 @@ theorem safeAssignOwnerCount (evm : EVM.State) (locals : Store) (value : UInt256
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256_own evm ⟨3⟩ value
+  · exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨3⟩ value)
 
-theorem safeEvalStoredThreshold (evm : EVM.State) (locals : Store)
+theorem safeAssignOwnerCountOn (evm : EVM.State) (locals : Store) (value : UInt256)
+    (hb : locals["ownerCount"]? = none) :
+    assignStorageRef? config { contract := contract, locals := locals } evm .storage ownerCountRef
+      (.int (Int.ofNat value.toNat)) = .ok ({ contract := contract, locals := locals },
+        evm.setStorage (evm.storage.store ⟨3⟩ value)) := by
+  apply assignStorageRef_storage_scalar_value (er := { base := "ownerCount" })
+    (loc := uint256Loc ⟨3⟩)
+  · exact hb
+  · simp [evalStorageRef, evalStorageRefSteps, ownerCountRef, EvalResult.bind, bind, pure]
+  · rfl
+  · rfl
+  · rfl
+  · exact .inl ⟨_, rfl⟩
+  · exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨3⟩ value)
+
+theorem safeEvalStoredThreshold (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s)
+    (locals : Store)
     (hb : locals["threshold"]? = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage thresholdRef) =
-      .ok (.int (Int.ofNat (storedThreshold evm).toNat)) := by
+      .ok (.int (Int.ofNat (storedThreshold s).toNat)) := by
   apply evalExpr_storage_scalar_value (er := { base := "threshold" }) (loc := uint256Loc ⟨4⟩)
   · exact hb
   · simp [evalStorageRef, evalStorageRefSteps, thresholdRef, EvalResult.bind, bind, pure]
   · rfl
   · rfl
   · rfl
-  · exact storageLocLoad_uint256_own evm ⟨4⟩
+  · rw [hs]
+    exact storageLocLoad_uint256 s ⟨4⟩
 
 theorem safeEvalOwnerSentinel (evm : EVM.State) (locals : Store) :
     evalExpr? config { contract := contract, locals := locals } evm sentinelAddr =

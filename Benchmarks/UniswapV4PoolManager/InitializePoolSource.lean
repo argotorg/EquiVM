@@ -87,11 +87,11 @@ theorem initializePoolSource {f : Frame} {evm evm' : EVM.State} {key : PoolKeyWo
             (by decide : (initializePoolAlias == "tick") = false)
             (by decide : ("__c5" == "tick") = false)).trans ht
         have hafter := initializeAfterPoolSource (hperm := by
-          simpa only [poolInitializePost, storageStore_executionEnv] using
+          simpa only [poolInitializePost, setStorage_executionEnv] using
             Bool.eq_true_of_not_eq_false hperm) (f := f3)
           (evm := poolInitializePost evm (poolKeyId key) price tick fee) hf hc hprice
           (tickPriceResult_canonical hresult) hk3 hp3 (store_get_self _ _ _) hi3 ht3
-          (by simpa only [poolInitializePost, storageStore_executionEnv] using
+          (by simpa only [poolInitializePost, setStorage_executionEnv] using
             hcall tick (not_not.mp hz) hresult (Bool.eq_true_of_not_eq_false hperm))
         exact execFuncBody_prepend hpre (execFuncBody_prepend (execBlock_singleton hpool) hafter)
 

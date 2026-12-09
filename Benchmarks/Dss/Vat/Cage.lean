@@ -117,7 +117,7 @@ theorem vatCageBodyCore : VatBodyTheoremAnyPerm 1 := by
   by_cases hauthEvm : solcSlotWordAt callerSlot σ I = ⟨1⟩
   ·
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨10⟩ ⟨0⟩
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨10⟩ ⟨0⟩)
     have hguard := vatAuthGuardEval_true
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) (locals := ∅)
@@ -132,8 +132,8 @@ theorem vatCageBodyCore : VatBodyTheoremAnyPerm 1 := by
         simp [evm0, vatLiveEvaledRef, liveRef, evalStorageRef, evalStorageRefSteps,
           EvalResult.bind, pure, bind]
       have hstore :
-          (storageLocStore (Stele.EVM.storage evm0) (wordLoc ⟨10⟩) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-        simpa [evm1] using storageLocStore_uint256_own evm0 ⟨10⟩ ⟨0⟩
+          (storageLocStore evm0.storage (wordLoc ⟨10⟩) (.int 0)).map evm0.setStorage = some evm1 := by
+        simpa [evm1] using storageLocStore_plain (storageLocStore_uint256 evm0.storage ⟨10⟩ ⟨0⟩)
       exact assignStorageRef_storage_scalar (hbackend := rfl)
           (hleaf := Or.inl ⟨_, rfl⟩)
         (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨10⟩)
@@ -195,7 +195,7 @@ theorem vatCageBodyCore : VatBodyTheoremAnyPerm 1 := by
       simpa using RD.stop hretPc' (by native_decide) (by simp)
     have haccounts :
         sstoreAccountMap I.codeOwner σ ⟨10⟩ ⟨0⟩ = evm1.accountMap := by
-      simp [evm1, evm0, initState, storageStore_accountMap]
+      exact (setStorage_storage_store_accountMap evm0 _ _).symm
     have henc : returnEquiv ByteArray.empty none cageTransition.returnType := by
       rw [show cageTransition.returnType = [] by rfl]
       exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

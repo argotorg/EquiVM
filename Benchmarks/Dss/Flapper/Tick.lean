@@ -102,61 +102,6 @@ theorem tickWordOfInt_emod_uint48 (w : UInt256) :
     Reasoning.Theory.uint48Mask] using
     Reasoning.Theory.wordOfInt_emod_uint48 w
 
-theorem storageLocStore_uint48_offset26_word (evm : EVM.State) (slot data : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (uint48Loc slot ⟨26, by decide⟩ (by decide))
-        (.int (Int.ofNat data.toNat % uint48Modulus))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setUint48Offset26Word
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) data)) := by
-  unfold storageLocStore storageLocWriteWord uint48Loc
-  simp only [valueToWord, tickWordOfInt_emod_uint48, bind, Option.bind, Option.map_some,
-    Stele.EVM.setStorage_store, Stele.EVM.storage_load]
-  congr 2
-  apply u256_inj
-  let old := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot
-  show fromBytes'
-      (List.take (26 : Fin 32).val _ ++ List.take (6 : Fin 33).val _ ++
-        List.drop ((26 : Fin 32).val + (6 : Fin 33).val) _) =
-      (setUint48Offset26Word old data).toNat
-  rw [show (26 : Fin 32).val = 26 from rfl, show (6 : Fin 33).val = 6 from rfl]
-  rw [fromBytes'_append, fromBytes'_append]
-  rw [fromBytes'_take_wordLE, fromBytes'_take_wordLE_land_mask _ 6 (by norm_num),
-    fromBytes'_drop_wordLE]
-  have hlenOld26 :
-      ((EVM.Word.toBytesLEWithSizeProof old).1.take 26).length = 26 := by
-    rw [List.length_take, (EVM.Word.toBytesLEWithSizeProof old).2]
-    norm_num
-  have hlenData6 :
-      ((EVM.Word.toBytesLEWithSizeProof (UInt256.land data uint48Mask)).1.take 6).length =
-        6 := by
-    rw [List.length_take,
-      (EVM.Word.toBytesLEWithSizeProof (UInt256.land data uint48Mask)).2]
-    norm_num
-  rw [List.length_append, hlenOld26, hlenData6]
-  rw [show 2 ^ (8 * 26) = (2 : Nat) ^ 208 by norm_num]
-  rw [show 2 ^ (8 * 6) = (2 : Nat) ^ 48 by norm_num]
-  rw [show 2 ^ (8 * (26 + 6)) = (2 : Nat) ^ 256 by norm_num]
-  rw [show 256 ^ (26 + 6) = (2 : Nat) ^ 256 by norm_num]
-  rw [setUint48Offset26Word_toNat]
-  have hclean : UInt256.land (UInt256.land data uint48Mask)
-      (UInt256.ofNat (2 ^ 48 - 1)) = UInt256.land data uint48Mask := by
-    simpa [uint48Mask] using uint48Mask_clean data
-  rw [hclean]
-  have hdiv : old.toNat / 2 ^ 256 = 0 := by
-    exact Nat.div_eq_of_lt (by
-      change old.val.val < 2 ^ 256
-      exact old.val.isLt)
-  dsimp [old]
-  ring_nf
-  have hdiv' :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat /
-          115792089237316195423570985008687907853269984665640564039457584007913129639936 =
-        0 := by
-    simpa [old] using hdiv
-  rw [hdiv']
-  simp
-
-
 abbrev tickIdWord (I : ExecutionEnv) : UInt256 :=
   calldataWord I.calldata 4
 
@@ -204,14 +149,14 @@ abbrev tickEndWrappedNat (evm : EVM.State) : Nat :=
 abbrev tickEndWrappedLocals (evm : EVM.State) (I : ExecutionEnv) : Store :=
   (tickLocals I).insert "end_" (.int (Int.ofNat (tickEndWrappedNat evm)))
 
-def tickEndStoredWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  setUint48Offset26Word
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot (tickIdWord I)))
-    (tickEndPostWord evm)
+/-- The storage map after `bids[id].end = end_`, for the packed slot `slot`. -/
+def tickEndSlots (s : SlotMap) (slot w : UInt256) : SlotMap :=
+  s.store slot (setUint48Offset26Word (s.load slot) w)
 
 def tickPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (auctionPackedSlot (tickIdWord I))
-    (tickEndStoredWord evm I)
+  evm.setStorage
+    (tickEndSlots evm.storage (auctionPackedSlot (tickIdWord I))
+      (tickEndPostWord evm))
 
 abbrev tickRuntimeTauWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   uint48Offset6Word ⟨5⟩ σ I
@@ -277,16 +222,11 @@ theorem evalExpr_tick_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm)
+      storageLocLoad evm.storage
           (uint48Loc (auctionPackedSlot (tickIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26_own]
-    rw [u256_land_comm
-      (UInt256.div
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (auctionPackedSlot (tickIdWord I)))
-        (UInt256.ofNat (256 ^ 26)))
-      uint48Mask]
+    rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset26,
+      storage_load_eq_solcSlotWord, u256_land_comm]
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
@@ -312,16 +252,11 @@ theorem evalExpr_tick_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm)
+      storageLocLoad evm.storage
           (uint48Loc (auctionPackedSlot (tickIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20_own]
-    rw [u256_land_comm
-      (UInt256.div
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (auctionPackedSlot (tickIdWord I)))
-        (UInt256.ofNat (256 ^ 20)))
-      uint48Mask]
+    rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset20,
+      storage_load_eq_solcSlotWord, u256_land_comm]
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
@@ -347,12 +282,10 @@ theorem evalExpr_tick_tau_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (tickTauWord evm).toNat)) := by
   let frame : Frame := { contract := contract, locals := tickLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm) (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide)) =
+      storageLocLoad evm.storage (uint48Loc ⟨5⟩ ⟨6, by decide⟩ (by decide)) =
         .int (Int.ofNat (tickTauWord evm).toNat) := by
-    erw [storageLocLoad_uint48_offset6_own]
-    rw [u256_land_comm
-      (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩)
-        (UInt256.ofNat (256 ^ 6))) uint48Mask]
+    rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset6,
+      storage_load_eq_solcSlotWord, u256_land_comm]
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
@@ -594,9 +527,10 @@ theorem assign_tickEndStorage (evm : EVM.State) (I : ExecutionEnv) :
           BidStructTy, uint48St])
       (hloc := by
         exact auctionEndLayout evm (tickIdWord I))
-  simpa [tickPostState, tickEndStoredWord, uint48Loc] using
-    storageLocStore_uint48_offset26_word evm
-      (auctionPackedSlot (tickIdWord I)) (tickEndPostWord evm)
+  have h := storageLocStore_plain
+    (storageLocStore_uint48_offset26_word evm.storage
+      (auctionPackedSlot (tickIdWord I)) (tickEndPostWord evm))
+  simpa [tickPostState, tickEndSlots, uint48Loc] using h
 
 theorem tickEndPostWord_mod (evm : EVM.State)
     (hfit : (tickNow48Word evm).toNat + (tickTauWord evm).toNat < 2 ^ 48) :
@@ -1431,20 +1365,24 @@ theorem tickRuntimeSuccessAccountMap_eq
     have hendNat := tickEndPostWord_toNat evmStele haddFitStele
     rw [hendNat]
     simpa [EVM.twoPow] using haddFitStele
-  have hold :
-      runtimeOld =
-        Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner packedSlot := by
-    simp [runtimeOld, packedSlot, solcSlotWordAt, solcSlotWord, evmStele, initState,
-      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+  have hold : runtimeOld = evmStele.storage.load packedSlot := by
+    rw [storage_load_eq_solcSlotWord]
+    rfl
   have hstored :
-      tickRuntimeEndStoredRawWord runtimeOld runtimeAdd = tickEndStoredWord evmStele I := by
+      tickRuntimeEndStoredRawWord runtimeOld runtimeAdd =
+        setUint48Offset26Word (evmStele.storage.load packedSlot)
+          (tickEndPostWord evmStele) := by
     rw [tickRuntimeEndStoredRawWord_eq_setUint48Offset26Word]
-    unfold tickEndStoredWord
     apply u256_inj
     rw [setUint48Offset26Word_toNat, setUint48Offset26Word_toNat]
     rw [hold, hmaskedRuntime, hsourceClean]
-  simp [evmStele, initState, storageStore_accountMap, packedSlot, runtimeOld, runtimeAdd,
-    tickRuntimeSuccessAccountMap, tickPostState, hstored]
+  show sstoreAccountMap I.codeOwner σ packedSlot
+      (tickRuntimeEndStoredRawWord runtimeOld runtimeAdd) =
+    (evmStele.setStorage (evmStele.storage.store packedSlot
+      (setUint48Offset26Word (evmStele.storage.load packedSlot)
+        (tickEndPostWord evmStele)))).accountMap
+  rw [setStorage_storage_store_accountMap, hstored]
+  rfl
 
 theorem flapperTickBodyCoreEndNotExpired
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

@@ -11,7 +11,7 @@ theorem safeAssignThresholdLocals (evm : EVM.State) (locals : Store) (value : UI
     (hb : locals["threshold"]? = none) :
     assignStorageRef? config { contract := contract, locals := locals } evm .storage thresholdRef
       (uint256Value value) = .ok ({ contract := contract, locals := locals },
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ value) := by
+        evm.setStorage (evm.storage.store ⟨4⟩ value)) := by
   apply assignStorageRef_storage_scalar_value (er := { base := "threshold" })
     (loc := uint256Loc ⟨4⟩)
   · exact hb
@@ -20,14 +20,14 @@ theorem safeAssignThresholdLocals (evm : EVM.State) (locals : Store) (value : UI
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256_own evm ⟨4⟩ value
+  · exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨4⟩ value)
 
 def setupOwnersFinishState (p : SetupOwnersInput) (evm : EVM.State)
     (current : UInt256) : EVM.State :=
-  let evm₁ := writeOwnerLink evm current ⟨1⟩
-  let evm₂ := Stele.EVM.storageStore evm₁ evm₁.executionEnv.codeOwner ⟨3⟩
-    (UInt256.ofNat p.owners.length)
-  Stele.EVM.storageStore evm₂ evm₂.executionEnv.codeOwner ⟨4⟩ p.threshold
+  let evm₁ := writeOwnerLinkOn evm current ⟨1⟩
+  let evm₂ := evm₁.setStorage
+    (evm₁.storage.store ⟨3⟩ (UInt256.ofNat p.owners.length))
+  evm₂.setStorage (evm₂.storage.store ⟨4⟩ p.threshold)
 
 theorem safeSetupOwnersFinishSource (evm : EVM.State) {p locals i current}
     (hl : SetupOwnersLocals p locals i current) (hc : current.toNat < EVM.addressModulus)
@@ -36,16 +36,16 @@ theorem safeSetupOwnersFinishSource (evm : EVM.State) {p locals i current}
     ExecBlock config { contract := contract, locals := locals } evm
       (setupOwnersFunction.body.drop 7)
       (.ok { contract := contract, locals := locals } (setupOwnersFinishState p evm current)) := by
-  have hfirst := safeAssignOwnerLink evm locals (.var "currentOwner") current ⟨1⟩
+  have hfirst := safeAssignOwnerLinkOn evm locals (.var "currentOwner") current ⟨1⟩
     hl.ownersAbsent hc (by decide) (evalLocalValue hl.current)
   have hlen : evalExpr? config { contract := contract, locals := locals }
-      (writeOwnerLink evm current ⟨1⟩) (.var "ownersLength") =
+      (writeOwnerLinkOn evm current ⟨1⟩) (.var "ownersLength") =
       .ok (uint256Value (UInt256.ofNat p.owners.length)) := by
     rw [uint256Value, ulit_toNat' _ hn]
     exact evalLocalValue hl.length
   exact .consNormal (.assign (hperm := Or.inr hperm) (safeEvalOwnerSentinel evm locals) hfirst)
-    (.consNormal (.assign (hperm := Or.inr (by simpa only [writeOwnerLink, storageStore_executionEnv] using hperm)) hlen (safeAssignOwnerCount _ locals _ hl.countAbsent))
-      (.consNormal (.assign (hperm := Or.inr (by simpa only [writeOwnerLink, storageStore_executionEnv] using hperm)) (evalLocalValue hl.threshold)
+    (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv, writeOwnerLinkOn_executionEnv] using hperm)) hlen (safeAssignOwnerCountOn _ locals _ hl.countAbsent))
+      (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv, writeOwnerLinkOn_executionEnv] using hperm)) (evalLocalValue hl.threshold)
         (safeAssignThresholdLocals _ locals _ hl.thresholdAbsent)) .nil))
 
 theorem setupOwnersFinishState_accounts (p : SetupOwnersInput) (evm : EVM.State)
@@ -57,9 +57,8 @@ theorem setupOwnersFinishState_accounts (p : SetupOwnersInput) (evm : EVM.State)
             (setAddressOffset0Word (solcSlotWordAt (mapSlot current ⟨2⟩)
               evm.accountMap evm.executionEnv) ⟨1⟩)) ⟨3⟩ (UInt256.ofNat p.owners.length))
         ⟨4⟩ p.threshold := by
-  simp only [setupOwnersFinishState, storageStore_accountMap, storageStore_executionEnv,
-    writeOwnerLink, storageLoad_eq_solcSlotWord]
-  rfl
+  simp only [setupOwnersFinishState, setStorage_storage_store_accountMap, setStorage_executionEnv,
+    writeOwnerLinkOn_accountMap, writeOwnerLinkOn_executionEnv]
 
 set_option maxRecDepth 100000 in
 theorem safeSetupOwnersFinishTrace (p : SetupOwnersInput) (evm : EVM.State)

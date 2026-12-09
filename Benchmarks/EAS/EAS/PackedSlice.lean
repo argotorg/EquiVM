@@ -86,12 +86,13 @@ theorem storageLocStore_packedSlice_slot (s : SlotMap) (loc : StorageLoc) (value
   rw [hp loc.offset.val,hp loc.size.val,hp (loc.offset.val+loc.size.val),Nat.mul_add]
   ring
 
--- GENERALIZES Reasoning.Storage.storageLocStore_uint8_own and packed setters to any byte-aligned scalar.
 theorem storageLocStore_packedSlice (evm : EVM.State) (loc : StorageLoc) (value : Value) (word : UInt256)
     (hbits : loc.bitOffset = none) (hvalue : valueToWord value = some word) :
-    (storageLocStore (Stele.EVM.storage evm) loc value).map (Stele.EVM.setStorage evm) = some (EVM.storageStore evm evm.executionEnv.codeOwner loc.slot
-      (packedSliceWord (EVM.storageLoad evm evm.executionEnv.codeOwner loc.slot) word (8*loc.offset.val) (8*loc.size.val))) := by
+    (storageLocStore evm.storage loc value).map evm.setStorage =
+      some (evm.setStorage (evm.storage.store loc.slot
+        (packedSliceWord (evm.storage.load loc.slot) word
+          (8*loc.offset.val) (8*loc.size.val)))) := by
   rw [storageLocStore_packedSlice_slot _ loc value word hbits hvalue]
-  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
+  rfl
 
 end Benchmarks.EAS.EAS

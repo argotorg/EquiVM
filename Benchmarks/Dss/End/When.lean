@@ -80,8 +80,7 @@ theorem endWhenBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (whenWord σ I).toNat))])) := by
-    simpa [whenTransition, whenWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       endUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := whenRef) (er := ({ base := "when", steps := [] } : EvaledStorageRef))
@@ -89,6 +88,8 @@ theorem endWhenBodyCore
         (by simp only [initState]; exact hwv) (by simp [whenRef])
         (by simp [evalStorageRef, evalStorageRefSteps, whenRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [whenTransition, whenWord, solcSlotWordAt, initState, State.lookupAccount] using h
   exact endUint256GetterBodyCore (entry := endWhenEntryPc)
     (returnPc := endWordReturnPc) (routine := endWhenRoutinePc) (slot := ⟨9⟩)
     hcode hdispatch hdecode hreach

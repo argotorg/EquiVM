@@ -190,7 +190,7 @@ def evalStorageRefStep (cfg : Config) (stele : Frame) (evm : EVM.State)
     let indexKey <- EvalResult.ofOption .typeError (valueToKey? index)
     -- check this index in bounds against the array reached by `pre`, *before* descending —
     -- interleaved with index evaluation exactly as solc emits it
-    let _ <- arrayIndexInBounds? cfg.storageBackend (EVM.storage evm)
+    let _ <- arrayIndexInBounds? cfg.storageBackend evm.storage
       stele.contract.storage base pre indexKey
     pure (.aindex indexKey)
   termination_by (slotStepEvalSize step, 0)
@@ -269,7 +269,7 @@ def evalTransientStorageRefStep (cfg : Config) (stele : Frame) (evm : EVM.State)
   | .aindex expr => do
       let index ← evalExpr? cfg stele evm expr
       let indexKey ← EvalResult.ofOption .typeError (valueToKey? index)
-      let _ ← arrayIndexInBounds? cfg.transientBackend (EVM.transient evm)
+      let _ ← arrayIndexInBounds? cfg.transientBackend evm.transient
         stele.contract.transient base pre indexKey
       pure (.aindex indexKey)
   termination_by (slotStepEvalSize step, 0)
@@ -399,12 +399,12 @@ def assignStorageRef? (cfg : Config) (stele : Frame) (evm : EVM.State)
     | none => .error .unboundVariable
   | .storage => do
     let (evaledStorageRef, ty) <- resolveStorageRef? cfg stele evm slot
-    let s' <- cfg.storageBackend.write evaledStorageRef ty value (EVM.storage evm)
-    pure (stele, EVM.setStorage evm s')
+    let s' <- cfg.storageBackend.write evaledStorageRef ty value evm.storage
+    pure (stele, evm.setStorage s')
   | .transient => do
     let (er, ty) ← resolveTransientStorageRef? cfg stele evm slot
-    let s' ← cfg.transientBackend.write er ty value (EVM.transient evm)
-    pure (stele, EVM.setTransient evm s')
+    let s' ← cfg.transientBackend.write er ty value evm.transient
+    pure (stele, evm.setTransient s')
 
 def evalExpr? (cfg : Config) (stele : Frame) (evm : EVM.State) :
     Expr -> EvalResult Value
@@ -446,18 +446,18 @@ def evalExpr? (cfg : Config) (stele : Frame) (evm : EVM.State) :
   | .env var => pure (envValue evm var)
   | .storage slot => do
       let (evaledStorageRef, ty) <- resolveStorageRef? cfg stele evm slot
-      cfg.storageBackend.read evaledStorageRef ty (EVM.storage evm)
+      cfg.storageBackend.read evaledStorageRef ty evm.storage
   | .transient slot => do
       let (er, ty) ← resolveTransientStorageRef? cfg stele evm slot
-      cfg.transientBackend.read er ty (EVM.transient evm)
+      cfg.transientBackend.read er ty evm.transient
   | .arrayLength origin slot => do
       match origin with
       | .storage => do
           let (er, ty) <- resolveStorageRef? cfg stele evm slot
-          pure (.int (← cfg.storageBackend.length er ty (EVM.storage evm)))
+          pure (.int (← cfg.storageBackend.length er ty evm.storage))
       | .transient => do
           let (er, ty) ← resolveTransientStorageRef? cfg stele evm slot
-          pure (.int (← cfg.transientBackend.length er ty (EVM.transient evm)))
+          pure (.int (← cfg.transientBackend.length er ty evm.transient))
       | .localVar =>
           match stele.locals.get? slot.base with
           | some root => do
@@ -474,7 +474,7 @@ def evalExpr? (cfg : Config) (stele : Frame) (evm : EVM.State) :
       | .storageRef er ty => do
           let step := EvaledStorageRefStep.field name
           let ty' <- EvalResult.ofOption .typeError (storageTypeStep? ty step)
-          cfg.storageBackend.read { er with steps := er.steps ++ [step] } ty' (EVM.storage evm)
+          cfg.storageBackend.read { er with steps := er.steps ++ [step] } ty' evm.storage
       | _ => EvalResult.ofOption .typeError (lookupField? baseValue name)
   | .cast expr ty => do /- TODO do we really need to have casting? -/
       let value <- evalExpr? cfg stele evm expr

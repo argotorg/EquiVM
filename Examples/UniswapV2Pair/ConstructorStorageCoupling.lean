@@ -15,18 +15,17 @@ theorem constructorStoredAccountMap_eq {σ : AccountMap} {evm : EVM.State} {I : 
   let σD := sstoreAccountMap I.codeOwner σ ⟨3⟩
     (constructorDomainHashWord (UInt256.ofNat I.codeOwner.val))
   have haD : Eq σD (constructorDomainState evm).accountMap := by
-    simpa only [constructorDomainState, storageStore_accountMap, he] using
+    simpa only [constructorDomainState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, he] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨3⟩
         (constructorDomainHashWord (UInt256.ofNat I.codeOwner.val))) ha
   have heD : (constructorDomainState evm).executionEnv = I := by
-    simp only [constructorDomainState, storageStore_executionEnv, he]
+    simp only [constructorDomainState, setStorage_executionEnv, he]
   have hslot : solcSlotWordAt ⟨5⟩ σD I =
-      Stele.EVM.storageLoad (constructorDomainState evm) I.codeOwner ⟨5⟩ := by
-    simpa only [solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage]
-      using congrArg (fun accounts => solcSlotWordAt ⟨5⟩ accounts I) haD
+      (constructorDomainState evm).storage.load ⟨5⟩ := by
+    rw [storage_load_eq_solcSlotWord, ← haD, heD]
+    rfl
   unfold constructorStoredAccountMap constructorFactoryState
-  rw [storageStore_accountMap, heD]
+  rw [setStorage_storage_store_accountMap, heD]
   change Eq (sstoreAccountMap I.codeOwner σD ⟨5⟩ _)
     (sstoreAccountMap I.codeOwner (constructorDomainState evm).accountMap ⟨5⟩ _)
   rw [← hslot]

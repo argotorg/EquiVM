@@ -9,7 +9,7 @@ namespace Benchmarks.CompoundIII.Comet
 set_option maxRecDepth 10000
 
 def collateralSupply (evm : EVM.State) (asset : AccountAddress) : UInt256 :=
-  low128 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset))
+  low128 (evm.storage.load (totalsCollateralSlot asset))
 
 def collateralReservesValue (evm : EVM.State) (asset : AccountAddress)
     (out : ByteArray) : UInt256 :=

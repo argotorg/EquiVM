@@ -28,7 +28,7 @@ theorem cometAbsorbPoints {v : CometWithExtendedAssetListImmutables}
   let fee := UInt256.ofNat ee.header.baseFeePerGas
   have hp : p = liquidatorPointsData (solcSlotWordAt (liquidatorSlot addr) σ ee) := by
     dsimp only [p, absorbPointsLoaded]
-    rw [hs.storageRead]
+    rw [hs.slotRead]
     rfl
   have ha : p.absorbs.toNat < 2^32 := by
     rw [hp]

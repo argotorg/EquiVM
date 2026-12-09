@@ -89,7 +89,7 @@ theorem easGetRevokeOffchainBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables
               (by simp only [args, easEntryLocals,
                     store_get_ne _ _ (by decide : ("__calldata" == "data") = false),
                     store_get_ne _ _ (by decide : ("$EAS.freeMemory" == "data") = false), store_get_self])
-            simpa only [offchainWord, hworda] using hread
+            simpa only [offchainWord, storage_initState_load, hworda] using hread
           · exact returnEquiv_of_encode (uintReturnEncoding ⟨64, by decide⟩ value
               (u256LandMaskToNatLtOfToNat _ _ (by decide)))
         · have hr := easDecodeAddressEVM_revert v (by simp) hc rd3

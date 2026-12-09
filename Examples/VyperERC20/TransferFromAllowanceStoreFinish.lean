@@ -13,7 +13,7 @@ namespace VyperERC20
 theorem erc20X_transferFromAfterAllowanceStore {σ σ₀ A I} {g : Sat256}
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨492⟩
       [transferFromAllowanceSlotI I,
-        transferFromAllowanceDebitWord (initState σ σ₀ g A I) I,
+        transferFromAllowanceDebitWord σ I,
         transferFromSelectorWord]
       (transferFromAllowanceScratchMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)
@@ -27,7 +27,7 @@ theorem erc20X_transferFromAfterAllowanceStore {σ σ₀ A I} {g : Sat256}
         (transferFromCurrentAllowanceRaw σ I))
       (UInt256.ofNat 5) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
-        (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I)) k C)
+        (transferFromAllowanceDebitWord σ I)) k C)
     ∨ (I.perm = false ∧ RDstatic vyperERC20Bytecode g (initState σ σ₀ g A I)) := by
   obtain ⟨k, C, rd492⟩ := hreach
   by_cases hp : I.perm = true

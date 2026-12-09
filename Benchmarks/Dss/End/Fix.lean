@@ -103,8 +103,7 @@ theorem endFixBodyCoreOk
         (.returned { contract := contract, locals := locals }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (endFixSlotFor I) σ I).toNat))])) := by
-    simpa [fixTransition, endFixSlotFor, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, locals, key] using
+    have h :=
       endUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := fixRef (.var "arg0")) (er := endFixEvaledRef I)
@@ -123,6 +122,8 @@ theorem endFixBodyCoreOk
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals, hargLen])
         (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [fixTransition, endFixSlotFor, solcSlotWordAt, initState, State.lookupAccount, locals, key] using h
   obtain ⟨_, _, hdecoded⟩ := RD.solcOneAddressExternalLenOk
     (code := endBytecode) (sel := sel) (entry := endFixEntryPc) (ret := endWordReturnPc)
     (decoded := endFixDecodedPc) hreach

@@ -5001,10 +5001,10 @@ theorem dogLiveGuardEval_false {v : DogImmutables}
         (initState σ σ₀ g A I) liveRef =
           .ok ({ base := "live", steps := [] } : EvaledStorageRef) := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner ⟨3⟩
+  let w := (initState σ σ₀ g A I).storage.load ⟨3⟩
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hlive (by simpa [w, solcSlotWordAt] using hw)
+    exact hlive ((storage_initState_load σ σ₀ g A I _).symm.trans hw)
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -5014,8 +5014,7 @@ theorem dogLiveGuardEval_false {v : DogImmutables}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
     apply hload
@@ -5035,9 +5034,8 @@ theorem dogLiveGuardEval_true {v : DogImmutables}
         (initState σ σ₀ g A I) liveRef =
           .ok ({ base := "live", steps := [] } : EvaledStorageRef) := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner ⟨3⟩
-  have hload : w = ⟨1⟩ := by
-    simpa [w, solcSlotWordAt] using hlive
+  have hload : (initState σ σ₀ g A I).storage.load ⟨3⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]; exact hlive
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -5047,12 +5045,8 @@ theorem dogLiveGuardEval_true {v : DogImmutables}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  have hload' :
-      Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner ⟨3⟩ = ⟨1⟩ := by
-    simpa [w] using hload
-  simp only [initState] at hload' ⊢
-  rw [hload']
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
+  rw [hload]
   simp [evalExpr?, evalBinaryOp?]
   all_goals native_decide
 
@@ -5633,8 +5627,8 @@ theorem evalExpr_barkStorageMilkClip {v : DogImmutables} {evm : EVM.State}
     (by simp [barkIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, addrSt])
     (by rfl)
-    (by simpa [solcAddressSlotWord, solcSlotWordAt] using
-      storageLocLoad_address_offset0_own evm (barkIlksClipSlotFor I))
+    (by simpa [solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
+      storageLocLoad_address_offset0 evm.storage (barkIlksClipSlotFor I))
 
 theorem evalExpr_barkStorageMilkChop {v : DogImmutables} {evm : EVM.State}
     {locals : Store} {I : ExecutionEnv}
@@ -5662,7 +5656,7 @@ theorem evalExpr_barkStorageMilkChop {v : DogImmutables} {evm : EVM.State}
     (by simp [barkIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (barkIlksChopSlotFor I))
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (barkIlksChopSlotFor I))
 
 theorem evalExpr_barkStorageMilkHole {v : DogImmutables} {evm : EVM.State}
     {locals : Store} {I : ExecutionEnv}
@@ -5690,7 +5684,7 @@ theorem evalExpr_barkStorageMilkHole {v : DogImmutables} {evm : EVM.State}
     (by simp [barkIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (barkIlksHoleSlotFor I))
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (barkIlksHoleSlotFor I))
 
 theorem evalExpr_barkStorageMilkDirt {v : DogImmutables} {evm : EVM.State}
     {locals : Store} {I : ExecutionEnv}
@@ -5718,7 +5712,7 @@ theorem evalExpr_barkStorageMilkDirt {v : DogImmutables} {evm : EVM.State}
     (by simp [barkIlkKey, storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm (barkIlksDirtSlotFor I))
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage (barkIlksDirtSlotFor I))
 
 theorem evalExpr_barkStorageHole {v : DogImmutables} {evm : EVM.State}
     {locals : Store}
@@ -5735,7 +5729,7 @@ theorem evalExpr_barkStorageHole {v : DogImmutables} {evm : EVM.State}
     (by simp [evalStorageRef, evalStorageRefSteps, HoleRef, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨4⟩)
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage ⟨4⟩)
 
 theorem evalExpr_barkStorageDirt {v : DogImmutables} {evm : EVM.State}
     {locals : Store}
@@ -5752,7 +5746,7 @@ theorem evalExpr_barkStorageDirt {v : DogImmutables} {evm : EVM.State}
     (by simp [evalStorageRef, evalStorageRefSteps, DirtRef, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by simpa [solcSlotWordAt] using storageLocLoad_uint256_own evm ⟨5⟩)
+    (by simpa [solcSlotWordAt, storage_load_eq_solcSlotWord] using storageLocLoad_uint256 evm.storage ⟨5⟩)
 
 theorem evalExpr_barkStorageVow {v : DogImmutables} {evm : EVM.State}
     {locals : Store}
@@ -5769,8 +5763,8 @@ theorem evalExpr_barkStorageVow {v : DogImmutables} {evm : EVM.State}
     (by simp [evalStorageRef, evalStorageRefSteps, vowRef, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
-    (by simpa [barkVowWord, solcAddressSlotWord, u256_land_comm] using
-      storageLocLoad_address_offset0_own evm ⟨2⟩)
+    (by simpa [barkVowWord, solcAddressSlotWord, u256_land_comm, storage_load_eq_solcSlotWord] using
+      storageLocLoad_address_offset0 evm.storage ⟨2⟩)
 
 theorem evalExprs_barkVatGrabArgs {v : DogImmutables} {evm : EVM.State}
     {locals : Store} {I : ExecutionEnv} {milkClip dink dart : UInt256}
@@ -6183,15 +6177,16 @@ theorem dogBarkVowFessCallSuccessBlock {v : DogImmutables} {evm evm' : EVM.State
 
 theorem assign_barkDirtStorage {v : DogImmutables} (evm : EVM.State)
     {locals : Store} (dirtNew : UInt256) (hbase : locals.get? "Dirt" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ dirtNew
+    let evm' := evm.setStorage
+      (evm.storage.store ⟨5⟩ dirtNew)
     assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm
       .storage DirtRef (.int (Int.ofNat dirtNew.toNat)) =
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
   intro evm'
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat dirtNew.toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc ⟨5⟩) (.int (Int.ofNat dirtNew.toNat))).map evm.setStorage =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ dirtNew
+    simpa [evm'] using storageLocStore_plain <| storageLocStore_uint256 evm.storage ⟨5⟩ dirtNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := ({ base := "Dirt", steps := [] } : EvaledStorageRef))
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -6206,8 +6201,8 @@ theorem assign_barkIlkDirtStorage {v : DogImmutables} (evm : EVM.State)
     (ilkDirtNew : UInt256)
     (hbase : locals.get? "ilks" = none)
     (hilk : locals.get? "ilk" = some (barkIlkValue I)) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (barkIlksDirtSlotFor I) ilkDirtNew
+    let evm' := evm.setStorage
+      (evm.storage.store (barkIlksDirtSlotFor I) ilkDirtNew)
     assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm
       .storage (ilksF (.var "ilk") "dirt") (.int (Int.ofNat ilkDirtNew.toNat)) =
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
@@ -6223,9 +6218,9 @@ theorem assign_barkIlkDirtStorage {v : DogImmutables} (evm : EVM.State)
     rw [hilk]
     rfl
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (barkIlksDirtSlotFor I))
-          (.int (Int.ofNat ilkDirtNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm (barkIlksDirtSlotFor I) ilkDirtNew
+      (storageLocStore evm.storage (wordLoc (barkIlksDirtSlotFor I))
+          (.int (Int.ofNat ilkDirtNew.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain <| storageLocStore_uint256 evm.storage (barkIlksDirtSlotFor I) ilkDirtNew
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (er := barkIlksDirtEvaledRef I)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (barkIlksDirtSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -9808,11 +9803,13 @@ theorem dogBarkDirtAssignOkSourceSplit {v : DogImmutables} (evm : EVM.State)
     (evm.executionEnv.perm = true → ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm
       [ .assign .storage DirtRef (.var "DirtNew") ]
       (.ok { contract := contract, locals := locals, immutables := immStore v }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ dirtNew))) ∧
+        (evm.setStorage
+          (evm.storage.store ⟨5⟩ dirtNew)))) ∧
       (evm.executionEnv.perm = false →
         ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm
           [.assign .storage DirtRef (.var "DirtNew")] .staticViolation) := by
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ dirtNew
+  let evm' := evm.setStorage
+    (evm.storage.store ⟨5⟩ dirtNew)
   have hval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
         (.var "DirtNew") = .ok (.int (Int.ofNat dirtNew.toNat)) :=
@@ -9895,10 +9892,10 @@ theorem dogBarkIlkDirtAssignOkSource {v : DogImmutables} (evm : EVM.State)
     ExecBlock config { contract := contract, locals := locals, immutables := immStore v } evm
       [ .assign .storage (ilksF (.var "ilk") "dirt") (.var "ilkDirtNew") ]
       (.ok { contract := contract, locals := locals, immutables := immStore v }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (barkIlksDirtSlotFor I) ilkDirtNew)) := by
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (barkIlksDirtSlotFor I) ilkDirtNew
+        (evm.setStorage
+          (evm.storage.store (barkIlksDirtSlotFor I) ilkDirtNew))) := by
+  let evm' := evm.setStorage
+    (evm.storage.store (barkIlksDirtSlotFor I) ilkDirtNew)
   have hval :
       evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm
         (.var "ilkDirtNew") = .ok (.int (Int.ofNat ilkDirtNew.toNat)) :=
@@ -15639,7 +15636,7 @@ theorem RD.dogBarkVatIlksToStaticcall {v : DogImmutables} {code : ByteArray}
   exact ⟨gasWord, k', C', by simpa using rd3244⟩
 
 theorem RD.dogBarkVatIlksPostStaticcall {v : DogImmutables} {code : ByteArray}
-    {g : Sat256} {s0 evm : State} {I : ExecutionEnv}
+    {g : Sat256} {s0 evm : EVM.State} {I : ExecutionEnv}
     {σ : AccountMap}
     {mem out rdata : ByteArray} {k C : ℕ} {ret sel : UInt256} {R : List UInt256}
     (hpatch : patchRuntime dogBytecode (patches v) = some code)
@@ -25912,7 +25909,7 @@ theorem dogBarkBodyCore {v : DogImmutables} {code : ByteArray}
                                                         evmIlksPostEvm, evmIlksPostStele,
                                                         evmPostEvm, evmPostStele, evmEvm,
                                                         evmStele, initState])
-                                                  let evmFessStele :=
+                                                  let evmFessStele : EVM.State :=
                                                     { evmGrabStele with
                                                       accountMap := σFessStele,
                                                       substate := AFessStele }
@@ -26519,9 +26516,8 @@ theorem dogBarkBodyCore {v : DogImmutables} {code : ByteArray}
                                                         let evmDirtEvm :=
                                                           { evmFessEvm with accountMap := σDirt }
                                                         let evmDirtStele :=
-                                                          Stele.EVM.storageStore evmFessStele
-                                                            evmFessStele.executionEnv.codeOwner
-                                                            ⟨5⟩ dirtNew
+                                                          evmFessStele.setStorage
+                                                            (evmFessStele.storage.store ⟨5⟩ dirtNew)
                                                         have hAccountsDirt :
                                                             Eq σDirt
                                                               evmDirtStele.accountMap := by
@@ -26530,8 +26526,8 @@ theorem dogBarkBodyCore {v : DogImmutables} {code : ByteArray}
                                                             evmFessStele, evmGrabStele,
                                                             evmIlksPostStele, evmPostStele,
                                                             evmStele, initState,
-                                                            storageStore_accountMap,
-                                                            storageStore_executionEnv] using
+                                                            setStorage_storage_store_accountMap,
+                                                            setStorage_executionEnv] using
                                                             congrArg
                                                               (fun m => sstoreAccountMap
                                                                 I.codeOwner m ⟨5⟩ dirtNewEvm)
@@ -26765,7 +26761,7 @@ theorem dogBarkBodyCore {v : DogImmutables} {code : ByteArray}
                                                                 simp only [List.length_nil]
                                                                 omega)
                                                           have hilkDirtAssignOk :=
-                                                            dogBarkIlkDirtAssignOkSource (hperm := by simpa [evmDirtStele, storageStore_executionEnv, evmFessStele, evmGrabStele, evmIlksPostStele, evmPostStele, evmStele, initState] using _hperm)
+                                                            dogBarkIlkDirtAssignOkSource (hperm := by simpa [evmDirtStele, setStorage_executionEnv, evmFessStele, evmGrabStele, evmIlksPostStele, evmPostStele, evmStele, initState] using _hperm)
                                                               (v := v) evmDirtStele hsz100
                                                               hilksIlkDirtNew hilkIlkDirtNew
                                                               hIlkDirtNewGet
@@ -26785,22 +26781,20 @@ theorem dogBarkBodyCore {v : DogImmutables} {code : ByteArray}
                                                             { evmDirtEvm with
                                                               accountMap := σIlkDirt }
                                                           let evmIlkDirtStele :=
-                                                            Stele.EVM.storageStore evmDirtStele
-                                                              evmDirtStele.executionEnv.codeOwner
-                                                              (barkIlksDirtSlotFor I)
-                                                              ilkDirtNew
+                                                            evmDirtStele.setStorage
+                                                              (evmDirtStele.storage.store (barkIlksDirtSlotFor I) ilkDirtNew)
                                                           have hDirtCodeOwner :
                                                               evmDirtStele.executionEnv.codeOwner =
                                                                 I.codeOwner := by
                                                             simp [evmDirtStele, evmFessStele,
                                                               evmGrabStele, evmIlksPostStele,
                                                               evmPostStele, evmStele, initState,
-                                                              storageStore_executionEnv]
+                                                              setStorage_executionEnv]
                                                           have hAccountsIlkDirt :
                                                               Eq σIlkDirt
                                                                 evmIlkDirtStele.accountMap := by
                                                             simpa [σIlkDirt, evmIlkDirtStele,
-                                                              storageStore_accountMap,
+                                                              setStorage_storage_store_accountMap,
                                                               hDirtCodeOwner] using
                                                               congrArg
                                                                 (fun m => sstoreAccountMap
@@ -27133,21 +27127,19 @@ theorem dogBarkBodyCore {v : DogImmutables} {code : ByteArray}
                                                                 evmFessStele, evmGrabStele,
                                                                 evmIlksPostStele, evmPostStele,
                                                                 evmStele, initState,
-                                                                storageStore_executionEnv]
+                                                                setStorage_executionEnv]
                                                             have hIlkDirtSteleOrig :
                                                                 evmIlkDirtStele.σ₀ = evmEvm.σ₀ := by
                                                               calc
                                                                 evmIlkDirtStele.σ₀ = evmDirtStele.σ₀ := by
                                                                   simpa [evmIlkDirtStele] using
-                                                                    storageStore_σ₀ evmDirtStele
-                                                                      evmDirtStele.executionEnv.codeOwner
-                                                                      (barkIlksDirtSlotFor I)
-                                                                      ilkDirtNew
+                                                                    setStorage_σ₀ evmDirtStele
+                                                                      (evmDirtStele.storage.store (barkIlksDirtSlotFor I)
+                                                                        ilkDirtNew)
                                                                 _ = evmFessStele.σ₀ := by
                                                                   simpa [evmDirtStele] using
-                                                                    storageStore_σ₀ evmFessStele
-                                                                      evmFessStele.executionEnv.codeOwner
-                                                                      ⟨5⟩ dirtNew
+                                                                    setStorage_σ₀ evmFessStele
+                                                                      (evmFessStele.storage.store ⟨5⟩ dirtNew)
                                                                 _ = evmEvm.σ₀ := by
                                                                   simp [evmFessStele, evmGrabStele,
                                                                     evmIlksPostStele, evmPostStele,

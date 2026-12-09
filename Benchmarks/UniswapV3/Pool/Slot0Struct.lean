@@ -34,7 +34,7 @@ theorem readSlot0FieldOfGetter (evm : EVM.State) (name : Ident) (ty : ABI.ElemTy
     (htype : storageTypeAt? contract.storage ⟨"slot0", [.field name]⟩ = some (.elem ty))
     (heval : evalExpr? config {contract := contract, locals := ∅} evm
       (.storage ⟨"slot0", [.field name]⟩) = .ok value) :
-    solidityReadStorage? storageBackend.locate? (Stele.EVM.storage evm) ⟨"slot0", [.field name]⟩ (.elem ty) = .ok value := by
+    solidityReadStorage? storageBackend.locate? evm.storage ⟨"slot0", [.field name]⟩ (.elem ty) = .ok value := by
   have hresolve : resolveStorageRef? config {contract := contract, locals := ∅} evm
       ⟨"slot0", [.field name]⟩ = .ok (⟨"slot0", [.field name]⟩, .elem ty) :=
     resolveStorageRef?_ok (by simp)
@@ -43,7 +43,7 @@ theorem readSlot0FieldOfGetter (evm : EVM.State) (name : Ident) (ty : ABI.ElemTy
   simpa only [evalExpr?, hresolve, bind, EvalResult.bind] using heval
 
 theorem readSlot0Struct (evm : EVM.State) :
-    solidityReadStorage? storageBackend.locate? (Stele.EVM.storage evm) ⟨"slot0", []⟩ slot0StorageType =
+    solidityReadStorage? storageBackend.locate? evm.storage ⟨"slot0", []⟩ slot0StorageType =
       .ok (slot0StructValue evm.accountMap evm.executionEnv) := by
   have h0 := readSlot0FieldOfGetter evm "sqrtPriceX96" (.int (.uint ⟨160, by decide⟩)) _ rfl
     (evalSlot0SqrtPriceX96 ∅ ∅ evm (by simp))

@@ -22,10 +22,10 @@ def winningProposalVoteCountWord (sigma : AccountMap) (I : ExecutionEnv) (p : UI
     (fun acc => acc.storage.getD (winningProposalVoteCountSlot p) ⟨0⟩)
 
 def winningProposalLengthCurrent (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩
+  evm.storage.load ⟨2⟩
 
 def winningProposalVoteCountCurrent (evm : EVM.State) (p : UInt256) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (winningProposalVoteCountSlot p)
+  evm.storage.load (winningProposalVoteCountSlot p)
 
 def winningProposalCountEvaledRef (p : UInt256) : EvaledStorageRef :=
   { base := "proposals",
@@ -64,15 +64,15 @@ theorem winningProposalVoteCountSlot_spec (p : UInt256) :
 
 theorem winningProposalArrayIndexInBounds_ok (evm : EVM.State) (p : UInt256)
     (hbound : p.toNat < (winningProposalLengthCurrent evm).toNat) :
-    arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
+    arrayIndexInBounds? ballotConfig.storageBackend evm.storage ballotContract.storage "proposals" []
       (.int (Int.ofNat p.toNat)) = .ok () := by
   have hboundStorage :
       p.toNat <
-        UInt256.toNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) := by
-    simpa [winningProposalLengthCurrent] using hbound
+        UInt256.toNat (evm.storage.load ⟨2⟩) := by
+    exact hbound
   simp [arrayIndexInBounds?, storageTypeAt?, ballotContract, ballotStorageDecls]
   rw [ballotProposalsLength]
-  simp [hboundStorage]
+  simp only [if_pos hboundStorage]
 
 theorem winningProposalEvalLength (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "proposals" = none) :
@@ -85,9 +85,9 @@ theorem winningProposalEvalLength (evm : EVM.State) (locals : Store)
   rw [evalExpr?]
   simp [resolveStorageRef?, evalStorageRef, evalStorageRefSteps, proposalsRef,
     storageTypeAt?, ballotContract, ballotStorageDecls,
-    winningProposalLengthCurrent,
     EvalResult.ofOption, EvalResult.bind, bind, pure, hbaseGet]
   rw [ballotProposalsLength]
+  rfl
 
 theorem winningProposalEvalVoteCount (evm : EVM.State) (locals : Store) (p : UInt256)
     (hbaseProposals : locals.get? "proposals" = none)
@@ -106,7 +106,7 @@ theorem winningProposalEvalVoteCount (evm : EVM.State) (locals : Store) (p : UIn
       exact hp
     simp [evalExpr?, hpGet, EvalResult.ofOption]
   have hboundsOk :
-      arrayIndexInBounds? ballotConfig.storageBackend (Stele.EVM.storage evm) ballotContract.storage "proposals" []
+      arrayIndexInBounds? ballotConfig.storageBackend evm.storage ballotContract.storage "proposals" []
         (.int (Int.ofNat p.toNat)) = .ok () :=
     winningProposalArrayIndexInBounds_ok evm p hbound
   have her :
@@ -128,10 +128,10 @@ theorem winningProposalEvalVoteCount (evm : EVM.State) (locals : Store) (p : UIn
     simp [winningProposalCountEvaledRef, winningProposalVoteCountSlot_spec, ballotConfig,
       u256_add_comm]
   have hload :
-      storageLocLoad (Stele.EVM.storage evm) (wordLoc (winningProposalVoteCountSlot p)) =
+      storageLocLoad evm.storage (wordLoc (winningProposalVoteCountSlot p)) =
         .int (Int.ofNat (winningProposalVoteCountCurrent evm p).toNat) := by
     simpa [winningProposalVoteCountCurrent] using
-      (storageLocLoad_uint256_own evm (winningProposalVoteCountSlot p))
+      (storageLocLoad_uint256 evm.storage (winningProposalVoteCountSlot p))
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase) (her := her)
     (hty := hty) (hloc := hloc)]
   rw [hload]
@@ -584,12 +584,14 @@ theorem ballotWinningProposalBodyReturns (evm : EVM.State) (locals : Store)
 
 theorem winningProposalLengthWord_eq_current_init {σ σ₀ A I} {g : Sat256} :
     winningProposalLengthWord σ I =
-      winningProposalLengthCurrent (initState σ σ₀ g A I) := rfl
+      winningProposalLengthCurrent (initState σ σ₀ g A I) :=
+  (storage_initState_load σ σ₀ g A I _).symm
 
 theorem winningProposalVoteCountWord_eq_current_init {σ σ₀ A I} {g : Sat256}
     (p : UInt256) :
     winningProposalVoteCountWord σ I p =
-      winningProposalVoteCountCurrent (initState σ σ₀ g A I) p := rfl
+      winningProposalVoteCountCurrent (initState σ σ₀ g A I) p :=
+  (storage_initState_load σ σ₀ g A I _).symm
 
 theorem winningProposalLoopAux_init {σ σ₀ A I} {g : Sat256} :
     ∀ fuel p winningVoteCount winningProposal,

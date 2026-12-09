@@ -44,8 +44,7 @@ theorem cureSayBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (sayWord σ I).toNat))])) := by
-    simpa [sayTransition, sayWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       cureUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := sayRef) (er := ({ base := "say", steps := [] } : EvaledStorageRef))
@@ -53,6 +52,8 @@ theorem cureSayBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [sayRef])
         (by simp [evalStorageRef, evalStorageRefSteps, sayRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [sayTransition, sayWord, solcSlotWordAt] using h
   exact cureUint256GetterBodyCore (entry := ⟨716⟩) (returnPc := ⟨343⟩)
     (routine := ⟨3344⟩) (slot := ⟨9⟩)
     hcode (cureDispatchSay hsel) (cureDecode_say hsz)

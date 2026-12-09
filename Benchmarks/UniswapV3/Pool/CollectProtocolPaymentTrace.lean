@@ -75,7 +75,7 @@ theorem SourceState.collectProtocolFeeState {s0 ee σ evm} (hs : SourceState s0 
     (second : Bool) (amount : UInt256) :
     SourceState s0 ee (collectProtocolFeeMap σ ee second amount)
       (collectProtocolFeeState evm second amount) := by
-  have h := hs.readModifyWrite ⟨3⟩ (fun old => protocolFeeUpdateWord second old
+  have h := hs.slotReadModifyWrite ⟨3⟩ (fun old => protocolFeeUpdateWord second old
     (UInt256.sub (protocolFeesWord second σ ee) amount))
   simpa only [collectProtocolFeeMap, Benchmarks.UniswapV3.Pool.collectProtocolFeeState,
     storeProtocolFee, hs.accounts, hs.env, solcSlotWordAt] using h

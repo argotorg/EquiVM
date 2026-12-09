@@ -29,7 +29,7 @@ theorem tickCrossMemory_hash_compiled (mem : ByteArray) (id tick : UInt256) :
 theorem tickCrossField_load {evm : EVM.State} {I : ExecutionEnv} (hI : evm.executionEnv = I)
     (id : UInt256) (tick : Int) (field : TickField) :
     tickFieldWord evm id tick field = solcSlotWordAt (field.slot (tickSlot id tick)) evm.accountMap I :=
-  storageLoad_codeOwner_eq_solcSlotWordAt _ I _ (by rw [hI])
+  storage_load_eq_solcSlotWordAt _ I _ hI
 
 def tickCrossAccounts (σ : AccountMap) (I : ExecutionEnv) (id : UInt256) (tick : Int)
     (growth0 growth1 : UInt256) : AccountMap :=
@@ -44,14 +44,14 @@ theorem tickCrossPost_accounts {evm : EVM.State} {I : ExecutionEnv} (hI : evm.ex
       tickCrossAccounts evm.accountMap I id tick growth0 growth1 := by
   have h0 := tickCrossField_load hI id tick .feeGrowthOutside0
   have hI1 : (tickCrossWrite0 evm id tick growth0).executionEnv = I := by
-    rw [tickCrossWrite0, storageStore_executionEnv, hI]
+    rw [tickCrossWrite0, setStorage_executionEnv, hI]
   have hs1 : (tickCrossWrite0 evm id tick growth0).accountMap =
       sstoreAccountMap I.codeOwner evm.accountMap (tickSlot id tick + ⟨1⟩)
         (UInt256.sub growth0 (solcSlotWordAt (tickSlot id tick + ⟨1⟩) evm.accountMap I)) := by
-    rw [tickCrossWrite0, storageStore_accountMap, hI, h0]
+    rw [tickCrossWrite0, setStorage_storage_store_accountMap, hI, h0]
     rfl
   have h1 := tickCrossField_load hI1 id tick .feeGrowthOutside1
-  rw [tickCrossPost, storageStore_accountMap, hI1, h1, hs1]
+  rw [tickCrossPost, setStorage_storage_store_accountMap, hI1, h1, hs1]
   rfl
 
 theorem tickCrossNet_compiled {evm : EVM.State} {I : ExecutionEnv} (hI : evm.executionEnv = I)

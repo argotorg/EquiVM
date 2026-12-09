@@ -12,12 +12,12 @@ def vaultControllerCall (controllerLocal resultLocal callName : Ident) : List St
 def vaultControllerCallLocals (locals : Store) (evm : EVM.State) (controllerLocal resultLocal : Ident)
     (value : Value) : Store :=
   (locals.insert controllerLocal (.address (AccountAddress.ofUInt256
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)))).insert resultLocal value
+    (evm.storage.load ⟨3⟩)))).insert resultLocal value
 
 theorem vaultControllerRead (evm : EVM.State) (locals : Store) (hbase : locals.get? "_controller" = none) :
     evalExpr? config {contract := contract, locals := locals} evm
       (.cast (.storage {base := "_controller", steps := []}) (.elem .address)) =
-      .ok (.address (AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))) := by
+      .ok (.address (AccountAddress.ofUInt256 (evm.storage.load ⟨3⟩))) := by
   rw [accountAddress_ofUInt256_eq_ofNat_toNat]
   exact vaultControllerEval evm locals hbase
 
@@ -25,14 +25,14 @@ theorem vaultControllerCallSuccess {evm evm' : EVM.State} {locals : Store} {valu
     {controllerLocal resultLocal callName : Ident} {out : ByteArray}
     (hbase : locals.get? "_controller" = none)
     (hcall : typedCallViaEVM config evm
-      (AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))
+      (AccountAddress.ofUInt256 (evm.storage.load ⟨3⟩))
       callName 0 [] (true, evm', out) false)
     (hdecode : config.externalABI.decode? callName out = some [value]) :
     ExecBlock config {contract := contract, locals := locals} evm
       (vaultControllerCall controllerLocal resultLocal callName)
       (.ok {contract := contract, locals := vaultControllerCallLocals locals evm controllerLocal resultLocal value} evm') := by
   apply ExecBlock.consNormal (ExecStmt.letDecl (vaultControllerRead evm locals hbase))
-  apply ExecBlock.consNormal (ExecStmt.externalCallSuccess (hperm := Or.inl rfl) (target := AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))
+  apply ExecBlock.consNormal (ExecStmt.externalCallSuccess (hperm := Or.inl rfl) (target := AccountAddress.ofUInt256 (evm.storage.load ⟨3⟩))
     (sendVal := 0) (argVals := []) (value := [value])
     (by simp [evalExpr?, EvalResult.ofOption])
     (by simp [evalExpr?, pure]) (by simp [evalExprs?, pure])
@@ -43,12 +43,12 @@ theorem vaultControllerCallFailure {evm evm' : EVM.State} {locals : Store}
     {controllerLocal resultLocal callName : Ident} {out : ByteArray}
     (hbase : locals.get? "_controller" = none)
     (hcall : typedCallViaEVM config evm
-      (AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))
+      (AccountAddress.ofUInt256 (evm.storage.load ⟨3⟩))
       callName 0 [] (false, evm', out) false) :
     ExecBlock config {contract := contract, locals := locals} evm
       (vaultControllerCall controllerLocal resultLocal callName) .reverted := by
   apply ExecBlock.consNormal (ExecStmt.letDecl (vaultControllerRead evm locals hbase))
-  exact ExecBlock.consRevert (ExecStmt.externalCallFailure (hperm := Or.inl rfl) (target := AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))
+  exact ExecBlock.consRevert (ExecStmt.externalCallFailure (hperm := Or.inl rfl) (target := AccountAddress.ofUInt256 (evm.storage.load ⟨3⟩))
     (sendVal := 0) (argVals := [])
     (by simp [evalExpr?, EvalResult.ofOption])
     (by simp [evalExpr?, pure]) (by simp [evalExprs?, pure])
@@ -58,19 +58,19 @@ theorem vaultControllerCallDecodeFailure {evm evm' : EVM.State} {locals : Store}
     {controllerLocal resultLocal callName : Ident} {out : ByteArray}
     (hbase : locals.get? "_controller" = none)
     (hcall : typedCallViaEVM config evm
-      (AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))
+      (AccountAddress.ofUInt256 (evm.storage.load ⟨3⟩))
       callName 0 [] (true, evm', out) false)
     (hdecode : config.externalABI.decode? callName out = none) :
     ExecBlock config {contract := contract, locals := locals} evm
       (vaultControllerCall controllerLocal resultLocal callName) .reverted := by
   apply ExecBlock.consNormal (ExecStmt.letDecl (vaultControllerRead evm locals hbase))
-  exact ExecBlock.consRevert (ExecStmt.externalCallReturnDecodeRevert (hperm := Or.inl rfl) (target := AccountAddress.ofUInt256 (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))
+  exact ExecBlock.consRevert (ExecStmt.externalCallReturnDecodeRevert (hperm := Or.inl rfl) (target := AccountAddress.ofUInt256 (evm.storage.load ⟨3⟩))
     (sendVal := 0) (argVals := [])
     (by simp [evalExpr?, EvalResult.ofOption])
     (by simp [evalExpr?, pure]) (by simp [evalExprs?, pure])
     (by simpa only [address_of_val] using hcall) hdecode)
 
-def vaultControllerCallOutcome (s0 evm : State) (I : ExecutionEnv) (g : Sat256)
+def vaultControllerCallOutcome (s0 evm : EVM.State) (I : ExecutionEnv) (g : Sat256)
     (locals : Store) (controllerLocal resultLocal callName : Ident) (next : UInt256)
     (R : List UInt256) (mem : ByteArray) (outOffset : UInt256) : Prop :=
   (∃ (evm' : State) (σ' : AccountMap) (out : ByteArray) (aw' : UInt256) (k' C' : Nat),
@@ -84,7 +84,7 @@ def vaultControllerCallOutcome (s0 evm : State) (I : ExecutionEnv) (g : Sat256)
     (ExecBlock config {contract := contract, locals := locals} evm
       (vaultControllerCall controllerLocal resultLocal callName) .reverted ∧ RDrev vaultBytecode g s0)
 
-theorem vaultControllerWordCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem vaultControllerWordCall {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap}
     {k C : Nat} {pc next gasArg inOffset outOffset : UInt256} {R : List UInt256}
     {locals : Store} {controllerLocal resultLocal callName : Ident}
@@ -107,8 +107,8 @@ theorem vaultControllerWordCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (gasArg :: codeOwnerStorageWord I σ ⟨3⟩ :: inOffset :: ⟨4⟩ :: outOffset :: ⟨32⟩ :: R)
       mem aw rdata σ k C) :
     vaultControllerCallOutcome s0 evm I g locals controllerLocal resultLocal callName next R mem outOffset := by
-  have hread : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩ =
-      codeOwnerStorageWord I σ ⟨3⟩ := hs.storageRead _
+  have hread : evm.storage.load ⟨3⟩ =
+      codeOwnerStorageWord I σ ⟨3⟩ := SourceState.slotRead hs _
   rcases staticWordCallBridge (nextStack := fun _ => R) hs hstack hpc hcd hbuffer hpass hfail hshort h with
     ⟨evm', σ', out, aw', k', C', h32, hout, hcall, hs', rdNext⟩ |
     ⟨evm', out, hcall, hrev⟩ | ⟨evm', out, hcall, hlt, hrev⟩

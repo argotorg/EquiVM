@@ -23,19 +23,20 @@ theorem safeEvalThreshold (evm : EVM.State) (value : UInt256) :
       .ok (.int (Int.ofNat value.toNat)) := by
   simp [thresholdFrame, thresholdArgs, evalExpr?, EvalResult.ofOption]
 
-theorem safeThresholdBound (evm : EVM.State) (value : UInt256) :
+theorem safeThresholdBound (evm : EVM.State) {s : SlotMap} (hs : evm.storage = s)
+    (value : UInt256) :
     evalExpr? config (thresholdFrame value) evm (leE (.var "_threshold") (.storage ownerCountRef)) =
-      .ok (.bool (decide (value.toNat ≤
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat))) := by
+      .ok (.bool (decide (value.toNat ≤ (s.load ⟨3⟩).toNat))) := by
   have hload : evalExpr? config (thresholdFrame value) evm (.storage ownerCountRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat)) := by
+      .ok (.int (Int.ofNat (s.load ⟨3⟩).toNat)) := by
     apply evalExpr_storage_scalar_value (er := { base := "ownerCount" }) (loc := uint256Loc ⟨3⟩)
     · simp [thresholdFrame, thresholdArgs, ownerCountRef]
     · simp [evalStorageRef, evalStorageRefSteps, ownerCountRef, EvalResult.bind, bind, pure]
     · rfl
     · rfl
     · rfl
-    · exact storageLocLoad_uint256_own evm ⟨3⟩
+    · rw [hs]
+      exact storageLocLoad_uint256 s ⟨3⟩
   rw [leE, evalExpr_binary_nonshort (by decide) (by decide), safeEvalThreshold, hload]
   simp [evalBinaryOp?, EvalResult.bind, bind]
 
@@ -47,10 +48,11 @@ theorem safeThresholdNonzero (evm : EVM.State) (value : UInt256) :
   apply Bool.eq_iff_iff.mpr
   simp only [beq_iff_eq, Value.int.injEq, decide_eq_true_eq, Int.natCast_eq_zero]
 
-theorem safeAssignThreshold (evm : EVM.State) (value : UInt256) :
-    assignStorageRef? config (thresholdFrame value) evm .storage thresholdRef
-      (.int (Int.ofNat value.toNat)) = .ok (thresholdFrame value,
-        Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ value) := by
+theorem safeAssignThreshold {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256) :
+    assignStorageRef? config (thresholdFrame value) (evm₀.setStorage s) .storage
+      thresholdRef (.int (Int.ofNat value.toNat)) = .ok (thresholdFrame value,
+        evm₀.setStorage (s.store ⟨4⟩ value)) := by
   apply assignStorageRef_storage_scalar_value (er := { base := "threshold" }) (loc := uint256Loc
     ⟨4⟩)
   · simp [thresholdFrame, thresholdArgs, thresholdRef]
@@ -59,43 +61,49 @@ theorem safeAssignThreshold (evm : EVM.State) (value : UInt256) :
   · rfl
   · rfl
   · exact .inl ⟨_, rfl⟩
-  · exact storageLocStore_uint256_own evm ⟨4⟩ value
+  · exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨4⟩ value)
 
-theorem safeThresholdSource (evm : EVM.State) (value : UInt256)
-    (hle : value.toNat ≤ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat)
+theorem safeThresholdSource {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256)
+    (hle : value.toNat ≤ (s.load ⟨3⟩).toNat)
     (hnz : value ≠ ⟨0⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecFuncBody config (thresholdFrame value) evm changeThresholdBodyFunction.body
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecFuncBody config (thresholdFrame value) (evm₀.setStorage s)
+      changeThresholdBodyFunction.body
       (.returned (thresholdFrame value)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ value) none) := by
+        (evm₀.setStorage (s.store ⟨4⟩ value)) none) := by
   have hn : value.toNat ≠ 0 := fun h ↦ hnz (uint256_toNat_eq_zero h)
-  exact .execBlockOK (.consNormal (.requireTrue (by simpa [hle] using safeThresholdBound evm value))
-    (.consNormal (.requireTrue (by simpa [hn] using safeThresholdNonzero evm value))
-      (.consNormal (.assign (hperm := Or.inr hperm) (safeEvalThreshold evm value) (safeAssignThreshold evm value))
-        (.consNormal (.emit (hperm := by simpa only [storageStore_executionEnv] using hperm) (evalExprs?_singleton (safeEvalThreshold _ value))) .nil))))
+  exact .execBlockOK (.consNormal (.requireTrue (by simpa [hle] using safeThresholdBound _ (storage_setStorage hex s) value))
+    (.consNormal (.requireTrue (by simpa [hn] using safeThresholdNonzero _ value))
+      (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) (safeEvalThreshold _ value) (safeAssignThreshold hex s value))
+        (.consNormal (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (evalExprs?_singleton (safeEvalThreshold _ value))) .nil))))
 
-theorem safeThresholdSourceStatic (evm : EVM.State) (value : UInt256)
-    (hle : value.toNat ≤ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat)
-    (hnz : value ≠ ⟨0⟩) (hperm : evm.executionEnv.perm = false) :
-    ExecFuncBody config (thresholdFrame value) evm changeThresholdBodyFunction.body
-      .staticViolation := by
+theorem safeThresholdSourceStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256)
+    (hle : value.toNat ≤ (s.load ⟨3⟩).toNat)
+    (hnz : value ≠ ⟨0⟩) (hperm : evm₀.executionEnv.perm = false) :
+    ExecFuncBody config (thresholdFrame value) (evm₀.setStorage s)
+      changeThresholdBodyFunction.body .staticViolation := by
   have hn : value.toNat ≠ 0 := fun h ↦ hnz (uint256_toNat_eq_zero h)
   exact .execBlockStatic
-    (.consNormal (.requireTrue (by simpa [hle] using safeThresholdBound evm value))
-      (.consNormal (.requireTrue (by simpa [hn] using safeThresholdNonzero evm value))
-        (.consStatic (.assignStatic (safeEvalThreshold evm value)
-          (safeAssignThreshold evm value) hperm))))
+    (.consNormal (.requireTrue (by simpa [hle] using safeThresholdBound _ (storage_setStorage hex s) value))
+      (.consNormal (.requireTrue (by simpa [hn] using safeThresholdNonzero _ value))
+        (.consStatic (.assignStatic (safeEvalThreshold _ value)
+          (safeAssignThreshold hex s value)
+          (by simpa only [setStorage_executionEnv] using hperm)))))
 
-theorem safeThresholdSourceTooLarge (evm : EVM.State) (value : UInt256)
-    (hle : ¬ value.toNat ≤ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat) :
+theorem safeThresholdSourceTooLarge (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (value : UInt256)
+    (hle : ¬ value.toNat ≤ (s.load ⟨3⟩).toNat) :
     ExecFuncBody config (thresholdFrame value) evm changeThresholdBodyFunction.body .reverted :=
-  .execBlockRevert (.consRevert (.requireFalse (by simpa [hle] using safeThresholdBound evm value)))
+  .execBlockRevert (.consRevert (.requireFalse (by simpa [hle] using safeThresholdBound evm hs value)))
 
-theorem safeThresholdSourceZero (evm : EVM.State) :
+theorem safeThresholdSourceZero (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) :
     ExecFuncBody config (thresholdFrame ⟨0⟩) evm changeThresholdBodyFunction.body .reverted := by
   exact .execBlockRevert (.consNormal (.requireTrue
     (by simpa only [show (⟨0⟩ : UInt256).toNat = 0 by rfl, Nat.zero_le, decide_true]
-      using safeThresholdBound evm ⟨0⟩))
+      using safeThresholdBound evm hs ⟨0⟩))
     (.consRevert (.requireFalse (by simpa using safeThresholdNonzero evm ⟨0⟩))))
 
 theorem safeThresholdReach {I g s0 σ k C aw mem rdata} {value : UInt256} {R : List UInt256}

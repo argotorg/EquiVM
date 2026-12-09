@@ -28,7 +28,7 @@ theorem transferFromBalanceCore {σ σ₀ A I} {g : UInt256}
     runtimeRefinementFor config contract σ σ₀ g A I (immStore v) := by
   obtain ⟨aws, ks, Cs, rdSub⟩ := transferFromBalanceLoadTrace v hstack hmem h
   have hload : balanceWord evm sender id = solcSlotWordAt (balanceSlot sender id) evm.accountMap I :=
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (congrArg ExecutionEnv.codeOwner henv)
+    storage_load_eq_solcSlotWordAt evm I _ henv
   rw [← hload] at rdSub
   rw [balanceTransferResult, henv] at hbody
   by_cases hsub : amount.toNat ≤ (balanceWord evm sender id).toNat
@@ -50,16 +50,15 @@ theorem transferFromBalanceCore {σ σ₀ A I} {g : UInt256}
       have henv1 : evm1.executionEnv = I := (balancePost_env _ _ _ _).trans henv
       have hacc1 : sstoreAccountMap I.codeOwner evm.accountMap (balanceSlot sender id)
           (UInt256.sub (balanceWord evm sender id) amount) = evm1.accountMap := by
-        change _ = (Stele.EVM.storageStore evm evm.executionEnv.codeOwner _ _).accountMap
-        rw [henv]
-        exact (storageStore_accountMap _ _ _ _).symm
+        change _ = (evm.setStorage (evm.storage.store _ _)).accountMap
+        rw [setStorage_storage_store_accountMap, henv]
       have hmem1 := nestedMappingMemory_size sender id ⟨4⟩ hmem
       obtain ⟨awr, kr, Cr, rdAdd⟩ := transferFromBalanceCreditTrace v hstack hmem1 hc hperm rdStore
       have hload2 : balanceWord evm1 receiver id = solcSlotWordAt (balanceSlot receiver id)
           (sstoreAccountMap I.codeOwner evm.accountMap (balanceSlot sender id)
             (UInt256.sub (balanceWord evm sender id) amount)) I := by
         rw [hacc1]
-        exact storageLoad_codeOwner_eq_solcSlotWordAt evm1 I _ (congrArg ExecutionEnv.codeOwner henv1)
+        exact storage_load_eq_solcSlotWordAt evm1 I _ henv1
       rw [← hload2] at rdAdd
       by_cases hadd : (balanceWord evm1 receiver id).toNat + amount.toNat < UInt256.size
       · rw [if_pos hadd] at hbody
@@ -78,9 +77,8 @@ theorem transferFromBalanceCore {σ σ₀ A I} {g : UInt256}
             (balanceSlot receiver id) (balanceWord evm1 receiver id + amount) =
             (balanceTransferPost evm sender receiver id amount).accountMap := by
           rw [hacc1]
-          change _ = (Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner _ _).accountMap
-          rw [henv1]
-          exact (storageStore_accountMap _ _ _ _).symm
+          change _ = (evm1.setStorage (evm1.storage.store _ _)).accountMap
+          rw [setStorage_storage_store_accountMap, henv1]
         exact hret.reEquivExecutionGen hcode hd hdec hbody hacc2
           (returnEquiv_of_encode (boolReturnEncoding true))
       · rw [if_neg hadd] at hbody

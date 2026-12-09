@@ -33,13 +33,6 @@ namespace Reasoning.Theory
 abbrev codeOwnerStorageWord (ee : ExecutionEnv) (σ : AccountMap) (slot : UInt256) : UInt256 :=
   σ.get? ee.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD slot ⟨0⟩)
 
-theorem codeOwnerStorageWord_initState {σ σ₀ A I} {g : Sat256}
-    (slot : UInt256) :
-    Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner slot =
-      codeOwnerStorageWord I σ slot := by
-  simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
-    codeOwnerStorageWord]
-
 -- EVM storage uses `getD`; this packages the key inequality as the comparison needed by Std.
 theorem storage_getD_insert_ne (storage : Storage) (readSlot writeSlot val default : UInt256)
     (hne : readSlot ≠ writeSlot) :
@@ -110,22 +103,22 @@ def uint256Loc (slot : UInt256) : StorageLoc :=
 
 theorem storageLocLoad_uint256 (s : SlotMap) (slot : UInt256) :
     storageLocLoad s (uint256Loc slot) =
-      .int (Int.ofNat (SlotMap.load s slot).toNat) := by
+      .int (Int.ofNat (s.load slot).toNat) := by
   have htakeNat :
       (EVM.Word.toBytesLEWithSizeProof
-          (SlotMap.load s slot)).1.extract 0 32 =
+          (s.load slot)).1.extract 0 32 =
         (EVM.Word.toBytesLEWithSizeProof
-          (SlotMap.load s slot)).1 := by
+          (s.load slot)).1 := by
     rw [List.extract_eq_take_drop, List.drop_zero]
     apply List.take_of_length_le
     rw [(EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).2]
+      (s.load slot)).2]
   have htakeFin :
       (EVM.Word.toBytesLEWithSizeProof
-          (SlotMap.load s slot)).1.extract 0
+          (s.load slot)).1.extract 0
             (32 : Fin 33).val =
         (EVM.Word.toBytesLEWithSizeProof
-          (SlotMap.load s slot)).1 := by
+          (s.load slot)).1 := by
     exact htakeNat
   unfold storageLocLoad uint256Loc wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
@@ -136,22 +129,22 @@ theorem storageLocLoad_uint256 (s : SlotMap) (slot : UInt256) :
   · exact Int.natCast_nonneg _
   · apply Int.ofNat_lt.mpr
     change fromBytes' ((EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1.extract 0 32) <
+      (s.load slot)).1.extract 0 32) <
         EVM.twoPow 256
     rw [htakeNat]
     have hle := EVM.fromBytes'_le (bs := (EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1)
+      (s.load slot)).1)
     rw [(EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).2] at hle
+      (s.load slot)).2] at hle
     exact hle
 
 theorem storageLocStore_uint256 (s : SlotMap) (slot val : UInt256) :
     storageLocStore s (uint256Loc slot) (.int (Int.ofNat val.toNat)) =
-      some (SlotMap.store s slot val) := by
+      some (s.store slot val) := by
   unfold storageLocStore storageLocWriteWord uint256Loc
   simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (SlotMap.load s slot)).2
+    (s.load slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof val).2
   congr 2
   apply u256_inj
@@ -171,16 +164,16 @@ def bytes32Loc (slot : UInt256) : StorageLoc :=
 theorem storageLocLoad_bytes32 (s : SlotMap) (slot : UInt256) :
     storageLocLoad s (bytes32Loc slot) =
       .fixedBytes ⟨31, by decide⟩
-        (EVM.Word.toBytesBE (SlotMap.load s slot)) := by
+        (EVM.Word.toBytesBE (s.load slot)) := by
   have htake :
       (EVM.Word.toBytesLEWithSizeProof
-          (SlotMap.load s slot)).1.extract 0 (32 : Fin 33).val =
+          (s.load slot)).1.extract 0 (32 : Fin 33).val =
         (EVM.Word.toBytesLEWithSizeProof
-          (SlotMap.load s slot)).1 := by
+          (s.load slot)).1 := by
     rw [List.extract_eq_take_drop, List.drop_zero]
     exact List.take_of_length_le (by
       rw [(EVM.Word.toBytesLEWithSizeProof
-        (SlotMap.load s slot)).2]
+        (s.load slot)).2]
       norm_num)
   unfold storageLocLoad bytes32Loc wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
@@ -193,11 +186,11 @@ theorem storageLocLoad_bytes32 (s : SlotMap) (slot : UInt256) :
 theorem storageLocStore_bytes32 (s : SlotMap) (slot word : UInt256) (v : Value)
     (hval : valueToWord v = some word) :
     storageLocStore s (bytes32Loc slot) v =
-      some (SlotMap.store s slot word) := by
+      some (s.store slot word) := by
   unfold storageLocStore storageLocWriteWord bytes32Loc
   simp only [hval, bind, Option.bind]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (SlotMap.load s slot)).2
+    (s.load slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof word).2
   congr 2
   apply u256_inj
@@ -218,27 +211,27 @@ theorem storageLocLoad_uint_offset0 (s : SlotMap) (slot : UInt256)
         { slot := slot, offset := 0, size := size, hbound := hbound,
           type := .int (.uint width) } =
       .int (Int.ofNat (UInt256.land
-        (SlotMap.load s slot)
+        (s.load slot)
         (UInt256.ofNat (2 ^ (8 * size.val) - 1))).toNat) := by
   unfold storageLocLoad wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
   rw [normalizeInt_uint_eq_self]
   · change Value.int (Int.ofNat (fromBytes' (((EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1).extract 0 size.val))) = _
+      (s.load slot)).1).extract 0 size.val))) = _
     rw [List.extract_eq_take_drop, List.drop_zero]
     simpa [Nat.sub_zero] using
       fromBytes'_take_wordLE_land_mask
-        (SlotMap.load s slot) size.val hbits
+        (s.load slot) size.val hbits
   · exact Int.natCast_nonneg _
   · apply Int.ofNat_lt.mpr
     change fromBytes' (((EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1).extract 0 size.val) <
+      (s.load slot)).1).extract 0 size.val) <
         EVM.twoPow width.val
     rw [List.extract_eq_take_drop, List.drop_zero, hwidth]
     have hle := EVM.fromBytes'_le (bs := (EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1.take size.val)
+      (s.load slot)).1.take size.val)
     rw [List.length_take, (EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).2,
+      (s.load slot)).2,
       Nat.min_eq_left (by omega)] at hle
     exact hle
 
@@ -251,30 +244,30 @@ theorem storageLocLoad_uint_offset (s : SlotMap) (slot : UInt256)
         { slot := slot, offset := offset, size := size, hbound := hbound,
           type := .int (.uint width) } =
       .int (Int.ofNat (UInt256.land
-        (UInt256.div (SlotMap.load s slot)
+        (UInt256.div (s.load slot)
           (UInt256.ofNat (256 ^ offset.val)))
           (UInt256.ofNat (256 ^ size.val - 1))).toNat) := by
   unfold storageLocLoad wordToElem
   change Value.int (normalizeInt (.uint width) (Int.ofNat (fromBytes'
     ((EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1.extract
+      (s.load slot)).1.extract
         offset.val (offset.val + size.val))))) = _
   rw [normalizeInt_uint_eq_self]
   · rw [List.extract_eq_take_drop]
     simpa [Nat.add_sub_cancel_left] using
       fromBytes'_drop_take_wordLE_land_div_mask
-        (SlotMap.load s slot) offset.val size.val hoff hsize
+        (s.load slot) offset.val size.val hoff hsize
   · exact Int.natCast_nonneg _
   · apply Int.ofNat_lt.mpr
     change fromBytes' (((EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1).extract
+      (s.load slot)).1).extract
         offset.val (offset.val + size.val)) < EVM.twoPow width.val
     rw [List.extract_eq_take_drop, Nat.add_sub_cancel_left, hwidth]
     have hle := EVM.fromBytes'_le (bs := ((EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1.drop offset.val).take
+      (s.load slot)).1.drop offset.val).take
         size.val)
     rw [List.length_take, List.length_drop, (EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).2,
+      (s.load slot)).2,
       Nat.min_eq_left (by omega)] at hle
     exact hle
 
@@ -327,9 +320,9 @@ theorem solidityShortBytesValid_lt32 {len : UInt256}
   have hlt := ult_ne_zero_toNat_lt hltNe
   simpa [show (⟨32⟩ : UInt256).toNat = 32 from by decide] using hlt
 
-theorem checkBytesPacked_of_storageLoad_land_one_zero {s : SlotMap}
+theorem checkBytesPacked_of_load_land_one_zero {s : SlotMap}
     {base header : UInt256}
-    (hload : SlotMap.load s base = header)
+    (hload : s.load base = header)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩) :
     checkBytesPacked base s = true := by
   unfold checkBytesPacked
@@ -350,9 +343,9 @@ theorem checkBytesPacked_of_storageLoad_land_one_zero {s : SlotMap}
             rw [show 2 % UInt256.size = 2 from by norm_num [UInt256.size], hnmod]
           simp [hfin]
 
-theorem checkBytesPacked_of_storageLoad_land_one_ne_zero {s : SlotMap}
+theorem checkBytesPacked_of_load_land_one_ne_zero {s : SlotMap}
     {base header : UInt256}
-    (hload : SlotMap.load s base = header)
+    (hload : s.load base = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩) :
     checkBytesPacked base s = false := by
   have hlandOne : UInt256.land header ⟨1⟩ = ⟨1⟩ := by
@@ -397,13 +390,13 @@ def addressOffset0Loc (slot : UInt256) : StorageLoc :=
 theorem storageLocLoad_address_offset0 (s : SlotMap) (slot : UInt256) :
     storageLocLoad s (addressOffset0Loc slot) =
       .address (AccountAddress.ofNat
-        (UInt256.land (SlotMap.load s slot)
+        (UInt256.land (s.load slot)
           solcAddrMask).toNat) := by
   unfold storageLocLoad addressOffset0Loc wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
   change Value.address (AccountAddress.ofNat
       (fromBytes' (((EVM.Word.toBytesLEWithSizeProof
-        (SlotMap.load s slot)).1).extract 0 20))) = _
+        (s.load slot)).1).extract 0 20))) = _
   rw [List.extract_eq_take_drop, List.drop_zero]
   rw [fromBytes'_take20_wordLE_solcAddrMask]
 
@@ -486,9 +479,9 @@ theorem storageLocStore_address_offset0 (s : SlotMap)
     (slot addr : UInt256) (hcanon : addr.toNat < EVM.addressModulus) :
     storageLocStore s (addressOffset0Loc slot)
         (.address (AccountAddress.ofNat addr.toNat)) =
-      some (SlotMap.store s slot
+      some (s.store slot
         (setAddressOffset0Word
-          (SlotMap.load s slot) addr)) := by
+          (s.load slot) addr)) := by
   unfold storageLocStore storageLocWriteWord addressOffset0Loc
   simp only [valueToWord_address_ofNat_canonical addr hcanon, bind, Option.bind]
   have hvlen := (EVM.Word.toBytesLEWithSizeProof addr).2
@@ -498,7 +491,7 @@ theorem storageLocStore_address_offset0 (s : SlotMap)
       (List.take (0 : Fin 32).val _ ++ List.take (20 : Fin 33).val _
         ++ List.drop ((0 : Fin 32).val + (20 : Fin 33).val) _) =
         (setAddressOffset0Word
-          (SlotMap.load s slot) addr).toNat
+          (s.load slot) addr).toNat
   rw [show (0 : Fin 32).val = 0 from rfl, show (20 : Fin 33).val = 20 from rfl,
     List.take_zero, List.nil_append]
   rw [fromBytes'_append, fromBytes'_take20_wordLE_solcAddrMask, fromBytes'_drop_wordLE]
@@ -522,13 +515,13 @@ theorem storageLocLoad_address_offset1 (s : SlotMap) (slot : UInt256)
         { slot := slot, offset := 1, size := 20, hbound := hbound, type := .address } =
       .address (AccountAddress.ofNat
         (UInt256.land
-          (UInt256.div (SlotMap.load s slot) ⟨256⟩)
+          (UInt256.div (s.load slot) ⟨256⟩)
           solcAddrMask).toNat) := by
   unfold storageLocLoad wordToElem
   simp only [Fin.val_one]
   change Value.address (AccountAddress.ofNat
       (fromBytes' (((EVM.Word.toBytesLEWithSizeProof
-        (SlotMap.load s slot)).1).extract 1 21))) = _
+        (s.load slot)).1).extract 1 21))) = _
   rw [List.extract_eq_take_drop, fromBytes'_drop1_take20_wordLE_solcAddrMask]
 
 /-! ## Packed bool storage at byte offset 0 -/
@@ -543,29 +536,29 @@ def setBoolOffset0Word (old word : UInt256) : UInt256 :=
 theorem storageLocLoad_bool_offset0 (s : SlotMap) (slot : UInt256) :
     storageLocLoad s (boolOffset0Loc slot) =
       wordToElem .bool
-        (UInt256.land (SlotMap.load s slot) ⟨255⟩) := by
+        (UInt256.land (s.load slot) ⟨255⟩) := by
   unfold storageLocLoad boolOffset0Loc
   simp only [Fin.val_zero, Nat.zero_add]
   congr
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).1.take 1) = _
+      (s.load slot)).1.take 1) = _
   rw [fromBytes'_take_wordLE_land_mask (n := 1) _ (by decide)]
   rfl
 
 theorem storageLocLoad_bool_offset0_false (s : SlotMap) (slot : UInt256)
-    (hzero : UInt256.land (SlotMap.load s slot) ⟨255⟩ =
+    (hzero : UInt256.land (s.load slot) ⟨255⟩ =
       ⟨0⟩) :
     storageLocLoad s (boolOffset0Loc slot) = .bool false := by
   rw [storageLocLoad_bool_offset0 s slot]
   simp [wordToElem, hzero]
 
 theorem storageLocLoad_bool_offset0_true (s : SlotMap) (slot : UInt256)
-    (hnz : UInt256.land (SlotMap.load s slot) ⟨255⟩ ≠
+    (hnz : UInt256.land (s.load slot) ⟨255⟩ ≠
       ⟨0⟩) :
     storageLocLoad s (boolOffset0Loc slot) = .bool true := by
   rw [storageLocLoad_bool_offset0 s slot]
   have hbeq :
-      ((UInt256.land (SlotMap.load s slot) ⟨255⟩).val == 0) =
+      ((UInt256.land (s.load slot) ⟨255⟩).val == 0) =
         false := by
     rw [beq_eq_false_iff_ne]
     intro hval
@@ -784,14 +777,14 @@ theorem packedSetFalseWord_toNat (w : UInt256) :
 
 theorem storageLocStore_bool_true_offset0 (s : SlotMap) (slot : UInt256) :
     storageLocStore s (boolOffset0Loc slot) (.bool true) =
-      some (SlotMap.store s slot
+      some (s.store slot
         (UInt256.lor
-          (UInt256.land (SlotMap.load s slot)
+          (UInt256.land (s.load slot)
             (UInt256.lnot ⟨255⟩)) ⟨1⟩)) := by
   unfold storageLocStore storageLocWriteWord boolOffset0Loc
   simp only [valueToWord, Bool.toUInt256_true, bind, Option.bind]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (SlotMap.load s slot)).2
+    (s.load slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof (⟨1⟩ : UInt256)).2
   congr 2
   apply u256_inj
@@ -799,7 +792,7 @@ theorem storageLocStore_bool_true_offset0 (s : SlotMap) (slot : UInt256) :
       (List.take (0 : Fin 32).val _ ++ List.take (1 : Fin 33).val _
         ++ List.drop ((0 : Fin 32).val + (1 : Fin 33).val) _) =
         (UInt256.lor
-          (UInt256.land (SlotMap.load s slot)
+          (UInt256.land (s.load slot)
             (UInt256.lnot ⟨255⟩)) ⟨1⟩).toNat
   rw [show (0 : Fin 32).val = 0 from rfl, show (1 : Fin 33).val = 1 from rfl,
     List.take_zero, List.nil_append]
@@ -812,8 +805,8 @@ theorem storageLocStore_bool_true_offset0 (s : SlotMap) (slot : UInt256) :
 
 theorem storageLocStore_bool_false_offset0 (s : SlotMap) (slot : UInt256) :
     storageLocStore s (boolOffset0Loc slot) (.bool false) =
-      some (SlotMap.store s slot
-        (UInt256.land (SlotMap.load s slot)
+      some (s.store slot
+        (UInt256.land (s.load slot)
           (UInt256.lnot ⟨255⟩))) := by
   unfold storageLocStore storageLocWriteWord boolOffset0Loc
   simp only [valueToWord, Bool.toUInt256_false, bind, Option.bind]
@@ -822,7 +815,7 @@ theorem storageLocStore_bool_false_offset0 (s : SlotMap) (slot : UInt256) :
   show fromBytes'
       (List.take (0 : Fin 32).val _ ++ List.take (1 : Fin 33).val _
         ++ List.drop ((0 : Fin 32).val + (1 : Fin 33).val) _) =
-        (UInt256.land (SlotMap.load s slot)
+        (UInt256.land (s.load slot)
           (UInt256.lnot ⟨255⟩)).toNat
   rw [show (0 : Fin 32).val = 0 from rfl, show (1 : Fin 33).val = 1 from rfl,
     List.take_zero, List.nil_append]
@@ -835,8 +828,8 @@ theorem storageLocStore_bool_false_offset0 (s : SlotMap) (slot : UInt256) :
 
 theorem storageLocStore_bool_word_offset0 (s : SlotMap) (slot word : UInt256) :
     storageLocStore s (boolOffset0Loc slot) (wordToElem .bool word) =
-      some (SlotMap.store s slot
-        (setBoolOffset0Word (SlotMap.load s slot) word)) := by
+      some (s.store slot
+        (setBoolOffset0Word (s.load slot) word)) := by
   by_cases hzero : word = ⟨0⟩
   · subst hzero
     have hbool : UInt256.isZero (UInt256.isZero (⟨0⟩ : UInt256)) = ⟨0⟩ := by
@@ -997,19 +990,6 @@ theorem sstoreAccountMap_absent_same {owner : AccountAddress} {τ : AccountMap}
   rw [hmissing]
   rfl
 
-theorem storageStore_executionEnv (evm : EVM.State) (addr : AccountAddress)
-    (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).executionEnv = evm.executionEnv := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount, Account.updateStorage]
-
-theorem storageStore_eq_accountMap_update (evm : EVM.State) (addr : AccountAddress)
-    (slot val : UInt256) :
-    {evm with accountMap := (Stele.EVM.storageStore evm addr slot val).accountMap} =
-      Stele.EVM.storageStore evm addr slot val := by
-  unfold Stele.EVM.storageStore
-  cases evm.lookupAccount addr <;> simp [Option.option, State.setAccount]
-
 theorem stateAccountMapUpdate_trans {a b c : EVM.State}
     (hab : {a with accountMap := b.accountMap} = b)
     (hbc : {b with accountMap := c.accountMap} = c) :
@@ -1020,92 +1000,70 @@ theorem stateAccountMapUpdate_trans {a b c : EVM.State}
     _ = {b with accountMap := c.accountMap} := by rw [hab]
     _ = c := hbc
 
-theorem storageStore_absent (evm : EVM.State) (addr : AccountAddress)
-    (hmissing : evm.accountMap.get? addr = none) (slot val : UInt256) :
-    Stele.EVM.storageStore evm addr slot val = evm := by
-  simp [Stele.EVM.storageStore, State.lookupAccount,
-    -Std.ExtTreeMap.get?_eq_getElem?, hmissing, Option.option]
-
 /-! ## Storage-map operations lifted to the executing account
 
-Backends act on a storage map; the semantics applies them to `EVM.storage evm` and stores the
-result with `EVM.setStorage`. These lemmas relate the lifted operations to the account map. -/
+Backends act on a storage map; the semantics applies them to `evm.storage` and stores the
+result with `EVM.State.setStorage`. These lemmas relate the lifted operations to the account map. -/
 
 theorem setStorage_of_get? {evm : EVM.State} {acc : Account}
     (hacc : evm.accountMap.get? evm.executionEnv.codeOwner = some acc) (s : SlotMap) :
-    Stele.EVM.setStorage evm s =
+    evm.setStorage s =
       evm.setAccount evm.executionEnv.codeOwner { acc with storage := s } := by
-  simp [Stele.EVM.setStorage, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
+  simp [EVM.State.setStorage, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
     Option.option]
 
 theorem setStorage_of_get?_none {evm : EVM.State}
     (hmissing : evm.accountMap.get? evm.executionEnv.codeOwner = none) (s : SlotMap) :
-    Stele.EVM.setStorage evm s = evm := by
-  simp [Stele.EVM.setStorage, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?,
+    evm.setStorage s = evm := by
+  simp [EVM.State.setStorage, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?,
     hmissing, Option.option]
 
 theorem storage_of_get? {evm : EVM.State} {acc : Account}
     (hacc : evm.accountMap.get? evm.executionEnv.codeOwner = some acc) :
-    Stele.EVM.storage evm = acc.storage := by
-  simp [Stele.EVM.storage, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
+    evm.storage = acc.storage := by
+  simp [EVM.State.storage, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
     Option.option]
 
 @[simp] theorem setStorage_executionEnv (evm : EVM.State) (s : SlotMap) :
-    (Stele.EVM.setStorage evm s).executionEnv = evm.executionEnv := by
-  unfold Stele.EVM.setStorage
+    (evm.setStorage s).executionEnv = evm.executionEnv := by
+  unfold EVM.State.setStorage
   cases evm.lookupAccount evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
 
 @[simp] theorem setStorage_substate (evm : EVM.State) (s : SlotMap) :
-    (Stele.EVM.setStorage evm s).substate = evm.substate := by
-  unfold Stele.EVM.setStorage
+    (evm.setStorage s).substate = evm.substate := by
+  unfold EVM.State.setStorage
   cases evm.lookupAccount evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
 
 /-- Setting the executing account's storage only changes the account map. -/
 theorem setStorage_eq_accountMap_update (evm : EVM.State) (s : SlotMap) :
-    {evm with accountMap := (Stele.EVM.setStorage evm s).accountMap} =
-      Stele.EVM.setStorage evm s := by
-  unfold Stele.EVM.setStorage
+    {evm with accountMap := (evm.setStorage s).accountMap} =
+      evm.setStorage s := by
+  unfold EVM.State.setStorage
   cases evm.lookupAccount evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
 
 theorem storage_setStorage {evm : EVM.State}
     (hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none) (s : SlotMap) :
-    Stele.EVM.storage (Stele.EVM.setStorage evm s) = s := by
+    (evm.setStorage s).storage = s := by
   obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hex
   rw [setStorage_of_get? hacc]
-  simp [Stele.EVM.storage, State.lookupAccount, State.setAccount, Option.option]
+  simp [EVM.State.storage, State.lookupAccount, State.setAccount, Option.option]
 
 @[simp] theorem setStorage_setStorage (evm : EVM.State) (s₁ s₂ : SlotMap) :
-    Stele.EVM.setStorage (Stele.EVM.setStorage evm s₁) s₂ =
-      Stele.EVM.setStorage evm s₂ := by
+    (evm.setStorage s₁).setStorage s₂ =
+      evm.setStorage s₂ := by
   cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
   | none => rw [setStorage_of_get?_none hacc, setStorage_of_get?_none hacc]
   | some acc =>
-      have hacc' : (Stele.EVM.setStorage evm s₁).accountMap.get?
-          (Stele.EVM.setStorage evm s₁).executionEnv.codeOwner =
+      have hacc' : (evm.setStorage s₁).accountMap.get?
+          (evm.setStorage s₁).executionEnv.codeOwner =
             some { acc with storage := s₁ } := by
         rw [setStorage_of_get? hacc]
         simp [State.setAccount]
       rw [setStorage_of_get? hacc', setStorage_of_get? hacc, setStorage_of_get? hacc]
       simp [State.setAccount, extTreeMap_insert_insert_self]
 
-/-- A lifted slot write is a storage write on the lifted state. -/
-theorem setStorage_slotStore (evm : EVM.State) (s : SlotMap) (key value : UInt256) :
-    Stele.EVM.setStorage evm (SlotMap.store s key value) =
-      Stele.EVM.storageStore (Stele.EVM.setStorage evm s) evm.executionEnv.codeOwner
-        key value := by
-  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none =>
-      rw [setStorage_of_get?_none hacc, setStorage_of_get?_none hacc,
-        storageStore_absent evm _ hacc]
-  | some acc =>
-      have h := Stele.EVM.setStorage_store (Stele.EVM.setStorage evm s) key value
-      rw [storage_setStorage (by rw [hacc]; exact Option.some_ne_none _),
-        setStorage_setStorage,
-        setStorage_executionEnv] at h
-      exact h
-
 @[simp] theorem setStorage_storage (evm : EVM.State) :
-    Stele.EVM.setStorage evm (Stele.EVM.storage evm) = evm := by
+    evm.setStorage evm.storage = evm := by
   cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
   | none => exact setStorage_of_get?_none hacc _
   | some acc =>
@@ -1132,29 +1090,6 @@ def solidityDataWordsForwardFrom (owner : AccountAddress) (τ : AccountMap)
           (uInt256OfByteArray (bytes.readWithPadding (idx * 32) 32)))
         baseSlot bytes (idx + 1) n
 
-theorem setStorage_writeSolidityBytesDataWordsFrom_accountMap
-    (evm : EVM.State) (s : SlotMap) (baseSlot : UInt256) (bytes : ByteArray) (idx fuel : Nat) :
-    (Stele.EVM.setStorage evm
-        (writeSolidityBytesDataWordsFrom s baseSlot bytes idx fuel)).accountMap =
-      solidityDataWordsForwardFrom evm.executionEnv.codeOwner
-        (Stele.EVM.setStorage evm s).accountMap baseSlot bytes idx fuel := by
-  induction fuel generalizing s idx with
-  | zero => rfl
-  | succ n ih =>
-      simp only [writeSolidityBytesDataWordsFrom, solidityDataWordsForwardFrom]
-      rw [ih, setStorage_slotStore, storageStore_accountMap]
-
-/-- Writing data words into the executing account's storage updates its account map as
-    `solidityDataWordsForwardFrom`. -/
-theorem writeSolidityBytesDataWordsFrom_accountMap
-    (evm : EVM.State) (baseSlot : UInt256) (bytes : ByteArray) (idx fuel : Nat) :
-    (Stele.EVM.setStorage evm
-        (writeSolidityBytesDataWordsFrom (Stele.EVM.storage evm) baseSlot bytes idx
-          fuel)).accountMap =
-      solidityDataWordsForwardFrom evm.executionEnv.codeOwner evm.accountMap
-        baseSlot bytes idx fuel := by
-  rw [setStorage_writeSolidityBytesDataWordsFrom_accountMap, setStorage_storage]
-
 theorem solidityDataWordsForwardFrom_append
     (owner : AccountAddress) (τ : AccountMap) (baseSlot : UInt256)
     (bytes : ByteArray) :
@@ -1179,36 +1114,11 @@ def clearDataWordsForwardFrom (owner : AccountAddress) (τ : AccountMap)
       clearDataWordsForwardFrom owner
         (sstoreAccountMap owner τ (base + idx) ⟨0⟩) base ((⟨1⟩ : UInt256) + idx) n
 
-theorem setStorage_clearSolidityBytesDataWordsFrom_accountMap
-    (evm : EVM.State) (s : SlotMap) (baseSlot : UInt256) (idx fuel : Nat) :
-    (Stele.EVM.setStorage evm
-        (clearSolidityBytesDataWordsFrom s baseSlot idx fuel)).accountMap =
-      clearDataWordsForwardFrom evm.executionEnv.codeOwner
-        (Stele.EVM.setStorage evm s).accountMap
-        (solidityBytesDataBaseSlot baseSlot) (UInt256.ofNat idx) fuel := by
-  induction fuel generalizing s idx with
-  | zero => rfl
-  | succ n ih =>
-      simp only [clearSolidityBytesDataWordsFrom, clearDataWordsForwardFrom]
-      rw [ih, setStorage_slotStore, storageStore_accountMap]
-      simp [solidityBytesDataSlot, u256_one_add_ofNat]
-
-/-- Clearing data words of the executing account's storage updates its account map as
-    `clearDataWordsForwardFrom`. -/
-theorem clearSolidityBytesDataWordsFrom_accountMap
-    (evm : EVM.State) (baseSlot : UInt256) (idx fuel : Nat) :
-    (Stele.EVM.setStorage evm
-        (clearSolidityBytesDataWordsFrom (Stele.EVM.storage evm) baseSlot idx
-          fuel)).accountMap =
-      clearDataWordsForwardFrom evm.executionEnv.codeOwner evm.accountMap
-        (solidityBytesDataBaseSlot baseSlot) (UInt256.ofNat idx) fuel := by
-  rw [setStorage_clearSolidityBytesDataWordsFrom_accountMap, setStorage_storage]
-
 theorem solidityBytesBaseSlotAndLength?_ok_of_layout
     {layout : StorageLayout}
     {er : EvaledStorageRef} {s : SlotMap} {baseSlot header : UInt256} {len : Nat}
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hdecode : solidityDecodeBytesLengthHeader header = .ok len) :
     solidityBytesBaseSlotAndLength? layout er s = .ok (baseSlot, len) := by
   unfold solidityBytesBaseSlotAndLength?
@@ -1219,7 +1129,7 @@ theorem solidityBytesBaseSlotAndLength?_revert_of_layout
     {layout : StorageLayout}
     {er : EvaledStorageRef} {s : SlotMap} {baseSlot header : UInt256}
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hdecode : solidityDecodeBytesLengthHeader header = .revert) :
     solidityBytesBaseSlotAndLength? layout er s = .revert := by
   unfold solidityBytesBaseSlotAndLength?
@@ -1231,9 +1141,9 @@ theorem clearSolidityStringShortZero
     {s : SlotMap} {er : EvaledStorageRef} {baseSlot : UInt256}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = ⟨0⟩) :
+    (hload : s.load baseSlot = ⟨0⟩) :
     cfg.storageBackend.clear er .string s =
-      .ok (SlotMap.store s baseSlot ⟨0⟩) := by
+      .ok (s.store baseSlot ⟨0⟩) := by
   have hdecode : solidityDecodeBytesLengthHeader (⟨0⟩ : UInt256) = .ok 0 :=
     solidityDecodeBytesLengthHeader_zero
   have hslot :=
@@ -1248,13 +1158,13 @@ theorem clearSolidityStringShortPacked
     {s : SlotMap} {er : EvaledStorageRef} {baseSlot header len : UInt256}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hpacked : checkBytesPacked baseSlot s = true)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     cfg.storageBackend.clear er .string s =
-      .ok (SlotMap.store s baseSlot ⟨0⟩) := by
+      .ok (s.store baseSlot ⟨0⟩) := by
   have hdecode : solidityDecodeBytesLengthHeader header = .ok len.toNat :=
     solidityDecodeBytesLengthHeader_short_valid hflag hlen hvalid
   have hslot :=
@@ -1269,92 +1179,24 @@ theorem clearSolidityStringLongPrepared
     {s : SlotMap} {er : EvaledStorageRef} {baseSlot header len : UInt256}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hlen : len = UInt256.div header ⟨2⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     cfg.storageBackend.clear er .string s =
       .ok (clearSolidityBytesDataWordsFrom
-        (SlotMap.store s baseSlot ⟨0⟩)
+        (s.store baseSlot ⟨0⟩)
         baseSlot 0 ((len.toNat + 31) / 32)) := by
   have hdecode : solidityDecodeBytesLengthHeader header = .ok len.toNat :=
     solidityDecodeBytesLengthHeader_long_valid hflag hlen hvalid
   have hslot :=
     solidityBytesBaseSlotAndLength?_ok_of_layout hbase hload hdecode
   have hpacked : checkBytesPacked baseSlot s = false :=
-    checkBytesPacked_of_storageLoad_land_one_ne_zero hload hflag
+    checkBytesPacked_of_load_land_one_ne_zero hload hflag
   simp [hcfg, solidityStorageBackend, solidityClearStorage?,
     solidityPrepareBytesWrite?, hslot, hpacked, solidityBytesHeaderWord,
     solidityStateResultToEval]
   rw [show UInt256.ofNat 0 = ({ val := 0 } : UInt256) by native_decide]
-
-theorem deleteSolidityStringShortZero
-    {cfg : Config} {layout : StorageLayout}
-    {stele : Frame} {evm : EVM.State} {ref : StorageRef} {er : EvaledStorageRef}
-    {baseSlot : UInt256}
-    (hcfg : cfg.storageBackend = solidityStorageBackend layout)
-    (hresolve : resolveStorageRef? cfg stele evm ref = .ok (er, .string))
-    (hbase : layout er = some (.anchor baseSlot))
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner baseSlot = ⟨0⟩) :
-    deleteStorage? cfg stele evm ref =
-      .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner baseSlot ⟨0⟩) := by
-  have hclear := clearSolidityStringShortZero
-    (cfg := cfg) (layout := layout) (s := Stele.EVM.storage evm) (er := er)
-    (baseSlot := baseSlot) hcfg hbase (by rw [Stele.EVM.storage_load]; exact hload)
-  simp only [deleteStorage?, usesTransientStorage_of_resolveStorageRef hresolve,
-    Bool.false_eq_true, ↓reduceIte, hresolve, EvalResult.bind, bind, hclear]
-  first
-    | exact congrArg EvalResult.ok (Stele.EVM.setStorage_store _ _ _)
-    | rfl
-
-theorem deleteSolidityStringShortPacked
-    {cfg : Config} {layout : StorageLayout}
-    {stele : Frame} {evm : EVM.State} {ref : StorageRef} {er : EvaledStorageRef}
-    {baseSlot header len : UInt256}
-    (hcfg : cfg.storageBackend = solidityStorageBackend layout)
-    (hresolve : resolveStorageRef? cfg stele evm ref = .ok (er, .string))
-    (hbase : layout er = some (.anchor baseSlot))
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner baseSlot = header)
-    (hpacked : checkBytesPacked baseSlot (Stele.EVM.storage evm) = true)
-    (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
-    (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
-    (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
-    deleteStorage? cfg stele evm ref =
-      .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner baseSlot ⟨0⟩) := by
-  have hclear := clearSolidityStringShortPacked
-    (cfg := cfg) (layout := layout) (s := Stele.EVM.storage evm) (er := er)
-    (baseSlot := baseSlot) (header := header) (len := len)
-    hcfg hbase (by rw [Stele.EVM.storage_load]; exact hload) hpacked hflag hlen hvalid
-  simp only [deleteStorage?, usesTransientStorage_of_resolveStorageRef hresolve,
-    Bool.false_eq_true, ↓reduceIte, hresolve, EvalResult.bind, bind, hclear]
-  first
-    | exact congrArg EvalResult.ok (Stele.EVM.setStorage_store _ _ _)
-    | rfl
-
-theorem deleteSolidityStringLongPrepared
-    {cfg : Config} {layout : StorageLayout}
-    {stele : Frame} {evm : EVM.State} {ref : StorageRef} {er : EvaledStorageRef}
-    {baseSlot header len : UInt256}
-    (hcfg : cfg.storageBackend = solidityStorageBackend layout)
-    (hresolve : resolveStorageRef? cfg stele evm ref = .ok (er, .string))
-    (hbase : layout er = some (.anchor baseSlot))
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner baseSlot = header)
-    (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
-    (hlen : len = UInt256.div header ⟨2⟩)
-    (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
-    deleteStorage? cfg stele evm ref =
-      .ok (Stele.EVM.setStorage evm (clearSolidityBytesDataWordsFrom
-        (SlotMap.store (Stele.EVM.storage evm) baseSlot ⟨0⟩)
-        baseSlot 0 ((len.toNat + 31) / 32))) := by
-  have hclear := clearSolidityStringLongPrepared
-    (cfg := cfg) (layout := layout) (s := Stele.EVM.storage evm) (er := er)
-    (baseSlot := baseSlot) (header := header) (len := len)
-    hcfg hbase (by rw [Stele.EVM.storage_load]; exact hload) hflag hlen hvalid
-  simp only [deleteStorage?, usesTransientStorage_of_resolveStorageRef hresolve,
-    Bool.false_eq_true, ↓reduceIte, hresolve, EvalResult.bind, bind, hclear]
-  first
-    | exact congrArg EvalResult.ok (Stele.EVM.setStorage_store _ _ _)
-    | rfl
 
 theorem writeSolidityStringShortPacked
     {cfg : Config} {layout : StorageLayout}
@@ -1363,13 +1205,13 @@ theorem writeSolidityStringShortPacked
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
     (hvalueSize : value.size < 32)
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hpacked : checkBytesPacked baseSlot s = true)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     cfg.storageBackend.write er .string (.bytes value) s =
-      .ok (SlotMap.store s baseSlot
+      .ok (s.store baseSlot
         (solidityShortBytesWord value)) := by
   have hdecode : solidityDecodeBytesLengthHeader header = .ok len.toNat :=
     solidityDecodeBytesLengthHeader_short_valid hflag hlen hvalid
@@ -1385,20 +1227,20 @@ theorem writeSolidityStringShortFromLongPrepared
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
     (hvalueSize : value.size < 32)
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hlen : len = UInt256.div header ⟨2⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     cfg.storageBackend.write er .string (.bytes value) s =
-      .ok (SlotMap.store (clearSolidityBytesDataWordsFrom s baseSlot 0
-          ((len.toNat + 31) / 32))
+      .ok ((clearSolidityBytesDataWordsFrom s baseSlot 0
+          ((len.toNat + 31) / 32)).store
         baseSlot (solidityShortBytesWord value)) := by
   have hdecode : solidityDecodeBytesLengthHeader header = .ok len.toNat :=
     solidityDecodeBytesLengthHeader_long_valid hflag hlen hvalid
   have hslot :=
     solidityBytesBaseSlotAndLength?_ok_of_layout hbase hload hdecode
   have hpacked : checkBytesPacked baseSlot s = false :=
-    checkBytesPacked_of_storageLoad_land_one_ne_zero hload hflag
+    checkBytesPacked_of_load_land_one_ne_zero hload hflag
   simp [hcfg, solidityStorageBackend, solidityWriteStorage?,
     solidityWriteBytesValue?, solidityStateResultToEval, hslot, hpacked, hvalueSize,
     solidityBytesDataWordCount]
@@ -1410,14 +1252,14 @@ theorem writeSolidityStringLongPacked
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
     (hvalueSize : ¬ value.size < 32)
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hpacked : checkBytesPacked baseSlot s = true)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     cfg.storageBackend.write er .string (.bytes value) s =
-      .ok (SlotMap.store (writeSolidityBytesDataWordsFrom s baseSlot value 0
-          (solidityBytesDataWordCount value.size))
+      .ok ((writeSolidityBytesDataWordsFrom s baseSlot value 0
+          (solidityBytesDataWordCount value.size)).store
         baseSlot (solidityBytesHeaderWord value.size)) := by
   have hdecode : solidityDecodeBytesLengthHeader header = .ok len.toNat :=
     solidityDecodeBytesLengthHeader_short_valid hflag hlen hvalid
@@ -1434,23 +1276,23 @@ theorem writeSolidityStringLongFromLongPrepared
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
     (hvalueSize : ¬ value.size < 32)
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hlen : len = UInt256.div header ⟨2⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     cfg.storageBackend.write er .string (.bytes value) s =
-      .ok (SlotMap.store (writeSolidityBytesDataWordsFrom
+      .ok ((writeSolidityBytesDataWordsFrom
           (clearSolidityBytesDataWordsFrom s baseSlot
             (solidityBytesDataWordCount value.size)
             (solidityBytesDataWordCount len.toNat - solidityBytesDataWordCount value.size))
-          baseSlot value 0 (solidityBytesDataWordCount value.size))
+          baseSlot value 0 (solidityBytesDataWordCount value.size)).store
         baseSlot (solidityBytesHeaderWord value.size)) := by
   have hdecode : solidityDecodeBytesLengthHeader header = .ok len.toNat :=
     solidityDecodeBytesLengthHeader_long_valid hflag hlen hvalid
   have hslot :=
     solidityBytesBaseSlotAndLength?_ok_of_layout hbase hload hdecode
   have hpacked : checkBytesPacked baseSlot s = false :=
-    checkBytesPacked_of_storageLoad_land_one_ne_zero hload hflag
+    checkBytesPacked_of_load_land_one_ne_zero hload hflag
   simp [hcfg, solidityStorageBackend, solidityWriteStorage?,
     solidityWriteBytesValue?, solidityStateResultToEval, hslot, hpacked, hvalueSize,
     solidityBytesDataWordCount]
@@ -1461,7 +1303,7 @@ theorem writeSolidityStringMalformedLong
     {value : ByteArray}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.div header ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
@@ -1479,7 +1321,7 @@ theorem writeSolidityStringMalformedShort
     {value : ByteArray}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩) :
@@ -1500,9 +1342,9 @@ theorem writeSolidityStringEmptyFromZero
     {s : SlotMap} {er : EvaledStorageRef} {baseSlot : UInt256}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = ⟨0⟩) :
+    (hload : s.load baseSlot = ⟨0⟩) :
     cfg.storageBackend.write er .string (.bytes ByteArray.empty) s =
-      .ok (SlotMap.store s baseSlot ⟨0⟩) := by
+      .ok (s.store baseSlot ⟨0⟩) := by
   have hdecode : solidityDecodeBytesLengthHeader (⟨0⟩ : UInt256) = .ok 0 :=
     solidityDecodeBytesLengthHeader_zero
   have hslot :=
@@ -1513,27 +1355,12 @@ theorem writeSolidityStringEmptyFromZero
   rw [empty_readWithPadding_word_zero]
   rfl
 
-theorem assignSolidityStringEmptyFromZero
-    {cfg : Config} {layout : StorageLayout}
-    {stele : Frame} {evm : EVM.State} {ref : StorageRef} {er : EvaledStorageRef}
-    {baseSlot : UInt256}
-    (hcfg : cfg.storageBackend = solidityStorageBackend layout)
-    (hresolve : resolveStorageRef? cfg stele evm ref = .ok (er, .string))
-    (hbase : layout er = some (.anchor baseSlot))
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner baseSlot = ⟨0⟩) :
-    assignStorageRef? cfg stele evm .storage ref (.bytes ByteArray.empty) =
-      .ok (stele, Stele.EVM.storageStore evm evm.executionEnv.codeOwner baseSlot ⟨0⟩) := by
-  have hwrite := writeSolidityStringEmptyFromZero
-    (cfg := cfg) (layout := layout) (s := Stele.EVM.storage evm) (er := er)
-    (baseSlot := baseSlot) hcfg hbase (by rw [Stele.EVM.storage_load]; exact hload)
-  simp [assignStorageRef?, hresolve, hwrite, EvalResult.bind, bind, pure]
-
 theorem readSolidityStringShortPackedExists
     {cfg : Config} {layout : StorageLayout}
     {s : SlotMap} {er : EvaledStorageRef} {baseSlot header len : UInt256}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
@@ -1559,7 +1386,7 @@ theorem readSolidityStringLongExists
     {s : SlotMap} {er : EvaledStorageRef} {baseSlot header len : UInt256}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hbase : layout er = some (.anchor baseSlot))
-    (hload : SlotMap.load s baseSlot = header)
+    (hload : s.load baseSlot = header)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hlen : len = UInt256.div header ⟨2⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
@@ -1588,77 +1415,20 @@ theorem readSolidityStringLongExists
     solidityReadBytesValue?, solidityValueResultToEval, hslot, hload, copy]
   by_cases hlt : len.toNat < 32 <;> simp [hlt]
 
-theorem evalSolidityStringShortPackedExists
-    {cfg : Config} {layout : StorageLayout}
-    {stele : Frame} {evm : EVM.State} {ref : StorageRef} {er : EvaledStorageRef}
-    {baseSlot header len : UInt256}
-    (hcfg : cfg.storageBackend = solidityStorageBackend layout)
-    (hresolve : resolveStorageRef? cfg stele evm ref = .ok (er, .string))
-    (hbase : layout er = some (.anchor baseSlot))
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner baseSlot = header)
-    (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
-    (hlen : len = UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩)
-    (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
-    ∃ copy : ByteArray, evalExpr? cfg stele evm (.storage ref) = .ok (.bytes copy) ∧
-      copy.size = len.toNat := by
-  obtain ⟨copy, hread, hcopy⟩ := readSolidityStringShortPackedExists
-    (cfg := cfg) (layout := layout) (s := Stele.EVM.storage evm) (er := er)
-    (baseSlot := baseSlot) (header := header) (len := len)
-    hcfg hbase (by rw [Stele.EVM.storage_load]; exact hload) hflag hlen hvalid
-  refine ⟨copy, ?_, hcopy⟩
-  simp [evalExpr?, hresolve, hread, EvalResult.bind, bind]
-
-theorem evalSolidityStringLongExists
-    {cfg : Config} {layout : StorageLayout}
-    {stele : Frame} {evm : EVM.State} {ref : StorageRef} {er : EvaledStorageRef}
-    {baseSlot header len : UInt256}
-    (hcfg : cfg.storageBackend = solidityStorageBackend layout)
-    (hresolve : resolveStorageRef? cfg stele evm ref = .ok (er, .string))
-    (hbase : layout er = some (.anchor baseSlot))
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner baseSlot = header)
-    (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
-    (hlen : len = UInt256.div header ⟨2⟩)
-    (hvalid : UInt256.sub (UInt256.land header ⟨1⟩) (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
-    ∃ copy : ByteArray, evalExpr? cfg stele evm (.storage ref) = .ok (.bytes copy) ∧
-      copy.size = len.toNat := by
-  obtain ⟨copy, hread, hcopy⟩ := readSolidityStringLongExists
-    (cfg := cfg) (layout := layout) (s := Stele.EVM.storage evm) (er := er)
-    (baseSlot := baseSlot) (header := header) (len := len)
-    hcfg hbase (by rw [Stele.EVM.storage_load]; exact hload) hflag hlen hvalid
-  refine ⟨copy, ?_, hcopy⟩
-  simp [evalExpr?, hresolve, hread, EvalResult.bind, bind]
-
-theorem storageLoad_storageStore_same_present (evm : EVM.State) (addr : AccountAddress)
-    {acc : Account} (hacc : evm.accountMap.get? addr = some acc) (slot val : UInt256) :
-    Stele.EVM.storageLoad (Stele.EVM.storageStore evm addr slot val) addr slot = val := by
-  unfold Stele.EVM.storageLoad Stele.EVM.storageStore State.lookupAccount
-  rw [hacc]
-  simp only [Option.option]
-  unfold State.setAccount
-  simp only [Std.ExtTreeMap.get?_eq_getElem?, Std.ExtTreeMap.getElem?_insert_self]
-  unfold Account.updateStorage Account.lookupStorage
-  by_cases hzero : (val == (default : UInt256)) = true
-  · have hval : val = (default : UInt256) := eq_of_beq hzero
-    subst val
-    simp
-    rfl
-  · simp [hzero]
-
 theorem storageLocStore_address_offset1_after_bool_true (s : SlotMap)
     (slot val : UInt256) (hcanon : val.toNat < EVM.addressModulus)
     {hbound : (1 : Fin 32).val + (20 : Fin 33).val - 1 < 32} :
     storageLocStore
-        (SlotMap.store s slot
+        (s.store slot
           (UInt256.lor
-            (UInt256.land (SlotMap.load s slot)
+            (UInt256.land (s.load slot)
               (UInt256.lnot ⟨255⟩)) ⟨1⟩))
         { slot := slot, offset := 1, size := 20, hbound := hbound, type := .address }
         (.address (AccountAddress.ofNat val.toNat)) =
-      some (SlotMap.store
-        (SlotMap.store s slot
+      some ((s.store slot
           (UInt256.lor
-            (UInt256.land (SlotMap.load s slot)
-              (UInt256.lnot ⟨255⟩)) ⟨1⟩))
+            (UInt256.land (s.load slot)
+              (UInt256.lnot ⟨255⟩)) ⟨1⟩)).store
         slot
         (UInt256.lor ⟨1⟩
           (UInt256.lor
@@ -1666,16 +1436,16 @@ theorem storageLocStore_address_offset1_after_bool_true (s : SlotMap)
             (UInt256.land
               (UInt256.lnot
                 (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨168⟩) ⟨1⟩))
-              (SlotMap.load s slot))))) := by
+              (s.load slot))))) := by
   unfold storageLocStore storageLocWriteWord
   simp only [valueToWord_address_ofNat_canonical val hcanon, bind, Option.bind]
-  let old := SlotMap.load s slot
+  let old := s.load slot
   let boolWord := UInt256.lor (UInt256.land old (UInt256.lnot ⟨255⟩)) ⟨1⟩
-  have hload : SlotMap.load (SlotMap.store s slot boolWord) slot = boolWord :=
+  have hload : (s.store slot boolWord).load slot = boolWord :=
     SlotMap.load_store_self s slot boolWord
   rw [hload]
   apply congrArg some
-  apply congrArg (fun w => SlotMap.store (SlotMap.store s slot boolWord) slot w)
+  apply congrArg (fun w => (s.store slot boolWord).store slot w)
   apply u256_inj
   rw [packedAddressAfterBoolTrueWord_eq old val hcanon]
   change fromBytes'
@@ -1686,25 +1456,6 @@ theorem storageLocStore_address_offset1_after_bool_true (s : SlotMap)
   rw [packedAddressAfterBoolTrueBytes_toNat old val hcanon]
   have hlt := packedAddressAfterBoolTrueNat_lt_size old val hcanon
   rw [ulit_toNat' _ hlt]
-
-theorem storageLoad_storageStore_ne (evm : EVM.State) (addr : AccountAddress)
-    {readSlot writeSlot val : UInt256} (hne : readSlot ≠ writeSlot) :
-    Stele.EVM.storageLoad (Stele.EVM.storageStore evm addr writeSlot val) addr readSlot =
-      Stele.EVM.storageLoad evm addr readSlot := by
-  simp only [Stele.EVM.storageLoad, Stele.EVM.storageStore, State.lookupAccount]
-  cases hacc : evm.accountMap.get? addr with
-  | none =>
-      simp [-Std.ExtTreeMap.get?_eq_getElem?, hacc, Option.option]
-  | some acc =>
-      simp only [Option.option]
-      unfold State.setAccount
-      simp only [Std.ExtTreeMap.get?_eq_getElem?, Std.ExtTreeMap.getElem?_insert_self]
-      unfold Account.updateStorage Account.lookupStorage
-      by_cases hzero : (val == (default : UInt256)) = true
-      · have hval : val = (default : UInt256) := eq_of_beq hzero
-        subst val
-        simp [storage_getD_erase_ne acc.storage readSlot writeSlot ⟨0⟩ hne]
-      · simp [hzero, storage_getD_insert_ne acc.storage readSlot writeSlot val ⟨0⟩ hne]
 
 structure EVMStateEquiv (evm₁ evm₂ : EVM.State) : Prop where
   executionEnv : evm₁.executionEnv = evm₂.executionEnv
@@ -1717,39 +1468,6 @@ theorem initState {σ₁ σ₀₁ σ₂ σ₀₂ A I g}
     EVMStateEquiv (initState σ₁ σ₀₁ g A I)
       (initState σ₂ σ₀₂ g A I) :=
   ⟨rfl, by simpa [initState] using hAccounts⟩
-
-theorem storageLoad {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂)
-    {addr₁ addr₂ : AccountAddress} (haddr : addr₁ = addr₂) (slot : UInt256) :
-    Stele.EVM.storageLoad evm₁ addr₁ slot = Stele.EVM.storageLoad evm₂ addr₂ slot := by
-  subst addr₂
-  simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, h.accountMap]
-
-theorem storageLoad_codeOwner {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂)
-    (slot : UInt256) :
-    Stele.EVM.storageLoad evm₁ evm₁.executionEnv.codeOwner slot =
-      Stele.EVM.storageLoad evm₂ evm₂.executionEnv.codeOwner slot := by
-  rw [h.executionEnv]
-  simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, h.accountMap]
-
-theorem storageStore {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂)
-    {addr₁ addr₂ : AccountAddress} (haddr : addr₁ = addr₂) (slot : UInt256)
-    {val₁ val₂ : UInt256} (hval : val₁ = val₂) :
-    EVMStateEquiv (Stele.EVM.storageStore evm₁ addr₁ slot val₁)
-      (Stele.EVM.storageStore evm₂ addr₂ slot val₂) := by
-  subst addr₂
-  subst val₂
-  refine ⟨?_, ?_⟩
-  · rw [storageStore_executionEnv, storageStore_executionEnv]
-    exact h.executionEnv
-  · simpa [storageStore_accountMap] using
-      congrArg (fun accounts => sstoreAccountMap addr₁ accounts slot val₁) h.accountMap
-
-theorem storageStore_codeOwner {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂)
-    (slot : UInt256) {val₁ val₂ : UInt256} (hval : val₁ = val₂) :
-    EVMStateEquiv
-      (Stele.EVM.storageStore evm₁ evm₁.executionEnv.codeOwner slot val₁)
-      (Stele.EVM.storageStore evm₂ evm₂.executionEnv.codeOwner slot val₂) :=
-  h.storageStore (congrArg ExecutionEnv.codeOwner h.executionEnv) slot hval
 
 end EVMStateEquiv
 
@@ -1861,24 +1579,15 @@ theorem valueToWord_bytes32_word (word : UInt256) :
   simpa [valueToWord, keyValueToWord, hlen] using
     congrArg some (keyValueToWord_fixedBytes32 word)
 
-theorem storageWordWrite_accounts {σ : AccountMap} {evm : EVM.State}
-    (h : σ = evm.accountMap) (slot : UInt256) (f : UInt256 → UInt256) :
-    (sstoreAccountMap evm.executionEnv.codeOwner σ slot
-        (f (Reasoning.Reach.solcSlotWord σ evm.executionEnv slot))) =
-      (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (f (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot))).accountMap := by
-  rw [storageStore_accountMap, h]
-  rfl
-
 /-- General uint256 scalar store: truncates the stored `Int` to a word via `wordOfInt`.
     LIBRARY CANDIDATE: `Reasoning.Storage` (generalizes `storageLocStore_uint256`). -/
 theorem storageLocStore_uint256_int (s : SlotMap) (slot : UInt256) (n : Int) :
     storageLocStore s (uint256Loc slot) (.int n) =
-      some (SlotMap.store s slot (EVM.wordOfInt n)) := by
+      some (s.store slot (EVM.wordOfInt n)) := by
   unfold storageLocStore storageLocWriteWord uint256Loc
   simp only [valueToWord, bind, Option.bind, pure]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (SlotMap.load s slot)).2
+    (s.load slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof (EVM.wordOfInt n)).2
   congr 2
   apply u256_inj
@@ -1888,16 +1597,6 @@ theorem storageLocStore_uint256_int (s : SlotMap) (slot : UInt256) (n : Int) :
   rw [show (0 : Fin 32).val = 0 from rfl, show (32 : Fin 33).val = 32 from rfl,
     List.take_zero, List.nil_append, List.drop_eq_nil_of_le (by rw [hslen]),
     List.append_nil, List.take_of_length_le (by rw [hvlen]), fromBytes'_toBytesLEWithSizeProof]
-
-theorem storageStore_σ₀ (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).σ₀ = evm.σ₀ := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
-
-theorem storageStore_substate (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).substate = evm.substate := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
 
 theorem sstoreAccountMap_storage_getD_self_present
     (σ : AccountMap) (a : AccountAddress) {acc : Account}
@@ -1920,9 +1619,9 @@ theorem storageLocStore_uint8 (s : SlotMap) (slot value : UInt256)
       { slot := slot, offset := 0, size := 1, hbound := by decide,
         type := .int (.uint ⟨8, by decide⟩) }
       (.int (Int.ofNat value.toNat)) =
-      some (SlotMap.store s slot
+      some (s.store slot
         (UInt256.lor
-          (UInt256.land (SlotMap.load s slot)
+          (UInt256.land (s.load slot)
             (UInt256.lnot ⟨255⟩)) value)) := by
   unfold storageLocStore storageLocWriteWord
   simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind]
@@ -1930,24 +1629,24 @@ theorem storageLocStore_uint8 (s : SlotMap) (slot value : UInt256)
   apply u256_inj
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof value).1.take 1 ++
       (EVM.Word.toBytesLEWithSizeProof
-        (SlotMap.load s slot)).1.drop 1) = _
+        (s.load slot)).1.drop 1) = _
   rw [fromBytes'_append, fromBytes'_take_wordLE_land_mask value 1 (by decide),
     fromBytes'_drop_wordLE]
   rw [u256_lor_toNat, packedSetFalseWord_toNat]
   rw [nat_lor_comm]
   rw [show 256 = 2 ^ 8 by decide, Nat.mul_comm (2 ^ 8)]
   rw [nat_lor_shift_add value.toNat _ 8 hc]
-  have hbound := (SlotMap.load s slot).val.isLt
+  have hbound := (s.load slot).val.isLt
   rw [Nat.mod_eq_of_lt (show value.toNat +
-      (SlotMap.load s slot).toNat / 2 ^ 8 * 2 ^ 8 <
+      (s.load slot).toNat / 2 ^ 8 * 2 ^ 8 <
         UInt256.size from by
       change _ < 2 ^ 256
-      change (SlotMap.load s slot).toNat < 2 ^ 256
+      change (s.load slot).toNat < 2 ^ 256
         at hbound
       omega)]
   simp only [List.length_take, (EVM.Word.toBytesLEWithSizeProof value).2]
   change (UInt256.land value ⟨255⟩).toNat +
-    256 * ((SlotMap.load s slot).toNat / 256) = _
+    256 * ((s.load slot).toNat / 256) = _
   rw [lowByteClean hc]
   omega
 
@@ -1999,61 +1698,18 @@ set_option autoImplicit false
 set_option maxRecDepth 2000000
 set_option maxHeartbeats 2000000
 
-theorem storageStore_executionEnv' (evm : EVM.State)
-    (addr : AccountAddress) (slot value : UInt256) :
-    (Stele.EVM.storageStore evm addr slot value).executionEnv = evm.executionEnv := by
-  unfold Stele.EVM.storageStore
-  cases State.lookupAccount evm addr <;> rfl
-
-theorem slotWord_eq_of_accounts_eq
-    {σ : AccountMap} (evm : EVM.State) (I : ExecutionEnv) (slot : UInt256)
-    (henv : evm.executionEnv = I)
-    (hAccounts : σ = evm.accountMap) :
-  solcSlotWord σ I slot =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot := by
-  simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-    solcSlotWord, henv, hAccounts]
-
-theorem storageStore_present (evm : EVM.State)
-    (addr : AccountAddress) (slot val : UInt256) {acc : Account}
-    (hacc : evm.accountMap.get? addr = some acc) :
-    ∃ acc', (Stele.EVM.storageStore evm addr slot val).accountMap.get? addr = some acc' := by
-  unfold Stele.EVM.storageStore State.lookupAccount
-  rw [hacc]
-  simp [Option.option, State.setAccount, Std.ExtTreeMap.getElem?_insert_self]
-
 theorem keyValueToWord_int_ofNat_of_lt {n : Nat} (hn : n < UInt256.size) :
     keyValueToWord (.int (Int.ofNat n)) = UInt256.ofNat n := by
   have hto : (UInt256.ofNat n).toNat = n := ulit_toNat' n hn
   simpa [hto] using keyValueToWord_uint256 (UInt256.ofNat n)
 
-theorem storageLocStore_uint256_pred (s : SlotMap) (slot len : UInt256)
-    (hpos : 0 < len.toNat) :
-    storageLocStore s (uint256Loc slot) (.int (Int.ofNat len.toNat - 1)) =
-      some (SlotMap.store s slot
-        (UInt256.ofNat (len.toNat - 1))) := by
-  unfold storageLocStore storageLocWriteWord uint256Loc
-  simp only [valueToWord, wordOfInt_natCast_pred_of_pos len hpos, bind, Option.bind, pure]
-  have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (SlotMap.load s slot)).2
-  have hvlen := (EVM.Word.toBytesLEWithSizeProof (UInt256.ofNat (len.toNat - 1))).2
-  congr 2
-  apply u256_inj
-  show fromBytes'
-      (List.take (0 : Fin 32).val _ ++ List.take (32 : Fin 33).val _
-        ++ List.drop ((0 : Fin 32).val + (32 : Fin 33).val) _) =
-        (UInt256.ofNat (len.toNat - 1)).toNat
-  rw [show (0 : Fin 32).val = 0 from rfl, show (32 : Fin 33).val = 32 from rfl,
-    List.take_zero, List.nil_append, List.drop_eq_nil_of_le (by rw [hslen]),
-    List.append_nil, List.take_of_length_le (by rw [hvlen]), fromBytes'_toBytesLEWithSizeProof]
-
 theorem storageLocStore_uint256_succ (s : SlotMap) (slot val : UInt256) :
     storageLocStore s (uint256Loc slot) (.int (Int.ofNat val.toNat + 1)) =
-      some (SlotMap.store s slot (val + ⟨1⟩)) := by
+      some (s.store slot (val + ⟨1⟩)) := by
   unfold storageLocStore storageLocWriteWord uint256Loc
   simp only [valueToWord, wordOfInt_natCast_succ, bind, Option.bind, pure]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (SlotMap.load s slot)).2
+    (s.load slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof (val + ⟨1⟩)).2
   congr 2
   apply u256_inj
@@ -2066,13 +1722,13 @@ theorem storageLocStore_uint256_succ (s : SlotMap) (slot val : UInt256) :
 
 theorem storageLocStore_uint256_ofNat (s : SlotMap) (slot : UInt256) (n : Nat) :
     storageLocStore s (uint256Loc slot) (.int (Int.ofNat n)) =
-      some (SlotMap.store s slot
+      some (s.store slot
         (EVM.word (Int.ofNat n).toNat)) := by
   unfold storageLocStore storageLocWriteWord uint256Loc
   simp only [valueToWord, bind, Option.bind, pure]
   rw [wordOfInt_nonneg]
   · have hslen := (EVM.Word.toBytesLEWithSizeProof
-      (SlotMap.load s slot)).2
+      (s.load slot)).2
     have hvlen := (EVM.Word.toBytesLEWithSizeProof (EVM.word (Int.ofNat n).toNat)).2
     congr 2
     apply u256_inj
@@ -2084,20 +1740,6 @@ theorem storageLocStore_uint256_ofNat (s : SlotMap) (slot : UInt256) (n : Nat) :
       List.take_zero, List.nil_append, List.drop_eq_nil_of_le (by rw [hslen]),
       List.append_nil, List.take_of_length_le (by rw [hvlen]), fromBytes'_toBytesLEWithSizeProof]
   · simp
-
-theorem storageStore_σ0 (evm : EVM.State) (a : AccountAddress)
-    (slot val : UInt256) :
-    (Stele.EVM.storageStore evm a slot val).σ₀ = evm.σ₀ := by
-  unfold Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? a <;>
-    simp [Option.option, State.setAccount, Account.updateStorage]
-
-theorem storageStore_substate' (evm : EVM.State) (a : AccountAddress)
-    (slot val : UInt256) :
-    (Stele.EVM.storageStore evm a slot val).substate = evm.substate := by
-  unfold Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? a <;>
-    simp [Option.option, State.setAccount, Account.updateStorage]
 
 theorem sstoreAccountMap_get?_owner_some_of_some
     (σ : AccountMap) (a : AccountAddress) (slot val : UInt256) {acc : Account}
@@ -2144,30 +1786,6 @@ theorem evmState_ext {s t : EVM.State}
   cases t
   simp_all
 
-theorem storageStore_totalGasUsedInBlock
-    (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).totalGasUsedInBlock =
-      evm.totalGasUsedInBlock := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
-
-theorem storageStore_transactionReceipts
-    (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).transactionReceipts = evm.transactionReceipts := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
-
-theorem storageStore_machineState
-    (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).machineState = evm.machineState := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
-
-/-- Bridge the Stele `storageLoad` at `I.codeOwner` to the EVM-side `solcSlotWord`. -/
-theorem storageLoad_eq_solcSlotWord (evm : EVM.State) (I : ExecutionEnv) (slot : UInt256) :
-    Stele.EVM.storageLoad evm I.codeOwner slot = solcSlotWord evm.accountMap I slot := by
-  simp [solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Ethereum.Account.lookupStorage]
-
 theorem solcSlotWordAt_sstore_ne (σ : AccountMap) (I : ExecutionEnv)
     (readSlot writeSlot val : UInt256) (hne : readSlot ≠ writeSlot) :
     solcSlotWordAt readSlot (sstoreAccountMap I.codeOwner σ writeSlot val) I =
@@ -2180,31 +1798,17 @@ theorem solcSlotWord_sstore_ne' (σ : AccountMap) (I : ExecutionEnv)
       solcSlotWord σ I readSlot := by
   simpa [solcSlotWordAt] using solcSlotWordAt_sstore_ne σ I readSlot writeSlot val hne
 
-/-- `storageLoad` at `evm`'s own code owner reads `solcSlotWord` over `evm.accountMap`. -/
-theorem storageLoad_eq_solcSlotWord_of_codeOwner_eq (evm : EVM.State) (I : ExecutionEnv)
-    (slot : UInt256)
-    (hco : evm.executionEnv.codeOwner = I.codeOwner) :
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot =
-      solcSlotWord evm.accountMap I slot := by
-  rw [hco]
-  simp [solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Ethereum.Account.lookupStorage]
-
-/-- `storageStore` leaves `executionEnv` untouched. -/
-theorem storageStore_executionEnv_eq (evm : EVM.State) (a : AccountAddress) (s v : UInt256) :
-    (Stele.EVM.storageStore evm a s v).executionEnv = evm.executionEnv := by
-  exact Reasoning.Theory.storageStore_executionEnv evm a s v
-
 theorem storageLocLoad_bool_offset0' (s : SlotMap) (slot : UInt256)
     {hbound : (⟨0⟩ : UInt256).toNat + (⟨1⟩ : UInt256).toNat ≤ 32} :
     storageLocLoad s
         { slot := slot, offset := 0, size := 1, hbound := hbound, type := .bool }
       = wordToElem .bool
-          (UInt256.land (SlotMap.load s slot) ⟨255⟩) := by
+          (UInt256.land (s.load slot) ⟨255⟩) := by
   simpa [boolOffset0Loc] using storageLocLoad_bool_offset0 s slot
 
 theorem storageLocLoad_bool_offset0_false' (s : SlotMap) (slot : UInt256)
     {hbound : (⟨0⟩ : UInt256).toNat + (⟨1⟩ : UInt256).toNat ≤ 32}
-    (hzero : UInt256.land (SlotMap.load s slot) ⟨255⟩ =
+    (hzero : UInt256.land (s.load slot) ⟨255⟩ =
       ⟨0⟩) :
     storageLocLoad s
         { slot := slot, offset := 0, size := 1, hbound := hbound, type := .bool } =
@@ -2213,7 +1817,7 @@ theorem storageLocLoad_bool_offset0_false' (s : SlotMap) (slot : UInt256)
 
 theorem storageLocLoad_bool_offset0_true' (s : SlotMap) (slot : UInt256)
     {hbound : (⟨0⟩ : UInt256).toNat + (⟨1⟩ : UInt256).toNat ≤ 32}
-    (hnz : UInt256.land (SlotMap.load s slot) ⟨255⟩ ≠
+    (hnz : UInt256.land (s.load slot) ⟨255⟩ ≠
       ⟨0⟩) :
     storageLocLoad s
         { slot := slot, offset := 0, size := 1, hbound := hbound, type := .bool } =
@@ -2225,17 +1829,11 @@ theorem storageLocStore_bool_true_offset0' (s : SlotMap) (slot : UInt256)
     storageLocStore s
         { slot := slot, offset := 0, size := 1, hbound := hbound, type := .bool }
         (.bool true) =
-      some (SlotMap.store s slot
+      some (s.store slot
         (UInt256.lor
-          (UInt256.land (SlotMap.load s slot)
+          (UInt256.land (s.load slot)
             (UInt256.lnot ⟨255⟩)) ⟨1⟩)) := by
   simpa [boolOffset0Loc] using storageLocStore_bool_true_offset0 s slot
-
-@[simp] theorem storageStore_executionEnv'' (evm : EVM.State) (a : AccountAddress)
-    (slot val : UInt256) :
-    (Stele.EVM.storageStore evm a slot val).executionEnv = evm.executionEnv := by
-  unfold Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? a <;> rfl
 
 theorem accountMap_balance_eq_of_eq {σ τ : AccountMap}
     (hστ : σ = τ) (addr : AccountAddress) :
@@ -2256,223 +1854,24 @@ theorem solcSlotWordAt_eq_of_equiv {a b : EVM.State} (h : EVMStateEquiv a b) (s 
       by
   rw [h.executionEnv, h.accountMap]
 
-/-- On `evm0`, a code-owner storage read at `slot` is the layout word `solcSlotWordAt slot σ I`. -/
-theorem storageLoad_initState_ofUInt256_solcSlotWordAt {σ σ₀ A I} {g : UInt256} (slot : UInt256) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner slot =
-      solcSlotWordAt slot σ I := by
-  have hco : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
-      I.codeOwner := rfl
-  rw [hco, codeOwnerStorageWord_initState]
-  rfl
+/-! ## Solidity struct writes -/
 
-theorem storageLoad_after_initState_store
-    {σ σ₀ A I} {g : Sat256} (writeSlot readSlot val : UInt256) :
-    Stele.EVM.storageLoad
-        (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner writeSlot val)
-        I.codeOwner readSlot =
-      solcSlotWordAt readSlot (sstoreAccountMap I.codeOwner σ writeSlot val) I := by
-  simp [Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord, initState,
-    storageStore_accountMap, State.lookupAccount,
-    Account.lookupStorage]
-
-theorem storageLoad_after_initState_store₂
-    {σ σ₀ A I} {g : Sat256}
-    (slot₁ slot₂ readSlot val₁ val₂ : UInt256) :
-    Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore (initState σ σ₀ g A I)
-            I.codeOwner slot₁ val₁)
-          I.codeOwner slot₂ val₂)
-        I.codeOwner readSlot =
-      solcSlotWordAt readSlot
-        (sstoreAccountMap I.codeOwner
-          (sstoreAccountMap I.codeOwner σ slot₁ val₁) slot₂ val₂) I := by
-  simp [Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord, initState,
-    storageStore_accountMap, State.lookupAccount, Account.lookupStorage]
-
-theorem storageLoad_after_initState_store₃
-    {σ σ₀ A I} {g : Sat256}
-    (slot₁ slot₂ slot₃ readSlot val₁ val₂ val₃ : UInt256) :
-    Stele.EVM.storageLoad
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore
-            (Stele.EVM.storageStore (initState σ σ₀ g A I)
-              I.codeOwner slot₁ val₁)
-            I.codeOwner slot₂ val₂)
-          I.codeOwner slot₃ val₃)
-        I.codeOwner readSlot =
-      solcSlotWordAt readSlot
-        (sstoreAccountMap I.codeOwner
-          (sstoreAccountMap I.codeOwner
-            (sstoreAccountMap I.codeOwner σ slot₁ val₁) slot₂ val₂)
-          slot₃ val₃) I := by
-  simp [Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord, initState,
-    storageStore_accountMap, State.lookupAccount, Account.lookupStorage]
-
-theorem storageLoad_codeOwner_eq_solcSlotWordAt (evm : EVM.State) (I : ExecutionEnv)
-    (slot : UInt256) (howner : evm.executionEnv.codeOwner = I.codeOwner) :
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot =
-      solcSlotWordAt slot evm.accountMap I := by
-  simp [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, solcSlotWordAt,
-    solcSlotWord, howner]
-
-/-- The storage word at an arbitrary slot, as read from `initState σ`. -/
-theorem storageLoad_initState_solcSlotWord {σ σ₀ A I} {g : Sat256} (slot : UInt256) :
-    EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner slot =
-      solcSlotWord σ I slot := by
-  simp [EVM.storageLoad, State.lookupAccount, initState, solcSlotWord, solcSlotWord,
-    Account.lookupStorage]
-
-/-! ## Slot-map storage lemmas at the executing account
-
-The storage backends act on `Stele.EVM.storage evm`; a write's result is stored back with
-`Stele.EVM.setStorage evm`. These restate the slot-map lemmas above at that lift, in terms of
-`Stele.EVM.storageLoad` / `Stele.EVM.storageStore`, in the form the scalar read/write lemmas of
-`Reasoning.SteleBody` consume. -/
-
-theorem storageLocLoad_uint256_own (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (uint256Loc slot) =
-      .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat) := by
-  rw [storageLocLoad_uint256 (Stele.EVM.storage evm) slot]
-  simp only [Stele.EVM.storage_load]
-theorem storageLocStore_uint256_own (evm : EVM.State) (slot val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (uint256Loc slot) (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        val) := by
-  rw [storageLocStore_uint256 (Stele.EVM.storage evm) slot val]
-  simp
-theorem storageLocStore_uint256_int_own (evm : EVM.State) (slot : UInt256) (n : Int) :
-    (storageLocStore (Stele.EVM.storage evm) (uint256Loc slot) (.int n)).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (EVM.wordOfInt n)) := by
-  rw [storageLocStore_uint256_int (Stele.EVM.storage evm) slot n]
-  simp
-theorem storageLocStore_uint256_ofNat_own (evm : EVM.State) (slot : UInt256) (n : Nat) :
-    (storageLocStore (Stele.EVM.storage evm) (uint256Loc slot) (.int (Int.ofNat n))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (EVM.word (Int.ofNat n).toNat)) := by
-  rw [storageLocStore_uint256_ofNat (Stele.EVM.storage evm) slot n]
-  simp
-theorem storageLocStore_uint256_succ_own (evm : EVM.State) (slot val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (uint256Loc slot) (.int (Int.ofNat val.toNat + 1))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (val + ⟨1⟩)) := by
-  rw [storageLocStore_uint256_succ (Stele.EVM.storage evm) slot val]
-  simp
-theorem storageLocLoad_bytes32_own (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (bytes32Loc slot) =
-      .fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)) := by
-  rw [storageLocLoad_bytes32 (Stele.EVM.storage evm) slot]
-  simp only [Stele.EVM.storage_load]
-theorem storageLocStore_bytes32_own (evm : EVM.State) (slot word : UInt256) (v : Value)
-    (hval : valueToWord v = some word) :
-    (storageLocStore (Stele.EVM.storage evm) (bytes32Loc slot) v).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        word) := by
-  rw [storageLocStore_bytes32 (Stele.EVM.storage evm) slot word v hval]
-  simp
-theorem storageLocLoad_uint_offset0_own (evm : EVM.State) (slot : UInt256)
-    (size : Fin 33) (width : ABI.BitWidth)
-    {hbound : (0 : Fin 32).val + size.val - 1 < 32}
-    (hwidth : width.val = 8 * size.val) (hbits : 8 * size.val ≤ 256) :
-    storageLocLoad (Stele.EVM.storage evm)
-        { slot := slot, offset := 0, size := size, hbound := hbound,
-          type := .int (.uint width) } =
-      .int (Int.ofNat (UInt256.land
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        (UInt256.ofNat (2 ^ (8 * size.val) - 1))).toNat) := by
-  rw [storageLocLoad_uint_offset0 (Stele.EVM.storage evm) slot size width hwidth hbits]
-  simp only [Stele.EVM.storage_load]
-
-theorem storageLocLoad_uint_offset_own (evm : EVM.State) (slot : UInt256)
-    (offset : Fin 32) (size : Fin 33) (width : ABI.BitWidth)
-    {hbound : offset.val + size.val - 1 < 32}
-    (hwidth : width.val = 8 * size.val)
-    (hoff : 8 * offset.val < 256) (hsize : 8 * size.val ≤ 256) :
-    storageLocLoad (Stele.EVM.storage evm)
-        { slot := slot, offset := offset, size := size, hbound := hbound,
-          type := .int (.uint width) } =
-      .int (Int.ofNat (UInt256.land
-        (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-          (UInt256.ofNat (256 ^ offset.val)))
-          (UInt256.ofNat (256 ^ size.val - 1))).toNat) := by
-  rw [storageLocLoad_uint_offset (Stele.EVM.storage evm) slot offset size width hwidth hoff hsize]
-  simp only [Stele.EVM.storage_load]
-
-theorem storageLocLoad_address_offset0_own (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (addressOffset0Loc slot) =
-      .address (AccountAddress.ofNat (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) solcAddrMask).toNat) := by
-  rw [storageLocLoad_address_offset0 (Stele.EVM.storage evm) slot]
-  simp only [Stele.EVM.storage_load]
-theorem storageLocStore_address_offset0_own (evm : EVM.State) (slot addr : UInt256)
-    (hcanon : addr.toNat < EVM.addressModulus) :
-    (storageLocStore (Stele.EVM.storage evm) (addressOffset0Loc slot) (.address (AccountAddress.ofNat addr.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) addr)) := by
-  rw [storageLocStore_address_offset0 (Stele.EVM.storage evm) slot addr hcanon]
-  simp
-theorem storageLocLoad_address_offset1_own (evm : EVM.State) (slot : UInt256)
-    {hbound : (1 : Fin 32).val + (20 : Fin 33).val - 1 < 32} :
-    storageLocLoad (Stele.EVM.storage evm)
-        { slot := slot, offset := 1, size := 20, hbound := hbound, type := .address } =
-      .address (AccountAddress.ofNat
-        (UInt256.land
-          (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) ⟨256⟩)
-          solcAddrMask).toNat) := by
-  rw [storageLocLoad_address_offset1 (Stele.EVM.storage evm) slot]
-  simp only [Stele.EVM.storage_load]
-
-theorem storageLocLoad_bool_offset0_own (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (boolOffset0Loc slot) =
-      wordToElem .bool (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) ⟨255⟩) := by
-  rw [storageLocLoad_bool_offset0 (Stele.EVM.storage evm) slot]
-  simp only [Stele.EVM.storage_load]
-theorem storageLocLoad_bool_offset0_false_own (evm : EVM.State) (slot : UInt256)
-    (hzero : UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) ⟨255⟩ = ⟨0⟩) :
-    storageLocLoad (Stele.EVM.storage evm) (boolOffset0Loc slot) = .bool false :=
-  storageLocLoad_bool_offset0_false (Stele.EVM.storage evm) slot (by rw [Stele.EVM.storage_load]; exact hzero)
-
-theorem storageLocLoad_bool_offset0_true_own (evm : EVM.State) (slot : UInt256)
-    (hnz : UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) ⟨255⟩ ≠ ⟨0⟩) :
-    storageLocLoad (Stele.EVM.storage evm) (boolOffset0Loc slot) = .bool true :=
-  storageLocLoad_bool_offset0_true (Stele.EVM.storage evm) slot (by rw [Stele.EVM.storage_load]; exact hnz)
-
-theorem storageLocStore_bool_true_offset0_own (evm : EVM.State) (slot : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (boolOffset0Loc slot) (.bool true)).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (UInt256.lor (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) (UInt256.lnot ⟨255⟩)) ⟨1⟩)) := by
-  rw [storageLocStore_bool_true_offset0 (Stele.EVM.storage evm) slot]
-  simp
-theorem storageLocStore_bool_false_offset0_own (evm : EVM.State) (slot : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (boolOffset0Loc slot) (.bool false)).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) (UInt256.lnot ⟨255⟩))) := by
-  rw [storageLocStore_bool_false_offset0 (Stele.EVM.storage evm) slot]
-  simp
-theorem storageLocStore_bool_word_offset0_own (evm : EVM.State) (slot word : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (boolOffset0Loc slot) (wordToElem .bool word)).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setBoolOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) word)) := by
-  rw [storageLocStore_bool_word_offset0 (Stele.EVM.storage evm) slot word]
-  simp
-theorem storageLocStore_uint8_own (evm : EVM.State) (slot value : UInt256)
-    (hc : value.toNat < 256) :
-    (storageLocStore (Stele.EVM.storage evm)
-        { slot := slot, offset := 0, size := 1, hbound := (by decide),
-          type := .int (.uint ⟨8, by decide⟩) }
-        (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (UInt256.lor (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-          (UInt256.lnot ⟨255⟩)) value)) := by
-  rw [storageLocStore_uint8 (Stele.EVM.storage evm) slot value hc]
-  simp
+/-- A struct write writes its fields in declaration order. -/
+theorem solidityWriteFields_cons {layout : StorageLayout} {s s' s'' : SlotMap}
+    {er : EvaledStorageRef} {name : Ident} {ty : StorageType} {value : Value}
+    {types : List (Ident × StorageType)} {values : List (Ident × Value)}
+    (hhead : solidityWriteStorage? layout s
+      { er with steps := er.steps ++ [.field name] } ty value = .ok s')
+    (htail : solidityWriteFields? layout s' er types values = .ok s'') :
+    solidityWriteFields? layout s er ((name, ty) :: types) ((name, value) :: values) =
+      .ok s'' := by
+  rw [solidityWriteFields?]
+  simpa only [if_pos rfl, hhead, bind, EvalResult.bind] using htail
 
 /-! ## Threading the slot map through Stele states
 
-Stele storage backends act on the executing account's storage map (`Stele.EVM.storage`) and
-write the result back with `Stele.EVM.setStorage`.  Proofs thread that map: every intermediate
+Stele storage backends act on the executing account's storage map (`EVM.State.storage`) and
+write the result back with `EVM.State.setStorage`.  Proofs thread that map: every intermediate
 Stele state is `setStorage evm₀ s` for the entry state `evm₀` and a slot map `s`, reads are
 `s.load k`, and writes are `SlotMap.store`s computed by the slot-map `storageLocStore_*` lemmas.
 
@@ -2493,7 +1892,7 @@ abbrev CodeOwnerExists (evm : EVM.State) : Prop :=
 
 /-- A write-back keeps the executing account present. -/
 theorem CodeOwnerExists.setStorage {evm : EVM.State} (hex : CodeOwnerExists evm)
-    (s : SlotMap) : CodeOwnerExists (Stele.EVM.setStorage evm s) := by
+    (s : SlotMap) : CodeOwnerExists (evm.setStorage s) := by
   unfold CodeOwnerExists
   obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hex
   rw [setStorage_executionEnv, setStorage_of_get? hacc]
@@ -2505,9 +1904,9 @@ theorem CodeOwnerExists.setStorage {evm : EVM.State} (hex : CodeOwnerExists evm)
 theorem storageLocStore_threaded {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
     {s s' : SlotMap} {loc : StorageLoc} {v : Value}
     (h : storageLocStore s loc v = some s') :
-    (storageLocStore (Stele.EVM.storage (Stele.EVM.setStorage evm₀ s)) loc v).map
-        (Stele.EVM.setStorage (Stele.EVM.setStorage evm₀ s)) =
-      some (Stele.EVM.setStorage evm₀ s') := by
+    (storageLocStore (evm₀.setStorage s).storage loc v).map
+        (evm₀.setStorage s).setStorage =
+      some (evm₀.setStorage s') := by
   rw [storage_setStorage hex, h]
   simp
 
@@ -2516,14 +1915,20 @@ theorem storageLocStore_threaded {evm₀ : EVM.State} (hex : CodeOwnerExists evm
 /-- Reads at entry are `SLOAD`s of the account map (both zero when the account is absent). -/
 theorem storage_initState_load (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
     (I : ExecutionEnv) (k : UInt256) :
-    SlotMap.load (Stele.EVM.storage (initState σ σ₀ g A I)) k = solcSlotWord σ I k := by
-  unfold Stele.EVM.storage SlotMap.load
+    (initState σ σ₀ g A I).storage.load k = solcSlotWord σ I k := by
+  unfold EVM.State.storage SlotMap.load
   simp only [initState, State.lookupAccount, solcSlotWord]
   cases σ.get? I.codeOwner <;> rfl
 
+/-- `storage_initState_load` with the gas a `UInt256` and the read in layout form. -/
+theorem slotLoad_initState_solcSlotWordAt {σ σ₀ A I} {g : UInt256} (slot : UInt256) :
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load slot =
+      solcSlotWordAt slot σ I :=
+  storage_initState_load σ σ₀ _ A I slot
+
 theorem storage_initState {σ σ₀ : AccountMap} {g : Sat256} {A : Substate} {I : ExecutionEnv}
     {acc : Account} (hacc : σ.get? I.codeOwner = some acc) :
-    Stele.EVM.storage (initState σ σ₀ g A I) = acc.storage :=
+    (initState σ σ₀ g A I).storage = acc.storage :=
   storage_of_get? (evm := initState σ σ₀ g A I) hacc
 
 theorem codeOwnerExists_initState {σ σ₀ : AccountMap} {g : Sat256} {A : Substate}
@@ -2534,12 +1939,12 @@ theorem codeOwnerExists_initState {σ σ₀ : AccountMap} {g : Sat256} {A : Subs
 /-- The entry state is the threaded state for the account's storage map. -/
 theorem setStorage_initState_self {σ σ₀ : AccountMap} {g : Sat256} {A : Substate}
     {I : ExecutionEnv} {acc : Account} (hacc : σ.get? I.codeOwner = some acc) :
-    Stele.EVM.setStorage (initState σ σ₀ g A I) acc.storage = initState σ σ₀ g A I := by
+    (initState σ σ₀ g A I).setStorage acc.storage = initState σ σ₀ g A I := by
   rw [← storage_initState hacc, setStorage_storage]
 
 theorem setStorage_initState_accountMap {σ σ₀ : AccountMap} {g : Sat256} {A : Substate}
     {I : ExecutionEnv} {acc : Account} (hacc : σ.get? I.codeOwner = some acc) (s : SlotMap) :
-    (Stele.EVM.setStorage (initState σ σ₀ g A I) s).accountMap =
+    ((initState σ σ₀ g A I).setStorage s).accountMap =
       σ.insert I.codeOwner { acc with storage := s } := by
   rw [setStorage_of_get? (evm := initState σ σ₀ g A I) hacc]
   rfl
@@ -2556,9 +1961,24 @@ theorem sstoreAccountMap_of_get? {σ : AccountMap} {a : AccountAddress} {acc : A
 theorem sstoreAccountMap_insert_storage (σ : AccountMap) (a : AccountAddress) (acc : Account)
     (s : SlotMap) (k v : UInt256) :
     sstoreAccountMap a (σ.insert a { acc with storage := s }) k v =
-      σ.insert a { acc with storage := SlotMap.store s k v } := by
+      σ.insert a { acc with storage := s.store k v } := by
   rw [sstoreAccountMap_of_get? (acc := { acc with storage := s }) (by simp)]
   exact extTreeMap_insert_insert_self σ a _ _
+
+/-- Clearing data words of the executing account inside an account map whose account has
+    storage `s`: the slot-map clear. -/
+theorem clearDataWordsForwardFrom_insert_storage (owner : AccountAddress) (σ : AccountMap)
+    (acc : Account) (baseSlot : UInt256) :
+    ∀ (s : SlotMap) (idx fuel : Nat),
+      clearDataWordsForwardFrom owner (σ.insert owner { acc with storage := s })
+          (solidityBytesDataBaseSlot baseSlot) (UInt256.ofNat idx) fuel =
+        σ.insert owner
+          { acc with storage := clearSolidityBytesDataWordsFrom s baseSlot idx fuel }
+  | _, _, 0 => rfl
+  | s, idx, n + 1 => by
+      simp only [clearDataWordsForwardFrom, clearSolidityBytesDataWordsFrom]
+      rw [sstoreAccountMap_insert_storage, u256_one_add_ofNat]
+      exact clearDataWordsForwardFrom_insert_storage owner σ acc baseSlot _ (idx + 1) n
 
 theorem solcSlotWord_of_get? {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
     (hacc : σ.get? I.codeOwner = some acc) (k : UInt256) :
@@ -2567,17 +1987,17 @@ theorem solcSlotWord_of_get? {σ : AccountMap} {I : ExecutionEnv} {acc : Account
 
 @[simp] theorem solcSlotWord_insert_storage (σ : AccountMap) (I : ExecutionEnv) (acc : Account)
     (s : SlotMap) (k : UInt256) :
-    solcSlotWord (σ.insert I.codeOwner { acc with storage := s }) I k = SlotMap.load s k := by
+    solcSlotWord (σ.insert I.codeOwner { acc with storage := s }) I k = s.load k := by
   simp [solcSlotWord, Option.option, SlotMap.load]
 
 /-- Reads of the executing account's storage are `SLOAD`s of the account map (both zero when
     the account is absent). -/
 theorem storage_load_eq_solcSlotWord (evm : EVM.State) (k : UInt256) :
-    SlotMap.load (Stele.EVM.storage evm) k =
+    evm.storage.load k =
       solcSlotWord evm.accountMap evm.executionEnv k := by
   cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
   | none =>
-      unfold Stele.EVM.storage SlotMap.load
+      unfold EVM.State.storage SlotMap.load
       simp [solcSlotWord, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
         Option.option]
   | some acc => rw [storage_of_get? hacc, solcSlotWord_of_get? hacc]
@@ -2585,7 +2005,7 @@ theorem storage_load_eq_solcSlotWord (evm : EVM.State) (k : UInt256) :
 /-- A single slot write to the executing account's storage is an `SSTORE` on the account map
     (both no-ops when the account is absent). -/
 theorem setStorage_storage_store_accountMap (evm : EVM.State) (k v : UInt256) :
-    (Stele.EVM.setStorage evm (SlotMap.store (Stele.EVM.storage evm) k v)).accountMap =
+    (evm.setStorage (evm.storage.store k v)).accountMap =
       sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap k v := by
   cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
   | none =>
@@ -2594,6 +2014,128 @@ theorem setStorage_storage_store_accountMap (evm : EVM.State) (k v : UInt256) :
   | some acc =>
       rw [storage_of_get? hacc, setStorage_of_get? hacc, sstoreAccountMap_of_get? hacc]
       rfl
+
+theorem setStorage_store_accountMap (evm : EVM.State) (s : SlotMap) (key value : UInt256) :
+    (evm.setStorage (s.store key value)).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner (evm.setStorage s).accountMap key value := by
+  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
+  | none =>
+      rw [setStorage_of_get?_none hacc, setStorage_of_get?_none hacc]
+      simp [sstoreAccountMap, -Std.ExtTreeMap.get?_eq_getElem?, hacc, Option.option]
+  | some acc =>
+      rw [setStorage_of_get? hacc, setStorage_of_get? hacc]
+      exact (sstoreAccountMap_insert_storage evm.accountMap evm.executionEnv.codeOwner acc s key value).symm
+
+theorem setStorage_writeSolidityBytesDataWordsFrom_accountMap
+    (evm : EVM.State) (s : SlotMap) (baseSlot : UInt256) (bytes : ByteArray) (idx fuel : Nat) :
+    (evm.setStorage
+        (writeSolidityBytesDataWordsFrom s baseSlot bytes idx fuel)).accountMap =
+      solidityDataWordsForwardFrom evm.executionEnv.codeOwner
+        (evm.setStorage s).accountMap baseSlot bytes idx fuel := by
+  induction fuel generalizing s idx with
+  | zero => rfl
+  | succ n ih =>
+      simp only [writeSolidityBytesDataWordsFrom, solidityDataWordsForwardFrom]
+      rw [ih, setStorage_store_accountMap]
+
+theorem setStorage_clearSolidityBytesDataWordsFrom_accountMap
+    (evm : EVM.State) (s : SlotMap) (baseSlot : UInt256) (idx fuel : Nat) :
+    (evm.setStorage
+        (clearSolidityBytesDataWordsFrom s baseSlot idx fuel)).accountMap =
+      clearDataWordsForwardFrom evm.executionEnv.codeOwner
+        (evm.setStorage s).accountMap
+        (solidityBytesDataBaseSlot baseSlot) (UInt256.ofNat idx) fuel := by
+  induction fuel generalizing s idx with
+  | zero => rfl
+  | succ n ih =>
+      simp only [clearSolidityBytesDataWordsFrom, clearDataWordsForwardFrom]
+      rw [ih, setStorage_store_accountMap]
+      simp [solidityBytesDataSlot, u256_one_add_ofNat]
+
+/-- Clearing data words of the executing account's storage updates its account map as
+    `clearDataWordsForwardFrom`. -/
+theorem clearSolidityBytesDataWordsFrom_accountMap
+    (evm : EVM.State) (baseSlot : UInt256) (idx fuel : Nat) :
+    (evm.setStorage
+        (clearSolidityBytesDataWordsFrom evm.storage baseSlot idx
+          fuel)).accountMap =
+      clearDataWordsForwardFrom evm.executionEnv.codeOwner evm.accountMap
+        (solidityBytesDataBaseSlot baseSlot) (UInt256.ofNat idx) fuel := by
+  rw [setStorage_clearSolidityBytesDataWordsFrom_accountMap, setStorage_storage]
+
+theorem setStorage_store_setStorage (evm : EVM.State) (s : SlotMap) (k v : UInt256) :
+    (evm.setStorage s).setStorage
+        ((evm.setStorage s).storage.store k v) =
+      evm.setStorage (s.store k v) := by
+  cases ha : evm.accountMap.get? evm.executionEnv.codeOwner with
+  | none => simp only [setStorage_of_get?_none ha]
+  | some acc =>
+    rw [storage_setStorage (by rw [ha]; exact Option.some_ne_none _), setStorage_setStorage]
+
+/-- Unconditional on the executing account: with no account the write is a no-op and both sides
+read the (empty) default storage. -/
+theorem load_setStorage_store_ne (evm : EVM.State) {k r : UInt256} (v : UInt256) (hne : r ≠ k) :
+    (evm.setStorage
+        (evm.storage.store k v)).storage.load r =
+      evm.storage.load r := by
+  cases ha : evm.accountMap.get? evm.executionEnv.codeOwner with
+  | none => rw [setStorage_of_get?_none ha]
+  | some acc =>
+    rw [storage_setStorage (by rw [ha]; exact Option.some_ne_none _)]
+    exact SlotMap.load_store_ne _ v hne
+
+theorem setStorage_σ₀ (evm : EVM.State) (s : SlotMap) :
+    (evm.setStorage s).σ₀ = evm.σ₀ := by
+  unfold EVM.State.setStorage
+  cases evm.lookupAccount evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
+
+theorem storageLocStore_plain {evm : EVM.State} {s' : SlotMap} {loc : StorageLoc} {v : Value}
+    (h : storageLocStore evm.storage loc v = some s') :
+    (storageLocStore evm.storage loc v).map evm.setStorage =
+      some (evm.setStorage s') := by
+  rw [h]
+  rfl
+
+theorem accountMap_insert_self_of_get? {σ : AccountMap} {a : AccountAddress} {acc : Account}
+    (hacc : σ.get? a = some acc) : σ.insert a acc = σ := by
+  apply Std.ExtTreeMap.ext_getElem?
+  intro k
+  by_cases hk : a = k
+  · subst hk
+    simp only [Std.ExtTreeMap.getElem?_insert_self]
+    rw [← Std.ExtTreeMap.get?_eq_getElem?, hacc]
+  · have hcmp : compare a k ≠ .eq := fun h => hk (Std.LawfulEqCmp.eq_of_compare h)
+    simp [Std.ExtTreeMap.getElem?_insert, hcmp]
+
+
+namespace EVMStateEquiv
+
+theorem storage_eq {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂) :
+    evm₁.storage = evm₂.storage := by
+  unfold EVM.State.storage
+  rw [State.lookupAccount, State.lookupAccount, h.executionEnv, h.accountMap]
+
+theorem slotLoad {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂) (k : UInt256) :
+    evm₁.storage.load k = evm₂.storage.load k := by
+  rw [h.storage_eq]
+
+theorem setStorage_slot {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂) (k v : UInt256) :
+    EVMStateEquiv
+      (evm₁.setStorage (evm₁.storage.store k v))
+      (evm₂.setStorage (evm₂.storage.store k v)) := by
+  refine ⟨by simpa using h.executionEnv, ?_⟩
+  rw [setStorage_storage_store_accountMap, setStorage_storage_store_accountMap,
+    h.accountMap, h.executionEnv]
+
+theorem setStorage_slot_of_eq {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂) (k : UInt256)
+    {v₁ v₂ : UInt256} (hv : v₁ = v₂) :
+    EVMStateEquiv
+      (evm₁.setStorage (evm₁.storage.store k v₁))
+      (evm₂.setStorage (evm₂.storage.store k v₂)) := by
+  subst hv
+  exact h.setStorage_slot k v₁
+
+end EVMStateEquiv
 
 end
 

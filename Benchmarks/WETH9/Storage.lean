@@ -31,19 +31,19 @@ theorem evalCallerBal (evm : EVM.State) (I : ExecutionEnv) (locals : Store)
     (hsrc : evm.executionEnv = I) (hbase : locals.get? "balanceOf" = none) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (balanceOfRef sender)) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (callerBalSlot I)).toNat)) := by
   refine evalExpr_storage_scalar_value
     (stele := { contract := contract, locals := locals })
     (slot := balanceOfRef sender) (er := callerBalRef I) (t := .int uint256Int)
     (loc := wordLoc (callerBalSlot I))
-    (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (value := .int (Int.ofNat (evm.storage.load
       (callerBalSlot I)).toNat))
     (hbase := by simpa [balanceOfRef] using hbase) ?_ ?_ (by rfl) ?_
   · simp only [balanceOfRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure]
   · simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St]
   · simpa [wordLoc, uint256Loc, uint256Int, callerBalSlot] using
-      storageLocLoad_uint256_own evm (callerBalSlot I)
+      storageLocLoad_uint256 evm.storage (callerBalSlot I)
 
 end Benchmarks.WETH9

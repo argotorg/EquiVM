@@ -20,7 +20,7 @@ theorem totalSharesBody_eq : totalSharesTransition.body =
 theorem wrapperTotalSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (wrapperSelBytes 0)) :
+    (hsel : selIs I (wrapperSelBytes 0)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 0) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -43,7 +43,7 @@ theorem wrapperTotalSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
       rw [totalSharesBody_eq]
       refine ExecFuncBody.execBlockRet
         ((ABlock.start.requireStep (evalCallvalueEq_true (by simpa [initState] using hwv))).returns ?_)
-      rw [evalTsRead imms ∅ _ (by simp), storageLoad_initState_ofUInt256_solcSlotWordAt]
+      rw [evalTsRead imms ∅ _ (by simp), slotLoad_initState_solcSlotWordAt]
     exact rd2.reEquivExecution hcode' hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
   · have rd1 := wrapperBlocks.wrapper_block_1740_taken (by simp) (by simpa using hwv)
       (by apply D_J_contains_append_left; jump_dest) rd

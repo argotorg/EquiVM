@@ -19,7 +19,7 @@ theorem uniswapPrice0CumulativeLastBodyReturns (evm : EVM.State) (locals : Store
     ExecTransitionBody config contract evm locals price0CumulativeLastTransition.body
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩).toNat))])) := by
+          (evm.storage.load ⟨9⟩).toNat))])) := by
   simpa [price0CumulativeLastTransition] using
     uniswapUint256GetterBodyReturns (slot := ⟨9⟩) (ref := price0CumulativeLastRef)
       (er := ({ base := "price0CumulativeLast", steps := [] } : EvaledStorageRef)) evm locals h
@@ -65,11 +65,12 @@ theorem uniswapPrice0CumulativeLastBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (price0CumulativeLastWord σ I).toNat))])) := by
-    simpa [price0CumulativeLastWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have hb :=
       uniswapPrice0CumulativeLastBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at hb
+    simpa [price0CumulativeLastWord, solcSlotWordAt, solcSlotWord, initState] using hb
   exact uniswapUint256GetterBodyCore (entry := ⟨1025⟩) (routine := ⟨3271⟩) (slot := ⟨9⟩)
     hcode hdispatch hdecode hreach uniswap_word_getter_entry_wf
     uniswap_word_slot_getter_wf (by jump_dest) (by rfl)

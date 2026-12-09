@@ -1219,8 +1219,7 @@ theorem vowCtorCallerWardsEvaledRef_ok {σ σ₀ A I} {g : Sat256}
 
 theorem assign_vowCtorWardsCaller (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "wards" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+    let evm' := evm.setStorage (evm.storage.store (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (wardsRef sender) (.int 1) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -1232,10 +1231,10 @@ theorem assign_vowCtorWardsCaller (evm : EVM.State) {locals : Store}
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map evm.setStorage =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm
-      (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage
+      (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
@@ -1251,9 +1250,7 @@ private theorem assign_vowCtorAddressStorage (evm : EVM.State) (locals : Store)
     (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some (.elem .address))
     (hloc : config.storageBackend.locate? er = some (.leaf (addrLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        (EVM.word addrValue.val))
+    let evm' := evm.setStorage (evm.storage.store slot (setAddressOffset0Word (evm.storage.load slot) (EVM.word addrValue.val)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage ref (.address addrValue) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -1264,12 +1261,12 @@ private theorem assign_vowCtorAddressStorage (evm : EVM.State) (locals : Store)
     rw [accountAddress_of_word_val]
   rw [hvalue]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc slot)
+          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map evm.setStorage =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
-        (word_val_addr_canonical addrValue)
+      storageLocStore_plain (storageLocStore_address_offset0 evm.storage slot (EVM.word addrValue.val)
+        (word_val_addr_canonical addrValue))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
@@ -1281,9 +1278,7 @@ private theorem assign_vowCtorAddressStorage (evm : EVM.State) (locals : Store)
 
 theorem assign_vowCtorVatStorage (evm : EVM.State) (locals : Store)
     (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
-        (EVM.word vat.val))
+    let evm' := evm.setStorage (evm.storage.store ⟨1⟩ (setAddressOffset0Word (evm.storage.load ⟨1⟩) (EVM.word vat.val)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage vatRef (.address vat) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -1296,9 +1291,7 @@ theorem assign_vowCtorVatStorage (evm : EVM.State) (locals : Store)
 
 theorem assign_vowCtorFlapperStorage (evm : EVM.State) (locals : Store)
     (flapper : AccountAddress) (hbase : locals.get? "flapper" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-        (EVM.word flapper.val))
+    let evm' := evm.setStorage (evm.storage.store ⟨2⟩ (setAddressOffset0Word (evm.storage.load ⟨2⟩) (EVM.word flapper.val)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage flapperRef (.address flapper) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -1312,9 +1305,7 @@ theorem assign_vowCtorFlapperStorage (evm : EVM.State) (locals : Store)
 
 theorem assign_vowCtorFlopperStorage (evm : EVM.State) (locals : Store)
     (flopper : AccountAddress) (hbase : locals.get? "flopper" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
-        (EVM.word flopper.val))
+    let evm' := evm.setStorage (evm.storage.store ⟨3⟩ (setAddressOffset0Word (evm.storage.load ⟨3⟩) (EVM.word flopper.val)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage flopperRef (.address flopper) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -1328,7 +1319,7 @@ theorem assign_vowCtorFlopperStorage (evm : EVM.State) (locals : Store)
 
 theorem assign_vowCtorLiveStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "live" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨12⟩ ⟨1⟩
+    let evm' := evm.setStorage (evm.storage.store ⟨12⟩ ⟨1⟩)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage liveRef (.int 1) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -1337,8 +1328,8 @@ theorem assign_vowCtorLiveStorage (evm : EVM.State) {locals : Store}
       evalStorageRef config { contract := contract, locals := locals } evm liveRef =
         .ok { base := "live", steps := [] } := by
     simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
-  have hstore : (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨12⟩) (.int 1)).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨12⟩ ⟨1⟩
+  have hstore : (storageLocStore evm.storage (wordLoc ⟨12⟩) (.int 1)).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨12⟩ ⟨1⟩)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨12⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [liveRef] using hbase)
@@ -1350,7 +1341,7 @@ theorem assign_vowCtorLiveStorage (evm : EVM.State) {locals : Store}
 
 abbrev vowCtorVatAddressOf (evm : EVM.State) : AccountAddress :=
   AccountAddress.ofNat
-    (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+    (UInt256.land (evm.storage.load ⟨1⟩)
       solcAddrMask).toNat
 
 theorem evalExpr_vowCtorVatStorage (evm : EVM.State) {locals : Store}
@@ -1359,7 +1350,7 @@ theorem evalExpr_vowCtorVatStorage (evm : EVM.State) {locals : Store}
       .ok (.address (vowCtorVatAddressOf evm)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))
     (t := .address) (loc := addrLoc ⟨1⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own _ ⟨1⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0 _ ⟨1⟩)
   · exact hbase
   · simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, addrSt]
@@ -1408,26 +1399,19 @@ theorem vowExternalABI_decode_hope_ctor (out : ByteArray) :
   simp [config, vowExternalABI, decodeVoid?]
 
 abbrev vowCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+  evm.setStorage (evm.storage.store (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩)
 
 abbrev vowCtorAfterVatState (evm : EVM.State) (vat : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
-      (EVM.word vat.val))
+  evm.setStorage (evm.storage.store ⟨1⟩ (setAddressOffset0Word (evm.storage.load ⟨1⟩) (EVM.word vat.val)))
 
 abbrev vowCtorAfterFlapperState (evm : EVM.State) (flapper : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-      (EVM.word flapper.val))
+  evm.setStorage (evm.storage.store ⟨2⟩ (setAddressOffset0Word (evm.storage.load ⟨2⟩) (EVM.word flapper.val)))
 
 abbrev vowCtorAfterFlopperState (evm : EVM.State) (flopper : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
-      (EVM.word flopper.val))
+  evm.setStorage (evm.storage.store ⟨3⟩ (setAddressOffset0Word (evm.storage.load ⟨3⟩) (EVM.word flopper.val)))
 
 abbrev vowCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨12⟩ ⟨1⟩
+  evm.setStorage (evm.storage.store ⟨12⟩ ⟨1⟩)
 
 theorem vowCtorBodyPrefixToHope
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
@@ -1476,11 +1460,11 @@ theorem vowCtorBodyPrefixToHope
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
   · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, vowCtorAfterWardsState, storageStore_executionEnv, evm0, initState] using hperm)) ?_ hassignVat) ?_
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, vowCtorAfterWardsState, setStorage_executionEnv, evm0, initState] using hperm)) ?_ hassignVat) ?_
   · simpa [locals] using evalExpr_vowCtorLocalVat (evm := evm1) vat flapper flopper
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, evm2, vowCtorAfterWardsState, vowCtorAfterVatState, storageStore_executionEnv, evm0, initState] using hperm)) ?_ hassignFlapper) ?_
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, evm2, vowCtorAfterWardsState, vowCtorAfterVatState, setStorage_executionEnv, evm0, initState] using hperm)) ?_ hassignFlapper) ?_
   · simpa [locals] using evalExpr_vowCtorLocalFlapper (evm := evm2) vat flapper flopper
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, evm2, evm3, vowCtorAfterWardsState, vowCtorAfterVatState, vowCtorAfterFlapperState, storageStore_executionEnv, evm0, initState] using hperm)) ?_ hassignFlopper) ExecBlock.nil
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, evm2, evm3, vowCtorAfterWardsState, vowCtorAfterVatState, vowCtorAfterFlapperState, setStorage_executionEnv, evm0, initState] using hperm)) ?_ hassignFlopper) ExecBlock.nil
   · simpa [locals] using evalExpr_vowCtorLocalFlopper (evm := evm3) vat flapper flopper
 
 theorem vowCtorSteleExecReverts_nonpayable
@@ -1713,7 +1697,7 @@ theorem vowCtorSteleExecSuccess
       simp only [checkedExternalCallStmts, List.cons_append, List.nil_append]
       refine ExecBlock.consNormal (ExecStmt.requireTrue hguard) ?_
       refine ExecBlock.consNormal hcallStmt ?_
-      exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [typedCallViaEVM_executionEnv_eq hcall, vowCtorAfterWardsState, vowCtorAfterVatState, vowCtorAfterFlapperState, vowCtorAfterFlopperState, storageStore_executionEnv, initState] using hperm)) (by simp [evalExpr?, pure]) hassignLive)
+      exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [typedCallViaEVM_executionEnv_eq hcall, vowCtorAfterWardsState, vowCtorAfterVatState, vowCtorAfterFlapperState, vowCtorAfterFlopperState, setStorage_executionEnv, initState] using hperm)) (by simp [evalExpr?, pure]) hassignLive)
         ExecBlock.nil
     have hblock :
         ExecBlock config { contract := contract, locals := locals } evm0 constructorDecl.body

@@ -48,7 +48,7 @@ theorem weth9DecimalsBodyReturns (evm : EVM.State)
     ExecTransitionBody config contract evm ∅ decimalsTransition.body
       (.returned { contract := contract, locals := ∅ } evm
         (some [(.int (Int.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) ⟨255⟩).toNat))])) := by
+          (UInt256.land (evm.storage.load ⟨2⟩) ⟨255⟩).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       rw [evalExpr_storage_scalar_value
@@ -58,7 +58,7 @@ theorem weth9DecimalsBodyReturns (evm : EVM.State)
         (t := .int uint8Int)
         (loc := uint8Loc ⟨2⟩)
         (value := .int (Int.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩) ⟨255⟩).toNat))
+          (UInt256.land (evm.storage.load ⟨2⟩) ⟨255⟩).toNat))
         (hbase := by simp [decimalsRef])
         (her := by simp [evalStorageRef, evalStorageRefStep, decimalsRef, EvalResult.bind,
           EvalResult.ofOption, bind, pure])
@@ -66,7 +66,7 @@ theorem weth9DecimalsBodyReturns (evm : EVM.State)
         (hloc := by rfl)
         (hload := by
           simp only [uint8Loc, uint8Int]
-          rw [storageLocLoad_uint_offset0_own evm ⟨2⟩ 1 ⟨8, by decide⟩ (by decide) (by decide)]
+          rw [storageLocLoad_uint_offset0 evm.storage ⟨2⟩ 1 ⟨8, by decide⟩ (by decide) (by decide)]
           rfl)])
 
 /-! ## EVM trace -/
@@ -130,7 +130,8 @@ theorem weth9DecimalsBodyCoreOk {σ σ₀ A I} {g : UInt256}
           (some [(.int (Int.ofNat (decimalsWord σ I).toNat))])) := by
     have hb := weth9DecimalsBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (by simp only [initState]; exact hwv)
-    simpa [decimalsWord, Stele.EVM.storageLoad, State.lookupAccount, initState] using hb
+    rw [storage_initState_load] at hb
+    exact hb
   exact weth9ReEquivExecGen hcode
     (weth9DecimalsX_ok (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
     (weth9SelectorDispatchDecimals hsel) (weth9Decode_decimals_ok hsz4) hbody rfl

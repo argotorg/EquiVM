@@ -63,7 +63,7 @@ theorem cometSupplyCollateralWrite {v : CometWithExtendedAssetListImmutables}
       (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
     have hwrite := cometStoreLow128 (v := v) (by change R.length + 11 + 7 ≤ 1024; omega)
       (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs' r9
-    simpa only [storeTotalsCollateral, storePackedWord, storageStore_executionEnv,
+    simpa only [storeTotalsCollateral, storePackedWord, setStorage_executionEnv,
       hp, if_true, internalMemoryRun] using hwrite
 
 end Benchmarks.CompoundIII.Comet

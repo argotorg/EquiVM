@@ -77,80 +77,70 @@ theorem evalStorageRef_auth_of_wards_none (evm : EVM.State) (I : ExecutionEnv)
     relyAuthKey, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure,
     evalExpr?]
 
-theorem evalExpr_auth_true_of_wards_none (evm : EVM.State) (I : ExecutionEnv)
-    (locals : Store)
+section Stele
+
+variable {evm₀ : EVM.State}
+
+/-- The `wards[msg.sender]` read on the threaded state. -/
+theorem evalExpr_wards_sender_auth (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (locals : Store)
     (hwards : locals.get? "wards" = none)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := locals } evm
+    (hsrc : evm₀.executionEnv.source = I.source) :
+    evalExpr? config { contract := contract, locals := locals } (evm₀.setStorage s)
+      (.storage (wardsRef sender)) =
+        .ok (.int (Int.ofNat (s.load (relyAuthStorageSlot I)).toNat)) := by
+  exact evalExpr_storage_scalar_value (hbackend := rfl)
+    (cfg := config)
+    (stele := { contract := contract, locals := locals })
+    (slot := wardsRef sender)
+    (er := relyAuthEvaledRef I)
+    (t := .int uint256Int)
+    (loc := wordLoc (relyAuthStorageSlot I))
+    (hbase := by simpa [wardsRef] using hwards)
+    (her := evalStorageRef_auth_of_wards_none _ I locals hwards (by simpa using hsrc))
+    (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
+    (hloc := by rfl)
+    (hload := by
+      rw [storage_setStorage hex]
+      exact storageLocLoad_uint256 s (relyAuthStorageSlot I))
+
+theorem evalExpr_auth_true_of_wards_none (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (locals : Store)
+    (hwards : locals.get? "wards" = none)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (relyAuthStorageSlot I) = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := locals } (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := locals } evm
-        (.storage (wardsRef sender)) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := locals })
-      (slot := wardsRef sender)
-      (er := relyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (relyAuthStorageSlot I))
-      (value := .int 1)
-      (hbase := by simpa [wardsRef] using hwards)
-      (her := evalStorageRef_auth_of_wards_none evm I locals hwards hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        simpa [hload] using storageLocLoad_uint256_own evm (relyAuthStorageSlot I))]
+  have hstorage := evalExpr_wards_sender_auth hex s I locals hwards hsrc
+  rw [hload] at hstorage
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
-theorem evalExpr_auth_false_of_wards_none (evm : EVM.State) (I : ExecutionEnv)
-    (locals : Store)
+theorem evalExpr_auth_false_of_wards_none (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) (locals : Store)
     (hwards : locals.get? "wards" = none)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := locals } evm
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := locals } (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := locals } evm
-        (.storage (wardsRef sender)) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (relyAuthStorageSlot I)).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := locals })
-      (slot := wardsRef sender)
-      (er := relyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (relyAuthStorageSlot I))
-      (hbase := by simpa [wardsRef] using hwards)
-      (her := evalStorageRef_auth_of_wards_none evm I locals hwards hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm (relyAuthStorageSlot I))
+  have hstorage := evalExpr_wards_sender_auth hex s I locals hwards hsrc
   have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (relyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
+      Value.int (Int.ofNat (s.load (relyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     apply hload
     exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
   have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (relyAuthStorageSlot I)).toNat) == Value.int 1) = false := by
-    exact beq_eq_false_iff_ne.mpr hne
+      (Value.int (Int.ofNat (s.load (relyAuthStorageSlot I)).toNat) == Value.int 1) =
+        false := beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I)).toNat))
+      (Value.int (Int.ofNat (s.load (relyAuthStorageSlot I)).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
+
+end Stele
 
 abbrev relyAuthHashMem (I : ExecutionEnv) : ByteArray :=
   twoWordHashMem (relySourceWord I) ⟨0⟩ solcFreePtrMem
@@ -312,12 +302,11 @@ theorem gemJoinAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          (UInt256.land (evm.storage.load slot)
             solcAddrMask).toNat))])) := by
-  simpa [nonpayable] using
-    nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
+  exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage slot))
 
 theorem gemJoinUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -329,11 +318,10 @@ theorem gemJoinUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) := by
-  simpa [nonpayable] using
-    nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
+          (evm.storage.load slot).toNat))])) := by
+  exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem gemJoinBytes32GetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -345,11 +333,10 @@ theorem gemJoinBytes32GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.fixedBytes bytes32Width
-          (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)))])) := by
-  simpa [nonpayable] using
-    nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
+          (EVM.Word.toBytesBE (evm.storage.load slot)))])) := by
+  exact nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm.storage slot))
 
 theorem gemJoinAddressGetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

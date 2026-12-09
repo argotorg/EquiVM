@@ -76,7 +76,7 @@ theorem balanceMintTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM
   generalize hbalance : balanceWord evm receiver id = balance at ⊢
   obtain ⟨aw', k', C', hadd⟩ := balanceMintLoadTrace v hstack hmem hc h
   have hread : balanceWord evm receiver id = solcSlotWordAt (balanceSlot receiver id) evm.accountMap I :=
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])
+    storage_load_eq_solcSlotWordAt evm I _ hI
   rw [← hread, hbalance] at hadd
   by_cases hfit : balance.toNat + amount.toNat < UInt256.size
   · rw [if_pos hfit]
@@ -90,7 +90,7 @@ theorem balanceMintTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM
       have hret := balanceMintReturnTrace v (by omega) (Bool.eq_true_of_not_eq_false hp) hstore
       have hmap : (balanceMintPost evm receiver id amount).accountMap =
           sstoreAccountMap I.codeOwner evm.accountMap (balanceSlot receiver id) (balance + amount) := by
-        rw [balanceMintPost, balancePost, storageStore_accountMap, hI, hbalance]
+        rw [balanceMintPost, balancePost, setStorage_storage_store_accountMap, hI, hbalance]
       rw [hmap]
       exact hret
   · rw [if_neg hfit]

@@ -47,16 +47,16 @@ abbrev dentLocalsAfterFluxWithTicFrom (σpre σtic : AccountMap) (I : ExecutionE
 
 abbrev dentFluxArgValsOf (evm : EVM.State) (I : ExecutionEnv) : List Value :=
   [.fixedBytes bytes32Width
-      (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)),
+      (EVM.Word.toBytesBE (evm.storage.load ⟨3⟩)),
     .address evm.executionEnv.codeOwner,
     .address (AccountAddress.ofNat
       (UInt256.land
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (bidSlotOfWord (dentId I) ⟨3⟩))
         solcAddrMask).toNat),
     .int (Int.ofNat
       (UInt256.sub
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (bidSlotOfWord (dentId I) ⟨1⟩))
         (dentLot I)).toNat)]
 
@@ -474,7 +474,7 @@ theorem evalExpr_dentIlk_ofLocals {evm : EVM.State} {locals : Store}
     (hilk : locals.get? "ilk" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage ilkRef) =
       .ok (.fixedBytes bytes32Width
-        (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))) := by
+        (EVM.Word.toBytesBE (evm.storage.load ⟨3⟩))) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (t := .bytes bytes32Width)
     (loc := bytes32Loc ⟨3⟩)
@@ -484,34 +484,7 @@ theorem evalExpr_dentIlk_ofLocals {evm : EVM.State} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, ilkRef])]
-  exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm ⟨3⟩)
-
-theorem evalExpr_bidUsr_of_get_id_evm {evm : EVM.State} {locals : Store}
-    {id : UInt256}
-    (hid : locals.get? "id" = some (.int (Int.ofNat id.toNat)))
-    (hbids : locals.get? "bids" = none) :
-    evalExpr? config { contract := contract, locals := locals } evm
-      (.storage (bidsF (.var "id") "usr")) =
-        .ok (.address (AccountAddress.ofNat
-          (UInt256.land
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidSlotOfWord id ⟨3⟩))
-            solcAddrMask).toNat)) := by
-  rw [evalExpr_storage_scalar (hbackend := rfl)
-    (t := .address)
-    (loc := addrLoc (bidSlotOfWord id ⟨3⟩))
-    (hbase := hbids)
-    (her := evalStorageRef_bidField_of_get_id (evm := evm) (locals := locals)
-      (id := id) (field := "usr") hid)
-    (hty := by
-      simp [storageTypeAt?, storageTypeStep?, bidEvaledRefOfWord, contract, storageDecls,
-        BidStructTy, addrSt])
-    (hloc := by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
-        bidEvaledRefOfWord, bidSlotOfWord, bidBaseOfWord]
-      unfold bidsBase mapSlot solcMappingSlot
-      rw [keyValueToWord_uint256_natCast])]
-  exact congrArg EvalResult.ok
-    (storageLocLoad_address_offset0_own evm (bidSlotOfWord id ⟨3⟩))
+  exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm.storage ⟨3⟩)
 
 theorem evalExpr_dentLotDelta {evm : EVM.State} {locals : Store}
     {id : UInt256}
@@ -522,7 +495,7 @@ theorem evalExpr_dentLotDelta {evm : EVM.State} {locals : Store}
       (wrap256 (.binary .sub (.storage (bidsF (.var "id") "lot")) (.var "lot"))) =
         .ok (.int (Int.ofNat
           (UInt256.sub
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidSlotOfWord id ⟨1⟩))
+            (evm.storage.load (bidSlotOfWord id ⟨1⟩))
             (dentLot evm.executionEnv)).toNat)) := by
   have hbidLot := evalExpr_bidLot_of_get_id_evm (evm := evm)
     (locals := locals) (id := id) hid hbids
@@ -531,12 +504,12 @@ theorem evalExpr_dentLotDelta {evm : EVM.State} {locals : Store}
   rw [wrap256]
   simp only [evalExpr?, hbidLot, hlotVar, EvalResult.bind, bind, pure]
   change (if wordModulus = 0 then EvalResult.revert else
-      .ok (Value.int ((Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (Value.int ((Int.ofNat (evm.storage.load
         (bidSlotOfWord id ⟨1⟩)).toNat -
           Int.ofNat (dentLot evm.executionEnv).toNat) % wordModulus))) =
     .ok (Value.int (Int.ofNat
       (UInt256.sub
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (bidSlotOfWord id ⟨1⟩))
+        (evm.storage.load (bidSlotOfWord id ⟨1⟩))
         (dentLot evm.executionEnv)).toNat))
   rw [if_neg (by norm_num [wordModulus]), intModWord_sub_toNat]
 
@@ -919,19 +892,15 @@ theorem flipperDentSourceBodySuccessSameCallerSplit {σ σ₀ A I}
     (hfluxOwner : evmFlux.executionEnv.codeOwner = I.codeOwner) :
     let locals := dentLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmLot := Stele.EVM.storageStore evmFlux evmFlux.executionEnv.codeOwner
-      (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I)
-    let evmTic := Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner
-      (bidPackedSlotOfWord (dentId I))
-      (setUint48Offset20Word
-        (Stele.EVM.storageLoad evmLot evmLot.executionEnv.codeOwner
+    let evmLot := evmFlux.setStorage (evmFlux.storage.store (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I))
+    let evmTic := evmLot.setStorage (evmLot.storage.store (bidPackedSlotOfWord (dentId I)) (setUint48Offset20Word
+        (evmLot.storage.load
           (bidPackedSlotOfWord (dentId I)))
-        (tendTicNewWord evmLot.accountMap I))
+        (tendTicNewWord evmLot.accountMap I)))
     (I.perm = true →
      ((tendNow48 I).toNat +
           (tendTtlWord
-            (Stele.EVM.storageStore evmFlux evmFlux.executionEnv.codeOwner
-              (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I)).accountMap I).toNat <
+            (evmFlux.setStorage (evmFlux.storage.store (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I))).accountMap I).toNat <
         2 ^ 48) →
       ExecTransitionBody config contract evm0 locals dentTransition.body
       (.returned
@@ -1041,15 +1010,15 @@ theorem flipperDentSourceBodySuccessSameCallerSplit {σ σ₀ A I}
             .ok (.int (Int.ofNat (tendTicNewWord evmLot.accountMap I).toNat)) := by
       exact evalExpr_tendTicNew (evm := evmLot) (locals := dentLocalsAfterFlux σ I) (I := I)
         (dentLocalsAfterFlux_get_ttl σ I)
-        (by simpa [evmLot, storageStore_executionEnv] using hfluxTs)
-        (by simpa [evmLot, storageStore_executionEnv] using hfluxOwner)
+        (by simpa [evmLot, setStorage_executionEnv] using hfluxTs)
+        (by simpa [evmLot, setStorage_executionEnv] using hfluxOwner)
     have hgeTic :
         evalExpr? config
             { contract := contract, locals := dentLocalsAfterFluxWithTicFrom σ evmLot.accountMap I }
             evmLot (.binary .ge (.var "tic_") now48) = .ok (.bool true) := by
       exact evalExpr_dentTicNewGeNow_true_from (evm := evmLot)
         (σpre := σ) (σtic := evmLot.accountMap) (I := I)
-        (by simpa [evmLot, storageStore_executionEnv] using hfluxTs)
+        (by simpa [evmLot, setStorage_executionEnv] using hfluxTs)
         (by simpa [evmLot] using hfitTic)
     have hticVar :
         evalExpr? config
@@ -1084,7 +1053,7 @@ theorem flipperDentSourceBodySuccessSameCallerSplit {σ σ₀ A I}
       refine ExecBlock.consNormal (ExecStmt.letDecl hletTic) ?_
       refine ExecBlock.consNormal (ExecStmt.requireTrue hgeTic) ?_
       exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by
-        simpa only [evmLot, storageStore_executionEnv] using hpFlux)) hticVar hassignTic) ExecBlock.nil
+        simpa only [evmLot, setStorage_executionEnv] using hpFlux)) hticVar hassignTic) ExecBlock.nil
     exact ExecFuncBody.execBlockOK (hprefix hpost)
   · intro hperm
     have hp : evmFlux.executionEnv.perm = false := by
@@ -1146,20 +1115,16 @@ theorem flipperDentSourceBodySuccessSameCaller {σ σ₀ A I}
     (hfitTic :
       (tendNow48 I).toNat +
           (tendTtlWord
-            (Stele.EVM.storageStore evmFlux evmFlux.executionEnv.codeOwner
-              (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I)).accountMap I).toNat <
+            (evmFlux.setStorage (evmFlux.storage.store (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I))).accountMap I).toNat <
         2 ^ 48)
     (hperm : I.perm = true) :
     let locals := dentLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmLot := Stele.EVM.storageStore evmFlux evmFlux.executionEnv.codeOwner
-      (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I)
-    let evmTic := Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner
-      (bidPackedSlotOfWord (dentId I))
-      (setUint48Offset20Word
-        (Stele.EVM.storageLoad evmLot evmLot.executionEnv.codeOwner
+    let evmLot := evmFlux.setStorage (evmFlux.storage.store (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I))
+    let evmTic := evmLot.setStorage (evmLot.storage.store (bidPackedSlotOfWord (dentId I)) (setUint48Offset20Word
+        (evmLot.storage.load
           (bidPackedSlotOfWord (dentId I)))
-        (tendTicNewWord evmLot.accountMap I))
+        (tendTicNewWord evmLot.accountMap I)))
     ExecTransitionBody config contract evm0 locals dentTransition.body
       (.returned
         { contract := contract, locals := dentLocalsAfterFluxWithTicFrom σ evmLot.accountMap I }
@@ -1222,8 +1187,7 @@ theorem flipperDentSourceBodyAdd48OverflowSameCaller {σ σ₀ A I}
       2 ^ 48 ≤
         (tendNow48 I).toNat +
           (tendTtlWord
-            (Stele.EVM.storageStore evmFlux evmFlux.executionEnv.codeOwner
-              (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I)).accountMap I).toNat)
+            (evmFlux.setStorage (evmFlux.storage.store (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I))).accountMap I).toNat)
     (hperm : I.perm = true) :
     let locals := dentLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -1232,8 +1196,7 @@ theorem flipperDentSourceBodyAdd48OverflowSameCaller {σ σ₀ A I}
   have hpFlux : evmFlux.executionEnv.perm = true := by
     rw [typedCallViaEVM_executionEnv_eq hcallFlux]
     exact hperm
-  let evmLot := Stele.EVM.storageStore evmFlux evmFlux.executionEnv.codeOwner
-    (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I)
+  let evmLot := evmFlux.setStorage (evmFlux.storage.store (bidSlotOfWord (dentId I) ⟨1⟩) (dentLot I))
   have hvat :
       evalExpr? config { contract := contract, locals := dentLocalsLotOneBegLot σ I } evm0
         (.storage vatRef) = .ok (.address (flipperVatAddress evm0.accountMap evm0.executionEnv)) := by
@@ -1296,8 +1259,8 @@ theorem flipperDentSourceBodyAdd48OverflowSameCaller {σ σ₀ A I}
           .ok (.int (Int.ofNat (tendTicNewWord evmLot.accountMap I).toNat)) := by
     exact evalExpr_tendTicNew (evm := evmLot) (locals := dentLocalsAfterFlux σ I) (I := I)
       (dentLocalsAfterFlux_get_ttl σ I)
-      (by simpa [evmLot, storageStore_executionEnv] using hfluxTs)
-      (by simpa [evmLot, storageStore_executionEnv] using hfluxOwner)
+      (by simpa [evmLot, setStorage_executionEnv] using hfluxTs)
+      (by simpa [evmLot, setStorage_executionEnv] using hfluxOwner)
   have hgeTicFalse :
       evalExpr? config
           { contract := contract, locals := dentLocalsAfterFluxWithTicFrom σ evmLot.accountMap I }
@@ -1306,7 +1269,7 @@ theorem flipperDentSourceBodyAdd48OverflowSameCaller {σ σ₀ A I}
       (σpre := σ) (σtic := evmLot.accountMap) (I := I)
     have hnow := evalExpr_tendNow48
       (evm := evmLot) (locals := dentLocalsAfterFluxWithTicFrom σ evmLot.accountMap I)
-      (I := I) (by simpa [evmLot, storageStore_executionEnv] using hfluxTs)
+      (I := I) (by simpa [evmLot, setStorage_executionEnv] using hfluxTs)
     have hlt : (tendTicNewWord evmLot.accountMap I).toNat < (tendNow48 I).toNat :=
       tendTicNewWord_lt_now48_overflow (by simpa [evmLot] using hoverTic)
     exact evalExpr_ge_uint256_false htic hnow hlt
@@ -1731,7 +1694,7 @@ theorem flipperDentX_fluxPostCall
       (by rfl)
       ?_ ?_
     · simpa [dentFluxArgValsOf, dentFluxArgValsMap, initState, solcSlotWordAt,
-        solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        solcSlotWord, storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
         bidUsrWord, bidLotWord, bidSlotOfWord, bidBaseOfWord, solcAddressSlotWord]
         using dentVatFluxCallMem_encode (σ := σ) (I := I) hmemSize
     · simpa [initState] using hΘ

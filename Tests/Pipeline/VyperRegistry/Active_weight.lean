@@ -168,9 +168,9 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
         (her := evalStorageRef_aindex_ok hidx (by show storageTypeAt? contract.storage _ = _; decide) ⟨_, rfl⟩ hlenB hlt)
         (hty := rfl)
         (hcheck := vyperCheckRef_aindex_ok (hbounds := rfl) (hanchor := rfl)
-          (by rw [storageLoad_initState_ofUInt256_solcSlotWordAt]; exact hlt))
+          (by rw [slotLoad_initState_solcSlotWordAt]; exact hlt))
         (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt, idsSlot_eq]
+      slotLoad_initState_solcSlotWordAt, idsSlot_eq]
   set idw := solcSlotWordAt (UInt256.ofNat 3 + UInt256.ofNat i) σ I with hidw
   set L1 : Store := L.insert "id" (uint256Value idw) with hL1def
   have hL1id : L1.get? "id" = some (uint256Value idw) := by rw [hL1def]; exact store_get_self _ _ _
@@ -182,7 +182,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
         (er := { base := "entries", steps := [.mindex (.int (Int.ofNat idw.toNat)), .field "active"] })
         (loc := vyperWordLoc (entrySlot idw + UInt256.ofNat 2) .bool) (hbase := hL1ent)
         (her := evalEntriesFieldRef _ _ idw "id" "active" hL1id) (hty := rfl) (hloc := rfl),
-      storageLocLoad_vyperWord, storageLoad_initState_ofUInt256_solcSlotWordAt]
+      storageLocLoad_vyperWord, slotLoad_initState_solcSlotWordAt]
   have hwt : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.storage { base := "entries", steps := [.mindex (.var "id"), .field "weight"] }) =
       .ok (uint256Value (solcSlotWordAt (entrySlot idw + UInt256.ofNat 1) σ I)) := by
@@ -190,7 +190,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
         (er := { base := "entries", steps := [.mindex (.int (Int.ofNat idw.toNat)), .field "weight"] })
         (physicalSlot := entrySlot idw + UInt256.ofNat 1) (hbase := hL1ent)
         (her := evalEntriesFieldRef _ _ idw "id" "weight" hL1id) (hty := rfl) (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
   have htot : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "total") =
       .ok (uint256Value total) :=
     evalVar _ _ "total" _ (by rw [hL1def, store_get_ne _ _ (by decide)]; exact hLt)
@@ -348,7 +348,7 @@ theorem awLoop {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
 /-- `active_weight()`: the theorem `Correct.lean` routes selector 1 to. -/
 theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (registrySelBytes 1)) :
+    (hsel : selIs I (registrySelBytes 1)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 1) rfl hsel
   obtain ⟨_, _, rd⟩ := registryReachActive_weightBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel

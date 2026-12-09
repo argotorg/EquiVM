@@ -76,10 +76,10 @@ theorem uniswapTransferFromBodyCoreOk_maxAllowance
           (mapSlot (transferFromToWord I) ⟨1⟩)
           (transferFromNewToWordMax evmE I)) =
         (transferFromPostStateMax evmE I).accountMap := by
-    simp only [transferFromPostStateMax, storageStore_accountMap]
-    simp only [transferFromAfterBalanceStateMax, storageStore_accountMap]
+    simp only [transferFromPostStateMax, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
+    simp only [transferFromAfterBalanceStateMax, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage]
     rw [hfromSlot, htoSlot]
-    simp only [evmE, initState]
+    simp only [evmE, initState, setStorage_executionEnv]
   exact (uniswapX_transferFrom_maxAllowance (g := Sat256.ofUInt256 g)
       hsz100 hsize hperm hcanonFrom hcanonTo hmax hbalance hfit hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody

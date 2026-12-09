@@ -10,7 +10,7 @@ theorem safeEvalRawStorage (evm : EVM.State) (locals : Store) (expr : Expr) (slo
       .ok (.int (Int.ofNat slot.toNat))) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (rawStorageRef expr)) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load slot).toNat)) := by
   apply evalExpr_storage_scalar_value
     (er := { base := "_rawStorage", steps := [.mindex (.int (Int.ofNat slot.toNat))] })
     (loc := uint256Loc slot)
@@ -23,6 +23,6 @@ theorem safeEvalRawStorage (evm : EVM.State) (locals : Store) (expr : Expr) (slo
       (wordLoc (keyValueToWord (.int (Int.ofNat slot.toNat))) _)) = _
     rw [keyValueToWord_uint256]
     rfl
-  · exact storageLocLoad_uint256_own evm slot
+  · exact storageLocLoad_uint256 evm.storage slot
 
 end Benchmarks.Safe.Runs1e6

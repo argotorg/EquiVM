@@ -77,10 +77,10 @@ theorem evalExpr_flogWaitStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "wait" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage waitRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) := by
+        (evm.storage.load ⟨7⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flogWaitEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨7⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨7⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨7⟩)
   · exact hbase
   · simp [flogWaitEvaledRef, waitRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -92,10 +92,10 @@ theorem evalExpr_flogSinCapitalStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "Sin" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage SinRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)) := by
+        (evm.storage.load ⟨5⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flogSinCapitalEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨5⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨5⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨5⟩)
   · exact hbase
   · simp [flogSinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -111,10 +111,10 @@ theorem evalExpr_flogSinStorageOfLoad (evm : EVM.State) {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (sinRef (.var "era"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (flogEraSlot I)).toNat)) := by
+          (evm.storage.load (flogEraSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flogSinEvaledRef I) (t := .int uint256Int)
     (loc := wordLoc (flogEraSlot I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ (flogEraSlot I))
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ (flogEraSlot I))
   · exact hbase
   · simp [flogSinEvaledRef, sinRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, valueToKey?, EvalResult.ofOption,
@@ -128,7 +128,7 @@ theorem evalExpr_flogSinStorageOfLoad (evm : EVM.State) {I : ExecutionEnv}
 
 theorem flogInternalAddReturn (I : ExecutionEnv) (evm : EVM.State)
     {wait doneAt : UInt256}
-    (hwaitLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = wait)
+    (hwaitLoad : evm.storage.load ⟨7⟩ = wait)
     (hdoneAt : doneAt = flogEra I + wait)
     (hfit : (flogEra I).toNat + wait.toNat < UInt256.size) :
     ExecStmt config { contract := contract, locals := flogLocals I } evm
@@ -168,7 +168,7 @@ theorem flogInternalAddReturn (I : ExecutionEnv) (evm : EVM.State)
 
 theorem flogInternalAddRevert (I : ExecutionEnv) (evm : EVM.State)
     {wait : UInt256}
-    (hwaitLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = wait)
+    (hwaitLoad : evm.storage.load ⟨7⟩ = wait)
     (hover : UInt256.size ≤ (flogEra I).toNat + wait.toNat) :
     ExecStmt config { contract := contract, locals := flogLocals I } evm
       (.internalCall "add" [.var "era", .storage waitRef] "doneAt") .reverted := by
@@ -202,8 +202,8 @@ theorem flogInternalAddRevert (I : ExecutionEnv) (evm : EVM.State)
 
 theorem flogInternalSubReturn (I : ExecutionEnv) (evm : EVM.State)
     {doneAt SinVal sinVal SinNew : UInt256}
-    (hSinLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩ = SinVal)
-    (hsinLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (flogEraSlot I) = sinVal)
+    (hSinLoad : evm.storage.load ⟨5⟩ = SinVal)
+    (hsinLoad : evm.storage.load (flogEraSlot I) = sinVal)
     (hdiff : SinNew = UInt256.sub SinVal sinVal)
     (hle : sinVal.toNat ≤ SinVal.toNat) :
     ExecStmt config { contract := contract, locals := flogLocalsDoneAt I doneAt } evm
@@ -246,8 +246,8 @@ theorem flogInternalSubReturn (I : ExecutionEnv) (evm : EVM.State)
 
 theorem flogInternalSubRevert (I : ExecutionEnv) (evm : EVM.State)
     {doneAt SinVal sinVal : UInt256}
-    (hSinLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩ = SinVal)
-    (hsinLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (flogEraSlot I) = sinVal)
+    (hSinLoad : evm.storage.load ⟨5⟩ = SinVal)
+    (hsinLoad : evm.storage.load (flogEraSlot I) = sinVal)
     (hlt : SinVal.toNat < sinVal.toNat) :
     ExecStmt config { contract := contract, locals := flogLocalsDoneAt I doneAt } evm
       (.internalCall "sub" [.storage SinRef, .storage (sinRef (.var "era"))] "SinNew")
@@ -292,15 +292,14 @@ theorem evalExpr_flogSinStorage
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.storage (sinRef (.var "era"))) =
         .ok (.int (Int.ofNat (solcSlotWordAt (flogEraSlot I) σ I).toNat)) := by
-  simpa [solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-    Account.lookupStorage, initState] using
+  simpa [solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord, initState] using
       (evalExpr_flogSinStorageOfLoad
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
         (locals := locals) hbase hera)
 
 theorem assign_flogSinCapitalStorage (evm : EVM.State) {locals : Store} (SinNew : UInt256)
     (hbase : locals.get? "Sin" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ SinNew
+    let evm' := evm.setStorage (evm.storage.store ⟨5⟩ SinNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage SinRef (.int (Int.ofNat SinNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -311,8 +310,8 @@ theorem assign_flogSinCapitalStorage (evm : EVM.State) {locals : Store} (SinNew 
     simp [flogSinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat SinNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ SinNew
+      (storageLocStore evm.storage (wordLoc ⟨5⟩) (.int (Int.ofNat SinNew.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨5⟩ SinNew)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -327,7 +326,7 @@ theorem assign_flogSinStorage (evm : EVM.State) {I : ExecutionEnv} {locals : Sto
     (value : UInt256)
     (hbase : locals.get? "sin" = none)
     (hera : locals.get? "era" = some (.int (Int.ofNat (flogEra I).toNat))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (flogEraSlot I) value
+    let evm' := evm.setStorage (evm.storage.store (flogEraSlot I) value)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (sinRef (.var "era")) (.int (Int.ofNat value.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -341,9 +340,9 @@ theorem assign_flogSinStorage (evm : EVM.State) {I : ExecutionEnv} {locals : Sto
     rw [← Std.HashMap.get?_eq_getElem?, hera]
     rfl
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (flogEraSlot I)) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (flogEraSlot I)) (.int (Int.ofNat value.toNat))).map evm.setStorage =
         some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm (flogEraSlot I) value
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (flogEraSlot I) value)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (flogEraSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -371,8 +370,8 @@ theorem vowFlogSourceSuccessSplit
     let locals := flogLocals I
     let locals2 := flogLocalsDoneAtSinNew I doneAt SinNew
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨5⟩ SinNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner (flogEraSlot I) ⟨0⟩
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨5⟩ SinNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (flogEraSlot I) ⟨0⟩)
   (I.perm = true → ExecTransitionBody config contract evm0 locals flogTransition.body
       (.returned { contract := contract, locals := locals2 } evm2 none)) ∧
     (I.perm = false →
@@ -382,24 +381,21 @@ theorem vowFlogSourceSuccessSplit
   have hwaitWord : wait = solcSlotWordAt ⟨7⟩ σ I := rfl
   have hSinWord : SinVal = solcSlotWordAt ⟨5⟩ σ I := rfl
   have hsinWord : sinVal = solcSlotWordAt (flogEraSlot I) σ I := rfl
-  have hwaitLoad : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩ = wait := by
-    have hload : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩ =
+  have hwaitLoad : evm0.storage.load ⟨7⟩ = wait := by
+    have hload : evm0.storage.load ⟨7⟩ =
         solcSlotWordAt ⟨7⟩ σ I := by
-      simp [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      simp [evm0, initState, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord]
     exact hload.trans hwaitWord.symm
-  have hSinLoad : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨5⟩ = SinVal := by
-    have hload : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨5⟩ =
+  have hSinLoad : evm0.storage.load ⟨5⟩ = SinVal := by
+    have hload : evm0.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ σ I := by
-      simp [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      simp [evm0, initState, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord]
     exact hload.trans hSinWord.symm
   have hsinLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (flogEraSlot I) = sinVal := by
-    have hload : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (flogEraSlot I) =
+      evm0.storage.load (flogEraSlot I) = sinVal := by
+    have hload : evm0.storage.load (flogEraSlot I) =
         solcSlotWordAt (flogEraSlot I) σ I := by
-      simp [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      simp [evm0, initState, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord]
     exact hload.trans hsinWord.symm
   have hcallAdd :
       ExecStmt config { contract := contract, locals := locals } evm0
@@ -476,7 +472,7 @@ theorem vowFlogSourceSuccessSplit
     simpa [ExecTransitionBody, flogTransition, nonpayable, evm0, locals] using
       ExecFuncBody.execBlockOK (hpre _
         (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hSinNewVar hassignSinCapital)
-          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, storageStore_executionEnv, evm0, initState] using hperm)) hzero hassignSin) ExecBlock.nil)))
+          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, setStorage_executionEnv, evm0, initState] using hperm)) hzero hassignSin) ExecBlock.nil)))
   · simpa [ExecTransitionBody, flogTransition, nonpayable, evm0, locals] using
       ExecFuncBody.execBlockStatic (hpre _
         (ExecBlock.consStatic (ExecStmt.assignStatic hSinNewVar hassignSinCapital
@@ -493,11 +489,10 @@ theorem vowFlogSourceAddOverflow
   let locals := flogLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hwaitWord : wait = solcSlotWordAt ⟨7⟩ σ I := rfl
-  have hwaitLoad : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩ = wait := by
-    have hload : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩ =
+  have hwaitLoad : evm0.storage.load ⟨7⟩ = wait := by
+    have hload : evm0.storage.load ⟨7⟩ =
         solcSlotWordAt ⟨7⟩ σ I := by
-      simp [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      simp [evm0, initState, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord]
     exact hload.trans hwaitWord.symm
   have hcallAdd :
       ExecStmt config { contract := contract, locals := locals } evm0
@@ -535,11 +530,10 @@ theorem vowFlogSourceWaitNotFinished
   let locals1 := flogLocalsDoneAt I doneAt
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hwaitWord : wait = solcSlotWordAt ⟨7⟩ σ I := rfl
-  have hwaitLoad : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩ = wait := by
-    have hload : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩ =
+  have hwaitLoad : evm0.storage.load ⟨7⟩ = wait := by
+    have hload : evm0.storage.load ⟨7⟩ =
         solcSlotWordAt ⟨7⟩ σ I := by
-      simp [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      simp [evm0, initState, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord]
     exact hload.trans hwaitWord.symm
   have hcallAdd :
       ExecStmt config { contract := contract, locals := locals } evm0
@@ -599,24 +593,21 @@ theorem vowFlogSourceSubUnderflow
   have hwaitWord : wait = solcSlotWordAt ⟨7⟩ σ I := rfl
   have hSinWord : SinVal = solcSlotWordAt ⟨5⟩ σ I := rfl
   have hsinWord : sinVal = solcSlotWordAt (flogEraSlot I) σ I := rfl
-  have hwaitLoad : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩ = wait := by
-    have hload : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨7⟩ =
+  have hwaitLoad : evm0.storage.load ⟨7⟩ = wait := by
+    have hload : evm0.storage.load ⟨7⟩ =
         solcSlotWordAt ⟨7⟩ σ I := by
-      simp [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      simp [evm0, initState, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord]
     exact hload.trans hwaitWord.symm
-  have hSinLoad : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨5⟩ = SinVal := by
-    have hload : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨5⟩ =
+  have hSinLoad : evm0.storage.load ⟨5⟩ = SinVal := by
+    have hload : evm0.storage.load ⟨5⟩ =
         solcSlotWordAt ⟨5⟩ σ I := by
-      simp [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      simp [evm0, initState, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord]
     exact hload.trans hSinWord.symm
   have hsinLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (flogEraSlot I) = sinVal := by
-    have hload : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (flogEraSlot I) =
+      evm0.storage.load (flogEraSlot I) = sinVal := by
+    have hload : evm0.storage.load (flogEraSlot I) =
         solcSlotWordAt (flogEraSlot I) σ I := by
-      simp [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage]
+      simp [evm0, initState, solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord]
     exact hload.trans hsinWord.symm
   have hcallAdd :
       ExecStmt config { contract := contract, locals := locals } evm0
@@ -1185,8 +1176,8 @@ theorem vowFlogBodyCore
         let σ1_evm := sstoreAccountMap I.codeOwner σ ⟨5⟩ SinNew
         let σ2_evm := sstoreAccountMap I.codeOwner σ1_evm (flogEraSlot I) ⟨0⟩
         let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-        let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨5⟩ SinNew
-        let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner (flogEraSlot I) ⟨0⟩
+        let evm1 := evm0.setStorage (evm0.storage.store ⟨5⟩ SinNew)
+        let evm2 := evm1.setStorage (evm1.storage.store (flogEraSlot I) ⟨0⟩)
         have hboth := vowFlogSourceSuccessSplit (σ := σ)
           (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hfitWait hready hsub
         have hbody (hperm : I.perm = true) :
@@ -1199,10 +1190,10 @@ theorem vowFlogBodyCore
         swap
         · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hboth.2 hpf)
         have haccounts1 : σ1_evm = evm1.accountMap := by
-          simp [σ1_evm, evm1, evm0, initState, storageStore_accountMap]
+          simp [σ1_evm, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage]
         have haccounts : σ2_evm = evm2.accountMap := by
           simp [σ2_evm, σ1_evm, evm2, evm1, evm0, initState,
-            storageStore_accountMap, storageStore_executionEnv]
+            setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, setStorage_executionEnv]
         have henc : returnEquiv ByteArray.empty none flogTransition.returnType := by
           rw [show flogTransition.returnType = [] by rfl]
           exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

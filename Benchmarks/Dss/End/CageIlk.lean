@@ -150,8 +150,8 @@ abbrev endCageIlkStoreTagV (I : ExecutionEnv)
 
 abbrev endCageIlkPostArtState (evm : EVM.State) (I : ExecutionEnv)
     (vatOut : ByteArray) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endCageIlkArtSlot I)
-    (endFlowVatIlkArtWord vatOut)
+  evm.setStorage
+    (evm.storage.store (endCageIlkArtSlot I) (endFlowVatIlkArtWord vatOut))
 
 abbrev endCageIlkPostArtAccountMap (σ : AccountMap) (I : ExecutionEnv)
     (vatOut : ByteArray) : AccountMap :=
@@ -162,7 +162,8 @@ abbrev endCageIlkSpotWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
 
 abbrev endCageIlkPostTagState (evm : EVM.State) (I : ExecutionEnv)
     (tagV : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endCageIlkTagSlot I) tagV
+  evm.setStorage
+    (evm.storage.store (endCageIlkTagSlot I) tagV)
 
 abbrev endCageIlkPostTagAccountMap (σ : AccountMap) (I : ExecutionEnv)
     (tagV : UInt256) : AccountMap :=
@@ -3196,14 +3197,14 @@ theorem evalStorageRef_endCageIlk_live (evm : EVM.State) (I : ExecutionEnv) :
     EvalResult.bind, pure, bind]
 
 theorem evalExpr_endCageIlk_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ ≠ ⟨0⟩) :
+    (hload : evm.storage.load ⟨8⟩ ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
       (.binary .eq (.storage liveRef) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
         (.storage liveRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
+            (evm.storage.load ⟨8⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := endCageIlkStore I })
@@ -3215,10 +3216,10 @@ theorem evalExpr_endCageIlk_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endCageIlk_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm ⟨8⟩)
+      (hload := by exact storageLocLoad_uint256 evm.storage ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠
+          (evm.storage.load ⟨8⟩).toNat) ≠
         Value.int 0 := by
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -3226,13 +3227,13 @@ theorem evalExpr_endCageIlk_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
     exact uint256_toNat_eq_zero (Int.ofNat.inj hbad)
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ==
+          (evm.storage.load ⟨8⟩).toNat) ==
         Value.int 0) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat))
+        (evm.storage.load ⟨8⟩).toNat))
       (Value.int 0) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
@@ -3269,7 +3270,7 @@ theorem evalExpr_endCageIlk_tag (evm : EVM.State) (I : ExecutionEnv)
     evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
       (.storage (tagRef (.var "ilk"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (endCageIlkTagSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -3282,19 +3283,19 @@ theorem evalExpr_endCageIlk_tag (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endCageIlk_tag evm I hsz36)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endCageIlkTagSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endCageIlkTagSlot I))
 
 theorem evalExpr_endCageIlk_tag_eq_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size)
     (htag :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endCageIlkTagSlot I) ≠ ⟨0⟩) :
+      evm.storage.load (endCageIlkTagSlot I) ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
       (.binary .eq (.storage (tagRef (.var "ilk"))) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
         (.storage (tagRef (.var "ilk"))) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (endCageIlkTagSlot I)).toNat)) :=
     evalExpr_endCageIlk_tag evm I hsz36
   have hzero :
@@ -3307,7 +3308,7 @@ theorem evalExpr_endCageIlk_tag_eq_false (evm : EVM.State) (I : ExecutionEnv)
   exact uint256_toNat_eq_zero (Int.ofNat.inj hbad)
 
 theorem evalExpr_endCageIlk_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩) :
+    (hlive : evm.storage.load ⟨8⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
       (.binary .eq (.storage liveRef) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
@@ -3325,7 +3326,7 @@ theorem evalExpr_endCageIlk_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_endCageIlk_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hlive] using storageLocLoad_uint256_own evm ⟨8⟩)]
+      (hload := by simpa [hlive] using storageLocLoad_uint256 evm.storage ⟨8⟩)]
   have hzero :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
         (.intLit 0) = .ok (.int 0) := by
@@ -3335,7 +3336,7 @@ theorem evalExpr_endCageIlk_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_endCageIlk_tag_eq_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz36 : 36 ≤ I.calldata.size)
     (htag :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endCageIlkTagSlot I) = ⟨0⟩) :
+      evm.storage.load (endCageIlkTagSlot I) = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
       (.binary .eq (.storage (tagRef (.var "ilk"))) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
@@ -3354,7 +3355,7 @@ theorem evalExpr_endCageIlk_tag_eq_true (evm : EVM.State) (I : ExecutionEnv)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
       (hload := by
-        simpa [htag] using storageLocLoad_uint256_own evm (endCageIlkTagSlot I))]
+        simpa [htag] using storageLocLoad_uint256 evm.storage (endCageIlkTagSlot I))]
   have hzero :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm
         (.intLit 0) = .ok (.int 0) := by
@@ -3539,8 +3540,8 @@ theorem endCageIlk_evalExpr_spot {locals : Store} (evm : EVM.State)
     (hloc := by rfl)
     (hload := by
       simpa [-Std.ExtTreeMap.get?_eq_getElem?, endCageIlkSpotWord, solcAddressSlotWord, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount] using
-        storageLocLoad_address_offset0_own evm ⟨6⟩)
+        storage_load_eq_solcSlotWord, State.lookupAccount] using
+        storageLocLoad_address_offset0 evm.storage ⟨6⟩)
 
 
 theorem endCageIlkPipAddr_eq_ofUInt256 (out : ByteArray) :
@@ -3575,7 +3576,7 @@ theorem endCageIlkCheckedVatIlksNoCode {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endCageIlkStore I).get? "vat" = none := by
       simp [endCageIlkStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endCageIlkStore I) evm0 hbase
   have hcodeZero :
@@ -3616,7 +3617,7 @@ theorem endCageIlkCheckedVatIlksFailure {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endCageIlkStore I).get? "vat" = none := by
       simp [endCageIlkStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endCageIlkStore I) evm0 hbase
   have hcodePos :
@@ -3671,7 +3672,7 @@ theorem endCageIlkCheckedVatIlksDecodeRevert {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endCageIlkStore I).get? "vat" = none := by
       simp [endCageIlkStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endCageIlkStore I) evm0 hbase
   have hcodePos :
@@ -3728,7 +3729,7 @@ theorem endCageIlkCheckedVatIlksSuccess {σ σ₀ A I} {g : UInt256}
         (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
     have hbase : (endCageIlkStore I).get? "vat" = none := by
       simp [endCageIlkStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vat (locals := endCageIlkStore I) evm0 hbase
   have hcodePos :
@@ -4394,8 +4395,9 @@ theorem endCageIlkAssignArt {locals : Store} (evm : EVM.State) (I : ExecutionEnv
       (her := evalStorageRef_endCageIlk_Art_of_get evm I hget hsz36)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [endCageIlkPostArtState] using
-    storageLocStore_uint256_own evm (endCageIlkArtSlot I) (endFlowVatIlkArtWord vatOut)
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (endCageIlkArtSlot I)
+      (endFlowVatIlkArtWord vatOut))
 
 theorem endCageIlkStmtArtSplit (evm : EVM.State) (I : ExecutionEnv) (vatOut : ByteArray)
     (hsz36 : 36 ≤ I.calldata.size) :
@@ -4665,8 +4667,8 @@ theorem endCageIlkAssignTag {locals : Store} (evm : EVM.State) (I : ExecutionEnv
       (her := evalStorageRef_endCageIlk_tag_of_get evm I hget hsz36)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [endCageIlkPostTagState] using
-    storageLocStore_uint256_own evm (endCageIlkTagSlot I) tagV
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (endCageIlkTagSlot I) tagV)
 
 theorem endCageIlkStmtTag (evm : EVM.State) (I : ExecutionEnv)
     (vatOut spotOut parOut readOut : ByteArray) (hsz36 : 36 ≤ I.calldata.size)
@@ -4768,12 +4770,12 @@ theorem endCageIlkBodyReverts_vatIlksTerminated {σ σ₀ A I} {g : UInt256}
           "vatIlk") .reverted := by
     simpa [evm0] using hvat
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endCageIlkLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endCageIlkTagSlot I) = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load (endCageIlkTagSlot I) = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endCageIlkTagWord, solcSlotWordAt, solcSlotWord] using htag
   have hguardLive :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm0
@@ -5382,12 +5384,12 @@ theorem endCageIlkPrefixVatIlksSuccess {σ σ₀ A I} {g : UInt256}
       (.ok { contract := contract, locals := endCageIlkStoreVatIlk I vatOut } evmVat) := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endCageIlkLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endCageIlkTagSlot I) = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load (endCageIlkTagSlot I) = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endCageIlkTagWord, solcSlotWordAt, solcSlotWord] using htag
   have hguardLive :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm0
@@ -5577,10 +5579,10 @@ theorem endCageIlkBodyReverts_liveNonzero {σ σ₀ A I} {g : UInt256}
       .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ ≠ ⟨0⟩ := by
+      evm0.storage.load ⟨8⟩ ≠ ⟨0⟩ := by
     intro hbad
     apply hlive
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endCageIlkLiveWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm0
@@ -5619,14 +5621,14 @@ theorem endCageIlkBodyReverts_tagNonzero {σ σ₀ A I} {g : UInt256}
       .reverted := by
   intro evm0
   have hliveLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩ = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load ⟨8⟩ = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endCageIlkLiveWord, solcSlotWordAt, solcSlotWord] using hlive
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endCageIlkTagSlot I) ≠ ⟨0⟩ := by
+      evm0.storage.load (endCageIlkTagSlot I) ≠ ⟨0⟩ := by
     intro hbad
     apply htag
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endCageIlkTagWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguardLive :
       evalExpr? config { contract := contract, locals := endCageIlkStore I } evm0
@@ -5646,7 +5648,7 @@ theorem endCageIlkBodyReverts_tagNonzero {σ σ₀ A I} {g : UInt256}
         (her := evalStorageRef_endCageIlk_live evm0 I)
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by rfl)
-        (hload := by simpa [hliveLoad] using storageLocLoad_uint256_own evm0 ⟨8⟩)]
+        (hload := by simpa [hliveLoad] using storageLocLoad_uint256 evm0.storage ⟨8⟩)]
     have hzero :
         evalExpr? config { contract := contract, locals := endCageIlkStore I } evm0
           (.intLit 0) = .ok (.int 0) := by
@@ -5872,10 +5874,9 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                 let evmArtEvm := endCageIlkPostArtState evmVatEvm I vatOut
                 let evmArtStele := endCageIlkPostArtState evmVatStele I vatOut
                 have hStateArt : EVMStateEquiv evmArtEvm evmArtStele := by
-                  simpa [evmArtEvm, evmArtStele, endCageIlkPostArtState] using
-                    hStateVat.storageStore_codeOwner (endCageIlkArtSlot I)
-                      (val₁ := endFlowVatIlkArtWord vatOut)
-                      (val₂ := endFlowVatIlkArtWord vatOut) rfl
+                  simpa [evmArtEvm, evmArtStele, endCageIlkPostArtState, setStorage_σ₀] using
+                    EVMStateEquiv.setStorage_slot hStateVat (endCageIlkArtSlot I)
+                      (endFlowVatIlkArtWord vatOut)
                 by_cases hspotCode :
                     Reasoning.Theory.extCodeSizeWord
                       (endCageIlkPostArtAccountMap σ_vat I vatOut)
@@ -5886,7 +5887,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                         (endCageIlkSpotWord evmArtEvm.accountMap evmArtEvm.executionEnv) =
                           ⟨0⟩ := by
                     simpa [evmArtEvm, endCageIlkPostArtState, endCageIlkPostArtAccountMap,
-                      storageStore_accountMap, storageStore_executionEnv] using hspotCode
+                      setStorage_storage_store_accountMap, setStorage_σ₀] using hspotCode
                   have hspotCodeStele :
                       Reasoning.Theory.extCodeSizeWord evmArtStele.accountMap
                         (endCageIlkSpotWord evmArtStele.accountMap evmArtStele.executionEnv) =
@@ -5936,7 +5937,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                         (endCageIlkSpotWord evmArtEvm.accountMap evmArtEvm.executionEnv) ≠
                           ⟨0⟩ := by
                     simpa [evmArtEvm, endCageIlkPostArtState, endCageIlkPostArtAccountMap,
-                      storageStore_accountMap, storageStore_executionEnv] using hspotCodeNE
+                      setStorage_storage_store_accountMap, setStorage_σ₀] using hspotCodeNE
                   have hspotCodeSteleNE :
                       Reasoning.Theory.extCodeSizeWord evmArtStele.accountMap
                         (endCageIlkSpotWord evmArtStele.accountMap evmArtStele.executionEnv) ≠
@@ -5954,8 +5955,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                     have hdepthNeSpot : evmArtEvm.executionEnv.depth ≠ 1024 := by
                       intro hbad
                       have hbadI : I.depth = 1024 := by
-                        simpa [evmArtEvm, evmVatEvm, endCageIlkPostArtState, initState,
-                          storageStore_executionEnv] using hbad
+                        simpa [evmArtEvm, evmVatEvm, endCageIlkPostArtState, initState, setStorage_σ₀] using hbad
                       have hbadVal : I.depth.val = 1024 := congrArg Fin.val hbadI
                       omega
                     let spotTargetEvm :=
@@ -6000,12 +6000,11 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                         (endCageIlkSpotIlksEncode_eq I vatOut hsz36 hloVat)
                         (by
                           simpa [evmArtEvm, evmVatEvm, endCageIlkPostArtState,
-                            endCageIlkPostArtAccountMap, initState, storageStore_accountMap,
-                            storageStore_executionEnv, hperm]
+                            endCageIlkPostArtAccountMap, initState, setStorage_storage_store_accountMap, hperm, setStorage_σ₀]
                             using hΘSpotEq)
                         hStateArt.accountMap
                         (by simp [evmArtEvm, evmArtStele, evmVatEvm, evmVatStele, evmStele,
-                          endCageIlkPostArtState, initState])
+                          endCageIlkPostArtState, initState, setStorage_σ₀])
                         hStateArt.executionEnv.symm
                     have hSpotWordEq :
                         endCageIlkSpotWord evmArtEvm.accountMap evmArtEvm.executionEnv =
@@ -6143,8 +6142,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                               Reasoning.Theory.extCodeSizeWord evmSpotEvm.accountMap
                                 (endCageIlkSpotWord evmSpotEvm.accountMap
                                   evmSpotEvm.executionEnv) = ⟨0⟩ := by
-                            simpa [evmSpotEvm, evmArtEvm, endCageIlkPostArtState,
-                              storageStore_executionEnv] using hparCode
+                            simpa [evmSpotEvm, evmArtEvm, endCageIlkPostArtState, setStorage_σ₀] using hparCode
                           have hparCodeStele :
                               Reasoning.Theory.extCodeSizeWord evmSpotStele.accountMap
                                 (endCageIlkSpotWord evmSpotStele.accountMap
@@ -6198,8 +6196,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                               Reasoning.Theory.extCodeSizeWord evmSpotEvm.accountMap
                                 (endCageIlkSpotWord evmSpotEvm.accountMap
                                   evmSpotEvm.executionEnv) ≠ ⟨0⟩ := by
-                            simpa [evmSpotEvm, evmArtEvm, endCageIlkPostArtState,
-                              storageStore_executionEnv] using hparCodeNE
+                            simpa [evmSpotEvm, evmArtEvm, endCageIlkPostArtState, setStorage_σ₀] using hparCodeNE
                           have hparCodeSteleNE :
                               Reasoning.Theory.extCodeSizeWord evmSpotStele.accountMap
                                 (endCageIlkSpotWord evmSpotStele.accountMap
@@ -6217,7 +6214,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                               intro hbad
                               have hbadI : I.depth = 1024 := by
                                 simpa [evmSpotEvm, evmArtEvm, evmVatEvm,
-                                  endCageIlkPostArtState, initState, storageStore_executionEnv]
+                                  endCageIlkPostArtState, initState, setStorage_σ₀]
                                   using hbad
                               have hbadVal : I.depth.val = 1024 := congrArg Fin.val hbadI
                               omega
@@ -6265,13 +6262,12 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                                 (endCageIlkParEncode_eq I vatOut spotOut hloVat hspotOutSize)
                                 (by
                                   simpa [evmSpotEvm, evmArtEvm, evmVatEvm,
-                                    endCageIlkPostArtState, initState, storageStore_accountMap,
-                                    storageStore_executionEnv, hperm]
+                                    endCageIlkPostArtState, initState, setStorage_storage_store_accountMap, hperm, setStorage_σ₀]
                                     using hΘParEq)
                                 hStateSpot.accountMap
                                 (by simp [evmSpotEvm, evmSpotStele, evmArtEvm, evmArtStele,
                                   evmVatEvm, evmVatStele, evmStele, endCageIlkPostArtState,
-                                  initState])
+                                  initState, setStorage_σ₀])
                                 hStateSpot.executionEnv.symm
                             have hParWordEq :
                                 endCageIlkSpotWord evmSpotEvm.accountMap evmSpotEvm.executionEnv =
@@ -6619,8 +6615,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                                       intro hbad
                                       have hbadI : I.depth = 1024 := by
                                         simpa [evmParEvm, evmSpotEvm, evmArtEvm,
-                                          evmVatEvm, endCageIlkPostArtState, initState,
-                                          storageStore_executionEnv] using hbad
+                                          evmVatEvm, endCageIlkPostArtState, initState, setStorage_σ₀] using hbad
                                       have hbadVal : I.depth.val = 1024 :=
                                         congrArg Fin.val hbadI
                                       omega
@@ -6664,14 +6659,13 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                                         (by
                                           simpa [evmParEvm, evmSpotEvm, evmArtEvm,
                                             evmVatEvm, endCageIlkPostArtState, initState,
-                                            storageStore_accountMap,
-                                            storageStore_executionEnv, hperm] using hΘReadEq)
+                                            setStorage_storage_store_accountMap, hperm, setStorage_σ₀] using hΘReadEq)
                                         hStatePar.accountMap
                                         (by
                                           simp [evmParEvm, evmParStele, evmSpotEvm,
                                             evmSpotStele, evmArtEvm, evmArtStele, evmVatEvm,
                                             evmVatStele, evmStele, endCageIlkPostArtState,
-                                            initState])
+                                            initState, setStorage_σ₀])
                                         hStatePar.executionEnv.symm
                                     have hcallReadStele :
                                         typedCallViaEVM config evmParStele
@@ -6812,7 +6806,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                                                 simpa only [evmReadStele, evmParStele,
                                                   evmSpotStele, evmArtStele, evmVatStele,
                                                   endCageIlkPostArtState,
-                                                  storageStore_executionEnv] using hperm) evmReadStele I vatOut
+                                                  setStorage_executionEnv] using hperm) evmReadStele I vatOut
                                                 spotOut parOut readOut hsz36 hloRead hfitMul hy
                                             have htailRead :=
                                               endCageIlkTailAfterParReadOk
@@ -6840,12 +6834,9 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                                                   (endCageIlkPostTagState evmReadStele I
                                                     (endCageIlkTagVWord parOut readOut)) := by
                                               simpa [endCageIlkPostTagState] using
-                                                hStateRead.storageStore_codeOwner
+                                                EVMStateEquiv.setStorage_slot hStateRead
                                                   (endCageIlkTagSlot I)
-                                                  (val₁ :=
-                                                    endCageIlkTagVWord parOut readOut)
-                                                  (val₂ :=
-                                                    endCageIlkTagVWord parOut readOut) rfl
+                                                  (endCageIlkTagVWord parOut readOut)
                                             exact hret.reEquivExecutionGen
                                               hcode hdispatch hdecode hbody
                                               (by
@@ -6856,8 +6847,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                                                       evmArtEvm, evmVatEvm, endCageIlkPostArtState,
                                                       endCageIlkPostTagState,
                                                       endCageIlkPostTagAccountMap, initState,
-                                                      storageStore_executionEnv,
-                                                      storageStore_accountMap]
+                                                      setStorage_storage_store_accountMap, setStorage_σ₀]
                                                   _ = (endCageIlkPostTagState evmReadStele I
                                                       (endCageIlkTagVWord parOut readOut)).accountMap :=
                                                     hStatePost.accountMap)
@@ -6891,7 +6881,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                                           (by
                                             simpa [evmParStele, evmSpotStele, evmArtStele,
                                               evmVatStele, evmStele, endCageIlkPostArtState,
-                                              initState, storageStore_executionEnv] using
+                                              initState] using
                                               hdepthEqRead))
                                     have htailRead :=
                                       endCageIlkTailAfterParReverts_readFailure
@@ -6932,8 +6922,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                                   (endCageIlkParEncode_eq I vatOut spotOut hloVat hspotOutSize)
                                   (by
                                     simpa [evmSpotStele, evmArtStele, evmVatStele, evmStele,
-                                      endCageIlkPostArtState, initState,
-                                      storageStore_executionEnv] using hdepthEqPar))
+                                      endCageIlkPostArtState, initState] using hdepthEqPar))
                             have htailPip :=
                               endCageIlkTailAfterSpotReverts_parFailure
                                 (evmSpot := evmSpotStele)
@@ -6996,8 +6985,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                           [.fixedBytes bytes32Width (endBytes32ArgBytes I)]
                           (false, { evmArtStele with substate := A_spot }, ByteArray.empty)
                           false := by
-                      simpa [spotTargetStele, A_spot, evmArtStele, endCageIlkPostArtState,
-                        storageStore_executionEnv] using
+                      simpa [spotTargetStele, A_spot, evmArtStele, endCageIlkPostArtState] using
                         (callNotMade_depthLimit (cfg := config) (evm := evmArtStele)
                           (tgt := spotTargetStele) (name := "spotIlks")
                           (args := [.fixedBytes bytes32Width (endBytes32ArgBytes I)])
@@ -7005,7 +6993,7 @@ theorem endCageIlkBody {σ σ₀ A I} {g : UInt256}
                           (endCageIlkSpotIlksEncode_eq I vatOut hsz36 hloVat)
                           (by
                             simpa [evmArtStele, evmVatStele, evmStele, endCageIlkPostArtState,
-                              initState, storageStore_executionEnv] using hdepthEqSpot))
+                              initState] using hdepthEqSpot))
                     have htail :
                         ExecBlock config
                           { contract := contract, locals := endCageIlkStoreVatIlk I vatOut }

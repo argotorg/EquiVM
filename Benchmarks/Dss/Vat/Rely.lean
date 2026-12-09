@@ -54,9 +54,9 @@ theorem vatAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have her := vatCallerWardsEvaledRef_ok (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  have hload : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  have hload : (initState σ σ₀ g A I).storage.load
       (vatCallerWardsSlot I) = ⟨1⟩ := by
-    simpa [solcSlotWordAt] using hauth
+    simpa [solcSlotWordAt, storage_initState_load] using hauth
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -68,8 +68,7 @@ theorem vatAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         vatCallerWardsEvaledRef, vatCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, hopeSourceWord])]
-  erw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  erw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
   all_goals native_decide
@@ -82,11 +81,10 @@ theorem vatAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have her := vatCallerWardsEvaledRef_ok (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-      (vatCallerWardsSlot I)
+  let w := (initState σ σ₀ g A I).storage.load (vatCallerWardsSlot I)
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hauth (by simpa [w, solcSlotWordAt] using hw)
+    exact hauth (by simpa [w, solcSlotWordAt, storage_initState_load] using hw)
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -98,8 +96,7 @@ theorem vatAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         vatCallerWardsEvaledRef, vatCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, hopeSourceWord])]
-  erw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  erw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
     apply hload
@@ -113,9 +110,8 @@ theorem vatLiveGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
     evalExpr? config { contract := contract, locals := locals }
       (initState σ σ₀ g A I)
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-  have hload : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-      ⟨10⟩ = ⟨1⟩ := by
-    simpa [solcSlotWordAt] using hlive
+  have hload : (initState σ σ₀ g A I).storage.load ⟨10⟩ = ⟨1⟩ := by
+    simpa [solcSlotWordAt, storage_initState_load] using hlive
   have her :
       evalStorageRef config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) liveRef = .ok vatLiveEvaledRef := by
@@ -130,8 +126,7 @@ theorem vatLiveGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, vatLiveEvaledRef])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
   all_goals native_decide
@@ -142,10 +137,10 @@ theorem vatLiveGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
     evalExpr? config { contract := contract, locals := locals }
       (initState σ σ₀ g A I)
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner ⟨10⟩
+  let w := (initState σ σ₀ g A I).storage.load ⟨10⟩
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hlive (by simpa [w, solcSlotWordAt] using hw)
+    exact hlive (by simpa [w, solcSlotWordAt, storage_initState_load] using hw)
   have her :
       evalStorageRef config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) liveRef = .ok vatLiveEvaledRef := by
@@ -160,8 +155,7 @@ theorem vatLiveGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, vatLiveEvaledRef])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-  simp only [initState] at hload ⊢
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
     apply hload
@@ -961,7 +955,7 @@ theorem vatRelyBodyCoreOk
     by_cases hliveEvm : solcSlotWordAt ⟨10⟩ σ I = ⟨1⟩
     ·
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (relySlotFor I) ⟨1⟩
+      let evm1 := evm0.setStorage (evm0.storage.store (relySlotFor I) ⟨1⟩)
       have hguardAuth := vatAuthGuardEval_true
         (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
         (g := Sat256.ofUInt256 g) (locals := locals)
@@ -981,8 +975,8 @@ theorem vatRelyBodyCoreOk
             evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
         have hstore :
-            (storageLocStore (Stele.EVM.storage evm0) (wordLoc (relySlotFor I)) (.int 1)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256_own evm0 (relySlotFor I) ⟨1⟩
+            (storageLocStore evm0.storage (wordLoc (relySlotFor I)) (.int 1)).map evm0.setStorage = some evm1 := by
+          simpa [evm1] using storageLocStore_plain (storageLocStore_uint256 evm0.storage (relySlotFor I) ⟨1⟩)
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (hleaf := Or.inl ⟨_, rfl⟩)
           (ty := .elem (.int uint256Int)) (loc := wordLoc (relySlotFor I))
@@ -1053,7 +1047,8 @@ theorem vatRelyBodyCoreOk
         simpa [slot] using RD.stop hretPc' (by native_decide) (by simp)
       have haccounts :
           sstoreAccountMap I.codeOwner σ slot ⟨1⟩ = evm1.accountMap := by
-        simp [evm1, evm0, initState, storageStore_accountMap, hslot]
+        rw [← hslot]
+        exact (setStorage_storage_store_accountMap evm0 _ _).symm
       have henc : returnEquiv ByteArray.empty none relyTransition.returnType := by
         rw [show relyTransition.returnType = [] by rfl]
         exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

@@ -27,7 +27,7 @@ theorem erc20X_transferFromAfterFromLoadSlot {σ σ₀ A I} {g : Sat256}
         (transferFromAllowanceDebitI σ σ₀ A I g)) k C := by
   obtain ⟨k, C, rd502⟩ := hreach
   let evm0 := initState σ σ₀ g A I
-  let evm1 := transferFromAfterAllowanceState evm0 I
+  let evm1 := transferFromAllowanceMap σ I
   have hread0_64 :
       ((wordAt0Mem ⟨0⟩
         (wordAt32Mem (transferFromFromWord I) (transferFromAllowanceScratchMemI σ I))).readWithPadding 0 64) =
@@ -50,10 +50,9 @@ theorem erc20X_transferFromAfterFromLoadSlot {σ σ₀ A I} {g : Sat256}
   have hfromLoadRaw :
       transferFromFromBalanceRawAfterAllowance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g) =
-        transferFromFromBalanceWord evm1 I := by
+        transferFromFromBalanceWord (transferFromAllowanceMap σ I) I := by
     simpa [evm0, evm1] using
-      (transferFromFromBalanceRawAfterAllowance_initState
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g))
+      (transferFromFromBalanceRawAfterAllowance_eq σ I)
   have hpc508 :
       (⟨502⟩ : UInt256) + UInt256.ofNat 2 + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ =
         (⟨508⟩ : UInt256) := by

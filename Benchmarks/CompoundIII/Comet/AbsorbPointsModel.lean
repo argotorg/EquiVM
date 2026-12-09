@@ -28,10 +28,10 @@ instance (p : LiquidatorPointsData) (gasUsed fee : UInt256) :
 instance (p : LiquidatorPointsData) (n gasUsed fee : UInt256) :
     Decidable (AbsorbPointsValid p n gasUsed fee) := inferInstanceAs (Decidable ((_ ∧ _) ∧ _))
 
-def absorbPointsLoaded (evm : State) (addr : AccountAddress) : LiquidatorPointsData :=
-  liquidatorPointsData (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (liquidatorSlot addr))
+def absorbPointsLoaded (evm : EVM.State) (addr : AccountAddress) : LiquidatorPointsData :=
+  liquidatorPointsData (evm.storage.load (liquidatorSlot addr))
 
-def absorbPointsOutcome (evm : State) (addr : AccountAddress) (n gasUsed : UInt256) :
+def absorbPointsOutcome (evm : EVM.State) (addr : AccountAddress) (n gasUsed : UInt256) :
     InternalOutcome :=
   let p := absorbPointsLoaded evm addr
   let fee := UInt256.ofNat evm.executionEnv.header.baseFeePerGas
@@ -41,7 +41,7 @@ def absorbPointsOutcome (evm : State) (addr : AccountAddress) (n gasUsed : UInt2
     else .staticViolation
   else .reverted
 
-def absorbAfterAccountsOutcome (evm : State) (addr : AccountAddress)
+def absorbAfterAccountsOutcome (evm : EVM.State) (addr : AccountAddress)
     (n startGas endGas : UInt256) : InternalOutcome :=
   if endGas.toNat ≤ startGas.toNat then
     absorbPointsOutcome evm addr n (UInt256.sub startGas endGas)

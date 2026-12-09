@@ -91,8 +91,7 @@ theorem clipperTakeOweGtTabEquiv
             (solcMappingSlot ⟨12⟩ (clipperTakeIdWord I) + ⟨2⟩)))).toNat)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config (Frame.mk contract (clipperTakeLocalsTic evmLock I) (immStore v))
         evmLock
         (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
@@ -103,7 +102,7 @@ theorem clipperTakeOweGtTabEquiv
       σ σ₀ g A I (immStore v) := by
   let σLockEvm := sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let tab := solcSlotWord σPost I
     (solcMappingSlot ⟨12⟩ (clipperTakeIdWord I) + ⟨1⟩)
   let lot := solcSlotWord σPost I
@@ -125,7 +124,7 @@ theorem clipperTakeOweGtTabEquiv
   have hAccountsPost : Eq σPost evmPrice.accountMap := by
     simpa [hevmPriceAccounts] using hPostAccounts
   have hAccountsLock : Eq σLockEvm evmLock.accountMap := by
-    simpa [σLockEvm, evmLock, evm0, initState, storageStore_accountMap] using
+    simpa [σLockEvm, evmLock, evm0, initState, setStorage_storage_store_accountMap] using
       congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨13⟩ ⟨1⟩) hAccounts
   have htab : tab = clipperTakeSalesTabEVMWord evmPrice I := by
     exact clipperTakePostTabWord_eq (I := I) hPostAccounts hevmPriceAccounts
@@ -135,9 +134,8 @@ theorem clipperTakeOweGtTabEquiv
       (congrArg (fun env => env.codeOwner) hevmPriceEnv)
   have hpackedWord : packed = clipperTakeSalesUsrEVMWord evmLock I := by
     have hslot := congrArg (fun m => solcSlotWord m I (clipperTakeSalesPackedSlot I)) hAccountsLock
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, packed, clipperTakeSalesUsrEVMWord, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, solcSlotWord, evmLock, evm0,
-      initState, storageStore_executionEnv, hslot]
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, packed, clipperTakeSalesUsrEVMWord, storage_load_eq_solcSlotWord, solcSlotWord, evmLock, evm0,
+      initState, setStorage_executionEnv, hslot]
   have hbaseSize :
       (twoWordHashMem (clipperTakeIdWord I) ⟨12⟩
         (clipperStatusPricePostCallMem

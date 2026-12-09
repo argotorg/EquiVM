@@ -36,14 +36,14 @@ namespace Benchmarks.Dss.Flopper
 theorem flopperCorrect :
     runtimeRefinement config flopperBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hbeg : selIs I (flopperSelBytes 0)
     · exact flopperBegBody hcode hsize hwv hbeg
     · by_cases hbids : selIs I (flopperSelBytes 1)
       · exact flopperBidsBody hcode hsize hwv hbids
       · by_cases hcage : selIs I (flopperSelBytes 2)
-        · exact flopperCageBodyCore hcode hsize hwv hcage
+        · exact flopperCageBodyCore hcode hsize hwv hcage hexists
         · by_cases hdeal : selIs I (flopperSelBytes 3)
           · exact flopperDealBody hcode hsize hwv hdeal
           · by_cases hdent : selIs I (flopperSelBytes 4)

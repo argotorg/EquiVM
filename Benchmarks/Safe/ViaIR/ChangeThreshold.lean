@@ -13,37 +13,42 @@ set_option maxRecDepth 100000
 
 variable {σ σ₀ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv}
 
-theorem safeChangeThresholdSource (evm : EVM.State) (value : UInt256)
-    (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hle : value.toNat ≤ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat)
+theorem safeChangeThresholdSource {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256)
+    (hvalue : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hauth : evm₀.executionEnv.source = evm₀.executionEnv.codeOwner)
+    (hle : value.toNat ≤ (s.load ⟨3⟩).toNat)
     (hnz : value ≠ ⟨0⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (thresholdArgs value) changethresholdTransition.body
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (thresholdArgs value)
+      changethresholdTransition.body
       (.returned (resumeAfterInternalCall (thresholdFrame value) "_ok" none)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ value) none) := by
+        (evm₀.setStorage (s.store ⟨4⟩ value)) none) := by
   have hcall := internalCallFunctionReturn (caller := thresholdFrame value)
     (name := "changeThresholdBody") (retVar := "_ok") (callee := changeThresholdBodyFunction)
-    (evalExprs?_singleton (safeEvalThreshold evm value)) rfl rfl
-    (safeThresholdSource (hperm := by assumption) evm value hle hnz)
-  exact .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
-    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
+    (evalExprs?_singleton (safeEvalThreshold _ value)) rfl rfl
+    (safeThresholdSource (hperm := hperm) hex s value hle hnz)
+  exact .execBlockOK (.consNormal (.requireTrue (evalCallvalueEq_true
+      (by simpa only [setStorage_executionEnv] using hvalue)))
+    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized (evm₀.setStorage s) _))
       (.consNormal hcall .nil)))
 
-theorem safeChangeThresholdSourceStatic (evm : EVM.State) (value : UInt256)
-    (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hle : value.toNat ≤ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩).toNat)
-    (hnz : value ≠ ⟨0⟩) (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (thresholdArgs value) changethresholdTransition.body
-      .staticViolation := by
+theorem safeChangeThresholdSourceStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (value : UInt256)
+    (hvalue : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hauth : evm₀.executionEnv.source = evm₀.executionEnv.codeOwner)
+    (hle : value.toNat ≤ (s.load ⟨3⟩).toNat)
+    (hnz : value ≠ ⟨0⟩) (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (thresholdArgs value)
+      changethresholdTransition.body .staticViolation := by
   have hcall := ExecStmt.internalCallStatic (cfg := config) (stele := thresholdFrame value)
     (name := "changeThresholdBody") (retVar := "_ok") (callee :=
       changeThresholdBodyFunction.toCallable)
-    (evalExprs?_singleton (safeEvalThreshold evm value)) rfl rfl
-    (safeThresholdSourceStatic evm value hle hnz hperm)
-  exact .execBlockStatic (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
-    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _)) (.consStatic
+    (evalExprs?_singleton (safeEvalThreshold _ value)) rfl rfl
+    (safeThresholdSourceStatic hex s value hle hnz hperm)
+  exact .execBlockStatic (.consNormal (.requireTrue (evalCallvalueEq_true
+      (by simpa only [setStorage_executionEnv] using hvalue)))
+    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized (evm₀.setStorage s) _)) (.consStatic
       hcall)))
 
 theorem safeChangeThresholdSourceRevert (evm : EVM.State) (value : UInt256)
@@ -70,8 +75,12 @@ theorem safeChangeThresholdUnauthorized (evm : EVM.State) (locals : Store)
 theorem safeChangethresholdBodyCore
     (hcode : I.code = safeBytecode)
     (hsize : I.calldata.size < UInt256.size)
-    (hdispatch : selectorDispatchMsg contract I.calldata = some changethresholdTransition) :
+    (hdispatch : selectorDispatchMsg contract I.calldata = some changethresholdTransition)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   obtain ⟨hlong, hword⟩ := selectorDispatchFacts 0x69 0x4e 0x80 0xc3 ⟨0x694e80c3⟩
     hdispatch changethresholdSelectorBytes (by decide)
   obtain ⟨k, C, h5693⟩ := safeReachEntry (σ := σ) (σ₀ := σ₀) (A := A)
@@ -94,31 +103,36 @@ theorem safeChangethresholdBodyCore
           change RD safeBytecode I (.ofUInt256 g) (initState σ σ₀ (.ofUInt256 g) A I) ⟨5721⟩
             [calldataWord I.calldata 4, selWord I, ⟨0⟩] _ _ _ σ _ _ at h5721
           by_cases hle : (calldataWord I.calldata 4).toNat ≤ (solcSlotWordAt ⟨3⟩ σ I).toNat
-          · by_cases hz : calldataWord I.calldata 4 = ⟨0⟩
+          · have hle' : (calldataWord I.calldata 4).toNat ≤ (SlotMap.load acc.storage ⟨3⟩).toNat := by
+              rwa [solcSlotWordAt, solcSlotWord_of_get? hacc] at hle
+            by_cases hz : calldataWord I.calldata 4 = ⟨0⟩
             · have hrev := safeThresholdTraceZero (hz ▸ h5721) (by simp)
               have hbody := safeChangeThresholdSourceRevert (initState σ σ₀ (.ofUInt256 g) A I)
-                (calldataWord I.calldata 4) hvalue hauth (hz ▸ safeThresholdSourceZero _)
+                (calldataWord I.calldata 4) hvalue hauth (hz ▸ safeThresholdSourceZero _ rfl)
               exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                 reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
             · obtain ⟨_, _, h5737⟩ := safeThresholdReach h5721 (by simp) hle hz
               cases hperm : I.perm with
               | false =>
                   have hstatic := safeThresholdTraceStatic h5737 (by simp) hperm
-                  have hbody := safeChangeThresholdSourceStatic (initState σ σ₀ (.ofUInt256 g) A I)
-                    (calldataWord I.calldata 4) hvalue hauth hle hz hperm
+                  have hbody := safeChangeThresholdSourceStatic hex acc.storage
+                    (calldataWord I.calldata 4) hvalue hauth hle' hz hperm
+                  rw [hself] at hbody
                   exact RDstatic.reEquivElim hcode hstatic fun hΞ ↦
                     reEquivSelectorExecution hdispatch hdec hbody (.staticHalt hΞ rfl)
               | true =>
                   have hret := safeThresholdTrace h5737 (by simp) hperm
-                  have hbody := safeChangeThresholdSource (hperm := by assumption) (initState σ σ₀ (.ofUInt256 g) A I)
-                    (calldataWord I.calldata 4) hvalue hauth hle hz
+                  have hbody := safeChangeThresholdSource (hperm := hperm) hex acc.storage
+                    (calldataWord I.calldata 4) hvalue hauth hle' hz
+                  rw [hself] at hbody
                   refine reEquivReturnElim hcode hret fun _ _ hsuccess ↦ ?_
                   exact reEquivSelectorExecution hdispatch hdec hbody
-                    (.success hsuccess rfl (by simp only [storageStore_accountMap]; rfl)
+                    (.success hsuccess rfl (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc])
                       (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
           · have hrev := safeThresholdTraceTooLarge h5721 (by simp) hle
             have hbody := safeChangeThresholdSourceRevert (initState σ σ₀ (.ofUInt256 g) A I)
-              (calldataWord I.calldata 4) hvalue hauth (safeThresholdSourceTooLarge _ _ hle)
+              (calldataWord I.calldata 4) hvalue hauth (safeThresholdSourceTooLarge _ (storage_initState hacc) _
+                (by rwa [solcSlotWordAt, solcSlotWord_of_get? hacc] at hle))
             exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
               reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
         · have hrev := safeUnauthorizedTrace h9325 (by simp [safeRuntime_block_5711_stack]) hauth
@@ -150,8 +164,9 @@ theorem safeChangethresholdBodyCore
 theorem safeChangethresholdRefines
     (hcode : I.code = safeBytecode)
     (hsize : I.calldata.size < UInt256.size)
-    (hdispatch : selectorDispatchMsg contract I.calldata = some changethresholdTransition) :
+    (hdispatch : selectorDispatchMsg contract I.calldata = some changethresholdTransition)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  exact safeChangethresholdBodyCore hcode hsize hdispatch
+  exact safeChangethresholdBodyCore hcode hsize hdispatch hexists
 
 end Benchmarks.Safe.ViaIR

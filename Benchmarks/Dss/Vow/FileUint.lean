@@ -174,7 +174,7 @@ theorem evalExpr_fileUintWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {loca
 
 theorem assign_fileUintWaitStorage (evm : EVM.State) {locals : Store} (data : UInt256)
     (hbase : locals.get? "wait" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨7⟩ data
+    let evm' := evm.setStorage (evm.storage.store ⟨7⟩ data)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage waitRef (.int (Int.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -184,8 +184,8 @@ theorem assign_fileUintWaitStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "wait", steps := [] } := by
     simp [waitRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨7⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨7⟩ data
+      (storageLocStore evm.storage (wordLoc ⟨7⟩) (.int (Int.ofNat data.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨7⟩ data)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨7⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -197,7 +197,7 @@ theorem assign_fileUintWaitStorage (evm : EVM.State) {locals : Store} (data : UI
 
 theorem assign_fileUintBumpStorage (evm : EVM.State) {locals : Store} (data : UInt256)
     (hbase : locals.get? "bump" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨10⟩ data
+    let evm' := evm.setStorage (evm.storage.store ⟨10⟩ data)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage bumpRef (.int (Int.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -207,8 +207,8 @@ theorem assign_fileUintBumpStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "bump", steps := [] } := by
     simp [bumpRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨10⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨10⟩ data
+      (storageLocStore evm.storage (wordLoc ⟨10⟩) (.int (Int.ofNat data.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨10⟩ data)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨10⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -220,7 +220,7 @@ theorem assign_fileUintBumpStorage (evm : EVM.State) {locals : Store} (data : UI
 
 theorem assign_fileUintSumpStorage (evm : EVM.State) {locals : Store} (data : UInt256)
     (hbase : locals.get? "sump" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨9⟩ data
+    let evm' := evm.setStorage (evm.storage.store ⟨9⟩ data)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage sumpRef (.int (Int.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -230,8 +230,8 @@ theorem assign_fileUintSumpStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "sump", steps := [] } := by
     simp [sumpRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨9⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨9⟩ data
+      (storageLocStore evm.storage (wordLoc ⟨9⟩) (.int (Int.ofNat data.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨9⟩ data)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨9⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -243,7 +243,7 @@ theorem assign_fileUintSumpStorage (evm : EVM.State) {locals : Store} (data : UI
 
 theorem assign_fileUintDumpStorage (evm : EVM.State) {locals : Store} (data : UInt256)
     (hbase : locals.get? "dump" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩ data
+    let evm' := evm.setStorage (evm.storage.store ⟨8⟩ data)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage dumpRef (.int (Int.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -253,8 +253,8 @@ theorem assign_fileUintDumpStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "dump", steps := [] } := by
     simp [dumpRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨8⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨8⟩ data
+      (storageLocStore evm.storage (wordLoc ⟨8⟩) (.int (Int.ofNat data.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨8⟩ data)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨8⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -266,7 +266,7 @@ theorem assign_fileUintDumpStorage (evm : EVM.State) {locals : Store} (data : UI
 
 theorem assign_fileUintHumpStorage (evm : EVM.State) {locals : Store} (data : UInt256)
     (hbase : locals.get? "hump" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨11⟩ data
+    let evm' := evm.setStorage (evm.storage.store ⟨11⟩ data)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage humpRef (.int (Int.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -276,8 +276,8 @@ theorem assign_fileUintHumpStorage (evm : EVM.State) {locals : Store} (data : UI
         .ok { base := "hump", steps := [] } := by
     simp [humpRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨11⟩) (.int (Int.ofNat data.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨11⟩ data
+      (storageLocStore evm.storage (wordLoc ⟨11⟩) (.int (Int.ofNat data.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨11⟩ data)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨11⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -293,7 +293,7 @@ theorem fileUintWaitSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileUintWhat I = fileUintWaitBytes) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨7⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨7⟩ (fileUintData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -345,7 +345,7 @@ theorem fileUintWaitSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨7⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨7⟩ (fileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileUintWaitSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hwhat).1 hperm
@@ -368,7 +368,7 @@ theorem fileUintBumpSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileUintWhat I = fileUintBumpBytes) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨10⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨10⟩ (fileUintData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -429,7 +429,7 @@ theorem fileUintBumpSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨10⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨10⟩ (fileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileUintBumpSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hnotWait hwhat).1 hperm
@@ -454,7 +454,7 @@ theorem fileUintSumpSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileUintWhat I = fileUintSumpBytes) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨9⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨9⟩ (fileUintData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -524,7 +524,7 @@ theorem fileUintSumpSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨9⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨9⟩ (fileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileUintSumpSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hnotWait hnotBump hwhat).1 hperm
@@ -552,7 +552,7 @@ theorem fileUintDumpSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileUintWhat I = fileUintDumpBytes) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨8⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨8⟩ (fileUintData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -631,7 +631,7 @@ theorem fileUintDumpSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨8⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨8⟩ (fileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileUintDumpSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hnotWait hnotBump
@@ -662,7 +662,7 @@ theorem fileUintHumpSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileUintWhat I = fileUintHumpBytes) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨11⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨11⟩ (fileUintData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -750,7 +750,7 @@ theorem fileUintHumpSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileUintLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨11⟩ (fileUintData I)
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨11⟩ (fileUintData I))
     ExecTransitionBody config contract evm0 locals fileUintTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileUintHumpSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hnotWait hnotBump
@@ -1680,7 +1680,7 @@ theorem vowFileUintBodyCore
       simpa [callerSlot, vowCallerWardsSlot, solcSlotWordAt] using hauthEvm
     by_cases hwait : fileUintWhat I = fileUintWaitBytes
     · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨7⟩ data
+      let evm1 := evm0.setStorage (evm0.storage.store ⟨7⟩ data)
       have hbody (hperm : I.perm = true) :
           ExecTransitionBody config contract evm0 locals fileUintTransition.body
             (.returned { contract := contract, locals := locals } evm1 none) := by
@@ -1696,12 +1696,12 @@ theorem vowFileUintBodyCore
               hwv hauthStele hwait hpf))
       have haccounts :
           sstoreAccountMap I.codeOwner σ ⟨7⟩ data = evm1.accountMap := by
-        simp [evm1, evm0, initState, storageStore_accountMap, data]
+        simp [evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, data]
       exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbody hperm)
         haccounts henc
     · by_cases hbump : fileUintWhat I = fileUintBumpBytes
       · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-        let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨10⟩ data
+        let evm1 := evm0.setStorage (evm0.storage.store ⟨10⟩ data)
         have hbody (hperm : I.perm = true) :
             ExecTransitionBody config contract evm0 locals fileUintTransition.body
               (.returned { contract := contract, locals := locals } evm1 none) := by
@@ -1717,12 +1717,12 @@ theorem vowFileUintBodyCore
                 hwv hauthStele hwait hbump hpf))
         have haccounts :
             sstoreAccountMap I.codeOwner σ ⟨10⟩ data = evm1.accountMap := by
-          simp [evm1, evm0, initState, storageStore_accountMap, data]
+          simp [evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, data]
         exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbody hperm)
           haccounts henc
       · by_cases hsump : fileUintWhat I = fileUintSumpBytes
         · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-          let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨9⟩ data
+          let evm1 := evm0.setStorage (evm0.storage.store ⟨9⟩ data)
           have hbody (hperm : I.perm = true) :
               ExecTransitionBody config contract evm0 locals fileUintTransition.body
                 (.returned { contract := contract, locals := locals } evm1 none) := by
@@ -1739,12 +1739,12 @@ theorem vowFileUintBodyCore
                   hwv hauthStele hwait hbump hsump hpf))
           have haccounts :
               sstoreAccountMap I.codeOwner σ ⟨9⟩ data = evm1.accountMap := by
-            simp [evm1, evm0, initState, storageStore_accountMap, data]
+            simp [evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, data]
           exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbody hperm)
             haccounts henc
         · by_cases hdump : fileUintWhat I = fileUintDumpBytes
           · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-            let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨8⟩ data
+            let evm1 := evm0.setStorage (evm0.storage.store ⟨8⟩ data)
             have hbody (hperm : I.perm = true) :
                 ExecTransitionBody config contract evm0 locals fileUintTransition.body
                   (.returned { contract := contract, locals := locals } evm1 none) := by
@@ -1761,12 +1761,12 @@ theorem vowFileUintBodyCore
                     hwv hauthStele hwait hbump hsump hdump hpf))
             have haccounts :
                 sstoreAccountMap I.codeOwner σ ⟨8⟩ data = evm1.accountMap := by
-              simp [evm1, evm0, initState, storageStore_accountMap, data]
+              simp [evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, data]
             exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbody hperm)
               haccounts henc
           · by_cases hhump : fileUintWhat I = fileUintHumpBytes
             · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-              let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨11⟩ data
+              let evm1 := evm0.setStorage (evm0.storage.store ⟨11⟩ data)
               have hbody (hperm : I.perm = true) :
                   ExecTransitionBody config contract evm0 locals fileUintTransition.body
                     (.returned { contract := contract, locals := locals } evm1 none) := by
@@ -1783,7 +1783,7 @@ theorem vowFileUintBodyCore
                       hwv hauthStele hwait hbump hsump hdump hhump hpf))
               have haccounts :
                   sstoreAccountMap I.codeOwner σ ⟨11⟩ data = evm1.accountMap := by
-                simp [evm1, evm0, initState, storageStore_accountMap, data]
+                simp [evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, data]
               exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbody hperm)
                 haccounts henc
             · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I

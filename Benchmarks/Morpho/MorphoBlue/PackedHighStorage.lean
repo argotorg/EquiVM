@@ -20,26 +20,24 @@ def setUint128HighWord (old value : UInt256) : UInt256 :=
   UInt256.lor (UInt256.land old uint128Mask) (UInt256.shiftLeft value (UInt256.ofNat 128))
 
 -- LIBRARY CANDIDATE: storing the upper uint128 preserves the lower half.
-theorem storageLocStore_uint128High (evm : EVM.State) (slot value : UInt256)
+theorem storageLocStore_uint128High (s : SlotMap) (slot value : UInt256)
     (hc : value.toNat < 2 ^ 128) :
-    (storageLocStore (Stele.EVM.storage evm) (uint128HalfLoc slot true) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (setUint128HighWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value)) := by
+    storageLocStore s (uint128HalfLoc slot true) (.int (Int.ofNat value.toNat)) =
+      some (s.store slot (setUint128HighWord (s.load slot) value)) := by
   unfold storageLocStore storageLocWriteWord uint128HalfLoc
   simp only [↓reduceIte, valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind]
-  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
   congr 2
   apply u256_inj
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.take 16 ++
+      (s.load slot)).1.take 16 ++
     (EVM.Word.toBytesLEWithSizeProof value).1.take 16 ++
     (EVM.Word.toBytesLEWithSizeProof
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.drop 32) = _
-  rw [List.drop_eq_nil_of_le (by rw [(EVM.Word.toBytesLEWithSizeProof (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2]), List.append_nil,
+      (s.load slot)).1.drop 32) = _
+  rw [List.drop_eq_nil_of_le (by rw [(EVM.Word.toBytesLEWithSizeProof (s.load slot)).2]), List.append_nil,
     fromBytes'_append, fromBytes'_take_wordLE, fromBytes'_take_wordLE]
   simp only [setUint128HighWord, u256_lor_toNat_exact, List.length_take,
     (EVM.Word.toBytesLEWithSizeProof
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2]
+      (s.load slot)).2]
   rw [show 256 ^ 16 = (2 : Nat) ^ 128 from rfl, Nat.mod_eq_of_lt hc]
   rw [shiftLeft128_toNat value hc, uland_toNat]
   change _ % 2 ^ 128 + 2 ^ 128 * value.toNat = Nat.lor (Nat.land _ (2 ^ 128 - 1)) (value.toNat * 2 ^ 128)

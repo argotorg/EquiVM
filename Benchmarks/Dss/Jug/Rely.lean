@@ -41,7 +41,7 @@ def relyAuthWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
 
 /-- The storage map after `wards[usr] = 1`. -/
 def relySlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
-  SlotMap.store s (relyUsrStorageSlot I) ⟨1⟩
+  s.store (relyUsrStorageSlot I) ⟨1⟩
 
 abbrev relyUsrEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "wards", steps := [.mindex (relyUsrKey I)] }
@@ -108,9 +108,9 @@ theorem evalExpr_wards_sender_auth (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (I : ExecutionEnv) (locals : Store)
     (hwards : locals.get? "wards" = none)
     (hsrc : evm₀.executionEnv.source = I.source) :
-    evalExpr? config { contract := contract, locals := locals } (Stele.EVM.setStorage evm₀ s)
+    evalExpr? config { contract := contract, locals := locals } (evm₀.setStorage s)
       (.storage (wardsRef sender)) =
-        .ok (.int (Int.ofNat (SlotMap.load s (relyAuthStorageSlot I)).toNat)) := by
+        .ok (.int (Int.ofNat (s.load (relyAuthStorageSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := locals })
@@ -130,8 +130,8 @@ theorem evalExpr_auth_true_of_wards_none (hex : CodeOwnerExists evm₀) (s : Slo
     (I : ExecutionEnv) (locals : Store)
     (hwards : locals.get? "wards" = none)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hload : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := locals } (Stele.EVM.setStorage evm₀ s)
+    (hload : s.load (relyAuthStorageSlot I) = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := locals } (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have hstorage := evalExpr_wards_sender_auth hex s I locals hwards hsrc
   rw [hload] at hstorage
@@ -142,45 +142,45 @@ theorem evalExpr_auth_false_of_wards_none (hex : CodeOwnerExists evm₀) (s : Sl
     (I : ExecutionEnv) (locals : Store)
     (hwards : locals.get? "wards" = none)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hload : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := locals } (Stele.EVM.setStorage evm₀ s)
+    (hload : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := locals } (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have hstorage := evalExpr_wards_sender_auth hex s I locals hwards hsrc
   have hne :
-      Value.int (Int.ofNat (SlotMap.load s (relyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
+      Value.int (Int.ofNat (s.load (relyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     apply hload
     exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
   have hbeq :
-      (Value.int (Int.ofNat (SlotMap.load s (relyAuthStorageSlot I)).toNat) == Value.int 1) =
+      (Value.int (Int.ofNat (s.load (relyAuthStorageSlot I)).toNat) == Value.int 1) =
         false := beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat (SlotMap.load s (relyAuthStorageSlot I)).toNat))
+      (Value.int (Int.ofNat (s.load (relyAuthStorageSlot I)).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
 
 theorem evalExpr_rely_auth_true (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hload : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := relyStore I } (Stele.EVM.setStorage evm₀ s)
+    (hload : s.load (relyAuthStorageSlot I) = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := relyStore I } (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
   evalExpr_auth_true_of_wards_none hex s I (relyStore I) (relyStore_wards I) hsrc hload
 
 theorem evalExpr_rely_auth_false (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hload : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := relyStore I } (Stele.EVM.setStorage evm₀ s)
+    (hload : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := relyStore I } (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
   evalExpr_auth_false_of_wards_none hex s I (relyStore I) (relyStore_wards I) hsrc hload
 
 theorem relyAssign (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := relyStore I }
-      (Stele.EVM.setStorage evm₀ s) .storage (wardsRef (.var "usr")) (.int 1) =
+      (evm₀.setStorage s) .storage (wardsRef (.var "usr")) (.int 1) =
         .ok ({ contract := contract, locals := relyStore I },
-          Stele.EVM.setStorage evm₀ (relySlots s I)) := by
+          evm₀.setStorage (relySlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (loc := wordLoc (relyUsrStorageSlot I)) (hleaf := Or.inl ⟨_, rfl⟩)
@@ -193,19 +193,19 @@ theorem relyAssign (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEn
 theorem jugRelyBodyReturns (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hperm : evm₀.executionEnv.perm = true) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (relyStore I)
+    ExecTransitionBody config contract (evm₀.setStorage s) (relyStore I)
       relyTransition.body
       (.returned { contract := contract, locals := relyStore I }
-        (Stele.EVM.setStorage evm₀ (relySlots s I)) none) := by
+        (evm₀.setStorage (relySlots s I)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   simpa [relyTransition, nonpayable, auth] using
     nonpayableRequireAssignStorageBlock (hperm := by simpa using hperm)
       (cfg := config)
       (stele := { contract := contract, locals := relyStore I })
-      (evm := Stele.EVM.setStorage evm₀ s)
-      (evm' := Stele.EVM.setStorage evm₀ (relySlots s I))
+      (evm := evm₀.setStorage s)
+      (evm' := evm₀.setStorage (relySlots s I))
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rhs := .intLit 1)
       (ref := wardsRef (.var "usr"))
@@ -218,16 +218,16 @@ theorem jugRelyBodyReturns (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : Exe
 theorem jugRelyBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) = ⟨1⟩)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hperm : evm₀.executionEnv.perm = false) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (relyStore I)
+    ExecTransitionBody config contract (evm₀.setStorage s) (relyStore I)
       relyTransition.body .staticViolation := by
   refine ExecFuncBody.execBlockStatic ?_
   simpa [relyTransition, nonpayable, auth] using
     nonpayableRequireAssignStorageBlockStatic
       (cfg := config)
       (stele := { contract := contract, locals := relyStore I })
-      (evm := Stele.EVM.setStorage evm₀ s)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rhs := .intLit 1)
       (ref := wardsRef (.var "usr"))
@@ -242,15 +242,15 @@ theorem jugRelyBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : Exec
 theorem jugRelyBodyReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
     (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hsrc : evm₀.executionEnv.source = I.source)
-    (hauth : SlotMap.load s (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    ExecTransitionBody config contract (Stele.EVM.setStorage evm₀ s) (relyStore I)
+    (hauth : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (relyStore I)
       relyTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [relyTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := relyStore I })
-      (evm := Stele.EVM.setStorage evm₀ s)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.assign .storage (wardsRef (.var "usr")) (.intLit 1)])
       (by simpa using hwv)

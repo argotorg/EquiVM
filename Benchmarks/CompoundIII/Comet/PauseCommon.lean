@@ -136,7 +136,7 @@ def pauseReturnWord (σ : AccountMap) (I : ExecutionEnv) (bit : Fin 5) : UInt256
 
 theorem pauseBitWord_init {σ σ₀ A I} {g : Sat256} (bit : Fin 5) :
     pauseBitWord (initState σ σ₀ g A I) bit = pauseBitRuntime σ I bit := by
-  rw [pauseBitWord, pauseFlagsWord_eq_shift, storageLoad_initState_solcSlotWord]
+  rw [pauseBitWord, pauseFlagsWord_eq_shift, storage_initState_load]
   rfl
 
 theorem pauseGetter_refines {t : TransitionDecl} {imms : Store} {σ σ₀ A I} {g : UInt256}

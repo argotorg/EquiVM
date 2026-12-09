@@ -8,6 +8,9 @@ namespace Stele.TransientTests
 
 open ABI
 
+private def storageAt (state : EVM.State) (a : EVM.Address) (key : EVM.Word) : EVM.Word :=
+  state.lookupAccount a |>.option ⟨0⟩ (Ethereum.Account.lookupStorage (k := key))
+
 private def wordTy : StorageType := .elem (.int (.uint ⟨256, by decide⟩))
 private def halfTy : StorageType := .elem (.int (.uint ⟨128, by decide⟩))
 
@@ -75,7 +78,7 @@ private def packedWrite : EvalResult EVM.State := do
   pure (EVM.transientLoad state owner ⟨0⟩).toNat) = .ok (42 + 99 * 2 ^ 128)
 #guard (do
   let state ← packedWrite
-  pure ((EVM.storageLoad state owner ⟨0⟩).toNat,
+  pure ((storageAt state owner ⟨0⟩).toNat,
     (EVM.transientLoad state other ⟨0⟩).toNat)) = .ok (777, 888)
 #guard readAfter (do let state ← packedWrite; assign state "a" (.int 0)) "b" = .ok (.int 99)
 #guard readAfter (do let state ← packedWrite; assign state "a" (.int 0)) "a" = .ok (.int 0)
@@ -133,7 +136,7 @@ private def dataWord : EVM.Word :=
   .ok (.int 0xab)
 #guard (do
   let state ← assign evm "data" (.bytes longBytes)
-  pure ((EVM.storageLoad state owner dataWord).toNat,
+  pure ((storageAt state owner dataWord).toNat,
     (EVM.transientLoad state owner dataWord).toNat == 0)) = .ok (0, false)
 #guard readAfter (do
   let state ← assign evm "data" (.bytes longBytes)
@@ -162,7 +165,7 @@ private def aliasedFrame : Frame :=
 #guard usesTransientStorage aliasedFrame { base := "values" } = false
 #guard (do
   let state ← pushArray? cfg aliasedFrame evm { base := "values" } (some (.int 7))
-  cfg.storageBackend.read { base := "saved" } (.dynamicArray wordTy) (EVM.storage state)) =
+  cfg.storageBackend.read { base := "saved" } (.dynamicArray wordTy) state.storage) =
   .ok (.array [.int 7])
 #guard readAfter
   (pushArray? cfg aliasedFrame evm { base := "values" } (some (.int 7))) "values" =
@@ -238,7 +241,7 @@ private def firstCall := runMessage evm owner setCode
 
 #guard firstCall.1
 #guard (EVM.transientLoad firstCall.2.1 owner ⟨0⟩).toNat = 77
-#guard (EVM.storageLoad firstCall.2.1 owner ⟨0⟩).toNat = 777
+#guard (storageAt firstCall.2.1 owner ⟨0⟩).toNat = 777
 #guard (runMessage firstCall.2.1 owner getCode).2.2 = Ethereum.UInt256.toByteArray ⟨77⟩
 #guard (runMessage firstCall.2.1 owner getCode false).1
 #guard !(runMessage firstCall.2.1 owner setCode false).1

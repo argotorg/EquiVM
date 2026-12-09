@@ -9,7 +9,7 @@ theorem evalStorageRef_aindex_field_ok {cfg : Config} {frame : Frame} {evm : EVM
     {base field : Ident} {index : Expr} {value : Value} {key : KeyValue}
     (heval : evalExpr? cfg frame evm index = .ok value)
     (hkey : valueToKey? value = some key)
-    (hbound : arrayIndexInBounds? cfg.storageBackend (Stele.EVM.storage evm) frame.contract.storage base [] key = .ok ()) :
+    (hbound : arrayIndexInBounds? cfg.storageBackend evm.storage frame.contract.storage base [] key = .ok ()) :
     evalStorageRef cfg frame evm ⟨base, [.aindex index, .field field]⟩ =
       .ok ⟨base, [.aindex key, .field field]⟩ := by
   simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, heval,
@@ -20,7 +20,7 @@ theorem evalStorageRef_aindex_field_revert {cfg : Config} {frame : Frame} {evm :
     {base field : Ident} {index : Expr} {value : Value} {key : KeyValue}
     (heval : evalExpr? cfg frame evm index = .ok value)
     (hkey : valueToKey? value = some key)
-    (hbound : arrayIndexInBounds? cfg.storageBackend (Stele.EVM.storage evm) frame.contract.storage base [] key = .revert) :
+    (hbound : arrayIndexInBounds? cfg.storageBackend evm.storage frame.contract.storage base [] key = .revert) :
     evalStorageRef cfg frame evm ⟨base, [.aindex index, .field field]⟩ = .revert := by
   simp only [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, heval,
     hkey, hbound, EvalResult.bind, bind, pure, EvalResult.ofOption]

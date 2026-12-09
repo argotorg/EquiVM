@@ -59,7 +59,7 @@ theorem ctorOutput (I : ExecutionEnv) :
 
 theorem vyperVaultConstructorCorrect :
     typedConstructorRefinement config vyperVaultCreationBytecode contract (immutableLayout.deployed vyperVaultBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm hexists
   have hlen : args.length = contract.ctor.params.length :=
     emptyCtorDeployment_args_length (hself := rfl) (hparams := rfl) hdeploy
   have hargs : args = [] := List.eq_nil_of_length_eq_zero hlen

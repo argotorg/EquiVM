@@ -30,11 +30,10 @@ theorem safeCheckSignaturesTrace (p : SignatureCheckInput) (evm : EVM.State)
       memLoad ⟨96⟩ mem' = ⟨0⟩ ∧ ptr ≤ ptr' ∧ ptr' ≤ ptr + 2 ^ 204 ∧
       mem'.size ≤ max mem.size (ptr + 2 ^ 204) ∧ MemoryPreserves mem mem' 96 ptr ∧ (ptr < 2 ^ 64 → ptr' < 2 ^ 64) := by
   have hload : (σ.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
-      (fun ac ↦ ac.storage.getD (UInt256.ofNat 4) ⟨0⟩)) = storedThreshold evm := by
-    simp only [storedThreshold, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, hee, hacc]
+      (fun ac ↦ ac.storage.getD (UInt256.ofNat 4) ⟨0⟩)) = storedThreshold evm.storage := by
+    rw [storedThreshold, storage_load_eq_solcSlotWord, hee, hacc]
     rfl
-  by_cases ht : storedThreshold evm = ⟨0⟩
+  by_cases ht : storedThreshold evm.storage = ⟨0⟩
   · obtain ⟨k₁, C₁, h₁⟩ := safeRuntime_block_9258_taken (by simp; omega)
       (by rw [hload, ht]; decide) (by jump_dest) h
     exact .inl ⟨safeRuntime_block_9280 (by
@@ -46,7 +45,7 @@ theorem safeCheckSignaturesTrace (p : SignatureCheckInput) (evm : EVM.State)
   have h₂ := safeRuntime_block_9270 (by simp; omega) (by jump_dest) h₁
   obtain ⟨hrev, hbody⟩ | ⟨f', evm', σ', mem', ptr', aw', out, k', C', hbody, hee', hacc', hw',
       h₃, hm', hf', hz', hpl, hph, hms, hpres, hcap⟩ :=
-    safeCheckNSignaturesTrace (p.withRequired (storedThreshold evm)) evm h₂ he hee hacc hworld
+    safeCheckNSignaturesTrace (p.withRequired (storedThreshold evm.storage)) evm h₂ he hee hacc hworld
       hm hf hz hsrc ha hp hn (by simp; omega) (by jump_dest)
   · exact .inl ⟨hrev, .execBlockRevert (signatureCheckSource p evm ht hbody)⟩
   obtain ⟨aw'', k'', C'', h₄⟩ := safeRuntime_block_9278_packed (by omega) hret h₃

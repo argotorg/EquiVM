@@ -374,7 +374,7 @@ abbrev syncUpdateBlockTimestampStoreWith
 
 abbrev syncBlockTimestampLastWord (evm : EVM.State) : UInt256 :=
   UInt256.land
-    (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+    (UInt256.div (evm.storage.load ⟨8⟩)
       reserve224Shift)
     reserve32Mask
 
@@ -386,7 +386,7 @@ abbrev syncTimeElapsedValue (evm : EVM.State) : Value :=
   .int (syncTimeElapsedInt evm)
 
 abbrev syncPrice0CumulativeIntAt (storageEvm updateEvm : EVM.State) : Int :=
-  (Int.ofNat (Stele.EVM.storageLoad storageEvm storageEvm.executionEnv.codeOwner ⟨9⟩).toNat +
+  (Int.ofNat (storageEvm.storage.load ⟨9⟩).toNat +
     ((Int.ofNat (uniswapReserve1Word updateEvm).toNat * q112) /
       Int.ofNat (uniswapReserve0Word updateEvm).toNat) *
         syncTimeElapsedInt updateEvm) % twoPow256
@@ -401,7 +401,7 @@ abbrev syncPrice0CumulativeValue (evm : EVM.State) : Value :=
   .int (syncPrice0CumulativeInt evm)
 
 abbrev syncPrice1CumulativeIntAt (storageEvm updateEvm : EVM.State) : Int :=
-  (Int.ofNat (Stele.EVM.storageLoad storageEvm storageEvm.executionEnv.codeOwner ⟨10⟩).toNat +
+  (Int.ofNat (storageEvm.storage.load ⟨10⟩).toNat +
     ((Int.ofNat (uniswapReserve0Word updateEvm).toNat * q112) /
       Int.ofNat (uniswapReserve1Word updateEvm).toNat) *
         syncTimeElapsedInt updateEvm) % twoPow256
@@ -641,7 +641,7 @@ theorem uniswapAssignPrice0CumulativeLastOfStore
     (evm evm' : EVM.State) (locals : Store) (value : Value)
     (hbase : locals.get? "price0CumulativeLast" = none)
     (hscalar : match value with | .struct _ _ | .array _ => False | _ => True)
-    (hstore : (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨9⟩) value).map (Stele.EVM.setStorage evm) = some evm') :
+    (hstore : (storageLocStore evm.storage (wordLoc ⟨9⟩) value).map evm.setStorage = some evm') :
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       price0CumulativeLastRef value =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -660,7 +660,7 @@ theorem uniswapAssignPrice1CumulativeLastOfStore
     (evm evm' : EVM.State) (locals : Store) (value : Value)
     (hbase : locals.get? "price1CumulativeLast" = none)
     (hscalar : match value with | .struct _ _ | .array _ => False | _ => True)
-    (hstore : (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨10⟩) value).map (Stele.EVM.setStorage evm) = some evm') :
+    (hstore : (storageLocStore evm.storage (wordLoc ⟨10⟩) value).map evm.setStorage = some evm') :
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       price1CumulativeLastRef value =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -744,7 +744,7 @@ theorem evalExpr_sync_blockTimestampLast (evm : EVM.State) (locals : Store)
       (.storage blockTimestampLastRef) =
         .ok (.int (Int.ofNat (syncBlockTimestampLastWord evm).toNat)) := by
   have hload :
-      storageLocLoad (Stele.EVM.storage evm) (uint32Loc28 ⟨8⟩) =
+      storageLocLoad evm.storage (uint32Loc28 ⟨8⟩) =
         .int (Int.ofNat (syncBlockTimestampLastWord evm).toNat) := by
     simpa [syncBlockTimestampLastWord] using uniswapStorageLocLoad_uint32_offset28 evm ⟨8⟩
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint32Int) (slot := blockTimestampLastRef)
@@ -760,12 +760,12 @@ theorem evalExpr_sync_price0CumulativeLast (evm : EVM.State) (locals : Store)
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage price0CumulativeLastRef) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩).toNat)) := by
+          (evm.storage.load ⟨9⟩).toNat)) := by
   have hload :
-      storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨9⟩) =
+      storageLocLoad evm.storage (wordLoc ⟨9⟩) =
         .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩).toNat) := by
-    exact storageLocLoad_uint256_own evm ⟨9⟩
+          (evm.storage.load ⟨9⟩).toNat) := by
+    exact storageLocLoad_uint256 evm.storage ⟨9⟩
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (slot := price0CumulativeLastRef)
     (er := ({ base := "price0CumulativeLast", steps := [] } : EvaledStorageRef))
     (loc := wordLoc ⟨9⟩)
@@ -781,12 +781,12 @@ theorem evalExpr_sync_price1CumulativeLast (evm : EVM.State) (locals : Store)
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage price1CumulativeLastRef) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩).toNat)) := by
+          (evm.storage.load ⟨10⟩).toNat)) := by
   have hload :
-      storageLocLoad (Stele.EVM.storage evm) (wordLoc ⟨10⟩) =
+      storageLocLoad evm.storage (wordLoc ⟨10⟩) =
         .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩).toNat) := by
-    exact storageLocLoad_uint256_own evm ⟨10⟩
+          (evm.storage.load ⟨10⟩).toNat) := by
+    exact storageLocLoad_uint256 evm.storage ⟨10⟩
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (slot := price1CumulativeLastRef)
     (er := ({ base := "price1CumulativeLast", steps := [] } : EvaledStorageRef))
     (loc := wordLoc ⟨10⟩)
@@ -1247,7 +1247,7 @@ theorem syncTimeElapsedInt_eq_updateElapsedWord_toNat (evm : EVM.State) :
       Int.ofNat
         (UInt256.land
           (uniswapUpdateElapsedWord
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+            (evm.storage.load ⟨8⟩)
             evm.executionEnv)
           reserve32Mask).toNat := by
   rw [syncTimeElapsedInt]
@@ -1259,7 +1259,7 @@ theorem syncTimeElapsedInt_eq_updateElapsedWord_toNat (evm : EVM.State) :
   have hb : (syncBlockTimestampLastWord evm).toNat < 2 ^ 32 := by
     simpa [syncBlockTimestampLastWord, u256_land_comm] using
       uniswapUint32Masked_lt
-        (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+        (UInt256.div (evm.storage.load ⟨8⟩)
           reserve224Shift)
   have hsub :=
     uint32MaskedSub_toInt (uniswapUpdateTimestampWord evm.executionEnv)
@@ -1269,17 +1269,13 @@ theorem syncTimeElapsedInt_eq_updateElapsedWord_toNat (evm : EVM.State) :
 abbrev syncUpdatePackedReserveState
     (evm : EVM.State) (balance0 balance1 : UInt256) : EVM.State :=
   let evm0 :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset0Word
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩) balance0)
+    evm.setStorage
+      (evm.storage.store ⟨8⟩ (setUint112Offset0Word (evm.storage.load ⟨8⟩) balance0))
   let evm1 :=
-    Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨8⟩
-      (setUint112Offset14Word
-        (Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩) balance1)
-  Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner ⟨8⟩
-    (setUint32Offset28Word
-      (Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨8⟩)
-      (uniswapUpdateTimestampWord evm.executionEnv))
+    evm0.setStorage
+      (evm0.storage.store ⟨8⟩ (setUint112Offset14Word (evm0.storage.load ⟨8⟩) balance1))
+  evm1.setStorage
+    (evm1.storage.store ⟨8⟩ (setUint32Offset28Word (evm1.storage.load ⟨8⟩) (uniswapUpdateTimestampWord evm.executionEnv)))
 
 theorem uniswapUpdateFunctionReturns_conditionFalse
     (evm : EVM.State) (balance0 balance1 : UInt256)
@@ -1409,10 +1405,10 @@ theorem uniswapUpdateFunctionReturns_conditionTrue
           { contract := contract, locals := syncUpdateTimeElapsedStore evm balance0 balance1 }
           evm' none) := by
   obtain ⟨evmP0, hstoreP0⟩ :=
-    uniswapStorageLocStore_word_int_some_own evm ⟨9⟩
+    uniswapStorageLocStore_word_int_some evm ⟨9⟩
       (syncPrice0CumulativeIntAt evm evm)
   obtain ⟨evmP1, hstoreP1⟩ :=
-    uniswapStorageLocStore_word_int_some_own evmP0 ⟨10⟩
+    uniswapStorageLocStore_word_int_some evmP0 ⟨10⟩
       (syncPrice1CumulativeIntAt evmP0 evm)
   obtain ⟨evmR0, hstoreR0⟩ :=
     uniswapStorageLocStore_uint112_offset0_int_some evmP1 ⟨8⟩

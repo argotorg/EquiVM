@@ -43,7 +43,8 @@ theorem safeStorageAtLoopNext (evm : EVM.State) {g s0 k C aw mem rdata i n offse
   have hp := safeStorageAtIndexAddress i (by omega)
   have hslot : (evm.accountMap.get? evm.executionEnv.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac ↦ ac.storage.getD (offset + UInt256.ofNat i) ⟨0⟩)) =
-      storageAtWord evm offset i := by rfl
+      storageAtWord evm offset i := by
+    rw [storageAtWord, storage_load_eq_solcSlotWord]
   have hinc : UInt256.ofNat i + UInt256.ofNat 1 = UInt256.ofNat (i + 1) := by
     rw [u256_add_comm]
     exact u256_one_add_ofNat i

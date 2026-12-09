@@ -15,26 +15,25 @@ abbrev bidEvaledBaseRefOfWord (id : UInt256) : EvaledStorageRef :=
 abbrev bidDeleteSlot2ClearedWord : UInt256 :=
   ⟨0⟩
 
-abbrev bidDeletedEVM (evm : EVM.State) (id : UInt256) : EVM.State :=
+/-- The storage map after `delete bids[id]`: each field is cleared in declaration order. -/
+def bidDeleteSlots (s : SlotMap) (id : UInt256) : SlotMap :=
   let base := bidBaseOfWord id
-  let evm0 := Stele.EVM.storageStore evm evm.executionEnv.codeOwner base ⟨0⟩
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (base + ⟨1⟩) ⟨0⟩
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner (base + ⟨2⟩)
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (base + ⟨2⟩)) ⟨0⟩)
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner (base + ⟨2⟩)
-    (setUint48Offset20Word
-      (Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner (base + ⟨2⟩)) ⟨0⟩)
-  let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner (base + ⟨2⟩)
-    (setUint48Offset26Word
-      (Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner (base + ⟨2⟩)) ⟨0⟩)
-  let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner (base + ⟨3⟩)
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (base + ⟨3⟩)) ⟨0⟩)
-  let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner (base + ⟨4⟩)
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad evm5 evm5.executionEnv.codeOwner (base + ⟨4⟩)) ⟨0⟩)
-  Stele.EVM.storageStore evm6 evm6.executionEnv.codeOwner (base + ⟨5⟩) ⟨0⟩
+  let s0 := s.store base ⟨0⟩
+  let s1 := s0.store (base + ⟨1⟩) ⟨0⟩
+  let s2 := s1.store (base + ⟨2⟩)
+    (setAddressOffset0Word (s1.load (base + ⟨2⟩)) ⟨0⟩)
+  let s3 := s2.store (base + ⟨2⟩)
+    (setUint48Offset20Word (s2.load (base + ⟨2⟩)) ⟨0⟩)
+  let s4 := s3.store (base + ⟨2⟩)
+    (setUint48Offset26Word (s3.load (base + ⟨2⟩)) ⟨0⟩)
+  let s5 := s4.store (base + ⟨3⟩)
+    (setAddressOffset0Word (s4.load (base + ⟨3⟩)) ⟨0⟩)
+  let s6 := s5.store (base + ⟨4⟩)
+    (setAddressOffset0Word (s5.load (base + ⟨4⟩)) ⟨0⟩)
+  s6.store (base + ⟨5⟩) ⟨0⟩
+
+abbrev bidDeletedEVM (evm : EVM.State) (id : UInt256) : EVM.State :=
+  evm.setStorage (bidDeleteSlots evm.storage id)
 
 abbrev bidDeleteCollapsedAccountMap (owner : AccountAddress) (σ : AccountMap)
     (id : UInt256) : AccountMap :=
@@ -158,7 +157,7 @@ theorem clearStorage_bid_tic {s : SlotMap} {id : UInt256} :
     | some a => EvalResult.ok a
     | none => EvalResult.error EvalError.storageError) = _
   rw [show bidSlotOfWord id ⟨2⟩ = bidBaseOfWord id + ⟨2⟩ by rfl]
-  rw [flipperStorageLocStore_uint48_offset20_map s (bidBaseOfWord id + ⟨2⟩) ⟨0⟩
+  rw [flipperStorageLocStore_uint48_offset20 s (bidBaseOfWord id + ⟨2⟩) ⟨0⟩
     (by decide : (⟨0⟩ : UInt256).toNat < 2 ^ 48)]
 
 theorem clearStorage_bid_end {s : SlotMap} {id : UInt256} :
@@ -173,7 +172,7 @@ theorem clearStorage_bid_end {s : SlotMap} {id : UInt256} :
     | some a => EvalResult.ok a
     | none => EvalResult.error EvalError.storageError) = _
   rw [show bidSlotOfWord id ⟨2⟩ = bidBaseOfWord id + ⟨2⟩ by rfl]
-  rw [flipperStorageLocStore_uint48_offset26_map s (bidBaseOfWord id + ⟨2⟩) ⟨0⟩
+  rw [flipperStorageLocStore_uint48_offset26 s (bidBaseOfWord id + ⟨2⟩) ⟨0⟩
     (by decide : (⟨0⟩ : UInt256).toNat < 2 ^ 48)]
 
 theorem clearStorage_bid_usr {s : SlotMap} {id : UInt256} :
@@ -349,11 +348,27 @@ theorem bidDeleteCollapsedAccountMap_eq_source (owner : AccountAddress)
     simp [-Std.ExtTreeMap.get?_eq_getElem?, bidDeleteCollapsedAccountMap, bidDeleteSourceAccountMap, sstoreAccountMap_absent_same,
       hmissing]
 
+theorem option_getD_insert_storage (σ : AccountMap) (a : AccountAddress) (acc : Account)
+    (s : SlotMap) (k : UInt256) :
+    ((σ.insert a { acc with storage := s }).get? a).option ⟨0⟩
+        (fun acc => acc.storage.getD k ⟨0⟩) = s.load k := by
+  simp [Option.option, SlotMap.load]
+
 theorem bidDeletedEVM_accountMap (evm : EVM.State) (id : UInt256) :
     (bidDeletedEVM evm id).accountMap =
       bidDeleteSourceAccountMap evm.executionEnv.codeOwner evm.accountMap id := by
-  simp [bidDeletedEVM, bidDeleteSourceAccountMap, storageStore_accountMap,
-    storageStore_executionEnv, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
+  | none =>
+      unfold bidDeletedEVM
+      rw [setStorage_of_get?_none hacc]
+      simp [-Std.ExtTreeMap.get?_eq_getElem?, bidDeleteSourceAccountMap,
+        sstoreAccountMap_absent_same, hacc]
+  | some acc =>
+      unfold bidDeletedEVM
+      rw [storage_of_get? hacc, setStorage_of_get? hacc]
+      simp only [bidDeleteSourceAccountMap, bidDeleteSlots, State.setAccount]
+      rw [sstoreAccountMap_of_get? hacc]
+      simp only [sstoreAccountMap_insert_storage, option_getD_insert_storage]
 
 theorem bidDeleteCollapsedAccountMap_eq_bidDeletedEVM
     (evm : EVM.State) (id : UInt256) :
@@ -419,16 +434,16 @@ theorem solidityClearStorage_bid_tab {s : SlotMap} {id : UInt256} :
   exact clearStorage_bid_tab (s := s) (id := id)
 
 theorem clearStorage_bid_struct {evm : EVM.State} {id : UInt256} :
-    (solidityClearStorage? storageLayoutRaw (Stele.EVM.storage evm) (bidEvaledBaseRefOfWord id)
-        BidStructTy).bind (fun s' => .ok (Stele.EVM.setStorage evm s')) =
+    (solidityClearStorage? storageLayoutRaw evm.storage (bidEvaledBaseRefOfWord id)
+        BidStructTy).bind (fun s' => .ok (evm.setStorage s')) =
       .ok (bidDeletedEVM evm id) := by
   rw [Stele.solidityClearStorage?.eq_def]
   simp only [BidStructTy]
-  change (solidityClearFields? storageLayoutRaw (Stele.EVM.storage evm)
+  change (solidityClearFields? storageLayoutRaw evm.storage
       { base := "bids", steps := [.mindex (.int (Int.ofNat id.toNat))] }
       [("bid", uint256St), ("lot", uint256St), ("guy", addrSt), ("tic", uint48St),
         ("end", uint48St), ("usr", addrSt), ("gal", addrSt), ("tab", uint256St)]).bind
-        (fun s' => .ok (Stele.EVM.setStorage evm s')) =
+        (fun s' => .ok (evm.setStorage s')) =
     .ok (bidDeletedEVM evm id)
   rw [solidityClearFields?]
   simp only [List.singleton_append]
@@ -463,16 +478,7 @@ theorem clearStorage_bid_struct {evm : EVM.State} {id : UInt256} :
   rw [clearStorage_bid_tab]
   simp only [EvalResult.bind, bind]
   simp only [solidityClearFields?, EvalResult.bind, bind]
-  have hrel := ((((((((StorageRel.refl evm).store (bidBaseOfWord id) (fun _ => ⟨0⟩)).store
-    (bidSlotOfWord id ⟨1⟩) (fun _ => ⟨0⟩)).store
-    (bidSlotOfWord id ⟨2⟩) (fun w => setAddressOffset0Word w ⟨0⟩)).store
-    (bidSlotOfWord id ⟨2⟩) (fun w => setUint48Offset20Word w ⟨0⟩)).store
-    (bidSlotOfWord id ⟨2⟩) (fun w => setUint48Offset26Word w ⟨0⟩)).store
-    (bidSlotOfWord id ⟨3⟩) (fun w => setAddressOffset0Word w ⟨0⟩)).store
-    (bidSlotOfWord id ⟨4⟩) (fun w => setAddressOffset0Word w ⟨0⟩)).store
-    (bidSlotOfWord id ⟨5⟩) (fun _ => ⟨0⟩)
-  simp only at hrel
-  rw [hrel.1]
+  rfl
 
 theorem deleteStorage_bidRef_of_get_id {evm : EVM.State} {locals : Store} {id : UInt256}
     (hid : locals.get? "id" = some (.int (Int.ofNat id.toNat)))

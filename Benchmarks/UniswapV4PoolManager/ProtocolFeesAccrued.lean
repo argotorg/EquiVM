@@ -30,7 +30,7 @@ theorem protocolFeesAccruedBodyReturns (evm : EVM.State) (locals imms : Store) (
     ExecTransitionBody config contract evm locals protocolFeesAccruedTransition.body
       (.returned (calldataFrame contract locals imms evm) evm
         (some [.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (mappingSlotWord w ⟨1⟩)).toNat)])) imms := by
+          (evm.storage.load (mappingSlotWord w ⟨1⟩)).toNat)])) imms := by
   apply guardedReturnBody hwv hhi
   have hr := protocolFeesRead (f := calldataFrame contract locals imms evm) (evm := evm) rfl
     ((store_get_ne locals _ (by decide : ("__calldata" == "protocolFeesAccrued") = false)).trans hbase)
@@ -93,6 +93,7 @@ theorem poolManagerProtocolFeesAccruedBodyCore {σ σ₀ A I} {g : UInt256} (v :
             ((∅ : Store).insert "arg0" (.address (AccountAddress.ofNat (calldataWord I.calldata 4).toNat)))
             (immStore v) (calldataWord I.calldata 4) hwv hhi hcanon (store_get_self _ _ _)
             ((store_get_ne ∅ _ (by decide : ("arg0" == "protocolFeesAccrued") = false)).trans (store_get_empty _))
+          rw [storage_initState_load] at hbody
           exact hret.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
         · exact (decodeAddress4Reverts v (by simp) hcanon rdAddr).reEquivDecodingFailed hcode hd
             (decodeCalldata_address_none_noncanon hlen hhi hcanon)

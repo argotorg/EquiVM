@@ -74,7 +74,7 @@ def transferToSlot (I : ExecutionEnv) : UInt256 :=
     (.int (Int.ofNat (transferIdWord I).toNat))
 
 def transferFromBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (transferFromSlot evm I)
+  evm.storage.load (transferFromSlot evm I)
 
 abbrev transferFromBalanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferFromBalanceWord evm I).toNat)
@@ -85,20 +85,15 @@ abbrev transferStoreFromBalance (evm : EVM.State) (I : ExecutionEnv) : Store :=
 def transferDebitWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.ofNat ((transferFromBalanceWord evm I).toNat - (transferAmountWord I).toNat)
 
+/-- The executing account's slot map after the sender debit. -/
+def transferDebitSlots (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  evm.storage.store (transferFromSlot evm I) (transferDebitWord evm I)
+
 def transferAfterDebitState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (transferFromSlot evm I)
-    (transferDebitWord evm I)
+  evm.setStorage (transferDebitSlots evm I)
 
-theorem transferAfterDebit_codeOwner (evm : EVM.State) (I : ExecutionEnv) :
-    (transferAfterDebitState evm I).executionEnv.codeOwner = evm.executionEnv.codeOwner := by
-  simp only [transferAfterDebitState, Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? evm.executionEnv.codeOwner with
-  | none => rfl
-  | some acc => simp only [Option.option, State.setAccount, Account.updateStorage]
-
-def transferToBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad (transferAfterDebitState evm I) evm.executionEnv.codeOwner
-    (transferToSlot I)
+@[irreducible] def transferToBalanceWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
+  (transferDebitSlots evm I).load (transferToSlot I)
 
 abbrev transferToBalanceValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
   .int (Int.ofNat (transferToBalanceWord evm I).toNat)
@@ -118,9 +113,32 @@ abbrev transferNewToValue (evm : EVM.State) (I : ExecutionEnv) : Value :=
 abbrev transferStoreNewToBalance (evm : EVM.State) (I : ExecutionEnv) : Store :=
   (transferStoreToBalance evm I).insert "newToBalance" (transferNewToValue evm I)
 
+/-- The executing account's slot map after the receiver credit. -/
+def transferPostSlots (evm : EVM.State) (I : ExecutionEnv) : SlotMap :=
+  (transferDebitSlots evm I).store (transferToSlot I) (transferNewToWord evm I)
+
 def transferPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (transferAfterDebitState evm I) evm.executionEnv.codeOwner
-    (transferToSlot I) (transferNewToWord evm I)
+  evm.setStorage (transferPostSlots evm I)
+
+/-! ### EVM-side words
+
+The words the bytecode loads, read off the account map `σ`. -/
+
+def transferFromWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  solcSlotWord σ I (transferFromSlotI I)
+
+def transferDebitWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  UInt256.ofNat ((transferFromWordE σ I).toNat - (transferAmountWord I).toNat)
+
+def transferToWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  solcSlotWord (sstoreAccountMap I.codeOwner σ (transferFromSlotI I) (transferDebitWordE σ I)) I
+    (transferToSlot I)
+
+def transferNewToNatE (σ : AccountMap) (I : ExecutionEnv) : ℕ :=
+  (transferToWordE σ I).toNat + (transferAmountWord I).toNat
+
+def transferNewToWordE (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
+  UInt256.ofNat (transferNewToNatE σ I)
 
 theorem transferNewToWord_toNat (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferNewToNat evm I < UInt256.size) :
@@ -410,8 +428,7 @@ theorem evalExpr_transfer_from_balance (evm : EVM.State) (I : ExecutionEnv) :
         storageTypeStep?])
     (hloc := by rfl)]
   simp [show wordLoc = uint256Loc from rfl, transferFromEvaledRef, transferFromSlot,
-    transferFromBalanceWord,
-    storageLocLoad_uint256_own]
+    transferFromBalanceWord, storageLocLoad_uint256]
 
 theorem evalExpr_transfer_require_from_true (evm : EVM.State) (I : ExecutionEnv)
     (henough : (transferAmountWord I).toNat ≤ (transferFromBalanceWord evm I).toNat) :
@@ -480,8 +497,7 @@ theorem transferAssignFrom (evm : EVM.State) (I : ExecutionEnv) :
         simp [storageTypeAt?, transferFromEvaledRef, contract, storageDecls, uint256St,
           storageTypeStep?])
       (hloc := by rfl)
-  erw [storageLocStore_uint256_own]
-  simp [transferAfterDebitState, transferFromSlot]
+  exact storageLocStore_plain (storageLocStore_uint256 _ _ _)
 
 def transferToEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "_balances",
@@ -518,7 +534,8 @@ theorem evalStorageRef_transfer_to_balance_newToBalance
     EvalResult.bind, EvalResult.ofOption, bind, pure, evalExpr_transfer_receiver_newToBalance,
     evalExpr_transfer_id_newToBalance]
 
-theorem evalExpr_transfer_to_balance (evm : EVM.State) (I : ExecutionEnv) :
+theorem evalExpr_transfer_to_balance {evm : EVM.State} (hex : CodeOwnerExists evm)
+    (I : ExecutionEnv) :
     evalExpr? config
       { contract := contract, locals := transferStoreFromBalance evm I }
       (transferAfterDebitState evm I) (.storage (balanceRef (.var "receiver") (.var "id"))) =
@@ -531,9 +548,11 @@ theorem evalExpr_transfer_to_balance (evm : EVM.State) (I : ExecutionEnv) :
       simp [storageTypeAt?, transferToEvaledRef, contract, storageDecls, uint256St,
         storageTypeStep?])
     (hloc := by rfl)]
-  simp [show wordLoc = uint256Loc from rfl, transferToEvaledRef, transferToSlot,
-    transferToBalanceWord,
-    storageLocLoad_uint256_own, transferAfterDebit_codeOwner]
+  rw [show wordLoc = uint256Loc from rfl, transferAfterDebitState, storage_setStorage hex,
+    storageLocLoad_uint256]
+  show _ = EvalResult.ok (Value.int (Int.ofNat (transferToBalanceWord evm I).toNat))
+  unfold transferToBalanceWord
+  rfl
 
 theorem evalExpr_transfer_newToBalance (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferNewToNat evm I < UInt256.size) :
@@ -579,7 +598,7 @@ theorem evalExpr_transfer_newToBalance_var (evm : EVM.State) (I : ExecutionEnv) 
   simp only [evalExpr?, EvalResult.ofOption]
   rw [transferStoreNewToBalance_newToBalance]
 
-theorem transferAssignTo (evm : EVM.State) (I : ExecutionEnv)
+theorem transferAssignTo {evm : EVM.State} (hex : CodeOwnerExists evm) (I : ExecutionEnv)
     (hfit : transferNewToNat evm I < UInt256.size) :
     assignStorageRef? config
       { contract := contract, locals := transferStoreToBalance evm I }
@@ -599,10 +618,10 @@ theorem transferAssignTo (evm : EVM.State) (I : ExecutionEnv)
           storageTypeStep?])
       (hloc := by simp [config, transferToEvaledRef, transferToSlot])
   rw [← transferNewToWord_toNat evm I hfit]
-  erw [storageLocStore_uint256_own]
-  simp [transferPostState, transferToSlot, transferAfterDebit_codeOwner]
+  exact storageLocStore_threaded hex (storageLocStore_uint256 _ _ _)
 
-theorem erc6909TransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferBodyReturns {evm : EVM.State} (hex : CodeOwnerExists evm)
+    (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsender : evm.executionEnv.source ≠ zeroAccountAddress)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ zeroAccountAddress)
@@ -626,12 +645,12 @@ theorem erc6909TransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [transferAfterDebitState] using hperm))
       (evalExpr_transfer_debit evm I henough) (transferAssignFrom evm I)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transfer_to_balance evm I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transfer_to_balance hex I)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [transferAfterDebitState] using hperm))
       (evalExpr_transfer_newToBalance evm I hfit)
-      (transferAssignTo evm I hfit)) ?_
+      (transferAssignTo hex I hfit)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at the sender debit. -/
@@ -655,19 +674,6 @@ theorem erc6909TransferBodyStatic (evm : EVM.State) (I : ExecutionEnv)
   exact ExecBlock.consStatic
     (ExecStmt.assignStatic (evalExpr_transfer_debit evm I henough) (transferAssignFrom evm I)
       hperm)
-
-theorem erc6909TransferBodySourceCore (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsender : evm.executionEnv.source ≠ zeroAccountAddress)
-    (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ zeroAccountAddress)
-    (henough : (transferAmountWord I).toNat ≤ (transferFromBalanceWord evm I).toNat)
-    (hfit : transferNewToNat evm I < UInt256.size)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (transferStore I)
-      transferTransition.body
-      (.returned { contract := contract, locals := transferStoreToBalance evm I }
-        (transferPostState evm I) (some [(.bool true)])) :=
-  erc6909TransferBodyReturns (hperm := by assumption) evm I hwv hsender hreceiver henough hfit
 
 theorem erc6909TransferBodyReverts_sender_zero (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -709,7 +715,8 @@ theorem erc6909TransferBodyReverts_insufficient (evm : EVM.State) (I : Execution
   exact ExecBlock.consRevert
     (ExecStmt.requireFalse (evalExpr_transfer_require_from_false evm I hlt))
 
-theorem erc6909TransferBodyReverts_overflow (evm : EVM.State) (I : ExecutionEnv)
+theorem erc6909TransferBodyReverts_overflow {evm : EVM.State} (hex : CodeOwnerExists evm)
+    (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsender : evm.executionEnv.source ≠ zeroAccountAddress)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ zeroAccountAddress)
@@ -731,7 +738,7 @@ theorem erc6909TransferBodyReverts_overflow (evm : EVM.State) (I : ExecutionEnv)
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [transferAfterDebitState] using hperm))
       (evalExpr_transfer_debit evm I henough) (transferAssignFrom evm I)) ?_
-  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transfer_to_balance evm I)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transfer_to_balance hex I)) ?_
   exact ExecBlock.consRevert
     (ExecStmt.assignExprRevert (evalExpr_transfer_newToBalance_revert evm I hover))
 
@@ -1625,12 +1632,12 @@ theorem erc6909TransferX_afterRequire {σ σ₀ A I} {g : Sat256}
     (hsource : I.source ≠ AccountAddress.ofNat 0)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ AccountAddress.ofNat 0)
     (henough : (transferAmountWord I).toNat ≤
-      (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromWordE σ I).toNat)
     (hreach : ∃ k C, RD erc6909BenchBytecode I g
       (initState σ σ₀ g A I) ⟨209⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1437⟩
-      [transferFromBalanceWord (initState σ σ₀ g A I) I,
+      [transferFromWordE σ I,
         transferSenderWord I, transferAmountWord I, transferIdWord I, transferReceiverWord I,
         transferSenderWord I, ⟨760⟩, transferAmountWord I, transferIdWord I,
         transferReceiverWord I, transferSenderWord I, ⟨512⟩, ⟨0⟩,
@@ -1682,17 +1689,16 @@ theorem erc6909TransferX_afterRequire {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 3) (by decide) mem_cost (by rfl) (by decide) (by evm_ov) ]
   obtain ⟨k1, C1, rd1373₀⟩ := rd1372.sload (by decide) (by evm_ov)
   have rd1373 : RD erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1373⟩
-      [transferFromBalanceWord (initState σ σ₀ g A I) I,
+      [transferFromWordE σ I,
         transferSenderWord I, transferAmountWord I, transferIdWord I, transferReceiverWord I,
         transferSenderWord I, ⟨760⟩, transferAmountWord I, transferIdWord I,
         transferReceiverWord I, transferSenderWord I, ⟨512⟩, ⟨0⟩,
         transferAmountWord I, transferIdWord I, transferReceiverWord I, ⟨193⟩, sel]
       (transferOuterHashMem (transferSenderWord I) (transferIdWord I))
       (UInt256.ofNat 3) ByteArray.empty σ k1 C1 := by
-    simpa [transferFromBalanceWord, transferFromSlot, transferFromSlotI,
-      hslot, initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    simpa [transferFromWordE, hslot, initState]
       using rd1373₀
-  have hlt : UInt256.lt (transferFromBalanceWord (initState σ σ₀ g A I) I)
+  have hlt : UInt256.lt (transferFromWordE σ I)
       (transferAmountWord I) = ⟨0⟩ := ult_zero henough
   exact ⟨_, _, evm_run rd1373 with [
     dup3, dup2, lt, iszero, push2 ⟨1437⟩,
@@ -1700,10 +1706,10 @@ theorem erc6909TransferX_afterRequire {σ σ₀ A I} {g : Sat256}
 
 theorem erc6909TransferX_insufficientTail {σ σ₀ A I} {g : Sat256}
     {sel : UInt256} {k C : ℕ}
-    (hlt : (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat <
+    (hlt : (transferFromWordE σ I).toNat <
       (transferAmountWord I).toNat)
     (rd1373 : RD erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1373⟩
-      [transferFromBalanceWord (initState σ σ₀ g A I) I,
+      [transferFromWordE σ I,
         transferSenderWord I, transferAmountWord I, transferIdWord I, transferReceiverWord I,
         transferSenderWord I, ⟨760⟩, transferAmountWord I, transferIdWord I,
         transferReceiverWord I, transferSenderWord I, ⟨512⟩, ⟨0⟩,
@@ -1711,7 +1717,7 @@ theorem erc6909TransferX_insufficientTail {σ σ₀ A I} {g : Sat256}
       (transferOuterHashMem (transferSenderWord I) (transferIdWord I))
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
     RDrev erc6909BenchBytecode g (initState σ σ₀ g A I) := by
-  have hltw : UInt256.lt (transferFromBalanceWord (initState σ σ₀ g A I) I)
+  have hltw : UInt256.lt (transferFromWordE σ I)
       (transferAmountWord I) = ⟨1⟩ := ult_one hlt
   have rd1381 := evm_run rd1373 with [
     dup3, dup2, lt, iszero, push2 ⟨1437⟩,
@@ -1738,23 +1744,23 @@ theorem erc6909TransferX_insufficientTail {σ σ₀ A I} {g : Sat256}
       (by decide) (by evm_ov),
     push1 ⟨36⟩, dup2, add, dup3, swap1,
     raw mstore 3 (transferInsufficientBalanceBalanceMem (transferSenderWord I)
-        (transferIdWord I) (transferFromBalanceWord (initState σ σ₀ g A I) I))
+        (transferIdWord I) (transferFromWordE σ I))
       (UInt256.ofNat 7) (by decide) mem_cost (by rfl) (by decide) (by evm_ov),
     push1 ⟨68⟩, dup2, add, dup5, swap1,
     raw mstore 3 (transferInsufficientBalanceAmountMem (transferSenderWord I)
-        (transferIdWord I) (transferFromBalanceWord (initState σ σ₀ g A I) I)
+        (transferIdWord I) (transferFromWordE σ I)
         (transferAmountWord I))
       (UInt256.ofNat 8) (by decide) mem_cost (by rfl) (by decide) (by evm_ov),
     push1 ⟨100⟩, dup2, add, dup6, swap1,
     raw mstore 3 (transferInsufficientBalanceIdMem (transferSenderWord I)
-        (transferIdWord I) (transferFromBalanceWord (initState σ σ₀ g A I) I)
+        (transferIdWord I) (transferFromWordE σ I)
         (transferAmountWord I))
       (UInt256.ofNat 9) (by decide) mem_cost (by rfl) (by decide) (by evm_ov),
     push1 ⟨132⟩, add, push2 ⟨698⟩, jump (by jump_dest),
     jumpdest, push1 ⟨64⟩,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 9) (by decide) mem_cost
       (transferInsufficientBalanceIdMem_mload64 (transferSenderWord I) (transferIdWord I)
-        (transferFromBalanceWord (initState σ σ₀ g A I) I) (transferAmountWord I))
+        (transferFromWordE σ I) (transferAmountWord I))
       (by decide) (by evm_ov),
     dup1, swap2, sub, swap1,
     raw rev 0 (by decide) mem_cost (by evm_ov) ]
@@ -1770,7 +1776,7 @@ theorem erc6909TransferX_afterLoad {σ σ₀ A I} {g : Sat256}
       (initState σ σ₀ g A I) ⟨209⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1373⟩
-      [transferFromBalanceWord (initState σ σ₀ g A I) I,
+      [transferFromWordE σ I,
         transferSenderWord I, transferAmountWord I, transferIdWord I, transferReceiverWord I,
         transferSenderWord I, ⟨760⟩, transferAmountWord I, transferIdWord I,
         transferReceiverWord I, transferSenderWord I, ⟨512⟩, ⟨0⟩,
@@ -1822,8 +1828,7 @@ theorem erc6909TransferX_afterLoad {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 3) (by decide) mem_cost (by rfl) (by decide) (by evm_ov) ]
   obtain ⟨k1, C1, rd1373₀⟩ := rd1372.sload (by decide) (by evm_ov)
   exact ⟨k1, C1, by
-    simpa [transferFromBalanceWord, transferFromSlot, transferFromSlotI,
-      hslot, initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+    simpa [transferFromWordE, hslot, initState]
       using rd1373₀⟩
 
 theorem erc6909TransferX_insufficient {σ σ₀ A I} {g : Sat256}
@@ -1833,7 +1838,7 @@ theorem erc6909TransferX_insufficient {σ σ₀ A I} {g : Sat256}
     (hcanonReceiver : (transferReceiverWord I).toNat < EVM.addressModulus)
     (hsource : I.source ≠ AccountAddress.ofNat 0)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ AccountAddress.ofNat 0)
-    (hlt : (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat <
+    (hlt : (transferFromWordE σ I).toNat <
       (transferAmountWord I).toNat)
     (hreach : ∃ k C, RD erc6909BenchBytecode I g
       (initState σ σ₀ g A I) ⟨209⟩ [sel]
@@ -1852,7 +1857,7 @@ theorem erc6909TransferX_afterDebit {σ σ₀ A I} {g : Sat256}
     (hsource : I.source ≠ AccountAddress.ofNat 0)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ AccountAddress.ofNat 0)
     (henough : (transferAmountWord I).toNat ≤
-      (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromWordE σ I).toNat)
     (hreach : ∃ k C, RD erc6909BenchBytecode I g
       (initState σ σ₀ g A I) ⟨209⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
@@ -1865,7 +1870,7 @@ theorem erc6909TransferX_afterDebit {σ σ₀ A I} {g : Sat256}
         (transferSenderWord I) (transferIdWord I))
       (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ (transferFromSlotI I)
-        (transferDebitWord (initState σ σ₀ g A I) I)) k C)
+        (transferDebitWordE σ I)) k C)
     ∨ (I.perm = false ∧ RDstatic erc6909BenchBytecode g (initState σ σ₀ g A I)) := by
   obtain ⟨_, _, rd1437⟩ := erc6909TransferX_afterRequire
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
@@ -1941,16 +1946,16 @@ theorem erc6909TransferX_afterDebit {σ σ₀ A I} {g : Sat256}
           transferOuterHashMem_read0_64])
       (by decide) (by evm_ov) ]
   have hdebit :
-      UInt256.sub (transferFromBalanceWord (initState σ σ₀ g A I) I)
+      UInt256.sub (transferFromWordE σ I)
           (transferAmountWord I) =
-        transferDebitWord (initState σ σ₀ g A I) I := by
+        transferDebitWordE σ I := by
     apply u256_inj
     rw [usub_toNat henough]
-    unfold transferDebitWord
+    unfold transferDebitWordE
     rw [ulit_toNat' _ (lt_of_le_of_lt
-      (Nat.sub_le (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat
+      (Nat.sub_le (transferFromWordE σ I).toNat
         (transferAmountWord I).toNat)
-      (transferFromBalanceWord (initState σ σ₀ g A I) I).val.isLt)]
+      (transferFromWordE σ I).val.isLt)]
   have rd1475₀ := evm_run rd1470 with [
     swap1, dup4, swap1, sub, swap1 ]
   have rd1475 := rd1475₀
@@ -1969,12 +1974,12 @@ theorem erc6909TransferX_toCheckedAdd {σ σ₀ A I} {g : Sat256}
     (hsource : I.source ≠ AccountAddress.ofNat 0)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ AccountAddress.ofNat 0)
     (henough : (transferAmountWord I).toNat ≤
-      (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromWordE σ I).toNat)
     (hreach : ∃ k C, RD erc6909BenchBytecode I g
       (initState σ σ₀ g A I) ⟨209⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨2017⟩
-      [transferToBalanceWord (initState σ σ₀ g A I) I, transferAmountWord I,
+      [transferToWordE σ I, transferAmountWord I,
         ⟨1539⟩, ⟨0⟩, transferToSlot I, transferAmountWord I, transferSenderWord I,
         transferAmountWord I, transferIdWord I, transferReceiverWord I, transferSenderWord I,
         ⟨760⟩, transferAmountWord I, transferIdWord I, transferReceiverWord I,
@@ -1986,7 +1991,7 @@ theorem erc6909TransferX_toCheckedAdd {σ σ₀ A I} {g : Sat256}
         (transferReceiverWord I) (transferIdWord I))
       (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ (transferFromSlotI I)
-        (transferDebitWord (initState σ σ₀ g A I) I)) k C := by
+        (transferDebitWordE σ I)) k C := by
   obtain ⟨_, _, rd1476⟩ := permSplit_true hperm (erc6909TransferX_afterDebit
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
     hsz100 hsize hszhi hcanonReceiver hsource hreceiver henough hreach)
@@ -2079,7 +2084,7 @@ theorem erc6909TransferX_toCheckedAdd {σ σ₀ A I} {g : Sat256}
     dup1 ]
   obtain ⟨k1, C1, rd1526₀⟩ := rd1524.sload (by decide) (by evm_ov)
   have rd1526 : RD erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1526⟩
-      [transferToBalanceWord (initState σ σ₀ g A I) I, transferToSlot I, ⟨0⟩,
+      [transferToWordE σ I, transferToSlot I, ⟨0⟩,
         transferSenderWord I, transferAmountWord I, transferIdWord I, transferReceiverWord I,
         transferSenderWord I, ⟨760⟩, transferAmountWord I, transferIdWord I,
         transferReceiverWord I, transferSenderWord I, ⟨512⟩, ⟨0⟩, transferAmountWord I,
@@ -2087,10 +2092,8 @@ theorem erc6909TransferX_toCheckedAdd {σ σ₀ A I} {g : Sat256}
       (transferMapScratchMem debitMem (transferReceiverWord I) (transferIdWord I))
       (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ (transferFromSlotI I)
-        (transferDebitWord (initState σ σ₀ g A I) I)) k1 C1 := by
-    simpa [transferToBalanceWord, transferAfterDebitState, transferFromSlot, transferFromSlotI,
-      hslot, initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      storageStore_accountMap, debitMem]
+        (transferDebitWordE σ I)) k1 C1 := by
+    simpa [transferToWordE, hslot, initState, debitMem]
       using rd1526₀
   exact ⟨_, _, evm_run rd1526 with [
     dup5, swap3, swap1, push2 ⟨1539⟩, swap1, dup5, swap1, push2 ⟨2017⟩,
@@ -2104,8 +2107,8 @@ theorem erc6909TransferX_afterCredit {σ σ₀ A I} {g : Sat256}
     (hsource : I.source ≠ AccountAddress.ofNat 0)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ AccountAddress.ofNat 0)
     (henough : (transferAmountWord I).toNat ≤
-      (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat)
-    (hfit : transferNewToNat (initState σ σ₀ g A I) I < UInt256.size)
+      (transferFromWordE σ I).toNat)
+    (hfit : transferNewToNatE σ I < UInt256.size)
     (hreach : ∃ k C, RD erc6909BenchBytecode I g
       (initState σ σ₀ g A I) ⟨209⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
@@ -2121,20 +2124,20 @@ theorem erc6909TransferX_afterCredit {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σ (transferFromSlotI I)
-          (transferDebitWord (initState σ σ₀ g A I) I))
-        (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I)) k C := by
+          (transferDebitWordE σ I))
+        (transferToSlot I) (transferNewToWordE σ I)) k C := by
   obtain ⟨_, _, rd2017⟩ := erc6909TransferX_toCheckedAdd
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
     hsz100 hsize hszhi hperm hcanonReceiver hsource hreceiver henough hreach
   obtain ⟨_, _, rd1539₀⟩ := erc6909RoutineCheckedAdd rd2017
-    (by simpa [transferNewToNat] using hfit)
+    (by simpa [transferNewToNatE] using hfit)
     (by jump_dest) (by evm_ov)
   have hnew :
-      transferToBalanceWord (initState σ σ₀ g A I) I + transferAmountWord I =
-        transferNewToWord (initState σ σ₀ g A I) I := by
+      transferToWordE σ I + transferAmountWord I =
+        transferNewToWordE σ I := by
     apply u256_inj
-    rw [uadd_toNat, Nat.mod_eq_of_lt (by simpa [transferNewToNat] using hfit)]
-    unfold transferNewToWord
+    rw [uadd_toNat, Nat.mod_eq_of_lt (by simpa [transferNewToNatE] using hfit)]
+    unfold transferNewToWordE
     rw [ulit_toNat' _ hfit]
     rfl
   have rd1539 := rd1539₀
@@ -2152,8 +2155,8 @@ theorem erc6909TransferX_overflow {σ σ₀ A I} {g : Sat256}
     (hsource : I.source ≠ AccountAddress.ofNat 0)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ AccountAddress.ofNat 0)
     (henough : (transferAmountWord I).toNat ≤
-      (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat)
-    (hover : UInt256.size ≤ transferNewToNat (initState σ σ₀ g A I) I)
+      (transferFromWordE σ I).toNat)
+    (hover : UInt256.size ≤ transferNewToNatE σ I)
     (hreach : ∃ k C, RD erc6909BenchBytecode I g
       (initState σ σ₀ g A I) ⟨209⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
@@ -2162,7 +2165,7 @@ theorem erc6909TransferX_overflow {σ σ₀ A I} {g : Sat256}
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
     hsz100 hsize hszhi hperm hcanonReceiver hsource hreceiver henough hreach
   exact erc6909RoutineCheckedAdd_overflow rd2017
-    (by simpa [transferNewToNat] using hover) (by evm_ov)
+    (by simpa [transferNewToNatE] using hover) (by evm_ov)
 
 theorem erc6909X_transfer {σ σ₀ A I} {g : Sat256}
     {sel : UInt256}
@@ -2172,16 +2175,16 @@ theorem erc6909X_transfer {σ σ₀ A I} {g : Sat256}
     (hsource : I.source ≠ AccountAddress.ofNat 0)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ AccountAddress.ofNat 0)
     (henough : (transferAmountWord I).toNat ≤
-      (transferFromBalanceWord (initState σ σ₀ g A I) I).toNat)
-    (hfit : transferNewToNat (initState σ σ₀ g A I) I < UInt256.size)
+      (transferFromWordE σ I).toNat)
+    (hfit : transferNewToNatE σ I < UInt256.size)
     (hreach : ∃ k C, RD erc6909BenchBytecode I g
       (initState σ σ₀ g A I) ⟨209⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     RDret erc6909BenchBytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σ (transferFromSlotI I)
-          (transferDebitWord (initState σ σ₀ g A I) I))
-        (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I))
+          (transferDebitWordE σ I))
+        (transferToSlot I) (transferNewToWordE σ I))
       (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
   obtain ⟨_, _, rd1545⟩ := erc6909TransferX_afterCredit
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
@@ -2300,23 +2303,30 @@ theorem erc6909TransferBodyCore
     (hreach : ∃ k C, RD erc6909BenchBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨209⟩
       [erc6909SelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
-      σ k C) :
+      σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract
       σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   have hsz4 := erc6909TransferSelector_size hsel
   have hd := erc6909Dispatch_transfer (cd := I.calldata) hsel
-  let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hFromBalance : transferFromBalanceWord evmE I = transferFromBalanceWord evmS I := rfl
-  have hDebit : transferDebitWord evmE I = transferDebitWord evmS I := by
-    simp [transferDebitWord, hFromBalance]
-  have hToBalance : transferToBalanceWord evmE I = transferToBalanceWord evmS I := by
-    simp [transferToBalanceWord, transferAfterDebitState, transferFromSlot, evmE, evmS,
-      initState, transferDebitWord, hDebit]
-  have hNewToNat : transferNewToNat evmE I = transferNewToNat evmS I := by
-    simp [transferNewToNat, hToBalance]
-  have hNewToWord : transferNewToWord evmE I = transferNewToWord evmS I := by
-    simp [transferNewToWord, hNewToNat]
+  have hstor : evmS.storage = acc.storage := storage_initState hacc
+  have hFromBalance : transferFromBalanceWord evmS I = transferFromWordE σ I := by
+    unfold transferFromBalanceWord transferFromWordE
+    rw [hstor, solcSlotWord_of_get? hacc]
+    rfl
+  have hDebit : transferDebitWord evmS I = transferDebitWordE σ I := by
+    simp only [transferDebitWord, transferDebitWordE, hFromBalance]
+  have hToBalance : transferToBalanceWord evmS I = transferToWordE σ I := by
+    unfold transferToBalanceWord transferToWordE transferDebitSlots
+    rw [sstoreAccountMap_of_get? hacc, solcSlotWord_insert_storage, hstor, hDebit]
+    rfl
+  have hNewToNat : transferNewToNat evmS I = transferNewToNatE σ I := by
+    simp only [transferNewToNat, transferNewToNatE, hToBalance]
+  have hNewToWord : transferNewToWord evmS I = transferNewToWordE σ I := by
+    simp only [transferNewToWord, transferNewToWordE, hNewToNat]
   by_cases hsz100 : 100 ≤ I.calldata.size
   · by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hcanonReceiver : (transferReceiverWord I).toNat < EVM.addressModulus
@@ -2338,8 +2348,7 @@ theorem erc6909TransferBodyCore
                 hsz100 hsize hbig hcanonReceiver hsource hreceiver hreach)
               |>.reEquivExecutionRevert hcode hd hdec hbody
           · by_cases henough : (transferAmountWord I).toNat ≤
-              (transferFromBalanceWord
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat
+              (transferFromWordE σ I).toNat
             · by_cases hperm : I.perm = true
               swap
               · -- static mode: both sides halt at the sender debit
@@ -2348,60 +2357,53 @@ theorem erc6909TransferBodyCore
                   (by simp only [evmS, initState]; exact hwv)
                   (by simpa [evmS, initState, zeroAccountAddress] using hsource)
                   (by simpa [zeroAccountAddress] using hreceiver)
-                  (by simpa [evmE, hFromBalance] using henough)
+                  (by simpa [hFromBalance] using henough)
                   (by simp only [evmS, initState]; exact hpf)
                 exact (permSplit_false hpf (erc6909TransferX_afterDebit (g := Sat256.ofUInt256 g)
                     hsz100 hsize hbig hcanonReceiver hsource hreceiver henough hreach))
                   |>.reEquivStaticHalt hcode hd hdec hbody
-              by_cases hfit :
-                transferNewToNat
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I <
-                  UInt256.size
+              by_cases hfit : transferNewToNatE σ I < UInt256.size
               · have henoughS :
                     (transferAmountWord I).toNat ≤ (transferFromBalanceWord evmS I).toNat := by
-                  simpa [evmE, hFromBalance] using henough
+                  simpa [hFromBalance] using henough
                 have hfitS : transferNewToNat evmS I < UInt256.size := by
-                  simpa [evmE, hNewToNat] using hfit
-                have hbody := erc6909TransferBodyReturns (hperm := by assumption) evmS I
-                  (by simp only [evmS, initState]; exact hwv)
-                  (by simpa [evmS, initState, zeroAccountAddress] using hsource)
+                  simpa [hNewToNat] using hfit
+                have hbody := erc6909TransferBodyReturns hex (hperm := by assumption) I
+                  (by simp only [initState]; exact hwv)
+                  (by simpa [initState, zeroAccountAddress] using hsource)
                   (by simpa [zeroAccountAddress] using hreceiver) henoughS hfitS
                 exact (erc6909X_transfer (g := Sat256.ofUInt256 g)
                     hsz100 hsize hbig hperm hcanonReceiver hsource hreceiver henough hfit
                     hreach)
                   |>.reEquivExecutionGen hcode hd hdec hbody
-                    (by simp [evmS, initState, transferPostState, transferAfterDebitState,
-                      transferFromBalanceWord, transferDebitWord, transferNewToWord,
-                      transferFromSlot, transferToSlot, transferFromSlotI,
-                      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-                      storageStore_accountMap])
+                    (by
+                      rw [transferPostState, setStorage_initState_accountMap hacc,
+                        sstoreAccountMap_of_get? hacc, sstoreAccountMap_insert_storage]
+                      unfold transferPostSlots transferDebitSlots
+                      rw [hstor, hDebit, hNewToWord]
+                      rfl)
                     (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
-              · have hover :
-                    UInt256.size ≤
-                      transferNewToNat
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I := by
+              · have hover : UInt256.size ≤ transferNewToNatE σ I := by
                   omega
                 have henoughS :
                     (transferAmountWord I).toNat ≤ (transferFromBalanceWord evmS I).toNat := by
-                  simpa [evmE, hFromBalance] using henough
+                  simpa [hFromBalance] using henough
                 have hoverS : UInt256.size ≤ transferNewToNat evmS I := by
-                  simpa [evmE, hNewToNat] using hover
-                have hbody := erc6909TransferBodyReverts_overflow (hperm := by assumption) evmS I
-                  (by simp only [evmS, initState]; exact hwv)
-                  (by simpa [evmS, initState, zeroAccountAddress] using hsource)
+                  simpa [hNewToNat] using hover
+                have hbody := erc6909TransferBodyReverts_overflow hex (hperm := by assumption) I
+                  (by simp only [initState]; exact hwv)
+                  (by simpa [initState, zeroAccountAddress] using hsource)
                   (by simpa [zeroAccountAddress] using hreceiver) henoughS hoverS
                 exact (erc6909TransferX_overflow (g := Sat256.ofUInt256 g)
                     hsz100 hsize hbig hperm hcanonReceiver hsource hreceiver henough hover
                     hreach)
                   |>.reEquivExecutionRevert hcode hd hdec hbody
             · have hlt :
-                  (transferFromBalanceWord
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat <
-                    (transferAmountWord I).toNat := by
+                  (transferFromWordE σ I).toNat < (transferAmountWord I).toNat := by
                 omega
               have hltS :
                   (transferFromBalanceWord evmS I).toNat < (transferAmountWord I).toNat := by
-                simpa [evmE, hFromBalance] using hlt
+                simpa [hFromBalance] using hlt
               have hbody := erc6909TransferBodyReverts_insufficient evmS I
                 (by simp only [evmS, initState]; exact hwv)
                 (by simpa [evmS, initState, zeroAccountAddress] using hsource)

@@ -19,7 +19,7 @@ theorem uniswapKLastBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals kLastTransition.body
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat))])) := by
+          (evm.storage.load ⟨11⟩).toNat))])) := by
   simpa [kLastTransition] using
     uniswapUint256GetterBodyReturns (slot := ⟨11⟩) (ref := kLastRef)
       (er := ({ base := "kLast", steps := [] } : EvaledStorageRef)) evm locals h
@@ -62,11 +62,12 @@ theorem uniswapKLastBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (kLastWord σ I).toNat))])) := by
-    simpa [kLastWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have hb :=
       uniswapKLastBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at hb
+    simpa [kLastWord, solcSlotWordAt, solcSlotWord, initState] using hb
   exact uniswapUint256GetterBodyCore (entry := ⟨1117⟩) (routine := ⟨4069⟩) (slot := ⟨11⟩)
     hcode hdispatch hdecode hreach uniswap_word_getter_entry_wf
     uniswap_word_slot_getter_wf (by jump_dest) (by rfl)

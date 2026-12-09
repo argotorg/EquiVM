@@ -7,10 +7,10 @@ namespace Benchmarks.CompoundIII.Comet
 
 def storeUserBasicLow (evm : EVM.State) (addr : AccountAddress) (basic : UserBasicData) :
     EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (userBasicSlot addr)
+  evm.setStorage (evm.storage.store (userBasicSlot addr)
     (userBasicLowWord
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))
-      (UInt256.signextend ⟨12⟩ basic.principal) basic.index basic.accrued)
+      (evm.storage.load (userBasicSlot addr))
+      (UInt256.signextend ⟨12⟩ basic.principal) basic.index basic.accrued))
 
 theorem storeUserBasic_eq (evm : EVM.State) (addr : AccountAddress) (basic : UserBasicData) :
     storeUserBasic evm addr basic =
@@ -25,10 +25,10 @@ theorem storeUserBasic_eq (evm : EVM.State) (addr : AccountAddress) (basic : Use
         (userBasicSlot addr) basic.accrued 21 8 = storeUserBasicLow evm addr basic := by
     change storePackedWord
       (storePackedWord
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (userBasicSlot addr)
+        (evm.setStorage (evm.storage.store (userBasicSlot addr)
           (packedWriteWord
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot addr))
-            (UInt256.signextend ⟨12⟩ basic.principal) 0 13))
+            (evm.storage.load (userBasicSlot addr))
+            (UInt256.signextend ⟨12⟩ basic.principal) 0 13)))
         (userBasicSlot addr) basic.index 13 8)
       (userBasicSlot addr) basic.accrued 21 8 = _
     rw [storePackedWord_after_modify evm _ _ _ _
@@ -48,7 +48,7 @@ theorem sourceState_userBasicLow {s0 I σ evm} (hs : SourceState s0 I σ evm)
         (userBasicLowWord (solcSlotWordAt (userBasicSlot addr) σ I)
           (UInt256.signextend ⟨12⟩ basic.principal) basic.index basic.accrued))
       (storeUserBasicLow evm addr basic) :=
-  hs.readModifyWrite (userBasicSlot addr)
+  hs.slotReadModifyWrite (userBasicSlot addr)
     (fun old ↦ userBasicLowWord old (UInt256.signextend ⟨12⟩ basic.principal)
       basic.index basic.accrued)
 
@@ -57,7 +57,7 @@ theorem sourceState_userBasicAssets {s0 I σ evm} (hs : SourceState s0 I σ evm)
     SourceState s0 I
       (sstoreAccountMap I.codeOwner σ slot (userBasicAssetsWord (solcSlotWordAt slot σ I) assets))
       (storePackedWord evm slot assets 29 2) := by
-  have hw := hs.readModifyWrite slot (fun old ↦ packedWriteWord old assets 29 2)
+  have hw := hs.slotReadModifyWrite slot (fun old ↦ packedWriteWord old assets 29 2)
   change SourceState _ _ _ (storePackedWord evm slot assets 29 2) at hw
   rw [userBasicAssetsWord_packed] at hw
   exact hw
@@ -68,7 +68,7 @@ theorem sourceState_userBasicReserved {s0 I σ evm} (hs : SourceState s0 I σ ev
       (sstoreAccountMap I.codeOwner σ slot
         (userBasicReservedWord (solcSlotWordAt slot σ I) reserved))
       (storePackedWord evm slot reserved 31 1) := by
-  have hw := hs.readModifyWrite slot (fun old ↦ packedWriteWord old reserved 31 1)
+  have hw := hs.slotReadModifyWrite slot (fun old ↦ packedWriteWord old reserved 31 1)
   change SourceState _ _ _ (storePackedWord evm slot reserved 31 1) at hw
   rw [userBasicReservedWord_packed] at hw
   exact hw

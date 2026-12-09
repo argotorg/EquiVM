@@ -25,7 +25,7 @@ theorem safeFallbackBodyCore
     simp only [receiveDispatchMsg, hnonempty, if_false]
   let evm := initState σ σ₀ (Sat256.ofUInt256 g) A I
   let handler := solcSlotWord σ I fallbackHandlerSlot
-  have hh : fallbackHandler evm = handler := storageLoad_eq_solcSlotWord evm I _
+  have hh : fallbackHandler evm = handler := storage_load_eq_solcSlotWord evm _
   by_cases hv : I.weiValue = ⟨0⟩
   · have h546 := safeRuntime_block_535_taken (by omega) (by rw [hv]; decide)
       (by jump_dest) h535

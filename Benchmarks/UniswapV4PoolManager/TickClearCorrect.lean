@@ -36,8 +36,8 @@ theorem tickClearUpperExactResultTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     exact hr
   · rw [if_neg hp] at hr ⊢
     refine ⟨?_, ?_, hr⟩
-    · simp only [tickClearPost, storageStore_executionEnv, hI]
-    · simp only [tickClearPost, storageStore_σ₀]
+    · simp only [tickClearPost, setStorage_executionEnv, hI]
+    · simp only [tickClearPost, setStorage_σ₀]
 
 theorem tickClearUpperResultTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     {mem rdata : ByteArray} {aw id tick x0 : UInt256} {k C : Nat} {R : List UInt256}
@@ -69,8 +69,8 @@ theorem tickClearLowerExactResultTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     exact hr
   · rw [if_neg hp] at hr ⊢
     refine ⟨?_, ?_, hr⟩
-    · simp only [tickClearPost, storageStore_executionEnv, hI]
-    · simp only [tickClearPost, storageStore_σ₀]
+    · simp only [tickClearPost, setStorage_executionEnv, hI]
+    · simp only [tickClearPost, setStorage_σ₀]
 
 theorem tickClearLowerResultTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     {mem rdata : ByteArray} {aw id tick x0 x1 : UInt256} {k C : Nat} {R : List UInt256}

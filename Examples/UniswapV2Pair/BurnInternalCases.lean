@@ -34,9 +34,7 @@ theorem burnFunctionFromBalanceWord_eq_runtime
       (mapSlot (UInt256.land holderWord solcAddrMask) ⟨1⟩) := by
   have hword := congrArg (fun accounts => uniswapCodeOwnerStorageWord I accounts
     (mapSlot (UInt256.land holderWord solcAddrMask) ⟨1⟩)) hAccounts
-  simpa [burnFunctionFromBalanceWord, uniswapCodeOwnerStorageWord, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, henv,
-    burnFunctionFromSlot_eq_runtime holder holderWord hholder] using hword.symm
+  simpa [storage_load_eq_solcSlotWord, burnFunctionFromBalanceWord, uniswapCodeOwnerStorageWord, henv, burnFunctionFromSlot_eq_runtime holder holderWord hholder] using hword.symm
 
 theorem burnRuntimeBalanceMap_eq_afterBalanceState
     {σ : AccountMap} {I : ExecutionEnv} {evm : EVM.State}
@@ -55,7 +53,7 @@ theorem burnRuntimeBalanceMap_eq_afterBalanceState
     (mapSlot (UInt256.land holderWord solcAddrMask) ⟨1⟩)
     (UInt256.sub (uniswapCodeOwnerStorageWord I σ
       (mapSlot (UInt256.land holderWord solcAddrMask) ⟨1⟩)) value)) hAccounts
-  simpa [burnRuntimeBalanceMap, burnFunctionAfterBalanceState, storageStore_accountMap,
+  simpa [burnRuntimeBalanceMap, burnFunctionAfterBalanceState, setStorage_storage_store_accountMap, setStorage_store_accountMap,
     henv, burnFunctionFromSlot_eq_runtime holder holderWord hholder, hdebit, hword] using hstore
 
 theorem burnFunctionTotalSupplyWord_eq_runtime
@@ -68,8 +66,7 @@ theorem burnFunctionTotalSupplyWord_eq_runtime
       uniswapCodeOwnerStorageWord I (burnRuntimeBalanceMap σ I holderWord value) ⟨0⟩ := by
   have hpost := burnRuntimeBalanceMap_eq_afterBalanceState hAccounts henv hholder hbalance
   have hword := congrArg (fun accounts => uniswapCodeOwnerStorageWord I accounts ⟨0⟩) hpost
-  simpa [burnFunctionTotalSupplyWord, uniswapCodeOwnerStorageWord, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage, henv] using hword.symm
+  simpa [storage_load_eq_solcSlotWord, burnFunctionTotalSupplyWord, uniswapCodeOwnerStorageWord, henv] using hword.symm
 
 theorem burnRuntimePostMap_eq_postState
     {σ : AccountMap} {I : ExecutionEnv} {evm : EVM.State}
@@ -89,7 +86,7 @@ theorem burnRuntimePostMap_eq_postState
   have hstore := congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨0⟩
     (UInt256.sub (uniswapCodeOwnerStorageWord I (burnRuntimeBalanceMap σ I holderWord value)
       ⟨0⟩) value)) hpost
-  simpa [burnRuntimePostMap, burnFunctionPostState, storageStore_accountMap, henv,
+  simpa [burnRuntimePostMap, burnFunctionPostState, setStorage_storage_store_accountMap, setStorage_store_accountMap, henv,
     hdebit, hword] using hstore
 
 

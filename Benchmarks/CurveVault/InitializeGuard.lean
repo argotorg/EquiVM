@@ -7,15 +7,15 @@ namespace Benchmarks.CurveVault
 def vaultInitializeGuardExpr : Expr :=
   .binary .eq (.storage {base := "_borrowed_token", steps := []}) (.cast (.intLit 0) (.elem .address))
 
-theorem vaultInitializeGuardEval (evm : State) (locals : Store)
+theorem vaultInitializeGuardEval (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "_borrowed_token" = none)
-    (hcanon : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat < EVM.addressModulus) :
+    (hcanon : (evm.storage.load ⟨0⟩).toNat < EVM.addressModulus) :
     evalExpr? config {contract := contract, locals := locals} evm vaultInitializeGuardExpr =
-      .ok (.bool (decide (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = ⟨0⟩))) := by
+      .ok (.bool (decide (evm.storage.load ⟨0⟩ = ⟨0⟩))) := by
   have he := vaultEvalScalar evm locals "_borrowed_token" .address ⟨0⟩ hbase rfl rfl
   change evalExpr? config {contract := contract, locals := locals} evm
     (.storage {base := "_borrowed_token", steps := []}) =
-    .ok (.address (AccountAddress.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat)) at he
+    .ok (.address (AccountAddress.ofNat (evm.storage.load ⟨0⟩).toNat)) at he
   rw [vaultInitializeGuardExpr, evalExpr_binary_nonshort (by decide) (by decide), he]
   have hz : evalExpr? config {contract := contract, locals := locals} evm
       (.cast (.intLit 0) (.elem .address)) = .ok (.address (AccountAddress.ofNat 0)) := by

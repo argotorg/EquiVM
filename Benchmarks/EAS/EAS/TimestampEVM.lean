@@ -11,12 +11,12 @@ def timestampAccounts (σ : AccountMap) (ee : ExecutionEnv) (word time : UInt256
 
 theorem timestampStore_accounts (evm : EVM.State) (word time : UInt256) :
     (timestampStore evm word time).accountMap = timestampAccounts evm.accountMap evm.executionEnv word time := by
-  rw [timestampStore, storageStore_accountMap, storageLoad_eq_solcSlotWord]
+  rw [timestampStore, setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
   rfl
 
 theorem timestampWord_solc (evm : EVM.State) (word : UInt256) :
     timestampWord evm word = UInt256.land (solcSlotWord evm.accountMap evm.executionEnv (timestampSlot word)) easUint64Mask := by
-  rw [timestampWord, storageLoad_eq_solcSlotWord]
+  rw [timestampWord, storage_load_eq_solcSlotWord]
 
 theorem timestampHash (word : UInt256) (mem : ByteArray) :
     keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)

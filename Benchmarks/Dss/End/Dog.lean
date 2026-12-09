@@ -79,8 +79,7 @@ theorem endDogBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (dogWord σ I).toNat))])) := by
-    simpa [dogTransition, dogWord, solcAddressSlotWord, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       endAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := dogRef) (er := ({ base := "dog", steps := [] } : EvaledStorageRef))
@@ -88,6 +87,9 @@ theorem endDogBodyCore
         (by simp only [initState]; exact hwv) (by simp [dogRef])
         (by simp [evalStorageRef, evalStorageRefSteps, dogRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [dogTransition, dogWord, solcAddressSlotWord, solcSlotWordAt, initState,
+      State.lookupAccount] using h
   exact endAddressGetterBodyCore (entry := ⟨1017⟩) (returnPc := ⟨572⟩)
     (routine := ⟨7675⟩) (slot := ⟨3⟩)
     hcode hdispatch hdecode hreach

@@ -18,10 +18,10 @@ namespace Reasoning.VyperBounded
 /-- Any scalar value with a word stores that word in a full-word leaf. -/
 theorem storageLocStore_vyperWord_value (st : SlotMap) (slot : UInt256) (ty : ElemType)
     (v : Value) (w : UInt256) (hw : valueToWord v = some w) :
-    storageLocStore st (vyperWordLoc slot ty) v = some (SlotMap.store st slot w) := by
+    storageLocStore st (vyperWordLoc slot ty) v = some (st.store slot w) := by
   unfold storageLocStore storageLocWriteWord vyperWordLoc
   simp only [hw, bind, Option.bind]
-  have hslen := (EVM.Word.toBytesLEWithSizeProof (SlotMap.load st slot)).2
+  have hslen := (EVM.Word.toBytesLEWithSizeProof (st.load slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof w).2
   congr 2
   apply u256_inj
@@ -34,7 +34,7 @@ theorem storageLocStore_vyperWord_value (st : SlotMap) (slot : UInt256) (ty : El
 
 theorem storageLocStore_vyperWord_address (st : SlotMap) (slot : UInt256) (a : AccountAddress) :
     storageLocStore st (vyperWordLoc slot .address) (.address a) =
-      some (SlotMap.store st slot (UInt256.ofNat a.val)) :=
+      some (st.store slot (UInt256.ofNat a.val)) :=
   storageLocStore_vyperWord_value st slot .address (.address a) _ rfl
 
 /-- A full-word leaf write through the raw writer. -/
@@ -57,14 +57,14 @@ theorem vyperReadRaw_elem {layout : StorageLayout} {bounds : VyperBounds} {st : 
 theorem vyperLength_ok {layout : StorageLayout} {bounds : VyperBounds} {st : SlotMap}
     {er : EvaledStorageRef} {cap : Nat} {s : UInt256}
     (hbounds : bounds er = some (.dynamic cap)) (hanchor : layout er = some (.anchor s)) :
-    vyperLength? layout bounds st er = .ok (SlotMap.load st s).toNat := by
+    vyperLength? layout bounds st er = .ok (st.load s).toNat := by
   simp [vyperLength?, hbounds, vyperAnchor?, hanchor, EvalResult.ofOption, bind, EvalResult.bind, pure]
 
 theorem vyperStorageLength_dynamic {layout : StorageLayout} {bounds : VyperBounds} {st : SlotMap}
     {er : EvaledStorageRef} {elem : StorageType} {cap : Nat} {s : UInt256}
     (hcheck : vyperCheckRef? layout bounds st er = .ok ())
     (hbounds : bounds er = some (.dynamic cap)) (hanchor : layout er = some (.anchor s)) :
-    vyperStorageLength? layout bounds er (.dynamicArray elem) st = .ok (SlotMap.load st s).toNat := by
+    vyperStorageLength? layout bounds er (.dynamicArray elem) st = .ok (st.load s).toNat := by
   simp [vyperStorageLength?, hcheck, vyperLength_ok hbounds hanchor, bind, EvalResult.bind]
 
 /-- `arr.length` of a bounded array through the Vyper backend. -/
@@ -75,13 +75,13 @@ theorem evalExpr_arrayLength_vyper {cfg : Config} {layout : StorageLayout} {boun
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some (.dynamicArray elem))
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds evm.storage er = .ok ())
     (hbounds : bounds er = some (.dynamic cap)) (hanchor : layout er = some (.anchor s)) :
     evalExpr? cfg stele evm (.arrayLength .storage slot) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load s).toNat)) := by
   rw [evalExpr?]
   simp only [resolveStorageRef?_ok hbase her hty, bind, EvalResult.bind, hbackend, vyperStorageBackend,
-    vyperStorageLength_dynamic hcheck hbounds hanchor, Stele.EVM.storage_load]
+    vyperStorageLength_dynamic hcheck hbounds hanchor]
   rfl
 
 /-! ## Index checks -/
@@ -91,7 +91,7 @@ theorem vyperCheckRef_aindex_ok {layout : StorageLayout} {bounds : VyperBounds} 
     {base : Ident} {i cap : Nat} {s : UInt256}
     (hbounds : bounds { base := base, steps := [] } = some (.dynamic cap))
     (hanchor : layout { base := base, steps := [] } = some (.anchor s))
-    (hlt : i < (SlotMap.load st s).toNat) :
+    (hlt : i < (st.load s).toNat) :
     vyperCheckRef? layout bounds st { base := base, steps := [.aindex (.int (Int.ofNat i))] } = .ok () := by
   simp [vyperCheckRef?, vyperCheckSteps?, hbounds, vyperLength_ok hbounds hanchor, hlt,
     bind, EvalResult.bind, pure]
@@ -102,7 +102,7 @@ theorem evalStorageRef_aindex_ok {cfg : Config} {stele : Frame} {evm : EVM.State
     (hidx : evalExpr? cfg stele evm idx = .ok (.int (Int.ofNat i)))
     (hty : storageTypeAt? stele.contract.storage { base := base, steps := [] } = some ty)
     (hdyn : ∃ elem, ty = .dynamicArray elem)
-    (hlen : cfg.storageBackend.length { base := base, steps := [] } ty (Stele.EVM.storage evm) = .ok len)
+    (hlen : cfg.storageBackend.length { base := base, steps := [] } ty evm.storage = .ok len)
     (hlt : i < len) :
     evalStorageRef cfg stele evm { base := base, steps := [.aindex idx] } =
       .ok { base := base, steps := [.aindex (.int (Int.ofNat i))] } := by
@@ -116,7 +116,7 @@ theorem evalStorageRef_aindex_revert {cfg : Config} {stele : Frame} {evm : EVM.S
     (hidx : evalExpr? cfg stele evm idx = .ok (.int (Int.ofNat i)))
     (hty : storageTypeAt? stele.contract.storage { base := base, steps := [] } = some ty)
     (hdyn : ∃ elem, ty = .dynamicArray elem)
-    (hlen : cfg.storageBackend.length { base := base, steps := [] } ty (Stele.EVM.storage evm) = .ok len)
+    (hlen : cfg.storageBackend.length { base := base, steps := [] } ty evm.storage = .ok len)
     (hge : len ≤ i) :
     evalStorageRef cfg stele evm { base := base, steps := [.aindex idx] } = .revert := by
   obtain ⟨elem, rfl⟩ := hdyn
@@ -142,23 +142,22 @@ theorem pushArray_vyper_ok {cfg : Config} {layout : StorageLayout} {bounds : Vyp
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some (.dynamicArray elem))
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds evm.storage er = .ok ())
     (hbounds : bounds er = some (.dynamic cap)) (hanchor : layout er = some (.anchor s))
-    (hcap : (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat < cap)
-    (hwrite : vyperWriteRaw? layout bounds (Stele.EVM.storage evm)
+    (hcap : (evm.storage.load s).toNat < cap)
+    (hwrite : vyperWriteRaw? layout bounds evm.storage
       { er with steps := er.steps ++ [.aindex (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat))] } elem v = .ok st1)
+        (evm.storage.load s).toNat))] } elem v = .ok st1)
     (hnotrans : usesTransientStorage stele slot = false) :
     pushArray? cfg stele evm slot (some v) =
-      .ok (Stele.EVM.storageStore (Stele.EVM.setStorage evm st1) evm.executionEnv.codeOwner s
-        (UInt256.ofNat ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat + 1))) := by
-  rw [← setStorage_slotStore]
+      .ok (evm.setStorage
+        (st1.store s (UInt256.ofNat ((evm.storage.load s).toNat + 1)))) := by
   simp only [pushArray?, hnotrans, Bool.false_eq_true, if_false, resolveStorageRef?_ok hbase her hty,
     bind, EvalResult.bind, hbackend, vyperStorageBackend, vyperPushStorage?, hcheck,
-    vyperLength_ok hbounds hanchor, hbounds, pure, Stele.EVM.storage_load]
+    vyperLength_ok hbounds hanchor, hbounds, pure]
   have hwrite' := hwrite
   simp only [Int.ofNat_eq_natCast] at hwrite'
-  simp [show ¬ ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat ≥ cap) from by omega,
+  simp [show ¬ ((evm.storage.load s).toNat ≥ cap) from by omega,
     hwrite', vyperAnchor?, hanchor, EvalResult.ofOption, bind, EvalResult.bind]
 
 /-- `arr.push(v)` at or beyond the capacity reverts. -/
@@ -169,14 +168,14 @@ theorem pushArray_vyper_full {cfg : Config} {layout : StorageLayout} {bounds : V
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some (.dynamicArray elem))
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds evm.storage er = .ok ())
     (hbounds : bounds er = some (.dynamic cap)) (hanchor : layout er = some (.anchor s))
-    (hcap : cap ≤ (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat)
+    (hcap : cap ≤ (evm.storage.load s).toNat)
     (hnotrans : usesTransientStorage stele slot = false) :
     pushArray? cfg stele evm slot (some v) = .revert := by
   simp only [pushArray?, hnotrans, Bool.false_eq_true, if_false, resolveStorageRef?_ok hbase her hty,
     bind, EvalResult.bind, hbackend, vyperStorageBackend, vyperPushStorage?, hcheck,
-    vyperLength_ok hbounds hanchor, hbounds, pure, Stele.EVM.storage_load]
+    vyperLength_ok hbounds hanchor, hbounds, pure]
   simp [hcap]
 
 /-- `arr.pop()` of a nonempty array only lowers the length word. -/
@@ -187,18 +186,17 @@ theorem popArray_vyper_ok {cfg : Config} {layout : StorageLayout} {bounds : Vype
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some (.dynamicArray elem))
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds evm.storage er = .ok ())
     (hbounds : bounds er = some (.dynamic cap)) (hanchor : layout er = some (.anchor s))
-    (hpos : 0 < (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat)
+    (hpos : 0 < (evm.storage.load s).toNat)
     (hnotrans : usesTransientStorage stele slot = false) :
     popArray? cfg stele evm slot =
-      .ok (Stele.EVM.storageStore evm evm.executionEnv.codeOwner s
-        (UInt256.ofNat ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat - 1))) := by
-  rw [← Stele.EVM.setStorage_store]
+      .ok (evm.setStorage (evm.storage.store s
+        (UInt256.ofNat ((evm.storage.load s).toNat - 1)))) := by
   simp only [popArray?, hnotrans, Bool.false_eq_true, if_false, resolveStorageRef?_ok hbase her hty,
     bind, EvalResult.bind, hbackend, vyperStorageBackend, vyperPopStorage?, hcheck,
-    vyperLength_ok hbounds hanchor, pure, Stele.EVM.storage_load]
-  simp [show (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner s).toNat ≠ 0 from by omega,
+    vyperLength_ok hbounds hanchor, pure]
+  simp [show (evm.storage.load s).toNat ≠ 0 from by omega,
     vyperAnchor?, hanchor, EvalResult.ofOption, bind, EvalResult.bind]
 
 /-! ## Structs of three scalar fields, and generic reads/writes through the backend -/
@@ -232,8 +230,8 @@ theorem evalExpr_storage_vyper_of_read {cfg : Config} {layout : StorageLayout} {
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some ty)
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
-    (hread : vyperReadRaw? layout bounds (Stele.EVM.storage evm) er ty = .ok v) :
+    (hcheck : vyperCheckRef? layout bounds evm.storage er = .ok ())
+    (hread : vyperReadRaw? layout bounds evm.storage er ty = .ok v) :
     evalExpr? cfg stele evm (.storage slot) = .ok v := by
   rw [evalExpr?]
   simp only [resolveStorageRef?_ok hbase her hty, bind, EvalResult.bind, hbackend, vyperStorageBackend, hcheck, hread]
@@ -245,9 +243,9 @@ theorem assignStorageRef_storage_vyper_of_write {cfg : Config} {layout : Storage
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some ty)
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
-    (hwrite : vyperWriteRaw? layout bounds (Stele.EVM.storage evm) er ty v = .ok st') :
-    assignStorageRef? cfg stele evm .storage slot v = .ok (stele, Stele.EVM.setStorage evm st') := by
+    (hcheck : vyperCheckRef? layout bounds evm.storage er = .ok ())
+    (hwrite : vyperWriteRaw? layout bounds evm.storage er ty v = .ok st') :
+    assignStorageRef? cfg stele evm .storage slot v = .ok (stele, evm.setStorage st') := by
   apply assignStorageRef_storage_of_write hbase her hty
   rw [hbackend]
   simp [vyperStorageBackend, hcheck, hwrite, bind, EvalResult.bind]
@@ -264,7 +262,7 @@ theorem evalExpr_field_local {cfg : Config} {stele : Frame} {evm : EVM.State} {n
       | .storageRef er ty => do
           let step := EvaledStorageRefStep.field f
           let ty' ← EvalResult.ofOption .typeError (storageTypeStep? ty step)
-          cfg.storageBackend.read { er with steps := er.steps ++ [step] } ty' (Stele.EVM.storage evm)
+          cfg.storageBackend.read { er with steps := er.steps ++ [step] } ty' evm.storage
       | _ => EvalResult.ofOption .typeError (lookupField? baseValue f)) = _
   rw [Std.HashMap.get?_eq_getElem?] at hL
   simp [hL, EvalResult.ofOption, bind, EvalResult.bind, lookupField?, hf]

@@ -17,7 +17,7 @@ theorem simpleAuctionHighestBidBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody simpleAuctionConfig simpleAuctionContract evm locals highestBidGetter.body
       (.returned { contract := simpleAuctionContract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (SlotMap.load (Stele.EVM.storage evm) ⟨3⟩).toNat))])) := by
+          (evm.storage.load ⟨3⟩).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       have her : evalStorageRef simpleAuctionConfig

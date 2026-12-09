@@ -11,8 +11,9 @@ namespace Benchmarks.Dss.End
 
 abbrev endDenyConcreteSelector : ByteArray := selectorBytes 0x9c 0x52 0xa7 0xf1
 
-def endDenyPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endRelyUsrStorageSlot I) ⟨0⟩
+/-- The storage map after `wards[usr] = 0`. -/
+def endDenySlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (endRelyUsrStorageSlot I) ⟨0⟩
 
 theorem endDecode_deny_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     config.externalABI.decodeCalldata? (denyTransition.params.map Param.name)
@@ -28,68 +29,91 @@ theorem endDecode_deny_none_short {I : ExecutionEnv}
   simpa [config, denyTransition] using
     decodeCalldata_legacyAddress_none_short (cd := I.calldata) (x := "usr") hsz4 hshort
 
-theorem endDenyAssign (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := endRelyStore I } evm
-      .storage (wardsRef (.var "usr")) (.int 0) =
-        .ok ({ contract := contract, locals := endRelyStore I }, endDenyPostState evm I) := by
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem denyAssign (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := endRelyStore I }
+      (evm₀.setStorage s) .storage (wardsRef (.var "usr")) (.int 0) =
+        .ok ({ contract := contract, locals := endRelyStore I },
+          evm₀.setStorage (endDenySlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
-      (loc := wordLoc (endRelyUsrStorageSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+      (loc := wordLoc (endRelyUsrStorageSlot I)) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := endRelyStore_wards I)
-      (her := evalStorageRef_endRely_usr evm I)
+      (her := evalStorageRef_endRely_usr _ I)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [endDenyPostState] using
-    storageLocStore_uint256_own evm (endRelyUsrStorageSlot I) ⟨0⟩
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s (endRelyUsrStorageSlot I) ⟨0⟩)
 
-theorem endDenyBodyReturnsSplit (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endRelyAuthStorageSlot I) =
-        ⟨1⟩) :
-    (evm.executionEnv.perm = true → ExecTransitionBody config contract evm (endRelyStore I) denyTransition.body
+theorem endDenyBodyReturns (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (endRelyStore I)
+      denyTransition.body
       (.returned { contract := contract, locals := endRelyStore I }
-        (endDenyPostState evm I) none)) ∧
-      (evm.executionEnv.perm = false →
-        ExecTransitionBody config contract evm (endRelyStore I)
-          denyTransition.body .staticViolation) := by
-  have hguard := evalExpr_endRely_auth_true evm I hsrc hauth
-  have hval : evalExpr? config { contract := contract, locals := endRelyStore I } evm
-      (.intLit 0) = .ok (.int 0) := by simp [evalExpr?, pure]
-  have hassign := endDenyAssign evm I
-  have hprefix {result : ExecResult}
-      (htail : ExecBlock config { contract := contract, locals := endRelyStore I } evm
-        [.assign .storage (wardsRef (.var "usr")) (.intLit 0)] result) :
-      ExecBlock config { contract := contract, locals := endRelyStore I } evm
-        denyTransition.body result := by
-    refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
-    exact ExecBlock.consNormal (ExecStmt.requireTrue hguard) htail
-  constructor
-  · intro hperm
-    exact ExecFuncBody.execBlockOK
-      (hprefix (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hval hassign) ExecBlock.nil))
-  · intro hperm
-    exact ExecFuncBody.execBlockStatic
-      (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hval hassign hperm)))
+        (evm₀.setStorage (endDenySlots s I)) none) := by
+  refine ExecFuncBody.execBlockOK ?_
+  simpa [denyTransition, nonpayable, auth] using
+    nonpayableRequireAssignStorageBlock (hperm := by simpa using hperm)
+      (cfg := config)
+      (stele := { contract := contract, locals := endRelyStore I })
+      (evm := evm₀.setStorage s)
+      (evm' := evm₀.setStorage (endDenySlots s I))
+      (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
+      (rhs := .intLit 0)
+      (ref := wardsRef (.var "usr"))
+      (value := .int 0)
+      (by simpa using hwv)
+      (evalExpr_endRely_auth_true hex s I hsrc hauth)
+      (by simp [evalExpr?, pure])
+      (denyAssign hex s I)
 
-theorem endDenyBodyReverts (evm : EVM.State) (I : ExecutionEnv)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endRelyAuthStorageSlot I) ≠
-        ⟨1⟩) :
-    ExecTransitionBody config contract evm (endRelyStore I) denyTransition.body .reverted := by
+theorem endDenyBodyStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) = ⟨1⟩)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (endRelyStore I)
+      denyTransition.body .staticViolation := by
+  refine ExecFuncBody.execBlockStatic ?_
+  simpa [denyTransition, nonpayable, auth] using
+    nonpayableRequireAssignStorageBlockStatic
+      (cfg := config)
+      (stele := { contract := contract, locals := endRelyStore I })
+      (evm := evm₀.setStorage s)
+      (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
+      (rhs := .intLit 0)
+      (ref := wardsRef (.var "usr"))
+      (value := .int 0)
+      (rest := [])
+      (by simpa using hwv)
+      (evalExpr_endRely_auth_true hex s I hsrc hauth)
+      (by simp [evalExpr?, pure])
+      (denyAssign hex s I)
+      (by simpa using hperm)
+
+theorem endDenyBodyReverts (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (endRelyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (endRelyStore I)
+      denyTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [denyTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := endRelyStore I })
-      (evm := evm)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.assign .storage (wardsRef (.var "usr")) (.intLit 0)])
-      hwv
-      (evalExpr_endRely_auth_false evm I hsrc hauth)
+      (by simpa using hwv)
+      (evalExpr_endRely_auth_false hex s I hsrc hauth)
+
+end Stele
 
 /-! ### Dispatch reachability -/
 
@@ -377,29 +401,25 @@ theorem endDenyBodyCoreOk
         (transitionSignature denyTransition).paramTypes I.calldata = some (endRelyStore I))
     (hreach : ∃ k C, RD endBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) endDenyEntryPc [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : endRelyAuthWord σ I = ⟨1⟩ := hauth
-  have hbodySplit :
-      (I.perm = true → ExecTransitionBody config contract evmStele (endRelyStore I)
-        denyTransition.body
-        (.returned { contract := contract, locals := endRelyStore I }
-          (endDenyPostState evmStele I) none)) ∧
-      (I.perm = false → ExecTransitionBody config contract evmStele (endRelyStore I)
-        denyTransition.body .staticViolation) := by
-    simpa [evmStele, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      endDenyBodyReturnsSplit evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (endRelyAuthStorageSlot I)).symm.trans hauth
   rcases endX_deny_okSplit (g := Sat256.ofUInt256 g) hsz36 hsize hauth hreach with
     ⟨hperm, hret⟩ | ⟨hperm, hstatic⟩
   swap
-  · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
-  exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 hperm)
-      (by simp [endDenyPostState, evmStele, initState, storageStore_accountMap])
+  · have hbody := endDenyBodyStatic hex acc.storage I (by simp only [initState]; exact hwv)
+      (by simp [initState]) hauthS (by simp only [initState]; exact hperm)
+    rw [hself] at hbody
+    exact hstatic.reEquivStaticHalt hcode hdispatch hdecode hbody
+  have hbody := endDenyBodyReturns hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) hauthS (by simp only [initState]; exact hperm)
+  rw [hself] at hbody
+  exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody
+      (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc]; rfl)
       (by
         simpa [denyTransition] using
           (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -418,19 +438,17 @@ theorem endDenyBodyCoreUnauthorized
         (transitionSignature denyTransition).paramTypes I.calldata = some (endRelyStore I))
     (hreach : ∃ k C, RD endBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) endDenyEntryPc [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : endRelyAuthWord σ I ≠ ⟨1⟩ := hauth
-  have hbody :
-      ExecTransitionBody config contract evmStele (endRelyStore I)
-        denyTransition.body .reverted := by
-    simpa [evmStele, endRelyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      endDenyBodyReverts evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (endRelyAuthStorageSlot I) ≠ ⟨1⟩ := by
+    rw [← solcSlotWord_of_get? hacc]; exact hauth
+  have hbody := endDenyBodyReverts hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) hauthS
+  rw [hself] at hbody
   exact (endX_deny_unauthorized (g := Sat256.ofUInt256 g) hsz36 hsize hauth hreach)
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
 
@@ -450,7 +468,8 @@ theorem endDenyBodyCoreDecodeFailed_short
 theorem endDenyBody {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = endBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (selectorOf denyTransition)) :
+    (hsel : selIs I (selectorOf denyTransition))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsel' : selIs I endDenyConcreteSelector := by
     simpa [endDenySelectorBytes, endDenyConcreteSelector] using hsel
@@ -463,9 +482,9 @@ theorem endDenyBody {σ σ₀ A I} {g : UInt256}
     hcode hwv hsz4 hsize hsel'
   by_cases hsz36 : 36 ≤ I.calldata.size
   · by_cases hauth : endRelyAuthWord σ I = ⟨1⟩
-    · exact endDenyBodyCoreOk hcode hsize hwv hsz36 hauth hdispatch
+    · exact endDenyBodyCoreOk (hexists := hexists) hcode hsize hwv hsz36 hauth hdispatch
         (endDecode_deny_ok hsz36) hreach
-    · exact endDenyBodyCoreUnauthorized hcode hsize hwv hsz36 hauth hdispatch
+    · exact endDenyBodyCoreUnauthorized (hexists := hexists) hcode hsize hwv hsz36 hauth hdispatch
         (endDecode_deny_ok hsz36) hreach
   · exact endDenyBodyCoreDecodeFailed_short hcode hsize hsz4 (by omega)
       hdispatch hreach

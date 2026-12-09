@@ -30,9 +30,7 @@ def setupModulesAccounts (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
 
 theorem setupModulesState_accounts (p : SetupModulesInput) (evm : EVM.State) :
     (p.state evm).accountMap = setupModulesAccounts evm.accountMap evm.executionEnv := by
-  simp only [SetupModulesInput.state, writeModuleLink, setupModulesAccounts,
-    storageStore_accountMap, storageLoad_eq_solcSlotWord]
-  rfl
+  simp only [SetupModulesInput.state, writeModuleLinkOn_accountMap, setupModulesAccounts]
 
 set_option maxRecDepth 2000 in
 theorem safeSetupModulesInitStore (p : SetupModulesInput) (evm : EVM.State)
@@ -85,18 +83,18 @@ theorem safeSetupModulesPrepare (p : SetupModulesInput) (evm : EVM.State)
     (hperm : I.perm = true) (hov : R.length + 12 ≤ 1024) :
     (RDrev safeBytecode g s0 ∧
       ExecFuncBody config p.frame evm setupModulesFunction.body .reverted) ∨
-    ∃ aw' k' C', moduleLink evm ⟨1⟩ = ⟨0⟩ ∧
+    ∃ aw' k' C', moduleLink evm.storage ⟨1⟩ = ⟨0⟩ ∧
       RD safeBytecode I g s0 (if p.target = ⟨0⟩ then ⟨3475⟩ else ⟨3503⟩)
         (p.target :: ptr :: token :: receiver :: payment :: ⟨0⟩ :: R)
         (setupModulesMemory mem) aw' rdata (p.state evm).accountMap k' C' := by
-  have hs : moduleLinkAt σ I ⟨1⟩ = moduleLink evm ⟨1⟩ := by
+  have hs : moduleLinkAt σ I ⟨1⟩ = moduleLink evm.storage ⟨1⟩ := by
     rw [moduleLink_eq_at, hee, hacc]
   have hh := twoWordHashMemMapSlotAny ⟨1⟩ ⟨1⟩ mem
   change keccakWord ⟨0⟩ (UInt256.ofNat 64)
     ((UInt256.ofNat 1).toByteArray.write 0
       ((UInt256.ofNat 1).toByteArray.write 0 mem (⟨0⟩ : UInt256).toNat 32)
       (UInt256.ofNat 32).toNat 32) = _ at hh
-  by_cases he : moduleLink evm ⟨1⟩ = ⟨0⟩
+  by_cases he : moduleLink evm.storage ⟨1⟩ = ⟨0⟩
   · obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_3409_fallthrough_packed (by omega)
       (by
         rw [safeAddressMask, hh, u256_land_comm]

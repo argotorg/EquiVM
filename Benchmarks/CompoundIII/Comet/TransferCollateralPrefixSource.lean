@@ -75,7 +75,7 @@ theorem transferCollateralPrefix_source {v src dst asset amount}
           (.var "dst") (.var "asset") dstNext hready.contract hready.user
           (by simp only [evalExpr?, hready.dst, EvalResult.ofOption])
           (by simp only [evalExpr?, hready.asset, EvalResult.ofOption])
-        exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storePackedWord, storageStore_executionEnv] using hp)) hdval hdwrite) .nil
+        exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storePackedWord, setStorage_executionEnv] using hp)) hdval hdwrite) .nil
     · simp only [transferCollateralPrefixResult, transferCollateralPrefixOutcome,
         if_pos hsub, if_neg hadd]
       exact ExecBlock.consRevert (ExecStmt.letDeclRevert

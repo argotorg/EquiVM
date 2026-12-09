@@ -203,8 +203,7 @@ theorem dogDirtBodyCore {v : DogImmutables} {code : ByteArray}
         (.returned { contract := contract, locals := ∅, immutables := immStore v }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt ⟨5⟩ σ I).toNat))])) (immStore v) := by
-    simpa [DirtTransition, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       dogUint256GetterBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := DirtRef) (er := ({ base := "Dirt", steps := [] } : EvaledStorageRef))
@@ -212,6 +211,8 @@ theorem dogDirtBodyCore {v : DogImmutables} {code : ByteArray}
         (by simp only [initState]; exact _hwv) (by simp [DirtRef])
         (by simp [evalStorageRef, evalStorageRefSteps, DirtRef, EvalResult.bind, pure, bind])
         (by simp [storageTypeAt?, contract, storageDecls, uint256St]) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [DirtTransition, solcSlotWordAt, initState] using h
   exact dogUint256GetterBodyCore (entry := ⟨837⟩) (returnPc := ⟨448⟩)
     (routine := ⟨4536⟩) (slot := ⟨5⟩)
     _hcode (dogDispatchDirt _hsel) (dogDecode_Dirt hsz)

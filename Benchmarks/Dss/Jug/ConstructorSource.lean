@@ -18,12 +18,12 @@ abbrev jugCtorLocals (vat : AccountAddress) : Store :=
 
 /-- The storage map after `wards[msg.sender] = 1`. -/
 def jugCtorWardsSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
-  SlotMap.store s (wardsSlot (.address I.source)) ⟨1⟩
+  s.store (wardsSlot (.address I.source)) ⟨1⟩
 
 /-- The storage map after `wards[msg.sender] = 1; vat = vat_`. -/
 def jugCtorSlots (s : SlotMap) (I : ExecutionEnv) (vat : AccountAddress) : SlotMap :=
-  SlotMap.store (jugCtorWardsSlots s I) ⟨2⟩
-    (setAddressOffset0Word (SlotMap.load (jugCtorWardsSlots s I) ⟨2⟩) (EVM.word vat.val))
+  (jugCtorWardsSlots s I).store ⟨2⟩
+    (setAddressOffset0Word ((jugCtorWardsSlots s I).load ⟨2⟩) (EVM.word vat.val))
 
 theorem evalExpr_jugCtorLocalVat {evm : EVM.State} (vat : AccountAddress) :
     evalExpr? config { contract := contract, locals := jugCtorLocals vat } evm (.var "vat_") =
@@ -37,12 +37,12 @@ variable {evm₀ : EVM.State}
 theorem assign_jugCtorWardsCaller (hex : CodeOwnerExists evm₀) (s : SlotMap) {locals : Store}
     (hbase : locals.get? "wards" = none) :
     assignStorageRef? config { contract := contract, locals := locals }
-      (Stele.EVM.setStorage evm₀ s) .storage (wardsRef sender) (.int 1) =
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
         .ok ({ contract := contract, locals := locals },
-          Stele.EVM.setStorage evm₀ (jugCtorWardsSlots s evm₀.executionEnv)) := by
+          evm₀.setStorage (jugCtorWardsSlots s evm₀.executionEnv)) := by
   have her :
       evalStorageRef config { contract := contract, locals := locals }
-        (Stele.EVM.setStorage evm₀ s) (wardsRef sender) =
+        (evm₀.setStorage s) (wardsRef sender) =
           .ok { base := "wards", steps := [.mindex (.address evm₀.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
@@ -60,10 +60,10 @@ theorem assign_jugCtorWardsCaller (hex : CodeOwnerExists evm₀) (s : SlotMap) {
 theorem assign_jugCtorVatStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (locals : Store)
     (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
     assignStorageRef? config { contract := contract, locals := locals }
-      (Stele.EVM.setStorage evm₀ s) .storage vatRef (.address vat) =
+      (evm₀.setStorage s) .storage vatRef (.address vat) =
         .ok ({ contract := contract, locals := locals },
-          Stele.EVM.setStorage evm₀ (SlotMap.store s ⟨2⟩
-            (setAddressOffset0Word (SlotMap.load s ⟨2⟩) (EVM.word vat.val)))) := by
+          evm₀.setStorage (s.store ⟨2⟩
+            (setAddressOffset0Word (s.load ⟨2⟩) (EVM.word vat.val)))) := by
   have hvalue :
       (.address vat : Value) = .address (AccountAddress.ofNat (EVM.word vat.val).toNat) := by
     rw [accountAddress_of_word_val]
@@ -83,9 +83,9 @@ theorem jugCtorBodySuccess (hex : CodeOwnerExists evm₀) (s : SlotMap)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
     ExecBlock config { contract := contract, locals := jugCtorLocals vat }
-      (Stele.EVM.setStorage evm₀ s) constructorDecl.body
+      (evm₀.setStorage s) constructorDecl.body
       (.ok { contract := contract, locals := jugCtorLocals vat }
-        (Stele.EVM.setStorage evm₀ (jugCtorSlots s I vat))) := by
+        (evm₀.setStorage (jugCtorSlots s I vat))) := by
   have hassignWards := assign_jugCtorWardsCaller hex s (locals := jugCtorLocals vat)
     (by simp [jugCtorLocals])
   rw [henv] at hassignWards
@@ -115,7 +115,7 @@ theorem jugSteleCtorExecSuccess
     (hperm : I.perm = true) :
     steleCtorExec config contract [.address vat] σ σ₀ g A I
       (.returned { contract := contract, locals := jugCtorLocals vat }
-        (Stele.EVM.setStorage (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
           (jugCtorSlots acc.storage I vat))
         none) := by
   have hbody := jugCtorBodySuccess

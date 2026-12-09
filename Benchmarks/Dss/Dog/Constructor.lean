@@ -44,7 +44,8 @@ set_option maxHeartbeats 1000000 in
 theorem dogConstructorCorrect :
     typedConstructorRefinement config dogCreationBytecode contract
       (immutableLayout.deployed dogBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
   rcases dogCtorDeployment_shape hdeploy with ⟨vat, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = dogCtorCode vat := by
@@ -57,31 +58,26 @@ theorem dogConstructorCorrect :
     · exact .outOfGas (by simpa [Sat256.ofUInt256] using hOOG)
     · let σLive := sstoreAccountMap I.codeOwner σ ⟨3⟩ ⟨1⟩
       let σWards := sstoreAccountMap I.codeOwner σLive (dogCtorCallerWardsSlot I) ⟨1⟩
-      let evm0s :=
-        initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1s := dogCtorAfterLiveState evm0s
-      let evm2s := dogCtorAfterWardsState evm1s
       have hslot : wardsSlot (.address I.source) = dogCtorCallerWardsSlot I := by
         simpa [dogCtorCallerWardsSlot] using dogCtorCallerWardsSlot_eq I
-      have hAccountsLive : Eq σLive evm1s.accountMap := by
-        simp [σLive, evm1s, evm0s, dogCtorAfterLiveState, initState, storageStore_accountMap]
-      have hAccountsWards : Eq σWards evm2s.accountMap := by
-        have hbase := congrArg
-          (fun m => sstoreAccountMap I.codeOwner m (dogCtorCallerWardsSlot I) ⟨1⟩)
-          hAccountsLive
-        simpa [σWards, evm2s, evm1s, evm0s, dogCtorAfterWardsState,
-          dogCtorAfterLiveState, initState, storageStore_accountMap, storageStore_executionEnv,
-          hslot] using hbase
+      have hMapLive :
+          σLive = σ.insert I.codeOwner { acc with storage := dogCtorLiveSlots acc.storage } := by
+        dsimp only [σLive]
+        rw [sstoreAccountMap_of_get? hown]
+        rfl
+      have hMapWards :
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (dogCtorSlots acc.storage I)).accountMap = σWards := by
+        rw [setStorage_initState_accountMap hown]
+        dsimp only [σWards]
+        rw [hMapLive, sstoreAccountMap_insert_storage, dogCtorSlots, hslot]
       refine .execution
         (by simpa [Sat256.ofUInt256, σLive, σWards] using hsuccess)
-        (by
-          simpa [evm0s, evm1s, evm2s] using
-            dogSteleCtorExecSuccess (hperm := hperm)
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-              (g := g) vat hwv)
+        (dogSteleCtorExecSuccess (hperm := hperm)
+          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hown vat hwv)
         ?_ ?_
       · refine ctorResultEquiv.success rfl rfl ?_ ?_
-        · simpa [evm2s] using hAccountsWards
+        · exact hMapWards.symm
         · exact (dogDeployed_eq (by simp [dogCtorFinalImms])).symm
       · exact dogCtorFinalImms_fit vat
   · have hrd := dogInitcodeNonpayableRevert

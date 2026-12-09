@@ -295,20 +295,26 @@ theorem ctorStoreInitcodeRun {σ σ₀ A I} {g : Sat256}
 
 /-! ## Constructor equivalence -/
 
-theorem ctorStoreLocStore (evm : EVM.State) (i : Int) (h0 : 0 ≤ i) :
-    (storageLocStore (EVM.storage evm)
+theorem ctorStoreLocStore {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (i : Int) (h0 : 0 ≤ i) :
+    (storageLocStore (evm₀.setStorage s).storage
         { slot := ⟨0⟩, offset := 0, size := 32, hbound := by decide,
-          type := .int (.uint ⟨256, by decide⟩) } (.int i)).map (EVM.setStorage evm)
-      = some (EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ (EVM.word i.toNat)) := by
-  simpa only [wordOfInt_nonneg i h0] using storageLocStore_uint256_int_own evm (⟨0⟩ : UInt256) i
+          type := .int (.uint ⟨256, by decide⟩) } (.int i)).map
+        (evm₀.setStorage s).setStorage
+      = some (evm₀.setStorage (s.store ⟨0⟩ (EVM.word i.toNat))) := by
+  refine storageLocStore_threaded hex ?_
+  simpa only [wordOfInt_nonneg i h0] using storageLocStore_uint256_int s (⟨0⟩ : UInt256) i
 
-theorem ctorStoreAssign (evm : EVM.State) (L : Store) (i : Int)
+theorem ctorStoreAssign {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (L : Store) (i : Int)
     (h0 : 0 ≤ i) (hbase : L.get? "stored" = none) :
-    assignStorageRef? ctorStoreConfig { contract := CtorStore.contract, locals := L } evm
+    assignStorageRef? ctorStoreConfig { contract := CtorStore.contract, locals := L }
+        (evm₀.setStorage s)
         .storage { base := "stored", steps := [] } (.int i)
       = .ok ({ contract := CtorStore.contract, locals := L },
-             EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ (EVM.word i.toNat)) := by
-  have her : evalStorageRef ctorStoreConfig { contract := CtorStore.contract, locals := L } evm
+             evm₀.setStorage (s.store ⟨0⟩ (EVM.word i.toNat))) := by
+  have her : evalStorageRef ctorStoreConfig { contract := CtorStore.contract, locals := L }
+      (evm₀.setStorage s)
       { base := "stored", steps := [] } = .ok { base := "stored", steps := [] } := by
     simp [evalStorageRef, bind, EvalResult.bind, pure]
   have hty : storageTypeAt? CtorStore.contract.storage { base := "stored", steps := [] } =
@@ -321,20 +327,22 @@ theorem ctorStoreAssign (evm : EVM.State) (L : Store) (i : Int)
       some (.leaf { slot := ⟨0⟩, offset := 0, size := 32, hbound := (by decide),
                     type := .int (.uint ⟨256, (by decide)⟩) }) := rfl
   exact assignStorageRef_storage_scalar hbase her hty hbackend hloc
-    (Or.inl ⟨_, rfl⟩) (ctorStoreLocStore _ _ h0)
+    (Or.inl ⟨_, rfl⟩) (ctorStoreLocStore hex s i h0)
 
-theorem ctorStoreCtorBodyReturns (evm : EVM.State) (locals : Store) (i : Int)
+theorem ctorStoreCtorBodyReturns {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (i : Int)
     (h0 : 0 ≤ i)
     (hx : locals.get? "x" = some (.int i))
-    (hbase : locals.get? "stored" = none) (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody ctorStoreConfig CtorStore.contract evm locals CtorStore.contract.ctor.body
+    (hbase : locals.get? "stored" = none) (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody ctorStoreConfig CtorStore.contract (evm₀.setStorage s) locals
+      CtorStore.contract.ctor.body
       (.returned { contract := CtorStore.contract, locals := locals }
-        (EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩ (EVM.word i.toNat)) none) := by
+        (evm₀.setStorage (s.store ⟨0⟩ (EVM.word i.toNat))) none) := by
   refine ExecFuncBody.execBlockOK
     (ExecBlock.consNormal (ExecStmt.assign
-      (hperm := Or.inr hperm)
-      ?_ (ctorStoreAssign evm locals i h0 hbase)) ExecBlock.nil)
-  show evalExpr? ctorStoreConfig _ evm (.var "x") = .ok (.int i)
+      (hperm := Or.inr (by simpa using hperm))
+      ?_ (ctorStoreAssign hex s locals i h0 hbase)) ExecBlock.nil)
+  show evalExpr? ctorStoreConfig _ (evm₀.setStorage s) (.var "x") = .ok (.int i)
   simp only [evalExpr?, EvalResult.ofOption, hx]
 
 theorem ctorStoreSteleCtorExec
@@ -342,32 +350,36 @@ theorem ctorStoreSteleCtorExec
     {σ₀ : Ethereum.AccountMap}
     {g : Ethereum.UInt256}
     {A : Ethereum.Substate}
-    {I : Ethereum.ExecutionEnv}
+    {I : Ethereum.ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (i : Int) (h0 : 0 ≤ i) (hperm : I.perm = true) :
     steleCtorExec ctorStoreConfig CtorStore.contract [.int i] σ σ₀ g A I
       (.returned
         { contract := CtorStore.contract
           locals := Std.HashMap.ofList (List.zip (CtorStore.contract.ctor.params.map Param.name) [.int i]) }
-        (EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          I.codeOwner ⟨0⟩ (EVM.word i.toNat))
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (SlotMap.store acc.storage ⟨0⟩ (EVM.word i.toNat)))
         none) := by
   refine steleCtorExec.intro
     (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
     (argsStore := Std.HashMap.ofList (List.zip (CtorStore.contract.ctor.params.map Param.name) [.int i]))
     ?_ rfl rfl ?_
   · rfl
-  · exact ctorStoreCtorBodyReturns _ _ i h0
+  · have hbody := ctorStoreCtorBodyReturns (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc) acc.storage
+      (Std.HashMap.ofList (List.zip (CtorStore.contract.ctor.params.map Param.name) [.int i])) i h0
       (by simp [CtorStore.contract, CtorStore.ctor])
       (by simp [CtorStore.contract, CtorStore.ctor]) hperm
+    rw [setStorage_initState_self hacc] at hbody
+    exact hbody
 
 /-- The creation/initcode bytecode refines the Stele constructor specification. -/
 theorem ctorStoreConstructorCorrect :
     typedConstructorRefinement ctorStoreConfig ctorStoreInitcode CtorStore.contract
       (fun _ => ctorStoreRuntimeBytecode) := by
-  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
+  intro σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm hexists
   rcases ctorStoreDeployment_shape hdeploy with ⟨i, hargs, h0, _hlt, hdeployed⟩
   subst args
+  obtain ⟨acc, hacc'⟩ := Option.ne_none_iff_exists'.1 hexists
   rw [hdeployed] at hcode
   have hrd := ctorStoreInitcodeRun (σ := σ)
       (σ₀ := σ₀)
@@ -382,10 +394,10 @@ theorem ctorStoreConstructorCorrect :
       simpa [initState, Sat256.ofUInt256] using hX)
     rw [hacc] at hsuccess
     refine typedConstructorRefinementFor.execution hsuccess
-      (ctorStoreSteleCtorExec (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
+      (ctorStoreSteleCtorExec hacc' (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
         i h0 hperm) ?_
     refine ctorResultEquiv.success rfl rfl ?_ rfl
-    simp [storageStore_accountMap, initState]
+    rw [setStorage_initState_accountMap hacc', sstoreAccountMap_of_get? hacc']
 
 /-- The full contract equivalence combines constructor/initcode and runtime equivalence. -/
 theorem ctorStoreCorrect :

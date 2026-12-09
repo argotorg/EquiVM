@@ -45,6 +45,13 @@ theorem clipperKickSalesUint96Mask_idempotent (w : UInt256) :
   rw [Nat.land_assoc, Nat.and_self]
 
 
+theorem clipperSlotWord_eq_of_accounts_eq
+    {σ : AccountMap} (evm : EVM.State) (I : ExecutionEnv) (slot : UInt256)
+    (henv : evm.executionEnv = I)
+    (hAccounts : σ = evm.accountMap) :
+    solcSlotWord σ I slot = evm.storage.load slot := by
+  rw [storage_load_eq_solcSlotWord, henv, hAccounts]
+
 theorem clipperKickInitializedState_accounts_eq
     {σ : AccountMap} (evm : EVM.State) (I : ExecutionEnv)
     (henv : evm.executionEnv = I)
@@ -68,28 +75,28 @@ theorem clipperKickInitializedState_accounts_eq
   have howner : evm.executionEnv.codeOwner = I.codeOwner := by rw [henv]
   have hid : clipperKickSourceIdWord evm = clipperKickIdWord σ I := by
     rw [clipperKickSourceIdWord, clipperKickIdWord,
-      ← slotWord_eq_of_accounts_eq evm I ⟨10⟩ henv hAccounts]
+      ← clipperSlotWord_eq_of_accounts_eq evm I ⟨10⟩ henv hAccounts]
   have henvId : evmId.executionEnv = I := by
-    simp [evmId, clipperKickSourceIdState, storageStore_executionEnv, henv]
+    simp [evmId, clipperKickSourceIdState, setStorage_executionEnv, henv]
   have hownerId : evmId.executionEnv.codeOwner = I.codeOwner :=
     congrArg ExecutionEnv.codeOwner henvId
   have hId : σId = evmId.accountMap := by
     simpa [σId, evmId, clipperKickIdMap, clipperKickSourceIdState,
-      storageStore_accountMap, howner, hid] using
+      setStorage_storage_store_accountMap, howner, hid] using
       congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨10⟩
         (clipperKickIdWord σ I)) hAccounts
   have hlen : clipperKickSourceActiveLengthWord evm =
       clipperKickActiveLengthWord σ I := by
     simpa [clipperKickSourceActiveLengthWord, clipperKickActiveLengthWord,
       evmId, σId, howner, hownerId] using
-      (slotWord_eq_of_accounts_eq evmId I ⟨11⟩ henvId hId).symm
+      (clipperSlotWord_eq_of_accounts_eq evmId I ⟨11⟩ henvId hId).symm
   have henvLen : evmLen.executionEnv = I := by
     dsimp only [evmLen]
-    rw [clipperKickSourceActiveLengthState, storageStore_executionEnv]
+    rw [clipperKickSourceActiveLengthState, setStorage_executionEnv]
     exact henvId
   have hLen : σLen = evmLen.accountMap := by
     simpa [σLen, σId, evmLen, evmId, clipperKickActiveLengthMap,
-      clipperKickSourceActiveLengthState, storageStore_accountMap, henvId,
+      clipperKickSourceActiveLengthState, setStorage_storage_store_accountMap, henvId,
       hlen] using congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨11⟩
         (clipperKickActiveLengthWord σ I + ⟨1⟩)) hId
   have helem : clipperKickSourceActiveElemSlot evm =
@@ -98,18 +105,18 @@ theorem clipperKickInitializedState_accounts_eq
     exact u256_add_comm _ _
   have henvActive : evmActive.executionEnv = I := by
     dsimp only [evmActive]
-    rw [clipperKickSourceActiveState, storageStore_executionEnv]
+    rw [clipperKickSourceActiveState, setStorage_executionEnv]
     exact henvLen
   have hActive : σActive = evmActive.accountMap := by
     simpa [σActive, σLen, evmActive, evmLen, clipperKickActiveMap,
-      clipperKickSourceActiveState, storageStore_accountMap, henvLen,
+      clipperKickSourceActiveState, setStorage_storage_store_accountMap, henvLen,
       helem, hid] using congrArg (fun m => sstoreAccountMap I.codeOwner m
         (clipperKickActiveElemSlot σ I) (clipperKickIdWord σ I)) hLen
   have hpostLen : clipperKickSourcePostPushLengthWord evm =
       clipperKickPostPushLengthWord σ I := by
     simpa [clipperKickSourcePostPushLengthWord, clipperKickPostPushLengthWord,
       evmActive, σActive, henvActive] using
-      (slotWord_eq_of_accounts_eq evmActive I ⟨11⟩
+      (clipperSlotWord_eq_of_accounts_eq evmActive I ⟨11⟩
         henvActive hActive).symm
   have hpos : clipperKickSourceActivePosWord evm =
       clipperKickActivePosWord σ I := by
@@ -119,93 +126,63 @@ theorem clipperKickInitializedState_accounts_eq
       clipperKickSalesBaseSlot σ I := clipperKickSalesBaseSlot_eq evm σ I hid
   have henvPos : evmPos.executionEnv = I := by
     dsimp only [evmPos]
-    rw [clipperKickSourceSalesPosState, storageStore_executionEnv]
+    rw [clipperKickSourceSalesPosState, setStorage_executionEnv]
     exact henvActive
   have hPos : σPos = evmPos.accountMap := by
     simpa [σPos, σActive, evmPos, evmActive, clipperKickSalesPosMap,
-      clipperKickSourceSalesPosState, storageStore_accountMap, henvActive,
+      clipperKickSourceSalesPosState, setStorage_storage_store_accountMap, henvActive,
       hbase, hpos] using congrArg (fun m => sstoreAccountMap I.codeOwner m
         (clipperKickSalesBaseSlot σ I) (clipperKickActivePosWord σ I)) hActive
   have henvTab : evmTab.executionEnv = I := by
     dsimp only [evmTab]
-    rw [clipperKickSourceSalesTabState, storageStore_executionEnv]
+    rw [clipperKickSourceSalesTabState, setStorage_executionEnv]
     exact henvPos
   have hTab : σTab = evmTab.accountMap := by
     simpa [σTab, σPos, evmTab, evmPos, clipperKickSalesTabMap,
-      clipperKickSourceSalesTabState, storageStore_accountMap, henvPos,
+      clipperKickSourceSalesTabState, setStorage_storage_store_accountMap, henvPos,
       hbase] using congrArg (fun m => sstoreAccountMap I.codeOwner m
         (clipperKickSalesBaseSlot σ I + ⟨1⟩) (clipperKickTabWord I)) hPos
   have henvLot : evmLot.executionEnv = I := by
     dsimp only [evmLot]
-    rw [clipperKickSourceSalesLotState, storageStore_executionEnv]
+    rw [clipperKickSourceSalesLotState, setStorage_executionEnv]
     exact henvTab
   have hLot : σLot = evmLot.accountMap := by
     simpa [σLot, σTab, evmLot, evmTab, clipperKickSalesLotMap,
-      clipperKickSourceSalesLotState, storageStore_accountMap, henvTab,
+      clipperKickSourceSalesLotState, setStorage_storage_store_accountMap, henvTab,
       hbase] using congrArg (fun m => sstoreAccountMap I.codeOwner m
         (clipperKickSalesBaseSlot σ I + ⟨2⟩) (clipperKickLotWord I)) hTab
   obtain ⟨acc0, hacc0⟩ := hpresent
-  have hacc0' : evm.accountMap.get? evm.executionEnv.codeOwner = some acc0 := by
-    simpa [howner] using hacc0
-  obtain ⟨accId, haccId⟩ := storageStore_present evm
-    evm.executionEnv.codeOwner ⟨10⟩ (clipperKickSourceIdWord evm) hacc0'
-  obtain ⟨accLen, haccLen⟩ := storageStore_present evmId
-    evmId.executionEnv.codeOwner ⟨11⟩
-      (clipperKickSourceActiveLengthWord evm + ⟨1⟩) (by
-        simpa [evmId, clipperKickSourceIdState, storageStore_executionEnv] using haccId)
-  obtain ⟨accActive, haccActive⟩ := storageStore_present evmLen
-    evmLen.executionEnv.codeOwner (clipperKickSourceActiveElemSlot evm)
-      (clipperKickSourceIdWord evm) (by
-        simpa [evmLen, clipperKickSourceActiveLengthState,
-          storageStore_executionEnv] using haccLen)
-  obtain ⟨accPos, haccPos⟩ := storageStore_present evmActive
-    evmActive.executionEnv.codeOwner (clipperKickSourceSalesBaseSlot evm)
-      (clipperKickSourceActivePosWord evm) (by
-        simpa [evmActive, clipperKickSourceActiveState,
-          storageStore_executionEnv] using haccActive)
-  obtain ⟨accTab, haccTab⟩ := storageStore_present evmPos
-    evmPos.executionEnv.codeOwner (clipperKickSourceSalesBaseSlot evm + ⟨1⟩)
-      (clipperKickTabWord I) (by
-        simpa [evmPos, clipperKickSourceSalesPosState,
-          storageStore_executionEnv] using haccPos)
-  obtain ⟨accLot, haccLot⟩ := storageStore_present evmTab
-    evmTab.executionEnv.codeOwner (clipperKickSourceSalesBaseSlot evm + ⟨2⟩)
-      (clipperKickLotWord I) (by
-        simpa [evmTab, clipperKickSourceSalesTabState,
-          storageStore_executionEnv] using haccTab)
+  have hex0 : CodeOwnerExists evm := by
+    unfold CodeOwnerExists
+    simpa [howner] using (Option.ne_none_iff_exists'.2 ⟨acc0, hacc0⟩)
+  have hexLot : CodeOwnerExists evmLot :=
+    (((((hex0.setStorage _).setStorage _).setStorage _).setStorage _).setStorage _).setStorage _
   let slot := clipperKickPackedSlot σ I
   let old := solcSlotWord σLot I slot
   let usrVal := setAddressOffset0Word old (clipperKickUsrMaskedWord I)
   let σUsr := sstoreAccountMap I.codeOwner σLot slot usrVal
   have hsourceSlot : clipperKickSourceSalesBaseSlot evm + ⟨3⟩ = slot := by
     simp [slot, clipperKickPackedSlot, hbase, u256_add_comm]
-  have hold : Stele.EVM.storageLoad evmLot evmLot.executionEnv.codeOwner
+  have hold : evmLot.storage.load
       (clipperKickSourceSalesBaseSlot evm + ⟨3⟩) = old := by
-    have hread := slotWord_eq_of_accounts_eq evmLot I slot henvLot hLot
+    have hread := clipperSlotWord_eq_of_accounts_eq evmLot I slot henvLot hLot
     simpa [old, hsourceSlot] using hread.symm
-  have hold' : Stele.EVM.storageLoad evmLot I.codeOwner slot = old := by
+  have hold' : evmLot.storage.load slot = old := by
     simpa [henvLot, hsourceSlot] using hold
   have henvUsr : evmUsr.executionEnv = I := by
     dsimp only [evmUsr]
-    rw [clipperKickSourceSalesUsrState, storageStore_executionEnv]
+    rw [clipperKickSourceSalesUsrState, setStorage_executionEnv]
     exact henvLot
   have hUsr : σUsr = evmUsr.accountMap := by
     dsimp only [σUsr, evmUsr]
-    rw [clipperKickSourceSalesUsrState, storageStore_accountMap, henvLot,
+    rw [clipperKickSourceSalesUsrState, setStorage_storage_store_accountMap, henvLot,
       hsourceSlot, hold']
     exact congrArg (fun m => sstoreAccountMap I.codeOwner m slot usrVal) hLot
-  have haccLot' : evmLot.accountMap.get? evmLot.executionEnv.codeOwner = some accLot := by
-    dsimp only [evmLot]
-    rw [clipperKickSourceSalesLotState, storageStore_executionEnv]
-    dsimp only [evmTab] at haccLot
-    exact haccLot
-  have husrRead : Stele.EVM.storageLoad evmUsr evmUsr.executionEnv.codeOwner
+  have husrRead : evmUsr.storage.load
       (clipperKickSourceSalesBaseSlot evm + ⟨3⟩) = usrVal := by
     dsimp only [evmUsr]
-    rw [clipperKickSourceSalesUsrState, storageStore_executionEnv]
-    rw [storageLoad_storageStore_same_present evmLot
-      evmLot.executionEnv.codeOwner haccLot']
-    rw [hold]
+    rw [clipperKickSourceSalesUsrState, storage_setStorage hexLot, SlotMap.load_store_self,
+      hold]
   have hmask96 : clipperKickUint96Mask = clipperSalesUint96Mask := by
     native_decide
   have htime : evmUsr.executionEnv.header.timestamp = I.header.timestamp := by
@@ -219,7 +196,7 @@ theorem clipperKickInitializedState_accounts_eq
             clipperSalesUint96Mask)
           (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
         (UInt256.land
-          (Stele.EVM.storageLoad evmUsr evmUsr.executionEnv.codeOwner
+          (evmUsr.storage.load
             (clipperKickSourceSalesBaseSlot evm + ⟨3⟩)) solcAddrMask) =
         clipperKickPackedWord σ I := by
     rw [clipperKickSalesUint96Mask_idempotent, htime, husrRead]
@@ -236,15 +213,14 @@ theorem clipperKickInitializedState_accounts_eq
             clipperSalesUint96Mask)
           (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
         (UInt256.land
-          (Stele.EVM.storageLoad (clipperKickSourceSalesUsrState evm I)
-            I.codeOwner slot) solcAddrMask) =
+          ((clipperKickSourceSalesUsrState evm I).storage.load slot) solcAddrMask) =
         clipperKickPackedWord σ I := by
     simpa [evmUsr, henvUsr, hsourceSlot] using hpacked
   have hFinalFromUsr :
       (sstoreAccountMap I.codeOwner σUsr slot (clipperKickPackedWord σ I))
       = (clipperKickSourceInitializedState evm I).accountMap := by
     rw [clipperKickSourceInitializedState]
-    rw [storageStore_accountMap, henvUsr, hsourceSlot, hpacked']
+    rw [setStorage_storage_store_accountMap, henvUsr, hsourceSlot, hpacked']
     exact congrArg (fun m => sstoreAccountMap I.codeOwner m slot
       (clipperKickPackedWord σ I)) hUsr
   have hOverwrite :
@@ -267,7 +243,7 @@ theorem clipperKickTopState_accounts_eq
     clipperKickTopMap σ I id top =
       (clipperKickSourceTopState evmLock evm top).accountMap := by
   simpa [clipperKickTopMap, clipperKickSourceTopState,
-    storageStore_accountMap, henv, hslot] using
+    setStorage_storage_store_accountMap, henv, hslot] using
     congrArg (fun m => sstoreAccountMap I.codeOwner m
       (clipperKickTopSlot id) top) hAccounts
 
@@ -276,8 +252,8 @@ theorem clipperKickUnlockedState_accounts_eq
     (henv : evm.executionEnv = I)
     (hAccounts : σ = evm.accountMap) :
     sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨0⟩ =
-      (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨13⟩ ⟨0⟩).accountMap := by
-  simpa [storageStore_accountMap, henv] using
+      (evm.setStorage (evm.storage.store ⟨13⟩ ⟨0⟩)).accountMap := by
+  simpa [setStorage_storage_store_accountMap, henv] using
     congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨13⟩ ⟨0⟩) hAccounts
 
 end Benchmarks.Dss.Clipper

@@ -86,17 +86,20 @@ abbrev bidTimestampWord (I : ExecutionEnv) : UInt256 :=
 abbrev bidStructValue (I : ExecutionEnv) : Value :=
   .struct "Bid" [("blindedBid", bidBlindedValue I), ("deposit", bidCallValue I)]
 
-def bidAfterLengthState (evm : EVM.State) (I : ExecutionEnv) (len : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (bidLengthSlot I) (len + ⟨1⟩)
+/-- The storage map after `bids[msg.sender].push(Bid(blindedBid, msg.value))`. -/
+def bidPostSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  let len := s.load (bidLengthSlot I)
+  ((s.store (bidLengthSlot I) (len + ⟨1⟩)).store (bidElementSlot I len)
+      (bidBlindedWord I)).store
+    (bidDepositSlot I len) I.weiValue
 
-def bidAfterBlindedState (evm : EVM.State) (I : ExecutionEnv) (len : UInt256) : EVM.State :=
-  Stele.EVM.storageStore (bidAfterLengthState evm I len)
-    (bidAfterLengthState evm I len).executionEnv.codeOwner (bidElementSlot I len)
-    (bidBlindedWord I)
-
-def bidPostState (evm : EVM.State) (I : ExecutionEnv) (len : UInt256) : EVM.State :=
-  Stele.EVM.storageStore (bidAfterBlindedState evm I len)
-    (bidAfterBlindedState evm I len).executionEnv.codeOwner (bidDepositSlot I len) I.weiValue
+/-- The account map after the three `SSTORE`s of `bid(bytes32)`. -/
+def bidFinalMap (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
+  sstoreAccountMap I.codeOwner
+    (sstoreAccountMap I.codeOwner
+      (sstoreAccountMap I.codeOwner σ (bidLengthSlot I) (bidLengthWord σ I + ⟨1⟩))
+      (bidElementSlot I (bidLengthWord σ I)) (bidBlindedWord I))
+    (bidDepositSlot I (bidLengthWord σ I)) I.weiValue
 
 theorem bidLengthSlot_spec (I : ExecutionEnv) :
     bidLengthSlot I = blindAuctionMappingSlot (bidSourceWord I) ⟨4⟩ := by
@@ -480,21 +483,14 @@ theorem bidBlindedValue_toWord (I : ExecutionEnv) (hsz36 : 36 ≤ I.calldata.siz
   rw [byteArray_toList_eq]
 
 
-theorem bidStorageLocStore_uint256_succ (evm : EVM.State) (slot val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (blindAuctionUint256Loc slot)
-        (.int (Int.ofNat val.toNat + 1))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot (val + ⟨1⟩)) :=
-  storageLocStore_uint256_succ_own evm slot val
-
 theorem bidPushArray_ok (evm : EVM.State) (hsz36 : 36 ≤ evm.executionEnv.calldata.size) :
     pushArray? blindAuctionConfig { contract := blindAuctionContract, locals := bidStore evm.executionEnv }
       evm (bidsRef sender) (some (bidStructValue evm.executionEnv)) =
-      .ok (bidPostState evm evm.executionEnv (bidLengthWord evm.accountMap evm.executionEnv)) := by
+      .ok (evm.setStorage (bidPostSlots evm.storage evm.executionEnv)) := by
   unfold pushArray? resolveStorageRef? evalStorageRef evalStorageRefSteps
     evalStorageRefStep bidsRef sender valueToKey? storageTypeAt? storageTypeStep?
     blindAuctionContract storageDecls bidStructTy bidStructDecl
-    bidPostState bidAfterBlindedState bidAfterLengthState
-    bidDepositSlot bidElementSlot bidLengthSlot bidSenderKey bidStructValue bidCallValue
+    bidStructValue bidCallValue
   simp [bidStore, evalExpr?, envValue, List.nil_append, EvalResult.bind, bind, pure,
     EvalResult.ofOption]
   have hpush : blindAuctionConfig.storageBackend.push
@@ -502,28 +498,27 @@ theorem bidPushArray_ok (evm : EVM.State) (hsz36 : 36 ≤ evm.executionEnv.calld
       (StorageType.struct "Bid" [("blindedBid", bytes32St), ("deposit", uint256St)]).dynamicArray
       (some (Value.struct "Bid" [("blindedBid", bidBlindedValue evm.executionEnv),
         ("deposit", Value.int ↑evm.executionEnv.weiValue.toNat)]))
-      (Stele.EVM.storage evm) =
-      .ok ((((Stele.EVM.storage evm).store (bidsBase (.address evm.executionEnv.source))
-          (bidLengthWord evm.accountMap evm.executionEnv + ⟨1⟩)).store
+      evm.storage =
+      .ok (((evm.storage.store (bidsBase (.address evm.executionEnv.source))
+          (evm.storage.load (bidLengthSlot evm.executionEnv) + ⟨1⟩)).store
           (bidsElemSlot (.address evm.executionEnv.source)
-            (.int ↑(bidLengthWord evm.accountMap evm.executionEnv).toNat))
+            (.int ↑(evm.storage.load (bidLengthSlot evm.executionEnv)).toNat))
           (bidBlindedWord evm.executionEnv)).store
           (bidsElemSlot (.address evm.executionEnv.source)
-            (.int ↑(bidLengthWord evm.accountMap evm.executionEnv).toNat) + ⟨1⟩)
+            (.int ↑(evm.storage.load (bidLengthSlot evm.executionEnv)).toNat) + ⟨1⟩)
           evm.executionEnv.weiValue) := by
     change solidityPushStorage? blindAuctionStorageLayout
       { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] }
       (.dynamicArray bidStructTy)
-      (some (bidStructValue evm.executionEnv)) (Stele.EVM.storage evm) = _
+      (some (bidStructValue evm.executionEnv)) evm.storage = _
     rw [solidityPushStorage?]
-    have hlength : solidityDynamicLength? blindAuctionStorageLayout (Stele.EVM.storage evm)
+    have hlength : solidityDynamicLength? blindAuctionStorageLayout evm.storage
         { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } =
-        .ok (bidLengthWord evm.accountMap evm.executionEnv).toNat := by
+        .ok (evm.storage.load (bidLengthSlot evm.executionEnv)).toNat := by
       have h := bidsArrayLength evm (.address evm.executionEnv.source)
-      change solidityDynamicLength? blindAuctionStorageLayout (Stele.EVM.storage evm)
+      change solidityDynamicLength? blindAuctionStorageLayout evm.storage
         { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } = _ at h
-      simpa [bidLengthWord, bidLengthSlot, bidSenderKey, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage] using h
+      simpa [bidLengthSlot, bidSenderKey] using h
     have hlenLoc : solidityLengthLoc? blindAuctionStorageLayout
         { base := "bids", steps := [.mindex (.address evm.executionEnv.source)] } =
         some (blindAuctionUint256Loc (bidLengthSlot evm.executionEnv)) := by
@@ -537,8 +532,8 @@ theorem bidPushArray_ok (evm : EVM.State) (hsz36 : 36 ≤ evm.executionEnv.calld
     simp only [EvalResult.bind, bind]
     rw [hlenLoc]
     simp only [EvalResult.ofOption, EvalResult.bind, bind]
-    have hstoreLen := storageLocStore_uint256_succ (Stele.EVM.storage evm)
-      (bidLengthSlot evm.executionEnv) (bidLengthWord evm.accountMap evm.executionEnv)
+    have hstoreLen := storageLocStore_uint256_succ evm.storage
+      (bidLengthSlot evm.executionEnv) (evm.storage.load (bidLengthSlot evm.executionEnv))
     erw [hstoreLen]
     simp only [Option.bind, EvalResult.bind, bind, pure]
     rw [solidityWriteStorage?.eq_def]
@@ -551,11 +546,11 @@ theorem bidPushArray_ok (evm : EVM.State) (hsz36 : 36 ≤ evm.executionEnv.calld
     have hblindedLoc : ∀ s : SlotMap,
         solidityLeafLoc? blindAuctionStorageLayout
           { base := "bids", steps := [.mindex (.address evm.executionEnv.source),
-            .aindex (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)),
+            .aindex (.int ((evm.storage.load (bidLengthSlot evm.executionEnv)).toNat : Int)),
             .field "blindedBid"] } s =
         some (blindAuctionBytes32Loc
           (bidsElemSlot (.address evm.executionEnv.source)
-            (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)))) := by
+            (.int ((evm.storage.load (bidLengthSlot evm.executionEnv)).toNat : Int)))) := by
       intro s
       rfl
     simp only [hblindedLoc, EvalResult.ofOption, EvalResult.bind, bind]
@@ -571,11 +566,11 @@ theorem bidPushArray_ok (evm : EVM.State) (hsz36 : 36 ≤ evm.executionEnv.calld
     simp only [show ∀ s : SlotMap,
       solidityLeafLoc? blindAuctionStorageLayout
         { base := "bids", steps := [.mindex (.address evm.executionEnv.source),
-          .aindex (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)),
+          .aindex (.int ((evm.storage.load (bidLengthSlot evm.executionEnv)).toNat : Int)),
           .field "deposit"] } s =
         some (blindAuctionUint256Loc
           (bidsElemSlot (.address evm.executionEnv.source)
-            (.int ((bidLengthWord evm.accountMap evm.executionEnv).toNat : Int)) + ⟨1⟩)) from by
+            (.int ((evm.storage.load (bidLengthSlot evm.executionEnv)).toNat : Int)) + ⟨1⟩)) from by
         intro s
         rfl]
     simp only [EvalResult.ofOption, EvalResult.bind, bind]
@@ -585,13 +580,13 @@ theorem bidPushArray_ok (evm : EVM.State) (hsz36 : 36 ≤ evm.executionEnv.calld
     rw [solidityWriteFields?.eq_def]
     simp [bidLengthSlot, bidSenderKey]
   rw [hpush]
-  simp only [setStorage_slotStore, setStorage_storage]
+  rfl
 
 theorem evalExpr_bid_biddingEnd (evm : EVM.State) :
     evalExpr? blindAuctionConfig
       { contract := blindAuctionContract, locals := bidStore evm.executionEnv } evm
       (.storage biddingEndRef) =
-        .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)) := by
+        .ok (.int (Int.ofNat (evm.storage.load ⟨1⟩).toNat)) := by
   have her : evalStorageRef blindAuctionConfig
       { contract := blindAuctionContract, locals := bidStore evm.executionEnv } evm biddingEndRef =
       .ok { base := "biddingEnd", steps := [] } := by
@@ -604,12 +599,12 @@ theorem evalExpr_bid_biddingEnd (evm : EVM.State) :
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int)
     (hbase := by simp [bidStore, biddingEndRef])
     (her := her) (hty := hty) (hloc := blindAuctionConfig_storage_biddingEnd)]
-  erw [storageLocLoad_uint256_own]
+  erw [storageLocLoad_uint256]
 
 theorem evalExpr_bid_time_true (evm : EVM.State)
     (htime :
       (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat) :
+        (evm.storage.load ⟨1⟩).toNat) :
     evalExpr? blindAuctionConfig
       { contract := blindAuctionContract, locals := bidStore evm.executionEnv } evm
       (.binary .lt now (.storage biddingEndRef)) = .ok (.bool true) := by
@@ -618,7 +613,7 @@ theorem evalExpr_bid_time_true (evm : EVM.State)
 
 theorem evalExpr_bid_time_false (evm : EVM.State)
     (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat ≤
+      (evm.storage.load ⟨1⟩).toNat ≤
         (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
     evalExpr? blindAuctionConfig
       { contract := blindAuctionContract, locals := bidStore evm.executionEnv } evm
@@ -628,7 +623,7 @@ theorem evalExpr_bid_time_false (evm : EVM.State)
 
 theorem blindAuctionBidBodyReverts_time (evm : EVM.State)
     (htime :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat ≤
+      (evm.storage.load ⟨1⟩).toNat ≤
         (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
     ExecTransitionBody blindAuctionConfig blindAuctionContract evm (bidStore evm.executionEnv)
       bidTransition.body .reverted := by
@@ -640,12 +635,12 @@ theorem blindAuctionBidBodyReturns (evm : EVM.State)
     (hsz36 : 36 ≤ evm.executionEnv.calldata.size)
     (htime :
       (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)
+        (evm.storage.load ⟨1⟩).toNat)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody blindAuctionConfig blindAuctionContract evm (bidStore evm.executionEnv)
       bidTransition.body
       (.returned { contract := blindAuctionContract, locals := bidStore evm.executionEnv }
-        (bidPostState evm evm.executionEnv (bidLengthWord evm.accountMap evm.executionEnv))
+        (evm.setStorage (bidPostSlots evm.storage evm.executionEnv))
         none) := by
   refine ExecFuncBody.execBlockOK ?_
   unfold bidTransition
@@ -664,7 +659,7 @@ theorem blindAuctionBidBodyStatic (evm : EVM.State)
     (hsz36 : 36 ≤ evm.executionEnv.calldata.size)
     (htime :
       (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat)
+        (evm.storage.load ⟨1⟩).toNat)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody blindAuctionConfig blindAuctionContract evm (bidStore evm.executionEnv)
       bidTransition.body .staticViolation := by
@@ -827,7 +822,7 @@ theorem blindAuctionBidX_ok {σ σ₀ A I} {g : Sat256}
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     (I.perm = true ∧
     RDret blindAuctionBytecode g (initState σ σ₀ g A I)
-      (bidPostState (initState σ σ₀ g A I) I (bidLengthWord σ I)).accountMap
+      (bidFinalMap σ I)
       ByteArray.empty) ∨
       (I.perm = false ∧ RDstatic blindAuctionBytecode g (initState σ σ₀ g A I)) := by
   obtain ⟨_, _, rd1426⟩ := blindAuctionBidX_decoded
@@ -888,15 +883,12 @@ theorem blindAuctionBidX_ok {σ σ₀ A I} {g : Sat256}
       rd1508.sstoreStatic (by simpa using hperm) (by decide) (by evm_ov)⟩
   refine Or.inl ⟨hperm, ?_⟩
   obtain ⟨_, _, rd1510₀⟩ := rd1508.sstore hperm (by decide) (by evm_ov)
-  let evm0 := initState σ σ₀ g A I
-  obtain ⟨_, _, rd1510⟩ : ∃ k C, RD blindAuctionBytecode I g evm0 ⟨1510⟩
+  obtain ⟨_, _, rd1510⟩ : ∃ k C, RD blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨1510⟩
       [⟨1⟩, bidLengthWord σ I, ⟨160⟩, ⟨128⟩, ⟨32⟩, ⟨0⟩, bidLengthSlot I,
         ⟨276⟩, blindAuctionSelWord I]
       (bidStructMem I) (UInt256.ofNat 6) ByteArray.empty
-      (bidAfterLengthState evm0 I (bidLengthWord σ I)).accountMap k C := by
-    exact ⟨_, _, by
-      simpa [evm0, bidAfterLengthState, initState, storageStore_accountMap,
-        u256_add_comm] using rd1510₀⟩
+      (sstoreAccountMap I.codeOwner σ (bidLengthSlot I) (bidLengthWord σ I + ⟨1⟩)) k C := by
+    exact ⟨_, _, by simpa [initState, u256_add_comm] using rd1510₀⟩
   have rd1516 := evm_run rd1510 with [
     swap6, dup6,
     raw mstore 0 (bidElemBaseMemExec I (bidLengthSlot I)) (UInt256.ofNat 6) (by decide)
@@ -932,10 +924,19 @@ theorem blindAuctionBidX_ok {σ σ₀ A I} {g : Sat256}
   rw [hDepositSlot] at rd1531'
   obtain ⟨_, _, rd1533₀⟩ := rd1531'.sstore hperm (by decide) (by evm_ov)
   have rd276 := evm_run rd1533₀ with [jump (by jump_dest), jumpdest]
-  simpa [evm0, bidPostState, bidAfterBlindedState, bidAfterLengthState, initState,
-    storageStore_executionEnv,
-    storageStore_accountMap]
-    using rd276.stop (by decide) (by evm_ov)
+  simpa [bidFinalMap, initState] using rd276.stop (by decide) (by evm_ov)
+
+theorem bidLengthWord_of_get? {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    bidLengthWord σ I = SlotMap.load acc.storage (bidLengthSlot I) :=
+  solcSlotWord_of_get? hacc _
+
+theorem bidFinalMap_eq {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    bidFinalMap σ I = σ.insert I.codeOwner { acc with storage := bidPostSlots acc.storage I } := by
+  unfold bidFinalMap bidPostSlots
+  rw [bidLengthWord_of_get? hacc, sstoreAccountMap_of_get? hacc,
+    sstoreAccountMap_insert_storage, sstoreAccountMap_insert_storage]
 
 /-- `bid(bytes32)` body (pc 449) refines its transition. -/
 theorem blindAuctionBidBodyCore {σ σ₀ A I} {g : UInt256}
@@ -945,54 +946,51 @@ theorem blindAuctionBidBodyCore {σ σ₀ A I} {g : UInt256}
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨449⟩
       [blindAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ
       k C)
- :
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor blindAuctionConfig blindAuctionContract
       σ σ₀ g A I := by
-
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hsz4 := blindAuctionBidSelector_size hsel
   have hd := blindAuctionDispatch_bid (cd := I.calldata) hsel
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  have hBE : biddingEndWord σ I = evmS.storage.load ⟨1⟩ :=
+    (storage_initState_load σ σ₀ _ A I ⟨1⟩).symm
   by_cases hsz36 : 36 ≤ I.calldata.size
   · by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · have hdec := blindAuctionDecode_bid_ok (I := I) hsz36 hbig
       by_cases htime : (bidTimestampWord I).toNat < (biddingEndWord σ I).toNat
-      · have htimeS' : (bidTimestampWord I).toNat < (biddingEndWord σ I).toNat := htime
+      · have htimeS : (UInt256.ofNat evmS.executionEnv.header.timestamp).toNat <
+            (evmS.storage.load ⟨1⟩).toNat := by
+          rw [← hBE]; exact htime
         by_cases hperm : I.perm = true
         swap
         · have hpf : I.perm = false := by simpa using hperm
           exact (permSplit_false hpf (blindAuctionBidX_ok (g := Sat256.ofUInt256 g) hsz36 hsize
               hbig htime hreach)).reEquivStaticHalt hcode hd hdec
             (blindAuctionBidBodyStatic evmS
-              (by simpa [evmS, initState] using hsz36)
-              (by
-                simpa [evmS, initState, biddingEndWord, bidTimestampWord, Stele.EVM.storageLoad,
-                  State.lookupAccount] using htimeS')
+              (by simpa [evmS, initState] using hsz36) htimeS
               (by simpa [evmS, initState] using hpf))
         have hbody :
             ExecTransitionBody blindAuctionConfig blindAuctionContract evmS (bidStore I)
               bidTransition.body
               (.returned { contract := blindAuctionContract, locals := bidStore I }
-                (bidPostState evmS I (bidLengthWord σ I)) none) :=
+                (evmS.setStorage (bidPostSlots evmS.storage I)) none) :=
           blindAuctionBidBodyReturns (hperm := by assumption) evmS
-            (by simpa [evmS, initState] using hsz36)
-            (by
-              simpa [evmS, initState, biddingEndWord, bidTimestampWord, Stele.EVM.storageLoad,
-                State.lookupAccount] using htimeS')
+            (by simpa [evmS, initState] using hsz36) htimeS
         exact (permSplit_true hperm (blindAuctionBidX_ok (g := Sat256.ofUInt256 g) hsz36 hsize
             hbig htime hreach))
           |>.reEquivExecutionGen hcode hd hdec hbody
-            (by simp [evmS, bidPostState, bidAfterBlindedState, bidAfterLengthState,
-              initState, storageStore_executionEnv, storageStore_accountMap])
+            (by
+              simp only [evmS]
+              rw [storage_initState hacc, setStorage_initState_accountMap hacc]
+              exact bidFinalMap_eq hacc)
             (returnEquiv.fallthrough rfl rfl (by native_decide))
       · have htimeLe : (biddingEndWord σ I).toNat ≤ (bidTimestampWord I).toNat := by
           omega
-        have htimeS' : (biddingEndWord σ I).toNat ≤ (bidTimestampWord I).toNat := htimeLe
         have hbody :
             ExecTransitionBody blindAuctionConfig blindAuctionContract evmS (bidStore I)
               bidTransition.body .reverted :=
-          blindAuctionBidBodyReverts_time evmS (by
-            simpa [evmS, initState, biddingEndWord, bidTimestampWord, Stele.EVM.storageLoad,
-              State.lookupAccount] using htimeS')
+          blindAuctionBidBodyReverts_time evmS (by rw [← hBE]; exact htimeLe)
         exact (blindAuctionBidX_timeRevert (g := Sat256.ofUInt256 g) hsz36 hsize hbig
             htimeLe hreach)
           |>.reEquivExecutionRevert hcode hd hdec hbody

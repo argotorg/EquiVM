@@ -20,9 +20,11 @@ def initializeUnlockedLow (price : UInt256) (tick : Int) : UInt256 :=
 def initializeSlot0Word (old price : UInt256) (tick : Int) : UInt256 :=
   packedPrefixWord old (initializeUnlockedLow price tick) 248
 
+def initializeSlot0Slots (s : SlotMap) (price : UInt256) (tick : Int) : SlotMap :=
+  s.store ⟨0⟩ (initializeSlot0Word (s.load ⟨0⟩) price tick)
+
 def initializeSlot0State (evm : EVM.State) (price : UInt256) (tick : Int) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (initializeSlot0Word (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) price tick)
+  modifyStorageWord evm ⟨0⟩ (fun old ↦ initializeSlot0Word old price tick)
 
 def initializeSlot0Value (price : UInt256) (tick : Int) : Value :=
   .struct "Slot0" [("sqrtPriceX96", .int (Int.ofNat price.toNat)), ("tick", .int tick),
@@ -68,7 +70,6 @@ theorem SourceState.initializeSlot0 {s0 ee σ evm} (hs : SourceState s0 ee σ ev
     SourceState s0 ee
       (sstoreAccountMap ee.codeOwner σ ⟨0⟩ (initializeSlot0Word (solcSlotWordAt ⟨0⟩ σ ee) price tick))
       (initializeSlot0State evm price tick) := by
-  simpa only [initializeSlot0State, hs.env, solcSlotWordAt] using
-    hs.readModifyWrite ⟨0⟩ (fun old ↦ initializeSlot0Word old price tick)
+  exact hs.modifyWord ⟨0⟩ (fun old ↦ initializeSlot0Word old price tick)
 
 end Benchmarks.UniswapV3.Pool

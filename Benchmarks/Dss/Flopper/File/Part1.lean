@@ -179,17 +179,20 @@ theorem evalExpr_fileWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {locals :
 
 
 def fileBegPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ (fileData I)
+  evm.setStorage
+    (evm.storage.store ⟨4⟩ (fileData I))
 
 def filePadPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ (fileData I)
+  evm.setStorage
+    (evm.storage.store ⟨5⟩ (fileData I))
 
 def fileTtlStoredWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  setUint48Offset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩)
+  setUint48Offset0Word (evm.storage.load ⟨6⟩)
     (fileData I)
 
 def fileTtlPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨6⟩ (fileTtlStoredWord evm I)
+  evm.setStorage
+    (evm.storage.store ⟨6⟩ (fileTtlStoredWord evm I))
 
 def fileTtlStoredWordMap (I : ExecutionEnv) (σ : AccountMap) : UInt256 :=
   setUint48Offset0Word (solcSlotWord σ I ⟨6⟩) (fileData I)
@@ -198,11 +201,12 @@ def fileTtlPostAccountMap (I : ExecutionEnv) (σ : AccountMap) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨6⟩ (fileTtlStoredWordMap I σ)
 
 def fileTauStoredWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  setUint48Offset6Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩)
+  setUint48Offset6Word (evm.storage.load ⟨6⟩)
     (fileData I)
 
 def fileTauPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨6⟩ (fileTauStoredWord evm I)
+  evm.setStorage
+    (evm.storage.store ⟨6⟩ (fileTauStoredWord evm I))
 
 def fileTauStoredWordMap (I : ExecutionEnv) (σ : AccountMap) : UInt256 :=
   setUint48Offset6Word (solcSlotWord σ I ⟨6⟩) (fileData I)
@@ -222,8 +226,8 @@ theorem assign_fileBegStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [begRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [fileBegPostState, wordLoc, uint256Loc] using
-    storageLocStore_uint256_own evm ⟨4⟩ (fileData I)
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage ⟨4⟩ (fileData I))
 
 theorem assign_filePadStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileLocals I } evm
@@ -237,8 +241,8 @@ theorem assign_filePadStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [padRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [filePadPostState, wordLoc, uint256Loc] using
-    storageLocStore_uint256_own evm ⟨5⟩ (fileData I)
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage ⟨5⟩ (fileData I))
 
 theorem assign_fileTtlStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileLocals I } evm
@@ -252,8 +256,8 @@ theorem assign_fileTtlStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [ttlRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint48St])
       (hloc := by rfl)
-  simpa [fileTtlPostState, fileTtlStoredWord, uint48Loc] using
-    storageLocStore_uint48_offset0_word_own evm ⟨6⟩ (fileData I)
+  exact storageLocStore_plain
+    (storageLocStore_uint48_offset0_word evm.storage ⟨6⟩ (fileData I))
 
 theorem assign_fileTauStorage (evm : EVM.State) (I : ExecutionEnv) :
     assignStorageRef? config { contract := contract, locals := fileLocals I } evm
@@ -267,8 +271,8 @@ theorem assign_fileTauStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [tauRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint48St])
       (hloc := by rfl)
-  simpa [fileTauPostState, fileTauStoredWord, uint48Loc] using
-    storageLocStore_uint48_offset6_word_own evm ⟨6⟩ (fileData I)
+  exact storageLocStore_plain
+    (storageLocStore_uint48_offset6_word evm.storage ⟨6⟩ (fileData I))
 
 theorem flopperFileBegSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -289,8 +293,7 @@ theorem flopperFileBegSourceBodySplit {σ σ₀ A I} {g : UInt256}
       (by simp [locals])
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool true) := by
@@ -345,8 +348,7 @@ theorem flopperFilePadSourceBodySplit {σ σ₀ A I} {g : UInt256}
       (by simp [locals])
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hbegCond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool false) := by
@@ -409,8 +411,7 @@ theorem flopperFileTtlSourceBodySplit {σ σ₀ A I} {g : UInt256}
       (by simp [locals])
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hbegCond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool false) := by
@@ -482,8 +483,7 @@ theorem flopperFileTauSourceBodySplit {σ σ₀ A I} {g : UInt256}
       (by simp [locals])
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hbegCond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool false) := by
@@ -553,8 +553,7 @@ theorem flopperFileSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
       (by simp [locals])
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
@@ -596,8 +595,7 @@ theorem flopperFileSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
       (by simp [locals])
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hbegCond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") begParamLit) = .ok (.bool false) := by

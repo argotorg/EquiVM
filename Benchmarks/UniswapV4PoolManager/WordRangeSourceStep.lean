@@ -14,10 +14,10 @@ theorem normalizeUint256WordAddNat (word : UInt256) (i : Nat) :
 
 def wordRangeSlot (start : UInt256) (i : Nat) : UInt256 := start + UInt256.ofNat i
 def wordRangeValue (evm : EVM.State) (start : UInt256) (i : Nat) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (wordRangeSlot start i)
+  evm.storage.load (wordRangeSlot start i)
 
 theorem wordRangeValue_zero (evm : EVM.State) (start : UInt256) :
-    wordRangeValue evm start 0 = Stele.EVM.storageLoad evm evm.executionEnv.codeOwner start := by
+    wordRangeValue evm start 0 = evm.storage.load start := by
   unfold wordRangeValue wordRangeSlot
   rw [show UInt256.ofNat 0 = (⟨0⟩ : UInt256) from rfl, uadd_zero_r]
 

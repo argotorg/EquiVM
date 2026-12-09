@@ -53,8 +53,9 @@ theorem cureTCountBodyCore {σ σ₀ A I} {g : UInt256}
         resolveStorageRef?, storageTypeAt?, evalStorageRef, evalStorageRefSteps,
         wordLoc, EvalResult.ofOption, EvalResult.bind, pure, bind]
       rw [cureSrcsLength]
-      simp [solcSlotWordAt, solcSlotWord, initState,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+      have h := storage_initState_load σ σ₀ (Sat256.ofUInt256 g) A I ⟨2⟩
+      simp only [initState] at h
+      simp [h]
   have hreach := cureReachTCountBody (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz hsize hsel

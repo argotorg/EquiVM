@@ -321,10 +321,11 @@ theorem ballotVoteBody {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x01, 0x21, 0xb9, 0x3f]⟩)
     (hreach : ∃ k C, RD ballotBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨137⟩ [ballotSelWord I]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor ballotConfig ballotContract
       σ σ₀ g A I := by
-  exact ballotVoteBodyCore hcode hsize hwv hsel hreach
+  exact ballotVoteBodyCore hcode hsize hwv hsel hreach hexists
 
 /-- `proposals(uint256)` getter body (pc 158) refines its transition. -/
 theorem ballotProposalsBody {σ σ₀ A I} {g : UInt256}
@@ -354,10 +355,11 @@ theorem ballotDelegateBody {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x5c, 0x19, 0xa9, 0x5c]⟩)
     (hreach : ∃ k C, RD ballotBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [ballotSelWord I]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor ballotConfig ballotContract
       σ σ₀ g A I := by
-  exact ballotDelegateBodyCoreComplete hcode hsize hwv hsel hreach
+  exact ballotDelegateBodyCoreComplete hcode hsize hwv hsel hreach hexists
 
 /-- `winningProposal()` body (pc 264) refines its transition.  `public`, so this body is the shared
     routine reused by `winnerName`'s internal call (the `Reuse` pattern). -/
@@ -377,10 +379,11 @@ theorem ballotGiveRightToVoteBody {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x9e, 0x7b, 0x8d, 0x61]⟩)
     (hreach : ∃ k C, RD ballotBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨286⟩ [ballotSelWord I]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor ballotConfig ballotContract
       σ σ₀ g A I := by
-  exact ballotGiveRightToVoteBodyCore hcode hsize hwv hsel hreach
+  exact ballotGiveRightToVoteBodyCore hcode hsize hwv hsel hreach hexists
 
 /-- `voters(address)` getter body (pc 305) refines its transition. -/
 theorem ballotVotersBody {σ σ₀ A I} {g : UInt256}
@@ -594,12 +597,12 @@ theorem ballotNoDispatch {σ σ₀ A I} {g : UInt256}
 /-- The deployed Ballot runtime bytecode refines the Stele specification, for every initial state. -/
 theorem ballotCorrect :
     runtimeRefinement ballotConfig ballotBytecode ballotContract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hexists => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · -- callvalue = 0, size ≥ 4: dispatch on the selector
       by_cases h0 : selIs I ⟨#[0x01, 0x21, 0xb9, 0x3f]⟩
-      · exact ballotVoteBody hcode hsize hwv h0
+      · exact ballotVoteBody (hexists := hexists) hcode hsize hwv h0
           (ballotReachLowBody 0 (by omega) ⟨137⟩ hcode hwv hsz hsize
             (ballotPivotTaken 0 (by omega) hsz (by simpa [selIs, ballotSelBytes] using h0))
             (ballotLowMatches 0 (by omega) hsz (by simpa [selIs, ballotSelBytes] using h0)).1
@@ -620,7 +623,7 @@ theorem ballotCorrect :
                 (ballotLowMatches 2 (by omega) hsz (by simpa [selIs, ballotSelBytes] using h2)).2
                 (by jump_dest) (by decide))
           · by_cases h3 : selIs I ⟨#[0x5c, 0x19, 0xa9, 0x5c]⟩
-            · exact ballotDelegateBody hcode hsize hwv h3
+            · exact ballotDelegateBody (hexists := hexists) hcode hsize hwv h3
                 (ballotReachLowBody 3 (by omega) ⟨245⟩ hcode hwv hsz hsize
                   (ballotPivotTaken 3 (by omega) hsz (by simpa [selIs, ballotSelBytes] using h3))
                   (ballotLowMatches 3 (by omega) hsz (by simpa [selIs, ballotSelBytes] using h3)).1
@@ -637,7 +640,7 @@ theorem ballotCorrect :
                       (by simpa [selIs, ballotSelBytes] using h4)).2
                     (by jump_dest) (by decide))
               · by_cases h5 : selIs I ⟨#[0x9e, 0x7b, 0x8d, 0x61]⟩
-                · exact ballotGiveRightToVoteBody hcode hsize hwv h5
+                · exact ballotGiveRightToVoteBody (hexists := hexists) hcode hsize hwv h5
                     (ballotReachHighBody 1 (by omega) ⟨286⟩ hcode hwv hsz hsize
                       (ballotPivotNotTaken 1 (by omega) hsz
                         (by simpa [selIs, ballotSelBytes] using h5))

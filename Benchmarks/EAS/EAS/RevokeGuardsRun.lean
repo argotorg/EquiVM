@@ -18,12 +18,12 @@ theorem easRevokeGuards {evm : EVM.State} {ee : ExecutionEnv} {g : Sat256} {s0 :
         (twoWordHashMem word ⟨1⟩ mem) aw' rdata σ k' C'
     else RDrev (deployedRuntime v) g s0 := by
   let a := storedAttestationRecord evm word
-  have huWord : a.uid = solcSlotWord σ ee (dbSlot word) := hs.storageRead _
-  have hsWord : a.schema = solcSlotWord σ ee (dbSlot word+⟨1⟩) := hs.storageRead _
+  have huWord : a.uid = solcSlotWord σ ee (dbSlot word) := hs.slotRead _
+  have hsWord : a.schema = solcSlotWord σ ee (dbSlot word+⟨1⟩) := hs.slotRead _
   have htWord : a.revocationTime = UInt256.land (UInt256.shiftRight
       (solcSlotWord σ ee (dbSlot word+⟨2⟩)) ⟨128⟩) ⟨18446744073709551615⟩ := by
-    change UInt256.land (UInt256.shiftRight (EVM.storageLoad evm evm.executionEnv.codeOwner _) _) _ = _
-    rw [hs.storageRead]
+    change UInt256.land (UInt256.shiftRight (evm.storage.load _) _) _ = _
+    rw [hs.slotRead]
   have haWord : UInt256.ofNat a.attester.val = UInt256.land (solcSlotWord σ ee (dbSlot word+⟨5⟩)) solcAddrMask := by
     have h := congrArg (fun ws : List UInt256 => ws[7]!) (storedAttestationRecord_words evm word)
     change UInt256.ofNat a.attester.val = UInt256.land (solcSlotWord evm.accountMap evm.executionEnv (dbSlot word+⟨5⟩)) solcAddrMask at h
@@ -35,8 +35,8 @@ theorem easRevokeGuards {evm : EVM.State} {ee : ExecutionEnv} {g : Sat256} {s0 :
     · intro h; simpa only [accountAddress_roundtrip] using congrArg AccountAddress.ofUInt256 h
     · intro h; rw [h]
   have hbi : UInt256.land (UInt256.shiftRight (solcSlotWord σ ee (dbSlot word+⟨5⟩)) ⟨160⟩) ⟨255⟩ ≠ ⟨0⟩ ↔ a.revocable = true := by
-    change _ ↔ (!(decide (UInt256.land (UInt256.shiftRight (EVM.storageLoad evm evm.executionEnv.codeOwner _) _) _ = ⟨0⟩))) = true
-    rw [hs.storageRead]
+    change _ ↔ (!(decide (UInt256.land (UInt256.shiftRight (evm.storage.load _) _) _ = ⟨0⟩))) = true
+    rw [hs.slotRead]
     simp only [Bool.not_eq_true',decide_eq_false_iff_not]
   have h0 := easRevokeUIDCheck v kind (by cases kind <;> simp only [revokeGuardTail,List.length_cons] <;> omega) hp hw rd
   rw [← huWord] at h0

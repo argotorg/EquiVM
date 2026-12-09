@@ -74,6 +74,6 @@ theorem updateBaseOutcome_result_perm {v evm account basic principal updated}
   unfold updateBaseOutcome at hu
   split_ifs at hu with hv hp
   cases hu
-  simpa only [storeUserBasic, storePackedWord, storageStore_executionEnv] using hp
+  simpa only [storeUserBasic, storePackedWord, setStorage_executionEnv] using hp
 
 end Benchmarks.CompoundIII.Comet

@@ -140,7 +140,8 @@ theorem catRelyBodyCore
   · have hauthStele : solcSlotWordAt callerSlot σ I = ⟨1⟩ := by
       exact hauthEvm
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (relySlotFor I) ⟨1⟩
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (relySlotFor I) ⟨1⟩)
     have hbodySplit :
         (I.perm = true → ExecTransitionBody config contract evm0 locals relyTransition.body
           (.returned { contract := contract, locals := locals } evm1 none)) ∧
@@ -162,8 +163,10 @@ theorem catRelyBodyCore
             evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
         have hstore :
-            (storageLocStore (Stele.EVM.storage evm0) (wordLoc (relySlotFor I)) (.int 1)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256_own evm0 (relySlotFor I) ⟨1⟩
+            (storageLocStore evm0.storage (wordLoc (relySlotFor I)) (.int 1)).map
+              evm0.setStorage = some evm1 :=
+          storageLocStore_plain
+            (storageLocStore_uint256 evm0.storage (relySlotFor I) ⟨1⟩)
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (ty := .elem (.int uint256Int)) (loc := wordLoc (relySlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
           (hbase := by simp [locals, wardsRef])
@@ -230,7 +233,8 @@ theorem catRelyBodyCore
       simpa [slot] using RD.stop hretPc' (by native_decide) (by simp)
     have haccounts :
         sstoreAccountMap I.codeOwner σ slot ⟨1⟩ = evm1.accountMap := by
-      simp [evm1, evm0, initState, storageStore_accountMap, hslot]
+      simp only [evm1, hslot]
+      exact (setStorage_storage_store_accountMap evm0 slot ⟨1⟩).symm
     have henc : returnEquiv ByteArray.empty none relyTransition.returnType := by
       rw [show relyTransition.returnType = [] by rfl]
       exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

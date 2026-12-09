@@ -17,20 +17,20 @@ theorem slot0CardinalityNextWord_toNat (old value : UInt256) (hfit : value.toNat
   rw [umul_toNat _ _ (by rw [hshift]; change _ < 2 ^ 256; omega), hshift]
 
 def storeSlot0CardinalityNext (evm : EVM.State) (value : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (slot0CardinalityNextWord (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) value)
+  modifyStorageWord evm ⟨0⟩ (fun old ↦ slot0CardinalityNextWord old value)
 
-theorem storageLocStore_slot0CardinalityNext (evm : EVM.State) (value : UInt256)
+theorem storageLocStore_slot0CardinalityNext (s : SlotMap) (value : UInt256)
     (hfit : value.toNat < 2 ^ 16) :
-    (storageLocStore (Stele.EVM.storage evm)
+    storageLocStore s
       { slot := ⟨0⟩, offset := 27, size := 2, type := .int (.uint ⟨16, by decide⟩), hbound := by decide }
-      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some (storeSlot0CardinalityNext evm value) := by
-  apply storageLocStore_packed_of_toNat evm _ _ value _
+      (.int (Int.ofNat value.toNat)) =
+      some (s.store ⟨0⟩ (slot0CardinalityNextWord (s.load ⟨0⟩) value)) := by
+  apply storageLocStore_packed_of_toNat s _ _ value _
     (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
   rw [slot0CardinalityNextWord_toNat _ _ hfit]
-  change _ = (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat % 2 ^ 216 +
+  change _ = (s.load ⟨0⟩).toNat % 2 ^ 216 +
     2 ^ 216 * (value.toNat % 2 ^ 16) +
-    2 ^ 232 * ((EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat / 2 ^ 232)
+    2 ^ 232 * ((s.load ⟨0⟩).toNat / 2 ^ 232)
   rw [Nat.mod_eq_of_lt hfit]
   simp only [Nat.mul_comm]
 
@@ -44,21 +44,21 @@ theorem assignSlot0CardinalityNext (evm : EVM.State) (locals imms : Store) (valu
     (loc := {slot := ⟨0⟩, offset := 27, size := 2, type := .int (.uint ⟨16, by decide⟩), hbound := by decide})
     hbase (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     rfl poolStorageBackend_eq rfl (Or.inl ⟨_, rfl⟩)
-  exact storageLocStore_slot0CardinalityNext evm value hfit
+  rw [storageLocStore_slot0CardinalityNext _ _ hfit]
+  rfl
 
 theorem storeSlot0CardinalityNext_accountMap (evm : EVM.State) (value : UInt256) :
     (storeSlot0CardinalityNext evm value).accountMap =
       sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨0⟩
         (slot0CardinalityNextWord (solcSlotWordAt ⟨0⟩ evm.accountMap evm.executionEnv) value) := by
-  rw [storeSlot0CardinalityNext, storageStore_accountMap,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨0⟩ rfl]
+  rw [storeSlot0CardinalityNext, modifyStorageWord_accountMap]
 
 theorem storeSlot0CardinalityNext_executionEnv (evm : EVM.State) (value : UInt256) :
     (storeSlot0CardinalityNext evm value).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  modifyStorageWord_executionEnv _ _ _
 
 theorem storeSlot0CardinalityNext_originalAccounts (evm : EVM.State) (value : UInt256) :
-    (storeSlot0CardinalityNext evm value).σ₀ = evm.σ₀ := storageStore_σ₀ _ _ _ _
+    (storeSlot0CardinalityNext evm value).σ₀ = evm.σ₀ := modifyStorageWord_σ₀ _ _ _
 
 theorem slot0CardinalityNext_lt (σ : AccountMap) (I : ExecutionEnv) :
     (slot0FieldWord 27 2 σ I).toNat < 2 ^ 16 :=

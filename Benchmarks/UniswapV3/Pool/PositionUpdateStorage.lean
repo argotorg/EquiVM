@@ -50,8 +50,8 @@ theorem positionUpdateOwedState_eq (a : PositionUpdateArgs) (original current : 
       modifyStorageWord current (solcMappingSlot ⟨7⟩ a.key + UInt256.ofNat 3)
         (positionOwedAddWord second (positionUpdateFeeRaw a original second)) := by
   unfold positionUpdateOwedState storePositionOwed modifyStorageWord
-  rw [positionOwedWord_eq, storageLoad_codeOwner_eq_solcSlotWordAt current current.executionEnv _ rfl]
-  congr 1
+  rw [positionOwedWord_eq, storage_load_eq_solcSlotWord]
+  refine congrArg current.setStorage (congrArg (SlotMap.store _ _) ?_)
   exact positionOwedAddWord_eq second _ _
 
 def positionUpdateOwedPairWord (a : PositionUpdateArgs) (evm : EVM.State) (old : UInt256) : UInt256 :=
@@ -72,7 +72,7 @@ def positionLiquidityMap (σ : AccountMap) (ee : ExecutionEnv) (key word : UInt2
 theorem SourceState.positionLiquidity {s0 : EVM.State} {ee : ExecutionEnv} {σ : AccountMap}
     {evm : EVM.State} (hs : SourceState s0 ee σ evm) (key word : UInt256) :
     SourceState s0 ee (positionLiquidityMap σ ee key word) (positionLiquidityState evm key word) :=
-  hs.readModifyWrite (solcMappingSlot ⟨7⟩ key) (fun old ↦ protocolFeeUpdateWord false old word)
+  hs.slotReadModifyWrite (solcMappingSlot ⟨7⟩ key) (fun old ↦ protocolFeeUpdateWord false old word)
 
 theorem SourceState.positionLast {s0 : EVM.State} {ee : ExecutionEnv} {σ : AccountMap}
     {evm : EVM.State} (hs : SourceState s0 ee σ evm) (key : UInt256) (second : Bool) (word : UInt256) :
@@ -81,7 +81,7 @@ theorem SourceState.positionLast {s0 : EVM.State} {ee : ExecutionEnv} {σ : Acco
         (solcMappingSlot ⟨7⟩ key + UInt256.ofNat (if second then 2 else 1)) word)
       (positionLastState evm key second word) := by
   simpa only [positionLastState, hs.env] using
-    hs.storageWrite (solcMappingSlot ⟨7⟩ key + UInt256.ofNat (if second then 2 else 1)) word
+    hs.slotWrite (solcMappingSlot ⟨7⟩ key + UInt256.ofNat (if second then 2 else 1)) word
 
 def positionUpdateGrowthMap (a : PositionUpdateArgs) (σ : AccountMap) (ee : ExecutionEnv) : AccountMap :=
   sstoreAccountMap ee.codeOwner
@@ -104,6 +104,6 @@ theorem SourceState.positionUpdateOwedPair {s0 : EVM.State} {ee : ExecutionEnv} 
     SourceState s0 ee (positionUpdateOwedMap a evm σ ee)
       (positionUpdateOwedState a evm (positionUpdateOwedState a evm current false) true) := by
   rw [positionUpdateOwedPair_eq]
-  exact hs.readModifyWrite (solcMappingSlot ⟨7⟩ a.key + UInt256.ofNat 3) (positionUpdateOwedPairWord a evm)
+  exact hs.slotReadModifyWrite (solcMappingSlot ⟨7⟩ a.key + UInt256.ofNat 3) (positionUpdateOwedPairWord a evm)
 
 end Benchmarks.UniswapV3.Pool

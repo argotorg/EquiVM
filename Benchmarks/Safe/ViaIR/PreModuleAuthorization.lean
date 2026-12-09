@@ -48,13 +48,13 @@ theorem safePreModuleAuthorizationTrace {I g s0 σ k C aw mem rdata}
     (UInt256.ofNat I.source.val) ⟨1⟩ hm
   change keccakWord ⟨0⟩ ⟨64⟩ (twoWordHashMem (UInt256.ofNat I.source.val) ⟨1⟩ mem) =
     mapSlot (UInt256.ofNat I.source.val) ⟨1⟩ at hh
-  have hlink : moduleLink evm (UInt256.ofNat I.source.val) =
+  have hlink : moduleLink evm.storage (UInt256.ofNat I.source.val) =
       moduleLinkAt σ I (UInt256.ofNat I.source.val) := by
     rw [moduleLink_eq_at, hee, hacc]
   have hmem : safeRuntime_block_10109_memory (ee := I) (mem := mem) =
       twoWordHashMem (UInt256.ofNat I.source.val) ⟨1⟩ mem := rfl
   have hguard : preModuleGuardWord evm = solcSlotWordAt moduleGuardSlot σ I := by
-    simp only [preModuleGuardWord, storageLoad_eq_solcSlotWord, hee, hacc]
+    simp only [preModuleGuardWord, storage_load_eq_solcSlotWord, hee, hacc]
     rfl
   simp only [safeRuntime_block_10109_stack, safeRuntime_block_9817_taken_stack,
     safeAddressMask, hmem] at h₂
@@ -69,7 +69,7 @@ theorem safePreModuleAuthorizationTrace {I g s0 σ k C aw mem rdata}
     (UInt256.isZero (moduleLinkAt σ I (UInt256.ofNat I.source.val)) ::
       value :: operation :: src :: ret :: ⟨0⟩ :: target :: preModuleGuardWord evm :: R) _ _ rdata σ _ _ at h₂
   rw [← hlink] at h₂
-  by_cases hz : moduleLink evm (UInt256.ofNat I.source.val) = ⟨0⟩
+  by_cases hz : moduleLink evm.storage (UInt256.ofNat I.source.val) = ⟨0⟩
   · refine Or.inl ⟨safePreModuleUnauthorizedTrace h₂ (by rw [hz]; decide)
       (by simp; omega), ?_⟩
     simp [preModuleAuthorized, hee, hz]

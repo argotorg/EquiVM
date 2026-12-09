@@ -887,10 +887,10 @@ theorem assign_fileIlkClipClipStorage (v : DogImmutables) (evm : EVM.State)
     {locals : Store} (I : ExecutionEnv) (hsz100 : 100 ≤ I.calldata.size)
     (hbase : locals.get? "ilks" = none)
     (hilk : locals.get? "ilk" = some (fileIlkClipIlkValue I)) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (fileIlkClipSlotFor I)
-      (setAddressOffset0Word
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fileIlkClipSlotFor I))
-        (fileIlkClipClipKey I))
+    let evm' := evm.setStorage
+      (evm.storage.store (fileIlkClipSlotFor I) (setAddressOffset0Word
+        (evm.storage.load (fileIlkClipSlotFor I))
+        (fileIlkClipClipKey I)))
     assignStorageRef? config { contract := contract, locals := locals, immutables := immStore v } evm
       .storage (ilksF (.var "ilk") "clip") (.address (fileIlkClipClip I)) =
         .ok ({ contract := contract, locals := locals, immutables := immStore v }, evm') := by
@@ -910,11 +910,11 @@ theorem assign_fileIlkClipClipStorage (v : DogImmutables) (evm : EVM.State)
       valueToKey?, fileIlkClipIlkKey, fileIlkClipIlkValue, hkeyLen, EvalResult.ofOption,
       EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc (fileIlkClipSlotFor I))
-          (.address (AccountAddress.ofNat (fileIlkClipClipKey I).toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc (fileIlkClipSlotFor I))
+          (.address (AccountAddress.ofNat (fileIlkClipClipKey I).toNat))).map evm.setStorage =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm (fileIlkClipSlotFor I) (fileIlkClipClipKey I)
+      storageLocStore_plain <| storageLocStore_address_offset0 evm.storage (fileIlkClipSlotFor I) (fileIlkClipClipKey I)
         (fileIlkClipClipKey_canonical I)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc (fileIlkClipSlotFor I)) (hleaf := by exact Or.inl ⟨_, rfl⟩)
@@ -945,11 +945,10 @@ theorem fileIlkClipSuccessSourceBodySplit {v : DogImmutables} {σ σ₀ A I}
     let locals := fileIlkClipLocals I
     let locals1 := fileIlkClipLocalsClipIlk I (fileIlkClipIlkValue I)
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evmCall evmCall.executionEnv.codeOwner
-      (fileIlkClipSlotFor I)
-      (setAddressOffset0Word
-        (Stele.EVM.storageLoad evmCall evmCall.executionEnv.codeOwner (fileIlkClipSlotFor I))
-        (fileIlkClipClipKey I))
+    let evm1 := evmCall.setStorage
+      (evmCall.storage.store (fileIlkClipSlotFor I) (setAddressOffset0Word
+        (evmCall.storage.load (fileIlkClipSlotFor I))
+        (fileIlkClipClipKey I)))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileIlkClipTransition.body
       (.returned { contract := contract, locals := locals1, immutables := immStore v } evm1 none) (immStore v)) ∧
       (I.perm = false → ExecTransitionBody config contract
@@ -3134,12 +3133,11 @@ theorem dogFileIlkClipBodyCoreOk {v : DogImmutables} {code : ByteArray}
               typedCallViaEVM config evmEvm (EVM.address (fileIlkClipClip I))
                 "ilk" 0 [] (z, evmPostEvm, out) false := by
             simpa [evmEvm, evmPostEvm] using hcallEvmRaw
-          let evmPostStele := evmPostEvm
+          let evmPostStele : EVM.State := evmPostEvm
           have hcallStele :
               typedCallViaEVM config evmStele (EVM.address (fileIlkClipClip I))
                 "ilk" 0 [] (z, evmPostStele, out) false := by
             simpa [evmStele, evmEvm, evmPostStele] using hcallEvm
-          have hStateCall : EVMStateEquiv evmPostEvm evmPostStele := ⟨rfl, rfl⟩
           cases z
           · simp only [Bool.false_eq_true, if_false] at rd2582 hcallStele
             have hrev := RD.dogFileIlkClipCallFailure hpatch rd2582 hosz (by simp)
@@ -3182,12 +3180,11 @@ theorem dogFileIlkClipBodyCoreOk {v : DogImmutables} {code : ByteArray}
                     hsz100 hretMatch] using hdecRaw
                 let actualSlot := solcMappingSlot ⟨1⟩ (fileIlkClipIlkWord I)
                 let sourceSlot := fileIlkClipSlotFor I
-                let evm1 := Stele.EVM.storageStore evmPostStele
-                  evmPostStele.executionEnv.codeOwner sourceSlot
-                  (setAddressOffset0Word
-                    (Stele.EVM.storageLoad evmPostStele evmPostStele.executionEnv.codeOwner
+                let evm1 := evmPostStele.setStorage
+                  (evmPostStele.storage.store sourceSlot (setAddressOffset0Word
+                    (evmPostStele.storage.load
                       sourceSlot)
-                    (fileIlkClipClipKey I))
+                    (fileIlkClipClipKey I)))
                 have hslotEq : actualSlot = sourceSlot := by
                   simpa [actualSlot, sourceSlot] using
                     (fileIlkClipSlotFor_eq (I := I) hsz100).symm
@@ -3209,37 +3206,19 @@ theorem dogFileIlkClipBodyCoreOk {v : DogImmutables} {code : ByteArray}
                 swap
                 · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode
                     (hbodySplit.2 hperm)
-                let evmPostStoreEvm := Stele.EVM.storageStore evmPostEvm
-                  evmPostEvm.executionEnv.codeOwner actualSlot
-                  (setAddressOffset0Word
-                    (Stele.EVM.storageLoad evmPostEvm evmPostEvm.executionEnv.codeOwner
-                      actualSlot)
-                    (fileIlkClipClipKey I))
-                have hloadEq :=
-                  hStateCall.storageLoad_codeOwner actualSlot
-                have hvalueEq :
-                    setAddressOffset0Word
-                        (Stele.EVM.storageLoad evmPostEvm
-                          evmPostEvm.executionEnv.codeOwner actualSlot)
-                        (fileIlkClipClipKey I) =
-                      setAddressOffset0Word
-                        (Stele.EVM.storageLoad evmPostStele
-                          evmPostStele.executionEnv.codeOwner actualSlot)
-                        (fileIlkClipClipKey I) := by
-                  rw [hloadEq]
-                have hStateStore : EVMStateEquiv evmPostStoreEvm evm1 := by
-                  simpa [evmPostStoreEvm, evm1, actualSlot, sourceSlot, hslotEq] using
-                    hStateCall.storageStore_codeOwner actualSlot hvalueEq
                 have haccounts :
                     Eq
                       (sstoreAccountMap I.codeOwner σ' actualSlot
                         (setAddressOffset0Word (solcSlotWord σ' I actualSlot)
                           (fileIlkClipClipKey I)))
                       evm1.accountMap := by
-                  have hacc := hStateStore.accountMap
-                  simpa [evmPostStoreEvm, evmPostEvm, evm1, actualSlot, sourceSlot,
-                    hslotEq, storageStore_accountMap, solcSlotWord, Stele.EVM.storageLoad,
-                    State.lookupAccount, Account.lookupStorage, initState] using hacc
+                  have h := setStorage_storage_store_accountMap evmPostStele sourceSlot
+                    (setAddressOffset0Word (evmPostStele.storage.load sourceSlot)
+                      (fileIlkClipClipKey I))
+                  rw [hslotEq]
+                  refine Eq.trans ?_ h.symm
+                  rw [storage_load_eq_solcSlotWord]
+                  rfl
                 exact hrdret.reEquivExecutionGen hcode hdispatch hdecode
                   (hbodySplit.1 hperm) haccounts henc
               · have hrev := RD.dogFileIlkClipMismatchRevert hpatch rd2623 hretMatch
@@ -3289,7 +3268,7 @@ theorem dogFileIlkClipBodyCoreOk {v : DogImmutables} {code : ByteArray}
             hpatch hswitch hwordClip hmemAuth hread64Auth hcodeSizeNe hdepth1024
             (by simp)
           let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-          let evmCall :=
+          let evmCall : EVM.State :=
             { evm0 with
               substate := (evm0.addAccessedAccount (EVM.address (fileIlkClipClip I))).substate }
           have hcallDepth :

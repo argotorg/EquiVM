@@ -125,7 +125,7 @@ def flapTailStmts : List Stmt :=
 
 def flapFlapperAddressOf (evm : EVM.State) : AccountAddress :=
   AccountAddress.ofNat
-    (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
+    (UInt256.land (evm.storage.load ⟨2⟩)
       solcAddrMask).toNat
 
 theorem evalExpr_flapFlapperStorage (evm : EVM.State) {locals : Store}
@@ -134,7 +134,7 @@ theorem evalExpr_flapFlapperStorage (evm : EVM.State) {locals : Store}
       .ok (.address (flapFlapperAddressOf evm)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := ({ base := "flapper", steps := [] } : EvaledStorageRef))
     (t := .address) (loc := addrLoc ⟨2⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm ⟨2⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage ⟨2⟩)
   · exact hbase
   · simp [flapperRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, addrSt]
@@ -148,10 +148,10 @@ theorem evalExpr_flapBumpStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "bump" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage bumpRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩).toNat)) := by
+        (evm.storage.load ⟨10⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flapBumpEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨10⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨10⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨10⟩)
   · exact hbase
   · simp [flapBumpEvaledRef, bumpRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -166,10 +166,10 @@ theorem evalExpr_flapHumpStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "hump" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage humpRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat)) := by
+        (evm.storage.load ⟨11⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := flapHumpEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨11⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨11⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨11⟩)
   · exact hbase
   · simp [flapHumpEvaledRef, humpRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -207,7 +207,7 @@ theorem flapFlapperAddressOf_eq_vowAddressReturnWord (evm : EVM.State)
       AccountAddress.ofUInt256 (solcAddressSlotWord ⟨2⟩ evm.accountMap I) := by
   rw [accountAddress_ofUInt256_eq_ofNat_toNat]
   simp [flapFlapperAddressOf, solcAddressSlotWord,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I ⟨2⟩ howner]
+    vowLoad_eq_solcSlotWordAt evm I ⟨2⟩ howner]
 
 theorem flapFlapperCode_pos_of_codeSize_ne (evm : EVM.State) (I : ExecutionEnv)
     (howner : evm.executionEnv.codeOwner = I.codeOwner)
@@ -254,15 +254,15 @@ theorem flapPrefixToDaiSuccess
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin0.toNat)])
     (hBumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin.storage.load ⟨10⟩ = BumpVal)
     (hsurplus0 : surplus0 = vatSin0 + BumpVal)
     (hsurplus0Fit : vatSin0.toNat + BumpVal.toNat < UInt256.size)
     (hHumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨11⟩ = HumpVal)
+      evmSin.storage.load ⟨11⟩ = HumpVal)
     (hsurplusNeed : surplusNeed = surplus0 + HumpVal)
     (hsurplusNeedFit : surplus0.toNat + HumpVal.toNat < UInt256.size)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -286,7 +286,7 @@ theorem flapPrefixToDaiSuccess
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -433,7 +433,7 @@ theorem flapSourceSurplus0AddOverflow
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin0.toNat)])
     (hBumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin.storage.load ⟨10⟩ = BumpVal)
     (hover : UInt256.size ≤ vatSin0.toNat + BumpVal.toNat) :
     let locals := (∅ : Store)
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -443,7 +443,7 @@ theorem flapSourceSurplus0AddOverflow
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -520,11 +520,11 @@ theorem flapSourceSurplusNeedAddOverflow
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin0.toNat)])
     (hBumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin.storage.load ⟨10⟩ = BumpVal)
     (hsurplus0 : surplus0 = vatSin0 + BumpVal)
     (hsurplus0Fit : vatSin0.toNat + BumpVal.toNat < UInt256.size)
     (hHumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨11⟩ = HumpVal)
+      evmSin.storage.load ⟨11⟩ = HumpVal)
     (hover : UInt256.size ≤ surplus0.toNat + HumpVal.toNat) :
     let locals := (∅ : Store)
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -535,7 +535,7 @@ theorem flapSourceSurplusNeedAddOverflow
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -654,15 +654,15 @@ theorem flapSourceInsufficientSurplus
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin0.toNat)])
     (hBumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin.storage.load ⟨10⟩ = BumpVal)
     (hsurplus0 : surplus0 = vatSin0 + BumpVal)
     (hsurplus0Fit : vatSin0.toNat + BumpVal.toNat < UInt256.size)
     (hHumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨11⟩ = HumpVal)
+      evmSin.storage.load ⟨11⟩ = HumpVal)
     (hsurplusNeed : surplusNeed = surplus0 + HumpVal)
     (hsurplusNeedFit : surplus0.toNat + HumpVal.toNat < UInt256.size)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -768,7 +768,7 @@ theorem flapKickThenCallFailure
     {evm evmKick : EVM.State} {outKick : ByteArray}
     {vatSin0 surplus0 surplusNeed vatDai vatSin1 freeSin debt BumpVal : UInt256}
     (hBumpLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evm.storage.load ⟨10⟩ = BumpVal)
     (hflapperCode :
       0 < (UInt256.ofNat
         ((evm.lookupAccount (flapFlapperAddressOf evm)).option 0
@@ -833,7 +833,7 @@ theorem flapKickThenDecodeRevert
     {evm evmKick : EVM.State} {outKick : ByteArray}
     {vatSin0 surplus0 surplusNeed vatDai vatSin1 freeSin debt BumpVal : UInt256}
     (hBumpLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evm.storage.load ⟨10⟩ = BumpVal)
     (hflapperCode :
       0 < (UInt256.ofNat
         ((evm.lookupAccount (flapFlapperAddressOf evm)).option 0
@@ -900,7 +900,7 @@ theorem flapKickThenSuccess
     {evm evmKick : EVM.State} {outKick : ByteArray}
     {vatSin0 surplus0 surplusNeed vatDai vatSin1 freeSin debt BumpVal id : UInt256}
     (hBumpLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evm.storage.load ⟨10⟩ = BumpVal)
     (hflapperCode :
       0 < (UInt256.ofNat
         ((evm.lookupAccount (flapFlapperAddressOf evm)).option 0
@@ -985,7 +985,7 @@ theorem flapPostDaiToKickSuccess
     (hownerDai : evmDai.executionEnv.codeOwner = I.codeOwner)
     (henough : surplusNeed.toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin1 :
       0 < (UInt256.ofNat
@@ -998,16 +998,16 @@ theorem flapPostDaiToKickSuccess
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin1.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin1 SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin1.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : debt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hdebtZero : debt = ⟨0⟩)
     (hBumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin.storage.load ⟨10⟩ = BumpVal)
     (hflapperCode :
       0 < (UInt256.ofNat
         ((evmSin.lookupAccount (flapFlapperAddressOf evmSin)).option 0
@@ -1228,15 +1228,15 @@ theorem flapSourceBlockSuccess
       config.externalABI.decode? "sin" outSin0 =
         some [.int (Int.ofNat vatSin0.toNat)])
     (hBumpLoad0 :
-      Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin0.storage.load ⟨10⟩ = BumpVal)
     (hsurplus0 : surplus0 = vatSin0 + BumpVal)
     (hsurplus0Fit : vatSin0.toNat + BumpVal.toNat < UInt256.size)
     (hHumpLoad0 :
-      Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨11⟩ = HumpVal)
+      evmSin0.storage.load ⟨11⟩ = HumpVal)
     (hsurplusNeed : surplusNeed = surplus0 + HumpVal)
     (hsurplusNeedFit : surplus0.toNat + HumpVal.toNat < UInt256.size)
     (hvatLoadSin0 :
-      Stele.EVM.storageLoad evmSin0 evmSin0.executionEnv.codeOwner ⟨1⟩ =
+      evmSin0.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -1251,7 +1251,7 @@ theorem flapSourceBlockSuccess
     (hownerDai : evmDai.executionEnv.codeOwner = I.codeOwner)
     (henough : surplusNeed.toNat ≤ vatDai.toNat)
     (hvatLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨1⟩ =
+      evmDai.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeSin1 :
       0 < (UInt256.ofNat
@@ -1264,16 +1264,16 @@ theorem flapSourceBlockSuccess
       config.externalABI.decode? "sin" outSin1 =
         some [.int (Int.ofNat vatSin1.toNat)])
     (hSinLoad1 :
-      Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin1.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin1 SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin1.toNat)
     (hAshLoad1 :
-      Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin1.storage.load ⟨6⟩ = AshVal)
     (hdebt : debt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hdebtZero : debt = ⟨0⟩)
     (hBumpLoad1 :
-      Stele.EVM.storageLoad evmSin1 evmSin1.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin1.storage.load ⟨10⟩ = BumpVal)
     (hflapperCode :
       0 < (UInt256.ofNat
         ((evmSin1.lookupAccount (flapFlapperAddressOf evmSin1)).option 0
@@ -1353,7 +1353,7 @@ theorem vowFlapSurplus0AddOverflowBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin0.toNat)])
     (hBumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin.storage.load ⟨10⟩ = BumpVal)
     (hBumpEvm : BumpVal = solcSlotWordAt ⟨10⟩ acc I)
     (hover : UInt256.size ≤ vatSin0.toNat + BumpVal.toNat) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
@@ -1392,11 +1392,11 @@ theorem vowFlapSurplusNeedAddOverflowBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin0.toNat)])
     (hBumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin.storage.load ⟨10⟩ = BumpVal)
     (hsurplus0 : surplus0 = vatSin0 + BumpVal)
     (hsurplus0Fit : vatSin0.toNat + BumpVal.toNat < UInt256.size)
     (hHumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨11⟩ = HumpVal)
+      evmSin.storage.load ⟨11⟩ = HumpVal)
     (hHumpEvm : HumpVal = solcSlotWordAt ⟨11⟩ acc I)
     (hover : UInt256.size ≤ surplus0.toNat + HumpVal.toNat) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
@@ -1439,15 +1439,15 @@ theorem vowFlapDai0InsufficientSurplusBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin0.toNat)])
     (hBumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨10⟩ = BumpVal)
+      evmSin.storage.load ⟨10⟩ = BumpVal)
     (hsurplus0 : surplus0 = vatSin0 + BumpVal)
     (hsurplus0Fit : vatSin0.toNat + BumpVal.toNat < UInt256.size)
     (hHumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨11⟩ = HumpVal)
+      evmSin.storage.load ⟨11⟩ = HumpVal)
     (hsurplusNeed : surplusNeed = surplus0 + HumpVal)
     (hsurplusNeedFit : surplus0.toNat + HumpVal.toNat < UInt256.size)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat

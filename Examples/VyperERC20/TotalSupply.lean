@@ -44,7 +44,7 @@ theorem erc20TotalSupplyBodyReturns (evm : EVM.State) (locals : Store)
     (hlocals : locals.get? "totalSupply" = none) :
     ExecTransitionBody vyperERC20Config erc20Contract evm locals ERC20.totalSupplyTransition.body
       (.returned { contract := erc20Contract, locals := locals } evm
-        (some [(.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat))])) := by
+        (some [(.int (Int.ofNat (evm.storage.load ⟨2⟩).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       have her : evalStorageRef vyperERC20Config { contract := erc20Contract, locals := locals } evm
@@ -54,8 +54,10 @@ theorem erc20TotalSupplyBodyReturns (evm : EVM.State) (locals : Store)
       have hty : storageTypeAt? erc20Contract.storage ({ base := "totalSupply", steps := [] } : EvaledStorageRef)
           = some (.elem (.int uint256Int)) := by
         decide
-      exact evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl) (hbase := hlocals)
-        (her := her) (hty := hty) (hloc := vyperERC20Config_storage_totalSupply))
+      rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .int uint256Int)
+        (hbase := hlocals) (her := her) (hty := hty)
+        (hloc := vyperERC20Config_storage_totalSupply)]
+      erw [storageLocLoad_uint256])
 
 macro "vyper_erc20_runtime_decode" : tactic =>
   `(tactic| native_decide)
@@ -244,10 +246,11 @@ theorem erc20TotalSupplyBodyCore
         (.returned { contract := erc20Contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (totalSupplyWord σ I).toNat))])) := by
-    simpa [totalSupplyWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      erc20TotalSupplyBodyReturns
+    have h := erc20TotalSupplyBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    rw [storage_initState_load] at h
+    exact h
   exact (erc20X_totalSupplyFromEntry (g := Sat256.ofUInt256 g) hwv hreach)
     |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
       (returnEquiv_of_encode (Reasoning.Theory.uint256ReturnEncoding (totalSupplyWord σ I)))

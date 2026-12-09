@@ -98,8 +98,9 @@ theorem evalExpr_daiJoinLiveStorage {evm : EVM.State} {locals : Store}
     (by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
     (by
-      simpa [exitLiveWord, solcSlotWordAt] using
-        storageLocLoad_uint256_own evm ⟨3⟩)
+      have h := storageLocLoad_uint256 evm.storage ⟨3⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [exitLiveWord, solcSlotWordAt] using h)
 
 theorem evalExpr_daiJoinLiveGuard_false {evm : EVM.State} {locals : Store}
     (hlive :

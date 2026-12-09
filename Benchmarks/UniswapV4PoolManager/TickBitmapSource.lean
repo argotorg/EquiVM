@@ -8,9 +8,9 @@ namespace Benchmarks.UniswapV4PoolManager
 set_option maxRecDepth 5000
 
 def tickBitmapPost (evm : EVM.State) (id : UInt256) (tick spacing : Int) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (tickBitmapSlot id (tickBitmapPosition tick spacing))
+  evm.setStorage (evm.storage.store (tickBitmapSlot id (tickBitmapPosition tick spacing))
     (UInt256.xor (tickBitmapWord evm id (tickBitmapPosition tick spacing))
-      (tickBitmapMask (tickBitmapCompressed tick spacing)))
+      (tickBitmapMask (tickBitmapCompressed tick spacing))))
 def tickBitmapResult (f : Frame) (evm : EVM.State) (id : UInt256) (tick spacing : Int) : ExecResult :=
   if tickBitmapAligned tick spacing then
     if evm.executionEnv.perm = false then .staticViolation else .returned f (tickBitmapPost evm id tick spacing) none

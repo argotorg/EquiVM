@@ -14,8 +14,9 @@ namespace Benchmarks.WETH9
     reverting if the transfer fails. -/
 theorem weth9WithdrawBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = weth9Bytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (weth9SelBytes 4)) :
+    (hsel : selIs I (weth9SelBytes 4)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (weth9SelBytes 4) (by native_decide) hsel
   have hdisp := weth9SelectorDispatchWithdraw hsel
@@ -24,10 +25,8 @@ theorem weth9WithdrawBodyCore {σ σ₀ A I} {g : UInt256}
   -- Stele-side facts, reused across the call branches
   have hsrcS : evmS.executionEnv = I := rfl
   have hwvS' : evmS.executionEnv.weiValue = I.weiValue := rfl
-  have hstoreLoadS : Stele.EVM.storageLoad evmS I.codeOwner (callerBalSlot I)
-      = solcSlotWord σ I (callerBalSlot I) := by
-    simp [evmS, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, initState,
-      Ethereum.Account.lookupStorage]
+  have hex : CodeOwnerExists evmS := codeOwnerExists_initState hacc
+  have hself : evmS.setStorage acc.storage = evmS := setStorage_initState_self hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz36 : 36 ≤ I.calldata.size
     · -- decode succeeds; reach the body
@@ -37,27 +36,26 @@ theorem weth9WithdrawBodyCore {σ σ₀ A I} {g : UInt256}
       by_cases hle : (withdrawWadWord I).toNat ≤ (solcSlotWord σ I (callerBalSlot I)).toNat
       · -- `balanceOf[caller] ≥ wad`: store + external call
         have hleLoadS : (withdrawWadWord I).toNat ≤
-            (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner (callerBalSlot I)).toNat := by
-          rw [show evmS.executionEnv.codeOwner = I.codeOwner from rfl, hstoreLoadS]; exact hle
+            (SlotMap.load acc.storage (callerBalSlot I)).toNat := by
+          rw [← solcSlotWord_of_get? hacc]; exact hle
         by_cases hperm : I.perm = true
         swap
         · have hp : I.perm = false := by simpa using hperm
           have hstatic := permSplit_false hp
             (weth9WithdrawReachStoreSplit (g := gs) hle h1395)
-          have hbody := weth9WithdrawBodyStatic evmS I hsrcS
+          have hbody := weth9WithdrawBodyStatic hex acc.storage I hsrcS
             (by simpa [evmS, initState] using hwv) hleLoadS
             (by simpa [evmS, initState] using hp)
+          rw [hself] at hbody
           exact weth9ReEquivExecStatic hcode hstatic hdisp hdec hbody
-        set evmSZero := withdrawStoreState evmS I with hevmSZero
-        have hStoreMap : withdrawStoreMap σ I = evmSZero.accountMap := by
-          simpa [hevmSZero, withdrawStoreMap] using
-            (withdrawStoreState_accountMap (σ := σ) (σ₀ := σ₀) (A := A)
-              (I := I) (g := gs)).symm
+        set evmSZero := evmS.setStorage (withdrawSlots acc.storage I) with hevmSZero
+        have hStoreMap : withdrawStoreMap σ I = evmSZero.accountMap :=
+          (withdrawSlots_accountMap (σ₀ := σ₀) (A := A) (g := gs) hacc).symm
         -- the source's transfer target and value
         have hAddressId (a : AccountAddress) : EVM.address a = a := by
           apply Fin.ext; simp [EVM.address, EVM.uintN]; exact Nat.mod_eq_of_lt a.isLt
         have hZeroEnv : evmSZero.executionEnv = I := by
-          rw [hevmSZero, withdrawStoreState_executionEnv]; exact hsrcS
+          rw [hevmSZero, setStorage_executionEnv]; exact hsrcS
         have hTargetEq : EVM.address evmSZero.executionEnv.source
             = AccountAddress.ofUInt256 (solcSourceWord I) := by
           rw [hZeroEnv, hAddressId,
@@ -75,8 +73,9 @@ theorem weth9WithdrawBodyCore {σ σ₀ A I} {g : UInt256}
             apply callViaEVM.callNotMade rfl rfl
             rintro ⟨_, hdepthNe⟩
             exact hdepthNe (by rw [hZeroEnv]; exact hdepthEq)
-          have hbody := weth9WithdrawBodyReverts_callFailure (hperm := by assumption) evmS evmSFail I ByteArray.empty
-            hsrcS (by rw [hwvS']; exact hwv) hleLoadS (by rw [← hevmSZero]; exact hcall)
+          have hbody := weth9WithdrawBodyReverts_callFailure (hperm := by assumption) hex acc.storage
+            I ByteArray.empty hsrcS (by rw [hwvS']; exact hwv) hleLoadS hcall
+          rw [hself] at hbody
           exact weth9ReEquivExecRev hcode hrev hdisp hdec hbody
         · have hdepthLt : I.depth.val < 1024 :=
             lt_of_le_of_ne (Nat.le_of_lt_succ I.depth.isLt) (fun h => hdepthEq (Fin.ext h))
@@ -108,11 +107,7 @@ theorem weth9WithdrawBodyCore {σ σ₀ A I} {g : UInt256}
                   simp [hevmEZero, hevmS]
                 _ = {evmS with accountMap := evmSZero.accountMap} := by
                   exact congrArg (fun accounts => {evmS with accountMap := accounts}) hMap
-                _ = evmSZero := by
-                  rw [hevmSZero]
-                  unfold withdrawStoreState Stele.EVM.storageStore
-                  cases evmS.lookupAccount evmS.executionEnv.codeOwner <;>
-                    simp [Option.option, State.setAccount]
+                _ = evmSZero := setStorage_eq_accountMap_update evmS _
             set evmSCall : EVM.State :=
               { evmSZero with accountMap := σ', substate := A' }
               with hevmSCall
@@ -122,12 +117,14 @@ theorem weth9WithdrawBodyCore {σ σ₀ A I} {g : UInt256}
               simpa [← hZeroState, hevmSCall, hevmECall] using hcallE
             cases z
             · -- call failed: revert
-              have hbody := weth9WithdrawBodyReverts_callFailure (hperm := by assumption) evmS evmSCall I o
-                hsrcS (by rw [hwvS']; exact hwv) hleLoadS (by rw [← hevmSZero]; exact hcallS)
+              have hbody := weth9WithdrawBodyReverts_callFailure (hperm := by assumption) hex
+                acc.storage I o hsrcS (by rw [hwvS']; exact hwv) hleLoadS hcallS
+              rw [hself] at hbody
               exact weth9ReEquivExecRev hcode (weth9WithdrawFailureTail hosz rd1470) hdisp hdec hbody
             · -- call succeeded: return
-              have hbody := weth9WithdrawBodyReturns_success (hperm := by assumption) evmS evmSCall I o
-                hsrcS (by rw [hwvS']; exact hwv) hleLoadS (by rw [← hevmSZero]; exact hcallS)
+              have hbody := weth9WithdrawBodyReturns_success (hperm := by assumption) hex
+                acc.storage I o hsrcS (by rw [hwvS']; exact hwv) hleLoadS hcallS
+              rw [hself] at hbody
               refine weth9ReEquivExecGen hcode (weth9WithdrawSuccessTail hperm rd1470) hdisp hdec
                 hbody ?_ (returnEquiv.fallthrough (dvs := []) rfl rfl (by native_decide))
               simp [hevmSCall]
@@ -144,15 +141,17 @@ theorem weth9WithdrawBodyCore {σ σ₀ A I} {g : UInt256}
               rw [wordOfInt_ofNat_toNat, show evmSZero.executionEnv.codeOwner = I.codeOwner from by
                 rw [hZeroEnv]] at hvalueBal
               exact hbalance (by rw [hStoreMap]; exact hvalueBal)
-            have hbody := weth9WithdrawBodyReverts_callFailure (hperm := by assumption) evmS evmSFail I ByteArray.empty
-              hsrcS (by rw [hwvS']; exact hwv) hleLoadS (by rw [← hevmSZero]; exact hcall)
+            have hbody := weth9WithdrawBodyReverts_callFailure (hperm := by assumption) hex
+              acc.storage I ByteArray.empty hsrcS (by rw [hwvS']; exact hwv) hleLoadS hcall
+            rw [hself] at hbody
             exact weth9ReEquivExecRev hcode hrev hdisp hdec hbody
       · -- `balanceOf[caller] < wad`: `require` reverts
         have hlt : (solcSlotWord σ I (callerBalSlot I)).toNat < (withdrawWadWord I).toNat := by
           omega
-        have hltS : (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner (callerBalSlot I)).toNat
+        have hltS : (evmS.storage.load (callerBalSlot I)).toNat
             < (withdrawWadWord I).toNat := by
-          rw [show evmS.executionEnv.codeOwner = I.codeOwner from rfl, hstoreLoadS]
+          rw [show evmS.storage = acc.storage from storage_initState hacc,
+            ← solcSlotWord_of_get? hacc]
           exact hlt
         have hrev := weth9WithdrawRequireRev hlt h1395
         have hbody := weth9WithdrawBodyReverts_geFalse evmS I hsrcS (by rw [hwvS']; exact hwv) hltS

@@ -1580,7 +1580,7 @@ word); the Stele layout (`Stele.SolidityLayout`) computes exactly
 and slot into scratch memory and runs `KECCAK256`, and `RD.keccak256` pushes
 `UInt256.ofNat (fromByteArrayBigEndian (KEC …))`.  These lemmas bridge the two representations so a
 mapping `SLOAD`/`SSTORE` at the EVM-computed slot couples to the Stele storage ref's slot, and
-`RD.sload`'s pushed value couples to the Stele `storageLoad`.  The byte-preimage (that the scratch
+`RD.sload`'s pushed value couples to the Stele slot-map read.  The byte-preimage (that the scratch
 memory reads back as `key ++ slot`) and the partial-slot store decoding are reused from the existing
 memory/`storageLocStore` lemmas; these supply the mapping-specific keccak-slot identities. -/
 

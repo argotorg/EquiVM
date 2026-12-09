@@ -101,7 +101,7 @@ theorem hashMem6_size (I : ExecutionEnv) : (hashMem6 I).size = 64 := by
 /-- `entries(uint256)`: the theorem `Correct.lean` routes selector 8 to. -/
 theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (registrySelBytes 8)) :
+    (hsel : selIs I (registrySelBytes 8)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 8) rfl hsel
   obtain ⟨_, _, rd⟩ := registryReachEntriesBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
@@ -140,7 +140,7 @@ theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
         (er := { base := "entries", steps := [.mindex (.int (Int.ofNat (argWord I).toNat)), .field "account"] })
         (loc := vyperWordLoc (entrySlot (argWord I)) .address) (hbase := hbase)
         (her := evalEntryRef _ _ _ _ (store_get_self _ _ _)) (hty := rfl) (hloc := rfl),
-      storageLocLoad_vyperWord, storageLoad_initState_ofUInt256_solcSlotWordAt]
+      storageLocLoad_vyperWord, slotLoad_initState_solcSlotWordAt]
     rfl
   have h2 : evalExpr? config (frame (entriesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.storage (entryField (.var "arg0") "weight")) =
@@ -149,7 +149,7 @@ theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
         (er := { base := "entries", steps := [.mindex (.int (Int.ofNat (argWord I).toNat)), .field "weight"] })
         (physicalSlot := entrySlot (argWord I) + UInt256.ofNat 1) (hbase := hbase)
         (her := evalEntryRef _ _ _ _ (store_get_self _ _ _)) (hty := rfl) (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
   have h3 : evalExpr? config (frame (entriesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.storage (entryField (.var "arg0") "active")) =
       .ok (wordToElem .bool (solcSlotWordAt (entrySlot (argWord I) + UInt256.ofNat 2) σ I)) := by
@@ -157,7 +157,7 @@ theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
         (er := { base := "entries", steps := [.mindex (.int (Int.ofNat (argWord I).toNat)), .field "active"] })
         (loc := vyperWordLoc (entrySlot (argWord I) + UInt256.ofNat 2) .bool) (hbase := hbase)
         (her := evalEntryRef _ _ _ _ (store_get_self _ _ _)) (hty := rfl) (hloc := rfl),
-      storageLocLoad_vyperWord, storageLoad_initState_ofUInt256_solcSlotWordAt]
+      storageLocLoad_vyperWord, slotLoad_initState_solcSlotWordAt]
   have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (entriesStore I)
       entriesTransition.body
       (.returned (frame (entriesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)

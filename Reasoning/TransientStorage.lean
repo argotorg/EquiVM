@@ -28,53 +28,46 @@ theorem codeOwnerTransientWord_initState {σ σ₀ A I} {g : Sat256}
 
 theorem setTransient_of_get? {evm : EVM.State} {acc : Account}
     (hacc : evm.accountMap.get? evm.executionEnv.codeOwner = some acc) (s : SlotMap) :
-    Stele.EVM.setTransient evm s =
+    evm.setTransient s =
       evm.setAccount evm.executionEnv.codeOwner { acc with tstorage := s } := by
-  simp [Stele.EVM.setTransient, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
+  simp [EVM.State.setTransient, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
     Option.option]
 
 theorem setTransient_of_get?_none {evm : EVM.State}
     (hmissing : evm.accountMap.get? evm.executionEnv.codeOwner = none) (s : SlotMap) :
-    Stele.EVM.setTransient evm s = evm := by
-  simp [Stele.EVM.setTransient, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?,
+    evm.setTransient s = evm := by
+  simp [EVM.State.setTransient, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?,
     hmissing, Option.option]
 
 theorem transient_of_get? {evm : EVM.State} {acc : Account}
     (hacc : evm.accountMap.get? evm.executionEnv.codeOwner = some acc) :
-    Stele.EVM.transient evm = acc.tstorage := by
-  simp [Stele.EVM.transient, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
+    evm.transient = acc.tstorage := by
+  simp [EVM.State.transient, State.lookupAccount, -Std.ExtTreeMap.get?_eq_getElem?, hacc,
     Option.option]
 
 @[simp] theorem setTransient_executionEnv (evm : EVM.State) (s : SlotMap) :
-    (Stele.EVM.setTransient evm s).executionEnv = evm.executionEnv := by
-  unfold Stele.EVM.setTransient
+    (evm.setTransient s).executionEnv = evm.executionEnv := by
+  unfold EVM.State.setTransient
   cases evm.lookupAccount evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
 
 @[simp] theorem setTransient_substate (evm : EVM.State) (s : SlotMap) :
-    (Stele.EVM.setTransient evm s).substate = evm.substate := by
-  unfold Stele.EVM.setTransient
+    (evm.setTransient s).substate = evm.substate := by
+  unfold EVM.State.setTransient
   cases evm.lookupAccount evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
 
 @[simp] theorem setTransient_σ₀ (evm : EVM.State) (s : SlotMap) :
-    (Stele.EVM.setTransient evm s).σ₀ = evm.σ₀ := by
-  unfold Stele.EVM.setTransient
+    (evm.setTransient s).σ₀ = evm.σ₀ := by
+  unfold EVM.State.setTransient
   cases evm.lookupAccount evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
 
-theorem transient_setTransient {evm : EVM.State}
-    (hex : evm.accountMap.get? evm.executionEnv.codeOwner ≠ none) (s : SlotMap) :
-    Stele.EVM.transient (Stele.EVM.setTransient evm s) = s := by
-  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hex
-  rw [setTransient_of_get? hacc]
-  simp [Stele.EVM.transient, State.lookupAccount, State.setAccount, Option.option]
-
 @[simp] theorem setTransient_setTransient (evm : EVM.State) (s₁ s₂ : SlotMap) :
-    Stele.EVM.setTransient (Stele.EVM.setTransient evm s₁) s₂ =
-      Stele.EVM.setTransient evm s₂ := by
+    (evm.setTransient s₁).setTransient s₂ =
+      evm.setTransient s₂ := by
   cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
   | none => rw [setTransient_of_get?_none hacc, setTransient_of_get?_none hacc]
   | some acc =>
-      have hacc' : (Stele.EVM.setTransient evm s₁).accountMap.get?
-          (Stele.EVM.setTransient evm s₁).executionEnv.codeOwner =
+      have hacc' : (evm.setTransient s₁).accountMap.get?
+          (evm.setTransient s₁).executionEnv.codeOwner =
             some { acc with tstorage := s₁ } := by
         rw [setTransient_of_get? hacc]
         simp [State.setAccount]
@@ -83,7 +76,7 @@ theorem transient_setTransient {evm : EVM.State}
       simp [State.setAccount, extTreeMap_insert_insert_self]
 
 @[simp] theorem setTransient_transient (evm : EVM.State) :
-    Stele.EVM.setTransient evm (Stele.EVM.transient evm) = evm := by
+    evm.setTransient evm.transient = evm := by
   cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
   | none => exact setTransient_of_get?_none hacc _
   | some acc =>
@@ -120,18 +113,6 @@ theorem transientStore_accountMap (evm : EVM.State) (addr : AccountAddress)
   | some acc => simp [Option.option, State.setAccount, Account.updateTransientStorage]
 
 
-theorem transientStore_absent (evm : EVM.State) (addr : AccountAddress)
-    (hmissing : evm.accountMap.get? addr = none) (slot val : UInt256) :
-    Stele.EVM.transientStore evm addr slot val = evm := by
-  simp [Stele.EVM.transientStore, State.lookupAccount,
-    -Std.ExtTreeMap.get?_eq_getElem?, hmissing, Option.option]
-
-
-
-
-
-
-
 theorem transientStore_σ₀ (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
     (Stele.EVM.transientStore evm addr slot val).σ₀ = evm.σ₀ := by
   simp only [Stele.EVM.transientStore, State.lookupAccount]
@@ -165,7 +146,7 @@ end EVMStateEquiv
 /-! ## Scalar `.transient` reads and writes
 
 The transient backend is a Solidity backend (`solidityTransientStorage!` expands to
-`solidityStorageBackend`), applied to `Stele.EVM.transient`. -/
+`solidityStorageBackend`), applied to `EVM.State.transient`. -/
 
 /-- Resolve a transient reference from the transient declarations. -/
 theorem resolveTransientStorageRef?_ok {cfg : Config} {stele : Frame} {evm : EVM.State}
@@ -185,7 +166,7 @@ theorem evalExpr_transient_scalar {cfg : Config} {layout : StorageLayout}
     (hbackend : cfg.transientBackend = solidityStorageBackend layout)
     (hloc : layout er = some (.leaf loc)) :
     evalExpr? cfg stele evm (.transient slot) =
-      .ok (storageLocLoad (Stele.EVM.transient evm) loc) := by
+      .ok (storageLocLoad evm.transient loc) := by
   rw [evalExpr?]
   simp only [resolveTransientStorageRef?_ok her hty, bind, EvalResult.bind, hbackend,
     solidityStorageBackend_read_elem layout er t _ loc hloc]
@@ -198,7 +179,7 @@ theorem evalExpr_transient_scalar_value {cfg : Config} {layout : StorageLayout}
     (hty : storageTypeAt? stele.contract.transient er = some (.elem t))
     (hbackend : cfg.transientBackend = solidityStorageBackend layout)
     (hloc : layout er = some (.leaf loc))
-    (hload : storageLocLoad (Stele.EVM.transient evm) loc = value) :
+    (hload : storageLocLoad evm.transient loc = value) :
     evalExpr? cfg stele evm (.transient slot) = .ok value := by
   rw [evalExpr_transient_scalar her hty hbackend hloc]
   exact congrArg EvalResult.ok hload
@@ -213,10 +194,10 @@ theorem assignStorageRef_transient_scalar_value {cfg : Config} {layout : Storage
     (hbackend : cfg.transientBackend = solidityStorageBackend layout)
     (hloc : layout er = some (.leaf loc))
     (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (hstore : (storageLocStore (Stele.EVM.transient evm) loc value).map
-      (Stele.EVM.setTransient evm) = some evm') :
+    (hstore : (storageLocStore evm.transient loc value).map
+      evm.setTransient = some evm') :
     assignStorageRef? cfg stele evm .transient slot value = .ok (stele, evm') := by
-  cases hs : storageLocStore (Stele.EVM.transient evm) loc value with
+  cases hs : storageLocStore evm.transient loc value with
   | none => rw [hs] at hstore; cases hstore
   | some s' =>
       rw [hs] at hstore
@@ -237,33 +218,9 @@ theorem assignStorageRef_transient_scalar {cfg : Config} {layout : StorageLayout
     (hbackend : cfg.transientBackend = solidityStorageBackend layout)
     (hloc : layout er = some (.leaf loc))
     (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (hstore : (storageLocStore (Stele.EVM.transient evm) loc (.int n)).map
-      (Stele.EVM.setTransient evm) = some evm') :
+    (hstore : (storageLocStore evm.transient loc (.int n)).map
+      evm.setTransient = some evm') :
     assignStorageRef? cfg stele evm .transient slot (.int n) = .ok (stele, evm') :=
   assignStorageRef_transient_scalar_value her hty hbackend hloc hleaf hstore
-
-theorem assignStorageRef_transient_bool_word {cfg : Config} {layout : StorageLayout}
-    {stele : Frame} {evm evm' : EVM.State} {slot : StorageRef}
-    {er : EvaledStorageRef} {ty : StorageType} {loc : StorageLoc} {word : UInt256}
-    (her : evalTransientStorageRef cfg stele evm slot = .ok er)
-    (hty : storageTypeAt? stele.contract.transient er = some ty)
-    (hbackend : cfg.transientBackend = solidityStorageBackend layout)
-    (hloc : layout er = some (.leaf loc))
-    (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (hstore : (storageLocStore (Stele.EVM.transient evm) loc (wordToElem .bool word)).map
-      (Stele.EVM.setTransient evm) = some evm') :
-    assignStorageRef? cfg stele evm .transient slot (wordToElem .bool word) =
-      .ok (stele, evm') :=
-  assignStorageRef_transient_scalar_value her hty hbackend hloc hleaf hstore
-
-/-- Clear an elementary leaf of a Solidity backend's storage map (persistent or transient). -/
-theorem clearStorage_elem {B : StorageBackend} {layout : StorageLayout}
-    {s s' : SlotMap} {er : EvaledStorageRef} {t : ABI.ElemType} {loc : StorageLoc}
-    (hbackend : B = solidityStorageBackend layout)
-    (hloc : layout er = some (.leaf loc))
-    (hstore : storageLocStore s loc (.int 0) = some s') :
-    B.clear er (.elem t) s = .ok s' := by
-  simp [hbackend, solidityStorageBackend, solidityClearStorage?,
-    solidityLeafLoc?_of_leaf hloc, hstore, EvalResult.ofOption, EvalResult.bind, bind]
 
 end Reasoning.Theory

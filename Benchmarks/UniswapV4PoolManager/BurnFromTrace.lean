@@ -27,7 +27,7 @@ theorem burnFromTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.St
     burnFromTraceResult v I g s0 evm sender id amount := by
   have hop : operatorWord evm sender (accountWord I.source) =
       UInt256.land (solcSlotWordAt (operatorSlot sender (accountWord I.source)) evm.accountMap I) ⟨255⟩ := by
-    rw [operatorWord, storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])]
+    rw [operatorWord, storage_load_eq_solcSlotWordAt evm I _ hI]
     rfl
   have hneedIff : transferFromNeedsAllowance evm sender ↔
       accountWord I.source ≠ sender ∧
@@ -37,7 +37,7 @@ theorem burnFromTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.St
       solcSlotWordAt (allowanceSlot sender (accountWord I.source) id) evm.accountMap I := by
     unfold transferFromAllowed
     rw [hI]
-    exact storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])
+    exact storage_load_eq_solcSlotWordAt evm I _ hI
   rw [burnFromTraceResult]
   generalize hallowed : transferFromAllowed evm sender id = allowed at hread ⊢
   by_cases hneed : transferFromNeedsAllowance evm sender
@@ -76,11 +76,11 @@ theorem burnFromTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.St
             (Bool.eq_true_of_not_eq_false hp) hstore
           have hacc : sstoreAccountMap I.codeOwner evm.accountMap (allowanceSlot sender (accountWord I.source) id)
               (UInt256.sub allowed amount) = (transferFromAllowancePost evm sender id amount).accountMap := by
-            rw [transferFromAllowancePost, storageStore_accountMap, hI, hallowed]
+            rw [transferFromAllowancePost, setStorage_storage_store_accountMap, hI, hallowed]
           rw [hacc] at hbalance
           have hmemS := tripleMappingMemory_size sender (accountWord I.source) id ⟨5⟩ hmemA
           exact balanceBurnTrace v (by simp only [List.length_cons]; omega) hmemS
-            ((storageStore_executionEnv _ _ _ _).trans hI) hbalance
+            ((setStorage_executionEnv _ _).trans hI) hbalance
       · rw [if_neg hfit]
         exact checkedSubReverts v (by simp only [balanceBurnStack, List.length_cons]; omega) (Nat.lt_of_not_ge hfit) hsub
   · rw [if_neg hneed]

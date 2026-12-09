@@ -18,8 +18,12 @@ variable {σ σ₀ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv}
 theorem safeAddownerwiththresholdBodyCore
     (hcode : I.code = safeBytecode)
     (hsize : I.calldata.size < UInt256.size)
-    (hdispatch : selectorDispatchMsg contract I.calldata = some addownerwiththresholdTransition) :
+    (hdispatch : selectorDispatchMsg contract I.calldata = some addownerwiththresholdTransition)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   obtain ⟨hlong, hword⟩ := selectorDispatchFacts 0x0d 0x58 0x2f 0x13 ⟨0x0d582f13⟩
     hdispatch addownerwiththresholdSelectorBytes (by decide)
   obtain ⟨k, C, h633⟩ := safeReachEntry (σ := σ) (σ₀ := σ₀) (A := A)
@@ -47,52 +51,57 @@ theorem safeAddownerwiththresholdBodyCore
             let evm := initState σ σ₀ (.ofUInt256 g) A I
             let key := calldataWord I.calldata 4
             let threshold := calldataWord I.calldata 36
+            have hex' : CodeOwnerExists evm := hex
+            have hself' : evm.setStorage acc.storage = evm := hself
+            have hmap : ∀ s, (evm.setStorage s).accountMap =
+                σ.insert I.codeOwner { acc with storage := s } :=
+              fun s ↦ setStorage_initState_accountMap hacc s
             change RD safeBytecode I (.ofUInt256 g) evm ⟨1744⟩
               [threshold, key, ⟨664⟩, selWord I] _ _ _ σ _ _ at h1744
             by_cases hv : validOwner σ I key
             · by_cases he : ownerLinkAt σ I key = ⟨0⟩
-              · have he' : ownerLink evm key = ⟨0⟩ := by rw [ownerLink_eq_at]; exact he
+              · have he' : ownerLink acc.storage key = ⟨0⟩ := by
+                  rw [← ownerLinkAt_of_get? hacc]; exact he
                 obtain ⟨mem₁, aw₁, k₁, C₁, hm₁, _, h1753⟩ := safeCanAddOwnerTrace h1744
                   (by simp) hc solcFreePtrMem_size solcFreePtrMem_read64 hv he
                 cases hperm : I.perm with
                 | false =>
                     have hstatic := safeAddOwnerTraceStatic h1753 (by simp) hperm
-                    have hbody := safeAddOwnerSourceStatic evm key threshold hc hvalue hauth hv
-                      he' hperm
+                    have hbody := safeAddOwnerSourceStatic hex' acc.storage key threshold hc hvalue
+                      hauth hv he' hperm
+                    rw [hself'] at hbody
                     exact RDstatic.reEquivElim hcode hstatic fun hΞ ↦
                       reEquivSelectorExecution hdispatch hdec hbody (.staticHalt hΞ rfl)
                 | true =>
-                    let linked := addOwnerLinks evm key
-                    let counted := addOwnerCountState linked
+                    let S₁ := addOwnerLinks acc.storage key
+                    let S₂ := addOwnerCountSlots S₁
                     let σ₁ := addOwnerLinkAccounts σ I key
                     let σ₂ := addOwnerCountAccounts σ₁ I
-                    have hlacc : linked.accountMap = σ₁ := safeAddOwnerLinkAccounts evm key
-                    have hlenv : linked.executionEnv = I := safeAddOwnerLinksEnv evm key
-                    have hcacc : counted.accountMap = σ₂ := by
-                      rw [safeAddOwnerCountAccounts, hlacc, hlenv]
-                    have hcenv : counted.executionEnv = I :=
-                      (safeAddOwnerCountEnv linked).trans hlenv
-                    have hlcount : ownerCount linked = solcSlotWordAt ⟨3⟩ σ₁ I := by
-                      rw [ownerCount, storageLoad_codeOwner_eq_solcSlotWordAt linked I ⟨3⟩
-                        (by rw [hlenv]), hlacc]
-                    have hccount : ownerCount counted = solcSlotWordAt ⟨3⟩ σ₂ I := by
-                      rw [ownerCount, storageLoad_codeOwner_eq_solcSlotWordAt counted I ⟨3⟩
-                        (by rw [hcenv]), hcacc]
-                    have hcthreshold : storedThreshold counted = solcSlotWordAt ⟨4⟩ σ₂ I := by
-                      rw [storedThreshold, storageLoad_codeOwner_eq_solcSlotWordAt counted I ⟨4⟩
-                        (by rw [hcenv]), hcacc]
+                    have hσ₁ : σ₁ = σ.insert I.codeOwner { acc with storage := S₁ } :=
+                      safeAddOwnerLinkAccounts hacc key
+                    have hσ₂ : σ₂ = σ.insert I.codeOwner { acc with storage := S₂ } := by
+                      simp only [σ₂, hσ₁]; exact safeAddOwnerCountAccounts σ I acc S₁
+                    have hcacc : (evm.setStorage S₂).accountMap = σ₂ := by
+                      rw [hmap, hσ₂]
+                    have hlcount : ownerCount S₁ = solcSlotWordAt ⟨3⟩ σ₁ I := by
+                      rw [hσ₁]; exact (solcSlotWord_insert_storage σ I acc S₁ ⟨3⟩).symm
+                    have hccount : ownerCount S₂ = solcSlotWordAt ⟨3⟩ σ₂ I := by
+                      rw [hσ₂]; exact (solcSlotWord_insert_storage σ I acc S₂ ⟨3⟩).symm
+                    have hcthreshold : storedThreshold S₂ = solcSlotWordAt ⟨4⟩ σ₂ I := by
+                      rw [hσ₂]; exact (solcSlotWord_insert_storage σ I acc S₂ ⟨4⟩).symm
                     obtain ⟨_, _, _, _, h11161⟩ := safeAddOwnerLinksTrace h1753 (by simp)
                       hm₁ hc hperm
-                    by_cases hno : (ownerCount linked).toNat + 1 < UInt256.size
+                    by_cases hno : (ownerCount S₁).toNat + 1 < UInt256.size
                     · obtain ⟨_, _, h1863⟩ := safeIncrementTrace h11161 (by simp)
                         (by rwa [hlcount] at hno) (by jump_dest)
-                      by_cases ht : storedThreshold counted = threshold
+                      by_cases ht : storedThreshold S₂ = threshold
                       · have hret := safeAddOwnerCountUnchanged h1863 (by simp) hperm
                           (by rwa [hcthreshold] at ht)
                         have hbody := ExecFuncBody.execBlockOK
-                          (safeAddOwnerPrefix (hperm := hperm) evm key threshold hc hvalue hauth hv he'
-                            (safeAddOwnerTailOK (hperm := by simpa only [hlenv] using hperm) linked key threshold hno
-                              (safeAddOwnerThresholdUnchanged counted key threshold ht)))
+                          (safeAddOwnerPrefix (hperm := hperm) hex' acc.storage key threshold hc hvalue hauth hv he'
+                            (safeAddOwnerTailOK (hperm := hperm) hex' S₁ key threshold hno
+                              (safeAddOwnerThresholdUnchanged _ (storage_setStorage hex' S₂) key threshold ht)))
+                        rw [hself'] at hbody
                         refine reEquivReturnElim hcode hret fun _ _ hsuccess ↦ ?_
                         exact reEquivSelectorExecution hdispatch hdec hbody
                           (.success hsuccess rfl hcacc.symm
@@ -102,14 +111,15 @@ theorem safeAddownerwiththresholdBodyCore
                         have h6757' := safeRuntime_block_3321 (by simp) (by jump_dest) h3415
                         obtain ⟨_, _, h3423⟩ := safeAuthorizedTrace h6757' (by simp) hauth
                           (by jump_dest)
-                        by_cases hle : threshold.toNat ≤ (ownerCount counted).toNat
+                        by_cases hle : threshold.toNat ≤ (ownerCount S₂).toNat
                         · by_cases hz : threshold = ⟨0⟩
                           · have hrev := safeThresholdTraceZero (hz ▸ h3423) (by simp)
                             have hbody := ExecFuncBody.execBlockRevert
-                              (safeAddOwnerPrefix (hperm := hperm) evm key threshold hc hvalue hauth hv he'
-                                (safeAddOwnerTailRevert (hperm := by simpa only [hlenv] using hperm) linked key threshold hno
-                                  (safeAddOwnerThresholdRevert counted key threshold ht
-                                    (hz ▸ safeThresholdSourceZero counted))))
+                              (safeAddOwnerPrefix (hperm := hperm) hex' acc.storage key threshold hc hvalue hauth hv he'
+                                (safeAddOwnerTailRevert (hperm := hperm) hex' S₁ key threshold hno
+                                  (safeAddOwnerThresholdRevert _ (storage_setStorage hex' S₂) key threshold ht
+                                    (hz ▸ safeThresholdSourceZero _ (storage_setStorage hex' S₂)))))
+                            rw [hself'] at hbody
                             exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                               reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
                           · obtain ⟨_, _, h3474⟩ := safeThresholdReach h3423 (by simp)
@@ -120,34 +130,40 @@ theorem safeAddownerwiththresholdBodyCore
                             have hret := safeRuntime_block_664 (by simp
                               [safeRuntime_block_2028_stack]) h664
                             have hbody := ExecFuncBody.execBlockOK
-                              (safeAddOwnerPrefix (hperm := hperm) evm key threshold hc hvalue hauth hv he'
-                                (safeAddOwnerTailOK (hperm := by simpa only [hlenv] using hperm) linked key threshold hno
-                                  (safeAddOwnerThresholdChanged (hperm := by simpa only [hcenv] using hperm) counted key threshold ht hle hz)))
+                              (safeAddOwnerPrefix (hperm := hperm) hex' acc.storage key threshold hc hvalue hauth hv he'
+                                (safeAddOwnerTailOK (hperm := hperm) hex' S₁ key threshold hno
+                                  (safeAddOwnerThresholdChanged (hperm := hperm) hex' S₂ key threshold ht hle hz)))
+                            rw [hself'] at hbody
                             refine reEquivReturnElim hcode hret fun _ _ hsuccess ↦ ?_
                             exact reEquivSelectorExecution hdispatch hdec hbody
                               (.success hsuccess rfl
-                                (by rw [storageStore_accountMap, hcenv, hcacc])
+                                (by
+                                  rw [hmap]
+                                  show sstoreAccountMap I.codeOwner σ₂ ⟨4⟩ threshold = _
+                                  rw [hσ₂, sstoreAccountMap_insert_storage])
                                 (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
                         · have hrev := safeThresholdTraceTooLarge h3423 (by simp)
                             (by rwa [hccount] at hle)
                           have hbody := ExecFuncBody.execBlockRevert
-                            (safeAddOwnerPrefix (hperm := hperm) evm key threshold hc hvalue hauth hv he'
-                              (safeAddOwnerTailRevert (hperm := by simpa only [hlenv] using hperm) linked key threshold hno
-                                (safeAddOwnerThresholdRevert counted key threshold ht
-                                  (safeThresholdSourceTooLarge counted threshold hle))))
+                            (safeAddOwnerPrefix (hperm := hperm) hex' acc.storage key threshold hc hvalue hauth hv he'
+                              (safeAddOwnerTailRevert (hperm := hperm) hex' S₁ key threshold hno
+                                (safeAddOwnerThresholdRevert _ (storage_setStorage hex' S₂) key threshold ht
+                                  (safeThresholdSourceTooLarge _ (storage_setStorage hex' S₂) threshold hle))))
+                          rw [hself'] at hbody
                           exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                             reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
                     · have hrev := safeIncrementOverflow h11161 (by simp)
                         (by rwa [hlcount] at hno)
                       have hbody := ExecFuncBody.execBlockRevert
-                        (safeAddOwnerPrefix (hperm := hperm) evm key threshold hc hvalue hauth hv he'
-                          (safeAddOwnerIncrementOverflow linked key threshold hno))
+                        (safeAddOwnerPrefix (hperm := hperm) hex' acc.storage key threshold hc hvalue hauth hv he'
+                          (safeAddOwnerIncrementOverflow _ (storage_setStorage hex' S₁) key threshold hno))
+                      rw [hself'] at hbody
                       exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                         reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
               · have hrev := safeCanAddOwnerTraceExisting h1744 (by simp) hc
                   solcFreePtrMem_size hv he
                 have hbody := safeAddOwnerSourceGuardRevert evm key threshold hvalue hauth
-                  (safeCanAddOwnerSourceExisting evm key hc hv (by rwa [ownerLink_eq_at]))
+                  (safeCanAddOwnerSourceExisting evm rfl key hc hv (by rwa [ownerLink_eq_at]))
                 exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
                   reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
             · have hrev := safeCanAddOwnerTraceInvalid h1744 (by simp) hc
@@ -180,8 +196,9 @@ theorem safeAddownerwiththresholdBodyCore
 theorem safeAddownerwiththresholdRefines
     (hcode : I.code = safeBytecode)
     (hsize : I.calldata.size < UInt256.size)
-    (hdispatch : selectorDispatchMsg contract I.calldata = some addownerwiththresholdTransition) :
+    (hdispatch : selectorDispatchMsg contract I.calldata = some addownerwiththresholdTransition)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
-  exact safeAddownerwiththresholdBodyCore hcode hsize hdispatch
+  exact safeAddownerwiththresholdBodyCore hcode hsize hdispatch hexists
 
 end Benchmarks.Safe.V0_cdb2eb5

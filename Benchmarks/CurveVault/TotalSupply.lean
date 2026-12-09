@@ -10,7 +10,7 @@ theorem vaultTotalSupplyEval (evm : EVM.State) (locals : Store)
     (hlocals : locals.get? "totalSupply" = none) :
     evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "totalSupply", steps := []}) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨14⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨14⟩).toNat)) := by
   simpa only [wordToElem, normalizeInt_uint256_word] using
     vaultEvalScalar evm locals "totalSupply" (.int (.uint ⟨256, by decide⟩))
       ⟨14⟩ hlocals rfl rfl
@@ -26,8 +26,8 @@ theorem vaultTotalSupplyBodyCore {σ σ₀ A I} {g : UInt256}
   have heval := vaultTotalSupplyEval (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ (by simp)
   change evalExpr? config {contract := contract, locals := ∅}
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) _ =
-    .ok (.int (Int.ofNat (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨14⟩).toNat)) at heval
-  rw [codeOwnerStorageWord_initState] at heval
+    .ok (.int (Int.ofNat ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load ⟨14⟩).toNat)) at heval
+  rw [storage_initState_load] at heval
   apply vaultNullaryReturn (t := totalSupplyTransition)
     (pc := UInt256.ofNat 6756)
     hcode hsize hsz hd rfl rfl heval

@@ -61,7 +61,7 @@ theorem cometCollateralPrincipalRead {v : CometWithExtendedAssetListImmutables}
   dsimp only [cometWithExtendedAssetList_block_10178_stack] at r3
   change RD _ _ _ _ _ (UInt256.signextend _ (solcSlotWord σ ee (userBasicSlot account)) :: _)
     _ _ _ _ _ _ at r3
-  rw [← hs.storageRead] at r3
+  rw [← hs.slotRead] at r3
   exact ⟨_, _, _, r3⟩
 
 theorem cometCollateralPrincipalSolvent {v : CometWithExtendedAssetListImmutables}

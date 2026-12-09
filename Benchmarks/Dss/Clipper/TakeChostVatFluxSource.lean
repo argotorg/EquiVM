@@ -752,13 +752,13 @@ theorem clipperTakeChostNoAdjustVatFluxNoCodeTailBlock (v : ClipperImmutables)
     (hlt : (slice.mul price).toNat < (clipperTakeSalesTabEVMWord evmRead I).toNat)
     (hsliceLt : slice.toNat < (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hchostLe :
-      (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat ≤
+      (evmRead.storage.load ⟨9⟩).toNat ≤
         ((clipperTakeSalesTabEVMWord evmRead I).sub (slice.mul price)).toNat)
     (hnoVatCode :
       (UInt256.ofNat ((evmRead.lookupAccount v.vat).option 0 (fun acc => acc.code.size))).toNat =
         0) :
     let owe0 := UInt256.mul slice price
-    let chost := EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+    let chost := evmRead.storage.load ⟨9⟩
     let remainingTab := (clipperTakeSalesTabEVMWord evmRead I).sub owe0
     let locals :=
       clipperTakeLocalsRemainingTab evmLoc evmRead I price slice owe0 owe0 chost
@@ -844,7 +844,7 @@ theorem clipperTakeChostNoAdjustVatFluxCallFailureTailBlock (v : ClipperImmutabl
     (hlt : (slice.mul price).toNat < (clipperTakeSalesTabEVMWord evmRead I).toNat)
     (hsliceLt : slice.toNat < (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hchostLe :
-      (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat ≤
+      (evmRead.storage.load ⟨9⟩).toNat ≤
         ((clipperTakeSalesTabEVMWord evmRead I).sub (slice.mul price)).toNat)
     (hvatCode :
       0 <
@@ -857,7 +857,7 @@ theorem clipperTakeChostNoAdjustVatFluxCallFailureTailBlock (v : ClipperImmutabl
           .int (Int.ofNat slice.toNat)]
         (false, evmVat, outVat) true) :
     let owe0 := UInt256.mul slice price
-    let chost := EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+    let chost := evmRead.storage.load ⟨9⟩
     let remainingTab := (clipperTakeSalesTabEVMWord evmRead I).sub owe0
     let locals :=
       clipperTakeLocalsRemainingTab evmLoc evmRead I price slice owe0 owe0 chost
@@ -955,7 +955,7 @@ theorem clipperTakeChostNoAdjustVatFluxCallSuccessTailBlock (v : ClipperImmutabl
     (hlt : (slice.mul price).toNat < (clipperTakeSalesTabEVMWord evmRead I).toNat)
     (hsliceLt : slice.toNat < (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hchostLe :
-      (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat ≤
+      (evmRead.storage.load ⟨9⟩).toNat ≤
         ((clipperTakeSalesTabEVMWord evmRead I).sub (slice.mul price)).toNat)
     (hvatCode :
       0 <
@@ -968,7 +968,7 @@ theorem clipperTakeChostNoAdjustVatFluxCallSuccessTailBlock (v : ClipperImmutabl
           .int (Int.ofNat slice.toNat)]
         (true, evmVat, outVat) true) :
     let owe0 := UInt256.mul slice price
-    let chost := EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+    let chost := evmRead.storage.load ⟨9⟩
     let remainingTab := (clipperTakeSalesTabEVMWord evmRead I).sub owe0
     let locals :=
       clipperTakeLocalsRemainingTab evmLoc evmRead I price slice owe0 owe0 chost
@@ -1318,20 +1318,20 @@ theorem clipperTakeChostAdjustVatFluxNoCodeTailBlock (v : ClipperImmutables)
     (hsliceLt : slice.toNat < (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hremainingLt :
       ((clipperTakeSalesTabEVMWord evmRead I).sub (slice.mul price)).toNat <
-        (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat)
+        (evmRead.storage.load ⟨9⟩).toNat)
     (hchostTab :
-      (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat <
+      (evmRead.storage.load ⟨9⟩).toNat <
         (clipperTakeSalesTabEVMWord evmRead I).toNat)
     (hprice : price ≠ ⟨0⟩)
     (hsliceAdjustedLot :
       (((clipperTakeSalesTabEVMWord evmRead I).sub
-          (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩)).div price).toNat ≤
+          (evmRead.storage.load ⟨9⟩)).div price).toNat ≤
         (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hnoVatCode :
       (UInt256.ofNat ((evmRead.lookupAccount v.vat).option 0 (fun acc => acc.code.size))).toNat =
         0) :
     let owe0 := UInt256.mul slice price
-    let chost := EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+    let chost := evmRead.storage.load ⟨9⟩
     let remainingTab := (clipperTakeSalesTabEVMWord evmRead I).sub owe0
     let oweAdjusted := (clipperTakeSalesTabEVMWord evmRead I).sub chost
     let sliceAdjusted := oweAdjusted.div price
@@ -1428,20 +1428,20 @@ theorem clipperTakeChostAdjustVatFluxCallFailureTailBlock (v : ClipperImmutables
     (hsliceLt : slice.toNat < (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hremainingLt :
       ((clipperTakeSalesTabEVMWord evmRead I).sub (slice.mul price)).toNat <
-        (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat)
+        (evmRead.storage.load ⟨9⟩).toNat)
     (hchostTab :
-      (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat <
+      (evmRead.storage.load ⟨9⟩).toNat <
         (clipperTakeSalesTabEVMWord evmRead I).toNat)
     (hprice : price ≠ ⟨0⟩)
     (hsliceAdjustedLot :
       (((clipperTakeSalesTabEVMWord evmRead I).sub
-          (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩)).div price).toNat ≤
+          (evmRead.storage.load ⟨9⟩)).div price).toNat ≤
         (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hvatCode :
       0 <
         (UInt256.ofNat ((evmRead.lookupAccount v.vat).option 0 (fun acc => acc.code.size))).toNat)
     (hcallVat :
-      let chost := EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+      let chost := evmRead.storage.load ⟨9⟩
       let oweAdjusted := (clipperTakeSalesTabEVMWord evmRead I).sub chost
       let sliceAdjusted := oweAdjusted.div price
       typedCallViaEVM config evmRead (EVM.address v.vat) "flux" 0
@@ -1451,7 +1451,7 @@ theorem clipperTakeChostAdjustVatFluxCallFailureTailBlock (v : ClipperImmutables
           .int (Int.ofNat sliceAdjusted.toNat)]
         (false, evmVat, outVat) true) :
     let owe0 := UInt256.mul slice price
-    let chost := EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+    let chost := evmRead.storage.load ⟨9⟩
     let remainingTab := (clipperTakeSalesTabEVMWord evmRead I).sub owe0
     let oweAdjusted := (clipperTakeSalesTabEVMWord evmRead I).sub chost
     let sliceAdjusted := oweAdjusted.div price
@@ -1561,20 +1561,20 @@ theorem clipperTakeChostAdjustVatFluxCallSuccessTailBlock (v : ClipperImmutables
     (hsliceLt : slice.toNat < (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hremainingLt :
       ((clipperTakeSalesTabEVMWord evmRead I).sub (slice.mul price)).toNat <
-        (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat)
+        (evmRead.storage.load ⟨9⟩).toNat)
     (hchostTab :
-      (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩).toNat <
+      (evmRead.storage.load ⟨9⟩).toNat <
         (clipperTakeSalesTabEVMWord evmRead I).toNat)
     (hprice : price ≠ ⟨0⟩)
     (hsliceAdjustedLot :
       (((clipperTakeSalesTabEVMWord evmRead I).sub
-          (EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩)).div price).toNat ≤
+          (evmRead.storage.load ⟨9⟩)).div price).toNat ≤
         (clipperTakeSalesLotEVMWord evmRead I).toNat)
     (hvatCode :
       0 <
         (UInt256.ofNat ((evmRead.lookupAccount v.vat).option 0 (fun acc => acc.code.size))).toNat)
     (hcallVat :
-      let chost := EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+      let chost := evmRead.storage.load ⟨9⟩
       let oweAdjusted := (clipperTakeSalesTabEVMWord evmRead I).sub chost
       let sliceAdjusted := oweAdjusted.div price
       typedCallViaEVM config evmRead (EVM.address v.vat) "flux" 0
@@ -1584,7 +1584,7 @@ theorem clipperTakeChostAdjustVatFluxCallSuccessTailBlock (v : ClipperImmutables
           .int (Int.ofNat sliceAdjusted.toNat)]
         (true, evmVat, outVat) true) :
     let owe0 := UInt256.mul slice price
-    let chost := EVM.storageLoad evmRead evmRead.executionEnv.codeOwner ⟨9⟩
+    let chost := evmRead.storage.load ⟨9⟩
     let remainingTab := (clipperTakeSalesTabEVMWord evmRead I).sub owe0
     let oweAdjusted := (clipperTakeSalesTabEVMWord evmRead I).sub chost
     let sliceAdjusted := oweAdjusted.div price

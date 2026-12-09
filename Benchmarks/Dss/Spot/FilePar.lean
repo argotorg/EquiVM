@@ -17,7 +17,7 @@ theorem evalStorageRef_live_of_none (evm : EVM.State) (locals : Store)
 
 theorem evalExpr_live_true_of_none (evm : EVM.State) (locals : Store)
     (hlive : locals.get? "live" = none)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩ = ⟨1⟩) :
+    (hload : evm.storage.load ⟨4⟩ = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
   have hstorage :
@@ -35,20 +35,20 @@ theorem evalExpr_live_true_of_none (evm : EVM.State) (locals : Store)
       (her := evalStorageRef_live_of_none evm locals hlive)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨4⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256 evm.storage ⟨4⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
 theorem evalExpr_live_false_of_none (evm : EVM.State) (locals : Store)
     (hlive : locals.get? "live" = none)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩ ≠ ⟨1⟩) :
+    (hload : evm.storage.load ⟨4⟩ ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := locals } evm
         (.storage liveRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩).toNat)) := by
+            (evm.storage.load ⟨4⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := locals })
@@ -60,23 +60,23 @@ theorem evalExpr_live_false_of_none (evm : EVM.State) (locals : Store)
       (her := evalStorageRef_live_of_none evm locals hlive)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm ⟨4⟩)
+      (hload := by exact storageLocLoad_uint256 evm.storage ⟨4⟩)
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩).toNat) ≠
+          (evm.storage.load ⟨4⟩).toNat) ≠
         Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     exact hload (uInt256_toNat_eq_one (Int.ofNat.inj hbad))
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩).toNat) ==
+          (evm.storage.load ⟨4⟩).toNat) ==
         Value.int 1) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩).toNat))
+        (evm.storage.load ⟨4⟩).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
@@ -286,7 +286,8 @@ theorem evalExpr_fileParWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {local
   all_goals decide
 
 theorem assign_fileParStorage (evm : EVM.State) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ (fileParData I)
+    let evm' := evm.setStorage
+      (evm.storage.store ⟨3⟩ (fileParData I))
     assignStorageRef? config { contract := contract, locals := fileParLocals I } evm
       .storage parRef (.int (Int.ofNat (fileParData I).toNat)) =
         .ok ({ contract := contract, locals := fileParLocals I }, evm') := by
@@ -299,7 +300,7 @@ theorem assign_fileParStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [parRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm ⟨3⟩ (fileParData I)
+  exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨3⟩ (fileParData I))
 
 theorem spotFileParSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -308,7 +309,8 @@ theorem spotFileParSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileParWhat I = fileParBytes) :
     let locals := fileParLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ (fileParData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨3⟩ (fileParData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileParTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
       (I.perm = false → ExecTransitionBody config contract evm0 locals
@@ -317,20 +319,18 @@ theorem spotFileParSourceBodySplit {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using fileParLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     exact evalExpr_live_true_of_none evm0 locals
       (by simpa [locals] using fileParLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") parParamLit) = .ok (.bool true) := by
@@ -376,12 +376,11 @@ theorem spotFileParSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    exact evalExpr_auth_false_of_wards_none evm0 I locals
+    exact evalExpr_auth_false_plain evm0 I locals
       (by simpa [locals] using fileParLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileParTransition, nonpayable, auth, requireLive] using
     nonpayableSecondRequireReverts
@@ -406,20 +405,18 @@ theorem spotFileParSourceBodyNotLive {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using fileParLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
     exact evalExpr_live_false_of_none evm0 locals
       (by simpa [locals] using fileParLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hblock :
       ExecBlock config { contract := contract, locals := locals } evm0 fileParTransition.body
         .reverted := by
@@ -441,20 +438,18 @@ theorem spotFileParSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    exact evalExpr_auth_true_of_wards_none evm0 I locals
+    exact evalExpr_auth_true_plain evm0 I locals
       (by simpa [locals] using fileParLocals_get_wards I)
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveGuard :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     exact evalExpr_live_true_of_none evm0 locals
       (by simpa [locals] using fileParLocals_get_live I)
       (by
-        simpa [evm0, spotLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hlive)
+        simpa [evm0, spotLiveWord, solcSlotWordAt, storage_initState_load] using hlive)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") parParamLit) = .ok (.bool false) := by
@@ -840,7 +835,7 @@ theorem spotFileParBodyCoreOk
   let data := fileParData I
   let locals := fileParLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ data
+  let evm1 := evm0.setStorage (evm0.storage.store ⟨3⟩ data)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
   have hliveStele : spotLiveWord σ I = ⟨1⟩ := hlive
   have hbodySplit :
@@ -862,7 +857,7 @@ theorem spotFileParBodyCoreOk
   swap
   · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodySplit.2 hperm)
   exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbodySplit.1 _hperm)
-    (by simp [evm1, evm0, initState, storageStore_accountMap, data])
+    (by simp [evm1, evm0, initState, setStorage_storage_store_accountMap, data])
     (by
       simpa [fileParTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])

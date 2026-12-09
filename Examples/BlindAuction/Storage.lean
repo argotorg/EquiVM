@@ -15,13 +15,10 @@ Generic storage-map facts are imported from `Reasoning.Storage`.
 -/
 
 
-theorem blindAuctionStorageLocStore_uint256_natCast (evm : EVM.State) (slot val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (blindAuctionUint256Loc slot)
-        (.int ↑val.toNat)).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot val) := by
-  change (storageLocStore (Stele.EVM.storage evm) (blindAuctionUint256Loc slot)
-    (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) = _
-  erw [storageLocStore_uint256_own]
+theorem blindAuctionStorageLocStore_uint256_natCast (s : SlotMap) (slot val : UInt256) :
+    storageLocStore s (blindAuctionUint256Loc slot) (.int ↑val.toNat) =
+      some (s.store slot val) :=
+  storageLocStore_uint256 s slot val
 
 
 def blindAuctionSetAddressWord (old addr : UInt256) : UInt256 :=

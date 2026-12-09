@@ -15,14 +15,6 @@ theorem maskedAddressStoreWord (old value : UInt256) :
       (UInt256.land (UInt256.lnot solcAddrMask) old) = setAddressOffset0Word old value := by
   rw [setAddressOffset0Word, u256_land_comm (UInt256.lnot solcAddrMask), u256_lor_comm]
 
-theorem writeOwnerLinkAccounts (evm : EVM.State) (key value : UInt256) :
-    (writeOwnerLink evm key value).accountMap =
-      sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap (mapSlot key ⟨2⟩)
-        (setAddressOffset0Word (solcSlotWordAt (mapSlot key ⟨2⟩)
-          evm.accountMap evm.executionEnv) value) := by
-  simp only [writeOwnerLink, storageStore_accountMap, storageLoad_eq_solcSlotWord]
-  rfl
-
 theorem safeAddressHighMask :
     UInt256.shiftLeft (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1)
       (UInt256.ofNat 96)) (UInt256.ofNat 1)) (UInt256.ofNat 160) =
@@ -39,7 +31,7 @@ theorem safeSetupOwnersStore (evm : EVM.State) {I g s0 σ k C aw mem rdata i}
     (hov : R.length + 10 ≤ 1024) :
     ∃ aw' k' C', RD safeBytecode I g s0 ⟨3333⟩
       (src :: UInt256.ofNat (i + 1) :: owner :: R)
-      (twoWordHashMem current ⟨2⟩ mem) aw' rdata (writeOwnerLink evm current owner).accountMap
+      (twoWordHashMem current ⟨2⟩ mem) aw' rdata (writeOwnerLinkOn evm current owner).accountMap
       k' C' := by
   obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_3742_packed hov hperm (by jump_dest) h
   simp only [safeRuntime_block_3742_stack, safeRuntime_block_3742_memory,
@@ -61,7 +53,7 @@ theorem safeSetupOwnersStore (evm : EVM.State) {I g s0 σ k C aw mem rdata i}
     (twoWordHashMem current ⟨2⟩ mem) aw' rdata
     (sstoreAccountMap I.codeOwner σ (mapSlot current ⟨2⟩)
       (setAddressOffset0Word (solcSlotWordAt (mapSlot current ⟨2⟩) σ I) owner)) k' C' at h'
-  rw [← hee, ← hacc, ← writeOwnerLinkAccounts] at h'
+  rw [← hee, ← hacc, ← writeOwnerLinkOn_accountMap] at h'
   exact ⟨aw', k', C', by simpa only [hee] using h'⟩
 
 end Benchmarks.Safe.ViaIR

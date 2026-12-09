@@ -362,13 +362,13 @@ theorem daiNoDispatch {σ σ₀ A I} {g : UInt256}
 theorem daiCorrect :
     runtimeRefinement config daiBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases h0 : selIs I (daiSelBytes 0)
       · exact daiAllowanceBodyCore hcode hsize hwv h0
       · by_cases h1 : selIs I (daiSelBytes 1)
-        · exact daiApproveBodyCore hcode hsize hwv h1
+        · exact daiApproveBodyCore (hexists := hexists) hcode hsize hwv h1
         · by_cases h2 : selIs I (daiSelBytes 2)
           · exact daiBalanceOfBodyCore hcode hsize hwv h2
           · by_cases h3 : selIs I (daiSelBytes 3)
@@ -376,11 +376,11 @@ theorem daiCorrect :
             · by_cases h4 : selIs I (daiSelBytes 4)
               · exact daiDecimalsBodyCore hcode hsize hwv h4
               · by_cases h5 : selIs I (daiSelBytes 5)
-                · exact daiDenyBodyCore hcode hsize hwv h5
+                · exact daiDenyBodyCore (hexists := hexists) hcode hsize hwv h5
                 · by_cases h6 : selIs I (daiSelBytes 6)
                   · exact daiDomainSeparatorBodyCore hcode hsize hwv h6
                   · by_cases h7 : selIs I (daiSelBytes 7)
-                    · exact daiMintBodyCore hcode hsize hwv h7
+                    · exact daiMintBodyCore (hexists := hexists) hcode hsize hwv h7
                     · by_cases h8 : selIs I (daiSelBytes 8)
                       · exact daiMoveBodyCore hcode hsize hwv h8
                       · by_cases h9 : selIs I (daiSelBytes 9)
@@ -396,7 +396,7 @@ theorem daiCorrect :
                                 · by_cases h14 : selIs I (daiSelBytes 14)
                                   · exact daiPushBodyCore hcode hsize hwv h14
                                   · by_cases h15 : selIs I (daiSelBytes 15)
-                                    · exact daiRelyBodyCore hcode hsize hwv h15
+                                    · exact daiRelyBodyCore (hexists := hexists) hcode hsize hwv h15
                                     · by_cases h16 : selIs I (daiSelBytes 16)
                                       · exact daiSymbolBodyCore hcode hsize hwv h16
                                       · by_cases h17 : selIs I (daiSelBytes 17)

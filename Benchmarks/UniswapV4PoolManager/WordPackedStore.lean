@@ -14,25 +14,23 @@ theorem wordLowSet_toNat (old value : UInt256) (bits : Nat) (hb : bits ≤ 256)
   change Nat.lor (old.toNat / 2^bits * 2^bits) value.toNat = _
   rw [nat_lor_comm, nat_lor_shift_add _ _ _ hv]
 
--- GENERALIZES storageLocStore_uint8_own and storageLocStore_address_offset0_own to any packed unsigned width.
-theorem storageLocStore_uintOffset0 (evm : EVM.State) (slot value : UInt256)
+-- GENERALIZES storageLocStore_uint8 and storageLocStore_address_offset0 to any packed unsigned width.
+theorem storageLocStore_uintOffset0 (s : SlotMap) (slot value : UInt256)
     (size : Fin 33) (width : BitWidth) (hbound : (0 : Fin 32).val + size.val - 1 < 32)
     (hv : value.toNat < 2^(8*size.val)) :
-    (storageLocStore (Stele.EVM.storage evm)
+    storageLocStore s
       {slot := slot, offset := 0, size := size, hbound := hbound, type := .int (.uint width)}
-      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (wordLowSet (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) value (8*size.val))) := by
+      (.int (Int.ofNat value.toNat)) =
+      some (s.store slot (wordLowSet (s.load slot) value (8*size.val))) := by
   have hsize : size.val ≤ 32 := Nat.le_of_lt_succ size.isLt
   have hbits : 8*size.val ≤ 256 := by omega
   unfold storageLocStore storageLocWriteWord
   simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind]
-  simp only [Option.map_some, Stele.EVM.setStorage_store, Stele.EVM.storage_load]
-  refine congrArg (fun w => some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot w)) ?_
+  congr 2
   apply u256_inj
-  change fromBytes' ((EVM.Word.toBytesLEWithSizeProof (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.take 0 ++
+  change fromBytes' ((EVM.Word.toBytesLEWithSizeProof (s.load slot)).1.take 0 ++
     (EVM.Word.toBytesLEWithSizeProof value).1.take size.val ++
-    (EVM.Word.toBytesLEWithSizeProof (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.drop (0+size.val)) = _
+    (EVM.Word.toBytesLEWithSizeProof (s.load slot)).1.drop (0+size.val)) = _
   simp only [List.take_zero, List.nil_append, Nat.zero_add]
   rw [fromBytes'_append, fromBytes'_take_wordLE_land_mask value size.val hbits, fromBytes'_drop_wordLE]
   have hclean := u256LandMaskCleanOfToNat value (UInt256.ofNat (2^(8*size.val)-1))

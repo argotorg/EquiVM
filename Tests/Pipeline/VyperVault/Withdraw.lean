@@ -86,11 +86,14 @@ abbrev σT (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
   sstoreAccountMap I.codeOwner (σB σ I) (UInt256.ofNat 2) (UInt256.sub (tdB σ I) (argWord I))
 
 abbrev evmL (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner ⟨0⟩ (UInt256.ofNat 2)
+  (initState σ σ₀ g A I).setStorage
+    ((initState σ σ₀ g A I).storage.store ⟨0⟩ (UInt256.ofNat 2))
 abbrev evmB (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (evmL σ σ₀ g A I) I.codeOwner (balSlot I) (UInt256.sub (balL σ I) (argWord I))
+  (evmL σ σ₀ g A I).setStorage
+    ((evmL σ σ₀ g A I).storage.store (balSlot I) (UInt256.sub (balL σ I) (argWord I)))
 abbrev evmT (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (evmB σ σ₀ g A I) I.codeOwner (UInt256.ofNat 2) (UInt256.sub (tdB σ I) (argWord I))
+  (evmB σ σ₀ g A I).setStorage
+    ((evmB σ σ₀ g A I).storage.store (UInt256.ofNat 2) (UInt256.sub (tdB σ I) (argWord I)))
 
 /-- The hash scratch memory (`1 ++ caller`) built over the 32-byte dispatcher memory, and again
     over itself. -/
@@ -123,7 +126,7 @@ theorem keccak_hashMem2 (I : ExecutionEnv) (hmemsize : (vyperVaultDispatchMem 3)
 theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (vyperVaultSelBytes 3)) :
+    (hsel : selIs I (vyperVaultSelBytes 3)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 3) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -159,7 +162,7 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
         (er := { base := "nonreentrant_lock", steps := [] }) (physicalSlot := ⟨0⟩) (hbase := by simp)
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
   have hlit2 : evalExpr? config (frame imms (wStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.intLit 2) =
       .ok (uint256Value (UInt256.ofNat 2)) := evalExpr_intLit_word _ 2 (by decide)
   by_cases hlock : solcSlotWordAt ⟨0⟩ σ I = UInt256.ofNat 2
@@ -188,8 +191,8 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc ⟨0⟩)
       (hbase := by simp) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
+    apply storageLocStore_plain
     erw [storageLocStore_uint256]
-    rfl
   by_cases hperm : I.perm = true
   swap
   · -- static mode: the lock store (pc 705) halts
@@ -224,10 +227,11 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
         (physicalSlot := balSlot I) (hbase := by simp)
         (her := by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, valueToKey?,
           EvalResult.seqList, EvalResult.bind, EvalResult.ofOption, bind, pure, evalExpr?, envValue,
-          storageStore_executionEnv, initState])
+          initState])
         (hty := by simp [storageTypeAt?, storageTypeStep?, contract, Syntax.contractSyntax])
         (hloc := rfl),
-      storageLoad_eq_slotWord, storageStore_executionEnv, storageStore_accountMap]
+      storage_load_eq_solcSlotWord]
+    simp only [setStorage_executionEnv, setStorage_storage_store_accountMap]
     rfl
   by_cases hge : (argWord I).toNat ≤ (balL σ I).toNat
   swap
@@ -243,7 +247,7 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
     rw [withdrawBody_eq]
     exact ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consNormal (ExecStmt.requireTrue hne)
-        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit2 hassignL)
+        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit2 hassignL)
           (ExecBlock.consRevert (ExecStmt.internalCallRevert (callee := withdrawCallee) (hargs _) withdrawCallee_lookup rfl
             (ExecFuncBody.execBlockRevert (ExecBlock.consRevert (ExecStmt.requireFalse
               (by rw [evalExpr_ge_words hbalRead (hamt _), decide_eq_false hge])))))))))
@@ -269,18 +273,18 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
       (hbase := by simp)
       (her := by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, valueToKey?,
         EvalResult.seqList, EvalResult.bind, EvalResult.ofOption, bind, pure, evalExpr?, envValue,
-        storageStore_executionEnv, initState])
+        initState])
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, Syntax.contractSyntax]) (hloc := rfl)
-    erw [storageLocStore_uint256, storageStore_executionEnv]
-    rfl
+    apply storageLocStore_plain
+    erw [storageLocStore_uint256]
   have htdRead : evalExpr? config (frame imms (wStore I)) (evmB σ σ₀ (Sat256.ofUInt256 g) A I) (.storage tdRef) =
       .ok (uint256Value (tdB σ I)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "totalDeposits", steps := [] }) (physicalSlot := UInt256.ofNat 2) (hbase := by simp)
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-      storageLoad_eq_slotWord, storageStore_executionEnv, storageStore_executionEnv,
-      storageStore_accountMap, storageStore_accountMap]
+      storage_load_eq_solcSlotWord]
+    simp only [setStorage_executionEnv, setStorage_storage_store_accountMap]
     rfl
   -- pc 849: the balance subtraction never underflows
   obtain ⟨_, _, rd4⟩ := vyperVaultBlocks.vyperVault_block_849_fallthrough (by simp)
@@ -311,10 +315,10 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
     rw [withdrawBody_eq]
     exact ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consNormal (ExecStmt.requireTrue hne)
-        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit2 hassignL)
+        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit2 hassignL)
           (ExecBlock.consRevert (ExecStmt.internalCallRevert (callee := withdrawCallee) (hargs _) withdrawCallee_lookup rfl
             (ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hgeTrue)
-              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hsub1 hassignB)
+              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hsub1 hassignB)
                 (ExecBlock.consRevert (ExecStmt.assignExprRevert
                   (evalExpr_uint256_sub_underflow htdRead (hamt _) (by omega))))))))))))
   obtain ⟨_, _, rd5⟩ := vyperVaultBlocks.vyperVault_block_877_fallthrough (by simp) hperm
@@ -337,12 +341,12 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 2))
       (hbase := by simp) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-    erw [storageLocStore_uint256, storageStore_executionEnv, storageStore_executionEnv]
-    rfl
+    apply storageLocStore_plain
+    erw [storageLocStore_uint256]
   -- the `CALL` (pc 916): bridged to Stele's `callViaEVM`
   have hs : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (σT σ I) (evmT σ σ₀ (Sat256.ofUInt256 g) A I) :=
-    ((SourceState.init.storageWrite ⟨0⟩ (UInt256.ofNat 2)).storageWrite (balSlot I)
-      (UInt256.sub (balL σ I) (argWord I))).storageWrite (UInt256.ofNat 2) (UInt256.sub (tdB σ I) (argWord I))
+    ((SourceState.init.slotWrite ⟨0⟩ (UInt256.ofNat 2)).slotWrite (balSlot I)
+      (UInt256.sub (balL σ I) (argWord I))).slotWrite (UInt256.ofNat 2) (UInt256.sub (tdB σ I) (argWord I))
   obtain ⟨evm', σ', z, out, _, _, hcall, hs', rd7, _⟩ := callBridge rd6 hs hperm
     (by append_decode(vyperVaultBytecode, (immutableLayout.suffixWords (wordsOf imms)), (⟨916⟩ : UInt256), .CALL, none))
     (show (hashMem2 I).readWithPadding 0 0 = ByteArray.empty from byteArray_readWithPadding_zero _ _)
@@ -355,7 +359,7 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
     lowLevelCallSource (hperm := Or.inr (by simpa only [hs.env] using hperm))
       (by
         rw [evalExpr_caller, accountAddress_roundtrip]
-        simp only [storageStore_executionEnv]
+        simp only [setStorage_executionEnv]
         rfl)
       (hamt _) (evalExpr_newBytes_zero _) hcall
   cases z with
@@ -368,11 +372,11 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
     rw [withdrawBody_eq]
     exact ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consNormal (ExecStmt.requireTrue hne)
-        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit2 hassignL)
+        (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit2 hassignL)
           (ExecBlock.consRevert (ExecStmt.internalCallRevert (callee := withdrawCallee) (hargs _) withdrawCallee_lookup rfl
             (ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hgeTrue)
-              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hsub1 hassignB)
-                (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hsub2 hassignT)
+              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hsub1 hassignB)
+                (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hsub2 hassignT)
                   (ExecBlock.consNormal hcallStmt
                     (ExecBlock.consRevert (ExecStmt.requireFalse
                       (evalVar imms _ _ "__ok0" _ (by rw [store_get_ne _ _ (by decide), store_get_self]))))))))))))))
@@ -392,31 +396,32 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
         .ok (uint256Value (UInt256.ofNat 3)) := evalExpr_intLit_word _ 3 (by decide)
     have hassign3 : assignStorageRef? config (frame imms ((wStore I).insert "__r" .unit)) evm' .storage lockRef
         (uint256Value (UInt256.ofNat 3)) =
-        .ok (frame imms ((wStore I).insert "__r" .unit), Stele.EVM.storageStore evm' I.codeOwner ⟨0⟩ (UInt256.ofNat 3)) := by
+        .ok (frame imms ((wStore I).insert "__r" .unit), evm'.setStorage (evm'.storage.store ⟨0⟩ (UInt256.ofNat 3))) := by
       apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "nonreentrant_lock", steps := [] })
         (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc ⟨0⟩)
         (hbase := by simp) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-      erw [storageLocStore_uint256, hs'.env]
+      apply storageLocStore_plain
+      erw [storageLocStore_uint256]
     have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (wStore I)
         withdrawTransition.body
         (.returned (frame imms ((wStore I).insert "__r" .unit))
-          (Stele.EVM.storageStore evm' I.codeOwner ⟨0⟩ (UInt256.ofNat 3)) none)
+          (evm'.setStorage (evm'.storage.store ⟨0⟩ (UInt256.ofNat 3))) none)
         (restrictImmutables contract imms) := by
       rw [withdrawBody_eq]
       exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
         (ExecBlock.consNormal (ExecStmt.requireTrue hne)
-          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hlit2 hassignL)
+          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hlit2 hassignL)
             (ExecBlock.consNormal (ExecStmt.internalCallReturn (callee := withdrawCallee) (hargs _) withdrawCallee_lookup rfl
               (ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hgeTrue)
-                (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hsub1 hassignB)
-                  (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hsub2 hassignT)
+                (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hsub1 hassignB)
+                  (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [initState] using hperm)) hsub2 hassignT)
                     (ExecBlock.consNormal hcallStmt
                       (ExecBlock.consNormal (ExecStmt.requireTrue hok)
                         (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs'.env] using hperm) hemit) ExecBlock.nil))))))))
               (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs'.env] using hperm)) hlit3 hassign3) ExecBlock.nil)))))
-    exact rd10.reEquivExecutionGen hcode' hd hdec hbody ((hs'.storageWrite ⟨0⟩ (UInt256.ofNat 3)).accounts)
+    exact rd10.reEquivExecutionGen hcode' hd hdec hbody ((hs'.slotWrite ⟨0⟩ (UInt256.ofNat 3)).accounts)
       (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 end Tests.Pipeline.VyperVault

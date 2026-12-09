@@ -629,7 +629,7 @@ by_cases hprevMaxNot :
               (dripVatCode_pos_of_codeSize_ne_zero
             (σ := σ') (σ₀ := σ₀)
             (A := A') (I := I) (g := g) hfoldNoCode)
-      let evmFoldS :=
+      let evmFoldS : EVM.State :=
         { evmVat with
           accountMap := σ'',
           substate := AFold' }
@@ -643,8 +643,8 @@ by_cases hprevMaxNot :
             ((dripVatIlksPrevWord out).toNat : Int))).insert
               "_foldRet" .unit
       let evmRhoS :=
-        Stele.EVM.setStorage evmFoldS
-          (SlotMap.store (Stele.EVM.storage evmFoldS) (fileDutyRhoSlotFor I)
+        evmFoldS.setStorage
+          (evmFoldS.storage.store (fileDutyRhoSlotFor I)
             (UInt256.ofNat evmFoldS.executionEnv.header.timestamp))
       have hboth :=
           (jugDripSourceBodyVatFoldCallSucceededReturnsXZeroNNonzeroSplit

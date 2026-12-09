@@ -29,12 +29,12 @@ theorem evalIdsLength {σ σ₀ A I} {g : UInt256} (L : Store) (hL : L.get? "ids
       (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide)
       (hbounds := rfl) (hanchor := rfl),
-    storageLoad_initState_ofUInt256_solcSlotWordAt]
+    slotLoad_initState_solcSlotWordAt]
 
 /-- `count()`: the theorem `Correct.lean` routes selector 0 to. -/
 theorem registryCountBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (registrySelBytes 0)) :
+    (hsel : selIs I (registrySelBytes 0)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 0) rfl hsel
   obtain ⟨_, _, rd⟩ := registryReachCountBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel

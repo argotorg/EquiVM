@@ -52,7 +52,7 @@ theorem clipperEvalChip (v : ClipperImmutables) (evm : EVM.State) (locals : Stor
     (hbase : locals.get? "chip" = none) :
     evalExpr? config { contract := contract, locals := locals, immutables := immStore v } evm (.storage chipRef) =
       .ok (.int (Int.ofNat (UInt256.land
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+        (evm.storage.load ⟨8⟩)
         (UInt256.ofNat (2 ^ 64 - 1))).toNat)) := by
   let er : EvaledStorageRef := { base := "chip", steps := [] }
   have her : evalStorageRef config
@@ -74,7 +74,7 @@ theorem clipperChipBodyReturns (v : ClipperImmutables) (evm : EVM.State) (locals
     ExecTransitionBody config contract evm locals chipTransition.body
       (.returned { contract := contract, locals := locals, immutables := immStore v } evm
         (some [(.int (Int.ofNat (UInt256.land
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩)
+          (evm.storage.load ⟨8⟩)
           (UInt256.ofNat (2 ^ 64 - 1))).toNat))])) (immStore v) := by
   simpa [chipTransition] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h
@@ -294,10 +294,12 @@ theorem clipperChipBody (v : ClipperImmutables) {code : ByteArray}
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (UInt256.land (solcSlotWord σ I ⟨8⟩)
             (UInt256.ofNat (2 ^ 64 - 1))).toNat))])) (immStore v) := by
-    simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       clipperChipBodyReturns v
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    simp only [storage_initState_load] at h
+    simpa [solcSlotWord, initState] using h
   have henc :
       returnEquiv
         (UInt256.toByteArray

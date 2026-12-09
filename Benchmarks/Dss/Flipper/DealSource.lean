@@ -230,7 +230,7 @@ theorem evalExpr_dealIlk_ofLocals {evm : EVM.State} {locals : Store}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage ilkRef) =
         .ok (.fixedBytes bytes32Width
-          (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))) := by
+          (EVM.Word.toBytesBE (evm.storage.load ⟨3⟩))) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (t := .bytes bytes32Width)
     (er := ({ base := "ilk", steps := [] } : EvaledStorageRef))
@@ -241,18 +241,18 @@ theorem evalExpr_dealIlk_ofLocals {evm : EVM.State} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, ilkRef])]
-  exact congrArg EvalResult.ok (storageLocLoad_bytes32_own evm ⟨3⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_bytes32 evm.storage ⟨3⟩)
 
 theorem evalExpr_dealIlk {evm : EVM.State} :
     evalExpr? config { contract := contract, locals := dealLocals evm.executionEnv } evm
       (.storage ilkRef) =
         .ok (.fixedBytes bytes32Width
-          (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩))) := by
+          (EVM.Word.toBytesBE (evm.storage.load ⟨3⟩))) := by
   exact evalExpr_dealIlk_ofLocals (dealLocals_get_ilk evm.executionEnv)
 
 abbrev dealClawArgValsOf (evm : EVM.State) (id : UInt256) : List Value :=
   [.int (Int.ofNat
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+    (evm.storage.load
       (bidSlotOfWord id ⟨5⟩)).toNat)]
 
 abbrev dealClawArgVals (evm : EVM.State) : List Value :=
@@ -260,15 +260,15 @@ abbrev dealClawArgVals (evm : EVM.State) : List Value :=
 
 abbrev dealFluxArgValsOf (evm : EVM.State) (id : UInt256) : List Value :=
   [.fixedBytes bytes32Width
-      (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)),
+      (EVM.Word.toBytesBE (evm.storage.load ⟨3⟩)),
     .address evm.executionEnv.codeOwner,
     .address (AccountAddress.ofNat
       (UInt256.land
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (bidPackedSlotOfWord id))
         solcAddrMask).toNat),
     .int (Int.ofNat
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (evm.storage.load
         (bidSlotOfWord id ⟨1⟩)).toNat)]
 
 abbrev dealFluxArgVals (evm : EVM.State) : List Value :=

@@ -412,7 +412,7 @@ def endSkipStoreArtNew (σ : AccountMap) (I : ExecutionEnv)
 
 def endSkipPostArtState (evm : EVM.State) (I : ExecutionEnv)
     (artNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (endSkipArtSlot I) artNew
+  evm.setStorage (evm.storage.store (endSkipArtSlot I) artNew)
 
 def endSkipPostArtAccountMap (σ : AccountMap) (I : ExecutionEnv) (artNew : UInt256) :
     AccountMap :=
@@ -7217,7 +7217,7 @@ theorem evalExpr_endSkip_tag (evm : EVM.State) (I : ExecutionEnv)
     evalExpr? config { contract := contract, locals := endSkipStore I } evm
       (.storage (tagRef (.var "ilk"))) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (endSkipTagSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -7230,12 +7230,12 @@ theorem evalExpr_endSkip_tag (evm : EVM.State) (I : ExecutionEnv)
     (her := evalStorageRef_endSkip_tag evm I hsz68)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm (endSkipTagSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (endSkipTagSlot I))
 
 theorem evalExpr_endSkip_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (htag :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkipTagSlot I) = ⟨0⟩) :
+      evm.storage.load (endSkipTagSlot I) = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endSkipStore I } evm
       (.binary .ne (.storage (tagRef (.var "ilk"))) (.intLit 0)) = .ok (.bool false) := by
   have hstorage :
@@ -7251,14 +7251,14 @@ theorem evalExpr_endSkip_tag_ne_false (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_endSkip_tag_ne_true (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (htag :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkipTagSlot I) ≠ ⟨0⟩) :
+      evm.storage.load (endSkipTagSlot I) ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := endSkipStore I } evm
       (.binary .ne (.storage (tagRef (.var "ilk"))) (.intLit 0)) = .ok (.bool true) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := endSkipStore I } evm
         (.storage (tagRef (.var "ilk"))) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (endSkipTagSlot I)).toNat)) :=
     evalExpr_endSkip_tag evm I hsz68
   have hzero :
@@ -7304,7 +7304,7 @@ theorem evalExpr_endSkip_cat {locals : Store} (evm : EVM.State)
     (hbase : locals.get? "cat" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage catRef) =
       .ok (.address (AccountAddress.ofNat
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
+        (UInt256.land (evm.storage.load ⟨2⟩)
           solcAddrMask).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
@@ -7317,7 +7317,7 @@ theorem evalExpr_endSkip_cat {locals : Store} (evm : EVM.State)
     (her := evalStorageRef_endSkip_cat hbase evm)
     (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
     (hloc := by rfl)
-    (hload := storageLocLoad_address_offset0_own evm ⟨2⟩)
+    (hload := storageLocLoad_address_offset0 evm.storage ⟨2⟩)
 
 theorem endSkipCheckedCatIlksNoCode {σ σ₀ A I} {g : UInt256}
     (hcodeSize :
@@ -7332,7 +7332,7 @@ theorem endSkipCheckedCatIlksNoCode {σ σ₀ A I} {g : UInt256}
         (.storage catRef) = .ok (.address (endSkipCatAddr σ I)) := by
     have hbase : (endSkipStore I).get? "cat" = none := by
       simp [endSkipStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkipCatAddr, endSkipCatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endSkip_cat (locals := endSkipStore I) evm0 hbase
   have hcodeZero :
@@ -7373,7 +7373,7 @@ theorem endSkipCheckedCatIlksFailure {σ σ₀ A I} {g : UInt256}
         (.storage catRef) = .ok (.address (endSkipCatAddr σ I)) := by
     have hbase : (endSkipStore I).get? "cat" = none := by
       simp [endSkipStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkipCatAddr, endSkipCatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endSkip_cat (locals := endSkipStore I) evm0 hbase
   have hcodePos :
@@ -7421,7 +7421,7 @@ theorem endSkipCheckedCatIlksDecodeRevert {σ σ₀ A I} {g : UInt256}
         (.storage catRef) = .ok (.address (endSkipCatAddr σ I)) := by
     have hbase : (endSkipStore I).get? "cat" = none := by
       simp [endSkipStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkipCatAddr, endSkipCatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endSkip_cat (locals := endSkipStore I) evm0 hbase
   have hcodePos :
@@ -7471,7 +7471,7 @@ theorem endSkipCheckedCatIlksSuccess {σ σ₀ A I} {g : UInt256}
         (.storage catRef) = .ok (.address (endSkipCatAddr σ I)) := by
     have hbase : (endSkipStore I).get? "cat" = none := by
       simp [endSkipStore]
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkipCatAddr, endSkipCatWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endSkip_cat (locals := endSkipStore I) evm0 hbase
   have hcodePos :
@@ -7546,10 +7546,10 @@ theorem endSkipBodyReverts_catIlksBlock {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endSkipStore I) skipTransition.body .reverted := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSkipTagSlot I) ≠ ⟨0⟩ := by
+      evm0.storage.load (endSkipTagSlot I) ≠ ⟨0⟩ := by
     intro hbad
     apply htag
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkipTagWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endSkipStore I } evm0
@@ -7720,10 +7720,10 @@ theorem endSkipPrefixFlipSuccess {σ σ₀ A I} {g : UInt256}
       (.ok { contract := contract, locals := endSkipStoreFlip I out } evmCat) := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSkipTagSlot I) ≠ ⟨0⟩ := by
+      evm0.storage.load (endSkipTagSlot I) ≠ ⟨0⟩ := by
     intro hbad
     apply htag
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkipTagWord, solcSlotWordAt, solcSlotWord] using hbad
   have hguard :
       evalExpr? config { contract := contract, locals := endSkipStore I } evm0
@@ -7763,7 +7763,7 @@ theorem endSkipVatReceiver_afterFlip {σ I catOut evm}
       (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
   have hbase : (endSkipStoreFlip I catOut).get? "vat" = none := by
     simp [endSkipStoreFlip, endSkipStoreCatIlk, endSkipStore]
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat (locals := endSkipStoreFlip I catOut) evm hbase
 
@@ -8530,7 +8530,7 @@ theorem endSkipVatReceiver_afterTab {σ I catOut vatOut bidOut evm}
     evalExpr? config { contract := contract, locals := endSkipStoreTab I catOut vatOut bidOut }
       evm (.storage vatRef) = .ok (.address (endPackVatAddr σ I)) := by
   have hbase := endSkipStoreTab_get_vat_none I catOut vatOut bidOut
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat (locals := endSkipStoreTab I catOut vatOut bidOut) evm hbase
 
@@ -8545,7 +8545,7 @@ theorem evalExprs_endSkip_suck1Args_afterTab (evm : EVM.State) (I : ExecutionEnv
       evalExpr? config { contract := contract, locals := endSkipStoreTab I catOut vatOut bidOut }
         evm vowAddr = .ok (.address (endPackVowAddr σ I)) := by
     have hbase := endSkipStoreTab_get_vow_none I catOut vatOut bidOut
-    simpa [vowAddr, hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [vowAddr, hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vow (locals := endSkipStoreTab I catOut vatOut bidOut) evm hbase
   have htab :
@@ -8671,7 +8671,7 @@ theorem endSkipVatReceiver_afterSuck1 {σ I catOut vatOut bidOut evm}
   have hbase : (endSkipStoreSuck1 I catOut vatOut bidOut).get? "vat" = none := by
     rw [endSkipStoreSuck1, store_get_ne _ _ (by native_decide)]
     exact endSkipStoreTab_get_vat_none I catOut vatOut bidOut
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat
       (locals := endSkipStoreSuck1 I catOut vatOut bidOut) evm hbase
@@ -8692,7 +8692,7 @@ theorem evalExprs_endSkip_suck2Args_afterSuck1 (evm : EVM.State)
       simp [endSkipStoreSuck1, endSkipStoreTab, endSkipStoreUsr, endSkipStoreLot,
         endSkipStoreBid, endSkipStoreFlipBid, endSkipStoreRate, endSkipStoreVatIlk,
         endSkipStoreFlip, endSkipStoreCatIlk, endSkipStore]
-    simpa [vowAddr, hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+    simpa [vowAddr, hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
       endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
       evalExpr_endPack_vow
         (locals := endSkipStoreSuck1 I catOut vatOut bidOut) evm hbase
@@ -8835,7 +8835,7 @@ theorem endSkipVatReceiver_afterSuck2 {σ I catOut vatOut bidOut evm}
     rw [endSkipStoreSuck2, store_get_ne _ _ (by native_decide),
       endSkipStoreSuck1, store_get_ne _ _ (by native_decide)]
     exact endSkipStoreTab_get_vat_none I catOut vatOut bidOut
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat
       (locals := endSkipStoreSuck2 I catOut vatOut bidOut) evm hbase
@@ -9210,7 +9210,7 @@ theorem endSkipStmtArtNewAddReturns (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (catOut vatOut bidOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkipArtSlot I) =
+      evm.storage.load (endSkipArtSlot I) =
         endSkipArtOldWord σ I)
     (hfit :
       (endSkipArtOldWord σ I).toNat + (endSkipArtWord vatOut bidOut).toNat <
@@ -9269,7 +9269,7 @@ theorem endSkipStmtArtNewAddReverts (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (catOut vatOut bidOut : ByteArray)
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (endSkipArtSlot I) =
+      evm.storage.load (endSkipArtSlot I) =
         endSkipArtOldWord σ I)
     (hover :
       UInt256.size ≤
@@ -9336,8 +9336,8 @@ theorem endSkipAssignArt {locals : Store} (evm : EVM.State) (I : ExecutionEnv)
       (her := by simpa [endSkipArtSlot, endFlowArtSlot, endSkipIlkKey, endFlowIlkKey] using href)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa only [endSkipPostArtState] using
-    storageLocStore_uint256_own evm (endSkipArtSlot I) artNew
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evm.storage (endSkipArtSlot I) artNew)
 
 theorem endSkipStmtArtAssignSplit (evm : EVM.State) (I : ExecutionEnv)
     (σ : AccountMap) (catOut vatOut bidOut : ByteArray)
@@ -9503,7 +9503,7 @@ theorem endSkipVatReceiver_afterArtNewFor {σCall σLoc I catOut vatOut bidOut e
       endSkipStoreSuck2, store_get_ne _ _ (by native_decide),
       endSkipStoreSuck1, store_get_ne _ _ (by native_decide)]
     exact endSkipStoreTab_get_vat_none I catOut vatOut bidOut
-  simpa [hmap, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [hmap, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVatAddr, endPackVatWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vat
       (locals := endSkipStoreArtNew σLoc I catOut vatOut bidOut) evm hbase
@@ -9556,7 +9556,7 @@ theorem evalExpr_endSkip_vow_afterArtNew (evm : EVM.State) (I : ExecutionEnv)
       endSkipStoreSuck2, store_get_ne _ _ (by native_decide),
       endSkipStoreSuck1, store_get_ne _ _ (by native_decide)]
     exact endSkipStoreTab_get_vow_none I catOut vatOut bidOut
-  simpa [vowAddr, howner, Stele.EVM.storageLoad, State.lookupAccount,
+  simpa [vowAddr, howner, storage_load_eq_solcSlotWord, State.lookupAccount,
     endPackVowAddr, endPackVowWord, solcSlotWordAt, solcSlotWord] using
     evalExpr_endPack_vow
       (locals := endSkipStoreArtNew σ I catOut vatOut bidOut) evm hbase
@@ -9815,7 +9815,7 @@ theorem endSkipTailAfterTabReturnsSplit {I σLoc}
     {evmTab evmSuck1 evmSuck2 evmHope evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSkipArtSlot I) =
+      evmYank.storage.load (endSkipArtSlot I) =
         endSkipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hfit :
@@ -9898,7 +9898,7 @@ theorem endSkipTailAfterTabReturns {I σLoc}
     {evmTab evmSuck1 evmSuck2 evmHope evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSkipArtSlot I) =
+      evmYank.storage.load (endSkipArtSlot I) =
         endSkipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hfit :
@@ -10083,7 +10083,7 @@ theorem endSkipTailReverts_artAddOverflow {I σLoc}
     {evmTab evmSuck1 evmSuck2 evmHope evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSkipArtSlot I) =
+      evmYank.storage.load (endSkipArtSlot I) =
         endSkipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hover :
@@ -10131,7 +10131,7 @@ theorem endSkipTailReverts_intGuardLot {I σLoc}
     {evmTab evmSuck1 evmSuck2 evmHope evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSkipArtSlot I) =
+      evmYank.storage.load (endSkipArtSlot I) =
         endSkipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hfit :
@@ -10188,7 +10188,7 @@ theorem endSkipTailReverts_intGuardArt {I σLoc}
     {evmTab evmSuck1 evmSuck2 evmHope evmYank : EVM.State}
     (hsz68 : 68 ≤ I.calldata.size)
     (hArtLoad :
-      Stele.EVM.storageLoad evmYank evmYank.executionEnv.codeOwner (endSkipArtSlot I) =
+      evmYank.storage.load (endSkipArtSlot I) =
         endSkipArtOldWord σLoc I)
     (hrate : endFlowVatIlkRateWord vatOut ≠ ⟨0⟩)
     (hfit :
@@ -10357,8 +10357,8 @@ theorem endSkipBodyReverts_tagZero {σ σ₀ A I} {g : UInt256}
     ExecTransitionBody config contract evm0 (endSkipStore I) skipTransition.body .reverted := by
   intro evm0
   have htagLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (endSkipTagSlot I) = ⟨0⟩ := by
-    simpa [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
+      evm0.storage.load (endSkipTagSlot I) = ⟨0⟩ := by
+    simpa [evm0, initState, storage_load_eq_solcSlotWord, State.lookupAccount,
       endSkipTagWord, solcSlotWordAt, solcSlotWord] using htag
   have hguard :
       evalExpr? config { contract := contract, locals := endSkipStore I } evm0
@@ -11627,7 +11627,7 @@ theorem endSkipBody {σ σ₀ A I} {g : UInt256}
                                               hAccountsHope)
                                             (by rfl)
                                             (by simpa using hStateHope.executionEnv.symm)
-                                        let evmYankStele :=
+                                        let evmYankStele : EVM.State :=
                                           { evmHopeStele with
                                             accountMap := σ_yank_stele
                                             substate := A_yank_stele
@@ -11703,11 +11703,10 @@ theorem endSkipBody {σ σ₀ A I} {g : UInt256}
                                             exact congrArg (fun m => endSkipArtOldWord m I)
                                               hAccountsYank
                                           have hArtLoadStele :
-                                              Stele.EVM.storageLoad evmYankStele
-                                                evmYankStele.executionEnv.codeOwner
+                                              evmYankStele.storage.load
                                                 (endSkipArtSlot I) =
                                                   endSkipArtOldWord σ_yank_stele I := by
-                                            simp [evmYankStele, Stele.EVM.storageLoad,
+                                            simp [evmYankStele, storage_load_eq_solcSlotWord,
                                               State.lookupAccount, evmHopeStele,
                                               evmSuck2Stele, evmSuck1Stele, evmBidsStele,
                                               evmVatStele, evmCatStele, evmStele,
@@ -11864,14 +11863,14 @@ theorem endSkipBody {σ σ₀ A I} {g : UInt256}
                                                       EVMStateEquiv evmPostEvm evmPostStele := by
                                                     simpa [evmPostEvm, evmPostStele,
                                                       endSkipPostArtState] using
-                                                      hStateYank.storageStore_codeOwner
+                                                      hStateYank.setStorage_slot_of_eq
                                                         (endSkipArtSlot I) hArtNewCouple
                                                   have hAccountsPost :
                                                       Eq σ_post σ_post_stele := by
                                                     simpa [evmPostEvm, evmPostStele, σ_post,
                                                       σ_post_stele, endSkipPostArtState,
                                                       endSkipPostArtAccountMap,
-                                                      storageStore_accountMap] using
+                                                      setStorage_storage_store_accountMap] using
                                                       hStatePost.accountMap
                                                   have hmapPostStele :
                                                       evmPostStele.accountMap = σ_post_stele := by
@@ -11885,7 +11884,7 @@ theorem endSkipBody {σ σ₀ A I} {g : UInt256}
                                                           evmYankEvm, evmHopeEvm, evmSuck2Evm,
                                                           evmSuck1Evm, evmBidsEvm, evmVatEvm,
                                                           evmCatEvm, evmStele, initState,
-                                                          storageStore_accountMap]
+                                                          setStorage_storage_store_accountMap]
                                                       _ = σ_post_stele := hAccountsPost
                                                   have hownerPostStele :
                                                       evmPostStele.executionEnv.codeOwner =
@@ -11894,7 +11893,7 @@ theorem endSkipBody {σ σ₀ A I} {g : UInt256}
                                                       evmYankStele, evmHopeStele, evmSuck2Stele,
                                                       evmSuck1Stele, evmBidsStele, evmVatStele,
                                                       evmCatStele, evmStele, initState,
-                                                      storageStore_executionEnv]
+                                                      setStorage_executionEnv]
                                                   by_cases hgrabCode :
                                                       Reasoning.Theory.extCodeSizeWord σ_post
                                                         (endPackVatWord σ_post I) = ⟨0⟩
@@ -11948,7 +11947,7 @@ theorem endSkipBody {σ σ₀ A I} {g : UInt256}
                                                         evmYankEvm, evmHopeEvm, evmSuck2Evm,
                                                         evmSuck1Evm, evmBidsEvm, evmVatEvm,
                                                         evmCatEvm, evmStele, initState,
-                                                        storageStore_executionEnv] using hdepthNe
+                                                        setStorage_executionEnv] using hdepthNe
                                                     have htgtGrab :
                                                         EVM.address (endPackVatAddr σ_post I) =
                                                           AccountAddress.ofUInt256
@@ -12022,9 +12021,9 @@ theorem endSkipBody {σ σ₀ A I} {g : UInt256}
                                                           evmBidsEvm, evmBidsStele, evmVatEvm,
                                                           evmVatStele, evmCatEvm, evmCatStele,
                                                           evmStele, initState, σ_post, hperm,
-                                                          storageStore_accountMap,
-                                                          storageStore_executionEnv,
-                                                          storageStore_σ₀] using
+                                                          setStorage_storage_store_accountMap,
+                                                          setStorage_executionEnv,
+                                                          setStorage_σ₀] using
                                                           hΘGrabEq)
                                                         (by simpa [evmPostEvm, evmPostStele] using
                                                           hStatePost.accountMap)
@@ -12037,7 +12036,7 @@ theorem endSkipBody {σ σ₀ A I} {g : UInt256}
                                                           evmBidsEvm, evmBidsStele, evmVatEvm,
                                                           evmVatStele, evmCatEvm, evmCatStele,
                                                           evmStele, initState,
-                                                          storageStore_σ₀])
+                                                          setStorage_σ₀])
                                                         (by simpa [evmPostEvm, evmPostStele] using
                                                           hStatePost.executionEnv.symm)
                                                     have hgrabCallStele :

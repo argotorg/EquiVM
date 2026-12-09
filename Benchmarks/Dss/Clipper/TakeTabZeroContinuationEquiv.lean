@@ -75,7 +75,7 @@ theorem clipperTakeTabZeroContinuationEquiv
   have hvowWord : clipperTakeVowTarget σCont I = clipperTakeVowEVMWord evmCont := by
     have hslot := congrArg (fun m => solcSlotWord m I ⟨2⟩) hAccounts
     simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperTakeVowTarget, clipperTakeVowEVMWord, hevmEnv,
-      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+      storage_load_eq_solcSlotWord,
       solcSlotWord, hslot]
   have hdogAddress : AccountAddress.ofNat dog.toNat =
       AccountAddress.ofUInt256 (UInt256.land solcAddrMask dog) := by
@@ -425,8 +425,7 @@ theorem clipperTakeTabZeroContinuationEquiv
             (Frame.mk contract (clipperTakeGenericMoveRet locals) (immStore v)) evmMove
             (clipperTakeAfterMoveStmts)
             (.ok (Frame.mk contract resultLocals (immStore v))
-              (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner
-                ⟨13⟩ ⟨0⟩)) := by
+              (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
           simpa [clipperTakeAfterMoveStmts, postLocals, resultLocals] using
             execBlockAppendOk hdogOk hpost
         exact ⟨Frame.mk contract resultLocals (immStore v),

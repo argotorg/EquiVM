@@ -48,7 +48,7 @@ theorem setHookDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.siz
 theorem wrapperSetHookBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (wrapperSelBytes 1)) :
+    (hsel : selIs I (wrapperSelBytes 1)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 1) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
@@ -87,7 +87,7 @@ theorem wrapperSetHookBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : i
       (.binary .eq (.storage hookRef) (.cast (.intLit 0) (.elem .address))) =
       .ok (.bool (decide (solcSlotWordAt ⟨0⟩ σ I = ⟨0⟩))) := by
     rw [evalExpr_binary_nonshort (by decide) (by decide), evalHookRead imms _ _ (by simp), evalAddrZero,
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+      slotLoad_initState_solcSlotWordAt]
     simp only [EvalResult.bind, bind, evalBinaryOp?, value_address_beq, pure]
     rw [show decide (AccountAddress.ofNat (solcSlotWordAt ⟨0⟩ σ I).toNat = AccountAddress.ofNat 0) =
       decide (solcSlotWordAt ⟨0⟩ σ I = ⟨0⟩) from by simp only [addrZero_iff_word hwf.1]]
@@ -112,7 +112,7 @@ theorem wrapperSetHookBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : i
     evalVar imms _ _ "target" _ (store_get_self _ _ _)
   have hassign : assignStorageRef? config (frame imms (setHookStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       .storage hookRef (.address (AccountAddress.ofNat (argWord I).toNat)) =
-      .ok (frame imms (setHookStore I), Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I)) := by
+      .ok (frame imms (setHookStore I), storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨0⟩ (argWord I)) := by
     apply assignStorageRef_storage_vyper_scalar_value (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "hook", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem .address) (loc := vyperWordLoc ⟨0⟩ .address) (hbase := by simp)
@@ -151,13 +151,13 @@ theorem wrapperSetHookBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : i
   have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (setHookStore I)
       setHookTransition.body
       (.returned (frame imms (setHookStore I))
-        (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I)) none)
+        (storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨0⟩ (argWord I)) none)
       (restrictImmutables contract imms) := by
     rw [setHookBody_eq]
     exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consNormal (ExecStmt.requireTrue hhookT)
         (ExecBlock.consNormal (ExecStmt.assign (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl) htarget hassign) ExecBlock.nil)))
-  exact rd4.reEquivExecutionGen hcode' hd hdec hbody (by rw [storageStore_accountMap]; rfl)
+  exact rd4.reEquivExecutionGen hcode' hd hdec hbody (by rw [setStorage_storage_store_accountMap]; rfl)
     (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 end Tests.Pipeline.VyperWrapper

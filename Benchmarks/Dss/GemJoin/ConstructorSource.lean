@@ -13,17 +13,6 @@ namespace Benchmarks.Dss.GemJoin
 set_option maxRecDepth 2000000
 
 
-abbrev gemJoinCtorAfterInitStores (evm : EVM.State) (vat : AccountAddress)
-    (ilk : UInt256) (gem : AccountAddress) : EVM.State :=
-  gemJoinCtorAfterGemState
-    (gemJoinCtorAfterIlkState
-      (gemJoinCtorAfterVatState
-        (gemJoinCtorAfterLiveState
-          (gemJoinCtorAfterWardsState evm))
-        vat)
-      ilk)
-    gem
-
 theorem evalExpr_gemJoinCtorLocalVat {evm : EVM.State} (vat : AccountAddress)
     (ilk : UInt256) (gem : AccountAddress) :
     evalExpr? config { contract := contract, locals := gemJoinCtorLocals vat ilk gem } evm
@@ -67,78 +56,74 @@ theorem evalExpr_gemJoinCtorDecimalsRet {evm : EVM.State} (vat : AccountAddress)
       (.var "decimalsRet") = .ok (.int (Int.ofNat dec.toNat)) := by
   simp [evalExpr?, EvalResult.ofOption]
 
-theorem assign_gemJoinCtorWardsCaller (evm : EVM.State) {locals : Store}
-    (hbase : locals.get? "wards" = none) :
-    let evm' := gemJoinCtorAfterWardsState evm
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage (wardsRef sender) (.int 1) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_gemJoinCtorWardsCaller (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {locals : Store} (hbase : locals.get? "wards" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (gemJoinCtorWardsSlots s evm₀.executionEnv)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm
-        (wardsRef sender) =
-          .ok { base := "wards", steps := [.mindex (.address evm.executionEnv.source)] } := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) (wardsRef sender) =
+          .ok { base := "wards", steps := [.mindex (.address evm₀.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [evm', gemJoinCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
-    (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (ty := .elem (.int uint256Int))
+    (loc := wordLoc (wardsSlot (.address evm₀.executionEnv.source)))
+    (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_uint256 s (wardsSlot (.address evm₀.executionEnv.source)) ⟨1⟩))
 
-private theorem assign_gemJoinCtorAddressStorage (evm : EVM.State) (locals : Store)
+private theorem assign_gemJoinCtorAddressStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store)
     (ref : StorageRef) (er : EvaledStorageRef) (slot : UInt256) (addrValue : AccountAddress)
     (hbase : locals.get? ref.base = none)
-    (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
+    (her : evalStorageRef config { contract := contract, locals := locals }
+      (evm₀.setStorage s) ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some (.elem .address))
     (hloc : config.storageBackend.locate? er = some (.leaf (addrLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        (EVM.word addrValue.val))
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ref (.address addrValue) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage ref (.address addrValue) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store slot
+            (setAddressOffset0Word (s.load slot) (EVM.word addrValue.val)))) := by
   have hvalue :
       (.address addrValue : Value) =
         .address (AccountAddress.ofNat (EVM.word addrValue.val).toNat) := by
     rw [accountAddress_of_word_val]
   rw [hvalue]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
-        (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
     (her := her)
     (hty := hty)
     (hloc := hloc)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_address_offset0 s slot (EVM.word addrValue.val)
+        (word_val_addr_canonical addrValue)))
 
-    (hstore := hstore)
-
-private theorem assign_gemJoinCtorUint256Storage (evm : EVM.State) (locals : Store)
+private theorem assign_gemJoinCtorUint256Storage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store)
     (ref : StorageRef) (er : EvaledStorageRef) (slot value : UInt256)
     (hbase : locals.get? ref.base = none)
-    (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
+    (her : evalStorageRef config { contract := contract, locals := locals }
+      (evm₀.setStorage s) ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some uint256St)
     (hloc : config.storageBackend.locate? er = some (.leaf (wordLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot value
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ref (.int (Int.ofNat value.toNat)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage ref (.int (Int.ofNat value.toNat)) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store slot value)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := er)
@@ -147,20 +132,21 @@ private theorem assign_gemJoinCtorUint256Storage (evm : EVM.State) (locals : Sto
       (her := her)
       (hty := hty)
       (hloc := hloc)
-  simpa [evm'] using storageLocStore_uint256_own evm slot value
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s slot value)
 
-
-private theorem assign_gemJoinCtorBytes32Storage (evm : EVM.State) (locals : Store)
+private theorem assign_gemJoinCtorBytes32Storage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store)
     (ref : StorageRef) (er : EvaledStorageRef) (slot word : UInt256)
     (hbase : locals.get? ref.base = none)
-    (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
+    (her : evalStorageRef config { contract := contract, locals := locals }
+      (evm₀.setStorage s) ref = .ok er)
     (hty : storageTypeAt? contract.storage er = some bytes32St)
     (hloc : config.storageBackend.locate? er = some (.leaf (bytes32Loc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot word
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ref (.fixedBytes bytes32Width (EVM.Word.toBytesBE word)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage ref
+      (.fixedBytes bytes32Width (EVM.Word.toBytesBE word)) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store slot word)) := by
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := bytes32St)
       (loc := bytes32Loc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
@@ -168,79 +154,78 @@ private theorem assign_gemJoinCtorBytes32Storage (evm : EVM.State) (locals : Sto
       (her := her)
       (hty := hty)
       (hloc := hloc)
+  exact storageLocStore_threaded hex
+    (storageLocStore_bytes32 s slot word
+      (.fixedBytes bytes32Width (EVM.Word.toBytesBE word)) (valueToWord_bytes32_toBytesBE word))
 
-  simpa [bytes32Loc, Reasoning.Theory.bytes32Loc, bytes32Width, evm'] using
-    Reasoning.Theory.storageLocStore_bytes32_own evm slot word
-      (.fixedBytes bytes32Width (EVM.Word.toBytesBE word)) (valueToWord_bytes32_toBytesBE word)
+theorem assign_gemJoinCtorLiveStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (hbase : locals.get? "live" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage liveRef (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (gemJoinCtorLiveSlots s)) :=
+  assign_gemJoinCtorUint256Storage hex s locals liveRef { base := "live", steps := [] } ⟨5⟩
+    ⟨1⟩
+    (by simpa [liveRef] using hbase)
+    (by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
+    (by simp [storageTypeAt?, contract, storageDecls, uint256St])
+    (by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
 
-theorem assign_gemJoinCtorLiveStorage (evm : EVM.State) (locals : Store)
-    (hbase : locals.get? "live" = none) :
-    let evm' := gemJoinCtorAfterLiveState evm
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage liveRef (.int 1) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  simpa [gemJoinCtorAfterLiveState] using
-    assign_gemJoinCtorUint256Storage evm locals liveRef { base := "live", steps := [] } ⟨5⟩
-      ⟨1⟩
-      (by simpa [liveRef] using hbase)
-      (by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
-      (by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (by
-        simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-
-theorem assign_gemJoinCtorVatStorage (evm : EVM.State) (locals : Store)
-    (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
-    let evm' := gemJoinCtorAfterVatState evm vat
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage vatRef (.address vat) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  exact assign_gemJoinCtorAddressStorage evm locals vatRef { base := "vat", steps := [] } ⟨1⟩ vat
+theorem assign_gemJoinCtorVatStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage vatRef (.address vat) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (gemJoinCtorVatSlots s vat)) :=
+  assign_gemJoinCtorAddressStorage hex s locals vatRef { base := "vat", steps := [] } ⟨1⟩ vat
     (by simpa [vatRef] using hbase)
     (by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
-    (by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    (by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
 
-theorem assign_gemJoinCtorIlkStorage (evm : EVM.State) (locals : Store)
-    (ilk : UInt256) (hbase : locals.get? "ilk" = none) :
-    let evm' := gemJoinCtorAfterIlkState evm ilk
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ilkRef (.fixedBytes bytes32Width (EVM.Word.toBytesBE ilk)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  exact assign_gemJoinCtorBytes32Storage evm locals ilkRef { base := "ilk", steps := [] } ⟨2⟩ ilk
+theorem assign_gemJoinCtorIlkStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (ilk : UInt256) (hbase : locals.get? "ilk" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage ilkRef
+      (.fixedBytes bytes32Width (EVM.Word.toBytesBE ilk)) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (gemJoinCtorIlkSlots s ilk)) :=
+  assign_gemJoinCtorBytes32Storage hex s locals ilkRef { base := "ilk", steps := [] } ⟨2⟩ ilk
     (by simpa [ilkRef] using hbase)
     (by simp [ilkRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, bytes32St])
-    (by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    (by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
 
-theorem assign_gemJoinCtorGemStorage (evm : EVM.State) (locals : Store)
-    (gem : AccountAddress) (hbase : locals.get? "gem" = none) :
-    let evm' := gemJoinCtorAfterGemState evm gem
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage gemRef (.address gem) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  exact assign_gemJoinCtorAddressStorage evm locals gemRef { base := "gem", steps := [] } ⟨3⟩ gem
+theorem assign_gemJoinCtorGemStorage (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (locals : Store) (gem : AccountAddress) (hbase : locals.get? "gem" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage gemRef (.address gem) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (gemJoinCtorGemSlots s gem)) :=
+  assign_gemJoinCtorAddressStorage hex s locals gemRef { base := "gem", steps := [] } ⟨3⟩ gem
     (by simpa [gemRef] using hbase)
     (by simp [gemRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
     (by simp [storageTypeAt?, contract, storageDecls, addrSt])
-    (by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    (by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
 
+/-- The `dec = decimalsRet` store runs on the state returned by the `decimals()` call, whose
+account map is opaque; it stays on the plain state. -/
 theorem assign_gemJoinCtorDecStorage (evm : EVM.State) (locals : Store)
     (dec : UInt256) (hbase : locals.get? "dec" = none) :
-    let evm' := gemJoinCtorAfterDecState evm dec
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage decRef (.int (Int.ofNat dec.toNat)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  simpa [gemJoinCtorAfterDecState] using
-    assign_gemJoinCtorUint256Storage evm locals decRef { base := "dec", steps := [] } ⟨4⟩
-      dec
-      (by simpa [decRef] using hbase)
-      (by simp [decRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
-      (by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (by
-        simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+        .ok ({ contract := contract, locals := locals }, gemJoinCtorAfterDecState evm dec) := by
+  apply assignStorageRef_storage_scalar (hbackend := rfl)
+      (ty := uint256St)
+      (er := { base := "dec", steps := [] })
+      (loc := wordLoc ⟨4⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+      (hbase := by simpa [decRef] using hbase)
+      (her := by simp [decRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
+      (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
+      (hloc := by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+  exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨4⟩ dec)
+
+end Stele
 
 theorem evalExpr_gemJoinCtorGemCodeGuard_true (evm : EVM.State)
     (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
@@ -316,456 +301,379 @@ theorem evalExprs_gemJoinCtorDecimalsArgs (evm : EVM.State) (vat : AccountAddres
       .ok [] := by
   rfl
 
+section Stele
+
+variable {evm₀ : EVM.State}
+
 theorem gemJoinCtorBodySuccess
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (vat : AccountAddress) (ilk : UInt256)
+    (gem : AccountAddress)
     {evmDecimals : EVM.State} {outDecimals : ByteArray} {dec : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hgemCode :
       0 < UInt256.toNat (EVM.Word.ofNat
         (Option.option 0 (fun acc => acc.code.size)
-          (State.lookupAccount
-            (gemJoinCtorAfterInitStores
-              (initState σ σ₀
-                (Sat256.ofUInt256 g) A I)
-              vat ilk gem)
+          (State.lookupAccount (gemJoinCtorPreCallState evm₀ s vat ilk gem)
             (EVM.address gem)))))
     (hcallDecimals :
-      typedCallViaEVM config
-        (gemJoinCtorAfterInitStores
-          (initState σ σ₀
-            (Sat256.ofUInt256 g) A I)
-          vat ilk gem)
+      typedCallViaEVM config (gemJoinCtorPreCallState evm₀ s vat ilk gem)
         (EVM.address gem) "decimals" 0 [] (true, evmDecimals, outDecimals) false)
     (hdecDecimals : config.externalABI.decode? "decimals" outDecimals =
       some [.int (Int.ofNat dec.toNat)])
-    (hperm : I.perm = true) :
-    let locals := gemJoinCtorLocals vat ilk gem
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := gemJoinCtorAfterWardsState evm0
-    let evm2 := gemJoinCtorAfterLiveState evm1
-    let evm3 := gemJoinCtorAfterVatState evm2 vat
-    let evm4 := gemJoinCtorAfterIlkState evm3 ilk
-    let evm5 := gemJoinCtorAfterGemState evm4 gem
-    let localsAfterDecimals := locals.insert "decimalsRet" (.int (Int.ofNat dec.toNat))
-    let evm6 := gemJoinCtorAfterDecState evmDecimals dec
-    ExecBlock config { contract := contract, locals := locals } evm0 constructorDecl.body
-      (.ok { contract := contract, locals := localsAfterDecimals } evm6) := by
-  intro locals evm0 evm1 evm2 evm3 evm4 evm5 localsAfterDecimals evm6
-  have hassignWards :
-      assignStorageRef? config { contract := contract, locals := locals } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [evm1, gemJoinCtorAfterWardsState] using
-      assign_gemJoinCtorWardsCaller evm0 (locals := locals) (by simp [locals, gemJoinCtorLocals])
-  have hassignLive :
-      assignStorageRef? config { contract := contract, locals := locals } evm1
-        .storage liveRef (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm2) := by
-    simpa [evm2, gemJoinCtorAfterLiveState] using
-      assign_gemJoinCtorLiveStorage evm1 locals (by simp [locals, gemJoinCtorLocals])
-  have hassignVat :
-      assignStorageRef? config { contract := contract, locals := locals } evm2
-        .storage vatRef (.address vat) =
-          .ok ({ contract := contract, locals := locals }, evm3) := by
-    simpa [evm3, gemJoinCtorAfterVatState] using
-      assign_gemJoinCtorVatStorage evm2 locals vat (by simp [locals, gemJoinCtorLocals])
-  have hassignIlk :
-      assignStorageRef? config { contract := contract, locals := locals } evm3
-        .storage ilkRef (.fixedBytes bytes32Width (EVM.Word.toBytesBE ilk)) =
-          .ok ({ contract := contract, locals := locals }, evm4) := by
-    simpa [evm4, gemJoinCtorAfterIlkState] using
-      assign_gemJoinCtorIlkStorage evm3 locals ilk (by simp [locals, gemJoinCtorLocals])
-  have hassignGem :
-      assignStorageRef? config { contract := contract, locals := locals } evm4
-        .storage gemRef (.address gem) =
-          .ok ({ contract := contract, locals := locals }, evm5) := by
-    simpa [evm5, gemJoinCtorAfterGemState] using
-      assign_gemJoinCtorGemStorage evm4 locals gem (by simp [locals, gemJoinCtorLocals])
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock config { contract := contract, locals := gemJoinCtorLocals vat ilk gem }
+      (evm₀.setStorage s) constructorDecl.body
+      (.ok { contract := contract,
+             locals := (gemJoinCtorLocals vat ilk gem).insert "decimalsRet"
+               (.int (Int.ofNat dec.toNat)) }
+        (gemJoinCtorAfterDecState evmDecimals dec)) := by
+  have hpS : ∀ s' : SlotMap, (evm₀.setStorage s').executionEnv.perm = true :=
+    fun s' => by simpa using hperm
+  let locals := gemJoinCtorLocals vat ilk gem
+  have hassignWards := assign_gemJoinCtorWardsCaller hex s (locals := locals)
+    (by simp [locals, gemJoinCtorLocals])
+  have hassignLive := assign_gemJoinCtorLiveStorage hex
+    (gemJoinCtorWardsSlots s evm₀.executionEnv) locals (by simp [locals, gemJoinCtorLocals])
+  have hassignVat := assign_gemJoinCtorVatStorage hex
+    (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) locals vat
+    (by simp [locals, gemJoinCtorLocals])
+  have hassignIlk := assign_gemJoinCtorIlkStorage hex
+    (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+    locals ilk (by simp [locals, gemJoinCtorLocals])
+  have hassignGem := assign_gemJoinCtorGemStorage hex
+    (gemJoinCtorIlkSlots
+      (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+      ilk) locals gem (by simp [locals, gemJoinCtorLocals])
   have hgem :
-      evalExpr? config { contract := contract, locals := locals } evm5 (.var "gem_") =
-        .ok (.address gem) := by
-    simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm5) vat ilk gem
+      evalExpr? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem) (.var "gem_") = .ok (.address gem) := by
+    simpa [locals] using
+      evalExpr_gemJoinCtorLocalGem (evm := gemJoinCtorPreCallState evm₀ s vat ilk gem) vat ilk gem
   have hgemGuard :
-      evalExpr? config { contract := contract, locals := locals } evm5
+      evalExpr? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem)
         (.binary .gt (.extCodeSize (.var "gem_")) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm5] using
-      evalExpr_gemJoinCtorGemCodeGuard_true evm5 vat ilk gem hgemCode
+    simpa [locals] using
+      evalExpr_gemJoinCtorGemCodeGuard_true (gemJoinCtorPreCallState evm₀ s vat ilk gem)
+        vat ilk gem hgemCode
   have hdecimalArgs :
-      evalExprs? config { contract := contract, locals := locals } evm5 [] = .ok [] := by
-    exact evalExprs_gemJoinCtorDecimalsArgs evm5 vat ilk gem
+      evalExprs? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem) [] = .ok [] :=
+    evalExprs_gemJoinCtorDecimalsArgs _ vat ilk gem
   have hdecimalStmt :
-      ExecStmt config { contract := contract, locals := locals } evm5
+      ExecStmt config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem)
         (.externalCall (.var "gem_") "decimals" (.intLit 0) [] "decimalsRet" (perm := false))
-        (.ok { contract := contract, locals := localsAfterDecimals } evmDecimals) := by
-    simpa [localsAfterDecimals, collapseReturns] using
-      ExecStmt.externalCallSuccess (hperm := Or.inl rfl) hgem (by simp [evalExpr?, pure]) hdecimalArgs
-        hcallDecimals hdecDecimals
-  have hassignDec :
-      assignStorageRef? config { contract := contract, locals := localsAfterDecimals } evmDecimals
-        .storage decRef (.int (Int.ofNat dec.toNat)) =
-          .ok ({ contract := contract, locals := localsAfterDecimals }, evm6) := by
-    simpa [localsAfterDecimals, evm6, gemJoinCtorAfterDecState] using
-      assign_gemJoinCtorDecStorage evmDecimals localsAfterDecimals dec
-        (by simp [localsAfterDecimals, locals, gemJoinCtorLocals])
+        (.ok { contract := contract,
+               locals := locals.insert "decimalsRet" (.int (Int.ofNat dec.toNat)) }
+          evmDecimals) := by
+    simpa [collapseReturns] using
+      ExecStmt.externalCallSuccess (hperm := Or.inl rfl) hgem (by simp [evalExpr?, pure])
+        hdecimalArgs hcallDecimals hdecDecimals
+  have hassignDec := assign_gemJoinCtorDecStorage evmDecimals
+    (locals.insert "decimalsRet" (.int (Int.ofNat dec.toNat))) dec
+    (by simp [locals, gemJoinCtorLocals])
   simp only [constructorDecl, nonpayable, checkedExternalCallStmts, List.cons_append,
     List.nil_append]
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm1, evm0, gemJoinCtorAfterWardsState, initState] using hperm)) (by rw [evalExpr?]; rfl) hassignLive) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, initState] using hperm)) ?_ hassignVat) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalVat (evm := evm2) vat ilk gem
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm3, evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, gemJoinCtorAfterVatState, initState] using hperm)) ?_ hassignIlk) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalIlk (evm := evm3) vat ilk gem
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm4, evm3, evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, gemJoinCtorAfterVatState, gemJoinCtorAfterIlkState, initState] using hperm)) ?_ hassignGem) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm4) vat ilk gem
+  · exact evalCallvalueEq_true (by simpa using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS s)) (by simp [evalExpr?, pure]) hassignWards) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) (by rw [evalExpr?]; rfl) hassignLive) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignVat) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalVat (evm := evm₀.setStorage _) vat ilk gem
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignIlk) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalIlk (evm := evm₀.setStorage _) vat ilk gem
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignGem) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm₀.setStorage _) vat ilk gem
   refine ExecBlock.consNormal (ExecStmt.requireTrue hgemGuard) ?_
   refine ExecBlock.consNormal hdecimalStmt ?_
   exact ExecBlock.consNormal
-    (ExecStmt.assign (hperm := Or.inr (by simpa [typedCallViaEVM_executionEnv_eq hcallDecimals,
-      gemJoinCtorAfterInitStores, gemJoinCtorAfterGemState, gemJoinCtorAfterIlkState,
-      gemJoinCtorAfterVatState, gemJoinCtorAfterLiveState, gemJoinCtorAfterWardsState, initState] using hperm))
+    (ExecStmt.assign
+      (hperm := Or.inr (by
+        rw [typedCallViaEVM_executionEnv_eq hcallDecimals]; exact hpS _))
       (by
-        simpa [localsAfterDecimals] using
+        simpa [locals] using
           evalExpr_gemJoinCtorDecimalsRet (evm := evmDecimals) vat ilk dec gem)
       hassignDec)
     ExecBlock.nil
 
 theorem gemJoinCtorBodyNoCodeReverts
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
-    (hwv : I.weiValue = ⟨0⟩)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (vat : AccountAddress) (ilk : UInt256)
+    (gem : AccountAddress)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hgemCode :
       UInt256.toNat (EVM.Word.ofNat
         (Option.option 0 (fun acc => acc.code.size)
-          (State.lookupAccount
-            (gemJoinCtorAfterInitStores
-              (initState σ σ₀
-                (Sat256.ofUInt256 g) A I)
-              vat ilk gem)
+          (State.lookupAccount (gemJoinCtorPreCallState evm₀ s vat ilk gem)
             (EVM.address gem)))) = 0)
-    (hperm : I.perm = true) :
-    let locals := gemJoinCtorLocals vat ilk gem
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := gemJoinCtorAfterWardsState evm0
-    let evm2 := gemJoinCtorAfterLiveState evm1
-    let evm3 := gemJoinCtorAfterVatState evm2 vat
-    let evm4 := gemJoinCtorAfterIlkState evm3 ilk
-    let evm5 := gemJoinCtorAfterGemState evm4 gem
-    ExecBlock config { contract := contract, locals := locals } evm0 constructorDecl.body
-      .reverted := by
-  intro locals evm0 evm1 evm2 evm3 evm4 evm5
-  have hassignWards :
-      assignStorageRef? config { contract := contract, locals := locals } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [evm1, gemJoinCtorAfterWardsState] using
-      assign_gemJoinCtorWardsCaller evm0 (locals := locals) (by simp [locals, gemJoinCtorLocals])
-  have hassignLive :
-      assignStorageRef? config { contract := contract, locals := locals } evm1
-        .storage liveRef (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm2) := by
-    simpa [evm2, gemJoinCtorAfterLiveState] using
-      assign_gemJoinCtorLiveStorage evm1 locals (by simp [locals, gemJoinCtorLocals])
-  have hassignVat :
-      assignStorageRef? config { contract := contract, locals := locals } evm2
-        .storage vatRef (.address vat) =
-          .ok ({ contract := contract, locals := locals }, evm3) := by
-    simpa [evm3, gemJoinCtorAfterVatState] using
-      assign_gemJoinCtorVatStorage evm2 locals vat (by simp [locals, gemJoinCtorLocals])
-  have hassignIlk :
-      assignStorageRef? config { contract := contract, locals := locals } evm3
-        .storage ilkRef (.fixedBytes bytes32Width (EVM.Word.toBytesBE ilk)) =
-          .ok ({ contract := contract, locals := locals }, evm4) := by
-    simpa [evm4, gemJoinCtorAfterIlkState] using
-      assign_gemJoinCtorIlkStorage evm3 locals ilk (by simp [locals, gemJoinCtorLocals])
-  have hassignGem :
-      assignStorageRef? config { contract := contract, locals := locals } evm4
-        .storage gemRef (.address gem) =
-          .ok ({ contract := contract, locals := locals }, evm5) := by
-    simpa [evm5, gemJoinCtorAfterGemState] using
-      assign_gemJoinCtorGemStorage evm4 locals gem (by simp [locals, gemJoinCtorLocals])
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock config { contract := contract, locals := gemJoinCtorLocals vat ilk gem }
+      (evm₀.setStorage s) constructorDecl.body .reverted := by
+  have hpS : ∀ s' : SlotMap, (evm₀.setStorage s').executionEnv.perm = true :=
+    fun s' => by simpa using hperm
+  let locals := gemJoinCtorLocals vat ilk gem
+  have hassignWards := assign_gemJoinCtorWardsCaller hex s (locals := locals)
+    (by simp [locals, gemJoinCtorLocals])
+  have hassignLive := assign_gemJoinCtorLiveStorage hex
+    (gemJoinCtorWardsSlots s evm₀.executionEnv) locals (by simp [locals, gemJoinCtorLocals])
+  have hassignVat := assign_gemJoinCtorVatStorage hex
+    (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) locals vat
+    (by simp [locals, gemJoinCtorLocals])
+  have hassignIlk := assign_gemJoinCtorIlkStorage hex
+    (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+    locals ilk (by simp [locals, gemJoinCtorLocals])
+  have hassignGem := assign_gemJoinCtorGemStorage hex
+    (gemJoinCtorIlkSlots
+      (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+      ilk) locals gem (by simp [locals, gemJoinCtorLocals])
+  have hgem :
+      evalExpr? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem) (.var "gem_") = .ok (.address gem) := by
+    simpa [locals] using
+      evalExpr_gemJoinCtorLocalGem (evm := gemJoinCtorPreCallState evm₀ s vat ilk gem) vat ilk gem
   have hgemGuard :
-      evalExpr? config { contract := contract, locals := locals } evm5
+      evalExpr? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem)
         (.binary .gt (.extCodeSize (.var "gem_")) (.intLit 0)) = .ok (.bool false) := by
     have hno :
         ¬ 0 < UInt256.toNat (EVM.Word.ofNat
           (Option.option 0 (fun acc => acc.code.size)
-            (State.lookupAccount evm5 (EVM.address gem)))) := by
+            (State.lookupAccount (gemJoinCtorPreCallState evm₀ s vat ilk gem)
+              (EVM.address gem)))) := by
       intro hpos
-      have hzero :
-          UInt256.toNat (EVM.Word.ofNat
-            (Option.option 0 (fun acc => acc.code.size)
-              (State.lookupAccount evm5 (EVM.address gem)))) = 0 := by
-        simpa [evm5, evm4, evm3, evm2, evm1, evm0, gemJoinCtorAfterInitStores] using hgemCode
       omega
-    simpa [locals, evm5] using
-      evalExpr_gemJoinCtorGemCodeGuard_false evm5 vat ilk gem hno
+    simpa [locals] using
+      evalExpr_gemJoinCtorGemCodeGuard_false (gemJoinCtorPreCallState evm₀ s vat ilk gem)
+        vat ilk gem hno
   simp only [constructorDecl, nonpayable, checkedExternalCallStmts, List.cons_append,
     List.nil_append]
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm1, evm0, gemJoinCtorAfterWardsState, initState] using hperm)) (by rw [evalExpr?]; rfl) hassignLive) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, initState] using hperm)) ?_ hassignVat) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalVat (evm := evm2) vat ilk gem
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm3, evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, gemJoinCtorAfterVatState, initState] using hperm)) ?_ hassignIlk) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalIlk (evm := evm3) vat ilk gem
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm4, evm3, evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, gemJoinCtorAfterVatState, gemJoinCtorAfterIlkState, initState] using hperm)) ?_ hassignGem) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm4) vat ilk gem
+  · exact evalCallvalueEq_true (by simpa using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS s)) (by simp [evalExpr?, pure]) hassignWards) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) (by rw [evalExpr?]; rfl) hassignLive) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignVat) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalVat (evm := evm₀.setStorage _) vat ilk gem
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignIlk) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalIlk (evm := evm₀.setStorage _) vat ilk gem
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignGem) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm₀.setStorage _) vat ilk gem
   exact ExecBlock.consRevert (ExecStmt.requireFalse hgemGuard)
 
 theorem gemJoinCtorBodyDecimalsFailureReverts
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (vat : AccountAddress) (ilk : UInt256)
+    (gem : AccountAddress)
     {evmDecimals : EVM.State} {outDecimals : ByteArray}
-    (hwv : I.weiValue = ⟨0⟩)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hgemCode :
       0 < UInt256.toNat (EVM.Word.ofNat
         (Option.option 0 (fun acc => acc.code.size)
-          (State.lookupAccount
-            (gemJoinCtorAfterInitStores
-              (initState σ σ₀
-                (Sat256.ofUInt256 g) A I)
-              vat ilk gem)
+          (State.lookupAccount (gemJoinCtorPreCallState evm₀ s vat ilk gem)
             (EVM.address gem)))))
     (hcallDecimals :
-      typedCallViaEVM config
-        (gemJoinCtorAfterInitStores
-          (initState σ σ₀
-            (Sat256.ofUInt256 g) A I)
-          vat ilk gem)
+      typedCallViaEVM config (gemJoinCtorPreCallState evm₀ s vat ilk gem)
         (EVM.address gem) "decimals" 0 [] (false, evmDecimals, outDecimals) false)
-    (hperm : I.perm = true) :
-    let locals := gemJoinCtorLocals vat ilk gem
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := gemJoinCtorAfterWardsState evm0
-    let evm2 := gemJoinCtorAfterLiveState evm1
-    let evm3 := gemJoinCtorAfterVatState evm2 vat
-    let evm4 := gemJoinCtorAfterIlkState evm3 ilk
-    let evm5 := gemJoinCtorAfterGemState evm4 gem
-    ExecBlock config { contract := contract, locals := locals } evm0 constructorDecl.body
-      .reverted := by
-  intro locals evm0 evm1 evm2 evm3 evm4 evm5
-  have hassignWards :
-      assignStorageRef? config { contract := contract, locals := locals } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [evm1, gemJoinCtorAfterWardsState] using
-      assign_gemJoinCtorWardsCaller evm0 (locals := locals) (by simp [locals, gemJoinCtorLocals])
-  have hassignLive :
-      assignStorageRef? config { contract := contract, locals := locals } evm1
-        .storage liveRef (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm2) := by
-    simpa [evm2, gemJoinCtorAfterLiveState] using
-      assign_gemJoinCtorLiveStorage evm1 locals (by simp [locals, gemJoinCtorLocals])
-  have hassignVat :
-      assignStorageRef? config { contract := contract, locals := locals } evm2
-        .storage vatRef (.address vat) =
-          .ok ({ contract := contract, locals := locals }, evm3) := by
-    simpa [evm3, gemJoinCtorAfterVatState] using
-      assign_gemJoinCtorVatStorage evm2 locals vat (by simp [locals, gemJoinCtorLocals])
-  have hassignIlk :
-      assignStorageRef? config { contract := contract, locals := locals } evm3
-        .storage ilkRef (.fixedBytes bytes32Width (EVM.Word.toBytesBE ilk)) =
-          .ok ({ contract := contract, locals := locals }, evm4) := by
-    simpa [evm4, gemJoinCtorAfterIlkState] using
-      assign_gemJoinCtorIlkStorage evm3 locals ilk (by simp [locals, gemJoinCtorLocals])
-  have hassignGem :
-      assignStorageRef? config { contract := contract, locals := locals } evm4
-        .storage gemRef (.address gem) =
-          .ok ({ contract := contract, locals := locals }, evm5) := by
-    simpa [evm5, gemJoinCtorAfterGemState] using
-      assign_gemJoinCtorGemStorage evm4 locals gem (by simp [locals, gemJoinCtorLocals])
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock config { contract := contract, locals := gemJoinCtorLocals vat ilk gem }
+      (evm₀.setStorage s) constructorDecl.body .reverted := by
+  have hpS : ∀ s' : SlotMap, (evm₀.setStorage s').executionEnv.perm = true :=
+    fun s' => by simpa using hperm
+  let locals := gemJoinCtorLocals vat ilk gem
+  have hassignWards := assign_gemJoinCtorWardsCaller hex s (locals := locals)
+    (by simp [locals, gemJoinCtorLocals])
+  have hassignLive := assign_gemJoinCtorLiveStorage hex
+    (gemJoinCtorWardsSlots s evm₀.executionEnv) locals (by simp [locals, gemJoinCtorLocals])
+  have hassignVat := assign_gemJoinCtorVatStorage hex
+    (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) locals vat
+    (by simp [locals, gemJoinCtorLocals])
+  have hassignIlk := assign_gemJoinCtorIlkStorage hex
+    (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+    locals ilk (by simp [locals, gemJoinCtorLocals])
+  have hassignGem := assign_gemJoinCtorGemStorage hex
+    (gemJoinCtorIlkSlots
+      (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+      ilk) locals gem (by simp [locals, gemJoinCtorLocals])
   have hgem :
-      evalExpr? config { contract := contract, locals := locals } evm5 (.var "gem_") =
-        .ok (.address gem) := by
-    simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm5) vat ilk gem
+      evalExpr? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem) (.var "gem_") = .ok (.address gem) := by
+    simpa [locals] using
+      evalExpr_gemJoinCtorLocalGem (evm := gemJoinCtorPreCallState evm₀ s vat ilk gem) vat ilk gem
   have hgemGuard :
-      evalExpr? config { contract := contract, locals := locals } evm5
+      evalExpr? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem)
         (.binary .gt (.extCodeSize (.var "gem_")) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm5] using
-      evalExpr_gemJoinCtorGemCodeGuard_true evm5 vat ilk gem hgemCode
+    simpa [locals] using
+      evalExpr_gemJoinCtorGemCodeGuard_true (gemJoinCtorPreCallState evm₀ s vat ilk gem)
+        vat ilk gem hgemCode
   have hdecimalArgs :
-      evalExprs? config { contract := contract, locals := locals } evm5 [] = .ok [] :=
-    evalExprs_gemJoinCtorDecimalsArgs evm5 vat ilk gem
+      evalExprs? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem) [] = .ok [] :=
+    evalExprs_gemJoinCtorDecimalsArgs _ vat ilk gem
   simp only [constructorDecl, nonpayable, checkedExternalCallStmts, List.cons_append,
     List.nil_append]
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm1, evm0, gemJoinCtorAfterWardsState, initState] using hperm)) (by rw [evalExpr?]; rfl) hassignLive) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, initState] using hperm)) ?_ hassignVat) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalVat (evm := evm2) vat ilk gem
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm3, evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, gemJoinCtorAfterVatState, initState] using hperm)) ?_ hassignIlk) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalIlk (evm := evm3) vat ilk gem
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm4, evm3, evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, gemJoinCtorAfterVatState, gemJoinCtorAfterIlkState, initState] using hperm)) ?_ hassignGem) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm4) vat ilk gem
+  · exact evalCallvalueEq_true (by simpa using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS s)) (by simp [evalExpr?, pure]) hassignWards) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) (by rw [evalExpr?]; rfl) hassignLive) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignVat) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalVat (evm := evm₀.setStorage _) vat ilk gem
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignIlk) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalIlk (evm := evm₀.setStorage _) vat ilk gem
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignGem) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm₀.setStorage _) vat ilk gem
   refine ExecBlock.consNormal (ExecStmt.requireTrue hgemGuard) ?_
   exact ExecBlock.consRevert
-    (ExecStmt.externalCallFailure (hperm := Or.inl rfl) hgem (by simp [evalExpr?, pure]) hdecimalArgs
-      hcallDecimals)
+    (ExecStmt.externalCallFailure (hperm := Or.inl rfl) hgem (by simp [evalExpr?, pure])
+      hdecimalArgs hcallDecimals)
 
 theorem gemJoinCtorBodyDecimalsDecodeReverts
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
+    (hex : CodeOwnerExists evm₀) (s : SlotMap) (vat : AccountAddress) (ilk : UInt256)
+    (gem : AccountAddress)
     {evmDecimals : EVM.State} {outDecimals : ByteArray}
-    (hwv : I.weiValue = ⟨0⟩)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
     (hgemCode :
       0 < UInt256.toNat (EVM.Word.ofNat
         (Option.option 0 (fun acc => acc.code.size)
-          (State.lookupAccount
-            (gemJoinCtorAfterInitStores
-              (initState σ σ₀
-                (Sat256.ofUInt256 g) A I)
-              vat ilk gem)
+          (State.lookupAccount (gemJoinCtorPreCallState evm₀ s vat ilk gem)
             (EVM.address gem)))))
     (hcallDecimals :
-      typedCallViaEVM config
-        (gemJoinCtorAfterInitStores
-          (initState σ σ₀
-            (Sat256.ofUInt256 g) A I)
-          vat ilk gem)
+      typedCallViaEVM config (gemJoinCtorPreCallState evm₀ s vat ilk gem)
         (EVM.address gem) "decimals" 0 [] (true, evmDecimals, outDecimals) false)
     (hdecDecimals : config.externalABI.decode? "decimals" outDecimals = none)
-    (hperm : I.perm = true) :
-    let locals := gemJoinCtorLocals vat ilk gem
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := gemJoinCtorAfterWardsState evm0
-    let evm2 := gemJoinCtorAfterLiveState evm1
-    let evm3 := gemJoinCtorAfterVatState evm2 vat
-    let evm4 := gemJoinCtorAfterIlkState evm3 ilk
-    let evm5 := gemJoinCtorAfterGemState evm4 gem
-    ExecBlock config { contract := contract, locals := locals } evm0 constructorDecl.body
-      .reverted := by
-  intro locals evm0 evm1 evm2 evm3 evm4 evm5
-  have hassignWards :
-      assignStorageRef? config { contract := contract, locals := locals } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [evm1, gemJoinCtorAfterWardsState] using
-      assign_gemJoinCtorWardsCaller evm0 (locals := locals) (by simp [locals, gemJoinCtorLocals])
-  have hassignLive :
-      assignStorageRef? config { contract := contract, locals := locals } evm1
-        .storage liveRef (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm2) := by
-    simpa [evm2, gemJoinCtorAfterLiveState] using
-      assign_gemJoinCtorLiveStorage evm1 locals (by simp [locals, gemJoinCtorLocals])
-  have hassignVat :
-      assignStorageRef? config { contract := contract, locals := locals } evm2
-        .storage vatRef (.address vat) =
-          .ok ({ contract := contract, locals := locals }, evm3) := by
-    simpa [evm3, gemJoinCtorAfterVatState] using
-      assign_gemJoinCtorVatStorage evm2 locals vat (by simp [locals, gemJoinCtorLocals])
-  have hassignIlk :
-      assignStorageRef? config { contract := contract, locals := locals } evm3
-        .storage ilkRef (.fixedBytes bytes32Width (EVM.Word.toBytesBE ilk)) =
-          .ok ({ contract := contract, locals := locals }, evm4) := by
-    simpa [evm4, gemJoinCtorAfterIlkState] using
-      assign_gemJoinCtorIlkStorage evm3 locals ilk (by simp [locals, gemJoinCtorLocals])
-  have hassignGem :
-      assignStorageRef? config { contract := contract, locals := locals } evm4
-        .storage gemRef (.address gem) =
-          .ok ({ contract := contract, locals := locals }, evm5) := by
-    simpa [evm5, gemJoinCtorAfterGemState] using
-      assign_gemJoinCtorGemStorage evm4 locals gem (by simp [locals, gemJoinCtorLocals])
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock config { contract := contract, locals := gemJoinCtorLocals vat ilk gem }
+      (evm₀.setStorage s) constructorDecl.body .reverted := by
+  have hpS : ∀ s' : SlotMap, (evm₀.setStorage s').executionEnv.perm = true :=
+    fun s' => by simpa using hperm
+  let locals := gemJoinCtorLocals vat ilk gem
+  have hassignWards := assign_gemJoinCtorWardsCaller hex s (locals := locals)
+    (by simp [locals, gemJoinCtorLocals])
+  have hassignLive := assign_gemJoinCtorLiveStorage hex
+    (gemJoinCtorWardsSlots s evm₀.executionEnv) locals (by simp [locals, gemJoinCtorLocals])
+  have hassignVat := assign_gemJoinCtorVatStorage hex
+    (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) locals vat
+    (by simp [locals, gemJoinCtorLocals])
+  have hassignIlk := assign_gemJoinCtorIlkStorage hex
+    (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+    locals ilk (by simp [locals, gemJoinCtorLocals])
+  have hassignGem := assign_gemJoinCtorGemStorage hex
+    (gemJoinCtorIlkSlots
+      (gemJoinCtorVatSlots (gemJoinCtorLiveSlots (gemJoinCtorWardsSlots s evm₀.executionEnv)) vat)
+      ilk) locals gem (by simp [locals, gemJoinCtorLocals])
   have hgem :
-      evalExpr? config { contract := contract, locals := locals } evm5 (.var "gem_") =
-        .ok (.address gem) := by
-    simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm5) vat ilk gem
+      evalExpr? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem) (.var "gem_") = .ok (.address gem) := by
+    simpa [locals] using
+      evalExpr_gemJoinCtorLocalGem (evm := gemJoinCtorPreCallState evm₀ s vat ilk gem) vat ilk gem
   have hgemGuard :
-      evalExpr? config { contract := contract, locals := locals } evm5
+      evalExpr? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem)
         (.binary .gt (.extCodeSize (.var "gem_")) (.intLit 0)) = .ok (.bool true) := by
-    simpa [locals, evm5] using
-      evalExpr_gemJoinCtorGemCodeGuard_true evm5 vat ilk gem hgemCode
+    simpa [locals] using
+      evalExpr_gemJoinCtorGemCodeGuard_true (gemJoinCtorPreCallState evm₀ s vat ilk gem)
+        vat ilk gem hgemCode
   have hdecimalArgs :
-      evalExprs? config { contract := contract, locals := locals } evm5 [] = .ok [] :=
-    evalExprs_gemJoinCtorDecimalsArgs evm5 vat ilk gem
+      evalExprs? config { contract := contract, locals := locals }
+        (gemJoinCtorPreCallState evm₀ s vat ilk gem) [] = .ok [] :=
+    evalExprs_gemJoinCtorDecimalsArgs _ vat ilk gem
   simp only [constructorDecl, nonpayable, checkedExternalCallStmts, List.cons_append,
     List.nil_append]
   refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm1, evm0, gemJoinCtorAfterWardsState, initState] using hperm)) (by rw [evalExpr?]; rfl) hassignLive) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, initState] using hperm)) ?_ hassignVat) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalVat (evm := evm2) vat ilk gem
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm3, evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, gemJoinCtorAfterVatState, initState] using hperm)) ?_ hassignIlk) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalIlk (evm := evm3) vat ilk gem
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [evm4, evm3, evm2, evm1, evm0, gemJoinCtorAfterWardsState, gemJoinCtorAfterLiveState, gemJoinCtorAfterVatState, gemJoinCtorAfterIlkState, initState] using hperm)) ?_ hassignGem) ?_
-  · simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm4) vat ilk gem
+  · exact evalCallvalueEq_true (by simpa using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS s)) (by simp [evalExpr?, pure]) hassignWards) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) (by rw [evalExpr?]; rfl) hassignLive) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignVat) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalVat (evm := evm₀.setStorage _) vat ilk gem
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignIlk) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalIlk (evm := evm₀.setStorage _) vat ilk gem
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (hpS _)) ?_ hassignGem) ?_
+  · simpa [locals] using evalExpr_gemJoinCtorLocalGem (evm := evm₀.setStorage _) vat ilk gem
   refine ExecBlock.consNormal (ExecStmt.requireTrue hgemGuard) ?_
   exact ExecBlock.consRevert
-    (ExecStmt.externalCallReturnDecodeRevert (hperm := Or.inl rfl) hgem (by simp [evalExpr?, pure]) hdecimalArgs
-      hcallDecimals hdecDecimals)
+    (ExecStmt.externalCallReturnDecodeRevert (hperm := Or.inl rfl) hgem (by simp [evalExpr?, pure])
+      hdecimalArgs hcallDecimals hdecDecimals)
+
+end Stele
 
 theorem gemJoinSteleCtorExecSuccess
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
+    (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
     {evmDecimals : EVM.State} {outDecimals : ByteArray} {dec : UInt256}
     (hwv : I.weiValue = ⟨0⟩)
     (hgemCode :
       0 < UInt256.toNat (EVM.Word.ofNat
         (Option.option 0 (fun acc => acc.code.size)
           (State.lookupAccount
-            (gemJoinCtorAfterInitStores
-              (initState σ σ₀
-                (Sat256.ofUInt256 g) A I)
+            (gemJoinCtorPreCallState (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage
               vat ilk gem)
             (EVM.address gem)))))
     (hcallDecimals :
       typedCallViaEVM config
-        (gemJoinCtorAfterInitStores
-          (initState σ σ₀
-            (Sat256.ofUInt256 g) A I)
+        (gemJoinCtorPreCallState (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage
           vat ilk gem)
         (EVM.address gem) "decimals" 0 [] (true, evmDecimals, outDecimals) false)
     (hdecDecimals : config.externalABI.decode? "decimals" outDecimals =
       some [.int (Int.ofNat dec.toNat)])
     (hperm : I.perm = true) :
-    let locals := gemJoinCtorLocals vat ilk gem
-    let localsAfterDecimals := locals.insert "decimalsRet" (.int (Int.ofNat dec.toNat))
-    let evm6 := gemJoinCtorAfterDecState evmDecimals dec
     steleCtorExec config contract
       [.address vat, .fixedBytes bytes32Width (EVM.Word.toBytesBE ilk), .address gem]
       σ σ₀ g A I
-      (.returned { contract := contract, locals := localsAfterDecimals } evm6 none) := by
-  intro locals localsAfterDecimals evm6
+      (.returned { contract := contract,
+                   locals := (gemJoinCtorLocals vat ilk gem).insert "decimalsRet"
+                     (.int (Int.ofNat dec.toNat)) }
+        (gemJoinCtorAfterDecState evmDecimals dec) none) := by
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hbody := gemJoinCtorBodySuccess hex acc.storage vat ilk gem hwv hgemCode hcallDecimals
+    hdecDecimals hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
-    (argsStore := locals) ?_ ?_ ?_ ?_
+    (argsStore := gemJoinCtorLocals vat ilk gem) ?_ ?_ ?_ ?_
   · rfl
   · rfl
   · rfl
-  · exact ExecFuncBody.execBlockOK
-      (by
-        simpa [locals, localsAfterDecimals, evm6] using
-          gemJoinCtorBodySuccess (hperm := hperm)
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-            vat ilk gem hwv hgemCode hcallDecimals hdecDecimals)
+  · exact ExecFuncBody.execBlockOK hbody
 
 theorem gemJoinSteleCtorExecReverts_noCode
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
+    (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
     (hwv : I.weiValue = ⟨0⟩)
     (hgemCode :
       UInt256.toNat (EVM.Word.ofNat
         (Option.option 0 (fun acc => acc.code.size)
           (State.lookupAccount
-            (gemJoinCtorAfterInitStores
-              (initState σ σ₀
-                (Sat256.ofUInt256 g) A I)
+            (gemJoinCtorPreCallState (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage
               vat ilk gem)
             (EVM.address gem)))) = 0)
     (hperm : I.perm = true) :
     steleCtorExec config contract
       [.address vat, .fixedBytes bytes32Width (EVM.Word.toBytesBE ilk), .address gem]
       σ σ₀ g A I .reverted := by
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hbody := gemJoinCtorBodyNoCodeReverts hex acc.storage vat ilk gem hwv hgemCode hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
@@ -773,38 +681,33 @@ theorem gemJoinSteleCtorExecReverts_noCode
   · rfl
   · rfl
   · rfl
-  · exact ExecFuncBody.execBlockRevert
-      (by
-        simpa using
-          gemJoinCtorBodyNoCodeReverts (hperm := hperm)
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-            vat ilk gem hwv hgemCode)
+  · exact ExecFuncBody.execBlockRevert hbody
 
 theorem gemJoinSteleCtorExecReverts_decimalsFailure
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
+    (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
     {evmDecimals : EVM.State} {outDecimals : ByteArray}
     (hwv : I.weiValue = ⟨0⟩)
     (hgemCode :
       0 < UInt256.toNat (EVM.Word.ofNat
         (Option.option 0 (fun acc => acc.code.size)
           (State.lookupAccount
-            (gemJoinCtorAfterInitStores
-              (initState σ σ₀
-                (Sat256.ofUInt256 g) A I)
+            (gemJoinCtorPreCallState (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage
               vat ilk gem)
             (EVM.address gem)))))
     (hcallDecimals :
       typedCallViaEVM config
-        (gemJoinCtorAfterInitStores
-          (initState σ σ₀
-            (Sat256.ofUInt256 g) A I)
+        (gemJoinCtorPreCallState (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage
           vat ilk gem)
         (EVM.address gem) "decimals" 0 [] (false, evmDecimals, outDecimals) false)
     (hperm : I.perm = true) :
     steleCtorExec config contract
       [.address vat, .fixedBytes bytes32Width (EVM.Word.toBytesBE ilk), .address gem]
       σ σ₀ g A I .reverted := by
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hbody := gemJoinCtorBodyDecimalsFailureReverts hex acc.storage vat ilk gem hwv hgemCode hcallDecimals hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
@@ -812,32 +715,24 @@ theorem gemJoinSteleCtorExecReverts_decimalsFailure
   · rfl
   · rfl
   · rfl
-  · exact ExecFuncBody.execBlockRevert
-      (by
-        simpa using
-          gemJoinCtorBodyDecimalsFailureReverts (hperm := hperm)
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-            vat ilk gem hwv hgemCode hcallDecimals)
+  · exact ExecFuncBody.execBlockRevert hbody
 
 theorem gemJoinSteleCtorExecReverts_decimalsDecode
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
+    (vat : AccountAddress) (ilk : UInt256) (gem : AccountAddress)
     {evmDecimals : EVM.State} {outDecimals : ByteArray}
     (hwv : I.weiValue = ⟨0⟩)
     (hgemCode :
       0 < UInt256.toNat (EVM.Word.ofNat
         (Option.option 0 (fun acc => acc.code.size)
           (State.lookupAccount
-            (gemJoinCtorAfterInitStores
-              (initState σ σ₀
-                (Sat256.ofUInt256 g) A I)
+            (gemJoinCtorPreCallState (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage
               vat ilk gem)
             (EVM.address gem)))))
     (hcallDecimals :
       typedCallViaEVM config
-        (gemJoinCtorAfterInitStores
-          (initState σ σ₀
-            (Sat256.ofUInt256 g) A I)
+        (gemJoinCtorPreCallState (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc.storage
           vat ilk gem)
         (EVM.address gem) "decimals" 0 [] (true, evmDecimals, outDecimals) false)
     (hdecDecimals : config.externalABI.decode? "decimals" outDecimals = none)
@@ -845,6 +740,9 @@ theorem gemJoinSteleCtorExecReverts_decimalsDecode
     steleCtorExec config contract
       [.address vat, .fixedBytes bytes32Width (EVM.Word.toBytesBE ilk), .address gem]
       σ σ₀ g A I .reverted := by
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hbody := gemJoinCtorBodyDecimalsDecodeReverts hex acc.storage vat ilk gem hwv hgemCode hcallDecimals hdecDecimals hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
@@ -852,12 +750,7 @@ theorem gemJoinSteleCtorExecReverts_decimalsDecode
   · rfl
   · rfl
   · rfl
-  · exact ExecFuncBody.execBlockRevert
-      (by
-        simpa using
-          gemJoinCtorBodyDecimalsDecodeReverts (hperm := hperm)
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-            vat ilk gem hwv hgemCode hcallDecimals hdecDecimals)
+  · exact ExecFuncBody.execBlockRevert hbody
 
 theorem gemJoinSteleCtorExecReverts_nonpayable
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}

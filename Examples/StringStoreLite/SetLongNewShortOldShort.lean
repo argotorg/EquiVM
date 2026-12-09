@@ -43,7 +43,8 @@ theorem stringStoreLiteSetNewShortOldShortValidRuntime
       UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩)
-          ⟨32⟩) ≠ ⟨0⟩) :
+          ⟨32⟩) ≠ ⟨0⟩)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor stringStoreLiteConfig stringStoreLiteContract
       σ σ₀ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
@@ -61,8 +62,12 @@ theorem stringStoreLiteSetNewShortOldShortValidRuntime
   let oldLen : UInt256 :=
     UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
   let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩
-    (solidityShortBytesWord (setDecodedValueBytes I))
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex : CodeOwnerExists evmStele0 := codeOwnerExists_initState hacc
+  have hself : evmStele0.setStorage acc.storage = evmStele0 :=
+    setStorage_initState_self hacc
+  let evmStele1 := evmStele0.setStorage
+    (SlotMap.store acc.storage ⟨0⟩ (solidityShortBytesWord (setDecodedValueBytes I)))
   have hlenAbi :
       len = calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat) := by
     simpa [len] using calldataLengthWord_eq_abi I.calldata hoffMax
@@ -115,25 +120,21 @@ theorem stringStoreLiteSetNewShortOldShortValidRuntime
     (by simpa [oldLen] using hvalid))
     fun _ hwriteReach => stringStoreLiteX_setShortNonemptyReturnFromWrite
       (payloadStart := payloadStart) (len := len) hnz hshort hsrc hwriteReach
-  have hload :
-      Stele.EVM.storageLoad evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ =
-        currentLengthHeaderWord σ I := by
-    simp [evmStele0, Stele.EVM.storageLoad, initState, State.lookupAccount,
-      Account.lookupStorage, currentLengthHeaderWord]
-  have hpacked : checkBytesPacked ⟨0⟩ (Stele.EVM.storage evmStele0) = true :=
-    checkBytesPacked_of_storageLoad_land_one_zero
-          (by rw [Stele.EVM.storage_load]; exact hload) hflag
+  have hloadAcc : SlotMap.load acc.storage ⟨0⟩ = currentLengthHeaderWord σ I :=
+    (solcSlotWord_of_get? hacc ⟨0⟩).symm
+  have hpacked : checkBytesPacked ⟨0⟩ acc.storage = true :=
+    checkBytesPacked_of_load_land_one_zero hloadAcc hflag
   have hvalueSizeShort : (setDecodedValueBytes I).size < 32 := by
     rw [setDecodedValueBytes_size hpayload]
     simpa [hlenAbi] using hshort
   have hwrite :
       stringWriteEvm? stringStoreLiteConfig evmStele0 { base := "current", steps := [] }
         .string (.bytes (setDecodedValueBytes I)) = .ok evmStele1 := by
-    have hwrite₀ := writeCurrentShortPacked (evm := evmStele0)
+    have hwrite₀ := writeCurrentShortPacked hex acc.storage
       (header := currentLengthHeaderWord σ I) (len := oldLen)
       (value := setDecodedValueBytes I)
-      hvalueSizeShort hload hpacked hflag rfl (by simpa [oldLen] using hvalid)
-    simpa only [evmStele1] using hwrite₀
+      hvalueSizeShort hloadAcc hpacked hflag rfl (by simpa [oldLen] using hvalid)
+    rwa [hself] at hwrite₀
   have hretEnc :
       returnEquiv (UInt256.toByteArray len) (some [.int (setDecodedValueBytes I).size])
         [(.elem (.int (.uint ⟨256, by decide⟩)))] := by
@@ -150,7 +151,9 @@ theorem stringStoreLiteSetNewShortOldShortValidRuntime
   · have hpf : I.perm = false := by simpa using hperm
     exact setRuntimeStaticOfWrite hcode hwv hpf (permSplit_false hpf hsplit) hd hdec hwrite
   exact setRuntimeOfWriteAccountMapEq (hperm := by assumption) hcode hwv (permSplit_true hperm hsplit) hd hdec hwrite
-    (by simp [evmStele1, evmStele0, initState, storageStore_accountMap, hheaderEq])
+    (by
+      simp only [evmStele1, evmStele0]
+      rw [setStorage_initState_accountMap hacc, sstoreAccountMap_of_get? hacc, hheaderEq])
     hretEnc
 
 

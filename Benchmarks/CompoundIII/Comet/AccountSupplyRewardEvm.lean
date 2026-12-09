@@ -32,7 +32,7 @@ theorem cometAccountSupplyReward {v : CometWithExtendedAssetListImmutables}
         (UInt256.ofNat 128))
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64)) (UInt256.ofNat 1)) =
       accountRewardIndex evm false := by
-    rw [accountRewardIndex, hs.storageRead, trackingIndexWord_eq]
+    rw [accountRewardIndex, hs.slotRead, trackingIndexWord_eq]
     rfl
   obtain ⟨_, _, r1⟩ := cometWithExtendedAssetList_block_11746
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 16 ≤ 1024; omega)

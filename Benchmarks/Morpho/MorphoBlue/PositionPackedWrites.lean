@@ -7,9 +7,9 @@ set_option maxRecDepth 1000
 def positionPackedField (high : Bool) : Fin 3 := if high then ⟨2, by decide⟩ else ⟨1, by decide⟩
 
 def storePositionPacked (evm : EVM.State) (id account : UInt256) (high : Bool) (value : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (positionSlot id account + ⟨1⟩)
-    (setUint128HalfWord high (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-      (positionSlot id account + ⟨1⟩)) value)
+  evm.setStorage (evm.storage.store (positionSlot id account + ⟨1⟩)
+    (setUint128HalfWord high (evm.storage.load
+      (positionSlot id account + ⟨1⟩)) value))
 
 theorem assignPositionPacked (evm : EVM.State) (locals imms : Store) (key0 key1 : Expr)
     (id account : UInt256) (high : Bool) (value : UInt256) (hc : value.toNat < 2 ^ 128)
@@ -35,7 +35,7 @@ theorem assignPositionPacked (evm : EVM.State) (locals imms : Store) (key0 key1 
     · exact morphoLayout_position id account ⟨1, by decide⟩ ha
     · exact morphoLayout_position id account ⟨2, by decide⟩ ha
   · exact Or.inl ⟨_, rfl⟩
-  · exact storageLocStore_uint128Half evm _ value high hc
+  · exact storageLocStore_plain (storageLocStore_uint128Half _ _ value high hc)
 
 def storePositionPackedAccounts (σ : AccountMap) (ee : ExecutionEnv)
     (id account : UInt256) (high : Bool) (value : UInt256) : AccountMap :=
@@ -44,15 +44,17 @@ def storePositionPackedAccounts (σ : AccountMap) (ee : ExecutionEnv)
 
 theorem storePositionPacked_executionEnv (evm : EVM.State) (id account : UInt256) (high : Bool) (value : UInt256) :
     (storePositionPacked evm id account high value).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  setStorage_executionEnv _ _
 
-theorem storePositionPacked_bridge {s0 : State} {ee : ExecutionEnv} {σ : AccountMap} {evm : State}
+theorem storePositionPacked_bridge {s0 : State} {ee : ExecutionEnv} {σ : AccountMap} {evm : EVM.State}
     (hs : SourceState s0 ee σ evm) (id account : UInt256) (high : Bool) (value : UInt256) :
     SourceState s0 ee (storePositionPackedAccounts σ ee id account high value)
       (storePositionPacked evm id account high value) := by
   refine ⟨?_, (storePositionPacked_executionEnv evm id account high value).trans hs.env, ?_⟩
-  · rw [storePositionPacked, storageStore_σ₀]; exact hs.world
-  · rw [storePositionPacked, storageStore_accountMap]
+  · rw [storePositionPacked, setStorage_σ₀]; exact hs.world
+  · have h := setStorage_slotUpdate_accountMap evm (positionSlot id account + ⟨1⟩)
+      (fun w => setUint128HalfWord high w value)
+    rw [storePositionPacked, h]
     change storePositionPackedAccounts σ ee id account high value =
       storePositionPackedAccounts evm.accountMap evm.executionEnv id account high value
     rw [hs.env, ← hs.accounts]

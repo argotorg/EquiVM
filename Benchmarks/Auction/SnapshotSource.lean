@@ -23,22 +23,22 @@ theorem snapshotSourceRead (evm : EVM.State) (locals : Store)
     · simp [auctionRef, evalStorageRef, evalStorageRefSteps, pure, bind, EvalResult.bind]
     · change storageTypeAt? auctionContract.storage { base := "auction" } = some auctionStructTy
       native_decide
-  have h0 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := Stele.EVM.storage evm)
+  have h0 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := evm.storage)
     (er := { base := "auction", steps := [.field "nounId"] })
     (t := .int uint256Int) (loc := auctionUint256Loc ⟨207⟩) rfl
-  have h1 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := Stele.EVM.storage evm)
+  have h1 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := evm.storage)
     (er := { base := "auction", steps := [.field "amount"] })
     (t := .int uint256Int) (loc := auctionUint256Loc ⟨208⟩) rfl
-  have h2 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := Stele.EVM.storage evm)
+  have h2 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := evm.storage)
     (er := { base := "auction", steps := [.field "startTime"] })
     (t := .int uint256Int) (loc := auctionUint256Loc ⟨209⟩) rfl
-  have h3 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := Stele.EVM.storage evm)
+  have h3 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := evm.storage)
     (er := { base := "auction", steps := [.field "endTime"] })
     (t := .int uint256Int) (loc := auctionUint256Loc ⟨210⟩) rfl
-  have h4 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := Stele.EVM.storage evm)
+  have h4 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := evm.storage)
     (er := { base := "auction", steps := [.field "bidder"] })
     (t := .address) (loc := auctionAddrLoc ⟨211⟩) rfl
-  have h5 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := Stele.EVM.storage evm)
+  have h5 := readStorage?_elem (hbackend := rfl) (cfg := auctionConfig) (s := evm.storage)
     (er := { base := "auction", steps := [.field "settled"] })
     (t := .bool) (loc := auctionBoolLocAt ⟨211⟩ 20) rfl
   rw [loadUint256] at h0 h1 h2 h3
@@ -49,7 +49,7 @@ theorem snapshotSourceRead (evm : EVM.State) (locals : Store)
   simp only [auctionConfig, solidityStorageBackend] at h0 h1 h2 h3 h4 h5
   rw [evalExpr?, hr]
   simp only [bind, EvalResult.bind]
-  change solidityReadStorage? auctionStorageLayout (Stele.EVM.storage evm) { base := "auction" } auctionStructTy = _
+  change solidityReadStorage? auctionStorageLayout evm.storage { base := "auction" } auctionStructTy = _
   unfold auctionStructTy
   rw [solidityReadStorage?]
   simp only [solidityReadFields?, List.nil_append, h0, h1, h2, h3, h4, h5,
@@ -58,7 +58,7 @@ theorem snapshotSourceRead (evm : EVM.State) (locals : Store)
 
 theorem snapshotSourceState {s0 I σ evm} (hs : SourceState s0 I σ evm) :
   snapshotOfState evm = snapshotOf σ I := by
-  simp [snapshotOfState, snapshotOf, hs.storageRead]
+  simp [snapshotOfState, snapshotOfSlots, snapshotOf, hs.slotRead]
 
 theorem snapshotFieldSource {evm locals s name value}
     (hs : locals.get? "_auction" = some (Snapshot.value s))

@@ -959,7 +959,7 @@ by_cases hageOne : age = ⟨1⟩
                   (true, { evmVatS with accountMap := σ'', substate := AFold' }, foldOut) true := by
               simpa [evmVatE, evmVatS, evm] using
                 callCoincides hfoldDepthNe hfoldTarget hfoldEncode hΘFoldE
-            let evmFoldS :=
+            let evmFoldS : EVM.State :=
               { evmVatS with
                 accountMap := σ''_stele,
                 substate := A''_stele }
@@ -978,8 +978,8 @@ by_cases hageOne : age = ⟨1⟩
                   ((dripVatIlksPrevWord out).toNat : Int))).insert
                     "_foldRet" .unit
             let evmRhoS :=
-              Stele.EVM.setStorage evmFoldS
-                (SlotMap.store (Stele.EVM.storage evmFoldS) (fileDutyRhoSlotFor I)
+              evmFoldS.setStorage
+                (evmFoldS.storage.store (fileDutyRhoSlotFor I)
                   (UInt256.ofNat evmFoldS.executionEnv.header.timestamp))
             have hboth :=
                 (jugDripSourceBodyVatFoldCallSucceededReturnsNOneSplit

@@ -22,21 +22,6 @@ namespace EVM
  - and a **storage layout** abstraction for higher-level storage access.
  -/
 
--- The two following functions implement storage access
--- However their semantics are not equivalent to actual evm semantics,
--- as they do not affect substate.
--- This is because the number of storage reads of a slot in the bytecode
--- may not equal the number of times said slot appears in expressions
--- This fact may also make equivalence proofs a bit trickier
-
-def storageLoad (self : EVM.State) (a : EVM.Address) (key : EVM.Word) : EVM.Word :=
-  -- (getAccount σ a).storage.getD (word key) 0
-  self.lookupAccount a |>.option ⟨0⟩ (Ethereum.Account.lookupStorage (k := key))
-
-def storageStore (self : EVM.State) (a : EVM.Address) (key value : EVM.Word) : EVM.State :=
-  self.lookupAccount a |>.option self λ acc ↦
-    self.setAccount a (Ethereum.Account.updateStorage acc key value)
-
 def transientLoad (self : EVM.State) (a : EVM.Address) (key : EVM.Word) : EVM.Word :=
   self.lookupAccount a |>.option ⟨0⟩ (Ethereum.Account.lookupTransientStorage (k := key))
 
@@ -80,58 +65,62 @@ theorem SlotMap.load_store_ne (s : SlotMap) {key key' : EVM.Word} (value : EVM.W
   · rw [Std.ExtTreeMap.getD_erase, if_neg hcmp]
   · rw [Std.ExtTreeMap.getD_insert, if_neg hcmp]
 
-namespace EVM
+/-- A second store to the same key overwrites the first. -/
+theorem SlotMap.store_store_self (s : SlotMap) (key a b : EVM.Word) :
+    (s.store key a).store key b = s.store key b := by
+  apply Std.ExtTreeMap.ext_getElem?
+  intro k
+  unfold SlotMap.store
+  by_cases hc : compare key k = .eq
+  · have hkk : key = k := Std.LawfulEqCmp.eq_of_compare hc
+    subst hkk
+    cases (a == default) <;> cases (b == default) <;>
+      simp only [Bool.false_eq_true, ↓reduceIte, Std.ExtTreeMap.getElem?_erase,
+        Std.ExtTreeMap.getElem?_insert, Std.compare_self]
+  · cases (a == default) <;> cases (b == default) <;>
+      simp only [Bool.false_eq_true, ↓reduceIte, Std.ExtTreeMap.getElem?_erase,
+        Std.ExtTreeMap.getElem?_insert, hc]
+
+/-! The storage accessors live in the namespace of the state type, so that they are written
+`evm.storage`, `evm.setStorage s`. -/
 
 /-- The executing account's persistent storage (empty if the account does not exist). -/
-def storage (self : EVM.State) : SlotMap :=
+def _root_.EVM.State.storage (self : EVM.State) : SlotMap :=
   self.lookupAccount self.executionEnv.codeOwner |>.option ∅ (·.storage)
 
 /-- Replace the executing account's persistent storage (no change if the account does not
     exist). -/
-def setStorage (self : EVM.State) (s : SlotMap) : EVM.State :=
+def _root_.EVM.State.setStorage (self : EVM.State) (s : SlotMap) : EVM.State :=
   self.lookupAccount self.executionEnv.codeOwner |>.option self fun acc ↦
     self.setAccount self.executionEnv.codeOwner { acc with storage := s }
 
 /-- The executing account's transient storage (empty if the account does not exist). -/
-def transient (self : EVM.State) : SlotMap :=
+def _root_.EVM.State.transient (self : EVM.State) : SlotMap :=
   self.lookupAccount self.executionEnv.codeOwner |>.option ∅ (·.tstorage)
 
 /-- Replace the executing account's transient storage (no change if the account does not
     exist). -/
-def setTransient (self : EVM.State) (s : SlotMap) : EVM.State :=
+def _root_.EVM.State.setTransient (self : EVM.State) (s : SlotMap) : EVM.State :=
   self.lookupAccount self.executionEnv.codeOwner |>.option self fun acc ↦
     self.setAccount self.executionEnv.codeOwner { acc with tstorage := s }
 
-@[simp] theorem storage_load (self : EVM.State) (key : EVM.Word) :
-    (storage self).load key = storageLoad self self.executionEnv.codeOwner key := by
-  unfold storage storageLoad SlotMap.load
+namespace EVM
+
+theorem transient_load (self : EVM.State) (key : EVM.Word) :
+    self.transient.load key = transientLoad self self.executionEnv.codeOwner key := by
+  unfold EVM.State.transient transientLoad SlotMap.load
   cases self.lookupAccount self.executionEnv.codeOwner <;> rfl
 
-@[simp] theorem transient_load (self : EVM.State) (key : EVM.Word) :
-    (transient self).load key = transientLoad self self.executionEnv.codeOwner key := by
-  unfold transient transientLoad SlotMap.load
-  cases self.lookupAccount self.executionEnv.codeOwner <;> rfl
-
-@[simp] theorem setStorage_store (self : EVM.State) (key value : EVM.Word) :
-    setStorage self ((storage self).store key value) =
-      storageStore self self.executionEnv.codeOwner key value := by
-  unfold setStorage storage storageStore SlotMap.store Ethereum.Account.updateStorage
-  cases self.lookupAccount self.executionEnv.codeOwner with
-  | none => rfl
-  | some acc => simp only [Option.option]; split <;> rfl
-
-@[simp] theorem setTransient_store (self : EVM.State) (key value : EVM.Word) :
-    setTransient self ((transient self).store key value) =
+theorem setTransient_store (self : EVM.State) (key value : EVM.Word) :
+    self.setTransient (self.transient.store key value) =
       transientStore self self.executionEnv.codeOwner key value := by
-  unfold setTransient transient transientStore SlotMap.store
+  unfold EVM.State.setTransient EVM.State.transient transientStore SlotMap.store
     Ethereum.Account.updateTransientStorage
   cases self.lookupAccount self.executionEnv.codeOwner with
   | none => rfl
   | some acc => simp only [Option.option]; split <;> rfl
 
 end EVM
-
-
 
 
 -- Think: maybe have offset/size be optional,

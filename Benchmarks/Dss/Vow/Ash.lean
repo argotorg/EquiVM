@@ -75,8 +75,7 @@ theorem vowAshBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (ashWord σ I).toNat))])) := by
-    simpa [AshTransition, ashWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [AshTransition, ashWord, solcSlotWordAt, storage_initState_load] using
       vowUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := AshRef) (er := ({ base := "Ash", steps := [] } : EvaledStorageRef))

@@ -83,9 +83,10 @@ abbrev fluxWishWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
 
 def fluxPostState (evm : EVM.State) (I : ExecutionEnv)
     (srcGemNew dstGemNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (fluxSrcGemSlot I) srcGemNew)
-    evm.executionEnv.codeOwner (fluxDstGemSlot I) dstGemNew
+  let evmSrc := evm.setStorage
+    (evm.storage.store (fluxSrcGemSlot I) srcGemNew)
+  evmSrc.setStorage
+    (evmSrc.storage.store (fluxDstGemSlot I) dstGemNew)
 
 abbrev fluxStoreSrcGemNew (I : ExecutionEnv) (srcGemNew : UInt256) : Store :=
   (fluxStore I).insert "srcGemNew" (.int (Int.ofNat srcGemNew.toNat))
@@ -342,13 +343,13 @@ theorem evalExpr_flux_src_gem_old {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := fluxStore I } evm
       (.storage (gemRef (.var "ilk") (.var "src"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxSrcGemSlot I)).toNat)) := by
+        (evm.storage.load (fluxSrcGemSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := fluxStore_gem I)
     (her := evalStorageRef_flux_src_gem evm I (by omega))
     (hty := fluxStorageType_src_gem I)
     (hloc := fluxStorageLayout_src_gem I)
-    (hload := storageLocLoad_uint256_own evm (fluxSrcGemSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (fluxSrcGemSlot I))
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_flux_dst_gem_after_src {evm : EVM.State} {I : ExecutionEnv}
@@ -356,13 +357,13 @@ theorem evalExpr_flux_dst_gem_after_src {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := fluxStoreSrcGemNew I srcGemNew } evm
       (.storage (gemRef (.var "ilk") (.var "dst"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxDstGemSlot I)).toNat)) := by
+        (evm.storage.load (fluxDstGemSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := fluxStoreSrcGemNew_gem I srcGemNew)
     (her := evalStorageRef_flux_dst_gem_after_src evm I srcGemNew (by omega))
     (hty := fluxStorageType_dst_gem I)
     (hloc := fluxStorageLayout_dst_gem I)
-    (hload := storageLocLoad_uint256_own evm (fluxDstGemSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (fluxDstGemSlot I))
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_flux_dst_gem_after_dst {evm : EVM.State} {I : ExecutionEnv}
@@ -371,13 +372,13 @@ theorem evalExpr_flux_dst_gem_after_dst {evm : EVM.State} {I : ExecutionEnv}
       { contract := contract, locals := fluxStoreDstGemNew I srcGemNew dstGemNew } evm
       (.storage (gemRef (.var "ilk") (.var "dst"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxDstGemSlot I)).toNat)) := by
+        (evm.storage.load (fluxDstGemSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := fluxStoreDstGemNew_gem I srcGemNew dstGemNew)
     (her := evalStorageRef_flux_dst_gem_after_dst evm I srcGemNew dstGemNew (by omega))
     (hty := fluxStorageType_dst_gem I)
     (hloc := fluxStorageLayout_dst_gem I)
-    (hload := storageLocLoad_uint256_own evm (fluxDstGemSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (fluxDstGemSlot I))
 
 set_option maxHeartbeats 1000000 in
 theorem evalExpr_flux_src_gem_after_src {evm : EVM.State} {I : ExecutionEnv}
@@ -385,26 +386,26 @@ theorem evalExpr_flux_src_gem_after_src {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := fluxStoreSrcGemNew I srcGemNew } evm
       (.storage (gemRef (.var "ilk") (.var "src"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxSrcGemSlot I)).toNat)) := by
+        (evm.storage.load (fluxSrcGemSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := fluxStoreSrcGemNew_gem I srcGemNew)
     (her := evalStorageRef_flux_src_gem_after_src evm I srcGemNew (by omega))
     (hty := fluxStorageType_src_gem I)
     (hloc := fluxStorageLayout_src_gem I)
-    (hload := storageLocLoad_uint256_own evm (fluxSrcGemSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (fluxSrcGemSlot I))
 
 theorem evalExpr_flux_can {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source) :
     evalExpr? config { contract := contract, locals := fluxStore I } evm
       (.storage (canRef (.var "src") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxWishSlot I)).toNat)) := by
+        (evm.storage.load (fluxWishSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := fluxStore_can I)
     (her := evalStorageRef_flux_can evm I hsrc)
     (hty := fluxStorageType_can I)
     (hloc := fluxStorageLayout_can I)
-    (hload := storageLocLoad_uint256_own evm (fluxWishSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (fluxWishSlot I))
 
 theorem fluxEvalExpr_or_true_left {evm : EVM.State} {locals : Store}
     {lhs rhs : Expr}
@@ -485,7 +486,7 @@ theorem evalExpr_flux_src_sender_eq_false {evm : EVM.State} {I : ExecutionEnv}
 
 theorem evalExpr_flux_can_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (fluxWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fluxStore I } evm
       (.binary .eq (.storage (canRef (.var "src") sender)) (.intLit 1)) =
       .ok (.bool true) := by
@@ -495,12 +496,12 @@ theorem evalExpr_flux_can_eq_true {evm : EVM.State} {I : ExecutionEnv}
 
 theorem evalExpr_flux_can_eq_false {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (fluxWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fluxStore I } evm
       (.binary .eq (.storage (canRef (.var "src") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (fluxWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -522,7 +523,7 @@ theorem evalExpr_flux_wish_true_src {evm : EVM.State} {I : ExecutionEnv}
 theorem evalExpr_flux_wish_true_can {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hne : fluxSrcMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (fluxWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fluxStore I } evm
       (wishExpr (.var "src") sender) = .ok (.bool true) := by
   exact fluxEvalExpr_or_false_right
@@ -534,7 +535,7 @@ theorem evalExpr_flux_wish_true_can {evm : EVM.State} {I : ExecutionEnv}
 theorem evalExpr_flux_wish_false {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hne : fluxSrcMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (fluxWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (fluxWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fluxStore I } evm
       (wishExpr (.var "src") sender) = .ok (.bool false) := by
   exact fluxEvalExpr_or_false_right
@@ -1348,17 +1349,16 @@ theorem assignStorageRef_flux_src_gem {evm evm' : EVM.State} {I : ExecutionEnv}
     {srcGemNew : UInt256}
     (hsz132 : 132 ≤ I.calldata.size)
     (hevm' :
-      evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-        (fluxSrcGemSlot I) srcGemNew) :
+      evm' = evm.setStorage (evm.storage.store (fluxSrcGemSlot I) srcGemNew)) :
     assignStorageRef? config
       { contract := contract, locals := fluxStoreSrcGemNew I srcGemNew } evm .storage
       (gemRef (.var "ilk") (.var "src")) (.int (Int.ofNat srcGemNew.toNat)) =
       .ok ({ contract := contract, locals := fluxStoreSrcGemNew I srcGemNew }, evm') := by
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (fluxSrcGemSlot I)) (.int (Int.ofNat srcGemNew.toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (fluxSrcGemSlot I)) (.int (Int.ofNat srcGemNew.toNat))).map evm.setStorage =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256_own evm (fluxSrcGemSlot I) srcGemNew
+    exact storageLocStore_plain (storageLocStore_uint256 evm.storage (fluxSrcGemSlot I) srcGemNew)
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := fluxStoreSrcGemNew_gem I srcGemNew)
     (her := evalStorageRef_flux_src_gem_after_src evm I srcGemNew (by omega))
@@ -1370,17 +1370,16 @@ theorem assignStorageRef_flux_dst_gem {evm evm' : EVM.State} {I : ExecutionEnv}
     {srcGemNew dstGemNew : UInt256}
     (hsz132 : 132 ≤ I.calldata.size)
     (hevm' :
-      evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-        (fluxDstGemSlot I) dstGemNew) :
+      evm' = evm.setStorage (evm.storage.store (fluxDstGemSlot I) dstGemNew)) :
     assignStorageRef? config
       { contract := contract, locals := fluxStoreDstGemNew I srcGemNew dstGemNew } evm .storage
       (gemRef (.var "ilk") (.var "dst")) (.int (Int.ofNat dstGemNew.toNat)) =
       .ok ({ contract := contract, locals := fluxStoreDstGemNew I srcGemNew dstGemNew }, evm') := by
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (fluxDstGemSlot I)) (.int (Int.ofNat dstGemNew.toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (wordLoc (fluxDstGemSlot I)) (.int (Int.ofNat dstGemNew.toNat))).map evm.setStorage =
         some evm' := by
     rw [hevm']
-    exact storageLocStore_uint256_own evm (fluxDstGemSlot I) dstGemNew
+    exact storageLocStore_plain (storageLocStore_uint256 evm.storage (fluxDstGemSlot I) dstGemNew)
   exact assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := fluxStoreDstGemNew_gem I srcGemNew dstGemNew)
     (her := evalStorageRef_flux_dst_gem_after_dst evm I srcGemNew dstGemNew (by omega))
@@ -1443,8 +1442,7 @@ theorem vatFluxSourceStoreSrcSplit
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     let srcOld := solcSlotWordAt (fluxSrcGemSlot I) σ I
     let srcGemNew := UInt256.sub srcOld (fluxWadWord I)
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (fluxSrcGemSlot I) srcGemNew
+    let evm1 := evm0.setStorage (evm0.storage.store (fluxSrcGemSlot I) srcGemNew)
     evalExpr? config { contract := contract, locals := fluxStore I } evm0
         (wishExpr (.var "src") sender) = .ok (.bool true) →
     (fluxWadWord I).toNat ≤ srcOld.toNat →
@@ -1460,9 +1458,8 @@ theorem vatFluxSourceStoreSrcSplit
         .staticViolation) := by
   intro evm0 srcOld srcGemNew evm1 hwish hsrcEnough
   have hsrcLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (fluxSrcGemSlot I) = srcOld := by
-    simp [evm0, srcOld, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (fluxSrcGemSlot I) = srcOld := by
+    simp [evm0, srcOld, solcSlotWordAt, storage_initState_load]
   have hwad :
       evalExpr? config { contract := contract, locals := fluxStore I } evm0 (.var "wad") =
         .ok (.int (Int.ofNat (fluxWadWord I).toNat)) :=
@@ -1548,9 +1545,8 @@ theorem vatFluxSourceOk
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     let srcOld := solcSlotWordAt (fluxSrcGemSlot I) σ I
     let srcGemNew := UInt256.sub srcOld (fluxWadWord I)
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (fluxSrcGemSlot I) srcGemNew
-    let dstOld := Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (fluxDstGemSlot I)
+    let evm1 := evm0.setStorage (evm0.storage.store (fluxSrcGemSlot I) srcGemNew)
+    let dstOld := evm1.storage.load (fluxDstGemSlot I)
     let dstGemNew := dstOld + fluxWadWord I
     evalExpr? config { contract := contract, locals := fluxStore I } evm0
         (wishExpr (.var "src") sender) = .ok (.bool true) →
@@ -1558,11 +1554,10 @@ theorem vatFluxSourceOk
     dstOld.toNat + (fluxWadWord I).toNat < UInt256.size →
     ExecTransitionBody config contract evm0 (fluxStore I) fluxTransition.body
       (.returned { contract := contract, locals := fluxStoreDstGemNew I srcGemNew dstGemNew }
-        (Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-          (fluxDstGemSlot I) dstGemNew) none) := by
+        (evm1.setStorage (evm1.storage.store (fluxDstGemSlot I) dstGemNew)) none) := by
   intro evm0 srcOld srcGemNew evm1 dstOld dstGemNew hwish hsrcEnough hdstFit
   have hdstLoad :
-      Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (fluxDstGemSlot I) = dstOld := by
+      evm1.storage.load (fluxDstGemSlot I) = dstOld := by
     simp [dstOld]
   have hwadAfterSrc :
       evalExpr? config { contract := contract, locals := fluxStoreSrcGemNew I srcGemNew }
@@ -1611,17 +1606,15 @@ theorem vatFluxSourceOk
         { contract := contract, locals := fluxStoreDstGemNew I srcGemNew dstGemNew } evm1 .storage
         (gemRef (.var "ilk") (.var "dst")) (.int (Int.ofNat dstGemNew.toNat)) =
         .ok ({ contract := contract, locals := fluxStoreDstGemNew I srcGemNew dstGemNew },
-          Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-            (fluxDstGemSlot I) dstGemNew) :=
+          evm1.setStorage (evm1.storage.store (fluxDstGemSlot I) dstGemNew)) :=
     assignStorageRef_flux_dst_gem (evm := evm1)
-      (evm' := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (fluxDstGemSlot I) dstGemNew)
+      (evm' := evm1.setStorage (evm1.storage.store (fluxDstGemSlot I) dstGemNew))
       (I := I) (srcGemNew := srcGemNew) (dstGemNew := dstGemNew) hsz132 rfl
   simpa [ExecTransitionBody, evm0, evm1] using ExecFuncBody.execBlockOK
     ((vatFluxSourceStoreSrcSplit (g := g) hwv hsz132 hwish hsrcEnough).1 hperm _
       (ExecBlock.consNormal (ExecStmt.letDecl hadd)
         (ExecBlock.consNormal (ExecStmt.requireTrue hreqAdd)
-          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm)) hdstGemNewEval hassignDst) ExecBlock.nil))))
+          (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) hdstGemNewEval hassignDst) ExecBlock.nil))))
 
 theorem vatFluxSourceRevertWish
     {σ σ₀ A I} {g : UInt256}
@@ -1674,9 +1667,8 @@ theorem vatFluxSourceRevertSrcUnderflow
     ExecTransitionBody config contract evm0 (fluxStore I) fluxTransition.body .reverted := by
   intro evm0 srcOld hwish hunder
   have hsrcLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (fluxSrcGemSlot I) = srcOld := by
-    simp [evm0, srcOld, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (fluxSrcGemSlot I) = srcOld := by
+    simp [evm0, srcOld, solcSlotWordAt, storage_initState_load]
   have hwad :
       evalExpr? config { contract := contract, locals := fluxStore I } evm0 (.var "wad") =
         .ok (.int (Int.ofNat (fluxWadWord I).toNat)) :=
@@ -1731,9 +1723,8 @@ theorem vatFluxSourceRevertDstOverflow
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     let srcOld := solcSlotWordAt (fluxSrcGemSlot I) σ I
     let srcGemNew := UInt256.sub srcOld (fluxWadWord I)
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (fluxSrcGemSlot I) srcGemNew
-    let dstOld := Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (fluxDstGemSlot I)
+    let evm1 := evm0.setStorage (evm0.storage.store (fluxSrcGemSlot I) srcGemNew)
+    let dstOld := evm1.storage.load (fluxDstGemSlot I)
     evalExpr? config { contract := contract, locals := fluxStore I } evm0
         (wishExpr (.var "src") sender) = .ok (.bool true) →
     (fluxWadWord I).toNat ≤ srcOld.toNat →
@@ -1741,11 +1732,10 @@ theorem vatFluxSourceRevertDstOverflow
     ExecTransitionBody config contract evm0 (fluxStore I) fluxTransition.body .reverted := by
   intro evm0 srcOld srcGemNew evm1 dstOld hwish hsrcEnough hover
   have hsrcLoad :
-      Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (fluxSrcGemSlot I) = srcOld := by
-    simp [evm0, srcOld, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage]
+      evm0.storage.load (fluxSrcGemSlot I) = srcOld := by
+    simp [evm0, srcOld, solcSlotWordAt, storage_initState_load]
   have hdstLoad :
-      Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (fluxDstGemSlot I) = dstOld := by
+      evm1.storage.load (fluxDstGemSlot I) = dstOld := by
     simp [dstOld]
   have hwad :
       evalExpr? config { contract := contract, locals := fluxStore I } evm0 (.var "wad") =
@@ -2086,6 +2076,9 @@ theorem vatFluxAuthorizedPath
         ((vatFluxSourceStoreSrcSplit (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hsz132
           (by simpa [evm0] using hwishStele) (by simpa [srcOld] using hsrcEnough)).2 hpf)
     let σSrc := sstoreAccountMap I.codeOwner σ (fluxSrcGemSlot I) srcGemNew
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (fluxSrcGemSlot I) srcGemNew)
+    have c1 : EvmAt evm1 σSrc I := (EvmAt.init σ σ₀ _ A I).store _ _
     have hsrcSlotEq :
         solcMappingSlot (solcMappingSlot ⟨4⟩ (fluxIlkWord I)) (fluxSrcMaskedWord I) =
           fluxSrcGemSlot I := by
@@ -2119,34 +2112,13 @@ theorem vatFluxAuthorizedPath
           srcGemNew := by
       simp [srcGemNew, srcOld]
     have hloadDstStele :
-        Stele.EVM.storageLoad
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-              (fluxSrcGemSlot I)
-              (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                (fluxWadWord I)))
-            (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-              (fluxSrcGemSlot I)
-              (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                (fluxWadWord I))).executionEnv.codeOwner
-            (fluxDstGemSlot I) =
+        evm1.storage.load (fluxDstGemSlot I) =
           solcSlotWordAt (fluxDstGemSlot I) σSrc I := by
-      rw [hsrcGemNewStele]
-      simp [evm0, σSrc, initState, Stele.EVM.storageLoad,
-        State.lookupAccount, Account.lookupStorage, storageStore_executionEnv,
-        storageStore_accountMap, solcSlotWordAt, solcSlotWord]
+      exact c1.load _
     by_cases hdstOverflow : UInt256.size ≤ dstOld.toNat + (fluxWadWord I).toNat
     · have hdstOverflowStele :
           UInt256.size ≤
-            (Stele.EVM.storageLoad
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (fluxSrcGemSlot I)
-                  (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                    (fluxWadWord I)))
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (fluxSrcGemSlot I)
-                  (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                    (fluxWadWord I))).executionEnv.codeOwner
-                (fluxDstGemSlot I)).toNat + (fluxWadWord I).toNat := by
+            (evm1.storage.load (fluxDstGemSlot I)).toNat + (fluxWadWord I).toNat := by
         rw [hloadDstStele]
         have htmp :
             UInt256.size ≤
@@ -2217,16 +2189,7 @@ theorem vatFluxAuthorizedPath
             ByteArray.empty := by
         exact RD.stop hretPc' (by native_decide) (by simp)
       have hdstFitStele :
-          (Stele.EVM.storageLoad
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                (fluxSrcGemSlot I)
-                (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                  (fluxWadWord I)))
-              (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                (fluxSrcGemSlot I)
-                (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                  (fluxWadWord I))).executionEnv.codeOwner
-              (fluxDstGemSlot I)).toNat + (fluxWadWord I).toNat < UInt256.size := by
+          (evm1.storage.load (fluxDstGemSlot I)).toNat + (fluxWadWord I).toNat < UInt256.size := by
         rw [hloadDstStele]
         have htmp :
             (solcSlotWordAt (fluxDstGemSlot I) σSrc I).toNat +
@@ -2241,47 +2204,11 @@ theorem vatFluxAuthorizedPath
         hdstFitStele
       have haccountsFinal :
           sstoreAccountMap I.codeOwner σSrc (fluxDstGemSlot I) dstGemNew =
-            (Stele.EVM.storageStore
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (fluxSrcGemSlot I)
-                  (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                    (fluxWadWord I)))
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (fluxSrcGemSlot I)
-                  (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                    (fluxWadWord I))).executionEnv.codeOwner
-                (fluxDstGemSlot I)
-                ((Stele.EVM.storageLoad
-                    (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                      (fluxSrcGemSlot I)
-                      (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                        (fluxWadWord I)))
-                    (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                      (fluxSrcGemSlot I)
-                      (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                        (fluxWadWord I))).executionEnv.codeOwner
-                    (fluxDstGemSlot I)) + fluxWadWord I)).accountMap := by
-        have hloadDstSteleOwner :
-            Stele.EVM.storageLoad
-                (Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-                  (fluxSrcGemSlot I)
-                  (UInt256.sub (solcSlotWordAt (fluxSrcGemSlot I) σ I)
-                    (fluxWadWord I)))
-                evm0.executionEnv.codeOwner
-                (fluxDstGemSlot I) =
-              solcSlotWordAt (fluxDstGemSlot I) σSrc I := by
-          simpa [storageStore_executionEnv] using hloadDstStele
+            (evm1.setStorage (evm1.storage.store (fluxDstGemSlot I) ((evm1.storage.load (fluxDstGemSlot I)) + fluxWadWord I))).accountMap := by
         have hdstGemNewSteleOwner :
             solcSlotWordAt (fluxDstGemSlot I) σSrc I + fluxWadWord I = dstGemNew := by
           simp [dstGemNew, dstOld]
-        rw [storageStore_accountMap, storageStore_executionEnv]
-        rw [hloadDstSteleOwner, hdstGemNewSteleOwner]
-        rw [storageStore_accountMap]
-        rw [hsrcGemNewStele]
-        change
-          (sstoreAccountMap I.codeOwner σSrc (fluxDstGemSlot I) dstGemNew)
-            = (sstoreAccountMap evm0.executionEnv.codeOwner σSrc (fluxDstGemSlot I) dstGemNew)
-        rw [show evm0.executionEnv.codeOwner = I.codeOwner by simp [evm0, initState]]
+        rw [(c1.store _ _).accountMap, hloadDstStele, hdstGemNewSteleOwner]
       have henc : returnEquiv ByteArray.empty none fluxTransition.returnType := by
         rw [show fluxTransition.returnType = [] by rfl]
         exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
@@ -2340,9 +2267,8 @@ theorem vatFluxBodyCore : VatBodyTheoremAnyPerm 8 := by
         (by simpa [evm0] using hwishStele) h2545
     · by_cases hcanEvm : solcSlotWordAt (fluxWishSlot I) σ I = ⟨1⟩
       · have hcanStele :
-            Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (fluxWishSlot I) = ⟨1⟩ := by
-          simpa [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-            State.lookupAccount, Account.lookupStorage] using hcanEvm
+            evm0.storage.load (fluxWishSlot I) = ⟨1⟩ := by
+          simpa [evm0, solcSlotWordAt, storage_initState_load] using hcanEvm
         have hwishStele :
             evalExpr? config { contract := contract, locals := fluxStore I } evm0
               (wishExpr (.var "src") sender) = .ok (.bool true) :=
@@ -2357,11 +2283,10 @@ theorem vatFluxBodyCore : VatBodyTheoremAnyPerm 8 := by
           hdispatch hdecode hmemWish
           (by simpa [evm0] using hwishStele) h2545
       · have hcanStele :
-            Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner (fluxWishSlot I) ≠ ⟨1⟩ := by
+            evm0.storage.load (fluxWishSlot I) ≠ ⟨1⟩ := by
           intro hbad
           apply hcanEvm
-          simpa [evm0, initState, solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad,
-            State.lookupAccount, Account.lookupStorage] using hbad
+          simpa [evm0, solcSlotWordAt, storage_initState_load] using hbad
         have hwishStele :
             evalExpr? config { contract := contract, locals := fluxStore I } evm0
               (wishExpr (.var "src") sender) = .ok (.bool false) :=

@@ -31,16 +31,16 @@ theorem vaultAdjustRoutine (increase : Bool) {I : ExecutionEnv} {g : Sat256} {s0
         (.returned {contract := contract, locals := locals'} evm' (some [.bool true])) ∧
       SourceState s0 I σ' evm' ∧
       RDret vaultBytecode g s0 (tstoreAccountMap I.codeOwner σ' ⟨0⟩ ⟨0⟩) (⟨1⟩ : UInt256).toByteArray := by
-  let evm0 := vaultSetLock evm ⟨1⟩
+  let evm0 : EVM.State := vaultSetLock evm ⟨1⟩
   let σ0 := tstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨1⟩
   let old := codeOwnerStorageWord I σ0 (vaultAllowanceSlot I.source (AccountAddress.ofNat spender.toNat))
   have hs0 : SourceState s0 I σ0 evm0 := by
     unfold evm0 vaultSetLock
     rw [hs.env]
     exact sourceStateTransientWrite hs ⟨0⟩ ⟨1⟩
-  have hread : Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner
+  have hread : evm0.storage.load
       (vaultAllowanceSlot evm0.executionEnv.source (AccountAddress.ofNat spender.toNat)) = old := by
-    simpa only [hs0.env] using hs0.storageRead (vaultAllowanceSlot I.source (AccountAddress.ofNat spender.toNat))
+    simpa only [hs0.env] using SourceState.slotRead hs0 (vaultAllowanceSlot I.source (AccountAddress.ofNat spender.toNat))
   have hprefix := vaultAdjustPrefixSource increase evm0 locals (AccountAddress.ofNat spender.toNat)
     old (calldataWord I.calldata 36) hbase hsp hdelta hread
   obtain ⟨mem', aw', k', C', hsize', hms', hmc', hmv', rdFinish⟩ :=

@@ -103,8 +103,7 @@ theorem endArtBodyCoreOk
         (.returned { contract := contract, locals := locals }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (endArtSlotFor I) σ I).toNat))])) := by
-    simpa [ArtTransition, endArtSlotFor, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, locals, key] using
+    have h :=
       endUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := ArtRef (.var "arg0")) (er := endArtEvaledRef I)
@@ -123,6 +122,8 @@ theorem endArtBodyCoreOk
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals, hargLen])
         (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [ArtTransition, endArtSlotFor, solcSlotWordAt, initState, State.lookupAccount, locals, key] using h
   obtain ⟨_, _, hdecoded⟩ := RD.solcOneAddressExternalLenOk
     (code := endBytecode) (sel := sel) (entry := endArtEntryPc) (ret := endWordReturnPc)
     (decoded := endArtDecodedPc) hreach

@@ -87,8 +87,7 @@ theorem vowFlapperBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (flapperWord σ I).toNat))])) := by
-    simpa [flapperTransition, flapperWord, solcAddressSlotWord, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    simpa [flapperTransition, flapperWord, solcAddressSlotWord, storage_initState_load] using
       vowAddressGetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := flapperRef) (er := ({ base := "flapper", steps := [] } : EvaledStorageRef))

@@ -134,7 +134,10 @@ theorem evalExpr_fessSinStorage
         .ok (.int (Int.ofNat (solcSlotWordAt (fessSinSlotFor I) σ I).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := fessSinEvaledRef I) (t := .int uint256Int)
     (loc := wordLoc (fessSinSlotFor I))]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ (fessSinSlotFor I))
+  · have h := storageLocLoad_uint256 (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage
+      (fessSinSlotFor I)
+    rw [storage_initState_load] at h
+    exact congrArg EvalResult.ok h
   · exact hbase
   · simp [fessSinEvaledRef, fessEraKey, sinRef, evalStorageRef, evalStorageRefSteps,
       evalStorageRefStep, evalExpr?, envValue, valueToKey?, EvalResult.ofOption,
@@ -148,10 +151,10 @@ theorem evalExpr_sinCapitalStorage (evm : EVM.State) {locals : Store}
     (hbase : locals.get? "Sin" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage SinRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩).toNat)) := by
+        (evm.storage.load ⟨5⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := sinCapitalEvaledRef) (t := .int uint256Int)
     (loc := wordLoc ⟨5⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_uint256_own _ ⟨5⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_uint256 _ ⟨5⟩)
   · exact hbase
   · simp [sinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
@@ -163,7 +166,7 @@ theorem assign_fessSinStorage
     {σ σ₀ A I} {g : UInt256} {locals : Store} (sinNew : UInt256)
     (hbase : locals.get? "sin" = none) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (fessSinSlotFor I) sinNew
+    let evm1 := evm0.setStorage (evm0.storage.store (fessSinSlotFor I) sinNew)
     assignStorageRef? config { contract := contract, locals := locals } evm0
       .storage (sinRef (.env .timestamp)) (.int (Int.ofNat sinNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm1) := by
@@ -175,9 +178,9 @@ theorem assign_fessSinStorage
       evalStorageRefStep, evalExpr?, envValue, valueToKey?, EvalResult.ofOption,
       EvalResult.bind, pure, bind, initState]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm0) (wordLoc (fessSinSlotFor I)) (.int (Int.ofNat sinNew.toNat))).map (Stele.EVM.setStorage evm0) =
+      (storageLocStore evm0.storage (wordLoc (fessSinSlotFor I)) (.int (Int.ofNat sinNew.toNat))).map evm0.setStorage =
         some evm1 := by
-    simpa [evm1, evm0] using storageLocStore_uint256_own evm0 (fessSinSlotFor I) sinNew
+    simpa [evm1, evm0] using storageLocStore_plain (storageLocStore_uint256 evm0.storage (fessSinSlotFor I) sinNew)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc (fessSinSlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -190,7 +193,7 @@ theorem assign_fessSinStorage
 
 theorem assign_sinCapitalStorage (evm : EVM.State) {locals : Store} (SinNew : UInt256)
     (hbase : locals.get? "Sin" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ SinNew
+    let evm' := evm.setStorage (evm.storage.store ⟨5⟩ SinNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage SinRef (.int (Int.ofNat SinNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -201,8 +204,8 @@ theorem assign_sinCapitalStorage (evm : EVM.State) {locals : Store} (SinNew : UI
     simp [sinCapitalEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps,
       EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat SinNew.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ SinNew
+      (storageLocStore evm.storage (wordLoc ⟨5⟩) (.int (Int.ofNat SinNew.toNat))).map evm.setStorage = some evm' := by
+    simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨5⟩ SinNew)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -808,7 +811,7 @@ theorem vowFessBodyCore
     · let sinNew := solcSlotWordAt slot σ I + tab
       let locals1 := fessLocalsSinNew I sinNew
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner slot sinNew
+      let evm1 := evm0.setStorage (evm0.storage.store slot sinNew)
       let σ1_evm := sstoreAccountMap I.codeOwner σ eraSlot sinNew
       have hfitEraStele : (solcSlotWordAt slot σ I).toNat + tab.toNat < UInt256.size := by
         exact hfitEraEvm
@@ -818,7 +821,7 @@ theorem vowFessBodyCore
           sinNew.toNat = (solcSlotWordAt slot σ I).toNat + tab.toNat := by
         rw [hsinNewEqStele, uadd_toNat, Nat.mod_eq_of_lt hfitEraStele]
       have haccounts1 : σ1_evm = evm1.accountMap := by
-        simp [σ1_evm, evm1, evm0, initState, storageStore_accountMap, hslot]
+        simp [σ1_evm, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, hslot]
       have hsinRead0 :
           evalExpr? config { contract := contract, locals := locals } evm0
             (.storage (sinRef (.env .timestamp))) =
@@ -902,18 +905,17 @@ theorem vowFessBodyCore
       by_cases hfitSinEvm : (solcSlotWordAt ⟨5⟩ σ1_evm I).toNat + tab.toNat < UInt256.size
       · let SinNew := solcSlotWordAt ⟨5⟩ σ1_evm I + tab
         let locals2 := fessLocalsSinNewSinCapitalNew I sinNew SinNew
-        let evm2 := Stele.EVM.storageStore evm1 I.codeOwner ⟨5⟩ SinNew
+        let evm2 := evm1.setStorage (evm1.storage.store ⟨5⟩ SinNew)
         have hsinCapitalWord :
-            Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨5⟩ =
+            evm1.storage.load ⟨5⟩ =
               solcSlotWordAt ⟨5⟩ σ1_evm I := by
           have hword : solcSlotWordAt ⟨5⟩ σ1_evm I = solcSlotWordAt ⟨5⟩ evm1.accountMap I := by
             rw [haccounts1]
           symm
           calc
             solcSlotWordAt ⟨5⟩ σ1_evm I = solcSlotWordAt ⟨5⟩ evm1.accountMap I := hword
-            _ = Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨5⟩ := by
-              simp [solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, storageStore_executionEnv, evm1, evm0, initState]
+            _ = evm1.storage.load ⟨5⟩ := by
+              simp [solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_executionEnv, evm1, evm0, initState]
         have hsinCapitalRead :
             evalExpr? config { contract := contract, locals := locals1 } evm1 (.storage SinRef) =
               .ok (.int (Int.ofNat (solcSlotWordAt ⟨5⟩ σ1_evm I).toNat)) := by
@@ -961,7 +963,7 @@ theorem vowFessBodyCore
             assignStorageRef? config { contract := contract, locals := locals2 } evm1
               .storage SinRef (.int (Int.ofNat SinNew.toNat)) =
                 .ok ({ contract := contract, locals := locals2 }, evm2) := by
-          simpa [evm2, evm1, evm0, initState, storageStore_executionEnv] using
+          simpa [evm2, evm1, evm0, initState, setStorage_executionEnv] using
             (assign_sinCapitalStorage evm1 (locals := locals2) SinNew
               (by simp [locals2, fessLocalsSinNewSinCapitalNew, fessLocalsSinNew,
                 fessLocals]))
@@ -993,7 +995,7 @@ theorem vowFessBodyCore
             refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hsinNewVar hassignSin) ?_
             refine ExecBlock.consNormal (ExecStmt.letDecl hsecondAdd) ?_
             refine ExecBlock.consNormal (ExecStmt.requireTrue hsecondRequire) ?_
-            exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, storageStore_executionEnv] using hperm)) hSinNewVar hassignSinCapital)
+            exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, setStorage_executionEnv] using hperm)) hSinNewVar hassignSinCapital)
               ExecBlock.nil
           simpa [ExecTransitionBody, fessTransition, nonpayable, auth, checkedAddUintInto,
             evm0, locals] using ExecFuncBody.execBlockOK hblock
@@ -1013,7 +1015,7 @@ theorem vowFessBodyCore
         · exact hstatic.reEquivStaticHalt hcode hdispatch hdecode (hbodyStatic hpf)
         have haccounts :
             sstoreAccountMap I.codeOwner σ1_evm ⟨5⟩ SinNew = evm2.accountMap := by
-          simp [evm2, evm1, evm0, initState, storageStore_accountMap,
+          simp [evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage,
             σ1_evm, slot, eraSlot, hslot]
         have henc : returnEquiv ByteArray.empty none fessTransition.returnType := by
           rw [show fessTransition.returnType = [] by rfl]
@@ -1031,16 +1033,15 @@ theorem vowFessBodyCore
         let SinNew := solcSlotWordAt ⟨5⟩ σ1_evm I + tab
         let locals2 := fessLocalsSinNewSinCapitalNew I sinNew SinNew
         have hsinCapitalWord :
-            Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨5⟩ =
+            evm1.storage.load ⟨5⟩ =
               solcSlotWordAt ⟨5⟩ σ1_evm I := by
           have hword : solcSlotWordAt ⟨5⟩ σ1_evm I = solcSlotWordAt ⟨5⟩ evm1.accountMap I := by
             rw [haccounts1]
           symm
           calc
             solcSlotWordAt ⟨5⟩ σ1_evm I = solcSlotWordAt ⟨5⟩ evm1.accountMap I := hword
-            _ = Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨5⟩ := by
-              simp [solcSlotWordAt, solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage, storageStore_executionEnv, evm1, evm0, initState]
+            _ = evm1.storage.load ⟨5⟩ := by
+              simp [solcSlotWordAt, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_executionEnv, evm1, evm0, initState]
         have hsinCapitalRead :
             evalExpr? config { contract := contract, locals := locals1 } evm1 (.storage SinRef) =
               .ok (.int (Int.ofNat (solcSlotWordAt ⟨5⟩ σ1_evm I).toNat)) := by

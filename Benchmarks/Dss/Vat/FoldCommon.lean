@@ -592,13 +592,18 @@ def foldDaiSlot (I : ExecutionEnv) : UInt256 :=
 abbrev foldDebtSlot : UInt256 :=
   ⟨7⟩
 
+abbrev foldRateState (evm : EVM.State) (I : ExecutionEnv) (rateNew : UInt256) : EVM.State :=
+  evm.setStorage (evm.storage.store (foldRateSlot I) rateNew)
+
+abbrev foldDaiState (evm : EVM.State) (I : ExecutionEnv) (rateNew daiNew : UInt256) :
+    EVM.State :=
+  (foldRateState evm I rateNew).setStorage
+    ((foldRateState evm I rateNew).storage.store (foldDaiSlot I) daiNew)
+
 abbrev foldPostState (evm : EVM.State) (I : ExecutionEnv)
     (rateNew daiNew debtNew : UInt256) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore
-      (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (foldRateSlot I) rateNew)
-      evm.executionEnv.codeOwner (foldDaiSlot I) daiNew)
-    evm.executionEnv.codeOwner foldDebtSlot debtNew
+  (foldDaiState evm I rateNew daiNew).setStorage
+    ((foldDaiState evm I rateNew daiNew).storage.store foldDebtSlot debtNew)
 
 abbrev foldDaiEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "dai", steps := [.mindex (foldUsrKey I)] }
@@ -676,13 +681,13 @@ theorem evalExpr_fold_ilks_rate (evm : EVM.State) (I : ExecutionEnv)
     evalExpr? config { contract := contract, locals := locals } evm
         (.storage (ilksF (.var "i") "rate")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (foldRateSlot I)).toNat)) := by
+        (evm.storage.load (foldRateSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_fold_ilksField evm I locals "rate" hsz100 hi)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (foldRateSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (foldRateSlot I))
 
 theorem evalExpr_fold_ilks_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (hsz100 : 100 ≤ I.calldata.size)
@@ -691,13 +696,13 @@ theorem evalExpr_fold_ilks_art (evm : EVM.State) (I : ExecutionEnv)
     evalExpr? config { contract := contract, locals := locals } evm
         (.storage (ilksF (.var "i") "Art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (foldArtSlot I)).toNat)) := by
+        (evm.storage.load (foldArtSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_fold_ilksField evm I locals "Art" hsz100 hi)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (foldArtSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (foldArtSlot I))
 
 theorem evalExpr_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (hu : locals.get? "u" = some (foldUsrValue I))
@@ -705,7 +710,7 @@ theorem evalExpr_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
     evalExpr? config { contract := contract, locals := locals } evm
         (.storage (daiRef (.var "u"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (foldDaiSlot I)).toNat)) := by
+        (evm.storage.load (foldDaiSlot I)).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_fold_dai_u evm I locals hu)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract,
@@ -714,23 +719,23 @@ theorem evalExpr_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
       change storageLayoutRaw (foldDaiEvaledRef I) =
         some (.leaf (wordLoc (foldDaiSlot I)))
       simp [storageLayoutRaw, foldDaiEvaledRef, foldDaiSlot])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (foldDaiSlot I))
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (foldDaiSlot I))
 
 theorem evalExpr_fold_debt (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "debt" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage debtRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot).toNat)) := by
+        (evm.storage.load foldDebtSlot).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hbase)
     (her := evalStorageRef_fold_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm foldDebtSlot)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage foldDebtSlot)
 
 theorem assign_fold_rate (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (rateNew : UInt256) (hsz100 : 100 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (foldIlkValue I)) (hbase : locals.get? "ilks" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (foldRateSlot I) rateNew
+    let evm' := foldRateState evm I rateNew
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (ilksF (.var "i") "rate") (.int (Int.ofNat rateNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -742,12 +747,12 @@ theorem assign_fold_rate (evm : EVM.State) (I : ExecutionEnv)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls,
       IlkStructTy, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (foldRateSlot I) rateNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (foldRateSlot I) rateNew))
 
 theorem assign_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (daiNew : UInt256)
     (hu : locals.get? "u" = some (foldUsrValue I)) (hbase : locals.get? "dai" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner (foldDaiSlot I) daiNew
+    let evm' := evm.setStorage (evm.storage.store (foldDaiSlot I) daiNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage (daiRef (.var "u")) (.int (Int.ofNat daiNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -760,11 +765,11 @@ theorem assign_fold_dai_u (evm : EVM.State) (I : ExecutionEnv)
     (hloc := by
       change storageLayoutRaw (foldDaiEvaledRef I) = some (.leaf (wordLoc (foldDaiSlot I)))
       simp [storageLayoutRaw, foldDaiEvaledRef, foldDaiSlot])
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm (foldDaiSlot I) daiNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage (foldDaiSlot I) daiNew))
 
 theorem assign_fold_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (hbase : locals.get? "debt" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew
+    let evm' := evm.setStorage (evm.storage.store foldDebtSlot debtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage debtRef (.int (Int.ofNat debtNew.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -775,7 +780,7 @@ theorem assign_fold_debt (evm : EVM.State) (locals : Store) (debtNew : UInt256)
     (her := evalStorageRef_fold_debt evm locals)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm foldDebtSlot debtNew)
+    (hstore := by simpa [evm'] using storageLocStore_plain (storageLocStore_uint256 evm.storage foldDebtSlot debtNew))
 
 theorem foldStore_get_i (I : ExecutionEnv) :
     (foldStore I).get? "i" = some (foldIlkValue I) := by
@@ -1087,7 +1092,7 @@ theorem foldStoreRad_ilks (I : ExecutionEnv) (rateNew : UInt256) (rad : Int) :
 theorem vatFoldRadMulRevertGuardFalse (evm : EVM.State) (I : ExecutionEnv)
     {rateNew artOld : UInt256} {rad : Int} (hsz100 : 100 ≤ I.calldata.size)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (foldArtSlot I) = artOld)
+      evm.storage.load (foldArtSlot I) = artOld)
     (hrad : rad = Int.ofNat artOld.toNat * foldRateInt I)
     (hradLo : -((2 : Int) ^ 255) ≤ rad)
     (hradHi : rad < (2 : Int) ^ 255)
@@ -1142,7 +1147,7 @@ theorem vatFoldRadMulRevertGuardFalse (evm : EVM.State) (I : ExecutionEnv)
 theorem vatFoldRadMulRevertRange (evm : EVM.State) (I : ExecutionEnv)
     {rateNew artOld : UInt256} (hsz100 : 100 ≤ I.calldata.size)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (foldArtSlot I) = artOld)
+      evm.storage.load (foldArtSlot I) = artOld)
     (hbad :
       Int.ofNat artOld.toNat * foldRateInt I < -((2 : Int) ^ 255) ∨
         Int.ofNat artOld.toNat * foldRateInt I ≥ (2 : Int) ^ 255) :

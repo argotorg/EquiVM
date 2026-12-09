@@ -103,8 +103,7 @@ theorem endTagBodyCoreOk
         (.returned { contract := contract, locals := locals }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt (endTagSlotFor I) σ I).toNat))])) := by
-    simpa [tagTransition, endTagSlotFor, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, locals, key] using
+    have h :=
       endUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
         (ref := tagRef (.var "arg0")) (er := endTagEvaledRef I)
@@ -123,6 +122,8 @@ theorem endTagBodyCoreOk
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals, hargLen])
         (by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
         (by rfl)
+    rw [storage_initState_load] at h
+    simpa [tagTransition, endTagSlotFor, solcSlotWordAt, initState, State.lookupAccount, locals, key] using h
   obtain ⟨_, _, hdecoded⟩ := RD.solcOneAddressExternalLenOk
     (code := endBytecode) (sel := sel) (entry := endTagEntryPc) (ret := endWordReturnPc)
     (decoded := endTagDecodedPc) hreach

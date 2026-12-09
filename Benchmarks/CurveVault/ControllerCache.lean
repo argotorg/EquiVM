@@ -20,7 +20,7 @@ theorem vaultControllerCache {s0 evm : State} {I : ExecutionEnv} {σ : AccountMa
   let controller := codeOwnerStorageWord I σ ⟨3⟩
   have hread : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "_controller", steps := []}) = .ok (.int (Int.ofNat controller.toNat)) := by
-    simpa only [wordToElem, normalizeInt_uint256_word, hs.storageRead] using
+    simpa only [wordToElem, normalizeInt_uint256_word, SourceState.slotRead hs] using
       vaultEvalScalar evm locals "_controller" (.int (.uint ⟨256, by decide⟩)) ⟨3⟩ hb rfl rfl
   apply ExecBlock.consNormal (ExecStmt.letDecl hread)
   refine ExecBlock.consNormal (ExecStmt.letDecl ?_) ExecBlock.nil

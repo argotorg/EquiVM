@@ -10,7 +10,7 @@ open Benchmarks.CompoundIII.Comet.Immutables
 namespace Benchmarks.CompoundIII.Comet
 
 def collateralBasicWord (evm : EVM.State) (account : AccountAddress) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot account)
+  evm.storage.load (userBasicSlot account)
 
 def collateralBaseScale (v : CometWithExtendedAssetListImmutables) : UInt256 :=
   uintCastWord ⟨64, by decide⟩ v.baseScale

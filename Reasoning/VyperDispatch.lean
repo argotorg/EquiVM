@@ -59,14 +59,14 @@ theorem RDrev.reEquivOfDispatch {cfg : Config} {contract : ContractDecl} {t : Tr
 /-- A full-word Vyper leaf reads as the typed view of its storage word. -/
 theorem storageLocLoad_vyperWord (s : SlotMap) (slot : UInt256) (ty : ElemType) :
     storageLocLoad s (vyperWordLoc slot ty) =
-      wordToElem ty (SlotMap.load s slot) := by
+      wordToElem ty (s.load slot) := by
   have htake :
-      (EVM.Word.toBytesLEWithSizeProof (SlotMap.load s slot)).1.extract 0
+      (EVM.Word.toBytesLEWithSizeProof (s.load slot)).1.extract 0
           (32 : Fin 33).val =
-        (EVM.Word.toBytesLEWithSizeProof (SlotMap.load s slot)).1 := by
+        (EVM.Word.toBytesLEWithSizeProof (s.load slot)).1 := by
     rw [List.extract_eq_take_drop, List.drop_zero]
     apply List.take_of_length_le
-    rw [(EVM.Word.toBytesLEWithSizeProof (SlotMap.load s slot)).2]
+    rw [(EVM.Word.toBytesLEWithSizeProof (s.load slot)).2]
     decide
   unfold storageLocLoad vyperWordLoc
   simp only [Fin.val_zero, Nat.zero_add]
@@ -274,10 +274,10 @@ theorem value_address_beq (a b : AccountAddress) :
 /-- A full-word `bool` leaf stores the `Bool`'s word. -/
 theorem storageLocStore_vyperWord_bool (s : SlotMap) (slot : UInt256) (b : Bool) :
     storageLocStore s (vyperWordLoc slot .bool) (.bool b) =
-      some (SlotMap.store s slot b.toUInt256) := by
+      some (s.store slot b.toUInt256) := by
   unfold storageLocStore storageLocWriteWord vyperWordLoc
   simp only [valueToWord, bind, Option.bind]
-  have hslen := (EVM.Word.toBytesLEWithSizeProof (SlotMap.load s slot)).2
+  have hslen := (EVM.Word.toBytesLEWithSizeProof (s.load slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof b.toUInt256).2
   congr 2
   apply u256_inj
@@ -297,13 +297,13 @@ theorem assignStorageRef_storage_vyper_scalar_value {cfg : Config} {layout : Sto
     (her : evalStorageRef cfg stele evm slot = .ok er)
     (hty : storageTypeAt? stele.contract.storage er = some ty)
     (hbackend : cfg.storageBackend = vyperStorageBackend layout bounds)
-    (hcheck : vyperCheckRef? layout bounds (Stele.EVM.storage evm) er = .ok ())
+    (hcheck : vyperCheckRef? layout bounds evm.storage er = .ok ())
     (hloc : layout er = some (.leaf loc))
     (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (hstore : (storageLocStore (Stele.EVM.storage evm) loc value).map
-      (Stele.EVM.setStorage evm) = some evm') :
+    (hstore : (storageLocStore evm.storage loc value).map
+      evm.setStorage = some evm') :
     assignStorageRef? cfg stele evm .storage slot value = .ok (stele, evm') := by
-  cases hs : storageLocStore (Stele.EVM.storage evm) loc value with
+  cases hs : storageLocStore evm.storage loc value with
   | none => rw [hs] at hstore; cases hstore
   | some s' =>
       rw [hs] at hstore
@@ -385,12 +385,6 @@ theorem evalExpr_binary_revert_left {cfg : Config} {stele : Frame} {evm : EVM.St
     evalExpr? cfg stele evm (.binary op lhs rhs) = .revert := by
   rw [evalExpr_binary_nonshort hand hor, h]
   rfl
-
-/-! ## Storage views after a store -/
-
-theorem storageLoad_eq_slotWord (evm : EVM.State) (a : AccountAddress) (k : UInt256) :
-    Stele.EVM.storageLoad evm a k =
-      (evm.accountMap.get? a |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD k ⟨0⟩)) := rfl
 
 /-! ## Word reads around 32-byte writes -/
 

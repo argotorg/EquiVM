@@ -1193,32 +1193,27 @@ abbrev grabSourceEvm0 σ σ₀ A I (g : UInt256) :=
 
 abbrev grabSourceEvm1 σ σ₀ A I (g : UInt256) (urnInkNew : UInt256) :=
   let evm0 := grabSourceEvm0 σ σ₀ A I g
-  Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (grabUrnInkSourceSlot I) urnInkNew
+  evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
 
 abbrev grabSourceEvm2 σ σ₀ A I (g : UInt256)
     (urnInkNew urnArtNew : UInt256) :=
   let evm1 := grabSourceEvm1 σ σ₀ A I g urnInkNew
-  Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (grabUrnArtSourceSlot I) urnArtNew
+  evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
 
 abbrev grabSourceEvm3 σ σ₀ A I (g : UInt256)
     (urnInkNew urnArtNew ilkArtNew : UInt256) :=
   let evm2 := grabSourceEvm2 σ σ₀ A I g urnInkNew urnArtNew
-  Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (grabIlkArtSourceSlot I) ilkArtNew
+  evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
 
 abbrev grabSourceEvm4 σ σ₀ A I (g : UInt256)
     (urnInkNew urnArtNew ilkArtNew gemNew : UInt256) :=
   let evm3 := grabSourceEvm3 σ σ₀ A I g urnInkNew urnArtNew ilkArtNew
-  Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-    (grabGemSourceSlot I) gemNew
+  evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
 
 abbrev grabSourceEvm5 σ σ₀ A I (g : UInt256)
     (urnInkNew urnArtNew ilkArtNew gemNew sinNew : UInt256) :=
   let evm4 := grabSourceEvm4 σ σ₀ A I g urnInkNew urnArtNew ilkArtNew gemNew
-  Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-    (grabSinSourceSlot I) sinNew
+  evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
 
 def grabUrnBase (I : ExecutionEnv) : UInt256 :=
   solcMappingSlot (solcMappingSlot ⟨3⟩ (grabIWord I)) (grabUMaskedWord I)
@@ -1633,148 +1628,98 @@ theorem grabSinSourceSlot_eq (I : ExecutionEnv) :
 
 theorem grabSourceLoad_urnInk {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (grabUrnInkSourceSlot I) =
       solcSlotWordAt (grabUrnInkSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, grabUrnInkSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, grabUrnInkSourceSlot_eq I hsz196]
 
 theorem grabSourceLoad_urnArt {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (grabUrnArtSourceSlot I) =
       solcSlotWordAt (grabUrnArtSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, grabUrnArtSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, grabUrnArtSourceSlot_eq I hsz196]
 
 theorem grabSourceLoad_ilkArt {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (grabIlkArtSourceSlot I) =
       solcSlotWordAt (grabIlkArtSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, grabIlkArtSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, grabIlkArtSourceSlot_eq I hsz196]
 
 theorem grabSourceLoad_ilkRate {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (grabIlkRateSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (grabIlkRateSourceSlot I) =
       solcSlotWordAt (grabIlkRateSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, grabIlkRateSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, grabIlkRateSourceSlot_eq I hsz196]
 
 theorem grabSourceLoad_gem {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (grabGemSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (grabGemSourceSlot I) =
       solcSlotWordAt (grabGemVSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, grabGemSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, grabGemSourceSlot_eq I hsz196]
 
 theorem grabSourceLoad_sin {σ σ₀ A I} {g : UInt256} :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (grabSinSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (grabSinSourceSlot I) =
       solcSlotWordAt (grabSinSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, grabSinSourceSlot_eq I]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, grabSinSourceSlot_eq I]
 
 theorem grabSourceLoad_vice {σ σ₀ A I} {g : UInt256} :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        grabViceSourceSlot =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load grabViceSourceSlot =
       solcSlotWordAt ⟨8⟩ σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, grabViceSourceSlot]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, grabViceSourceSlot]
 
 theorem grabSourceLoad_urnArt_staged {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
     let evm1 := grabSourceEvm1 σ σ₀ A I g (grabUrnInkNew σ I)
-    Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (grabUrnArtSourceSlot I) =
+    evm1.storage.load (grabUrnArtSourceSlot I) =
       solcSlotWord (grabAfterUrnInk σ I) I (grabUrnArtSlot I) := by
   intro evm1
-  simp [evm1, grabSourceEvm1, grabSourceEvm0, initState, storageStore_accountMap,
-    storageStore_executionEnv, Stele.EVM.storageLoad, solcSlotWord, grabAfterUrnInk,
-    State.lookupAccount, Account.lookupStorage, grabUrnInkSourceSlot_eq I hsz196,
-    grabUrnArtSourceSlot_eq I hsz196]
+  simp [evm1, grabSourceEvm1, grabSourceEvm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, storage_load_eq_solcSlotWord, solcSlotWord, grabAfterUrnInk, grabUrnInkSourceSlot_eq I hsz196, grabUrnArtSourceSlot_eq I hsz196, -setStorage_setStorage]
 
 theorem grabSourceLoad_ilkArt_staged {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
     let evm2 := grabSourceEvm2 σ σ₀ A I g
       (grabUrnInkNew σ I) (grabUrnArtNew σ I)
-    Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner (grabIlkArtSourceSlot I) =
+    evm2.storage.load (grabIlkArtSourceSlot I) =
       solcSlotWord (grabAfterUrnArt σ I) I (grabIlkArtSlot I) := by
   intro evm2
-  simp [evm2, grabSourceEvm2, grabSourceEvm1, grabSourceEvm0, initState,
-    storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-    solcSlotWord, grabAfterUrnArt, grabAfterUrnInk, State.lookupAccount,
-    Account.lookupStorage, grabUrnInkSourceSlot_eq I hsz196,
-    grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196]
+  simp [evm2, grabSourceEvm2, grabSourceEvm1, grabSourceEvm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, storage_load_eq_solcSlotWord, solcSlotWord, grabAfterUrnArt, grabAfterUrnInk, grabUrnInkSourceSlot_eq I hsz196, grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196, -setStorage_setStorage]
 
 theorem grabSourceLoad_ilkRate_staged {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
     let evm3 := grabSourceEvm3 σ σ₀ A I g
       (grabUrnInkNew σ I) (grabUrnArtNew σ I) (grabIlkArtNew σ I)
-    Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner (grabIlkRateSourceSlot I) =
+    evm3.storage.load (grabIlkRateSourceSlot I) =
       solcSlotWord (grabAfterIlkArt σ I) I (grabIlkRateSlot I) := by
   intro evm3
-  simp [evm3, grabSourceEvm3, grabSourceEvm2, grabSourceEvm1, grabSourceEvm0, initState,
-    storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-    solcSlotWord, grabAfterIlkArt, grabAfterUrnArt, grabAfterUrnInk,
-    State.lookupAccount, Account.lookupStorage, grabUrnInkSourceSlot_eq I hsz196,
-    grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196,
-    grabIlkRateSourceSlot_eq I hsz196]
+  simp [evm3, grabSourceEvm3, grabSourceEvm2, grabSourceEvm1, grabSourceEvm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, storage_load_eq_solcSlotWord, solcSlotWord, grabAfterIlkArt, grabAfterUrnArt, grabAfterUrnInk, grabUrnInkSourceSlot_eq I hsz196, grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196, grabIlkRateSourceSlot_eq I hsz196, -setStorage_setStorage]
 
 theorem grabSourceLoad_gem_staged {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
     let evm3 := grabSourceEvm3 σ σ₀ A I g
       (grabUrnInkNew σ I) (grabUrnArtNew σ I) (grabIlkArtNew σ I)
-    Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner (grabGemSourceSlot I) =
+    evm3.storage.load (grabGemSourceSlot I) =
       solcSlotWord (grabAfterIlkArt σ I) I (grabGemVSlot I) := by
   intro evm3
-  simp [evm3, grabSourceEvm3, grabSourceEvm2, grabSourceEvm1, grabSourceEvm0, initState,
-    storageStore_accountMap, storageStore_executionEnv, Stele.EVM.storageLoad,
-    solcSlotWord, grabAfterIlkArt, grabAfterUrnArt, grabAfterUrnInk,
-    State.lookupAccount, Account.lookupStorage, grabUrnInkSourceSlot_eq I hsz196,
-    grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196,
-    grabGemSourceSlot_eq I hsz196]
+  simp [evm3, grabSourceEvm3, grabSourceEvm2, grabSourceEvm1, grabSourceEvm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, storage_load_eq_solcSlotWord, solcSlotWord, grabAfterIlkArt, grabAfterUrnArt, grabAfterUrnInk, grabUrnInkSourceSlot_eq I hsz196, grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196, grabGemSourceSlot_eq I hsz196, -setStorage_setStorage]
 
 theorem grabSourceLoad_sin_staged {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
     let evm4 := grabSourceEvm4 σ σ₀ A I g
       (grabUrnInkNew σ I) (grabUrnArtNew σ I) (grabIlkArtNew σ I)
       (grabGemNew σ I)
-    Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (grabSinSourceSlot I) =
+    evm4.storage.load (grabSinSourceSlot I) =
       solcSlotWord (grabAfterGem σ I) I (grabSinSlot I) := by
   intro evm4
-  simp [evm4, grabSourceEvm4, grabSourceEvm3, grabSourceEvm2, grabSourceEvm1,
-    grabSourceEvm0, initState, storageStore_accountMap, storageStore_executionEnv,
-    Stele.EVM.storageLoad, solcSlotWord, grabAfterGem, grabAfterIlkArt,
-    grabAfterUrnArt, grabAfterUrnInk, State.lookupAccount, Account.lookupStorage,
-    grabUrnInkSourceSlot_eq I hsz196, grabUrnArtSourceSlot_eq I hsz196,
-    grabIlkArtSourceSlot_eq I hsz196, grabGemSourceSlot_eq I hsz196,
-    grabSinSourceSlot_eq I]
+  simp [evm4, grabSourceEvm4, grabSourceEvm3, grabSourceEvm2, grabSourceEvm1, grabSourceEvm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, storage_load_eq_solcSlotWord, solcSlotWord, grabAfterGem, grabAfterIlkArt, grabAfterUrnArt, grabAfterUrnInk, grabUrnInkSourceSlot_eq I hsz196, grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196, grabGemSourceSlot_eq I hsz196, grabSinSourceSlot_eq I, -setStorage_setStorage]
 
 theorem grabSourceLoad_vice_staged {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
     let evm5 := grabSourceEvm5 σ σ₀ A I g
       (grabUrnInkNew σ I) (grabUrnArtNew σ I) (grabIlkArtNew σ I)
       (grabGemNew σ I) (grabSinNew σ I)
-    Stele.EVM.storageLoad evm5 evm5.executionEnv.codeOwner grabViceSourceSlot =
+    evm5.storage.load grabViceSourceSlot =
       solcSlotWord (grabAfterSin σ I) I ⟨8⟩ := by
   intro evm5
-  simp [evm5, grabSourceEvm5, grabSourceEvm4, grabSourceEvm3, grabSourceEvm2,
-    grabSourceEvm1, grabSourceEvm0, initState, storageStore_accountMap,
-    storageStore_executionEnv, Stele.EVM.storageLoad, solcSlotWord, grabAfterSin,
-    grabAfterGem, grabAfterIlkArt, grabAfterUrnArt, grabAfterUrnInk,
-    State.lookupAccount, Account.lookupStorage, grabUrnInkSourceSlot_eq I hsz196,
-    grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196,
-    grabGemSourceSlot_eq I hsz196, grabSinSourceSlot_eq I, grabViceSourceSlot]
+  simp [evm5, grabSourceEvm5, grabSourceEvm4, grabSourceEvm3, grabSourceEvm2, grabSourceEvm1, grabSourceEvm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, storage_load_eq_solcSlotWord, solcSlotWord, grabAfterSin, grabAfterGem, grabAfterIlkArt, grabAfterUrnArt, grabAfterUrnInk, grabUrnInkSourceSlot_eq I hsz196, grabUrnArtSourceSlot_eq I hsz196, grabIlkArtSourceSlot_eq I hsz196, grabGemSourceSlot_eq I hsz196, grabSinSourceSlot_eq I, grabViceSourceSlot, -setStorage_setStorage]
 
 theorem grabSourceFinal_accountMap_eq
     {σ σ₀ A I} {g : UInt256}
@@ -1787,52 +1732,37 @@ theorem grabSourceFinal_accountMap_eq
     (hSin : sinNew = grabSinNew σ I)
     (hVice : viceNew = grabViceNew σ I) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (grabUrnInkSourceSlot I) urnInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (grabUrnArtSourceSlot I) urnArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (grabIlkArtSourceSlot I) ilkArtNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (grabGemSourceSlot I) gemNew
-    let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-      (grabSinSourceSlot I) sinNew
-    let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner
-      grabViceSourceSlot viceNew
+    let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
+    let evm5 := evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
+    let evm6 := evm5.setStorage (evm5.storage.store grabViceSourceSlot viceNew)
     Eq (grabAfterVice σ I) evm6.accountMap := by
   intro evm0 evm1 evm2 evm3 evm4 evm5 evm6
   have h0 : Eq σ evm0.accountMap := by simp [evm0, initState]
   have h1 : Eq (grabAfterUrnInk σ I) evm1.accountMap := by
-    simpa [evm1, evm0, initState, storageStore_accountMap, grabAfterUrnInk,
-      grabUrnInkSourceSlot_eq I hsz196, hInk] using
+    simpa [evm1, evm0, initState, setStorage_storage_store_accountMap, grabAfterUrnInk, grabUrnInkSourceSlot_eq I hsz196, hInk, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (grabUrnInkSlot I) (grabUrnInkNew σ I)) h0
   have h2 : Eq (grabAfterUrnArt σ I) evm2.accountMap := by
-    simpa [evm2, evm1, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv, grabAfterUrnArt, grabUrnArtSourceSlot_eq I hsz196,
-      hArt] using
+    simpa [evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, grabAfterUrnArt, grabUrnArtSourceSlot_eq I hsz196, hArt, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (grabUrnArtSlot I) (grabUrnArtNew σ I)) h1
   have h3 : Eq (grabAfterIlkArt σ I) evm3.accountMap := by
-    simpa [evm3, evm2, evm1, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv, grabAfterIlkArt, grabIlkArtSourceSlot_eq I hsz196,
-      hIlk] using
+    simpa [evm3, evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, grabAfterIlkArt, grabIlkArtSourceSlot_eq I hsz196, hIlk, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (grabIlkArtSlot I) (grabIlkArtNew σ I)) h2
   have h4 : Eq (grabAfterGem σ I) evm4.accountMap := by
-    simpa [evm4, evm3, evm2, evm1, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv, grabAfterGem, grabGemSourceSlot_eq I hsz196, hGem]
+    simpa [evm4, evm3, evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, grabAfterGem, grabGemSourceSlot_eq I hsz196, hGem, -setStorage_setStorage]
       using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (grabGemVSlot I) (grabGemNew σ I)) h3
   have h5 : Eq (grabAfterSin σ I) evm5.accountMap := by
-    simpa [evm5, evm4, evm3, evm2, evm1, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv, grabAfterSin, grabSinSourceSlot_eq I, hSin] using
+    simpa [evm5, evm4, evm3, evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, grabAfterSin, grabSinSourceSlot_eq I, hSin, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (grabSinSlot I) (grabSinNew σ I)) h4
-  simpa [evm6, evm5, evm4, evm3, evm2, evm1, evm0, initState,
-    storageStore_accountMap, storageStore_executionEnv, grabAfterVice, grabViceSourceSlot,
-    hVice] using
+  simpa [evm6, evm5, evm4, evm3, evm2, evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, grabAfterVice, grabViceSourceSlot, hVice, -setStorage_setStorage] using
     congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
       (⟨8⟩ : UInt256) (grabViceNew σ I)) h5
 
@@ -2002,13 +1932,13 @@ theorem evalExpr_grab_urn_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (urnsF (.var "i") (.var "u") "ink")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grabUrnInkSourceSlot I)).toNat)) := by
+        (evm.storage.load (grabUrnInkSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_grab_urn_ink_locals evm I locals hsz196 hi hu)
     (hty := grabStorageType_urn_ink I)
     (hloc := grabStorageLayout_urn_ink_source I)
-    (hload := storageLocLoad_uint256_own evm (grabUrnInkSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (grabUrnInkSourceSlot I))
 
 theorem evalExpr_grab_urn_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -2018,13 +1948,13 @@ theorem evalExpr_grab_urn_art_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (urnsF (.var "i") (.var "u") "art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grabUrnArtSourceSlot I)).toNat)) := by
+        (evm.storage.load (grabUrnArtSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_grab_urn_art_locals evm I locals hsz196 hi hu)
     (hty := grabStorageType_urn_art I)
     (hloc := grabStorageLayout_urn_art_source I)
-    (hload := storageLocLoad_uint256_own evm (grabUrnArtSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (grabUrnArtSourceSlot I))
 
 theorem evalExpr_grab_ilk_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -2033,13 +1963,13 @@ theorem evalExpr_grab_ilk_art_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "i") "Art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grabIlkArtSourceSlot I)).toNat)) := by
+        (evm.storage.load (grabIlkArtSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_grab_ilk_art_locals evm I locals hsz196 hi)
     (hty := grabStorageType_ilk_art I)
     (hloc := grabStorageLayout_ilk_art_source I)
-    (hload := storageLocLoad_uint256_own evm (grabIlkArtSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (grabIlkArtSourceSlot I))
 
 theorem evalExpr_grab_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -2048,13 +1978,13 @@ theorem evalExpr_grab_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "i") "rate")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grabIlkRateSourceSlot I)).toNat)) := by
+        (evm.storage.load (grabIlkRateSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_grab_ilk_rate_locals evm I locals hsz196 hi)
     (hty := grabStorageType_ilk_rate I)
     (hloc := grabStorageLayout_ilk_rate_source I)
-    (hload := storageLocLoad_uint256_own evm (grabIlkRateSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (grabIlkRateSourceSlot I))
 
 theorem evalExpr_grab_gem_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -2064,13 +1994,13 @@ theorem evalExpr_grab_gem_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (gemRef (.var "i") (.var "v"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grabGemSourceSlot I)).toNat)) := by
+        (evm.storage.load (grabGemSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_grab_gem_locals evm I locals hsz196 hi hv)
     (hty := grabStorageType_gem I)
     (hloc := grabStorageLayout_gem_source I)
-    (hload := storageLocLoad_uint256_own evm (grabGemSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (grabGemSourceSlot I))
 
 theorem evalExpr_grab_sin_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store)
@@ -2079,34 +2009,33 @@ theorem evalExpr_grab_sin_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (sinRef (.var "w"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grabSinSourceSlot I)).toNat)) := by
+        (evm.storage.load (grabSinSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_grab_sin_locals evm I locals hw)
     (hty := grabStorageType_sin I)
     (hloc := grabStorageLayout_sin_source I)
-    (hload := storageLocLoad_uint256_own evm (grabSinSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (grabSinSourceSlot I))
 
 theorem evalExpr_grab_vice_locals {evm : EVM.State} (locals : Store)
     (hbase : locals.get? "vice" = none) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage viceRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner grabViceSourceSlot).toNat)) := by
+        (evm.storage.load grabViceSourceSlot).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_grab_vice_locals evm locals)
     (hty := grabStorageType_vice)
     (hloc := grabStorageLayout_vice_source)
-    (hload := storageLocLoad_uint256_own evm grabViceSourceSlot)
+    (hload := storageLocLoad_uint256 evm.storage grabViceSourceSlot)
 
 theorem assignStorageRef_grab_urn_ink (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (urnInkNew : UInt256) (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (grabIValue I))
     (hu : locals.get? "u" = some (grabUValue I))
     (hbase : locals.get? "urns" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (grabUrnInkSourceSlot I) urnInkNew
+    let evm' := evm.setStorage (evm.storage.store (grabUrnInkSourceSlot I) urnInkNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (urnsF (.var "i") (.var "u") "ink") (.int (Int.ofNat urnInkNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2118,15 +2047,14 @@ theorem assignStorageRef_grab_urn_ink (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_urn_ink I)
     (hloc := grabStorageLayout_urn_ink_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (grabUrnInkSourceSlot I) urnInkNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (grabUrnInkSourceSlot I) urnInkNew))
 
 theorem assignStorageRef_grab_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (urnArtNew : UInt256) (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (grabIValue I))
     (hu : locals.get? "u" = some (grabUValue I))
     (hbase : locals.get? "urns" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (grabUrnArtSourceSlot I) urnArtNew
+    let evm' := evm.setStorage (evm.storage.store (grabUrnArtSourceSlot I) urnArtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (urnsF (.var "i") (.var "u") "art") (.int (Int.ofNat urnArtNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2138,14 +2066,13 @@ theorem assignStorageRef_grab_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_urn_art I)
     (hloc := grabStorageLayout_urn_art_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (grabUrnArtSourceSlot I) urnArtNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (grabUrnArtSourceSlot I) urnArtNew))
 
 theorem assignStorageRef_grab_ilk_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkArtNew : UInt256) (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (grabIValue I))
     (hbase : locals.get? "ilks" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (grabIlkArtSourceSlot I) ilkArtNew
+    let evm' := evm.setStorage (evm.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (ilksF (.var "i") "Art") (.int (Int.ofNat ilkArtNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2157,15 +2084,14 @@ theorem assignStorageRef_grab_ilk_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_ilk_art I)
     (hloc := grabStorageLayout_ilk_art_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (grabIlkArtSourceSlot I) ilkArtNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (grabIlkArtSourceSlot I) ilkArtNew))
 
 theorem assignStorageRef_grab_gem (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (gemNew : UInt256) (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (grabIValue I))
     (hv : locals.get? "v" = some (grabVValue I))
     (hbase : locals.get? "gem" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (grabGemSourceSlot I) gemNew
+    let evm' := evm.setStorage (evm.storage.store (grabGemSourceSlot I) gemNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (gemRef (.var "i") (.var "v")) (.int (Int.ofNat gemNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2177,14 +2103,13 @@ theorem assignStorageRef_grab_gem (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_gem I)
     (hloc := grabStorageLayout_gem_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (grabGemSourceSlot I) gemNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (grabGemSourceSlot I) gemNew))
 
 theorem assignStorageRef_grab_sin (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (sinNew : UInt256)
     (hw : locals.get? "w" = some (grabWValue I))
     (hbase : locals.get? "sin" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (grabSinSourceSlot I) sinNew
+    let evm' := evm.setStorage (evm.storage.store (grabSinSourceSlot I) sinNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (sinRef (.var "w")) (.int (Int.ofNat sinNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2196,13 +2121,12 @@ theorem assignStorageRef_grab_sin (evm : EVM.State) (I : ExecutionEnv)
     (hty := grabStorageType_sin I)
     (hloc := grabStorageLayout_sin_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (grabSinSourceSlot I) sinNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (grabSinSourceSlot I) sinNew))
 
 theorem assignStorageRef_grab_vice (evm : EVM.State)
     (locals : Store) (viceNew : UInt256)
     (hbase : locals.get? "vice" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      grabViceSourceSlot viceNew
+    let evm' := evm.setStorage (evm.storage.store grabViceSourceSlot viceNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       viceRef (.int (Int.ofNat viceNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -2214,7 +2138,7 @@ theorem assignStorageRef_grab_vice (evm : EVM.State)
     (hty := grabStorageType_vice)
     (hloc := grabStorageLayout_vice_source)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm grabViceSourceSlot viceNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage grabViceSourceSlot viceNew))
 
 theorem execGrabUrnInkUpdateSplit {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (urnInkOld urnInkNew : UInt256)
@@ -2224,8 +2148,7 @@ theorem execGrabUrnInkUpdateSplit {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) = urnInkOld)
+      evm.storage.load (grabUrnInkSourceSlot I) = urnInkOld)
     (hnew : urnInkNew = grabDinkWord I + urnInkOld)
     (hguardNeg : 0 ≤ grabDinkInt I ∨ urnInkNew.toNat ≤ urnInkOld.toNat)
     (hguardPos : grabDinkInt I ≤ 0 ∨ urnInkOld.toNat ≤ urnInkNew.toNat) :
@@ -2237,8 +2160,7 @@ theorem execGrabUrnInkUpdateSplit {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "urnInkNew" (.int (Int.ofNat urnInkNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (grabUrnInkSourceSlot I) urnInkNew))) ∧
+        (evm.setStorage (evm.storage.store (grabUrnInkSourceSlot I) urnInkNew)))) ∧
     (evm.executionEnv.perm = false →
       ExecBlock config { contract := contract, locals := locals } evm
         (checkedAddSignedInto "urnInkNew" (.storage (urnsF (.var "i") (.var "u") "ink"))
@@ -2246,8 +2168,7 @@ theorem execGrabUrnInkUpdateSplit {evm : EVM.State} {I : ExecutionEnv}
           [ .assign .storage (urnsF (.var "i") (.var "u") "ink") (.var "urnInkNew") ])
         .staticViolation) := by
   let locals' := locals.insert "urnInkNew" (.int (Int.ofNat urnInkNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (grabUrnInkSourceSlot I) urnInkNew
+  let evm' := evm.setStorage (evm.storage.store (grabUrnInkSourceSlot I) urnInkNew)
   have hstorage :
       evalExpr? config { contract := contract, locals := locals } evm
         (.storage (urnsF (.var "i") (.var "u") "ink")) =
@@ -2347,8 +2268,7 @@ theorem execGrabUrnInkUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) = urnInkOld)
+      evm.storage.load (grabUrnInkSourceSlot I) = urnInkOld)
     (hnew : urnInkNew = grabDinkWord I + urnInkOld)
     (hguardNeg : 0 ≤ grabDinkInt I ∨ urnInkNew.toNat ≤ urnInkOld.toNat)
     (hguardPos : grabDinkInt I ≤ 0 ∨ urnInkOld.toNat ≤ urnInkNew.toNat)
@@ -2360,8 +2280,7 @@ theorem execGrabUrnInkUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "urnInkNew" (.int (Int.ofNat urnInkNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (grabUrnInkSourceSlot I) urnInkNew)) :=
+        (evm.setStorage (evm.storage.store (grabUrnInkSourceSlot I) urnInkNew))) :=
   (execGrabUrnInkUpdateSplit locals urnInkOld urnInkNew hsz196 hi hu hdink hbase hload hnew
     hguardNeg hguardPos).1 hperm
 
@@ -2373,8 +2292,7 @@ theorem execGrabUrnInkCheckedOk {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) = urnInkOld)
+      evm.storage.load (grabUrnInkSourceSlot I) = urnInkOld)
     (hnew : urnInkNew = grabDinkWord I + urnInkOld)
     (hguardNeg : 0 ≤ grabDinkInt I ∨ urnInkNew.toNat ≤ urnInkOld.toNat)
     (hguardPos : grabDinkInt I ≤ 0 ∨ urnInkOld.toNat ≤ urnInkNew.toNat) :
@@ -2471,8 +2389,7 @@ theorem execGrabUrnInkCheckedRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) = urnInkOld)
+      evm.storage.load (grabUrnInkSourceSlot I) = urnInkOld)
     (hnew : urnInkNew = grabDinkWord I + urnInkOld)
     (hguardNeg : grabDinkInt I < 0 ∧ urnInkOld.toNat < urnInkNew.toNat) :
     ExecBlock config { contract := contract, locals := locals } evm
@@ -2557,8 +2474,7 @@ theorem execGrabUrnInkCheckedRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) = urnInkOld)
+      evm.storage.load (grabUrnInkSourceSlot I) = urnInkOld)
     (hnew : urnInkNew = grabDinkWord I + urnInkOld)
     (hguardNeg : 0 ≤ grabDinkInt I ∨ urnInkNew.toNat ≤ urnInkOld.toNat)
     (hguardPos : 0 < grabDinkInt I ∧ urnInkNew.toNat < urnInkOld.toNat) :
@@ -2652,8 +2568,7 @@ theorem execGrabUrnArtCheckedOk {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) = urnArtOld)
+      evm.storage.load (grabUrnArtSourceSlot I) = urnArtOld)
     (hnew : urnArtNew = grabDartWord I + urnArtOld)
     (hguardNeg : 0 ≤ grabDartInt I ∨ urnArtNew.toNat ≤ urnArtOld.toNat)
     (hguardPos : grabDartInt I ≤ 0 ∨ urnArtOld.toNat ≤ urnArtNew.toNat) :
@@ -2750,8 +2665,7 @@ theorem execGrabUrnArtCheckedRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) = urnArtOld)
+      evm.storage.load (grabUrnArtSourceSlot I) = urnArtOld)
     (hnew : urnArtNew = grabDartWord I + urnArtOld)
     (hguardNeg : grabDartInt I < 0 ∧ urnArtOld.toNat < urnArtNew.toNat) :
     ExecBlock config { contract := contract, locals := locals } evm
@@ -2837,8 +2751,7 @@ theorem execGrabUrnArtCheckedRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) = urnArtOld)
+      evm.storage.load (grabUrnArtSourceSlot I) = urnArtOld)
     (hnew : urnArtNew = grabDartWord I + urnArtOld)
     (hguardNeg : 0 ≤ grabDartInt I ∨ urnArtNew.toNat ≤ urnArtOld.toNat)
     (hguardPos : 0 < grabDartInt I ∧ urnArtNew.toNat < urnArtOld.toNat) :
@@ -2932,8 +2845,7 @@ theorem execGrabIlkArtCheckedOk {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) = ilkArtOld)
+      evm.storage.load (grabIlkArtSourceSlot I) = ilkArtOld)
     (hnew : ilkArtNew = grabDartWord I + ilkArtOld)
     (hguardNeg : 0 ≤ grabDartInt I ∨ ilkArtNew.toNat ≤ ilkArtOld.toNat)
     (hguardPos : grabDartInt I ≤ 0 ∨ ilkArtOld.toNat ≤ ilkArtNew.toNat) :
@@ -3017,8 +2929,7 @@ theorem execGrabDtabMulCheckedOk {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkRateSourceSlot I) = rateOld)
+      evm.storage.load (grabIlkRateSourceSlot I) = rateOld)
     (hdtab : dtab = Int.ofNat rateOld.toNat * grabDartInt I)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
     (hdtabHi : dtab < (2 : Int) ^ 255)
@@ -3082,8 +2993,7 @@ theorem execGrabDtabMulCheckedRevertRange {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkRateSourceSlot I) = rateOld)
+      evm.storage.load (grabIlkRateSourceSlot I) = rateOld)
     (hdtab : dtab = Int.ofNat rateOld.toNat * grabDartInt I)
     (hbad : dtab < -((2 : Int) ^ 255) ∨ dtab ≥ (2 : Int) ^ 255) :
     ExecBlock config { contract := contract, locals := locals } evm
@@ -3122,8 +3032,7 @@ theorem execGrabDtabMulCheckedRevertMax {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkRateSourceSlot I) = rateOld)
+      evm.storage.load (grabIlkRateSourceSlot I) = rateOld)
     (hdtab : dtab = Int.ofNat rateOld.toNat * grabDartInt I)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
     (hdtabHi : dtab < (2 : Int) ^ 255)
@@ -3174,8 +3083,7 @@ theorem execGrabDtabMulCheckedRevertMaxSlt {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkRateSourceSlot I) = rateOld)
+      evm.storage.load (grabIlkRateSourceSlot I) = rateOld)
     (hdtab : dtab = Int.ofNat rateOld.toNat * grabDartInt I)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
     (hdtabHi : dtab < (2 : Int) ^ 255)
@@ -3208,8 +3116,7 @@ theorem execGrabDtabMulCheckedRevertMul {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkRateSourceSlot I) = rateOld)
+      evm.storage.load (grabIlkRateSourceSlot I) = rateOld)
     (hdtab : dtab = Int.ofNat rateOld.toNat * grabDartInt I)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
     (hdtabHi : dtab < (2 : Int) ^ 255)
@@ -3268,8 +3175,7 @@ theorem execGrabIlkArtCheckedRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) = ilkArtOld)
+      evm.storage.load (grabIlkArtSourceSlot I) = ilkArtOld)
     (hnew : ilkArtNew = grabDartWord I + ilkArtOld)
     (hguardNeg : grabDartInt I < 0 ∧ ilkArtOld.toNat < ilkArtNew.toNat) :
     ExecBlock config { contract := contract, locals := locals } evm
@@ -3343,8 +3249,7 @@ theorem execGrabIlkArtCheckedRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) = ilkArtOld)
+      evm.storage.load (grabIlkArtSourceSlot I) = ilkArtOld)
     (hnew : ilkArtNew = grabDartWord I + ilkArtOld)
     (hguardNeg : 0 ≤ grabDartInt I ∨ ilkArtNew.toNat ≤ ilkArtOld.toNat)
     (hguardPos : 0 < grabDartInt I ∧ ilkArtNew.toNat < ilkArtOld.toNat) :
@@ -3427,8 +3332,7 @@ theorem execGrabGemSubCheckedOk {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "gem" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabGemSourceSlot I) = gemOld)
+      evm.storage.load (grabGemSourceSlot I) = gemOld)
     (hnew : gemNew = UInt256.sub gemOld (grabDinkWord I))
     (hguardNeg : grabDinkInt I ≤ 0 ∨ gemNew.toNat ≤ gemOld.toNat)
     (hguardPos : 0 ≤ grabDinkInt I ∨ gemOld.toNat ≤ gemNew.toNat) :
@@ -3618,8 +3522,7 @@ theorem execGrabGemSubCheckedRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "gem" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabGemSourceSlot I) = gemOld)
+      evm.storage.load (grabGemSourceSlot I) = gemOld)
     (hnew : gemNew = UInt256.sub gemOld (grabDinkWord I))
     (hfail :
       ¬ (UInt256.sgt (grabDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -3681,8 +3584,7 @@ theorem execGrabGemSubCheckedRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "gem" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabGemSourceSlot I) = gemOld)
+      evm.storage.load (grabGemSourceSlot I) = gemOld)
     (hnew : gemNew = UInt256.sub gemOld (grabDinkWord I))
     (hguardNeg :
       UInt256.sgt (grabDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -3757,8 +3659,7 @@ theorem execGrabSinSubCheckedOk {evm : EVM.State} {I : ExecutionEnv}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "sin" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabSinSourceSlot I) = sinOld)
+      evm.storage.load (grabSinSourceSlot I) = sinOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : sinNew = UInt256.sub sinOld dtabWord)
     (hguardNeg : dtab ≤ 0 ∨ sinNew.toNat ≤ sinOld.toNat)
@@ -3843,8 +3744,7 @@ theorem execGrabSinSubCheckedRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "sin" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabSinSourceSlot I) = sinOld)
+      evm.storage.load (grabSinSourceSlot I) = sinOld)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
     (hdtabHi : dtab < (2 : Int) ^ 255)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
@@ -3901,8 +3801,7 @@ theorem execGrabSinSubCheckedRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "sin" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabSinSourceSlot I) = sinOld)
+      evm.storage.load (grabSinSourceSlot I) = sinOld)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
     (hdtabHi : dtab < (2 : Int) ^ 255)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
@@ -3973,7 +3872,7 @@ theorem execGrabViceSubCheckedOk {evm : EVM.State}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "vice" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner grabViceSourceSlot = viceOld)
+      evm.storage.load grabViceSourceSlot = viceOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : viceNew = UInt256.sub viceOld dtabWord)
     (hguardNeg : dtab ≤ 0 ∨ viceNew.toNat ≤ viceOld.toNat)
@@ -4050,7 +3949,7 @@ theorem execGrabViceSubCheckedRevertGuardNeg {evm : EVM.State}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "vice" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner grabViceSourceSlot = viceOld)
+      evm.storage.load grabViceSourceSlot = viceOld)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
     (hdtabHi : dtab < (2 : Int) ^ 255)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
@@ -4099,7 +3998,7 @@ theorem execGrabViceSubCheckedRevertGuardPos {evm : EVM.State}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "vice" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner grabViceSourceSlot = viceOld)
+      evm.storage.load grabViceSourceSlot = viceOld)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
     (hdtabHi : dtab < (2 : Int) ^ 255)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
@@ -4166,8 +4065,7 @@ theorem execGrabUrnArtUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "urns" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) = urnArtOld)
+      evm.storage.load (grabUrnArtSourceSlot I) = urnArtOld)
     (hnew : urnArtNew = grabDartWord I + urnArtOld)
     (hguardNeg : 0 ≤ grabDartInt I ∨ urnArtNew.toNat ≤ urnArtOld.toNat)
     (hguardPos : grabDartInt I ≤ 0 ∨ urnArtOld.toNat ≤ urnArtNew.toNat)
@@ -4179,11 +4077,9 @@ theorem execGrabUrnArtUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "urnArtNew" (.int (Int.ofNat urnArtNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (grabUrnArtSourceSlot I) urnArtNew)) := by
+        (evm.setStorage (evm.storage.store (grabUrnArtSourceSlot I) urnArtNew))) := by
   let locals' := locals.insert "urnArtNew" (.int (Int.ofNat urnArtNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (grabUrnArtSourceSlot I) urnArtNew
+  let evm' := evm.setStorage (evm.storage.store (grabUrnArtSourceSlot I) urnArtNew)
   have hchecked := execGrabUrnArtCheckedOk (evm := evm) (I := I) locals
     urnArtOld urnArtNew hsz196 hi hu hdart hbase hload hnew hguardNeg hguardPos
   have hnewEval :
@@ -4225,8 +4121,7 @@ theorem execGrabIlkArtUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdart : locals.get? "dart" = some (grabDartValue I))
     (hbase : locals.get? "ilks" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) = ilkArtOld)
+      evm.storage.load (grabIlkArtSourceSlot I) = ilkArtOld)
     (hnew : ilkArtNew = grabDartWord I + ilkArtOld)
     (hguardNeg : 0 ≤ grabDartInt I ∨ ilkArtNew.toNat ≤ ilkArtOld.toNat)
     (hguardPos : grabDartInt I ≤ 0 ∨ ilkArtOld.toNat ≤ ilkArtNew.toNat)
@@ -4238,11 +4133,9 @@ theorem execGrabIlkArtUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "ilkArtNew" (.int (Int.ofNat ilkArtNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (grabIlkArtSourceSlot I) ilkArtNew)) := by
+        (evm.setStorage (evm.storage.store (grabIlkArtSourceSlot I) ilkArtNew))) := by
   let locals' := locals.insert "ilkArtNew" (.int (Int.ofNat ilkArtNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (grabIlkArtSourceSlot I) ilkArtNew
+  let evm' := evm.setStorage (evm.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
   have hchecked := execGrabIlkArtCheckedOk (evm := evm) (I := I) locals
     ilkArtOld ilkArtNew hsz196 hi hdart hbase hload hnew hguardNeg hguardPos
   have hnewEval :
@@ -4280,8 +4173,7 @@ theorem execGrabGemUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (grabDinkValue I))
     (hbase : locals.get? "gem" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabGemSourceSlot I) = gemOld)
+      evm.storage.load (grabGemSourceSlot I) = gemOld)
     (hnew : gemNew = UInt256.sub gemOld (grabDinkWord I))
     (hguardNeg : grabDinkInt I ≤ 0 ∨ gemNew.toNat ≤ gemOld.toNat)
     (hguardPos : 0 ≤ grabDinkInt I ∨ gemOld.toNat ≤ gemNew.toNat)
@@ -4293,11 +4185,9 @@ theorem execGrabGemUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "gemNew" (.int (Int.ofNat gemNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (grabGemSourceSlot I) gemNew)) := by
+        (evm.setStorage (evm.storage.store (grabGemSourceSlot I) gemNew))) := by
   let locals' := locals.insert "gemNew" (.int (Int.ofNat gemNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (grabGemSourceSlot I) gemNew
+  let evm' := evm.setStorage (evm.storage.store (grabGemSourceSlot I) gemNew)
   have hchecked := execGrabGemSubCheckedOk (evm := evm) (I := I) locals
     gemOld gemNew hsz196 hi hv hdink hbase hload hnew hguardNeg hguardPos
   have hnewEval :
@@ -4337,8 +4227,7 @@ theorem execGrabSinUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "sin" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (grabSinSourceSlot I) = sinOld)
+      evm.storage.load (grabSinSourceSlot I) = sinOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : sinNew = UInt256.sub sinOld dtabWord)
     (hguardNeg : dtab ≤ 0 ∨ sinNew.toNat ≤ sinOld.toNat)
@@ -4350,11 +4239,9 @@ theorem execGrabSinUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "sinNew" (.int (Int.ofNat sinNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          (grabSinSourceSlot I) sinNew)) := by
+        (evm.setStorage (evm.storage.store (grabSinSourceSlot I) sinNew))) := by
   let locals' := locals.insert "sinNew" (.int (Int.ofNat sinNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (grabSinSourceSlot I) sinNew
+  let evm' := evm.setStorage (evm.storage.store (grabSinSourceSlot I) sinNew)
   have hchecked := execGrabSinSubCheckedOk (evm := evm) (I := I) locals
     sinOld sinNew dtabWord dtab hw hdtab hbase hload hdtabMod hnew hguardNeg hguardPos
   have hnewEval :
@@ -4388,7 +4275,7 @@ theorem execGrabViceUpdateOk {evm : EVM.State}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "vice" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner grabViceSourceSlot = viceOld)
+      evm.storage.load grabViceSourceSlot = viceOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : viceNew = UInt256.sub viceOld dtabWord)
     (hguardNeg : dtab ≤ 0 ∨ viceNew.toNat ≤ viceOld.toNat)
@@ -4400,10 +4287,9 @@ theorem execGrabViceUpdateOk {evm : EVM.State}
       (.ok
         { contract := contract,
           locals := locals.insert "viceNew" (.int (Int.ofNat viceNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-          grabViceSourceSlot viceNew)) := by
+        (evm.setStorage (evm.storage.store grabViceSourceSlot viceNew))) := by
   let locals' := locals.insert "viceNew" (.int (Int.ofNat viceNew.toNat))
-  let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner grabViceSourceSlot viceNew
+  let evm' := evm.setStorage (evm.storage.store grabViceSourceSlot viceNew)
   have hchecked := execGrabViceSubCheckedOk (evm := evm) locals
     viceOld viceNew dtabWord dtab hdtab hbase hload hdtabMod hnew hguardNeg hguardPos
   have hnewEval :
@@ -4453,18 +4339,12 @@ theorem execGrabFinalAssignmentsOk {evm : EVM.State} {I : ExecutionEnv}
     (hsin : locals.get? "sin" = none)
     (hvice : locals.get? "vice" = none)
     (hperm : evm.executionEnv.perm = true) :
-    let evm1 := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (grabUrnInkSourceSlot I) urnInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (grabUrnArtSourceSlot I) urnArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (grabIlkArtSourceSlot I) ilkArtNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (grabGemSourceSlot I) gemNew
-    let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-      (grabSinSourceSlot I) sinNew
-    let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner
-      grabViceSourceSlot viceNew
+    let evm1 := evm.setStorage (evm.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
+    let evm5 := evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
+    let evm6 := evm5.setStorage (evm5.storage.store grabViceSourceSlot viceNew)
     ExecBlock config { contract := contract, locals := locals } evm
       [ .assign .storage (urnsF (.var "i") (.var "u") "ink") (.var "urnInkNew"),
         .assign .storage (urnsF (.var "i") (.var "u") "art") (.var "urnArtNew"),
@@ -4534,12 +4414,12 @@ theorem execGrabFinalAssignmentsOk {evm : EVM.State} {I : ExecutionEnv}
         .ok ({ contract := contract, locals := locals }, evm6) := by
     simpa [evm6] using
       assignStorageRef_grab_vice evm5 locals viceNew hvice
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hurnInkNewEval hassignUrnInk) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hurnArtNewEval hassignUrnArt) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hilkArtNewEval hassignIlkArt) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hgemNewEval hassignGem) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hsinNewEval hassignSin) ?_
-  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hviceNewEval hassignVice) ExecBlock.nil
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hurnInkNewEval hassignUrnInk) ?_
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hurnArtNewEval hassignUrnArt) ?_
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hilkArtNewEval hassignIlkArt) ?_
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hgemNewEval hassignGem) ?_
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hsinNewEval hassignSin) ?_
+  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hviceNewEval hassignVice) ExecBlock.nil
 
 theorem grabStoreViceNew_get_i (I : ExecutionEnv)
     (urnInkNew urnArtNew ilkArtNew : UInt256) (dtab : Int)
@@ -4729,29 +4609,27 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     (urnInkOld urnInkNew urnArtOld urnArtNew ilkArtOld ilkArtNew rateOld : UInt256)
     (dtab : Int) (dtabWord gemOld gemNew sinOld sinNew viceOld viceNew : UInt256)
     (hloadUrnInk :
-      Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) = urnInkOld)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (grabUrnInkSourceSlot I) = urnInkOld)
     (hurnInkNew : urnInkNew = grabDinkWord I + urnInkOld)
     (hinkNeg : 0 ≤ grabDinkInt I ∨ urnInkNew.toNat ≤ urnInkOld.toNat)
     (hinkPos : grabDinkInt I ≤ 0 ∨ urnInkOld.toNat ≤ urnInkNew.toNat)
     (hloadUrnArt :
       let evm1 := grabSourceEvm1 σ σ₀ A I g urnInkNew
-      Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner (grabUrnArtSourceSlot I) =
+      evm1.storage.load (grabUrnArtSourceSlot I) =
         urnArtOld)
     (hurnArtNew : urnArtNew = grabDartWord I + urnArtOld)
     (hurnArtNeg : 0 ≤ grabDartInt I ∨ urnArtNew.toNat ≤ urnArtOld.toNat)
     (hurnArtPos : grabDartInt I ≤ 0 ∨ urnArtOld.toNat ≤ urnArtNew.toNat)
     (hloadIlkArt :
       let evm2 := grabSourceEvm2 σ σ₀ A I g urnInkNew urnArtNew
-      Stele.EVM.storageLoad evm2 evm2.executionEnv.codeOwner (grabIlkArtSourceSlot I) =
+      evm2.storage.load (grabIlkArtSourceSlot I) =
         ilkArtOld)
     (hilkArtNew : ilkArtNew = grabDartWord I + ilkArtOld)
     (hilkArtNeg : 0 ≤ grabDartInt I ∨ ilkArtNew.toNat ≤ ilkArtOld.toNat)
     (hilkArtPos : grabDartInt I ≤ 0 ∨ ilkArtOld.toNat ≤ ilkArtNew.toNat)
     (hloadRate :
       let evm3 := grabSourceEvm3 σ σ₀ A I g urnInkNew urnArtNew ilkArtNew
-      Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner (grabIlkRateSourceSlot I) =
+      evm3.storage.load (grabIlkRateSourceSlot I) =
         rateOld)
     (hdtab : dtab = Int.ofNat rateOld.toNat * grabDartInt I)
     (hdtabLo : -((2 : Int) ^ 255) ≤ dtab)
@@ -4778,7 +4656,7 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
         .ok (.bool true))
     (hloadGem :
       let evm3 := grabSourceEvm3 σ σ₀ A I g urnInkNew urnArtNew ilkArtNew
-      Stele.EVM.storageLoad evm3 evm3.executionEnv.codeOwner (grabGemSourceSlot I) =
+      evm3.storage.load (grabGemSourceSlot I) =
         gemOld)
     (hgemNew : gemNew = UInt256.sub gemOld (grabDinkWord I))
     (hgemNeg : grabDinkInt I ≤ 0 ∨ gemNew.toNat ≤ gemOld.toNat)
@@ -4786,7 +4664,7 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     (hloadSin :
       let evm4 := grabSourceEvm4 σ σ₀ A I g urnInkNew urnArtNew ilkArtNew
         gemNew
-      Stele.EVM.storageLoad evm4 evm4.executionEnv.codeOwner (grabSinSourceSlot I) =
+      evm4.storage.load (grabSinSourceSlot I) =
         sinOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hsinNew : sinNew = UInt256.sub sinOld dtabWord)
@@ -4795,24 +4673,18 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     (hloadVice :
       let evm5 := grabSourceEvm5 σ σ₀ A I g urnInkNew urnArtNew ilkArtNew
         gemNew sinNew
-      Stele.EVM.storageLoad evm5 evm5.executionEnv.codeOwner grabViceSourceSlot = viceOld)
+      evm5.storage.load grabViceSourceSlot = viceOld)
     (hviceNew : viceNew = UInt256.sub viceOld dtabWord)
     (hviceNeg : dtab ≤ 0 ∨ viceNew.toNat ≤ viceOld.toNat)
     (hvicePos : 0 ≤ dtab ∨ viceOld.toNat ≤ viceNew.toNat)
     (hperm : I.perm = true) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (grabUrnInkSourceSlot I) urnInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (grabUrnArtSourceSlot I) urnArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (grabIlkArtSourceSlot I) ilkArtNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (grabGemSourceSlot I) gemNew
-    let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-      (grabSinSourceSlot I) sinNew
-    let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner
-      grabViceSourceSlot viceNew
+    let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
+    let evm5 := evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
+    let evm6 := evm5.setStorage (evm5.storage.store grabViceSourceSlot viceNew)
     let finalLocals := grabStoreViceNew I urnInkNew urnArtNew ilkArtNew dtab gemNew sinNew
       viceNew
     ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body
@@ -4833,7 +4705,7 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwei)
     exact ExecBlock.consNormal (ExecStmt.requireTrue hguardAuth) ExecBlock.nil
   have hInkBlock :=
-    execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
+    execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
       urnInkOld urnInkNew hsz196 (grabStore_get_i I) (grabStore_get_u I)
       (grabStore_get_dink I) (grabStore_urns I) hloadUrnInk hurnInkNew hinkNeg hinkPos
   let localsInk := grabStoreUrnInkNew I urnInkNew
@@ -4858,7 +4730,7 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     rw [store_get_ne _ _ (by native_decide)]
     exact grabStore_urns I
   have hArtBlock :=
-    execGrabUrnArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I) (locals := localsInk)
+    execGrabUrnArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I) (locals := localsInk)
       urnArtOld urnArtNew hsz196 hArt_i hArt_u hArt_dart hArt_urns
       (by simpa [evm0, evm1] using hloadUrnArt) hurnArtNew hurnArtNeg hurnArtPos
   let localsArt := grabStoreUrnArtNew I urnInkNew urnArtNew
@@ -4881,7 +4753,7 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     rw [store_get_ne _ _ (by native_decide)]
     simp [grabStore]
   have hIlkBlock :=
-    execGrabIlkArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I) (locals := localsArt)
+    execGrabIlkArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I) (locals := localsArt)
       ilkArtOld ilkArtNew hsz196 hIlk_i hIlk_dart hIlk_ilks
       (by simpa [grabSourceEvm0, grabSourceEvm1, grabSourceEvm2, grabSourceEvm3, grabSourceEvm4,
         grabSourceEvm5, evm0, evm1, evm2] using hloadIlkArt)
@@ -4958,7 +4830,7 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     rw [store_get_ne _ _ (by native_decide)]
     simp [grabStore]
   have hGemBlock :=
-    execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm3) (I := I) (locals := localsDtab)
+    execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm3) (I := I) (locals := localsDtab)
       gemOld gemNew hsz196 hGem_i hGem_v hGem_dink hGem_gem
       (by simpa [grabSourceEvm0, grabSourceEvm1, grabSourceEvm2, grabSourceEvm3, grabSourceEvm4,
         grabSourceEvm5, evm0, evm1, evm2, evm3] using hloadGem) hgemNew
@@ -4999,7 +4871,7 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     rw [store_get_ne _ _ (by native_decide)]
     simp [grabStore]
   have hSinBlock :=
-    execGrabSinUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm4) (I := I) (locals := localsGem)
+    execGrabSinUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm4) (I := I) (locals := localsGem)
       sinOld sinNew dtabWord dtab hSin_w hSin_dtab hSin_sin
       (by simpa [grabSourceEvm0, grabSourceEvm1, grabSourceEvm2, grabSourceEvm3, grabSourceEvm4,
         grabSourceEvm5, evm0, evm1, evm2, evm3, evm4] using hloadSin) hdtabMod hsinNew
@@ -5030,7 +4902,7 @@ theorem execGrabSourceOk {σ σ₀ A I} {g : UInt256}
     rw [store_get_ne _ _ (by native_decide)]
     simp [grabStore]
   have hViceBlock :=
-    execGrabViceUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm5) (locals := localsSin)
+    execGrabViceUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm5) (locals := localsSin)
       viceOld viceNew dtabWord dtab hVice_dtab hVice_vice
       (by simpa [grabSourceEvm0, grabSourceEvm1, grabSourceEvm2, grabSourceEvm3, grabSourceEvm4,
         grabSourceEvm5, evm0, evm1, evm2, evm3, evm4, evm5] using hloadVice) hdtabMod hviceNew
@@ -5136,24 +5008,19 @@ theorem vatGrabSourceBodySuccessFromFinalValues
     let sinNew := grabSinNew σ I
     let viceNew := grabViceNew σ I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (grabUrnInkSourceSlot I) urnInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (grabUrnArtSourceSlot I) urnArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (grabIlkArtSourceSlot I) ilkArtNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (grabGemSourceSlot I) gemNew
-    let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-      (grabSinSourceSlot I) sinNew
-    let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner grabViceSourceSlot viceNew
+    let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
+    let evm5 := evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
+    let evm6 := evm5.setStorage (evm5.storage.store grabViceSourceSlot viceNew)
     let finalLocals :=
       grabStoreViceNew I urnInkNew urnArtNew ilkArtNew dtab gemNew sinNew viceNew
     ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body
       (.returned { contract := contract, locals := finalLocals } evm6 none) := by
   intro urnInkNew urnArtNew ilkArtNew gemNew sinNew viceNew evm0 evm1 evm2 evm3 evm4 evm5
     evm6 finalLocals
-  exact execGrabSourceOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (σ := σ) (σ₀ := σ₀)
+  exact execGrabSourceOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) hwei hauth hsz196
     (solcSlotWordAt (grabUrnInkSlot I) σ I) (grabUrnInkNew σ I)
     (solcSlotWord (grabAfterUrnInk σ I) I (grabUrnArtSlot I)) (grabUrnArtNew σ I)
@@ -5247,22 +5114,17 @@ theorem vatGrabSourceBodySuccessFromRuntimeGuards
     let sinNew := grabSinNew σ I
     let viceNew := grabViceNew σ I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      (grabUrnInkSourceSlot I) urnInkNew
-    let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-      (grabUrnArtSourceSlot I) urnArtNew
-    let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-      (grabIlkArtSourceSlot I) ilkArtNew
-    let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-      (grabGemSourceSlot I) gemNew
-    let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-      (grabSinSourceSlot I) sinNew
-    let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner grabViceSourceSlot viceNew
+    let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+    let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+    let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
+    let evm4 := evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
+    let evm5 := evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
+    let evm6 := evm5.setStorage (evm5.storage.store grabViceSourceSlot viceNew)
     let finalLocals :=
       grabStoreViceNew I urnInkNew urnArtNew ilkArtNew dtab gemNew sinNew viceNew
     ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body
       (.returned { contract := contract, locals := finalLocals } evm6 none) := by
-  exact vatGrabSourceBodySuccessFromFinalValues (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+  exact vatGrabSourceBodySuccessFromFinalValues (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
     (σ := σ) (σ₀ := σ₀) (A := A)
     (I := I) (g := g) hwei hauth hsz196 dtab dtabWord
     hDtab hdtabLo hdtabHi hguardMax hguardMul hDtabWord hdtabMod
@@ -5486,8 +5348,7 @@ theorem vatGrabSourceBodyUrnArtRevertFromBlock
           (grabUrnInkNew σ I).toNat)
     (hArtRevert :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) (grabUrnInkNew σ I)
+      let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) (grabUrnInkNew σ I))
       ExecBlock config
         { contract := contract, locals := grabStoreUrnInkNew I (grabUrnInkNew σ I) } evm1
         (checkedAddSignedInto "urnArtNew"
@@ -5498,8 +5359,7 @@ theorem vatGrabSourceBodyUrnArtRevertFromBlock
     ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body .reverted := by
   intro evm0
   let urnInkNew := grabUrnInkNew σ I
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (grabUrnInkSourceSlot I) urnInkNew
+  let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
   let localsInk := grabStoreUrnInkNew I urnInkNew
   have hguardAuth := vatAuthGuardEval_true
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
@@ -5521,7 +5381,7 @@ theorem vatGrabSourceBodyUrnArtRevertFromBlock
           (.storage (urnsF (.var "i") (.var "u") "ink")) (.var "dink") ++
           [ .assign .storage (urnsF (.var "i") (.var "u") "ink") (.var "urnInkNew") ])
         (.ok { contract := contract, locals := localsInk } evm1) := by
-    exact execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
+    exact execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
       (solcSlotWordAt (grabUrnInkSlot I) σ I) urnInkNew hsz196
       (grabStore_get_i I) (grabStore_get_u I) (grabStore_get_dink I)
       (grabStore_urns I)
@@ -5577,7 +5437,7 @@ theorem vatGrabSourceBodyUrnArtRevertGuardNeg
     (hperm : I.perm = true) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body .reverted := by
-  refine vatGrabSourceBodyUrnArtRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+  refine vatGrabSourceBodyUrnArtRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
     (g := g) hwei hauth hsz196 hinkNeg hinkPos ?_
   intro evm0 evm1
@@ -5635,7 +5495,7 @@ theorem vatGrabSourceBodyUrnArtRevertGuardPos
     (hperm : I.perm = true) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body .reverted := by
-  refine vatGrabSourceBodyUrnArtRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+  refine vatGrabSourceBodyUrnArtRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
     (g := g) hwei hauth hsz196 hinkNeg hinkPos ?_
   intro evm0 evm1
@@ -5692,10 +5552,8 @@ theorem vatGrabSourceBodyIlkArtRevertFromBlock
           (grabUrnArtNew σ I).toNat)
     (hIlkRevert :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) (grabUrnInkNew σ I)
-      let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) (grabUrnArtNew σ I)
+      let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) (grabUrnInkNew σ I))
+      let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) (grabUrnArtNew σ I))
       ExecBlock config
         { contract := contract,
           locals := grabStoreUrnArtNew I (grabUrnInkNew σ I) (grabUrnArtNew σ I) } evm2
@@ -5708,10 +5566,8 @@ theorem vatGrabSourceBodyIlkArtRevertFromBlock
   intro evm0
   let urnInkNew := grabUrnInkNew σ I
   let urnArtNew := grabUrnArtNew σ I
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (grabUrnInkSourceSlot I) urnInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (grabUrnArtSourceSlot I) urnArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
   let localsInk := grabStoreUrnInkNew I urnInkNew
   let localsArt := grabStoreUrnArtNew I urnInkNew urnArtNew
   have hguardAuth := vatAuthGuardEval_true
@@ -5734,7 +5590,7 @@ theorem vatGrabSourceBodyIlkArtRevertFromBlock
           (.storage (urnsF (.var "i") (.var "u") "ink")) (.var "dink") ++
           [ .assign .storage (urnsF (.var "i") (.var "u") "ink") (.var "urnInkNew") ])
         (.ok { contract := contract, locals := localsInk } evm1) := by
-    exact execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
+    exact execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
       (solcSlotWordAt (grabUrnInkSlot I) σ I) urnInkNew hsz196
       (grabStore_get_i I) (grabStore_get_u I) (grabStore_get_dink I)
       (grabStore_urns I)
@@ -5771,7 +5627,7 @@ theorem vatGrabSourceBodyIlkArtRevertFromBlock
           (.storage (urnsF (.var "i") (.var "u") "art")) (.var "dart") ++
           [ .assign .storage (urnsF (.var "i") (.var "u") "art") (.var "urnArtNew") ])
         (.ok { contract := contract, locals := localsArt } evm2) := by
-    exact execGrabUrnArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I) (locals := localsInk)
+    exact execGrabUrnArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I) (locals := localsInk)
       (solcSlotWord (grabAfterUrnInk σ I) I (grabUrnArtSlot I)) urnArtNew hsz196
       hArt_i hArt_u hArt_dart hArt_urns
       (by simpa [evm0, evm1] using
@@ -5832,7 +5688,7 @@ theorem vatGrabSourceBodyIlkArtRevertGuardNeg
     (hperm : I.perm = true) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body .reverted := by
-  refine vatGrabSourceBodyIlkArtRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+  refine vatGrabSourceBodyIlkArtRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
     (g := g) hwei hauth hsz196 hinkNeg hinkPos hartNeg hartPos ?_
   intro evm0 evm1 evm2
@@ -5904,7 +5760,7 @@ theorem vatGrabSourceBodyIlkArtRevertGuardPos
     (hperm : I.perm = true) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
     ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body .reverted := by
-  refine vatGrabSourceBodyIlkArtRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+  refine vatGrabSourceBodyIlkArtRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
     (g := g) hwei hauth hsz196 hinkNeg hinkPos hartNeg hartPos ?_
   intro evm0 evm1 evm2
@@ -5975,12 +5831,9 @@ theorem vatGrabSourceBodyDtabRevertFromBlock
           (grabIlkArtNew σ I).toNat)
     (hDtabRevert :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) (grabUrnInkNew σ I)
-      let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) (grabUrnArtNew σ I)
-      let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) (grabIlkArtNew σ I)
+      let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) (grabUrnInkNew σ I))
+      let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) (grabUrnArtNew σ I))
+      let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) (grabIlkArtNew σ I))
       ExecBlock config
         { contract := contract,
           locals := grabStoreIlkArtNew I (grabUrnInkNew σ I) (grabUrnArtNew σ I)
@@ -5994,12 +5847,9 @@ theorem vatGrabSourceBodyDtabRevertFromBlock
   let urnInkNew := grabUrnInkNew σ I
   let urnArtNew := grabUrnArtNew σ I
   let ilkArtNew := grabIlkArtNew σ I
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (grabUrnInkSourceSlot I) urnInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (grabUrnArtSourceSlot I) urnArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (grabIlkArtSourceSlot I) ilkArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
   let localsInk := grabStoreUrnInkNew I urnInkNew
   let localsArt := grabStoreUrnArtNew I urnInkNew urnArtNew
   let localsIlk := grabStoreIlkArtNew I urnInkNew urnArtNew ilkArtNew
@@ -6023,7 +5873,7 @@ theorem vatGrabSourceBodyDtabRevertFromBlock
           (.storage (urnsF (.var "i") (.var "u") "ink")) (.var "dink") ++
           [ .assign .storage (urnsF (.var "i") (.var "u") "ink") (.var "urnInkNew") ])
         (.ok { contract := contract, locals := localsInk } evm1) := by
-    exact execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
+    exact execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
       (solcSlotWordAt (grabUrnInkSlot I) σ I) urnInkNew hsz196
       (grabStore_get_i I) (grabStore_get_u I) (grabStore_get_dink I)
       (grabStore_urns I)
@@ -6060,7 +5910,7 @@ theorem vatGrabSourceBodyDtabRevertFromBlock
           (.storage (urnsF (.var "i") (.var "u") "art")) (.var "dart") ++
           [ .assign .storage (urnsF (.var "i") (.var "u") "art") (.var "urnArtNew") ])
         (.ok { contract := contract, locals := localsArt } evm2) := by
-    exact execGrabUrnArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I) (locals := localsInk)
+    exact execGrabUrnArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I) (locals := localsInk)
       (solcSlotWord (grabAfterUrnInk σ I) I (grabUrnArtSlot I)) urnArtNew hsz196
       hArt_i hArt_u hArt_dart hArt_urns
       (by simpa [evm0, evm1] using
@@ -6093,7 +5943,7 @@ theorem vatGrabSourceBodyDtabRevertFromBlock
           (.var "dart") ++
           [ .assign .storage (ilksF (.var "i") "Art") (.var "ilkArtNew") ])
         (.ok { contract := contract, locals := localsIlk } evm3) := by
-    exact execGrabIlkArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I) (locals := localsArt)
+    exact execGrabIlkArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I) (locals := localsArt)
       (solcSlotWord (grabAfterUrnArt σ I) I (grabIlkArtSlot I)) ilkArtNew hsz196
       hIlk_i hIlk_dart hIlk_ilks
       (by simpa [grabSourceEvm0, grabSourceEvm1, grabSourceEvm2, grabSourceEvm3, grabSourceEvm4,
@@ -6158,12 +6008,9 @@ theorem vatGrabSourceBodyPostDtabRevertFromBlock
     (dtab : Int)
     (hDtabOk :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) (grabUrnInkNew σ I)
-      let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) (grabUrnArtNew σ I)
-      let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) (grabIlkArtNew σ I)
+      let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) (grabUrnInkNew σ I))
+      let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) (grabUrnArtNew σ I))
+      let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) (grabIlkArtNew σ I))
       ExecBlock config
         { contract := contract,
           locals := grabStoreIlkArtNew I (grabUrnInkNew σ I) (grabUrnArtNew σ I)
@@ -6176,12 +6023,9 @@ theorem vatGrabSourceBodyPostDtabRevertFromBlock
           evm3))
     (hTailRevert :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) (grabUrnInkNew σ I)
-      let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) (grabUrnArtNew σ I)
-      let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) (grabIlkArtNew σ I)
+      let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) (grabUrnInkNew σ I))
+      let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) (grabUrnArtNew σ I))
+      let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) (grabIlkArtNew σ I))
       ExecBlock config
         { contract := contract,
           locals := grabStoreDtab I (grabUrnInkNew σ I) (grabUrnArtNew σ I)
@@ -6201,12 +6045,9 @@ theorem vatGrabSourceBodyPostDtabRevertFromBlock
   let urnInkNew := grabUrnInkNew σ I
   let urnArtNew := grabUrnArtNew σ I
   let ilkArtNew := grabIlkArtNew σ I
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (grabUrnInkSourceSlot I) urnInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (grabUrnArtSourceSlot I) urnArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (grabIlkArtSourceSlot I) ilkArtNew
+  let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
   let localsInk := grabStoreUrnInkNew I urnInkNew
   let localsArt := grabStoreUrnArtNew I urnInkNew urnArtNew
   let localsIlk := grabStoreIlkArtNew I urnInkNew urnArtNew ilkArtNew
@@ -6231,7 +6072,7 @@ theorem vatGrabSourceBodyPostDtabRevertFromBlock
           (.storage (urnsF (.var "i") (.var "u") "ink")) (.var "dink") ++
           [ .assign .storage (urnsF (.var "i") (.var "u") "ink") (.var "urnInkNew") ])
         (.ok { contract := contract, locals := localsInk } evm1) := by
-    exact execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
+    exact execGrabUrnInkUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm0) (I := I) (locals := grabStore I)
       (solcSlotWordAt (grabUrnInkSlot I) σ I) urnInkNew hsz196
       (grabStore_get_i I) (grabStore_get_u I) (grabStore_get_dink I)
       (grabStore_urns I)
@@ -6268,7 +6109,7 @@ theorem vatGrabSourceBodyPostDtabRevertFromBlock
           (.storage (urnsF (.var "i") (.var "u") "art")) (.var "dart") ++
           [ .assign .storage (urnsF (.var "i") (.var "u") "art") (.var "urnArtNew") ])
         (.ok { contract := contract, locals := localsArt } evm2) := by
-    exact execGrabUrnArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm1) (I := I) (locals := localsInk)
+    exact execGrabUrnArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm1) (I := I) (locals := localsInk)
       (solcSlotWord (grabAfterUrnInk σ I) I (grabUrnArtSlot I)) urnArtNew hsz196
       hArt_i hArt_u hArt_dart hArt_urns
       (by simpa [evm0, evm1] using
@@ -6301,7 +6142,7 @@ theorem vatGrabSourceBodyPostDtabRevertFromBlock
           (.var "dart") ++
           [ .assign .storage (ilksF (.var "i") "Art") (.var "ilkArtNew") ])
         (.ok { contract := contract, locals := localsIlk } evm3) := by
-    exact execGrabIlkArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm2) (I := I) (locals := localsArt)
+    exact execGrabIlkArtUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm2) (I := I) (locals := localsArt)
       (solcSlotWord (grabAfterUrnArt σ I) I (grabIlkArtSlot I)) ilkArtNew hsz196
       hIlk_i hIlk_dart hIlk_ilks
       (by simpa [grabSourceEvm0, grabSourceEvm1, grabSourceEvm2, grabSourceEvm3, grabSourceEvm4,
@@ -8498,35 +8339,24 @@ theorem vatGrabSuccessEquivFromFinalState
       (grabAfterVice σ I) ByteArray.empty)
     (hbody :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) urnInkNew
-      let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) urnArtNew
-      let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) ilkArtNew
-      let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-        (grabGemSourceSlot I) gemNew
-      let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-        (grabSinSourceSlot I) sinNew
-      let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner
-        grabViceSourceSlot viceNew
+      let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+      let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+      let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
+      let evm4 := evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
+      let evm5 := evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
+      let evm6 := evm5.setStorage (evm5.storage.store grabViceSourceSlot viceNew)
       let finalLocals :=
         grabStoreViceNew I urnInkNew urnArtNew ilkArtNew dtab gemNew sinNew viceNew
       ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body
         (.returned { contract := contract, locals := finalLocals } evm6 none)) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    (grabUrnInkSourceSlot I) urnInkNew
-  let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-    (grabUrnArtSourceSlot I) urnArtNew
-  let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-    (grabIlkArtSourceSlot I) ilkArtNew
-  let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-    (grabGemSourceSlot I) gemNew
-  let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-    (grabSinSourceSlot I) sinNew
-  let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner grabViceSourceSlot viceNew
+  let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+  let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+  let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
+  let evm4 := evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
+  let evm5 := evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
+  let evm6 := evm5.setStorage (evm5.storage.store grabViceSourceSlot viceNew)
   let finalLocals :=
     grabStoreViceNew I urnInkNew urnArtNew ilkArtNew dtab gemNew sinNew viceNew
   have hbody' :
@@ -8606,18 +8436,12 @@ theorem vatGrabSuccessEquivFromSourceBodyAndRuntimeGuards
       let sinNew := grabSinNew σ I
       let viceNew := grabViceNew σ I
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-        (grabUrnInkSourceSlot I) urnInkNew
-      let evm2 := Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner
-        (grabUrnArtSourceSlot I) urnArtNew
-      let evm3 := Stele.EVM.storageStore evm2 evm2.executionEnv.codeOwner
-        (grabIlkArtSourceSlot I) ilkArtNew
-      let evm4 := Stele.EVM.storageStore evm3 evm3.executionEnv.codeOwner
-        (grabGemSourceSlot I) gemNew
-      let evm5 := Stele.EVM.storageStore evm4 evm4.executionEnv.codeOwner
-        (grabSinSourceSlot I) sinNew
-      let evm6 := Stele.EVM.storageStore evm5 evm5.executionEnv.codeOwner
-        grabViceSourceSlot viceNew
+      let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) urnInkNew)
+      let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) urnArtNew)
+      let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) ilkArtNew)
+      let evm4 := evm3.setStorage (evm3.storage.store (grabGemSourceSlot I) gemNew)
+      let evm5 := evm4.setStorage (evm4.storage.store (grabSinSourceSlot I) sinNew)
+      let evm6 := evm5.setStorage (evm5.storage.store grabViceSourceSlot viceNew)
       let finalLocals :=
         grabStoreViceNew I urnInkNew urnArtNew ilkArtNew dtab gemNew sinNew viceNew
       ExecTransitionBody config contract evm0 (grabStore I) grabTransition.body
@@ -8737,7 +8561,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
             grabDtab_mod_word I
               (solcSlotWord (grabAfterIlkArt σ I) I (grabIlkRateSlot I))
         have hbody :=
-          vatGrabSourceBodySuccessFromRuntimeGuards (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+          vatGrabSourceBodySuccessFromRuntimeGuards (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
             (σ := σ)
              (σ₀ := σ₀) (A := A) (I := I) (g := g)
             hwv hauthStele hsz196 dtab dtabWord
@@ -8977,15 +8801,9 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                         have hDtabOk :
                             let evm0 := initState σ σ₀
                               (Sat256.ofUInt256 g) A I
-                            let evm1 := Stele.EVM.storageStore evm0
-                              evm0.executionEnv.codeOwner
-                              (grabUrnInkSourceSlot I) (grabUrnInkNew σ I)
-                            let evm2 := Stele.EVM.storageStore evm1
-                              evm1.executionEnv.codeOwner
-                              (grabUrnArtSourceSlot I) (grabUrnArtNew σ I)
-                            let evm3 := Stele.EVM.storageStore evm2
-                              evm2.executionEnv.codeOwner
-                              (grabIlkArtSourceSlot I) (grabIlkArtNew σ I)
+                            let evm1 := evm0.setStorage (evm0.storage.store (grabUrnInkSourceSlot I) (grabUrnInkNew σ I))
+                            let evm2 := evm1.setStorage (evm1.storage.store (grabUrnArtSourceSlot I) (grabUrnArtNew σ I))
+                            let evm3 := evm2.setStorage (evm2.storage.store (grabIlkArtSourceSlot I) (grabIlkArtNew σ I))
                             ExecBlock config
                               { contract := contract,
                                 locals := grabStoreIlkArtNew I (grabUrnInkNew σ I)
@@ -9119,7 +8937,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                       exact hViceNeg (by
                                         simpa [grabViceNegOk, grabViceNew] using h)
                                     have hbody :=
-                                      vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                      vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                         (σ := σ)
                                         (σ₀ := σ₀) (A := A) (I := I) (g := g)
                                         hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos
@@ -9127,12 +8945,8 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                         dtab hDtabOk
                                         (by
                                           intro evm0' evm1' evm2' evm3'
-                                          let evm4' := Stele.EVM.storageStore evm3'
-                                            evm3'.executionEnv.codeOwner (grabGemSourceSlot I)
-                                            (grabGemNew σ I)
-                                          let evm5' := Stele.EVM.storageStore evm4'
-                                            evm4'.executionEnv.codeOwner (grabSinSourceSlot I)
-                                            (grabSinNew σ I)
+                                          let evm4' := evm3'.setStorage (evm3'.storage.store (grabGemSourceSlot I) (grabGemNew σ I))
+                                          let evm5' := evm4'.setStorage (evm4'.storage.store (grabSinSourceSlot I) (grabSinNew σ I))
                                           let localsGem :=
                                             grabStoreGemNew I (grabUrnInkNew σ I)
                                               (grabUrnArtNew σ I)
@@ -9160,7 +8974,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                                 (.ok
                                                   { contract := contract, locals := localsGem }
                                                   evm4') := by
-                                            exact execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                            exact execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                               (evm := evm3') (I := I)
                                               (grabStoreDtab I (grabUrnInkNew σ I)
                                                 (grabUrnArtNew σ I)
@@ -9203,7 +9017,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                                 (.ok
                                                   { contract := contract, locals := localsSin }
                                                   evm5') := by
-                                            exact execGrabSinUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                            exact execGrabSinUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                               (evm := evm4') (I := I) (locals := localsGem)
                                               (solcSlotWord (grabAfterGem σ I) I
                                                 (grabSinSlot I))
@@ -9343,7 +9157,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                     exact hVicePos (by
                                       simpa [grabVicePosOk, grabViceNew] using h)
                                   have hbody :=
-                                    vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                    vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                       (σ := σ)
                                       (σ₀ := σ₀) (A := A) (I := I) (g := g)
                                       hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos
@@ -9351,12 +9165,8 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                       dtab hDtabOk
                                       (by
                                         intro evm0' evm1' evm2' evm3'
-                                        let evm4' := Stele.EVM.storageStore evm3'
-                                          evm3'.executionEnv.codeOwner (grabGemSourceSlot I)
-                                          (grabGemNew σ I)
-                                        let evm5' := Stele.EVM.storageStore evm4'
-                                          evm4'.executionEnv.codeOwner (grabSinSourceSlot I)
-                                          (grabSinNew σ I)
+                                        let evm4' := evm3'.setStorage (evm3'.storage.store (grabGemSourceSlot I) (grabGemNew σ I))
+                                        let evm5' := evm4'.setStorage (evm4'.storage.store (grabSinSourceSlot I) (grabSinNew σ I))
                                         let localsGem :=
                                           grabStoreGemNew I (grabUrnInkNew σ I)
                                             (grabUrnArtNew σ I)
@@ -9383,7 +9193,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                                 (.var "gemNew") ])
                                               (.ok { contract := contract, locals := localsGem }
                                                 evm4') := by
-                                          exact execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                          exact execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                             (evm := evm3') (I := I)
                                             (grabStoreDtab I (grabUrnInkNew σ I)
                                               (grabUrnArtNew σ I)
@@ -9422,7 +9232,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                                 (.var "sinNew") ])
                                               (.ok { contract := contract, locals := localsSin }
                                                 evm5') := by
-                                          exact execGrabSinUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                          exact execGrabSinUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                             (evm := evm4') (I := I) (locals := localsGem)
                                             (solcSlotWord (grabAfterGem σ I) I
                                               (grabSinSlot I))
@@ -9551,7 +9361,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                     simpa [grabSinNegOk, grabSinNew]
                                       using h)
                                 have hbody :=
-                                  vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                  vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                     (σ := σ)
                                     (σ₀ := σ₀) (A := A) (I := I) (g := g)
                                     hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos
@@ -9559,9 +9369,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                     dtab hDtabOk
                                     (by
                                       intro evm0' evm1' evm2' evm3'
-                                      let evm4' := Stele.EVM.storageStore evm3'
-                                        evm3'.executionEnv.codeOwner (grabGemSourceSlot I)
-                                        (grabGemNew σ I)
+                                      let evm4' := evm3'.setStorage (evm3'.storage.store (grabGemSourceSlot I) (grabGemNew σ I))
                                       let localsGem :=
                                         grabStoreGemNew I (grabUrnInkNew σ I)
                                           (grabUrnArtNew σ I)
@@ -9583,7 +9391,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                               (.var "gemNew") ])
                                             (.ok { contract := contract, locals := localsGem }
                                               evm4') := by
-                                        exact execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                        exact execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                           (evm := evm3') (I := I)
                                           (grabStoreDtab I (grabUrnInkNew σ I)
                                             (grabUrnArtNew σ I)
@@ -9693,7 +9501,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                   simpa [grabSinPosOk, grabSinNew]
                                     using h)
                               have hbody :=
-                                vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                   (σ := σ)
                                   (σ₀ := σ₀) (A := A) (I := I) (g := g)
                                   hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos
@@ -9701,9 +9509,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                   dtab hDtabOk
                                   (by
                                     intro evm0' evm1' evm2' evm3'
-                                    let evm4' := Stele.EVM.storageStore evm3'
-                                      evm3'.executionEnv.codeOwner (grabGemSourceSlot I)
-                                      (grabGemNew σ I)
+                                    let evm4' := evm3'.setStorage (evm3'.storage.store (grabGemSourceSlot I) (grabGemNew σ I))
                                     let localsGem :=
                                       grabStoreGemNew I (grabUrnInkNew σ I)
                                         (grabUrnArtNew σ I)
@@ -9725,7 +9531,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                                             (.var "gemNew") ])
                                           (.ok { contract := contract, locals := localsGem }
                                             evm4') := by
-                                      exact execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                                      exact execGrabGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                         (evm := evm3') (I := I)
                                         (grabStoreDtab I (grabUrnInkNew σ I)
                                           (grabUrnArtNew σ I)
@@ -9825,7 +9631,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                               exact hGemNeg (by
                                 simpa [grabGemNegOk, grabGemNew] using h)
                             have hbody :=
-                              vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                              vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                                 (σ := σ)
                                 (σ₀ := σ₀) (A := A) (I := I) (g := g)
                                 hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos
@@ -9881,7 +9687,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                             exact hGemPos (by
                               simpa [grabGemPosOk, grabGemNew] using h)
                           have hbody :=
-                            vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                            vatGrabSourceBodyPostDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                               (σ := σ)
                               (σ₀ := σ₀) (A := A) (I := I) (g := g)
                               hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos
@@ -9999,7 +9805,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                             exact grabDartAddGuardPosCond (by
                               simpa [grabIlkArtPosOk, grabIlkArtNew] using hIlkArtPos)
                           have hbody :=
-                            vatGrabSourceBodyDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                            vatGrabSourceBodyDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                               (σ := σ)
                               (σ₀ := σ₀) (A := A) (I := I) (g := g)
                               hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos hArtGuardNeg
@@ -10169,7 +9975,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                       by_cases hbadRange :
                           dtab < -((2 : Int) ^ 255) ∨ dtab ≥ (2 : Int) ^ 255
                       · have hbody :=
-                          vatGrabSourceBodyDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                          vatGrabSourceBodyDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                             (σ := σ)
                             (σ₀ := σ₀) (A := A) (I := I) (g := g)
                             hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos hArtGuardNeg
@@ -10238,7 +10044,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                         have hdtabHi : dtab < (2 : Int) ^ 255 :=
                           not_le.mp (fun h => hbadRange (Or.inr h))
                         have hbody :=
-                          vatGrabSourceBodyDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                          vatGrabSourceBodyDtabRevertFromBlock (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                             (σ := σ)
                             (σ₀ := σ₀) (A := A) (I := I) (g := g)
                             hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos hArtGuardNeg
@@ -10347,7 +10153,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                           exact hIlkArtPos (by
                             simpa [grabIlkArtPosOk, grabIlkArtNew] using h))
                     have hbody :=
-                      vatGrabSourceBodyIlkArtRevertGuardPos (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                      vatGrabSourceBodyIlkArtRevertGuardPos (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                         (σ := σ)
                         (σ₀ := σ₀) (A := A) (I := I) (g := g)
                         hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos hArtGuardNeg
@@ -10415,7 +10221,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                         exact hIlkArtNeg (by
                           simpa [grabIlkArtNegOk, grabIlkArtNew] using h))
                   have hbody :=
-                    vatGrabSourceBodyIlkArtRevertGuardNeg (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                    vatGrabSourceBodyIlkArtRevertGuardNeg (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                       (σ := σ)
                       (σ₀ := σ₀) (A := A) (I := I) (g := g)
                       hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos hArtGuardNeg
@@ -10472,7 +10278,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                       exact hUrnArtPos (by
                         simpa [grabUrnArtPosOk, grabUrnArtNew] using h))
                 have hbody :=
-                  vatGrabSourceBodyUrnArtRevertGuardPos (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                  vatGrabSourceBodyUrnArtRevertGuardPos (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                     (σ := σ)
                     (σ₀ := σ₀) (A := A) (I := I) (g := g)
                     hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos hArtGuardNeg
@@ -10517,7 +10323,7 @@ theorem vatGrabBodyCore : VatBodyTheoremAnyPerm 13 := by
                     exact hUrnArtNeg (by
                       simpa [grabUrnArtNegOk, grabUrnArtNew] using h))
               have hbody :=
-                vatGrabSourceBodyUrnArtRevertGuardNeg (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)
+                vatGrabSourceBodyUrnArtRevertGuardNeg (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)
                   (σ := σ)
                   (σ₀ := σ₀) (A := A) (I := I) (g := g)
                   hwv hauthStele hsz196 hInkGuardNeg hInkGuardPos hArtGuardNeg

@@ -24,8 +24,8 @@ theorem evalSlot0UIntField (name : Ident) (offset : Fin 32) (size : Fin 33)
   apply evalExpr_storage_scalar_value hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     htype poolStorageBackend_eq hloc
-  rw [storageLocLoad_uint_offset_own _ _ _ _ _ hwidth hoff hsize,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨0⟩ rfl]
+  rw [storageLocLoad_uint_offset _ _ _ _ _ hwidth hoff hsize,
+    storage_load_eq_solcSlotWord]
   rfl
 
 def slot0TickValue (σ : AccountMap) (I : ExecutionEnv) : Int :=
@@ -44,7 +44,7 @@ theorem evalSlot0Tick (locals imms : Store) (evm : EVM.State)
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl
   rw [storageLocLoad_elem_offset _ _ _ _ _ (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨0⟩ rfl]
+    storage_load_eq_solcSlotWord]
   simp only [wordToElem, normalizeSint_mask ⟨24, by decide⟩ _
     (UInt256.ofNat (256 ^ (3 : Fin 33).val - 1)) (by native_decide)]
   rfl
@@ -60,7 +60,7 @@ theorem evalSlot0Unlocked (locals imms : Store) (evm : EVM.State)
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl
   rw [storageLocLoad_elem_offset _ _ _ _ _ (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨0⟩ rfl]
+    storage_load_eq_solcSlotWord]
   rfl
 
 theorem evalSlot0SqrtPriceX96 (locals imms : Store) (evm : EVM.State)
@@ -122,14 +122,13 @@ theorem slot0UnlockedWord_false (old : UInt256) :
     u256_land_comm]
 
 def storeSlot0Unlocked (evm : EVM.State) (value : Bool) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (slot0UnlockedWord (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) value)
+  modifyStorageWord evm ⟨0⟩ (fun old ↦ slot0UnlockedWord old value)
 
-theorem storageLocStore_slot0Unlocked (evm : EVM.State) (value : Bool) :
-    (storageLocStore (Stele.EVM.storage evm)
+theorem storageLocStore_slot0Unlocked (s : SlotMap) (value : Bool) :
+    storageLocStore s
       { slot := ⟨0⟩, offset := 30, size := 1, type := .bool, hbound := by decide }
-      (.bool value)).map (Stele.EVM.setStorage evm) = some (storeSlot0Unlocked evm value) := by
-  apply storageLocStore_packed_of_toNat evm _ _ value.toUInt256 _ rfl rfl
+      (.bool value) = some (s.store ⟨0⟩ (slot0UnlockedWord (s.load ⟨0⟩) value)) := by
+  apply storageLocStore_packed_of_toNat s _ _ value.toUInt256 _ rfl rfl
   rw [slot0UnlockedWord_toNat]
   cases value <;> simp [Bool.toUInt256, Bool.toNat, Nat.mul_comm] <;> decide +kernel
 
@@ -144,7 +143,8 @@ theorem assignSlot0Unlocked (evm : EVM.State) (locals imms : Store) (value : Boo
     (loc := { slot := ⟨0⟩, offset := 30, size := 1, type := .bool, hbound := by decide }) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl (Or.inl ⟨.bool, rfl⟩)
-  exact storageLocStore_slot0Unlocked evm value
+  rw [storageLocStore_slot0Unlocked]
+  rfl
 
 theorem slot0FieldWord_unlocked_evm (σ : AccountMap) (I : ExecutionEnv) :
     slot0FieldWord 30 1 σ I =
@@ -160,15 +160,14 @@ theorem storeSlot0Unlocked_accountMap (evm : EVM.State) (value : Bool) :
     (storeSlot0Unlocked evm value).accountMap =
       sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨0⟩
         (slot0UnlockedWord (solcSlotWordAt ⟨0⟩ evm.accountMap evm.executionEnv) value) := by
-  rw [storeSlot0Unlocked, storageStore_accountMap,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨0⟩ rfl]
+  rw [storeSlot0Unlocked, modifyStorageWord_accountMap]
 
 theorem storeSlot0Unlocked_executionEnv (evm : EVM.State) (value : Bool) :
     (storeSlot0Unlocked evm value).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  modifyStorageWord_executionEnv _ _ _
 
 theorem storeSlot0Unlocked_originalAccounts (evm : EVM.State) (value : Bool) :
-    (storeSlot0Unlocked evm value).σ₀ = evm.σ₀ := storageStore_σ₀ _ _ _ _
+    (storeSlot0Unlocked evm value).σ₀ = evm.σ₀ := modifyStorageWord_σ₀ _ _ _
 
 def slot0FeeProtocolWord (old value : UInt256) : UInt256 :=
   UInt256.lor
@@ -197,15 +196,15 @@ theorem slot0FeeProtocolWord_toNat (old value : UInt256) :
     Nat.mul_comm]
 
 def storeSlot0FeeProtocol (evm : EVM.State) (value : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (slot0FeeProtocolWord (EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) value)
+  modifyStorageWord evm ⟨0⟩ (fun old ↦ slot0FeeProtocolWord old value)
 
-theorem storageLocStore_slot0FeeProtocol (evm : EVM.State) (value : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm)
+theorem storageLocStore_slot0FeeProtocol (s : SlotMap) (value : UInt256) :
+    storageLocStore s
       { slot := ⟨0⟩, offset := 29, size := 1, type := .int (.uint ⟨8, by decide⟩),
         hbound := by decide }
-      (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some (storeSlot0FeeProtocol evm value) := by
-  apply storageLocStore_packed_of_toNat evm _ _ value _
+      (.int (Int.ofNat value.toNat)) =
+      some (s.store ⟨0⟩ (slot0FeeProtocolWord (s.load ⟨0⟩) value)) := by
+  apply storageLocStore_packed_of_toNat s _ _ value _
     (by simp only [valueToWord, wordOfInt_ofNat_toNat, pure]) rfl
   rw [slot0FeeProtocolWord_toNat]
   simp [Nat.mul_comm]
@@ -222,7 +221,8 @@ theorem assignSlot0FeeProtocol (evm : EVM.State) (locals imms : Store) (value : 
               type := .int (.uint ⟨8, by decide⟩), hbound := by decide }) hbase
     (by simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, EvalResult.bind, bind, pure])
     (by dsimp only; decide +kernel) poolStorageBackend_eq rfl (Or.inl ⟨_, rfl⟩)
-  exact storageLocStore_slot0FeeProtocol evm value
+  rw [storageLocStore_slot0FeeProtocol]
+  rfl
 
 theorem slot0UnlockedWord_true (old : UInt256) :
     slot0UnlockedWord old true =
@@ -236,11 +236,10 @@ theorem storeSlot0FeeProtocol_accountMap (evm : EVM.State) (value : UInt256) :
     (storeSlot0FeeProtocol evm value).accountMap =
       sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨0⟩
         (slot0FeeProtocolWord (solcSlotWordAt ⟨0⟩ evm.accountMap evm.executionEnv) value) := by
-  rw [storeSlot0FeeProtocol, storageStore_accountMap,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv ⟨0⟩ rfl]
+  rw [storeSlot0FeeProtocol, modifyStorageWord_accountMap]
 
 theorem storeSlot0FeeProtocol_executionEnv (evm : EVM.State) (value : UInt256) :
     (storeSlot0FeeProtocol evm value).executionEnv = evm.executionEnv :=
-  storageStore_executionEnv _ _ _ _
+  modifyStorageWord_executionEnv _ _ _
 
 end Benchmarks.UniswapV3.Pool

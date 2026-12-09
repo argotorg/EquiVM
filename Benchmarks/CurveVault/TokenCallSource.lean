@@ -44,7 +44,7 @@ theorem vaultTokenCallArgs_eval (flow : VaultFlow) {s0 evm : State} {I : Executi
   have htoken : evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "_borrowed_token", steps := []}) =
       .ok (.address (AccountAddress.ofUInt256 (codeOwnerStorageWord I σ ⟨0⟩))) := by
-    simpa only [wordToElem, hs.storageRead, accountAddress_ofUInt256_eq_ofNat_toNat] using
+    simpa only [wordToElem, SourceState.slotRead hs, accountAddress_ofUInt256_eq_ofNat_toNat] using
       vaultEvalScalar evm locals "_borrowed_token" .address ⟨0⟩ hbase rfl rfl
   have hcontroller := evalExpr_varUInt256 (cfg := config) (contract := contract) (evm := evm) hc
   have hreceiver := evalExpr_castAddressUint256_word hcanon

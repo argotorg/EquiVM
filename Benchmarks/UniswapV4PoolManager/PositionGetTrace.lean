@@ -51,7 +51,7 @@ theorem positionGetCostTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   rw [hhash] at rd1
   have hload : solcSlotWordAt (positionSlot id (positionKey owner lower upper salt)) evm.accountMap I =
       positionPackedWord evm id (positionKey owner lower upper salt) :=
-    (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   dsimp only [solcSlotWordAt, solcSlotWord] at hload
   rw [hload] at rd1
   exact ⟨k1, C1, hcost, rd1⟩

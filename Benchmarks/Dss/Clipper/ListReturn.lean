@@ -47,13 +47,10 @@ theorem clipperActiveArrayWordBytesFrom_eq_listSlots
       have hk : k < UInt256.size := by omega
       have hslot := clipperListArraySlot_eq_activeSlot_of_lt k hk
       have hload :
-          Stele.EVM.storageLoad (initState σ σ₀ g A I)
-              (initState σ σ₀ g A I).executionEnv.codeOwner
+          (initState σ σ₀ g A I).storage.load
               (activeSlot (.int (Int.ofNat k))) =
             solcSlotWord σ I (clipperListArraySlot k) := by
-        rw [← hslot]
-        simp [initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-          solcSlotWord]
+        rw [← hslot, storage_initState_load]
       rw [clipperActiveArrayWordBytesFrom, clipperListArrayWordBytesFrom, hload,
         clipperActiveArrayWordBytesFrom_eq_listSlots (k + 1) n (by omega)]
 
@@ -247,11 +244,9 @@ theorem clipperActiveArrayReturnBytes_eq_listSlots
       ⟨(ABI.natBytes 32 ++ ABI.natBytes (solcSlotWord σ I ⟨11⟩).toNat ++
         clipperListArrayWordBytesFrom σ I 0 (solcSlotWord σ I ⟨11⟩).toNat).toArray⟩ := by
   have hlen :
-      Stele.EVM.storageLoad (initState σ σ₀ g A I)
-          (initState σ σ₀ g A I).executionEnv.codeOwner ⟨11⟩ =
-        solcSlotWord σ I ⟨11⟩ := by
-    simp [initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      solcSlotWord]
+      (initState σ σ₀ g A I).storage.load ⟨11⟩ =
+        solcSlotWord σ I ⟨11⟩ :=
+    storage_initState_load σ σ₀ g A I ⟨11⟩
   unfold clipperActiveArrayReturnBytes clipperActiveArrayValues
   rw [hlen]
   rw [clipperActiveArrayValuesFrom_length]
@@ -586,9 +581,7 @@ theorem clipperActiveArrayReturnBytes_empty {σ σ₀ A I} {g : Sat256}
     clipperActiveArrayReturnBytes (initState σ σ₀ g A I) =
       ⟨(ABI.natBytes 32 ++ ABI.natBytes 0).toArray⟩ := by
   unfold clipperActiveArrayReturnBytes clipperActiveArrayValues
-  simp only [initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-    solcSlotWord] at hlen ⊢
-  rw [hlen]
+  rw [storage_initState_load, hlen]
   rw [show (⟨0⟩ : UInt256).toNat = 0 from by decide]
   simp only [clipperActiveArrayValuesFrom, clipperActiveArrayWordBytesFrom, List.length_nil]
   native_decide

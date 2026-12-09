@@ -10,18 +10,18 @@ namespace Benchmarks.CompoundIII.Comet
 def supplyBorrowValid (v : CometWithExtendedAssetListImmutables) (evm : EVM.State)
     (dst : AccountAddress) : Prop :=
   BorrowBalanceValid v
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot dst))
+    (evm.storage.load ⟨0⟩)
+    (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+    (evm.storage.load (userBasicSlot dst))
 
 instance (v : CometWithExtendedAssetListImmutables) (evm : EVM.State) (dst : AccountAddress) :
     Decidable (supplyBorrowValid v evm dst) := by unfold supplyBorrowValid; infer_instance
 
 def supplyBorrowWord (v : CometWithExtendedAssetListImmutables) (evm : EVM.State)
     (dst : AccountAddress) : UInt256 :=
-  borrowBalanceWord v (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩) (timestampWord evm.executionEnv)
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot dst))
+  borrowBalanceWord v (evm.storage.load ⟨0⟩)
+    (evm.storage.load ⟨1⟩) (timestampWord evm.executionEnv)
+    (evm.storage.load (userBasicSlot dst))
 
 inductive SupplyAssetTrace (v : CometWithExtendedAssetListImmutables)
     (sender dst asset : AccountAddress) (amount : UInt256) (evm : EVM.State) :

@@ -8,19 +8,14 @@ namespace Auction
 def unpauseWord (word : UInt256) : UInt256 := UInt256.land word (UInt256.lnot ⟨255⟩)
 
 def unpauseState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨51⟩
-    (unpauseWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨51⟩))
+  evm.setStorage (evm.storage.store ⟨51⟩
+    (unpauseWord (evm.storage.load ⟨51⟩)))
 
 theorem SourceState.unpause {s0 I σ evm} (hs : SourceState s0 I σ evm) :
     SourceState s0 I
       (sstoreAccountMap I.codeOwner σ ⟨51⟩ (unpauseWord (solcSlotWord σ I ⟨51⟩)))
       (unpauseState evm) := by
-  have hw : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨51⟩ =
-      solcSlotWord σ I ⟨51⟩ := by
-    exact hs.storageRead _
-  unfold unpauseState
-  rw [hw, hs.env]
-  exact hs.storageWrite _ _
+  exact hs.slotReadModifyWrite ⟨51⟩ unpauseWord
 
 theorem unpauseStoreSourceSplit {evm : EVM.State} {locals : Store}
     (hb : locals.get? "_paused" = none) :
@@ -34,7 +29,7 @@ theorem unpauseStoreSourceSplit {evm : EVM.State} {locals : Store}
       evm (.boolLit false) = .ok (.bool false) := by simp only [evalExpr?, pure]
   have hassign := scalarWrite evm _ locals "_paused" (.elem .bool)
     (auctionBoolLoc ⟨51⟩) (.bool false) hb (by native_decide) rfl (by exact Or.inl ⟨_, rfl⟩)
-    (storageLocStore_bool_false_offset0_own evm ⟨51⟩)
+    (storageLocStore_plain (storageLocStore_bool_false_offset0 evm.storage ⟨51⟩))
   exact ⟨fun hperm ↦ ExecStmt.assign (hperm := Or.inr hperm) hvalue hassign,
     fun hperm ↦ ExecStmt.assignStatic hvalue hassign hperm⟩
 

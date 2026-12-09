@@ -83,15 +83,15 @@ theorem clipperEvalActiveElem_ok (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv)
     (hbound :
       (clipperActiveArgWord I).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat) :
+        (evm.storage.load ⟨11⟩).toNat) :
     evalExpr? config { contract := contract, locals := clipperActiveStore I, immutables := immStore v } evm
       (.storage (activeElemRef (.var "arg0"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperActiveSlot I)).toNat)) := by
+        (evm.storage.load (clipperActiveSlot I)).toNat)) := by
   have hbounds :
       0 ≤ Int.ofNat (clipperActiveArgWord I).toNat ∧
         Int.ofNat (clipperActiveArgWord I).toNat <
-          Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
+          Int.ofNat (evm.storage.load ⟨11⟩).toNat := by
     constructor
     · exact Int.natCast_nonneg _
     · exact Int.ofNat_lt.mpr hbound
@@ -104,7 +104,7 @@ theorem clipperEvalActiveElem_ok (v : ClipperImmutables) (evm : EVM.State)
     (t := .int uint256Int)
     (loc := wordLoc (clipperActiveSlot I))
     (value := .int (Int.ofNat
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperActiveSlot I)).toNat))
+      (evm.storage.load (clipperActiveSlot I)).toNat))
     (hbase := by
       simp [clipperActiveStore, activeElemRef])
     (her := by
@@ -112,7 +112,7 @@ theorem clipperEvalActiveElem_ok (v : ClipperImmutables) (evm : EVM.State)
         clipperActiveStore,
         clipperActiveArgValue, clipperActiveArgKey, valueToKey?, EvalResult.bind,
         EvalResult.ofOption, bind, pure, evalExpr?, config, storageLayout, solidityStorageBackend,
-        clipperActiveLength, storageTypeAt?, contract, storageDecls, storageLocLoad_uint256_own,
+        clipperActiveLength, storageTypeAt?, contract, storageDecls,
         hbound])
     (hty := by
       simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, clipperActiveArgKey,
@@ -120,45 +120,45 @@ theorem clipperEvalActiveElem_ok (v : ClipperImmutables) (evm : EVM.State)
     (hloc := by rfl)
     (hload := by
       simpa [wordLoc, uint256Loc] using
-        storageLocLoad_uint256_own evm (clipperActiveSlot I))]
+        storageLocLoad_uint256 evm.storage (clipperActiveSlot I))]
 
 theorem clipperEvalActiveElem_revert (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv)
     (hbound :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat ≤
+      (evm.storage.load ⟨11⟩).toNat ≤
         (clipperActiveArgWord I).toNat) :
     evalExpr? config { contract := contract, locals := clipperActiveStore I, immutables := immStore v } evm
       (.storage (activeElemRef (.var "arg0"))) = .revert := by
   have hbounds :
       ¬ (0 ≤ Int.ofNat (clipperActiveArgWord I).toNat ∧
         Int.ofNat (clipperActiveArgWord I).toNat <
-          Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat) := by
+          Int.ofNat (evm.storage.load ⟨11⟩).toNat) := by
     intro h
     have hlt : (clipperActiveArgWord I).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat := by
+        (evm.storage.load ⟨11⟩).toNat := by
       exact Int.ofNat_lt.mp h.2
     exact Nat.not_lt_of_ge hbound hlt
   have hnot :
       ¬ (clipperActiveArgWord I).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat :=
+        (evm.storage.load ⟨11⟩).toNat :=
     Nat.not_lt_of_ge hbound
   simp [show wordLoc = uint256Loc from rfl, evalExpr?, resolveStorageRef?, evalStorageRef,
     evalStorageRefStep, activeElemRef,
     clipperActiveStore, clipperActiveArgValue, valueToKey?,
     EvalResult.bind, EvalResult.ofOption, bind, pure, config, storageLayout, solidityStorageBackend,
-    clipperActiveLength, storageTypeAt?, contract, storageDecls, storageLocLoad_uint256_own,
+    clipperActiveLength, storageTypeAt?, contract, storageDecls,
     hnot]
 
 theorem clipperActiveBodyReturns (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) (h : evm.executionEnv.weiValue = ⟨0⟩)
     (hbound :
       (clipperActiveArgWord I).toNat <
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat) :
+        (evm.storage.load ⟨11⟩).toNat) :
     ExecTransitionBody config contract evm (clipperActiveStore I)
       activeTransition.body
       (.returned { contract := contract, locals := clipperActiveStore I, immutables := immStore v } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (clipperActiveSlot I)).toNat))])) (immStore v) := by
   simpa [activeTransition] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h
@@ -167,7 +167,7 @@ theorem clipperActiveBodyReturns (v : ClipperImmutables) (evm : EVM.State)
 theorem clipperActiveBodyReverts (v : ClipperImmutables) (evm : EVM.State)
     (I : ExecutionEnv) (h : evm.executionEnv.weiValue = ⟨0⟩)
     (hbound :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩).toNat ≤
+      (evm.storage.load ⟨11⟩).toNat ≤
         (clipperActiveArgWord I).toNat) :
     ExecTransitionBody config contract evm (clipperActiveStore I)
       activeTransition.body .reverted (immStore v) := by
@@ -708,11 +708,12 @@ theorem clipperActiveBody (v : ClipperImmutables) {code : ByteArray}
             (.returned { contract := contract, locals := clipperActiveStore I, immutables := immStore v }
               (initState σ σ₀ (Sat256.ofUInt256 g) A I)
               (some [(.int (Int.ofNat (clipperActiveWord σ I).toNat))])) (immStore v) := by
-        simpa [clipperActiveWord, solcSlotWord, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using
+        have h :=
           clipperActiveBodyReturns v
             (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
-            (by simp only [initState]; exact hwv) hboundStele
+            (by simp only [initState]; exact hwv) (by rwa [storage_initState_load])
+        simp only [storage_initState_load] at h
+        simpa [clipperActiveWord, solcSlotWord, initState] using h
       have hret := clipperX_active_ok (v := v) (g := Sat256.ofUInt256 g) hpatch hsz36
         hsize hbound hreach
       exact hret.reEquivExecution hcode hdispatch hdecode hbody
@@ -729,10 +730,11 @@ theorem clipperActiveBody (v : ClipperImmutables) {code : ByteArray}
           ExecTransitionBody config contract
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (clipperActiveStore I) activeTransition.body .reverted (immStore v) := by
-        simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+        have h :=
           clipperActiveBodyReverts v
             (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
-            (by simp only [initState]; exact hwv) hboundStele
+            (by simp only [initState]; exact hwv) (by rwa [storage_initState_load])
+        simpa [solcSlotWord, initState] using h
       exact RDinvalid.reEquivExecutionInvalid hcode
         (clipperX_active_invalid (v := v) (g := Sat256.ofUInt256 g) hpatch hsz36 hsize
           hboundEvm hreach)

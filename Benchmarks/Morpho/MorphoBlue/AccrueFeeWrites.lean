@@ -17,7 +17,7 @@ theorem accrueFeePositionState_accounts (evm : EVM.State) (id shares : UInt256) 
         (accrueFeePositionSlot evm.accountMap evm.executionEnv id)
         (solcSlotWordAt (accrueFeePositionSlot evm.accountMap evm.executionEnv id)
           evm.accountMap evm.executionEnv + shares) := by
-  rw [accrueFeePositionState, storePositionSupplyShares, storageStore_accountMap]
+  rw [accrueFeePositionState, storePositionSupplyShares, setStorage_storage_store_accountMap]
   rfl
 
 theorem accrueFeePositionState_bridge {s0 : State} {I : ExecutionEnv} {σ : AccountMap} {evm : State}

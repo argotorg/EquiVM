@@ -134,14 +134,10 @@ theorem uniswapSkimFirstBalanceTypedCall_source
   let target : EVM.Address := AccountAddress.ofUInt256 token0Clean
   have hLockState : σLock = evmSL.accountMap := by
     simp [σLock, evmSL, evmS, uniswapLockEnteredState, uniswapUnlockedState,
-      initState, storageStore_accountMap]
+      initState, setStorage_storage_store_accountMap, setStorage_store_accountMap]
   have htargetSource : target = EVM.address (uniswapAddressAtSlot evmSL ⟨6⟩) := by
     have haddr : AccountAddress.ofUInt256 token0Clean = uniswapAddressAtSlot evmSL ⟨6⟩ := by
-      simpa [target, token0Clean, token0Word, σLock, evmSL, evmS,
-        uniswapLockEnteredState, uniswapUnlockedState, initState, storageStore_accountMap,
-        storageStore_executionEnv, State.lookupAccount, Account.lookupStorage,
-        Stele.EVM.storageLoad, uniswapAddressAtSlot, solcSlotWordAt, solcSlotWord,
-        accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
+      simpa [storage_load_eq_solcSlotWord, target, token0Clean, token0Word, σLock, evmSL, evmS, uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv, uniswapAddressAtSlot, solcSlotWordAt, solcSlotWord, accountAddress_ofUInt256_eq_ofNat_toNat, u256_land_comm]
     change AccountAddress.ofUInt256 token0Clean =
       EVM.address (uniswapAddressAtSlot evmSL ⟨6⟩)
     rw [haddr]
@@ -156,17 +152,16 @@ theorem uniswapSkimFirstBalanceTypedCall_source
       (targetWord := token0Clean)
       (calldataMem := balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val))
       (inOff := ⟨128⟩) (hPost := hLockState)
-      (hσ0 := by simpa [evmSL, evmS, uniswapLockEnteredState,
-        uniswapUnlockedState, initState] using
-        (storageStore_σ0 evmS I.codeOwner ⟨12⟩ ⟨0⟩))
+      (hσ0 := by simp [evmSL, evmS, uniswapLockEnteredState,
+        uniswapUnlockedState, initState, setStorage_σ₀])
       (henv := by simp [evmSL, evmS, uniswapLockEnteredState,
-        uniswapUnlockedState, initState, storageStore_executionEnv])
+        uniswapUnlockedState, initState, setStorage_executionEnv])
       (hdepth := hdepth) (hcd := hcd) (hΘ := hΘ)
   refine ⟨evm0S, ?_, hMap, hσ0, ?_⟩
   · rw [← htargetSource]
     exact hcall
   · simpa [evmSL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-      storageStore_executionEnv] using henv
+      setStorage_executionEnv] using henv
 
 theorem uniswapSkimFirstBalanceReturn_source
     {σ σ₀ A I} {g : UInt256} {σ' : AccountMap}
@@ -214,14 +209,12 @@ theorem uniswapSkimFirstBalanceReturn_source
     have henvCall := typedCallViaEVM_executionEnv_eq hcall0
     have henvInit : (uniswapLockEnteredState evmS).executionEnv = I := by
       simp [evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-        storageStore_executionEnv]
+        setStorage_executionEnv]
     exact congrArg ExecutionEnv.codeOwner (henvCall.trans henvInit)
   have hreserve : uniswapReserve0Word evm0S =
       UInt256.land (solcSlotWordAt ⟨8⟩ σ' I) reserve112Mask := by
     rw [hMap]
-    simp [uniswapReserve0Word, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcSlotWordAt, solcSlotWord, howner, uniswapLockEnteredState,
-      uniswapUnlockedState, initState, storageStore_executionEnv]
+    simp [storage_load_eq_solcSlotWord, uniswapReserve0Word, solcSlotWordAt, solcSlotWord, howner, uniswapLockEnteredState, uniswapUnlockedState, setStorage_executionEnv]
   exact ⟨evm0S, balance0, hcall0, hdecode, hMap, hσ0, by simpa [evmS] using henv,
     hreserve, rfl⟩
 
@@ -242,14 +235,12 @@ theorem uniswapSkimFirstBalanceStaticReserve0
   let σLockE := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   have hLockStateAccounts : σLockE = evmL.accountMap := by
     simpa [evmL, evmS, σLockE, uniswapLockEnteredState, uniswapUnlockedState, initState,
-      storageStore_accountMap]
+      setStorage_storage_store_accountMap, setStorage_store_accountMap]
   have hslot :=
     typedCallViaEVM_static_storage_getD_of_accounts_eq
       (cfg := config) (σ := σLockE) (evm := evmL) (evm' := evm0S)
       (slot := ⟨8⟩) (default := ⟨0⟩) hLockStateAccounts hcall0
-  simpa [uniswapReserve0Word, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcSlotWordAt, solcSlotWord, σLockE, evmL, evmS,
-    uniswapLockEnteredState, uniswapUnlockedState, initState, storageStore_executionEnv] using
+  simpa [storage_load_eq_solcSlotWord, uniswapReserve0Word, solcSlotWordAt, solcSlotWord, σLockE, evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, setStorage_executionEnv] using
     congrArg (fun w => UInt256.land w reserve112Mask) hslot
 
 theorem uniswapSkimSecondBalanceTypedCall_source
@@ -332,8 +323,7 @@ theorem uniswapSkimSecondBalanceStaticReserve1 {σ1 : AccountMap}
     typedCallViaEVM_static_storage_getD_of_accounts_eq
       (cfg := config) (σ := σ1) (evm := evm1S) (evm' := evm2S)
       (slot := ⟨8⟩) (default := ⟨0⟩) hPost hcall1
-  simpa [uniswapReserve1Word, Stele.EVM.storageLoad, State.lookupAccount,
-    Account.lookupStorage, solcSlotWordAt, solcSlotWord, henv] using
+  simpa [storage_load_eq_solcSlotWord, uniswapReserve1Word, solcSlotWordAt, solcSlotWord, henv] using
     congrArg (fun w => UInt256.land (UInt256.div w reserve112Shift) reserve112Mask) hslot
 
 
@@ -533,11 +523,7 @@ theorem skimToken0GuardFalse_initState_of_noCode
     have hnoSteleRight :
         extCodeSizeWord σLockS (UInt256.land token0WordS solcAddrMask) = ⟨0⟩ := by
       simpa [u256_land_comm] using hnoStele
-    simpa [evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-      storageStore_accountMap, storageStore_executionEnv, State.lookupAccount, Stele.EVM.storageLoad,
-      Account.lookupStorage, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord,
-        σLockS,
-      token0WordS, accountAddress_ofUInt256_eq_ofNat_toNat] using hnoSteleRight
+    simpa [storage_load_eq_solcSlotWord, State.lookupAccount, evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, σLockS, token0WordS, accountAddress_ofUInt256_eq_ofNat_toNat] using hnoSteleRight
   have hnoSourceWord :
       EVM.Word.ofNat
           ((evmL.lookupAccount (uniswapAddressAtSlot evmL ⟨6⟩)).option 0
@@ -585,11 +571,7 @@ theorem skimToken0GuardTrue_initState_of_code
     have hcodeSteleRight :
         extCodeSizeWord σLockS (UInt256.land token0WordS solcAddrMask) ≠ ⟨0⟩ := by
       simpa [u256_land_comm] using hcodeStele
-    simpa [evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-      storageStore_accountMap, storageStore_executionEnv, State.lookupAccount, Stele.EVM.storageLoad,
-      Account.lookupStorage, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord,
-        σLockS,
-      token0WordS, accountAddress_ofUInt256_eq_ofNat_toNat] using hcodeSteleRight
+    simpa [storage_load_eq_solcSlotWord, State.lookupAccount, evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_accountMap, setStorage_executionEnv, uniswapAddressAtSlot, extCodeSizeWord, solcSlotWordAt, solcSlotWord, σLockS, token0WordS, accountAddress_ofUInt256_eq_ofNat_toNat] using hcodeSteleRight
   have hcodeSourceWord :
       EVM.Word.ofNat
           ((evmL.lookupAccount (uniswapAddressAtSlot evmL ⟨6⟩)).option 0
@@ -641,9 +623,8 @@ theorem uniswapSkimBodyCoreRevert_locked
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   let _toWord := maskFn (skimToWord I)
   have hlockedStele :
-      Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩ := by
-    simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage] using hlocked
+      evmS.storage.load ⟨12⟩ ≠ ⟨1⟩ := by
+    simpa [storage_load_eq_solcSlotWord, evmS] using hlocked
   have hbody :
       ExecTransitionBody config contract evmS (skimStore I) skimTransition.body .reverted := by
     exact uniswapSkimBodyReverts_locked evmS I
@@ -695,8 +676,8 @@ theorem uniswapSkimBodyCoreRevert_firstNoCode
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   let _toWord := maskFn (skimToWord I)
   have hunlockedStele :
-      Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
-    simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+      evmS.storage.load ⟨12⟩ = ⟨1⟩ := by
+    simpa [storage_load_eq_solcSlotWord, evmS]
       using hunlocked
   have hguard0 : skimToken0GuardFalse evmS I :=
     skimToken0GuardFalse_initState_of_noCode htoken0NoCode
@@ -734,14 +715,14 @@ theorem uniswapSkimBodyCoreRevert_firstCallDepth
   let target := EVM.address (uniswapAddressAtSlot evmL ⟨6⟩)
   let _toWord := maskFn (skimToWord I)
   have hunlockedStele :
-      Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
-    simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
+      evmS.storage.load ⟨12⟩ = ⟨1⟩ := by
+    simpa [storage_load_eq_solcSlotWord, evmS]
       using hunlocked
   have hguard0 : skimToken0GuardTrue evmS I :=
     skimToken0GuardTrue_initState_of_code htoken0Code
   have hdepthStele : evmL.executionEnv.depth = 1024 := by
     simpa [evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
-      storageStore_executionEnv] using hdepth
+      setStorage_executionEnv] using hdepth
   have hcall0 : typedCallViaEVM config evmL target "balanceOf" 0
       [.address evmL.executionEnv.codeOwner]
       (false, { evmL with substate := (evmL.addAccessedAccount target).substate },

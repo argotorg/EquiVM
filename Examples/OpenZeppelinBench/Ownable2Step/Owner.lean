@@ -21,7 +21,7 @@ theorem ownable2StepOwnerBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals ownerTransition.body
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
+          (UInt256.land (evm.storage.load ⟨0⟩)
             solcAddrMask).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -32,7 +32,7 @@ theorem ownable2StepOwnerBodyReturns (evm : EVM.State) (locals : Store)
           ({ base := "_owner", steps := [] } : EvaledStorageRef) = some (.elem .address) := by
         decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := hlocals) (her := her)
-        (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0_own])
+        (hty := hty) (hloc := by rfl), storageLocLoad_address_offset0 evm.storage _])
 
 theorem ownable2StepX_owner {σ σ₀ A I} {g : Sat256}
     (hreach : ∃ k C, RD ownable2StepBenchBytecode I g
@@ -103,10 +103,11 @@ theorem ownable2StepOwnerBody {σ σ₀ A I}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (ownerReturnWord σ I).toNat))])) := by
-    simpa [ownerWord, ownerReturnWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      ownable2StepOwnerBodyReturns
+    have h := ownable2StepOwnerBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    rw [storage_initState_load] at h
+    simpa [ownerWord, ownerReturnWord] using h
   exact (ownable2StepX_owner (g := Sat256.ofUInt256 g) hreach)
     |>.reEquivExecution hcode hd hdec hbody
       (returnEquiv_of_encode (solcAddressReturnEncoding (addrTy := addr) rfl (ownerWord σ I)))

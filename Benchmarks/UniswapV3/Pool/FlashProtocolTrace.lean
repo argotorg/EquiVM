@@ -17,7 +17,7 @@ theorem SourceState.flashProtocolState {s0 ee σ evm} (hs : SourceState s0 ee σ
     SourceState s0 ee (flashProtocolMap σ ee second fees) (flashProtocolState evm second fees) := by
   by_cases hz : uint128Word fees = ⟨0⟩
   · simpa only [flashProtocolMap, Benchmarks.UniswapV3.Pool.flashProtocolState, if_pos hz] using hs
-  · have h := hs.readModifyWrite ⟨3⟩ (fun old ↦ protocolFeeUpdateWord second old
+  · have h := hs.slotReadModifyWrite ⟨3⟩ (fun old ↦ protocolFeeUpdateWord second old
       (protocolFeesWord second σ ee + fees))
     simpa only [flashProtocolMap, Benchmarks.UniswapV3.Pool.flashProtocolState, if_neg hz,
       storeProtocolFee, hs.accounts, hs.env, solcSlotWordAt] using h

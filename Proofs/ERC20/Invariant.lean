@@ -6,20 +6,17 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 /-!
 # ERC20 contract invariant — `totalSupply = Σ balances`
 
-The classic ERC20 supply invariant `totalSupply = Σ_a balanceOf[a]`, stated on the Stele spec's
-storage, and its preservation by the post-states the spec's mutating bodies produce:
-`transferPostState`, `transferFromPostState`, `approvePostState`, and the constructor's
-`erc20CtorPostState` (all from `Examples/ERC20`).  `Proofs.ERC20.API` lifts these to every
-execution of every ABI entry point.
+The classic ERC20 supply invariant `totalSupply = Σ_a balanceOf[a]`, stated on the contract's
+storage map, and its preservation by the storage maps the spec's mutating bodies produce:
+`transferPostSlots`, `transferFromPostSlots`, `approveSlots`, and the constructor's `erc20CtorSlots`
+(all from `Examples/ERC20`).  `Proofs.ERC20.API` lifts these to every execution of every ABI entry
+point.
 
 The sum `Σ_a balanceOf[a]` ranges over *all* addresses.  Because `AccountAddress` is a finite type
-(`Fin _`), `∑ a : AccountAddress, balOf evm a` is a genuine `Finset.univ` sum — finitely supported
+(`Fin _`), `∑ a : AccountAddress, balOf s a` is a genuine `Finset.univ` sum — finitely supported
 automatically, with no auxiliary "set of holders" and no new axioms.  Each theorem assumes only
 that the slots its call writes are not shared (`BalClean`, `AllowClean`; the constructor also
 `SupplyClean`; see `Proofs.ERC20.Balances`).
-
-The preservation theorems need no hypothesis on the contract's account: if it is missing every
-storage write is a no-op, and a self-transfer (`from = to`) writes the sender's balance back.
 -/
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory
@@ -32,17 +29,12 @@ namespace ERC20
 /-! ## The invariant -/
 
 /-- The sum of every account's `balanceOf` (a `Finset.univ` sum over the finite address type). -/
-noncomputable def totalBalances (evm : EVM.State) : ℕ :=
-  ∑ a : AccountAddress, balOf evm a
+noncomputable def totalBalances (s : SlotMap) : ℕ :=
+  ∑ a : AccountAddress, balOf s a
 
 /-- The ERC20 supply invariant: stored `totalSupply` equals the sum of all balances. -/
-def Inv (evm : EVM.State) : Prop :=
-  totalSupplyVal evm = totalBalances evm
-
-/-- A missing contract account stores nothing: `totalSupply` reads as `0`. -/
-theorem totalSupplyVal_of_missing (evm : EVM.State)
-    (hmiss : evm.accountMap.get? evm.executionEnv.codeOwner = none) : totalSupplyVal evm = 0 := by
-  rw [totalSupplyVal, Stele.EVM.storageLoad, Ethereum.State.lookupAccount, hmiss]; rfl
+def Inv (s : SlotMap) : Prop :=
+  totalSupplyVal s = totalBalances s
 
 /-! ## Generic two-point "transfer" sum lemma
 
@@ -64,193 +56,154 @@ theorem sum_transfer_eq {α : Type*} [Fintype α] [DecidableEq α] (f : α → �
   rw [hRy, hRx]
   omega
 
+
 /-! ## `transfer` preserves the invariant -/
 
 section Transfer
 
-variable (evm : EVM.State) (I : ExecutionEnv)
-
-/-- Storage writes leave the execution environment untouched. -/
-theorem transferPostState_executionEnv :
-    (transferPostState evm I).executionEnv = evm.executionEnv := by
-  simp only [transferPostState, transferAfterDebitState, storageStore_codeOwner]
-
-/-- `codeOwner` is unchanged by the transfer post-state (storage writes don't touch the env). -/
-theorem transferPostState_codeOwner :
-    (transferPostState evm I).executionEnv.codeOwner = evm.executionEnv.codeOwner := by
-  simp only [transferPostState, transferAfterDebitState, storageStore_codeOwner]
+variable (s : SlotMap) (E I : ExecutionEnv)
 
 /-- The sender's pre-balance, as named by the spec, *is* `balOf` at the caller. -/
 theorem balOf_source_eq :
-    balOf evm evm.executionEnv.source = (transferFromBalanceWord evm).toNat := rfl
+    balOf s E.source = (transferFromBalanceOf s E).toNat := rfl
 
 /-- `transfer` leaves `totalSupply` untouched: both balance writes hit `balanceOf` slots, distinct
     from the `totalSupply` slot. -/
-theorem totalSupplyVal_transferPostState (hcs : BalClean evm.executionEnv.source)
+theorem totalSupplyVal_transferPostSlots (hcs : BalClean E.source)
     (hct : BalClean (AccountAddress.ofNat (transferToWord I).toNat)) :
-    totalSupplyVal (transferPostState evm I) = totalSupplyVal evm := by
-  simp only [totalSupplyVal, transferPostState, transferAfterDebitState, storageStore_codeOwner]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferToSlot] using hct.ne_supply.symm),
-      storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferSenderSlot] using hcs.ne_supply.symm)]
+    totalSupplyVal (transferPostSlots s E I) = totalSupplyVal s := by
+  unfold totalSupplyVal transferPostSlots transferDebitSlots
+  rw [SlotMap.load_store_ne _ _ (by simpa [transferToSlot] using hct.ne_supply.symm),
+    SlotMap.load_store_ne _ _ (by simpa [transferSenderSlotI] using hcs.ne_supply.symm)]
 
 /-- The debit word's value is the sender's balance minus the transferred amount (no underflow). -/
-theorem transferDebitWord_toNat :
-    (transferDebitWord evm I).toNat =
-      balOf evm evm.executionEnv.source - (transferValueWord I).toNat := by
+theorem transferDebitOf_toNat :
+    (transferDebitOf s E I).toNat = balOf s E.source - (transferValueWord I).toNat := by
   rw [balOf_source_eq]
-  simp only [transferDebitWord]
-  exact ulit_toNat' _ (lt_of_le_of_lt (Nat.sub_le _ _) (transferFromBalanceWord evm).val.isLt)
+  unfold transferDebitOf
+  exact ulit_toNat' _ (lt_of_le_of_lt (Nat.sub_le _ _) (transferFromBalanceOf s E).val.isLt)
 
 /-- The recipient's pre-balance, as named by the spec, *is* `balOf` at the recipient. -/
-theorem transferToBalanceWord_toNat (hcs : BalClean evm.executionEnv.source)
-    (hne : evm.executionEnv.source ≠ AccountAddress.ofNat (transferToWord I).toNat) :
-    (transferToBalanceWord evm I).toNat =
-      balOf evm (AccountAddress.ofNat (transferToWord I).toNat) := by
-  simp only [transferToBalanceWord, transferAfterDebitState, balOf]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferToSlot, transferSenderSlot] using
-          hcs.unshared _ (Ne.symm hne))]
+theorem transferToBalanceOf_toNat (hcs : BalClean E.source)
+    (hne : E.source ≠ AccountAddress.ofNat (transferToWord I).toNat) :
+    (transferToBalanceOf s E I).toNat =
+      balOf s (AccountAddress.ofNat (transferToWord I).toNat) := by
+  unfold transferToBalanceOf transferDebitSlots balOf
+  rw [SlotMap.load_store_ne _ _
+    (by simpa [transferToSlot, transferSenderSlotI] using hcs.unshared _ (Ne.symm hne))]
   rfl
 
-/-- Recipient's post-balance: `balOf evm to + value`. -/
-theorem balOf_transferPostState_to (hcs : BalClean evm.executionEnv.source)
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
-    (hne : evm.executionEnv.source ≠ AccountAddress.ofNat (transferToWord I).toNat)
-    (hfit : transferNewToNat evm I < UInt256.size) :
-    balOf (transferPostState evm I) (AccountAddress.ofNat (transferToWord I).toNat) =
-      balOf evm (AccountAddress.ofNat (transferToWord I).toNat) + (transferValueWord I).toNat := by
-  obtain ⟨acc', hX⟩ := storageStore_find_codeOwner evm evm.executionEnv.codeOwner
-    (transferSenderSlot evm) (transferDebitWord evm I) hco
-  rw [balOf]
-  simp only [transferPostState, transferAfterDebitState, storageStore_codeOwner]
-  rw [show erc20BalanceOfSlot (KeyValue.address (AccountAddress.ofNat (transferToWord I).toNat))
+/-- Recipient's post-balance: `balOf s to + value`. -/
+theorem balOf_transferPostSlots_to (hcs : BalClean E.source)
+    (hne : E.source ≠ AccountAddress.ofNat (transferToWord I).toNat)
+    (hfit : transferNewToNatOf s E I < UInt256.size) :
+    balOf (transferPostSlots s E I) (AccountAddress.ofNat (transferToWord I).toNat) =
+      balOf s (AccountAddress.ofNat (transferToWord I).toNat) + (transferValueWord I).toNat := by
+  rw [balOf, show erc20BalanceOfSlot (KeyValue.address (AccountAddress.ofNat (transferToWord I).toNat))
         = transferToSlot I from rfl]
-  rw [storageLoad_storageStore_self _ _ _ _ hX, transferNewToWord_toNat evm I hfit,
-    transferNewToNat, transferToBalanceWord_toNat evm I hcs hne]
+  unfold transferPostSlots
+  rw [SlotMap.load_store_self, transferNewToWordOf_toNat s E I hfit, transferNewToNatOf,
+    transferToBalanceOf_toNat s E I hcs hne]
 
-/-- Caller's post-balance: `balOf evm from - value`. -/
-theorem balOf_transferPostState_from
+/-- Caller's post-balance: `balOf s from - value`. -/
+theorem balOf_transferPostSlots_from
     (hct : BalClean (AccountAddress.ofNat (transferToWord I).toNat))
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
-    (hne : evm.executionEnv.source ≠ AccountAddress.ofNat (transferToWord I).toNat) :
-    balOf (transferPostState evm I) evm.executionEnv.source =
-      balOf evm evm.executionEnv.source - (transferValueWord I).toNat := by
+    (hne : E.source ≠ AccountAddress.ofNat (transferToWord I).toNat) :
+    balOf (transferPostSlots s E I) E.source =
+      balOf s E.source - (transferValueWord I).toNat := by
   rw [balOf]
-  simp only [transferPostState, transferAfterDebitState, storageStore_codeOwner]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferToSlot, transferSenderSlot] using hct.unshared _ hne)]
-  rw [show erc20BalanceOfSlot (KeyValue.address evm.executionEnv.source) = transferSenderSlot evm
-        from rfl]
-  rw [storageLoad_storageStore_self _ _ _ _ hco, transferDebitWord_toNat evm I]
+  unfold transferPostSlots
+  rw [SlotMap.load_store_ne _ _
+    (by simpa [transferToSlot, transferSenderSlotI] using hct.unshared _ hne)]
+  unfold transferDebitSlots
+  rw [show erc20BalanceOfSlot (KeyValue.address E.source) = transferSenderSlotI E from rfl,
+    SlotMap.load_store_self, transferDebitOf_toNat s E I]
 
 /-- Any third party's balance is untouched by `transfer`. -/
-theorem balOf_transferPostState_other (hcs : BalClean evm.executionEnv.source)
+theorem balOf_transferPostSlots_other (hcs : BalClean E.source)
     (hct : BalClean (AccountAddress.ofNat (transferToWord I).toNat)) (a : AccountAddress)
-    (hat : a ≠ AccountAddress.ofNat (transferToWord I).toNat) (has : a ≠ evm.executionEnv.source) :
-    balOf (transferPostState evm I) a = balOf evm a := by
+    (hat : a ≠ AccountAddress.ofNat (transferToWord I).toNat) (has : a ≠ E.source) :
+    balOf (transferPostSlots s E I) a = balOf s a := by
   rw [balOf, balOf]
-  simp only [transferPostState, transferAfterDebitState, storageStore_codeOwner]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferToSlot] using hct.unshared a hat)]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferSenderSlot] using hcs.unshared a has)]
+  unfold transferPostSlots transferDebitSlots
+  rw [SlotMap.load_store_ne _ _ (by simpa [transferToSlot] using hct.unshared a hat),
+    SlotMap.load_store_ne _ _ (by simpa [transferSenderSlotI] using hcs.unshared a has)]
 
-/-- **Pointwise balance effect of `transfer`** between distinct accounts: the post-state balances
-    are exactly the pre-state balances with `value` moved from the caller to the recipient. -/
-theorem balOf_transferPostState (hcs : BalClean evm.executionEnv.source)
+/-- **Pointwise balance effect of `transfer`** between distinct accounts: the post balances are
+    exactly the pre balances with `value` moved from the caller to the recipient. -/
+theorem balOf_transferPostSlots (hcs : BalClean E.source)
     (hct : BalClean (AccountAddress.ofNat (transferToWord I).toNat))
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
-    (hne : evm.executionEnv.source ≠ AccountAddress.ofNat (transferToWord I).toNat)
-    (hfit : transferNewToNat evm I < UInt256.size) :
-    balOf (transferPostState evm I) =
+    (hne : E.source ≠ AccountAddress.ofNat (transferToWord I).toNat)
+    (hfit : transferNewToNatOf s E I < UInt256.size) :
+    balOf (transferPostSlots s E I) =
       Function.update
-        (Function.update (balOf evm) evm.executionEnv.source
-          (balOf evm evm.executionEnv.source - (transferValueWord I).toNat))
+        (Function.update (balOf s) E.source (balOf s E.source - (transferValueWord I).toNat))
         (AccountAddress.ofNat (transferToWord I).toNat)
-        (balOf evm (AccountAddress.ofNat (transferToWord I).toNat) +
+        (balOf s (AccountAddress.ofNat (transferToWord I).toNat) +
           (transferValueWord I).toNat) := by
   funext a
   by_cases hat : a = AccountAddress.ofNat (transferToWord I).toNat
   · subst hat
-    rw [Function.update_self, balOf_transferPostState_to evm I hcs hco hne hfit]
-  · by_cases has : a = evm.executionEnv.source
+    rw [Function.update_self, balOf_transferPostSlots_to s E I hcs hne hfit]
+  · by_cases has : a = E.source
     · subst has
       rw [Function.update_of_ne hat, Function.update_self,
-        balOf_transferPostState_from evm I hct hco hne]
+        balOf_transferPostSlots_from s E I hct hne]
     · rw [Function.update_of_ne hat, Function.update_of_ne has,
-        balOf_transferPostState_other evm I hcs hct a hat has]
+        balOf_transferPostSlots_other s E I hcs hct a hat has]
 
 /-! ### Self-transfer (`to = msg.sender`) -/
 
 theorem transferToSlot_eq_of_self
-    (hself : evm.executionEnv.source = AccountAddress.ofNat (transferToWord I).toNat) :
-    transferToSlot I = transferSenderSlot evm := by
-  simp only [transferToSlot, transferSenderSlot, hself]
+    (hself : E.source = AccountAddress.ofNat (transferToWord I).toNat) :
+    transferToSlot I = transferSenderSlotI E := by
+  simp only [transferToSlot, transferSenderSlotI, hself]
 
 /-- A self-transfer credits back exactly what it debited. -/
-theorem transferNewToNat_of_self {acc : Account}
-    (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
-    (hself : evm.executionEnv.source = AccountAddress.ofNat (transferToWord I).toNat)
-    (henough : (transferValueWord I).toNat ≤ balOf evm evm.executionEnv.source) :
-    transferNewToNat evm I = balOf evm evm.executionEnv.source := by
-  rw [transferNewToNat, transferToBalanceWord, transferToSlot_eq_of_self evm I hself,
-    transferAfterDebitState, storageLoad_storageStore_self _ _ _ _ hco, transferDebitWord_toNat]
+theorem transferNewToNatOf_of_self
+    (hself : E.source = AccountAddress.ofNat (transferToWord I).toNat)
+    (henough : (transferValueWord I).toNat ≤ balOf s E.source) :
+    transferNewToNatOf s E I = balOf s E.source := by
+  rw [transferNewToNatOf, transferToBalanceOf, transferToSlot_eq_of_self E I hself,
+    transferDebitSlots, SlotMap.load_store_self, transferDebitOf_toNat]
   omega
 
 /-- **Pointwise balance effect of a self-transfer**: no balance changes. -/
-theorem balOf_transferPostState_self (hcs : BalClean evm.executionEnv.source)
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
-    (hself : evm.executionEnv.source = AccountAddress.ofNat (transferToWord I).toNat)
-    (henough : (transferValueWord I).toNat ≤ balOf evm evm.executionEnv.source) :
-    balOf (transferPostState evm I) = balOf evm := by
+theorem balOf_transferPostSlots_self (hcs : BalClean E.source)
+    (hself : E.source = AccountAddress.ofNat (transferToWord I).toNat)
+    (henough : (transferValueWord I).toNat ≤ balOf s E.source) :
+    balOf (transferPostSlots s E I) = balOf s := by
   funext a
-  by_cases ha : a = evm.executionEnv.source
+  by_cases ha : a = E.source
   · subst ha
-    obtain ⟨acc', hX⟩ := storageStore_find_codeOwner evm evm.executionEnv.codeOwner
-      (transferSenderSlot evm) (transferDebitWord evm I) hco
-    have hfit : transferNewToNat evm I < UInt256.size := by
-      rw [transferNewToNat_of_self evm I hco hself henough]
+    have hfit : transferNewToNatOf s E I < UInt256.size := by
+      rw [transferNewToNatOf_of_self s E I hself henough]
       exact Fin.isLt _
     rw [balOf]
-    simp only [transferPostState, transferAfterDebitState, storageStore_codeOwner]
-    rw [show erc20BalanceOfSlot (KeyValue.address evm.executionEnv.source) = transferToSlot I from
-      (transferToSlot_eq_of_self evm I hself).symm]
-    rw [storageLoad_storageStore_self _ _ _ _ hX, transferNewToWord_toNat evm I hfit,
-      transferNewToNat_of_self evm I hco hself henough]
+    unfold transferPostSlots
+    rw [show erc20BalanceOfSlot (KeyValue.address E.source) = transferToSlot I from
+      (transferToSlot_eq_of_self E I hself).symm]
+    rw [SlotMap.load_store_self, transferNewToWordOf_toNat s E I hfit,
+      transferNewToNatOf_of_self s E I hself henough]
   · rw [balOf, balOf]
-    simp only [transferPostState, transferAfterDebitState, storageStore_codeOwner]
-    rw [transferToSlot_eq_of_self evm I hself]
-    rw [storageLoad_storageStore_ne _ _ _ _ _
-          (by simpa [transferSenderSlot] using hcs.unshared a ha),
-        storageLoad_storageStore_ne _ _ _ _ _
-          (by simpa [transferSenderSlot] using hcs.unshared a ha)]
-
-/-! ### Missing contract account -/
-
-/-- Without a contract account every storage write is a no-op. -/
-theorem transferPostState_of_missing
-    (hmiss : evm.accountMap.get? evm.executionEnv.codeOwner = none) :
-    transferPostState evm I = evm := by
-  simp only [transferPostState, transferAfterDebitState]
-  rw [storageStore_noop_of_missing _ _ _ _ hmiss, storageStore_noop_of_missing _ _ _ _ hmiss]
+    unfold transferPostSlots transferDebitSlots
+    rw [transferToSlot_eq_of_self E I hself]
+    rw [SlotMap.load_store_ne _ _ (by simpa [transferSenderSlotI] using hcs.unshared a ha),
+      SlotMap.load_store_ne _ _ (by simpa [transferSenderSlotI] using hcs.unshared a ha)]
 
 /-- **`transfer` preserves the supply invariant**, for any sender and recipient (including
     `to = msg.sender`), whenever its two `require`/range checks pass. -/
-theorem transfer_preserves_inv (hcs : BalClean evm.executionEnv.source)
+theorem transfer_preserves_inv (hcs : BalClean E.source)
     (hct : BalClean (AccountAddress.ofNat (transferToWord I).toNat))
-    (henough : (transferValueWord I).toNat ≤ balOf evm evm.executionEnv.source)
-    (hfit : transferNewToNat evm I < UInt256.size)
-    (hInv : Inv evm) : Inv (transferPostState evm I) := by
-  rcases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with _ | acc
-  · rw [transferPostState_of_missing evm I hacc]; exact hInv
-  · unfold Inv totalBalances at *
-    rw [totalSupplyVal_transferPostState evm I hcs hct, hInv]
-    by_cases hself : evm.executionEnv.source = AccountAddress.ofNat (transferToWord I).toNat
-    · rw [balOf_transferPostState_self evm I hcs hacc hself henough]
-    · rw [balOf_transferPostState evm I hcs hct hacc hself hfit]
-      exact (sum_transfer_eq (balOf evm) hself (transferValueWord I).toNat henough).symm
+    (henough : (transferValueWord I).toNat ≤ balOf s E.source)
+    (hfit : transferNewToNatOf s E I < UInt256.size)
+    (hInv : Inv s) : Inv (transferPostSlots s E I) := by
+  unfold Inv totalBalances at *
+  rw [totalSupplyVal_transferPostSlots s E I hcs hct, hInv]
+  by_cases hself : E.source = AccountAddress.ofNat (transferToWord I).toNat
+  · rw [balOf_transferPostSlots_self s E I hcs hself henough]
+  · rw [balOf_transferPostSlots s E I hcs hct hself hfit]
+    exact (sum_transfer_eq (balOf s) hself (transferValueWord I).toNat henough).symm
 
 end Transfer
 
@@ -261,35 +214,29 @@ and from `totalSupply` — so it perturbs neither side of the invariant. -/
 
 section Approve
 
-variable (evm : EVM.State) (I : ExecutionEnv)
+variable (s : SlotMap) (evm : EVM.State) (I : ExecutionEnv)
 
-theorem approvePostState_executionEnv :
-    (approvePostState evm I).executionEnv = evm.executionEnv := by
-  simp only [approvePostState, storageStore_codeOwner]
-
-theorem balOf_approvePostState
+theorem balOf_approveSlots
     (hca : AllowClean evm.executionEnv.source (AccountAddress.ofNat (approveSpenderWord I).toNat))
     (a : AccountAddress) :
-    balOf (approvePostState evm I) a = balOf evm a := by
+    balOf (approveSlots s evm I) a = balOf s a := by
   rw [balOf, balOf]
-  simp only [approvePostState, storageStore_codeOwner]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [approveSlot] using (hca.ne_balanceOf a).symm)]
+  unfold approveSlots
+  rw [SlotMap.load_store_ne _ _ (by simpa [approveSlot] using (hca.ne_balanceOf a).symm)]
 
-theorem totalSupplyVal_approvePostState
+theorem totalSupplyVal_approveSlots
     (hca : AllowClean evm.executionEnv.source (AccountAddress.ofNat (approveSpenderWord I).toNat)) :
-    totalSupplyVal (approvePostState evm I) = totalSupplyVal evm := by
-  simp only [totalSupplyVal, approvePostState, storageStore_codeOwner]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [approveSlot] using hca.ne_supply.symm)]
+    totalSupplyVal (approveSlots s evm I) = totalSupplyVal s := by
+  unfold totalSupplyVal approveSlots
+  rw [SlotMap.load_store_ne _ _ (by simpa [approveSlot] using hca.ne_supply.symm)]
 
 /-- **`approve` preserves the supply invariant** (it touches no balance and not `totalSupply`). -/
 theorem approve_preserves_inv
     (hca : AllowClean evm.executionEnv.source (AccountAddress.ofNat (approveSpenderWord I).toNat))
-    (hInv : Inv evm) : Inv (approvePostState evm I) := by
+    (hInv : Inv s) : Inv (approveSlots s evm I) := by
   unfold Inv totalBalances at *
-  rw [totalSupplyVal_approvePostState evm I hca, hInv]
-  exact Finset.sum_congr rfl (fun a _ => (balOf_approvePostState evm I hca a).symm)
+  rw [totalSupplyVal_approveSlots s evm I hca, hInv]
+  exact Finset.sum_congr rfl (fun a _ => (balOf_approveSlots s evm I hca a).symm)
 
 end Approve
 
@@ -302,163 +249,126 @@ disjoint write to frame past. -/
 
 section TransferFrom
 
-variable (evm : EVM.State) (I : ExecutionEnv)
-
-theorem transferFromPostState_executionEnv :
-    (transferFromPostState evm I).executionEnv = evm.executionEnv := by
-  simp only [transferFromPostState, transferFromAfterBalanceState,
-    transferFromAfterAllowanceState, storageStore_codeOwner]
-
-theorem transferFromPostState_codeOwner :
-    (transferFromPostState evm I).executionEnv.codeOwner = evm.executionEnv.codeOwner := by
-  simp only [transferFromPostState, transferFromAfterBalanceState,
-    transferFromAfterAllowanceState, storageStore_codeOwner]
+variable (s : SlotMap) (E I : ExecutionEnv)
 
 /-- The recipient's pre-balance under `transferFrom`, read through the allowance and `from` writes. -/
-theorem transferFromToBalanceWord_toNat
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source)
+theorem transferFromToBalanceOf_toNat
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
     (hcf : BalClean (AccountAddress.ofNat (transferFromFromWord I).toNat))
     (hft : AccountAddress.ofNat (transferFromFromWord I).toNat ≠
       AccountAddress.ofNat (transferFromToWord I).toNat) :
-    (transferFromToBalanceWord evm I).toNat =
-      balOf evm (AccountAddress.ofNat (transferFromToWord I).toNat) := by
-  simp only [transferFromToBalanceWord, transferFromAfterBalanceState,
-    transferFromAfterAllowanceState, balOf]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromToSlot, transferFromFromSlot] using hcf.unshared _ hft.symm)]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromToSlot, transferFromAllowanceSlot] using
-          (hca.ne_balanceOf (AccountAddress.ofNat (transferFromToWord I).toNat)).symm)]
+    (transferFromToBalanceOf s E I).toNat =
+      balOf s (AccountAddress.ofNat (transferFromToWord I).toNat) := by
+  unfold transferFromToBalanceOf transferFromAfterBalanceSlots transferFromAllowanceSlots balOf
+  rw [SlotMap.load_store_ne _ _
+      (by simpa [transferFromToSlot, transferFromFromSlot] using hcf.unshared _ hft.symm),
+    SlotMap.load_store_ne _ _
+      (by simpa [transferFromToSlot, transferFromAllowanceSlot] using
+        (hca.ne_balanceOf (AccountAddress.ofNat (transferFromToWord I).toNat)).symm)]
   rfl
 
-/-- The `from`-balance debit value: `balOf evm from - value` (read past the allowance write). -/
-theorem transferFromBalanceDebitWord_toNat
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source) :
-    (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm I) I).toNat =
-      balOf evm (AccountAddress.ofNat (transferFromFromWord I).toNat) -
+/-- The `from`-balance debit value: `balOf s from - value` (read past the allowance write). -/
+theorem transferFromBalanceDebitOf_toNat
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source) :
+    (transferFromBalanceDebitOf (transferFromAllowanceSlots s E I) I).toNat =
+      balOf s (AccountAddress.ofNat (transferFromFromWord I).toNat) -
         (transferFromValueWord I).toNat := by
-  have hval : (transferFromFromBalanceWord (transferFromAfterAllowanceState evm I) I) =
-      transferFromFromBalanceWord evm I := by
-    simp only [transferFromFromBalanceWord, transferFromAfterAllowanceState,
-      storageStore_codeOwner]
-    rw [storageLoad_storageStore_ne _ _ _ _ _
-          (by simpa [transferFromFromSlot, transferFromAllowanceSlot] using
-            (hca.ne_balanceOf (AccountAddress.ofNat (transferFromFromWord I).toNat)).symm)]
-  simp only [transferFromBalanceDebitWord, hval]
-  exact ulit_toNat' _ (lt_of_le_of_lt (Nat.sub_le _ _) (transferFromFromBalanceWord evm I).val.isLt)
+  have hval : transferFromFromBalanceOf (transferFromAllowanceSlots s E I) I =
+      transferFromFromBalanceOf s I := by
+    unfold transferFromFromBalanceOf transferFromAllowanceSlots
+    rw [SlotMap.load_store_ne _ _
+      (by simpa [transferFromFromSlot, transferFromAllowanceSlot] using
+        (hca.ne_balanceOf (AccountAddress.ofNat (transferFromFromWord I).toNat)).symm)]
+  unfold transferFromBalanceDebitOf
+  rw [hval]
+  exact ulit_toNat' _ (lt_of_le_of_lt (Nat.sub_le _ _) (transferFromFromBalanceOf s I).val.isLt)
 
-/-- Recipient's post-balance under `transferFrom`: `balOf evm to + value`. -/
-theorem balOf_transferFromPostState_to
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source)
+/-- Recipient's post-balance under `transferFrom`: `balOf s to + value`. -/
+theorem balOf_transferFromPostSlots_to
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
     (hcf : BalClean (AccountAddress.ofNat (transferFromFromWord I).toNat))
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
     (hft : AccountAddress.ofNat (transferFromFromWord I).toNat ≠
       AccountAddress.ofNat (transferFromToWord I).toNat)
-    (hfit : transferFromNewToNat evm I < UInt256.size) :
-    balOf (transferFromPostState evm I) (AccountAddress.ofNat (transferFromToWord I).toNat) =
-      balOf evm (AccountAddress.ofNat (transferFromToWord I).toNat) +
+    (hfit : transferFromNewToNatOf s E I < UInt256.size) :
+    balOf (transferFromPostSlots s E I) (AccountAddress.ofNat (transferFromToWord I).toNat) =
+      balOf s (AccountAddress.ofNat (transferFromToWord I).toNat) +
         (transferFromValueWord I).toNat := by
-  obtain ⟨_, hcoA⟩ := storageStore_find_codeOwner evm evm.executionEnv.codeOwner
-    (transferFromAllowanceSlot evm I) (transferFromAllowanceDebitWord evm I) hco
-  obtain ⟨_, hcoB⟩ := storageStore_find_codeOwner (transferFromAfterAllowanceState evm I)
-    evm.executionEnv.codeOwner (transferFromFromSlot I)
-    (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm I) I) hcoA
-  rw [balOf, transferFromPostState_codeOwner, transferFromPostState]
-  rw [show erc20BalanceOfSlot (KeyValue.address (AccountAddress.ofNat (transferFromToWord I).toNat))
+  rw [balOf, show erc20BalanceOfSlot (KeyValue.address (AccountAddress.ofNat (transferFromToWord I).toNat))
         = transferFromToSlot I from rfl]
-  rw [storageLoad_storageStore_self (transferFromAfterBalanceState evm I)
-        evm.executionEnv.codeOwner (transferFromToSlot I) (transferFromNewToWord evm I) hcoB]
-  rw [transferFromNewToWord_toNat evm I hfit, transferFromNewToNat,
-    transferFromToBalanceWord_toNat evm I hca hcf hft]
+  unfold transferFromPostSlots
+  rw [SlotMap.load_store_self, transferFromNewToWordOf_toNat s E I hfit, transferFromNewToNatOf,
+    transferFromToBalanceOf_toNat s E I hca hcf hft]
 
-/-- Sender's (`from`) post-balance under `transferFrom`: `balOf evm from - value`. -/
-theorem balOf_transferFromPostState_from
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source)
+/-- Sender's (`from`) post-balance under `transferFrom`: `balOf s from - value`. -/
+theorem balOf_transferFromPostSlots_from
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
     (hct : BalClean (AccountAddress.ofNat (transferFromToWord I).toNat))
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
     (hft : AccountAddress.ofNat (transferFromFromWord I).toNat ≠
       AccountAddress.ofNat (transferFromToWord I).toNat) :
-    balOf (transferFromPostState evm I) (AccountAddress.ofNat (transferFromFromWord I).toNat) =
-      balOf evm (AccountAddress.ofNat (transferFromFromWord I).toNat) -
+    balOf (transferFromPostSlots s E I) (AccountAddress.ofNat (transferFromFromWord I).toNat) =
+      balOf s (AccountAddress.ofNat (transferFromFromWord I).toNat) -
         (transferFromValueWord I).toNat := by
-  obtain ⟨_, hcoA⟩ := storageStore_find_codeOwner evm evm.executionEnv.codeOwner
-    (transferFromAllowanceSlot evm I) (transferFromAllowanceDebitWord evm I) hco
-  rw [balOf, transferFromPostState_codeOwner, transferFromPostState]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromToSlot, transferFromFromSlot] using hct.unshared _ hft)]
-  rw [transferFromAfterBalanceState]
+  rw [balOf]
+  unfold transferFromPostSlots
+  rw [SlotMap.load_store_ne _ _
+    (by simpa [transferFromToSlot, transferFromFromSlot] using hct.unshared _ hft)]
+  unfold transferFromAfterBalanceSlots
   rw [show erc20BalanceOfSlot (KeyValue.address (AccountAddress.ofNat (transferFromFromWord I).toNat))
-        = transferFromFromSlot I from rfl]
-  rw [storageLoad_storageStore_self (transferFromAfterAllowanceState evm I)
-        evm.executionEnv.codeOwner (transferFromFromSlot I)
-        (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm I) I) hcoA]
-  rw [transferFromBalanceDebitWord_toNat evm I hca]
+        = transferFromFromSlot I from rfl,
+    SlotMap.load_store_self, transferFromBalanceDebitOf_toNat s E I hca]
 
 /-- Any third party's balance is untouched by `transferFrom`. -/
-theorem balOf_transferFromPostState_other
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source)
+theorem balOf_transferFromPostSlots_other
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
     (hcf : BalClean (AccountAddress.ofNat (transferFromFromWord I).toNat))
     (hct : BalClean (AccountAddress.ofNat (transferFromToWord I).toNat)) (a : AccountAddress)
     (hfrom : a ≠ AccountAddress.ofNat (transferFromFromWord I).toNat)
     (hto : a ≠ AccountAddress.ofNat (transferFromToWord I).toNat) :
-    balOf (transferFromPostState evm I) a = balOf evm a := by
-  rw [balOf, balOf, transferFromPostState_codeOwner, transferFromPostState,
-    transferFromAfterBalanceState, transferFromAfterAllowanceState]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromToSlot] using hct.unshared a hto)]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromFromSlot] using hcf.unshared a hfrom)]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromAllowanceSlot] using (hca.ne_balanceOf a).symm)]
+    balOf (transferFromPostSlots s E I) a = balOf s a := by
+  rw [balOf, balOf]
+  unfold transferFromPostSlots transferFromAfterBalanceSlots transferFromAllowanceSlots
+  rw [SlotMap.load_store_ne _ _ (by simpa [transferFromToSlot] using hct.unshared a hto),
+    SlotMap.load_store_ne _ _ (by simpa [transferFromFromSlot] using hcf.unshared a hfrom),
+    SlotMap.load_store_ne _ _
+      (by simpa [transferFromAllowanceSlot] using (hca.ne_balanceOf a).symm)]
 
 /-- **Pointwise balance effect of `transferFrom`** between distinct accounts. -/
-theorem balOf_transferFromPostState
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source)
+theorem balOf_transferFromPostSlots
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
     (hcf : BalClean (AccountAddress.ofNat (transferFromFromWord I).toNat))
     (hct : BalClean (AccountAddress.ofNat (transferFromToWord I).toNat))
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
     (hft : AccountAddress.ofNat (transferFromFromWord I).toNat ≠
       AccountAddress.ofNat (transferFromToWord I).toNat)
-    (hfit : transferFromNewToNat evm I < UInt256.size) :
-    balOf (transferFromPostState evm I) =
+    (hfit : transferFromNewToNatOf s E I < UInt256.size) :
+    balOf (transferFromPostSlots s E I) =
       Function.update
-        (Function.update (balOf evm) (AccountAddress.ofNat (transferFromFromWord I).toNat)
-          (balOf evm (AccountAddress.ofNat (transferFromFromWord I).toNat) -
+        (Function.update (balOf s) (AccountAddress.ofNat (transferFromFromWord I).toNat)
+          (balOf s (AccountAddress.ofNat (transferFromFromWord I).toNat) -
             (transferFromValueWord I).toNat))
         (AccountAddress.ofNat (transferFromToWord I).toNat)
-        (balOf evm (AccountAddress.ofNat (transferFromToWord I).toNat) +
+        (balOf s (AccountAddress.ofNat (transferFromToWord I).toNat) +
           (transferFromValueWord I).toNat) := by
   funext a
   by_cases hat : a = AccountAddress.ofNat (transferFromToWord I).toNat
   · subst hat
-    rw [Function.update_self, balOf_transferFromPostState_to evm I hca hcf hco hft hfit]
+    rw [Function.update_self, balOf_transferFromPostSlots_to s E I hca hcf hft hfit]
   · by_cases haf : a = AccountAddress.ofNat (transferFromFromWord I).toNat
     · subst haf
       rw [Function.update_of_ne hat, Function.update_self,
-        balOf_transferFromPostState_from evm I hca hct hco hft]
+        balOf_transferFromPostSlots_from s E I hca hct hft]
     · rw [Function.update_of_ne hat, Function.update_of_ne haf,
-        balOf_transferFromPostState_other evm I hca hcf hct a haf hat]
+        balOf_transferFromPostSlots_other s E I hca hcf hct a haf hat]
 
-theorem totalSupplyVal_transferFromPostState
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source)
+theorem totalSupplyVal_transferFromPostSlots
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
     (hcf : BalClean (AccountAddress.ofNat (transferFromFromWord I).toNat))
     (hct : BalClean (AccountAddress.ofNat (transferFromToWord I).toNat)) :
-    totalSupplyVal (transferFromPostState evm I) = totalSupplyVal evm := by
-  simp only [totalSupplyVal, transferFromPostState, transferFromAfterBalanceState,
-    transferFromAfterAllowanceState, storageStore_codeOwner]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromToSlot] using hct.ne_supply.symm)]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromFromSlot] using hcf.ne_supply.symm)]
-  rw [storageLoad_storageStore_ne _ _ _ _ _
-        (by simpa [transferFromAllowanceSlot] using hca.ne_supply.symm)]
+    totalSupplyVal (transferFromPostSlots s E I) = totalSupplyVal s := by
+  unfold totalSupplyVal transferFromPostSlots transferFromAfterBalanceSlots
+    transferFromAllowanceSlots
+  rw [SlotMap.load_store_ne _ _ (by simpa [transferFromToSlot] using hct.ne_supply.symm),
+    SlotMap.load_store_ne _ _ (by simpa [transferFromFromSlot] using hcf.ne_supply.symm),
+    SlotMap.load_store_ne _ _ (by simpa [transferFromAllowanceSlot] using hca.ne_supply.symm)]
 
 /-! ### Self-transfer (`from = to`) -/
 
@@ -469,108 +379,78 @@ theorem transferFromToSlot_eq_of_self
   simp only [transferFromToSlot, transferFromFromSlot, hself]
 
 /-- A self-`transferFrom` credits back exactly what it debited. -/
-theorem transferFromNewToNat_of_self
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source) {acc : Account}
-    (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
+theorem transferFromNewToNatOf_of_self
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
     (hself : AccountAddress.ofNat (transferFromFromWord I).toNat =
       AccountAddress.ofNat (transferFromToWord I).toNat)
     (henough : (transferFromValueWord I).toNat ≤
-      balOf evm (AccountAddress.ofNat (transferFromFromWord I).toNat)) :
-    transferFromNewToNat evm I = balOf evm (AccountAddress.ofNat (transferFromFromWord I).toNat) := by
-  obtain ⟨_, hcoA⟩ := storageStore_find_codeOwner evm evm.executionEnv.codeOwner
-    (transferFromAllowanceSlot evm I) (transferFromAllowanceDebitWord evm I) hco
-  rw [transferFromNewToNat, transferFromToBalanceWord, transferFromToSlot_eq_of_self I hself,
-    transferFromAfterBalanceState,
-    storageLoad_storageStore_self (transferFromAfterAllowanceState evm I) evm.executionEnv.codeOwner
-      (transferFromFromSlot I) (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm I) I)
-      hcoA,
-    transferFromBalanceDebitWord_toNat evm I hca]
+      balOf s (AccountAddress.ofNat (transferFromFromWord I).toNat)) :
+    transferFromNewToNatOf s E I = balOf s (AccountAddress.ofNat (transferFromFromWord I).toNat) := by
+  rw [transferFromNewToNatOf, transferFromToBalanceOf, transferFromToSlot_eq_of_self I hself,
+    transferFromAfterBalanceSlots, SlotMap.load_store_self,
+    transferFromBalanceDebitOf_toNat s E I hca]
   omega
 
 /-- **Pointwise balance effect of a self-`transferFrom`**: no balance changes. -/
-theorem balOf_transferFromPostState_self
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source)
-    (hcf : BalClean (AccountAddress.ofNat (transferFromFromWord I).toNat)) {acc : Account}
-    (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc)
+theorem balOf_transferFromPostSlots_self
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
+    (hcf : BalClean (AccountAddress.ofNat (transferFromFromWord I).toNat))
     (hself : AccountAddress.ofNat (transferFromFromWord I).toNat =
       AccountAddress.ofNat (transferFromToWord I).toNat)
     (henough : (transferFromValueWord I).toNat ≤
-      balOf evm (AccountAddress.ofNat (transferFromFromWord I).toNat)) :
-    balOf (transferFromPostState evm I) = balOf evm := by
+      balOf s (AccountAddress.ofNat (transferFromFromWord I).toNat)) :
+    balOf (transferFromPostSlots s E I) = balOf s := by
   funext a
   by_cases ha : a = AccountAddress.ofNat (transferFromFromWord I).toNat
   · subst ha
-    obtain ⟨_, hcoA⟩ := storageStore_find_codeOwner evm evm.executionEnv.codeOwner
-      (transferFromAllowanceSlot evm I) (transferFromAllowanceDebitWord evm I) hco
-    obtain ⟨_, hcoB⟩ := storageStore_find_codeOwner (transferFromAfterAllowanceState evm I)
-      evm.executionEnv.codeOwner (transferFromFromSlot I)
-      (transferFromBalanceDebitWord (transferFromAfterAllowanceState evm I) I) hcoA
-    have hfit : transferFromNewToNat evm I < UInt256.size := by
-      rw [transferFromNewToNat_of_self evm I hca hco hself henough]
+    have hfit : transferFromNewToNatOf s E I < UInt256.size := by
+      rw [transferFromNewToNatOf_of_self s E I hca hself henough]
       exact Fin.isLt _
-    rw [balOf, transferFromPostState_codeOwner, transferFromPostState]
+    rw [balOf]
+    unfold transferFromPostSlots
     rw [show erc20BalanceOfSlot
           (KeyValue.address (AccountAddress.ofNat (transferFromFromWord I).toNat))
         = transferFromToSlot I from (transferFromToSlot_eq_of_self I hself).symm]
-    rw [storageLoad_storageStore_self (transferFromAfterBalanceState evm I)
-          evm.executionEnv.codeOwner (transferFromToSlot I) (transferFromNewToWord evm I) hcoB]
-    rw [transferFromNewToWord_toNat evm I hfit,
-      transferFromNewToNat_of_self evm I hca hco hself henough]
-  · rw [balOf, balOf, transferFromPostState_codeOwner, transferFromPostState,
-      transferFromAfterBalanceState, transferFromAfterAllowanceState]
+    rw [SlotMap.load_store_self, transferFromNewToWordOf_toNat s E I hfit,
+      transferFromNewToNatOf_of_self s E I hca hself henough]
+  · rw [balOf, balOf]
+    unfold transferFromPostSlots transferFromAfterBalanceSlots transferFromAllowanceSlots
     rw [transferFromToSlot_eq_of_self I hself]
-    rw [storageLoad_storageStore_ne _ _ _ _ _
-          (by simpa [transferFromFromSlot] using hcf.unshared a ha)]
-    rw [storageLoad_storageStore_ne _ _ _ _ _
-          (by simpa [transferFromFromSlot] using hcf.unshared a ha)]
-    rw [storageLoad_storageStore_ne _ _ _ _ _
-          (by simpa [transferFromAllowanceSlot] using
-            (hca.ne_balanceOf a).symm)]
-
-/-! ### Missing contract account -/
-
-theorem transferFromPostState_of_missing
-    (hmiss : evm.accountMap.get? evm.executionEnv.codeOwner = none) :
-    transferFromPostState evm I = evm := by
-  simp only [transferFromPostState, transferFromAfterBalanceState, transferFromAfterAllowanceState]
-  rw [storageStore_noop_of_missing _ _ _ _ hmiss, storageStore_noop_of_missing _ _ _ _ hmiss,
-    storageStore_noop_of_missing _ _ _ _ hmiss]
+    rw [SlotMap.load_store_ne _ _ (by simpa [transferFromFromSlot] using hcf.unshared a ha),
+      SlotMap.load_store_ne _ _ (by simpa [transferFromFromSlot] using hcf.unshared a ha),
+      SlotMap.load_store_ne _ _
+        (by simpa [transferFromAllowanceSlot] using (hca.ne_balanceOf a).symm)]
 
 /-- **`transferFrom` preserves the supply invariant**, for any `from` and `to` (including
     `from = to`), whenever its checks pass. -/
 theorem transferFrom_preserves_inv
-    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat)
-      evm.executionEnv.source)
+    (hca : AllowClean (AccountAddress.ofNat (transferFromFromWord I).toNat) E.source)
     (hcf : BalClean (AccountAddress.ofNat (transferFromFromWord I).toNat))
     (hct : BalClean (AccountAddress.ofNat (transferFromToWord I).toNat))
     (henough : (transferFromValueWord I).toNat ≤
-      balOf evm (AccountAddress.ofNat (transferFromFromWord I).toNat))
-    (hfit : transferFromNewToNat evm I < UInt256.size)
-    (hInv : Inv evm) : Inv (transferFromPostState evm I) := by
-  rcases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with _ | acc
-  · rw [transferFromPostState_of_missing evm I hacc]; exact hInv
-  · unfold Inv totalBalances at *
-    rw [totalSupplyVal_transferFromPostState evm I hca hcf hct, hInv]
-    by_cases hself : AccountAddress.ofNat (transferFromFromWord I).toNat =
-        AccountAddress.ofNat (transferFromToWord I).toNat
-    · rw [balOf_transferFromPostState_self evm I hca hcf hacc hself henough]
-    · rw [balOf_transferFromPostState evm I hca hcf hct hacc hself hfit]
-      exact (sum_transfer_eq (balOf evm) hself (transferFromValueWord I).toNat henough).symm
+      balOf s (AccountAddress.ofNat (transferFromFromWord I).toNat))
+    (hfit : transferFromNewToNatOf s E I < UInt256.size)
+    (hInv : Inv s) : Inv (transferFromPostSlots s E I) := by
+  unfold Inv totalBalances at *
+  rw [totalSupplyVal_transferFromPostSlots s E I hca hcf hct, hInv]
+  by_cases hself : AccountAddress.ofNat (transferFromFromWord I).toNat =
+      AccountAddress.ofNat (transferFromToWord I).toNat
+  · rw [balOf_transferFromPostSlots_self s E I hca hcf hself henough]
+  · rw [balOf_transferFromPostSlots s E I hca hcf hct hself hfit]
+    exact (sum_transfer_eq (balOf s) hself (transferFromValueWord I).toNat henough).symm
 
 end TransferFrom
 
 /-! ## The constructor establishes the invariant (base case)
 
 `constructor(initialSupply)` mints `initialSupply` to the deployer and sets `totalSupply`
-(`erc20CtorPostState`, from `Examples/ERC20/Correct`).  From a fresh deploy state (all balances
-zero) the result satisfies `Inv`: the only non-zero balance is the deployer's, equal to
+(`erc20CtorSlots`, from `Examples/ERC20/Correct`).  From a fresh deploy state (all balances zero)
+the result satisfies `Inv`: the only non-zero balance is the deployer's, equal to
 `totalSupply`. -/
 
 section Constructor
 
-variable (evm : EVM.State)
+variable (s : SlotMap) (E : ExecutionEnv)
 
 /-- A single mint to `x` of a state with otherwise-zero balances sums to that mint. -/
 theorem totalBalances_update_zero {α : Type*} [Fintype α] [DecidableEq α] (f : α → ℕ) (x : α)
@@ -579,55 +459,30 @@ theorem totalBalances_update_zero {α : Type*} [Fintype α] [DecidableEq α] (f 
   rw [Finset.sum_update_of_mem (Finset.mem_univ x),
     Finset.sum_eq_zero (fun a ha => hz a (by simpa using (Finset.mem_sdiff.mp ha).2)), Nat.add_zero]
 
-theorem erc20CtorPostState_executionEnv (s : UInt256) :
-    (erc20CtorPostState evm s).executionEnv = evm.executionEnv := by
-  simp only [erc20CtorPostState, erc20CtorBalancePostState, storageStore_codeOwner]
-
-theorem balOf_erc20CtorPostState (s : UInt256) (hsup : SupplyClean)
-    (hcd : BalClean evm.executionEnv.source)
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc) :
-    balOf (erc20CtorPostState evm s) =
-      Function.update (balOf evm) evm.executionEnv.source s.toNat := by
+theorem balOf_erc20CtorSlots (v : UInt256) (hsup : SupplyClean) (hcd : BalClean E.source) :
+    balOf (erc20CtorSlots s E v) = Function.update (balOf s) E.source v.toNat := by
   funext a
-  by_cases ha : a = evm.executionEnv.source
+  by_cases ha : a = E.source
   · subst ha
     rw [balOf]
-    simp only [erc20CtorPostState, erc20CtorBalancePostState, storageStore_codeOwner]
-    rw [storageLoad_storageStore_ne _ _ _ _ _ hcd.ne_supply]
-    rw [storageLoad_storageStore_self _ _ _ _ hco, Function.update_self]
+    unfold erc20CtorSlots erc20CtorBalanceSlots
+    rw [SlotMap.load_store_ne _ _ hcd.ne_supply, SlotMap.load_store_self, Function.update_self]
   · rw [Function.update_of_ne ha, balOf, balOf]
-    simp only [erc20CtorPostState, erc20CtorBalancePostState, storageStore_codeOwner]
-    rw [storageLoad_storageStore_ne _ _ _ _ _ (hsup a)]
-    rw [storageLoad_storageStore_ne _ _ _ _ _ (hcd.unshared a ha)]
+    unfold erc20CtorSlots erc20CtorBalanceSlots
+    rw [SlotMap.load_store_ne _ _ (hsup a), SlotMap.load_store_ne _ _ (hcd.unshared a ha)]
 
-theorem totalSupplyVal_erc20CtorPostState (s : UInt256)
-    {acc : Account} (hco : evm.accountMap.get? evm.executionEnv.codeOwner = some acc) :
-    totalSupplyVal (erc20CtorPostState evm s) = s.toNat := by
-  obtain ⟨_, h2⟩ := storageStore_find_codeOwner evm evm.executionEnv.codeOwner
-    (erc20BalanceOfSlot (.address evm.executionEnv.source)) s hco
-  simp only [totalSupplyVal, erc20CtorPostState, erc20CtorBalancePostState, storageStore_codeOwner]
-  rw [storageLoad_storageStore_self _ _ _ _ h2]
-
-theorem erc20CtorPostState_of_missing (s : UInt256)
-    (hmiss : evm.accountMap.get? evm.executionEnv.codeOwner = none) :
-    erc20CtorPostState evm s = evm := by
-  simp only [erc20CtorPostState, erc20CtorBalancePostState]
-  rw [storageStore_noop_of_missing _ _ _ _ hmiss]
-  exact storageStore_noop_of_missing _ _ _ _ hmiss
+theorem totalSupplyVal_erc20CtorSlots (v : UInt256) :
+    totalSupplyVal (erc20CtorSlots s E v) = v.toNat := by
+  unfold totalSupplyVal erc20CtorSlots
+  rw [SlotMap.load_store_self]
 
 /-- **The constructor establishes `Inv`** from a fresh (all-balances-zero) deploy state. -/
-theorem constructor_establishes_inv (s : UInt256) (hsup : SupplyClean)
-    (hcd : BalClean evm.executionEnv.source)
-    (hzero : ∀ a, balOf evm a = 0) : Inv (erc20CtorPostState evm s) := by
-  rcases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with _ | acc
-  · rw [erc20CtorPostState_of_missing evm s hacc]
-    unfold Inv totalBalances
-    rw [totalSupplyVal_of_missing evm hacc]
-    exact (Finset.sum_eq_zero (fun a _ => hzero a)).symm
-  · unfold Inv totalBalances
-    rw [totalSupplyVal_erc20CtorPostState evm s hacc,
-      balOf_erc20CtorPostState evm s hsup hcd hacc,
-      totalBalances_update_zero (balOf evm) evm.executionEnv.source s.toNat (fun a _ => hzero a)]
+theorem constructor_establishes_inv (v : UInt256) (hsup : SupplyClean)
+    (hcd : BalClean E.source)
+    (hzero : ∀ a, balOf s a = 0) : Inv (erc20CtorSlots s E v) := by
+  unfold Inv totalBalances
+  rw [totalSupplyVal_erc20CtorSlots s E v, balOf_erc20CtorSlots s E v hsup hcd,
+    totalBalances_update_zero (balOf s) E.source v.toNat (fun a _ => hzero a)]
 
 end Constructor
 

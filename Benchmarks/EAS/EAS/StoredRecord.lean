@@ -6,7 +6,7 @@ set_option maxRecDepth 10000
 
 def storedAttestationRecord (evm : EVM.State) (word : UInt256) : AttestationRecord :=
   let slot := dbSlot word
-  let load := EVM.storageLoad evm evm.executionEnv.codeOwner
+  let load := evm.storage.load
   { uid := load slot, schema := load (slot+⟨1⟩)
     time := UInt256.land (load (slot+⟨2⟩)) ⟨18446744073709551615⟩
     expirationTime := UInt256.land (UInt256.shiftRight (load (slot+⟨2⟩)) ⟨64⟩) ⟨18446744073709551615⟩
@@ -20,8 +20,8 @@ def storedAttestationRecord (evm : EVM.State) (word : UInt256) : AttestationReco
 theorem storedAttestationRecord_value (evm : EVM.State) (word : UInt256) :
     (storedAttestationRecord evm word).value =
       attestationValue evm word (.bytes (attestationPayload evm word)) := by
-  simp only [attestationValue, attestationStoredFields, storageLocLoad_bytes32_own,
-    attestationU64_read, storageLocLoad_address_offset0_own, attestationBool_read, wordToElemBool,
+  simp only [attestationValue, attestationStoredFields, storageLocLoad_bytes32,
+    attestationU64_read, storageLocLoad_address_offset0, attestationBool_read, wordToElemBool,
     show (8*(0 : Fin 32).val) = 0 from rfl, wordShiftRight_zero]
   rfl
 
@@ -40,7 +40,7 @@ theorem storedAttestationRecord_words (evm : EVM.State) (word : UInt256) :
     rw [← keyValueToWord_address, keyValueToWord_address_ofNat_mask,
       u256_land_comm solcAddrMask, maskTwice]
   simp only [AttestationRecord.words, storedAttestationRecord, ha, nonzeroBool_word,
-    storageLoad_eq_solcSlotWord]
+    storage_load_eq_solcSlotWord]
   rfl
 
 theorem copyStoredOutputMemory_preserve (evm : EVM.State) (word heap : UInt256) (mem : ByteArray)

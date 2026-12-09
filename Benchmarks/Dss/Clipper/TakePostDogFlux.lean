@@ -861,16 +861,16 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOk (v : ClipperImmutables)
           .int (Int.ofNat lotNew.toNat)]
         (true, evmFlux, outFlux) true)
     (hacc : evmFlux.accountMap.get? evmFlux.executionEnv.codeOwner = some acc)
-    (hlen : Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩)
+    (hlen : evmFlux.storage.load ⟨11⟩ ≠ ⟨0⟩)
     (heq :
       clipperYankArgWord I =
-        Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+        evmFlux.storage.load
           (clipperYankActiveSlot
             (UInt256.sub
-              (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)))
+              (evmFlux.storage.load ⟨11⟩) ⟨1⟩)))
     (hperm : evmFlux.executionEnv.perm = true) :
     let lastIndex :=
-      UInt256.sub (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+      UInt256.sub (evmFlux.storage.load ⟨11⟩) ⟨1⟩
     let evmRemove :=
       clipperYankDeleteSaleState (clipperYankRemovePopState evmFlux lastIndex) I
     let frameRemoveRet : Frame :=
@@ -895,7 +895,7 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOk (v : ClipperImmutables)
                 .assign .storage (salesF (.var "id") "lot") (.var "lot") ] ],
         .assign .storage lockedRef (.intLit 0) ]
       (.ok frameRemoveRet
-        (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro lastIndex evmRemove frameRemoveRet
   let digsRetFrame : Frame :=
     Frame.mk contract (clipperTakeLocalsDigsRet evmLoc evmRead evmVat I price slice owe0 owe
@@ -920,7 +920,7 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOk (v : ClipperImmutables)
         (clipperEvalVat v evmDog digsRetFrame.locals) hargs hcallFlux
         (clipperTakeDecodeFluxVoid outFlux))
   let move :=
-    Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+    evmFlux.storage.load
       (clipperYankActiveSlot lastIndex)
   have hremoveBody :
       ExecFuncBody config
@@ -995,17 +995,17 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOk (v : ClipperImmutables)
   have hassign :
       assignStorageRef? config frameRemoveRet evmRemove .storage lockedRef (.int 0) =
         .ok (frameRemoveRet,
-          Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩) := by
+          evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩)) := by
     simpa [frameRemoveRet] using
-      assign_clipperLocked v evmRemove frameRemoveRet.locals hlocked ⟨0⟩
+      assign_clipperLockedPlain v evmRemove frameRemoveRet.locals hlocked ⟨0⟩
   have hunlock :
       ExecStmt config frameRemoveRet evmRemove
         (.assign .storage lockedRef (.intLit 0))
         (.ok frameRemoveRet
-          (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+          (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
     exact ExecStmt.assign (hperm := Or.inr (by
       simpa only [evmRemove, clipperYankDeleteSaleState, clipperYankRemovePopState,
-        storageStore_executionEnv] using hperm)) hzero hassign
+        setStorage_executionEnv] using hperm)) hzero hassign
   exact ExecBlock.consNormal hlotIte (ExecBlock.consNormal hunlock ExecBlock.nil)
 
 end Benchmarks.Dss.Clipper

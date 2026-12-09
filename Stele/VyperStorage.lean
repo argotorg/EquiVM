@@ -44,7 +44,7 @@ def vyperLength? (layout : StorageLayout) (bounds : VyperBounds)
     | some (.dynamic _) | some (.bytes _) => .ok ()
     | _ => .error .storageError : EvalResult Unit)
   let slot ← EvalResult.ofOption .storageError (vyperAnchor? layout er)
-  pure (SlotMap.load s slot).toNat
+  pure (s.load slot).toNat
 
 /-- Check each index in a reference before the locator can reach outside its allocation. -/
 def vyperCheckSteps? (layout : StorageLayout) (bounds : VyperBounds)
@@ -77,7 +77,7 @@ def vyperReadDataWords (s : SlotMap) (header : EVM.Word)
   | 0 => ByteArray.empty
   | n + 1 =>
       let slot := header + Ethereum.UInt256.ofNat (1 + index)
-      (SlotMap.load s slot).toByteArray ++
+      (s.load slot).toByteArray ++
         vyperReadDataWords s header (index + 1) n
 
 def vyperWriteDataWords (s : SlotMap) (header : EVM.Word)
@@ -86,7 +86,7 @@ def vyperWriteDataWords (s : SlotMap) (header : EVM.Word)
   | n + 1 =>
       let slot := header + Ethereum.UInt256.ofNat (1 + index)
       let word := Ethereum.uInt256OfByteArray (bytes.readWithPadding (index * 32) 32)
-      let s' := SlotMap.store s slot word
+      let s' := s.store slot word
       vyperWriteDataWords s' header bytes (index + 1) n
 
 def vyperReadBytes? (layout : StorageLayout) (bounds : VyperBounds)
@@ -104,7 +104,7 @@ def vyperWriteBytes? (layout : StorageLayout) (bounds : VyperBounds)
     let _ ← vyperLength? layout bounds s er
     let header ← EvalResult.ofOption .storageError (vyperAnchor? layout er)
     let written := vyperWriteDataWords s header bytes 0 ((bytes.size + 31) / 32)
-    pure (SlotMap.store written header
+    pure (written.store header
       (Ethereum.UInt256.ofNat bytes.size))
 
 mutual
@@ -126,7 +126,7 @@ def vyperClearRaw? (layout : StorageLayout) (bounds : VyperBounds)
   | .dynamicArray _ | .bytes | .string => do
       let _ ← vyperLength? layout bounds s er
       let slot ← EvalResult.ofOption .storageError (vyperAnchor? layout er)
-      pure (SlotMap.store s slot ⟨0⟩)
+      pure (s.store slot ⟨0⟩)
   termination_by ty => (sizeOf ty, 0)
 
 def vyperClearFields? (layout : StorageLayout) (bounds : VyperBounds)
@@ -178,7 +178,7 @@ def vyperWriteRaw? (layout : StorageLayout) (bounds : VyperBounds)
         let _ ← vyperLength? layout bounds s er
         let s' ← vyperWriteArray? layout bounds s er elem 0 values
         let slot ← EvalResult.ofOption .storageError (vyperAnchor? layout er)
-        pure (SlotMap.store s' slot
+        pure (s'.store slot
           (Ethereum.UInt256.ofNat values.length))
   | .bytes, .bytes bytes
   | .string, .bytes bytes => vyperWriteBytes? layout bounds s er bytes
@@ -286,7 +286,7 @@ def vyperPushStorage? (layout : StorageLayout) (bounds : VyperBounds)
         let s' ← vyperWriteRaw? layout bounds s
           { er with steps := er.steps ++ [.aindex (.int length)] } elem item
         let slot ← EvalResult.ofOption .storageError (vyperAnchor? layout er)
-        pure (SlotMap.store s' slot
+        pure (s'.store slot
           (Ethereum.UInt256.ofNat (length + 1)))
   | .dynamicArray _, none => .error .typeError
   | _, _ => .error .typeError
@@ -299,7 +299,7 @@ def vyperPopStorage? (layout : StorageLayout) (bounds : VyperBounds)
       let length ← vyperLength? layout bounds s er
       if length == 0 then .revert else do
         let slot ← EvalResult.ofOption .storageError (vyperAnchor? layout er)
-        pure (SlotMap.store s slot
+        pure (s.store slot
           (Ethereum.UInt256.ofNat (length - 1)))
   | _ => .error .typeError
 

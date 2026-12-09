@@ -89,30 +89,30 @@ theorem vaultNoSelectorMatches {I : ExecutionEnv}
 
 theorem vaultCorrect (v : VaultImmutables) :
     runtimeRefinement config (deployedRuntime v) contract (immStore v) := by
-  refine ⟨fun σ σ₀ g A I hcode hsize ↦ ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hexists ↦ ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases h0 : selIs I (vaultSelBytes 0)
-    · exact vaultSweepBody v hcode hsize hwv h0
+    · exact vaultSweepBody v hcode hsize hwv h0 hexists
     · by_cases h1 : selIs I (vaultSelBytes 1)
-      · exact vaultCountBody v hcode hsize hwv h1
+      · exact vaultCountBody v hcode hsize hwv h1 hexists
       · by_cases h2 : selIs I (vaultSelBytes 2)
-        · exact vaultFeeBpsBody v hcode hsize hwv h2
+        · exact vaultFeeBpsBody v hcode hsize hwv h2 hexists
         · by_cases h3 : selIs I (vaultSelBytes 3)
-          · exact vaultBalancesBody v hcode hsize hwv h3
+          · exact vaultBalancesBody v hcode hsize hwv h3 hexists
           · by_cases h4 : selIs I (vaultSelBytes 4)
-            · exact vaultTotalBody v hcode hsize hwv h4
+            · exact vaultTotalBody v hcode hsize hwv h4 hexists
             · by_cases h5 : selIs I (vaultSelBytes 5)
-              · exact vaultWithdrawBody v hcode hsize hwv h5
+              · exact vaultWithdrawBody v hcode hsize hwv h5 hexists
               · by_cases h6 : selIs I (vaultSelBytes 6)
-                · exact vaultDropLastBody v hcode hsize hwv h6
+                · exact vaultDropLastBody v hcode hsize hwv h6 hexists
                 · by_cases h7 : selIs I (vaultSelBytes 7)
-                  · exact vaultOwnerBody v hcode hsize hwv h7
+                  · exact vaultOwnerBody v hcode hsize hwv h7 hexists
                   · by_cases h8 : selIs I (vaultSelBytes 8)
-                    · exact vaultDepositBody v hcode hsize hwv h8
+                    · exact vaultDepositBody v hcode hsize hwv h8 hexists
                     · by_cases h9 : selIs I (vaultSelBytes 9)
-                      · exact vaultDepositorsBody v hcode hsize hwv h9
+                      · exact vaultDepositorsBody v hcode hsize hwv h9 hexists
                       · by_cases h10 : selIs I (vaultSelBytes 10)
-                        · exact vaultTokenBody v hcode hsize hwv h10
+                        · exact vaultTokenBody v hcode hsize hwv h10 hexists
                         · exact vaultNoDispatch v hcode hsize hwv (vaultNoSelectorMatches h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10)
   · exact vaultNonPayable v hcode hwv
 

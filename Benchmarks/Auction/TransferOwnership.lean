@@ -9,64 +9,71 @@ set_option maxRecDepth 100000
 
 namespace Auction
 
-theorem transferOwnershipBodySplit (evm : EVM.State) (value : UInt256)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
+theorem transferOwnershipBodySplit {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (value : UInt256)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (ho : solcSourceWord evm₀.executionEnv = ownerWordOf s)
     (hc : value.toNat < EVM.addressModulus) (hz : value ≠ ⟨0⟩) :
-    (evm.executionEnv.perm = true → ExecTransitionBody auctionConfig auctionContract evm
+    (evm₀.executionEnv.perm = true → ExecTransitionBody auctionConfig auctionContract
+      (evm₀.setStorage s)
       ((∅ : Store).insert "newOwner" (.address (AccountAddress.ofNat value.toNat)))
       transferOwnershipTransition.body
       (.returned
         { contract := auctionContract
           locals := (∅ : Store).insert "newOwner" (.address (AccountAddress.ofNat value.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨151⟩
-          (setAddressOffset0Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨151⟩) value)) none)) ∧
-      (evm.executionEnv.perm = false → ExecTransitionBody auctionConfig auctionContract evm
+        (evm₀.setStorage (ownerSlots s value)) none)) ∧
+      (evm₀.executionEnv.perm = false → ExecTransitionBody auctionConfig auctionContract
+      (evm₀.setStorage s)
       ((∅ : Store).insert "newOwner" (.address (AccountAddress.ofNat value.toNat)))
       transferOwnershipTransition.body .staticViolation) := by
   let locals := (∅ : Store).insert "newOwner" (.address (AccountAddress.ofNat value.toNat))
+  have hwv' : (evm₀.setStorage s).executionEnv.weiValue = ⟨0⟩ := by
+    simpa only [setStorage_executionEnv] using hwv
   have hvalue : evalExpr? auctionConfig { contract := auctionContract, locals := locals }
-      evm (.var "newOwner") = .ok (.address (AccountAddress.ofNat value.toNat)) := by
+      (evm₀.setStorage s) (.var "newOwner") =
+        .ok (.address (AccountAddress.ofNat value.toNat)) := by
     simp [locals, evalExpr?, EvalResult.ofOption]
-  have hassign := assignOwner evm locals value (by simp [locals]) hc
+  have hassign := assignOwner hex s locals value (by simp [locals]) hc
   have hprefix {result : ExecResult}
       (htail : ExecBlock auctionConfig { contract := auctionContract, locals := locals }
-        evm (transferOwnershipTransition.body.drop 3) result) :
+        (evm₀.setStorage s) (transferOwnershipTransition.body.drop 3) result) :
       ExecBlock auctionConfig { contract := auctionContract, locals := locals }
-        evm transferOwnershipTransition.body result := by
-    apply ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv))
-    apply ExecBlock.consNormal (ExecStmt.requireTrue (evalOwnerEq_true evm _ (by simp [locals]) ho))
+        (evm₀.setStorage s) transferOwnershipTransition.body result := by
+    apply ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv'))
+    apply ExecBlock.consNormal (ExecStmt.requireTrue
+      (evalOwnerEq_true (evm₀.setStorage s) _ (by simp [locals])
+        (by rw [storage_setStorage hex, setStorage_executionEnv]; exact ho)))
     apply ExecBlock.consNormal (ExecStmt.requireTrue (evalAddressNeZero_true
       (by simp [locals, evalExpr?, EvalResult.ofOption])
       (fun h ↦ hz ((canonicalAddress_eq_zero_iff value hc).mp h))))
     exact htail
   constructor
   · intro hperm
-    exact ExecFuncBody.execBlockOK (hprefix (assignStorageBlock hvalue hassign hperm))
+    exact ExecFuncBody.execBlockOK (hprefix (assignStorageBlock hvalue hassign
+      (by simpa only [setStorage_executionEnv] using hperm)))
   · intro hperm
     exact ExecFuncBody.execBlockStatic
-      (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hvalue hassign hperm)))
+      (hprefix (ExecBlock.consStatic (ExecStmt.assignStatic hvalue hassign
+        (by simpa only [setStorage_executionEnv] using hperm))))
 
-theorem transferOwnershipBody (evm : EVM.State) (value : UInt256)
-    (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
+theorem transferOwnershipBody {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (value : UInt256)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (ho : solcSourceWord evm₀.executionEnv = ownerWordOf s)
     (hc : value.toNat < EVM.addressModulus) (hz : value ≠ ⟨0⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody auctionConfig auctionContract evm
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody auctionConfig auctionContract (evm₀.setStorage s)
       ((∅ : Store).insert "newOwner" (.address (AccountAddress.ofNat value.toNat)))
       transferOwnershipTransition.body
       (.returned
         { contract := auctionContract
           locals := (∅ : Store).insert "newOwner" (.address (AccountAddress.ofNat value.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨151⟩
-          (setAddressOffset0Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨151⟩) value)) none) :=
-  (transferOwnershipBodySplit evm value hwv ho hc hz).1 hperm
+        (evm₀.setStorage (ownerSlots s value)) none) :=
+  (transferOwnershipBodySplit hex s value hwv ho hc hz).1 hperm
 
 theorem transferOwnershipZeroBodyReverts (evm : EVM.State) (value : UInt256)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (ho : solcSourceWord evm.executionEnv = ownerWord evm.accountMap evm.executionEnv)
+    (ho : solcSourceWord evm.executionEnv = ownerWordOf evm.storage)
     (hz : value = ⟨0⟩) :
     ExecTransitionBody auctionConfig auctionContract evm
       ((∅ : Store).insert "newOwner" (.address (AccountAddress.ofNat value.toNat)))
@@ -160,8 +167,12 @@ theorem transferOwnershipZeroX {I g s0 value R rdata acc k C}
 theorem transferOwnershipBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = auctionBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (entryBytes 19))
-    (hreach : EntryReached 19 σ σ₀ A I g) :
+    (hreach : EntryReached 19 σ σ₀ A I g)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor auctionConfig auctionContract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
   by_cases hwv : I.weiValue = ⟨0⟩
   · have hd := dispatchEntry 19 hsel
     have hsz := calldata_size_ge_of_selIs I (entryBytes 19) (entryBytes_size 19) hsel
@@ -182,28 +193,31 @@ theorem transferOwnershipBodyCore {σ σ₀ A I} {g : UInt256}
             (by jump_dest) (by evm_ov)
           have rd2698 := evm_run rd947 with [jumpdest, push2 ⟨2698⟩, jump (by jump_dest)]
           by_cases ho : solcSourceWord I = ownerWord σ I
-          · obtain ⟨_, _, rd2740⟩ := ownerAllowed 6 rd2698 ho (by evm_ov)
+          · have hoS : solcSourceWord I = ownerWordOf acc.storage := by
+              rw [← ownerWord_of_get? hacc]; exact ho
+            obtain ⟨_, _, rd2740⟩ := ownerAllowed 6 rd2698 ho (by evm_ov)
             by_cases hz : calldataWord I.calldata 4 = ⟨0⟩
             · have hbody := transferOwnershipZeroBodyReverts
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (calldataWord I.calldata 4) hwv ho hz
+                (calldataWord I.calldata 4) hwv
+                (by rw [ownerWordOf_initState]; exact ho) hz
               exact (transferOwnershipZeroX rd2740 hz (by evm_ov)).reEquivExecutionRevert
                 hcode hd hdec hbody
             · rcases transferOwnershipNonzeroXSplit rd2740 hc hz
                 (by jump_dest) (by evm_ov) with
                 ⟨_hperm, _, _, rd413⟩ | ⟨hperm, hstatic⟩
               swap
-              · exact hstatic.reEquivStaticHalt hcode hd hdec
-                  ((transferOwnershipBodySplit
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    (calldataWord I.calldata 4) hwv ho hc hz).2 hperm)
-              have hbody := transferOwnershipBody (hperm := _hperm)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                (calldataWord I.calldata 4) hwv ho hc hz
+              · have hs := (transferOwnershipBodySplit hex acc.storage
+                  (calldataWord I.calldata 4) hwv hoS hc hz).2 hperm
+                rw [hself] at hs
+                exact hstatic.reEquivStaticHalt hcode hd hdec hs
+              have hbody := transferOwnershipBody (hperm := _hperm) hex acc.storage
+                (calldataWord I.calldata 4) hwv hoS hc hz
+              rw [hself] at hbody
               exact (auctionStop rd413 (by evm_ov)).reEquivExecutionGen
-                hcode hd hdec hbody (by
-                  rw [storageStore_accountMap]
-                  rfl)
+                hcode hd hdec hbody
+                (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc,
+                  solcSlotWord_of_get? hacc]; rfl)
                 (.fallthrough rfl rfl (by native_decide))
           · have hbody : ExecTransitionBody auctionConfig auctionContract
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -211,7 +225,7 @@ theorem transferOwnershipBodyCore {σ σ₀ A I} {g : UInt256}
                   (.address (AccountAddress.ofNat (calldataWord I.calldata 4).toNat)))
                 transferOwnershipTransition.body .reverted := by
               apply ownerBodyReverts _ _ _ hwv
-              · exact ho
+              · rw [ownerWordOf_initState]; exact ho
               · simp
             exact (ownerDenied 6 rd2698 ho (by evm_ov)).reEquivExecutionRevert
               hcode hd hdec hbody

@@ -31,7 +31,7 @@ theorem daiTotalSupplyBodyReturns (evm : EVM.State)
     ExecTransitionBody config contract evm totalSupplyStore totalSupplyTransition.body
       (.returned { contract := contract, locals := totalSupplyStore } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             totalSupplyStorageSlot).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -43,7 +43,7 @@ theorem daiTotalSupplyBodyReturns (evm : EVM.State)
         (t := .int uint256Int)
         (loc := wordLoc totalSupplyStorageSlot (.int uint256Int))
         (value := .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             totalSupplyStorageSlot).toNat))
         (hbase := by
           simp [totalSupplyStore, totalSupplyRef])
@@ -54,7 +54,7 @@ theorem daiTotalSupplyBodyReturns (evm : EVM.State)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256_own evm totalSupplyStorageSlot)])
+            storageLocLoad_uint256 evm.storage totalSupplyStorageSlot)])
 
 /-! ## EVM trace -/
 
@@ -95,11 +95,12 @@ theorem daiTotalSupplyBodyCoreOk
         (.returned { contract := contract, locals := totalSupplyStore }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (totalSupplyWord σ I).toNat))])) := by
-    simpa [totalSupplyWord, totalSupplyStorageSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       daiTotalSupplyBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         (by simp only [initState]; exact hwv)
+    rw [storage_initState_load] at h
+    simpa [totalSupplyWord, totalSupplyStorageSlot] using h
   exact (daiX_totalSupply_ok (g := Sat256.ofUInt256 g) hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

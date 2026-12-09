@@ -36,9 +36,10 @@ theorem offchain_alias_resolve {evm : EVM.State} {locals imms : Store} {revoker 
 
 
 def offchainStore (evm : EVM.State) (revoker : AccountAddress) (word time : UInt256) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner (offchainSlot (keyValueToWord (.address revoker)) word)
-    (setLowWord (EVM.storageLoad evm evm.executionEnv.codeOwner
-      (offchainSlot (keyValueToWord (.address revoker)) word)) time 64)
+  evm.setStorage (evm.storage.store
+    (offchainSlot (keyValueToWord (.address revoker)) word)
+    (setLowWord (evm.storage.load
+      (offchainSlot (keyValueToWord (.address revoker)) word)) time 64))
 
 theorem offchain_alias_read {evm : EVM.State} {locals imms : Store} {revoker : AccountAddress} {word : UInt256}
     (halias : locals.get? "revocations" = some (.storageRef (offchainAliasRoot revoker) offchainAliasType))
@@ -47,7 +48,7 @@ theorem offchain_alias_read {evm : EVM.State} {locals imms : Store} {revoker : A
       (.storage offchainAliasRef) = .ok (.int (Int.ofNat (offchainWord evm revoker word).toNat)) := by
   exact evalExpr_storage_resolved_value (loc := offchainLoc revoker word)
     (offchain_alias_resolve halias hkey) easStorageBackend (offchain_layout revoker word)
-    (storageLocLoad_uint_offset0_own evm (offchainSlot (keyValueToWord (.address revoker)) word)
+    (storageLocLoad_uint_offset0 evm.storage (offchainSlot (keyValueToWord (.address revoker)) word)
       8 ⟨64, by decide⟩ rfl (by decide))
 
 theorem offchain_alias_write {evm : EVM.State} {locals imms : Store} {revoker : AccountAddress} {word time : UInt256}

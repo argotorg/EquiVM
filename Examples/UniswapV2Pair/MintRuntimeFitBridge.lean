@@ -43,10 +43,10 @@ theorem mintFunctionToBalanceNewNat_eq_runtimeMintRecipient
     have hstore := congrArg
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨0⟩
         (solcSlotWordAt ⟨0⟩ σ I + liquidity)) hPost
-    simpa [mintFunctionAfterTotalSupplyState, henv, storageStore_accountMap, hnewSupply]
+    simpa [mintFunctionAfterTotalSupplyState, henv, setStorage_storage_store_accountMap, setStorage_store_accountMap, hnewSupply]
       using hstore
   have henvAfter : (mintFunctionAfterTotalSupplyState evm liquidity).executionEnv = I := by
-    simp [mintFunctionAfterTotalSupplyState, henv, storageStore_executionEnv]
+    simp [mintFunctionAfterTotalSupplyState, henv, setStorage_executionEnv]
   have hslotSource :
       mintFunctionToSlot recipient = mapSlot (UInt256.land recipientWord solcAddrMask) ⟨1⟩ := by
     subst recipient
@@ -62,10 +62,7 @@ theorem mintFunctionToBalanceNewNat_eq_runtimeMintRecipient
         uniswapCodeOwnerStorageWord I
           (sstoreAccountMap I.codeOwner σ ⟨0⟩ (solcSlotWordAt ⟨0⟩ σ I + liquidity))
           (uniswapInternalMintBalanceHashSlot recipientWord mem) := by
-    simpa [-Std.ExtTreeMap.get?_eq_getElem?, mintFunctionToBalanceWord,
-      uniswapCodeOwnerStorageWord, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, henv, henvAfter, hslotSource, hslotRuntime,
-      hafterTotal]
+    simpa [storage_load_eq_solcSlotWord, -Std.ExtTreeMap.get?_eq_getElem?, mintFunctionToBalanceWord, uniswapCodeOwnerStorageWord, henv, henvAfter, hslotSource, hslotRuntime, hafterTotal]
   simp [mintFunctionToBalanceNewNat, hbalanceEq]
 
 end UniswapV2Pair

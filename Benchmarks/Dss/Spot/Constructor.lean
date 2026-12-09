@@ -19,7 +19,8 @@ set_option maxHeartbeats 1000000 in
 theorem spotConstructorCorrect :
     typedConstructorRefinement config spotCreationBytecode contract (fun _ => spotBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm _hacc
+    hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
   rcases spotCtorDeployment_shape hdeploy with ⟨vat, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = spotCtorCode vat := by
@@ -43,53 +44,22 @@ theorem spotConstructorCorrect :
       have hσ' : s.accountMap = σLive := by
         simpa [σWards, σVat, σPar, σLive] using hacc
       rw [hσ'] at hsuccess
-      let evm0s :=
-        initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1s := spotCtorAfterWardsState evm0s
-      let evm2s := spotCtorAfterVatState evm1s vat
-      let evm3s := spotCtorAfterParState evm2s
-      let evm4s := spotCtorAfterLiveState evm3s
       have hslot : wardsSlot (.address I.source) = spotCtorCallerWardsSlot I :=
         spotCtorCallerWardsSlot_eq I
-      have hAccountsWards : σWards = evm1s.accountMap := by
-        simp [σWards, evm1s, evm0s, spotCtorAfterWardsState, initState,
-          storageStore_accountMap, storageStore_executionEnv, hslot]
-      have hOldVat :
-          solcSlotWord σWards I ⟨2⟩ =
-            Stele.EVM.storageLoad evm1s evm1s.executionEnv.codeOwner ⟨2⟩ := by
-        unfold solcSlotWord Stele.EVM.storageLoad
-        rw [hAccountsWards]
-        simp [evm1s, evm0s, spotCtorAfterWardsState, initState,
-          State.lookupAccount, Account.lookupStorage, storageStore_executionEnv]
-      have hAccountsVat : σVat = evm2s.accountMap := by
-        have hvalue :
-            spotCtorVatStored σWards I vat =
-              setAddressOffset0Word
-                (Stele.EVM.storageLoad evm1s evm1s.executionEnv.codeOwner ⟨2⟩)
-                (EVM.word vat.val) := by
-          unfold spotCtorVatStored
-          rw [hOldVat]
-        simp only [σVat, evm2s, spotCtorAfterVatState, storageStore_accountMap]
-        rw [hvalue, ← hAccountsWards]
-        simp [evm1s, evm0s, spotCtorAfterWardsState, initState,
-          storageStore_executionEnv]
-      have hAccountsPar : σPar = evm3s.accountMap := by
-        simp [σPar, evm3s, evm2s, evm1s, evm0s, spotCtorAfterParState,
-          spotCtorAfterVatState, spotCtorAfterWardsState, initState, storageStore_accountMap,
-          storageStore_executionEnv, hAccountsVat]
-      have hAccountsLive : σLive = evm4s.accountMap := by
-        simp [σLive, evm4s, evm3s, evm2s, evm1s, evm0s, spotCtorAfterLiveState,
-          spotCtorAfterParState, spotCtorAfterVatState, spotCtorAfterWardsState, initState,
-          storageStore_accountMap, storageStore_executionEnv, hAccountsPar]
+      have hMap :
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (spotCtorSlots acc.storage I vat)).accountMap = σLive := by
+        rw [setStorage_initState_accountMap hown]
+        dsimp only [σLive, σPar, σVat, σWards, spotCtorVatStored]
+        rw [sstoreAccountMap_of_get? hown, ← hslot]
+        rw [solcSlotWord_insert_storage]
+        simp only [sstoreAccountMap_insert_storage]
+        rfl
       refine typedConstructorRefinementFor.execution hsuccess
-        (by
-          simpa [evm0s, evm1s, evm2s, evm3s, evm4s] using
-            spotSteleCtorExecSuccess (hperm := hperm)
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-              (g := g) vat hwv)
+        (spotSteleCtorExecSuccess (hperm := hperm) (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+          (g := g) hown vat hwv)
         ?_
-      refine ctorResultEquiv.success rfl rfl ?_ rfl
-      exact hAccountsLive
+      exact ctorResultEquiv.success rfl rfl hMap.symm rfl
   · have hrd := spotInitcodeNonpayableRevert
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) vat hcodeCtor hwv

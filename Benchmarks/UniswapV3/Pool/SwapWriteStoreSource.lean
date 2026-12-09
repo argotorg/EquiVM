@@ -113,13 +113,13 @@ theorem swapWriteStoresSource {frame : Frame} {evm : EVM.State}
     ExecStmt.assign (hperm := Or.inr hperm) (evalExpr_var_get hprice) (by
       simpa only [wordOfInt_ofNat_toNat] using
         assignSwapSlotField_frame evm false (Int.ofNat s.price.toNat) hframe hb)
-  have h8 := ExecStmt.assign (hperm := Or.inr (by simpa only [swapSlotFieldState, storeSlot0ObservationField, modifyStorageWord, storageStore_executionEnv] using hperm)) (evalExpr_var_get (cfg := config)
+  have h8 := ExecStmt.assign (hperm := Or.inr (by simpa only [swapSlotFieldState, storeSlot0ObservationField, modifyStorageWord, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm)) (evalExpr_var_get (cfg := config)
     (evm := swapSlotFieldState evm false s.price) htick)
     (assignSwapSlotField_frame _ true s.tick hframe hb)
-  have h9 := ExecStmt.assign (hperm := Or.inr (by simpa only [swapSlotFieldState, storeSlot0ObservationField, modifyStorageWord, storageStore_executionEnv] using hperm)) (evalExpr_var_get (cfg := config)
+  have h9 := ExecStmt.assign (hperm := Or.inr (by simpa only [swapSlotFieldState, storeSlot0ObservationField, modifyStorageWord, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm)) (evalExpr_var_get (cfg := config)
     (evm := swapSlotFieldState (swapSlotFieldState evm false s.price) true (EVM.wordOfInt s.tick))
     hindex) (assignSlot0ObservationField_frame _ false index hframe hb)
-  have h10 := ExecStmt.assign (hperm := Or.inr (by simpa only [swapSlotFieldState, storeSlot0ObservationField, modifyStorageWord, storageStore_executionEnv] using hperm)) (evalExpr_var_get (cfg := config)
+  have h10 := ExecStmt.assign (hperm := Or.inr (by simpa only [swapSlotFieldState, storeSlot0ObservationField, modifyStorageWord, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm)) (evalExpr_var_get (cfg := config)
     (evm := storeSlot0ObservationField
       (swapSlotFieldState (swapSlotFieldState evm false s.price) true (EVM.wordOfInt s.tick))
       false index) hcard) (assignSlot0ObservationField_frame _ true cardinality hframe hb)

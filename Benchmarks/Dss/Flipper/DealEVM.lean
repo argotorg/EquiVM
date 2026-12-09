@@ -1673,7 +1673,7 @@ theorem flipperDealX_vatPostCall
       (flipperVatEvmAddress_eq_target σ I)
       ?_ ?_
     · simpa [dealFluxArgValsOf, initState, solcSlotWordAt, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord, State.lookupAccount, Account.lookupStorage,
         bidGuyWord, bidLotWord, bidSlotOfWord, bidPackedSlotOfWord, bidBaseOfWord] using
         dealVatFluxCallMem_encode σmem σ I
     · simpa [initState] using hΘ

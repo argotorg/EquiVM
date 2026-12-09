@@ -13,7 +13,7 @@ namespace OpenZeppelinBench.Ownable2Step
 /-- The deployed Ownable2Step benchmark runtime bytecode refines the Stele specification. -/
 theorem ownable2StepCorrect :
     runtimeRefinement config ownable2StepBenchBytecode contract := by
-  refine ⟨fun σ σ₀ g A I hcode hsize _hacc => ?_⟩
+  refine ⟨fun σ σ₀ g A I hcode hsize hexists => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases h0 : selIs I ⟨#[0x71, 0x50, 0x18, 0xa6]⟩
@@ -23,7 +23,7 @@ theorem ownable2StepCorrect :
           (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
           0 (by omega) ⟨89⟩ hcode hwv hsz0 hsize
           hm.1 hm.2 (by jump_dest) (by decide)
-        exact ownable2StepRenounceOwnershipBody hcode hsize hwv h0 hreach
+        exact ownable2StepRenounceOwnershipBody (hexists := hexists) hcode hsize hwv h0 hreach
       · by_cases h1 : selIs I ⟨#[0x79, 0xba, 0x50, 0x97]⟩
         · have hsz1 := ownable2StepAcceptOwnershipSelector_size h1
           have hm := ownable2StepMatches 1 (by omega) hsz1 h1
@@ -31,7 +31,7 @@ theorem ownable2StepCorrect :
             (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
             1 (by omega) ⟨99⟩ hcode hwv hsz1 hsize
             hm.1 hm.2 (by jump_dest) (by decide)
-          exact ownable2StepAcceptOwnershipBody hcode hsize hwv h1 hreach
+          exact ownable2StepAcceptOwnershipBody (hexists := hexists) hcode hsize hwv h1 hreach
         · by_cases h2 : selIs I ⟨#[0x8d, 0xa5, 0xcb, 0x5b]⟩
           · have hsz2 := ownable2StepOwnerSelector_size h2
             have hm := ownable2StepMatches 2 (by omega) hsz2 h2
@@ -55,7 +55,7 @@ theorem ownable2StepCorrect :
                   (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
                   4 (by omega) ⟨164⟩ hcode hwv hsz4
                   hsize hm.1 hm.2 (by jump_dest) (by decide)
-                exact ownable2StepTransferOwnershipBody hcode hsize hwv h4 hreach
+                exact ownable2StepTransferOwnershipBody (hexists := hexists) hcode hsize hwv h4 hreach
               · refine ownable2StepNoDispatch hcode hsize hwv ?_
                 intro i hi
                 interval_cases i

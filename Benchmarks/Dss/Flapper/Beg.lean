@@ -67,8 +67,7 @@ theorem flapperBegBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (begWord σ I).toNat))])) := by
-    simpa [begTransition, begWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       flapperUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := begRef) (er := ({ base := "beg", steps := [] } : EvaledStorageRef))
@@ -76,6 +75,8 @@ theorem flapperBegBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [begRef])
         (by simp [evalStorageRef, evalStorageRefSteps, begRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [begTransition, begWord, solcSlotWordAt] using h
   exact flapperUint256GetterBodyCore (entry := ⟨646⟩) (returnPc := ⟨313⟩)
     (routine := ⟨2975⟩) (slot := ⟨4⟩)
     hcode (flapperDispatchBeg hsel) (flapperDecode_beg hsz)

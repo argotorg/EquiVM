@@ -13,7 +13,7 @@ def assetMembershipChange (initial final : UInt256) : Option Bool :=
 
 def assetMembershipState (evm : EVM.State) (account : AccountAddress)
     (offset : UInt256) (add : Bool) : EVM.State :=
-  let basic := Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot account)
+  let basic := evm.storage.load (userBasicSlot account)
   if offset.toNat < 16 then
     storePackedWord evm (userBasicSlot account)
       (typedBitUpdateWord add ⟨16, by decide⟩ (userBasicFieldWord basic 2) offset.toNat) 29 2
@@ -44,7 +44,7 @@ theorem assetMembershipResult_executionEnv {evm evm' account offset initial fina
     split_ifs at he with ho hp
     · cases he
       unfold assetMembershipState
-      split <;> simp only [storePackedWord, storageStore_executionEnv]
+      split <;> simp only [storePackedWord, setStorage_executionEnv]
     · cases he
       rfl
 

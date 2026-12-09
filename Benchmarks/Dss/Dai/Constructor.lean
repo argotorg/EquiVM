@@ -1016,52 +1016,89 @@ theorem daiCtorDomainValueToWord (chainIdWord thisWord : UInt256) :
     uInt256OfByteArray_eq, fromByteArrayBigEndian, byteArray_toList_eq]
   rfl
 
-def daiCtorPostState (evm : EVM.State) (I : ExecutionEnv)
-    (chainIdWord : UInt256) : EVM.State :=
-  Stele.EVM.storageStore
-    (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (daiCtorWardsSlot I) ⟨1⟩)
-    evm.executionEnv.codeOwner daiCtorDomainSlot
+/-- The storage map after `wards[msg.sender] = 1`. -/
+def daiCtorWardsSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (daiCtorWardsSlot I) ⟨1⟩
+
+/-- The storage map after the whole constructor body. -/
+def daiCtorSlots (s : SlotMap) (I : ExecutionEnv) (chainIdWord : UInt256) : SlotMap :=
+  (daiCtorWardsSlots s I).store daiCtorDomainSlot
     (daiCtorDomainWord chainIdWord (daiCtorThisWord I))
 
-theorem daiCtorAssignWards (evm : EVM.State) (I : ExecutionEnv) (chainId : Int)
-    (hsrc : evm.executionEnv.source = I.source) :
-    assignStorageRef? config (daiCtorFrame chainId) evm
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem daiCtorAssignWards (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (chainId : Int) (hsrc : evm₀.executionEnv.source = I.source) :
+    assignStorageRef? config (daiCtorFrame chainId) (evm₀.setStorage s)
       .storage (wardsRef sender) (.int 1) =
-        .ok (daiCtorFrame chainId,
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner (daiCtorWardsSlot I) ⟨1⟩) := by
+        .ok (daiCtorFrame chainId, evm₀.setStorage (daiCtorWardsSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (loc := wordLoc (daiCtorWardsSlot I) (.int uint256Int)) (hleaf := by exact Or.inl ⟨_, rfl⟩)
       (hbase := daiCtorLocals_get_wards chainId)
-      (her := evalStorageRef_daiCtor_wards evm I chainId hsrc)
+      (her := evalStorageRef_daiCtor_wards _ I chainId (by simpa using hsrc))
       (hty := by
         simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, daiCtorSourceKey,
           uint256St])
       (hloc := by rfl)
   simpa [wordLoc, uint256Loc, uint256Int] using
-    storageLocStore_uint256_own evm (daiCtorWardsSlot I) ⟨1⟩
+    storageLocStore_threaded hex (storageLocStore_uint256 s (daiCtorWardsSlot I) ⟨1⟩)
 
-theorem daiCtorAssignDomain (evm : EVM.State) (I : ExecutionEnv) (chainId : Int)
-    (chainIdWord : UInt256) :
-    assignStorageRef? config (daiCtorFrame chainId) evm
+theorem daiCtorAssignDomain (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv)
+    (chainId : Int) (chainIdWord : UInt256) :
+    assignStorageRef? config (daiCtorFrame chainId) (evm₀.setStorage s)
       .storage domainSeparatorRef
       (.fixedBytes bytes32Width (daiCtorDomainBytes chainIdWord (daiCtorThisWord I))) =
         .ok (daiCtorFrame chainId,
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner daiCtorDomainSlot
-            (daiCtorDomainWord chainIdWord (daiCtorThisWord I))) := by
+          evm₀.setStorage (s.store daiCtorDomainSlot
+            (daiCtorDomainWord chainIdWord (daiCtorThisWord I)))) := by
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
       (ty := bytes32St)
       (loc := wordLoc daiCtorDomainSlot (.bytes bytes32Width)) (hleaf := by exact Or.inl ⟨_, rfl⟩)
       (hbase := daiCtorLocals_get_DOMAIN_SEPARATOR chainId)
-      (her := evalStorageRef_daiCtor_domain evm chainId)
+      (her := evalStorageRef_daiCtor_domain _ chainId)
       (hty := by simp [storageTypeAt?, contract, storageDecls, bytes32St])
       (hloc := by rfl)
-
   simpa [wordLoc, bytes32Loc, bytes32Width] using
-    storageLocStore_bytes32_own evm daiCtorDomainSlot
-      (daiCtorDomainWord chainIdWord (daiCtorThisWord I))
-      (.fixedBytes bytes32Width (daiCtorDomainBytes chainIdWord (daiCtorThisWord I)))
-      (daiCtorDomainValueToWord chainIdWord (daiCtorThisWord I))
+    storageLocStore_threaded hex
+      (storageLocStore_bytes32 s daiCtorDomainSlot
+        (daiCtorDomainWord chainIdWord (daiCtorThisWord I))
+        (.fixedBytes bytes32Width (daiCtorDomainBytes chainIdWord (daiCtorThisWord I)))
+        (daiCtorDomainValueToWord chainIdWord (daiCtorThisWord I)))
+
+theorem daiCtorBodySuccess (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) (chainId : Int)
+    (h0 : 0 ≤ chainId) (hlt : chainId < Int.ofNat (EVM.twoPow 256))
+    (hwv : I.weiValue = ⟨0⟩) (hperm : I.perm = true) :
+    ExecBlock config (daiCtorFrame chainId) (evm₀.setStorage s) constructorDecl.body
+      (.ok (daiCtorFrame chainId)
+        (evm₀.setStorage (daiCtorSlots s I (EVM.word chainId.toNat)))) := by
+  subst henv
+  refine ExecBlock.consNormal (stele' := daiCtorFrame chainId)
+    (evm' := evm₀.setStorage s)
+    (ExecStmt.requireTrue (evalCallvalueEq_true (cfg := config)
+      (stele := daiCtorFrame chainId) (evm := evm₀.setStorage s)
+      (by simpa using hwv))) ?_
+  refine ExecBlock.consNormal (stele' := daiCtorFrame chainId)
+    (evm' := evm₀.setStorage (daiCtorWardsSlots s evm₀.executionEnv)) ?_ ?_
+  · exact ExecStmt.assign (hperm := Or.inr (by simpa using hperm)) (value := .int 1)
+      (by simp [evalExpr?, pure])
+      (daiCtorAssignWards hex s evm₀.executionEnv chainId rfl)
+  · refine ExecBlock.consNormal ?_ ExecBlock.nil
+    exact ExecStmt.assign (hperm := Or.inr (by simpa using hperm))
+      (value := .fixedBytes bytes32Width
+        (daiCtorDomainBytes (EVM.word chainId.toNat) (daiCtorThisWord evm₀.executionEnv)))
+      (by
+        simpa [daiCtorThisWord] using
+          evalExpr_daiCtor_domain
+            (evm₀.setStorage (daiCtorWardsSlots s evm₀.executionEnv))
+            chainId h0 hlt)
+      (daiCtorAssignDomain hex (daiCtorWardsSlots s evm₀.executionEnv) evm₀.executionEnv
+        chainId (EVM.word chainId.toNat))
+
+end Stele
 
 theorem daiSteleCtorExecReverts_nonpayable
     {σ : AccountMap}
@@ -1486,6 +1523,7 @@ theorem daiSteleCtorExecSuccess
     {g : UInt256}
     {A : Substate}
     {I : ExecutionEnv}
+    {acc : Account} (hacc : σ.get? I.codeOwner = some acc)
     (chainId : Int)
     (h0 : 0 ≤ chainId)
     (hlt : chainId < Int.ofNat (EVM.twoPow 256))
@@ -1494,10 +1532,13 @@ theorem daiSteleCtorExecSuccess
     steleCtorExec config contract [.int chainId]
       σ σ₀ g A I
       (.returned (daiCtorFrame chainId)
-        (daiCtorPostState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          I (EVM.word chainId.toNat))
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (daiCtorSlots acc.storage I (EVM.word chainId.toNat)))
         none) := by
+  have hbody := daiCtorBodySuccess
+    (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+    acc.storage (I := I) rfl chainId h0 hlt hwv hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
@@ -1505,46 +1546,13 @@ theorem daiSteleCtorExecSuccess
     ?_ rfl ?_ ?_
   · rfl
   · simp [daiCtorLocals, contract, constructorDecl]
-  · refine ExecFuncBody.execBlockOK ?_
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner (daiCtorWardsSlot I) ⟨1⟩
-    refine ExecBlock.consNormal (stele' := daiCtorFrame chainId) (evm' := evm0)
-      (ExecStmt.requireTrue (evalCallvalueEq_true (cfg := config)
-        (stele := daiCtorFrame chainId) (evm := evm0)
-        (by simpa [evm0, initState] using hwv))) ?_
-    refine ExecBlock.consNormal (stele' := daiCtorFrame chainId) (evm' := evm1) ?_ ?_
-    · exact ExecStmt.assign (hperm := Or.inr hperm) (value := .int 1)
-        (by simp [evalExpr?, pure])
-        (by
-          unfold evm0
-          exact daiCtorAssignWards
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            I chainId (by simp [initState]))
-    · refine ExecBlock.consNormal ?_ ExecBlock.nil
-      exact ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, storageStore_executionEnv] using hperm))
-        (value := .fixedBytes bytes32Width
-          (daiCtorDomainBytes (EVM.word chainId.toNat) (daiCtorThisWord I)))
-        (by
-          unfold evm1 evm0
-          simpa [daiCtorThisWord, storageStore_executionEnv, initState] using
-            evalExpr_daiCtor_domain
-            (Stele.EVM.storageStore
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              I.codeOwner (daiCtorWardsSlot I) ⟨1⟩)
-            chainId h0 hlt)
-        (by
-          unfold evm1 evm0 daiCtorPostState
-          simpa [storageStore_executionEnv, initState] using
-            daiCtorAssignDomain
-              (Stele.EVM.storageStore
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                I.codeOwner (daiCtorWardsSlot I) ⟨1⟩)
-              I chainId (EVM.word chainId.toNat))
+  · exact ExecFuncBody.execBlockOK hbody
 
 theorem daiConstructorCorrect :
     typedConstructorRefinement config daiCreationBytecode contract (fun _ => daiBytecode) := by
   intro σ σ₀ g A I
-      args deployedInitcode hdeploy hcode _hcalldata hperm _hacc
+      args deployedInitcode hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
   rcases daiDeployment_shape hdeploy with ⟨chainId, hargs, h0, hlt, hdeployed⟩
   subst args
   by_cases hwv : I.weiValue = ⟨0⟩
@@ -1564,12 +1572,20 @@ theorem daiConstructorCorrect :
         rw [← hcodeCtor] at hX
         simpa [Sat256.ofUInt256] using hX)
       rw [hacc] at hsuccess
+      have hMap :
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (daiCtorSlots acc.storage I (EVM.word chainId.toNat))).accountMap =
+          sstoreAccountMap I.codeOwner
+            (sstoreAccountMap I.codeOwner σ (daiCtorWardsSlot I) ⟨1⟩)
+            daiCtorDomainSlot (daiCtorDomainWord (EVM.word chainId.toNat) (daiCtorThisWord I)) := by
+        rw [setStorage_initState_accountMap hown, sstoreAccountMap_of_get? hown,
+          sstoreAccountMap_insert_storage]
+        rfl
       refine typedConstructorRefinementFor.execution hsuccess
         (daiSteleCtorExecSuccess (hperm := hperm)
-          (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
+          (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I) hown
           chainId h0 hlt hwv) ?_
-      refine ctorResultEquiv.success rfl rfl ?_ rfl
-      simp [daiCtorPostState, storageStore_accountMap, storageStore_executionEnv, initState]
+      exact ctorResultEquiv.success rfl rfl hMap.symm rfl
   · let tail := (EVM.Word.toBytesBE (EVM.word chainId.toNat)).toByteArray
     have hcodeTail : I.code = daiCreationBytecode ++ tail := by
       rw [hcode, hdeployed]

@@ -47,13 +47,13 @@ theorem uniswapMintAfterUpdateRuntimeReturns
     refine ⟨uniswapLockExitedState evm, _,
       uniswapMintAfterUpdateFeeOffReturn (hperm := by simpa only [henv] using hperm) evm liquidity hfee hliq hunlocked, ?_,
       uniswapMintRuntimeAfterUpdateFeeOffReturns rd3926 hflag hmem hmem64 hperm⟩
-    · simpa only [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap,
+    · simpa only [uniswapLockExitedState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage,
         henv] using congrArg
           (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨12⟩ ⟨1⟩) hAccounts
   | true =>
-    have hslot8 : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+    have hslot8 : evm.storage.load ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σUpd I := by
-      simpa only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+      simpa only [storage_load_eq_solcSlotWord,
         solcSlotWordAt, solcSlotWord, henv, ← hAccounts]
     have hkLastValue :
         mintFeeReserveProductWord (uniswapReserve0Word evm) (uniswapReserve1Word evm) =
@@ -71,15 +71,15 @@ theorem uniswapMintAfterUpdateRuntimeReturns
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σUpd I) reserve112Mask)
             (UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σUpd I) reserve112Shift)
               reserve112Mask))) (mintKLastUpdatedState evm).accountMap := by
-      simpa only [mintKLastUpdatedState, storageStore_accountMap, henv, hkLastValue]
+      simpa only [mintKLastUpdatedState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage, henv, hkLastValue]
         using hKLastAccounts
     refine ⟨uniswapLockExitedState (mintKLastUpdatedState evm), _,
       uniswapMintAfterUpdateFeeOnReturn (hperm := by simpa only [henv] using hperm) evm liquidity hfee hliq hreserve0 hreserve1
         hkLast hunlocked (mintFeeReserveProductNat_source_lt evm), ?_,
       uniswapMintRuntimeAfterUpdateFeeOnReturns rd3926
         (by rw [hflag]; native_decide) (mintFeeReserveProductNat_masked_lt _) hmem hmem64 hperm⟩
-    · simpa only [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap,
-        storageStore_executionEnv, mintKLastUpdatedState, henv]
+    · simpa only [uniswapLockExitedState, uniswapUnlockedState, setStorage_storage_store_accountMap, setStorage_store_storage_setStorage, setStorage_store_accountMap, setStorage_storage,
+        setStorage_executionEnv, mintKLastUpdatedState, henv]
         using congrArg
           (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨12⟩ ⟨1⟩) hAfterKLast
 

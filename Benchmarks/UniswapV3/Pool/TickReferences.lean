@@ -44,7 +44,7 @@ theorem evalTickAliasField (name : Ident) (ty : ABI.ElemType) (loc : StorageLoc)
     (htype : storageTypeStep? tickStorageType (.field name) = some (.elem ty))
     (hloc : storageBackend.locate? ⟨"ticks", [.mindex (.int key), .field name]⟩ = some (.leaf loc)) :
     evalExpr? config {contract := contract, locals := locals, immutables := imms} evm
-      (.storage ⟨bindingName, [.field name]⟩) = .ok (storageLocLoad (Stele.EVM.storage evm) loc) :=
+      (.storage ⟨bindingName, [.field name]⟩) = .ok (storageLocLoad evm.storage loc) :=
   evalExpr_storage_resolved (resolveTickAliasField locals imms evm bindingName name key _ hget htype)
     poolStorageBackend_eq hloc
 
@@ -59,7 +59,7 @@ theorem evalTickAliasCumulative (locals imms : Store) (evm : EVM.State) (binding
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 3, offset := 0, size := 7, hbound := by decide, type := .int (.sint ⟨56, by decide⟩) }) = _
       rfl)]
   rw [storageLocLoad_elem_offset _ _ _ _ _ (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+    storage_load_eq_solcSlotWord]
   simp only [wordToElem, normalizeSint_mask ⟨56, by decide⟩ _
     (UInt256.ofNat (256 ^ (7 : Fin 33).val - 1)) (by native_decide)]
   rfl
@@ -74,8 +74,8 @@ theorem evalTickAliasSecondsPerLiquidity (locals imms : Store) (evm : EVM.State)
     locals imms evm bindingName key hget rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 3, offset := 7, size := 20, hbound := by decide, type := .int (.uint ⟨160, by decide⟩) }) = _
       rfl)]
-  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+    storage_load_eq_solcSlotWord]
   rfl
 
 theorem evalTickAliasSeconds (locals imms : Store) (evm : EVM.State) (bindingName : Ident) (key : Int)
@@ -88,8 +88,8 @@ theorem evalTickAliasSeconds (locals imms : Store) (evm : EVM.State) (bindingNam
     locals imms evm bindingName key hget rfl (by
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 3, offset := 27, size := 4, hbound := by decide, type := .int (.uint ⟨32, by decide⟩) }) = _
       rfl)]
-  rw [storageLocLoad_uint_offset_own _ _ _ _ _ rfl (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+  rw [storageLocLoad_uint_offset _ _ _ _ _ rfl (by decide) (by decide),
+    storage_load_eq_solcSlotWord]
   rfl
 
 theorem evalTickAliasInitialized (locals imms : Store) (evm : EVM.State) (bindingName : Ident) (key : Int)
@@ -103,7 +103,7 @@ theorem evalTickAliasInitialized (locals imms : Store) (evm : EVM.State) (bindin
       change some (StorageAddr.leaf { slot := solcMappingSlot ⟨5⟩ (EVM.wordOfInt key) + UInt256.ofNat 3, offset := 31, size := 1, hbound := by decide, type := .bool }) = _
       rfl)]
   rw [storageLocLoad_elem_offset _ _ _ _ _ (by decide) (by decide),
-    storageLoad_codeOwner_eq_solcSlotWordAt evm evm.executionEnv _ rfl]
+    storage_load_eq_solcSlotWord]
   rfl
 
 end Benchmarks.UniswapV3.Pool

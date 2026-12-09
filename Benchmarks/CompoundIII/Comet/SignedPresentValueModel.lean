@@ -8,7 +8,7 @@ namespace Benchmarks.CompoundIII.Comet
 
 def signedPresentMagnitude (evm : EVM.State) (principal : UInt256) (borrow : Bool) : UInt256 :=
   presentValueWord
-    (totalsIndexWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) borrow)
+    (totalsIndexWord (evm.storage.load ⟨0⟩) borrow)
     (if borrow then negativePrincipal principal else positivePrincipal principal)
 
 def signedPresentValueInt (evm : EVM.State) (principal : UInt256) : Int :=

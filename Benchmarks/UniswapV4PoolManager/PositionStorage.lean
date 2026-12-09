@@ -30,7 +30,7 @@ def positionLiquidityLoc (id key : UInt256) : StorageLoc :=
   {slot := positionSlot id key, offset := 0, size := 16, hbound := by decide,
    type := .int (.uint ⟨128, by decide⟩)}
 def positionPackedWord (evm : EVM.State) (id key : UInt256) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (positionSlot id key)
+  evm.storage.load (positionSlot id key)
 def positionLiquidityWord (evm : EVM.State) (id key : UInt256) : UInt256 :=
   UInt256.land (positionPackedWord evm id key) (UInt256.ofNat (2^128-1))
 
@@ -49,9 +49,9 @@ theorem positionLiquidity_read {f : Frame} {evm : EVM.State} {name : Ident} {id 
       .ok (.int (Int.ofNat (positionLiquidityWord evm id key).toNat)) := by
   have hr := readResolvedStorageScalar (cfg := config) (evm := evm)
     (resolveStorageAliasField (field := "liquidity") hs rfl) rfl (positionLiquidity_loc id key)
-  have hv := storageLocLoad_uint_offset0_own evm (positionSlot id key) ⟨16, by decide⟩ ⟨128, by decide⟩
+  have hv := storageLocLoad_uint_offset0 evm.storage (positionSlot id key) ⟨16, by decide⟩ ⟨128, by decide⟩
     (hbound := by decide) rfl (by decide)
-  rw [show storageLocLoad (Stele.EVM.storage evm) (positionLiquidityLoc id key) =
+  rw [show storageLocLoad evm.storage (positionLiquidityLoc id key) =
     .int (Int.ofNat (positionLiquidityWord evm id key).toNat) from hv] at hr
   exact hr
 

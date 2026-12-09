@@ -164,18 +164,16 @@ theorem vowExternalABI_decode_hope (out : ByteArray) :
 
 abbrev fileAddressVatAddressOf (evm : EVM.State) : AccountAddress :=
   AccountAddress.ofNat
-    (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+    (UInt256.land (evm.storage.load ⟨1⟩)
       solcAddrMask).toNat
 
 abbrev fileAddressFlapperAddressOf (evm : EVM.State) : AccountAddress :=
   AccountAddress.ofNat
-    (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
+    (UInt256.land (evm.storage.load ⟨2⟩)
       solcAddrMask).toNat
 
 abbrev fileAddressSetFlapperEVM (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-      (fileAddressDataKey I))
+  evm.setStorage (evm.storage.store ⟨2⟩ (setAddressOffset0Word (evm.storage.load ⟨2⟩) (fileAddressDataKey I)))
 
 abbrev fileAddressVatTargetWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   solcAddressSlotWord ⟨1⟩ σ I
@@ -384,7 +382,7 @@ theorem evalExpr_fileAddressVatStorage (evm : EVM.State) {locals : Store}
       .ok (.address (fileAddressVatAddressOf evm)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := ({ base := "vat", steps := [] } : EvaledStorageRef))
     (t := .address) (loc := addrLoc ⟨1⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own _ ⟨1⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0 _ ⟨1⟩)
   · exact hbase
   · simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, addrSt]
@@ -397,7 +395,7 @@ theorem evalExpr_fileAddressFlapperStorage (evm : EVM.State) {locals : Store}
       .ok (.address (fileAddressFlapperAddressOf evm)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl) (er := ({ base := "flapper", steps := [] } : EvaledStorageRef))
     (t := .address) (loc := addrLoc ⟨2⟩)]
-  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own _ ⟨2⟩)
+  · exact congrArg EvalResult.ok (storageLocLoad_address_offset0 _ ⟨2⟩)
   · exact hbase
   · simp [flapperRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, addrSt]
@@ -431,9 +429,7 @@ theorem evalExprs_fileAddressHopeArgs {evm : EVM.State} {I : ExecutionEnv} {loca
 
 theorem assign_fileAddressFlopperStorage (evm : EVM.State) {locals : Store} (data : UInt256)
     (hbase : locals.get? "flopper" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨3⟩)
-        (UInt256.land solcAddrMask data))
+    let evm' := evm.setStorage (evm.storage.store ⟨3⟩ (setAddressOffset0Word (evm.storage.load ⟨3⟩) (UInt256.land solcAddrMask data)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage flopperRef (.address (AccountAddress.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -448,13 +444,13 @@ theorem assign_fileAddressFlopperStorage (evm : EVM.State) {locals : Store} (dat
         .ok { base := "flopper", steps := [] } := by
     simp [flopperRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨3⟩)
-          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc ⟨3⟩)
+          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map evm.setStorage =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm ⟨3⟩ (UInt256.land solcAddrMask data) (by
+      storageLocStore_plain (storageLocStore_address_offset0 evm.storage ⟨3⟩ (UInt256.land solcAddrMask data) (by
         rw [u256_land_comm solcAddrMask data]
-        exact solcAddrMask_result_canonical data)
+        exact solcAddrMask_result_canonical data))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc ⟨3⟩) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
@@ -467,9 +463,7 @@ theorem assign_fileAddressFlopperStorage (evm : EVM.State) {locals : Store} (dat
 
 theorem assign_fileAddressFlapperStorage (evm : EVM.State) {locals : Store} (data : UInt256)
     (hbase : locals.get? "flapper" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-        (UInt256.land solcAddrMask data))
+    let evm' := evm.setStorage (evm.storage.store ⟨2⟩ (setAddressOffset0Word (evm.storage.load ⟨2⟩) (UInt256.land solcAddrMask data)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage flapperRef (.address (AccountAddress.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -484,13 +478,13 @@ theorem assign_fileAddressFlapperStorage (evm : EVM.State) {locals : Store} (dat
         .ok { base := "flapper", steps := [] } := by
     simp [flapperRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨2⟩)
-          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map (Stele.EVM.setStorage evm) =
+      (storageLocStore evm.storage (addrLoc ⟨2⟩)
+          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map evm.setStorage =
         some evm' := by
     simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm ⟨2⟩ (UInt256.land solcAddrMask data) (by
+      storageLocStore_plain (storageLocStore_address_offset0 evm.storage ⟨2⟩ (UInt256.land solcAddrMask data) (by
         rw [u256_land_comm solcAddrMask data]
-        exact solcAddrMask_result_canonical data)
+        exact solcAddrMask_result_canonical data))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc ⟨2⟩) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
@@ -676,9 +670,7 @@ theorem fileAddressFlopperSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileAddressWhat I = fileAddressFlopperBytes) :
     let locals := fileAddressLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨3⟩)
-        (fileAddressDataKey I))
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨3⟩ (setAddressOffset0Word (evm0.storage.load ⟨3⟩) (fileAddressDataKey I)))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -740,9 +732,7 @@ theorem fileAddressFlopperSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileAddressLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨3⟩)
-        (fileAddressDataKey I))
+    let evm1 := evm0.setStorage (evm0.storage.store ⟨3⟩ (setAddressOffset0Word (evm0.storage.load ⟨3⟩) (fileAddressDataKey I)))
     ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileAddressFlopperSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hnotFlapper hwhat).1 hperm
@@ -1488,7 +1478,7 @@ theorem vowFileAddressFlopperAuthorizedBodyCore
     simpa [callerSlot, vowCallerWardsSlot, solcSlotWordAt] using hauthEvm
   let stored := setAddressOffset0Word (solcSlotWord σ I ⟨3⟩) dataKey
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ stored
+  let evm1 := evm0.setStorage (evm0.storage.store ⟨3⟩ stored)
   have hstoredStele :
       stored = setAddressOffset0Word (solcSlotWord σ I ⟨3⟩) dataKey := by
     rfl
@@ -1496,7 +1486,7 @@ theorem vowFileAddressFlopperAuthorizedBodyCore
       ExecTransitionBody config contract evm0 locals fileAddressTransition.body
         (.returned { contract := contract, locals := locals } evm1 none) := by
     simpa [evm0, evm1, locals, dataKey, stored, hstoredStele, solcSlotWord, initState,
-      Stele.EVM.storageLoad] using
+      storage_load_eq_solcSlotWord] using
         (fileAddressFlopperSourceBody (hperm := hperm)
           (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
           hwv hauthStele hnotFlapper hwhat)
@@ -1508,7 +1498,7 @@ theorem vowFileAddressFlopperAuthorizedBodyCore
         hwv hauthStele hnotFlapper hwhat).2 hpf)
   have haccounts :
       sstoreAccountMap I.codeOwner σ ⟨3⟩ stored = evm1.accountMap := by
-    simp [evm1, evm0, initState, storageStore_accountMap, stored]
+    simp [evm1, evm0, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage, stored]
   have henc : returnEquiv ByteArray.empty none fileAddressTransition.returnType := by
     rw [show fileAddressTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

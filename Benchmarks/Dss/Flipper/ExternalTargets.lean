@@ -90,6 +90,17 @@ theorem flipperCatCode_pos_of_codeSize_ne_zero {σ σ₀ A I} {g : UInt256}
       (σ := σ) (target := flipperCatTargetWord σ I) (addr := flipperCatAddress σ I)
       (flipperCatAddress_eq_target σ I) hne
 
+/-- The executing account's address slot on a state described by its account map (for example
+after an external call). -/
+theorem storageLocLoad_addrLoc_solcSlotWordAt (evm : EVM.State) (slot : UInt256) :
+    storageLocLoad evm.storage (addrLoc slot) =
+      .address (AccountAddress.ofNat
+        (UInt256.land (solcSlotWordAt slot evm.accountMap evm.executionEnv)
+          solcAddrMask).toNat) := by
+  rw [show addrLoc slot = addressOffset0Loc slot from rfl, storageLocLoad_address_offset0,
+    storage_load_eq_solcSlotWord]
+  rfl
+
 theorem evalExpr_flipperStorageVatOfLocals {evm : EVM.State} {locals : Store}
     (hvat : locals.get? "vat" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage vatRef) =
@@ -105,7 +116,7 @@ theorem evalExpr_flipperStorageVatOfLocals {evm : EVM.State} {locals : Store}
     (by rfl)
     (by
       simpa [flipperVatAddress, flipperVatTargetWord, solcAddressSlotWord,
-        solcSlotWordAt] using storageLocLoad_address_offset0_own evm ⟨2⟩)
+        solcSlotWordAt] using storageLocLoad_addrLoc_solcSlotWordAt evm ⟨2⟩)
 
 theorem evalExpr_flipperStorageCatOfLocals {evm : EVM.State} {locals : Store}
     (hcat : locals.get? "cat" = none) :
@@ -122,7 +133,7 @@ theorem evalExpr_flipperStorageCatOfLocals {evm : EVM.State} {locals : Store}
     (by rfl)
     (by
       simpa [flipperCatAddress, flipperCatTargetWord, solcAddressSlotWord,
-        solcSlotWordAt] using storageLocLoad_address_offset0_own evm ⟨7⟩)
+        solcSlotWordAt] using storageLocLoad_addrLoc_solcSlotWordAt evm ⟨7⟩)
 
 theorem evalExpr_flipperVatCodeGuard_false_ofLocals {evm : EVM.State} {locals : Store}
     (hvat :

@@ -65,8 +65,7 @@ theorem stairstepStepBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (stepWord σ I).toNat))])) := by
-    simpa [stepTransition, stepWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       stairstepUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := stepRef) (er := ({ base := "step", steps := [] } : EvaledStorageRef))
@@ -74,6 +73,8 @@ theorem stairstepStepBodyCore
         (by simp only [initState]; exact hwv) (by simp [stepRef])
         (by simp [evalStorageRef, evalStorageRefSteps, stepRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [stepTransition, stepWord, solcSlotWordAt] using h
   exact stairstepUint256GetterBodyCore (entry := stairstepStepEntryPc)
     (returnPc := ⟨202⟩) (routine := ⟨1030⟩) (slot := ⟨1⟩)
     hcode hdispatch hdecode hreach

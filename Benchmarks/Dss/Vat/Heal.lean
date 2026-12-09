@@ -805,7 +805,7 @@ theorem vatHealFinishSuccess
           healDebtSlot debtNew)
         (healPostState (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           I sinNew daiNew viceNew debtNew).accountMap := by
-    simp [healPostState, initState, storageStore_accountMap, storageStore_executionEnv]
+    exact ((((EvmAt.init σ σ₀ _ A I).store _ _).store _ _).store _ _).store _ _ |>.accountMap.symm
   have henc : returnEquiv ByteArray.empty none healTransition.returnType := by
     rw [show healTransition.returnType = [] by rfl]
     exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)
@@ -880,111 +880,54 @@ theorem vatHealAllSuccess
         healViceSlot viceNew) k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evm0Stele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmSinStele := Stele.EVM.storageStore evm0Stele evm0Stele.executionEnv.codeOwner
-    (healSinSlot I) sinNew
-  let evmDaiStele := Stele.EVM.storageStore evmSinStele evmSinStele.executionEnv.codeOwner
-    (healDaiSlot I) daiNew
-  let evmViceStele := Stele.EVM.storageStore evmDaiStele evmDaiStele.executionEnv.codeOwner
-    healViceSlot viceNew
-  have hmapSinStele :
-      Eq evmSinStele.accountMap
-        (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) := by
-    dsimp [evmSinStele, evm0Stele]
-    rw [storageStore_accountMap]
-    simpa [initState] using
-      rfl
+  let evmSinStele := evm0Stele.setStorage (evm0Stele.storage.store (healSinSlot I) sinNew)
+  let evmDaiStele := evmSinStele.setStorage (evmSinStele.storage.store (healDaiSlot I) daiNew)
+  let evmViceStele := evmDaiStele.setStorage (evmDaiStele.storage.store healViceSlot viceNew)
+  have c0 : EvmAt evm0Stele σ I := EvmAt.init σ σ₀ _ A I
+  have c1 : EvmAt evmSinStele (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) I :=
+    c0.store _ _
+  have c2 : EvmAt evmDaiStele
+      (sstoreAccountMap I.codeOwner
+        (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) (healDaiSlot I) daiNew) I :=
+    c1.store _ _
+  have c3 : EvmAt evmViceStele
+      (sstoreAccountMap I.codeOwner
+        (sstoreAccountMap I.codeOwner
+          (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) (healDaiSlot I) daiNew)
+        healViceSlot viceNew) I :=
+    c2.store _ _
   have hdaiEnoughSteleLoad :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner
-          (healDaiSlot I)).toNat := by
-    have htmp := hdaiEnoughEvm
-    simp [solcSlotWordAt, solcSlotWord] at htmp
-    rw [← hmapSinStele] at htmp
-    simpa [evmSinStele, Stele.EVM.storageLoad, storageStore_executionEnv] using htmp
+        (evmSinStele.storage.load (healDaiSlot I)).toNat := by
+    rw [c1.load]; exact hdaiEnoughEvm
   have hdaiNewSteleLoad :
       UInt256.sub
-          (Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner
-            (healDaiSlot I)) (healRad I) = daiNew := by
-    have htmp := hdaiNewEvm
-    simp [solcSlotWordAt, solcSlotWord] at htmp
-    rw [← hmapSinStele] at htmp
-    simpa [evmSinStele, Stele.EVM.storageLoad, storageStore_executionEnv] using htmp
-  have hmapDaiStele :
-      Eq evmDaiStele.accountMap
-        (sstoreAccountMap I.codeOwner
-          (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew)
-          (healDaiSlot I) daiNew) := by
-    dsimp [evmDaiStele]
-    rw [storageStore_accountMap]
-    simpa [evmSinStele, evm0Stele, storageStore_executionEnv, initState] using
-      congrArg (fun accounts =>
-        sstoreAccountMap I.codeOwner accounts (healDaiSlot I) daiNew) hmapSinStele
+          (evmSinStele.storage.load (healDaiSlot I)) (healRad I) = daiNew := by
+    rw [c1.load]; exact hdaiNewEvm
   have hviceEnoughSteleLoad :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
-          healViceSlot).toNat := by
-    have howner : evmSinStele.executionEnv.codeOwner = I.codeOwner := by
-      simp [evmSinStele, evm0Stele, storageStore_executionEnv, initState]
-    have htmp := hviceEnoughEvm
-    simp [solcSlotWordAt, solcSlotWord] at htmp
-    rw [← hmapDaiStele] at htmp
-    simpa [howner, evmDaiStele, Stele.EVM.storageLoad, storageStore_executionEnv,
-      State.lookupAccount, Account.lookupStorage] using htmp
+        (evmDaiStele.storage.load healViceSlot).toNat := by
+    rw [c2.load]; exact hviceEnoughEvm
   have hviceNewSteleLoad :
       UInt256.sub
-          (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
-            healViceSlot) (healRad I) = viceNew := by
-    have howner : evmSinStele.executionEnv.codeOwner = I.codeOwner := by
-      simp [evmSinStele, evm0Stele, storageStore_executionEnv, initState]
-    have htmp := hviceNewEvm
-    simp [solcSlotWordAt, solcSlotWord] at htmp
-    rw [← hmapDaiStele] at htmp
-    simpa [howner, evmDaiStele, Stele.EVM.storageLoad, storageStore_executionEnv,
-      State.lookupAccount, Account.lookupStorage] using htmp
-  have hmapViceStele :
-      Eq evmViceStele.accountMap
-        (sstoreAccountMap I.codeOwner
-          (sstoreAccountMap I.codeOwner
-            (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew)
-            (healDaiSlot I) daiNew)
-          healViceSlot viceNew) := by
-    dsimp [evmViceStele]
-    rw [storageStore_accountMap]
-    simpa [evmDaiStele, evmSinStele, evm0Stele, storageStore_executionEnv, initState] using
-      congrArg (fun accounts =>
-        sstoreAccountMap I.codeOwner accounts healViceSlot viceNew) hmapDaiStele
+          (evmDaiStele.storage.load healViceSlot) (healRad I) = viceNew := by
+    rw [c2.load]; exact hviceNewEvm
   have hdebtEnoughSteleLoad :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evmViceStele evmViceStele.executionEnv.codeOwner
-          healDebtSlot).toNat := by
-    have howner : evmDaiStele.executionEnv.codeOwner = I.codeOwner := by
-      simp [evmDaiStele, evmSinStele, evm0Stele, storageStore_executionEnv, initState]
-    have htmp := hdebtEnoughEvm
-    simp [solcSlotWordAt, solcSlotWord] at htmp
-    rw [← hmapViceStele] at htmp
-    simpa [howner, evmViceStele, Stele.EVM.storageLoad, storageStore_executionEnv,
-      State.lookupAccount, Account.lookupStorage] using htmp
+        (evmViceStele.storage.load healDebtSlot).toNat := by
+    rw [c3.load]; exact hdebtEnoughEvm
   have hdebtNewSteleLoad :
       UInt256.sub
-          (Stele.EVM.storageLoad evmViceStele evmViceStele.executionEnv.codeOwner
-            healDebtSlot) (healRad I) = debtNew := by
-    have howner : evmDaiStele.executionEnv.codeOwner = I.codeOwner := by
-      simp [evmDaiStele, evmSinStele, evm0Stele, storageStore_executionEnv, initState]
-    have htmp := hdebtNewEvm
-    simp [solcSlotWordAt, solcSlotWord] at htmp
-    rw [← hmapViceStele] at htmp
-    simpa [howner, evmViceStele, Stele.EVM.storageLoad, storageStore_executionEnv,
-      State.lookupAccount, Account.lookupStorage] using htmp
+          (evmViceStele.storage.load healDebtSlot) (healRad I) = debtNew := by
+    rw [c3.load]; exact hdebtNewEvm
   have hsinNewSteleLoad :
       UInt256.sub
-          (Stele.EVM.storageLoad evm0Stele evm0Stele.executionEnv.codeOwner
-            (healSinSlot I)) (healRad I) = sinNew := by
-    simpa [evm0Stele, initState, Stele.EVM.storageLoad, solcSlotWordAt] using hsinNewEvm
+          (evm0Stele.storage.load (healSinSlot I)) (healRad I) = sinNew := by
+    rw [c0.load]; exact hsinNewEvm
   have hsinEnoughSteleLoad :
       (healRad I).toNat ≤
-        (Stele.EVM.storageLoad evm0Stele evm0Stele.executionEnv.codeOwner
-          (healSinSlot I)).toNat := by
-    simpa [evm0Stele, initState, Stele.EVM.storageLoad, solcSlotWordAt] using hsinEnoughEvm
+        (evm0Stele.storage.load (healSinSlot I)).toNat := by
+    rw [c0.load]; exact hsinEnoughEvm
   have hbody :
       ExecTransitionBody config contract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -1137,11 +1080,8 @@ theorem vatHealBodyCoreOk
   obtain ⟨_, _, hroutine⟩ := RD.vatHealDecodeToRoutine hreach hsz36 hsize
   by_cases hsinEvm : (solcSlotWordAt (healSinSlot I) σ I).toNat < (healRad I).toNat
   · have hsinStele :
-        (Stele.EVM.storageLoad
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-            (healSinSlot I)).toNat < (healRad I).toNat := by
-      simpa [initState, solcSlotWordAt, Stele.EVM.storageLoad] using hsinEvm
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (healSinSlot I)).toNat < (healRad I).toNat := by
+      simpa [solcSlotWordAt, storage_initState_load] using hsinEvm
     have hbody :
         ExecTransitionBody config contract
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -1168,7 +1108,7 @@ theorem vatHealBodyCoreOk
         (vatHealSourceStatic (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
           (by simpa [initState] using hwv)
           (by simp [initState])
-          (by simpa [initState, Stele.EVM.storageLoad, solcSlotWordAt] using hsinEnoughEvm)
+          (by simpa [solcSlotWordAt, storage_initState_load] using hsinEnoughEvm)
           (by simpa [initState] using hpf))
     by_cases hdaiEvm :
         (solcSlotWordAt (healDaiSlot I)
@@ -1177,31 +1117,15 @@ theorem vatHealBodyCoreOk
     · have hsinNewStele :
           UInt256.sub (solcSlotWordAt (healSinSlot I) σ I) (healRad I) = sinNew := rfl
       let evm0Stele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmSinStele := Stele.EVM.storageStore evm0Stele evm0Stele.executionEnv.codeOwner
-        (healSinSlot I)
-        (UInt256.sub (Stele.EVM.storageLoad evm0Stele evm0Stele.executionEnv.codeOwner
-          (healSinSlot I)) (healRad I))
-      have hmapSinStele :
-          Eq evmSinStele.accountMap
-            (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) := by
-        have hsinNewSteleRaw :
-            UInt256.sub
-                (Option.option ⟨0⟩ (fun acc : Account => acc.storage.getD (healSinSlot I) ⟨0⟩)
-                  (σ.get? I.codeOwner))
-                (healRad I) = sinNew := by
-          simpa [-Std.ExtTreeMap.get?_eq_getElem?, solcSlotWordAt, solcSlotWord, Account.lookupStorage] using hsinNewStele
-        dsimp [evmSinStele, evm0Stele]
-        rw [storageStore_accountMap]
-        simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageLoad,
-          State.lookupAccount, Account.lookupStorage]
-        rw [hsinNewSteleRaw]
+      let evmSinStele := evm0Stele.setStorage (evm0Stele.storage.store (healSinSlot I) (UInt256.sub (evm0Stele.storage.load (healSinSlot I)) (healRad I)))
+      have c0 : EvmAt evm0Stele σ I := EvmAt.init σ σ₀ _ A I
+      have hv1 : UInt256.sub (evm0Stele.storage.load (healSinSlot I)) (healRad I) = sinNew := by
+        rw [c0.load]
+      have c1 : EvmAt evmSinStele (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) I := by
+        rw [← hv1]; exact c0.store _ _
       have hdaiStele :
-          (Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner
-              (healDaiSlot I)).toNat < (healRad I).toNat := by
-        have htmp := hdaiEvm
-        simp [solcSlotWordAt, solcSlotWord] at htmp
-        rw [← hmapSinStele] at htmp
-        simpa [evmSinStele, Stele.EVM.storageLoad, storageStore_executionEnv] using htmp
+          (evmSinStele.storage.load (healDaiSlot I)).toNat < (healRad I).toNat := by
+        rw [c1.load]; exact hdaiEvm
       have hbody :
           ExecTransitionBody config contract
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -1210,7 +1134,7 @@ theorem vatHealBodyCoreOk
           (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
           (by simpa [initState] using hwv)
           (by simp [initState])
-          (by simpa [initState, Stele.EVM.storageLoad, solcSlotWordAt] using hsinEnoughEvm)
+          (by simpa [solcSlotWordAt, storage_initState_load] using hsinEnoughEvm)
           hdaiStele
       have hrev := RD.vatHealDaiSubUnderflow
         (σ := σ) (σ₀ := σ₀) (A := A)
@@ -1242,65 +1166,28 @@ theorem vatHealBodyCoreOk
                   (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) I)
                 (healRad I) = daiNew := rfl
         let evm0Stele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-        let evmSinStele := Stele.EVM.storageStore evm0Stele evm0Stele.executionEnv.codeOwner
-          (healSinSlot I)
-          (UInt256.sub (Stele.EVM.storageLoad evm0Stele evm0Stele.executionEnv.codeOwner
-            (healSinSlot I)) (healRad I))
-        let evmDaiStele := Stele.EVM.storageStore evmSinStele
-          evmSinStele.executionEnv.codeOwner (healDaiSlot I)
-          (UInt256.sub (Stele.EVM.storageLoad evmSinStele
-            evmSinStele.executionEnv.codeOwner (healDaiSlot I)) (healRad I))
-        have hmapSinStele :
-            Eq evmSinStele.accountMap
-              (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) := by
-          have hsinNewSteleRaw :
-              UInt256.sub
-                  (Option.option ⟨0⟩ (fun acc : Account => acc.storage.getD (healSinSlot I) ⟨0⟩)
-                    (σ.get? I.codeOwner))
-                  (healRad I) = sinNew := by
-            simpa [-Std.ExtTreeMap.get?_eq_getElem?, solcSlotWordAt, solcSlotWord, Account.lookupStorage] using hsinNewStele
-          dsimp [evmSinStele, evm0Stele]
-          rw [storageStore_accountMap]
-          simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageLoad,
-            State.lookupAccount, Account.lookupStorage]
-          rw [hsinNewSteleRaw]
+        let evmSinStele := evm0Stele.setStorage (evm0Stele.storage.store (healSinSlot I) (UInt256.sub (evm0Stele.storage.load (healSinSlot I)) (healRad I)))
+        let evmDaiStele := evmSinStele.setStorage (evmSinStele.storage.store (healDaiSlot I) (UInt256.sub (evmSinStele.storage.load (healDaiSlot I)) (healRad I)))
+        have c0 : EvmAt evm0Stele σ I := EvmAt.init σ σ₀ _ A I
+        have hv1 : UInt256.sub (evm0Stele.storage.load (healSinSlot I)) (healRad I) = sinNew := by
+          rw [c0.load]
+        have c1 : EvmAt evmSinStele (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) I := by
+          rw [← hv1]; exact c0.store _ _
         have hdaiEnoughSteleLoad :
             (healRad I).toNat ≤
-              (Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner
-                (healDaiSlot I)).toNat := by
-          have htmp := hdaiEnoughEvm
-          simp [solcSlotWordAt, solcSlotWord] at htmp
-          rw [← hmapSinStele] at htmp
-          simpa [evmSinStele, Stele.EVM.storageLoad, storageStore_executionEnv] using htmp
+              (evmSinStele.storage.load (healDaiSlot I)).toNat := by
+          rw [c1.load]; exact hdaiEnoughEvm
         have hdaiNewSteleLoad :
             UInt256.sub
-                (Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner
-                  (healDaiSlot I)) (healRad I) = daiNew := by
-          have htmp := hdaiNewStele
-          simp [solcSlotWordAt, solcSlotWord] at htmp
-          rw [← hmapSinStele] at htmp
-          simpa [evmSinStele, Stele.EVM.storageLoad, storageStore_executionEnv] using htmp
-        have hmapDaiStele :
-            Eq evmDaiStele.accountMap
-              (sstoreAccountMap I.codeOwner
-                (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew)
-                (healDaiSlot I) daiNew) := by
-          dsimp [evmDaiStele]
-          rw [storageStore_accountMap]
-          rw [hdaiNewSteleLoad]
-          simpa [evmSinStele, evm0Stele, storageStore_executionEnv, initState] using
-            congrArg (fun accounts =>
-              sstoreAccountMap I.codeOwner accounts (healDaiSlot I) daiNew) hmapSinStele
+                (evmSinStele.storage.load (healDaiSlot I)) (healRad I) = daiNew := by
+          rw [c1.load]; try exact hdaiNewStele
+        have hv2 : UInt256.sub (evmSinStele.storage.load (healDaiSlot I)) (healRad I) = daiNew := by
+          rw [c1.load]
+        have c2 : EvmAt evmDaiStele (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) (healDaiSlot I) daiNew) I := by
+          rw [← hv2]; exact c1.store _ _
         have hviceStele :
-            (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
-                healViceSlot).toNat < (healRad I).toNat := by
-          have howner : evmSinStele.executionEnv.codeOwner = I.codeOwner := by
-            simp [evmSinStele, evm0Stele, storageStore_executionEnv, initState]
-          have htmp := hviceEvm
-          simp [solcSlotWordAt, solcSlotWord] at htmp
-          rw [← hmapDaiStele] at htmp
-          simpa [howner, evmDaiStele, Stele.EVM.storageLoad, storageStore_executionEnv,
-            State.lookupAccount, Account.lookupStorage] using htmp
+            (evmDaiStele.storage.load healViceSlot).toNat < (healRad I).toNat := by
+          rw [c2.load]; exact hviceEvm
         have hbody :
             ExecTransitionBody config contract
               (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -1309,7 +1196,7 @@ theorem vatHealBodyCoreOk
             (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
             (by simpa [initState] using hwv)
             (by simp [initState])
-            (by simpa [initState, Stele.EVM.storageLoad, solcSlotWordAt] using hsinEnoughEvm)
+            (by simpa [solcSlotWordAt, storage_initState_load] using hsinEnoughEvm)
             hdaiEnoughSteleLoad
             hviceStele
         have hrev := RD.vatHealViceSubUnderflow
@@ -1355,104 +1242,41 @@ theorem vatHealBodyCoreOk
                       (healDaiSlot I) daiNew) I)
                   (healRad I) = viceNew := rfl
           let evm0Stele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-          let evmSinStele := Stele.EVM.storageStore evm0Stele evm0Stele.executionEnv.codeOwner
-            (healSinSlot I)
-            (UInt256.sub (Stele.EVM.storageLoad evm0Stele evm0Stele.executionEnv.codeOwner
-              (healSinSlot I)) (healRad I))
-          let evmDaiStele := Stele.EVM.storageStore evmSinStele
-            evmSinStele.executionEnv.codeOwner (healDaiSlot I)
-            (UInt256.sub (Stele.EVM.storageLoad evmSinStele
-              evmSinStele.executionEnv.codeOwner (healDaiSlot I)) (healRad I))
-          let evmViceStele := Stele.EVM.storageStore evmDaiStele
-            evmDaiStele.executionEnv.codeOwner healViceSlot
-            (UInt256.sub (Stele.EVM.storageLoad evmDaiStele
-              evmDaiStele.executionEnv.codeOwner healViceSlot) (healRad I))
-          have hmapSinStele :
-              Eq evmSinStele.accountMap
-                (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) := by
-            have hsinNewSteleRaw :
-                UInt256.sub
-                    (Option.option ⟨0⟩ (fun acc : Account => acc.storage.getD (healSinSlot I) ⟨0⟩)
-                      (σ.get? I.codeOwner))
-                    (healRad I) = sinNew := by
-              simpa [-Std.ExtTreeMap.get?_eq_getElem?, solcSlotWordAt, solcSlotWord, Account.lookupStorage] using hsinNewStele
-            dsimp [evmSinStele, evm0Stele]
-            rw [storageStore_accountMap]
-            simp [-Std.ExtTreeMap.get?_eq_getElem?, initState, Stele.EVM.storageLoad,
-              State.lookupAccount, Account.lookupStorage]
-            rw [hsinNewSteleRaw]
+          let evmSinStele := evm0Stele.setStorage (evm0Stele.storage.store (healSinSlot I) (UInt256.sub (evm0Stele.storage.load (healSinSlot I)) (healRad I)))
+          let evmDaiStele := evmSinStele.setStorage (evmSinStele.storage.store (healDaiSlot I) (UInt256.sub (evmSinStele.storage.load (healDaiSlot I)) (healRad I)))
+          let evmViceStele := evmDaiStele.setStorage (evmDaiStele.storage.store healViceSlot (UInt256.sub (evmDaiStele.storage.load healViceSlot) (healRad I)))
+          have c0 : EvmAt evm0Stele σ I := EvmAt.init σ σ₀ _ A I
+          have hv1 : UInt256.sub (evm0Stele.storage.load (healSinSlot I)) (healRad I) = sinNew := by
+            rw [c0.load]
+          have c1 : EvmAt evmSinStele (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) I := by
+            rw [← hv1]; exact c0.store _ _
           have hdaiEnoughSteleLoad :
               (healRad I).toNat ≤
-                (Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner
-                  (healDaiSlot I)).toNat := by
-            have htmp := hdaiEnoughEvm
-            simp [solcSlotWordAt, solcSlotWord] at htmp
-            rw [← hmapSinStele] at htmp
-            simpa [evmSinStele, Stele.EVM.storageLoad, storageStore_executionEnv] using htmp
+                (evmSinStele.storage.load (healDaiSlot I)).toNat := by
+            rw [c1.load]; exact hdaiEnoughEvm
           have hdaiNewSteleLoad :
               UInt256.sub
-                  (Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner
-                    (healDaiSlot I)) (healRad I) = daiNew := by
-            have htmp := hdaiNewStele
-            simp [solcSlotWordAt, solcSlotWord] at htmp
-            rw [← hmapSinStele] at htmp
-            simpa [evmSinStele, Stele.EVM.storageLoad, storageStore_executionEnv] using htmp
-          have hmapDaiStele :
-              Eq evmDaiStele.accountMap
-                (sstoreAccountMap I.codeOwner
-                  (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew)
-                  (healDaiSlot I) daiNew) := by
-            dsimp [evmDaiStele]
-            rw [storageStore_accountMap]
-            rw [hdaiNewSteleLoad]
-            simpa [evmSinStele, evm0Stele, storageStore_executionEnv, initState] using
-              congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
-                (healDaiSlot I) daiNew) hmapSinStele
+                  (evmSinStele.storage.load (healDaiSlot I)) (healRad I) = daiNew := by
+            rw [c1.load]; try exact hdaiNewStele
+          have hv2 : UInt256.sub (evmSinStele.storage.load (healDaiSlot I)) (healRad I) = daiNew := by
+            rw [c1.load]
+          have c2 : EvmAt evmDaiStele (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) (healDaiSlot I) daiNew) I := by
+            rw [← hv2]; exact c1.store _ _
           have hviceEnoughSteleLoad :
               (healRad I).toNat ≤
-                (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
-                  healViceSlot).toNat := by
-            have howner : evmSinStele.executionEnv.codeOwner = I.codeOwner := by
-              simp [evmSinStele, evm0Stele, storageStore_executionEnv, initState]
-            have htmp := hviceEnoughEvm
-            simp [solcSlotWordAt, solcSlotWord] at htmp
-            rw [← hmapDaiStele] at htmp
-            simpa [howner, evmDaiStele, Stele.EVM.storageLoad, storageStore_executionEnv,
-              State.lookupAccount, Account.lookupStorage] using htmp
+                (evmDaiStele.storage.load healViceSlot).toNat := by
+            rw [c2.load]; exact hviceEnoughEvm
           have hviceNewSteleLoad :
               UInt256.sub
-                  (Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner
-                    healViceSlot) (healRad I) = viceNew := by
-            have howner : evmSinStele.executionEnv.codeOwner = I.codeOwner := by
-              simp [evmSinStele, evm0Stele, storageStore_executionEnv, initState]
-            have htmp := hviceNewStele
-            simp [solcSlotWordAt, solcSlotWord] at htmp
-            rw [← hmapDaiStele] at htmp
-            simpa [howner, evmDaiStele, Stele.EVM.storageLoad, storageStore_executionEnv,
-              State.lookupAccount, Account.lookupStorage] using htmp
-          have hmapViceStele :
-              Eq evmViceStele.accountMap
-                (sstoreAccountMap I.codeOwner
-                  (sstoreAccountMap I.codeOwner
-                    (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew)
-                    (healDaiSlot I) daiNew)
-                  healViceSlot viceNew) := by
-            dsimp [evmViceStele]
-            rw [storageStore_accountMap]
-            rw [hviceNewSteleLoad]
-            simpa [evmDaiStele, evmSinStele, evm0Stele, storageStore_executionEnv, initState] using
-              congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
-                healViceSlot viceNew) hmapDaiStele
+                  (evmDaiStele.storage.load healViceSlot) (healRad I) = viceNew := by
+            rw [c2.load]; try exact hviceNewStele
+          have hv3 : UInt256.sub (evmDaiStele.storage.load healViceSlot) (healRad I) = viceNew := by
+            rw [c2.load]
+          have c3 : EvmAt evmViceStele (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ (healSinSlot I) sinNew) (healDaiSlot I) daiNew) healViceSlot viceNew) I := by
+            rw [← hv3]; exact c2.store _ _
           have hdebtStele :
-              (Stele.EVM.storageLoad evmViceStele evmViceStele.executionEnv.codeOwner
-                  healDebtSlot).toNat < (healRad I).toNat := by
-            have howner : evmDaiStele.executionEnv.codeOwner = I.codeOwner := by
-              simp [evmDaiStele, evmSinStele, evm0Stele, storageStore_executionEnv, initState]
-            have htmp := hdebtEvm
-            simp [solcSlotWordAt, solcSlotWord] at htmp
-            rw [← hmapViceStele] at htmp
-            simpa [howner, evmViceStele, Stele.EVM.storageLoad, storageStore_executionEnv,
-              State.lookupAccount, Account.lookupStorage] using htmp
+              (evmViceStele.storage.load healDebtSlot).toNat < (healRad I).toNat := by
+            rw [c3.load]; exact hdebtEvm
           have hbody :
               ExecTransitionBody config contract
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -1461,7 +1285,7 @@ theorem vatHealBodyCoreOk
               (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) (I := I)
               (by simpa [initState] using hwv)
               (by simp [initState])
-              (by simpa [initState, Stele.EVM.storageLoad, solcSlotWordAt] using hsinEnoughEvm)
+              (by simpa [solcSlotWordAt, storage_initState_load] using hsinEnoughEvm)
               hdaiEnoughSteleLoad
               hviceEnoughSteleLoad
               hdebtStele

@@ -147,10 +147,10 @@ theorem auctionBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := auctionContract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some (snapshotOf σ I).values)) := by
-      simpa [snapshotOf, snapshotOfState, solcSlotWord, initState,
-        Stele.EVM.storageLoad, State.lookupAccount] using
-        auctionBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          ∅ hwv (by simp)
+      have h := auctionBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        ∅ hwv (by simp)
+      rw [snapshotOfState_initState] at h
+      exact h
     exact (auctionX hreach hwv).reEquivExecution hcode hd hdec hbody
       (returnEquiv.returned rfl (snapshotReturnEncoding (snapshotOf σ I)))
   · exact entryNonpayableRevert 9 (by decide) hcode hsel hreach hwv

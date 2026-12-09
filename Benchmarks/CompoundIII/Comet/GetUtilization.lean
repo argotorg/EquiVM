@@ -43,7 +43,7 @@ theorem getUtilization_returns {σ σ₀ A I} {g : Sat256} (imms : Store)
 theorem utilizationAt_init {σ σ₀ A I} {g : Sat256} :
     utilizationAt (initState σ σ₀ g A I) =
       utilizationWord (solcSlotWordAt ⟨0⟩ σ I) (solcSlotWordAt ⟨1⟩ σ I) := by
-  simp only [utilizationAt, storageLoad_initState_solcSlotWord, solcSlotWordAt]
+  simp only [utilizationAt, storage_initState_load, solcSlotWordAt]
 
 theorem getUtilizationX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListImmutables)
     (hcode : I.code = deployedRuntime v) (hsz : 4 ≤ I.calldata.size)

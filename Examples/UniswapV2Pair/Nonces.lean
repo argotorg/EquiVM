@@ -66,7 +66,7 @@ theorem uniswapNoncesBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (noncesStore I) noncesTransition.body
       (.returned { contract := contract, locals := noncesStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (noncesStorageSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -81,7 +81,7 @@ theorem uniswapNoncesBodyReturns (evm : EVM.State) (I : ExecutionEnv)
             EvalResult.ofOption, bind, pure, evalExpr?])
         (hty := by rfl)
         (hloc := by rfl)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm (noncesStorageSlot I)))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage (noncesStorageSlot I)))
 
 /-! ## EVM trace -/
 
@@ -179,11 +179,12 @@ theorem uniswapNoncesBodyCoreOk
         (.returned { contract := contract, locals := noncesStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (noncesWord σ I).toNat))])) := by
-    simpa [noncesWord, noncesStorageSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have hb :=
       uniswapNoncesBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    simp only [storage_initState_load] at hb
+    simpa [noncesWord, noncesStorageSlot, initState] using hb
   exact (uniswapX_nonces_ok (g := Sat256.ofUInt256 g) hsz36 hsize hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

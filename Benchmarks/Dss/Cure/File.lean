@@ -571,13 +571,13 @@ theorem evalExpr_fileWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {locals :
   simp [evalExpr?, evalBinaryOp?, hwhat]
   all_goals decide
 
-theorem assign_fileWaitStorage (evm : EVM.State) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ (fileData I)
-    assignStorageRef? config { contract := contract, locals := fileLocals I } evm
-      .storage waitRef (.int (Int.ofNat (fileData I).toNat)) =
-        .ok ({ contract := contract, locals := fileLocals I }, evm') := by
-  intro evm'
-  exact assignStorageRef_storage_scalar (hbackend := rfl)
+theorem assign_fileWaitStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileLocals I }
+      (evm₀.setStorage s) .storage waitRef (.int (Int.ofNat (fileData I).toNat)) =
+        .ok ({ contract := contract, locals := fileLocals I },
+          evm₀.setStorage (s.store ⟨3⟩ (fileData I))) := by
+  refine assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨3⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (er := ({ base := "wait", steps := [] } : EvaledStorageRef))
     (hbase := fileLocals_get_wait I)
@@ -585,16 +585,18 @@ theorem assign_fileWaitStorage (evm : EVM.State) (I : ExecutionEnv) :
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := by simpa [evm'] using storageLocStore_uint256_own evm ⟨3⟩ (fileData I))
+    (hstore := ?_)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨3⟩ (fileData I))
 
-theorem cureFileSourceBodyOkSplit {σ σ₀ A I} {g : UInt256}
+theorem cureFileSourceBodyOkSplit {σ σ₀ A I} {g : UInt256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc)
     (hwv : I.weiValue = ⟨0⟩)
     (hauth : solcSlotWordAt (cureCallerWardsSlot I) σ I = ⟨1⟩)
     (hlive : solcSlotWordAt ⟨1⟩ σ I = ⟨1⟩)
     (hwhat : fileWhat I = fileWaitBytes) :
     let locals := fileLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ (fileData I)
+    let evm1 := evm0.setStorage (SlotMap.store acc.storage ⟨3⟩ (fileData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -624,7 +626,10 @@ theorem cureFileSourceBodyOkSplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage waitRef (.int (Int.ofNat (fileData I).toNat)) =
           .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1] using assign_fileWaitStorage evm0 I
+    have h := assign_fileWaitStorage (evm₀ := evm0) (codeOwnerExists_initState hacc)
+      acc.storage I
+    rw [setStorage_initState_self hacc] at h
+    simpa [locals, evm1] using h
   have hprefix {result : ExecResult}
       (hrest : ExecBlock config { contract := contract, locals := locals } evm0
         (fileTransition.body.drop 3) result) :
@@ -739,8 +744,10 @@ theorem cureFileBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = cureBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (cureSelBytes 4)) :
+    (hsel : selIs I (cureSelBytes 4))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
   let sel := cureSelWord I
   let callerSlot := cureCallerWardsSlot I
   let locals := fileLocals I
@@ -789,7 +796,7 @@ theorem cureFileBodyCore {σ σ₀ A I} {g : UInt256}
           (by simpa [solcSlotWordAt] using hliveEvm) (by jump_dest) (by simp)
         by_cases hwhat : fileWhat I = fileWaitBytes
         · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-          let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ (fileData I)
+          let evm1 := evm0.setStorage (SlotMap.store acc.storage ⟨3⟩ (fileData I))
           have hbodySplit :
               (I.perm = true → ExecTransitionBody config contract evm0 locals fileTransition.body
                 (.returned { contract := contract, locals := locals } evm1 none)) ∧
@@ -798,7 +805,7 @@ theorem cureFileBodyCore {σ σ₀ A I} {g : UInt256}
                   .staticViolation) := by
             simpa [evm0, evm1, locals] using
               (cureFileSourceBodyOkSplit
-                (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+                (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hacc
                 hwv hauthStele hliveStele hwhat)
           have hmatch : calldataWord I.calldata 4 = ABI.bytesToWord fileWaitBytes :=
             fileWhatWord_eq_of_bytes_eq (by omega) hwhat
@@ -809,7 +816,8 @@ theorem cureFileBodyCore {σ σ₀ A I} {g : UInt256}
           have hbody := hbodySplit.1 hperm
           have haccounts :
               sstoreAccountMap I.codeOwner σ ⟨3⟩ (fileData I) = evm1.accountMap := by
-            simp [evm1, evm0, initState, storageStore_accountMap]
+            rw [sstoreAccountMap_of_get? hacc]
+            exact (setStorage_initState_accountMap hacc _).symm
           have henc : returnEquiv ByteArray.empty none fileTransition.returnType := by
             rw [show fileTransition.returnType = [] by rfl]
             exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

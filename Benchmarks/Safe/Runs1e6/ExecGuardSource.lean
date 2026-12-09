@@ -15,7 +15,7 @@ def execGuardCheck : Stmt :=
   optionalCheckedCall (.var "guard") "checkTransaction" execGuardArgumentExprs "_guardChecked"
 
 def execGuardWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner guardSlot
+  evm.storage.load guardSlot
 
 def execGuardFrame (p : ExecTransactionInput) (initial current : EVM.State) : Frame :=
   { contract := contract
@@ -49,6 +49,6 @@ theorem safeExecGuardLoad (p : ExecTransactionInput) (initial current : EVM.Stat
   · rfl
   · rfl
   · rfl
-  · exact storageLocLoad_address_word current guardSlot
+  · exact storageLocLoad_address_word current.storage guardSlot
 
 end Benchmarks.Safe.Runs1e6

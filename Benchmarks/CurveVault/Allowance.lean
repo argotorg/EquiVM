@@ -13,7 +13,7 @@ theorem vaultAllowanceEval (evm : EVM.State) (locals : Store) (a b : AccountAddr
     (harg1 : locals["arg1"]? = some (.address b)) :
     evalExpr? config {contract := contract, locals := locals} evm
       (.storage {base := "allowance", steps := [.mindex (.var "arg0"), .mindex (.var "arg1")]}) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (vyperMappingSlot (vyperMappingSlot ⟨12⟩ (.address a)) (.address b))).toNat)) := by
   exact vaultAllowanceEvalAt evm locals (.var "arg0") (.var "arg1") a b hbase
     (by simp [evalExpr?, harg, EvalResult.ofOption])
@@ -103,8 +103,8 @@ theorem vaultAllowanceBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [Std.HashMap.getElem?_insert]; rfl)
         (by simp)
       change evalExpr? config _ _ _ = .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner _).toNat)) at heval
-      rw [codeOwnerStorageWord_initState] at heval
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load _).toNat)) at heval
+      rw [storage_initState_load] at heval
       have hsource := nonpayableReturnExprBodyReturns (contract := contract) hvalue heval
       exact hret.reEquivExecution hcode hd hdec hsource
         (returnEquiv_of_encode (uint256ReturnEncoding _))

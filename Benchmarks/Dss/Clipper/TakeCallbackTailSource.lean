@@ -1184,7 +1184,7 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOkAtCallbackDigsRet
           slice' tabNew lotNew) (immStore v))
       evmDog (clipperTakePostDogStmts)
       (.ok resultFrame
-        (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro resultFrame
   let digsFrame := Frame.mk contract (clipperTakeLocalsCallbackDigsRet evmLoc evmRead evmVat I price slice owe0 owe
       slice' tabNew lotNew) (immStore v)
@@ -1254,7 +1254,7 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOkAtCallbackDigsRet
       ExecStmt config resultFrame evmRemove
         (.assign .storage lockedRef (.intLit 0))
         (.ok resultFrame
-          (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+          (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
     have hlocked : resultFrame.locals.get? "locked" = none := by
       simp only [resultFrame]
       rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide)]
@@ -1263,7 +1263,7 @@ theorem clipperTakePostDogTabZeroFluxRemoveSourceOkAtCallbackDigsRet
     apply ExecStmt.assign (hperm := Or.inr hperm) (value := .int 0)
     · simp [evalExpr?, pure]
     · simpa [resultFrame] using
-        (assign_clipperLocked v evmRemove resultFrame.locals hlocked ⟨0⟩)
+        (assign_clipperLockedPlain v evmRemove resultFrame.locals hlocked ⟨0⟩)
   simpa only [clipperTakePostDogStmts] using
     ExecBlock.consNormal hlotIte (ExecBlock.consNormal hunlock ExecBlock.nil)
 
@@ -1383,7 +1383,7 @@ theorem clipperTakePostDogLotZeroRemoveSourceOkAtCallbackDigsAmtRet
           slice' tabNew lotNew) (immStore v))
       evmDog (clipperTakePostDogStmts)
       (.ok resultFrame
-        (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro resultFrame
   let digsFrame := Frame.mk contract (clipperTakeLocalsCallbackDigsAmtRet evmLoc evmRead evmVat I price slice owe0 owe
       slice' tabNew lotNew) (immStore v)
@@ -1432,11 +1432,11 @@ theorem clipperTakePostDogLotZeroRemoveSourceOkAtCallbackDigsAmtRet
   have hunlock : ExecStmt config resultFrame evmRemove
       (.assign .storage lockedRef (.intLit 0))
       (.ok resultFrame
-        (Stele.EVM.storageStore evmRemove evmRemove.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmRemove.setStorage (evmRemove.storage.store ⟨13⟩ ⟨0⟩))) := by
     apply ExecStmt.assign (hperm := Or.inr hperm) (value := .int 0)
     · simp [evalExpr?, pure]
     · simpa [resultFrame] using
-        (assign_clipperLocked v evmRemove resultFrame.locals hlocked ⟨0⟩)
+        (assign_clipperLockedPlain v evmRemove resultFrame.locals hlocked ⟨0⟩)
   simpa only [clipperTakePostDogStmts] using
     ExecBlock.consNormal hlotIte (ExecBlock.consNormal hunlock ExecBlock.nil)
 
@@ -1464,8 +1464,7 @@ theorem clipperTakeAssignSalesTabAtCallbackDigsRet
       .ok
         (Frame.mk contract (clipperTakeLocalsCallbackDigsRet evmLoc evmRead evmVat I price slice owe0 owe
             slice' tabNew lotNew) (immStore v),
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner (clipperTakeSalesTabSlot I)
-            tabNew) := by
+          evm.setStorage (evm.storage.store (clipperTakeSalesTabSlot I) tabNew)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
     (er := clipperTakeSalesTabRef I) (ty := uint256St)
     (loc := wordLoc (clipperTakeSalesTabSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -1488,7 +1487,7 @@ theorem clipperTakeAssignSalesTabAtCallbackDigsRet
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperTakeSalesTabSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256_own evm (clipperTakeSalesTabSlot I) tabNew
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (clipperTakeSalesTabSlot I) tabNew)
 
 theorem clipperTakeAssignSalesLotAtCallbackDigsRet
     (v : ClipperImmutables) (evmLoc evmRead evmVat evm : EVM.State)
@@ -1500,8 +1499,7 @@ theorem clipperTakeAssignSalesLotAtCallbackDigsRet
       .ok
         (Frame.mk contract (clipperTakeLocalsCallbackDigsRet evmLoc evmRead evmVat I price slice owe0 owe
             slice' tabNew lotNew) (immStore v),
-          Stele.EVM.storageStore evm evm.executionEnv.codeOwner (clipperTakeSalesLotSlot I)
-            lotNew) := by
+          evm.setStorage (evm.storage.store (clipperTakeSalesLotSlot I) lotNew)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
     (er := clipperTakeSalesLotRef I) (ty := uint256St)
     (loc := wordLoc (clipperTakeSalesLotSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -1524,7 +1522,7 @@ theorem clipperTakeAssignSalesLotAtCallbackDigsRet
       storageDecls, SaleStructTy, uint256St]
   · rfl
   · simpa [clipperTakeSalesLotSlot, wordLoc, uint256Loc] using
-      storageLocStore_uint256_own evm (clipperTakeSalesLotSlot I) lotNew
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (clipperTakeSalesLotSlot I) lotNew)
 
 theorem clipperTakeDogDigsOweNonzeroStoreSourceOkAtCallbackMoveRet
     (v : ClipperImmutables)
@@ -1545,11 +1543,9 @@ theorem clipperTakeDogDigsOweNonzeroStoreSourceOkAtCallbackMoveRet
         (true, evmDog, outDog) true)
     (hperm : evmDog.executionEnv.perm = true) :
     let evmTab :=
-      Stele.EVM.storageStore evmDog evmDog.executionEnv.codeOwner
-        (clipperTakeSalesTabSlot I) tabNew
+      evmDog.setStorage (evmDog.storage.store (clipperTakeSalesTabSlot I) tabNew)
     let evmLot :=
-      Stele.EVM.storageStore evmTab evmTab.executionEnv.codeOwner
-        (clipperTakeSalesLotSlot I) lotNew
+      evmTab.setStorage (evmTab.storage.store (clipperTakeSalesLotSlot I) lotNew)
     ExecBlock config
       (Frame.mk contract (clipperTakeLocalsCallbackMoveRet evmLoc evmRead evmVat I price slice owe0 owe
           slice' tabNew lotNew) (immStore v))
@@ -1575,7 +1571,7 @@ theorem clipperTakeDogDigsOweNonzeroStoreSourceOkAtCallbackMoveRet
       (.ok
         (Frame.mk contract (clipperTakeLocalsCallbackDigsRet evmLoc evmRead evmVat I price slice owe0 owe
             slice' tabNew lotNew) (immStore v))
-        (Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmLot.setStorage (evmLot.storage.store ⟨13⟩ ⟨0⟩))) := by
   intro evmTab evmLot
   let moveFrame := Frame.mk contract (clipperTakeLocalsCallbackMoveRet evmLoc evmRead evmVat I price slice owe0 owe slice'
       tabNew lotNew) (immStore v)
@@ -1600,7 +1596,7 @@ theorem clipperTakeDogDigsOweNonzeroStoreSourceOkAtCallbackMoveRet
       (.assign .storage (salesF (.var "id") "tab") (.var "tab"))
       (.ok digsRetFrame evmTab) := by
     exact ExecStmt.assign (hperm := Or.inr (by
-      simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+      simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
       (by simpa [digsRetFrame] using
         (clipperEvalTakeVarTabAtCallbackDigsRet v evmLoc evmRead evmVat evmDog I price
           slice owe0 owe slice' tabNew lotNew))
@@ -1611,7 +1607,7 @@ theorem clipperTakeDogDigsOweNonzeroStoreSourceOkAtCallbackMoveRet
       (.assign .storage (salesF (.var "id") "lot") (.var "lot"))
       (.ok digsRetFrame evmLot) := by
     exact ExecStmt.assign (hperm := Or.inr (by
-      simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+      simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
       (by simpa [digsRetFrame] using
         (clipperEvalTakeVarLotAtCallbackDigsRet v evmLoc evmRead evmVat evmTab I price
           slice owe0 owe slice' tabNew lotNew))
@@ -1644,22 +1640,22 @@ theorem clipperTakeDogDigsOweNonzeroStoreSourceOkAtCallbackMoveRet
   have hunlock : ExecStmt config digsRetFrame evmLot
       (.assign .storage lockedRef (.intLit 0))
       (.ok digsRetFrame
-        (Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+        (evmLot.setStorage (evmLot.storage.store ⟨13⟩ ⟨0⟩))) := by
     have hzero : evalExpr? config digsRetFrame evmLot (.intLit 0) =
         .ok (.int 0) := by
       simp [evalExpr?, pure, digsRetFrame]
     have hassign : assignStorageRef? config digsRetFrame evmLot
         .storage lockedRef (.int 0) =
         .ok (digsRetFrame,
-          Stele.EVM.storageStore evmLot evmLot.executionEnv.codeOwner ⟨13⟩ ⟨0⟩) := by
+          evmLot.setStorage (evmLot.storage.store ⟨13⟩ ⟨0⟩)) := by
       simpa [digsRetFrame] using
-        (assign_clipperLocked v evmLot
+        (assign_clipperLockedPlain v evmLot
           (clipperTakeLocalsCallbackDigsRet evmLoc evmRead evmVat I price slice owe0 owe
             slice' tabNew lotNew)
           (clipperTakeLocalsCallbackDigsRetLocked evmLoc evmRead evmVat I price slice owe0
             owe slice' tabNew lotNew) ⟨0⟩)
     exact ExecStmt.assign (hperm := Or.inr (by
-      simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm)) hzero hassign
+      simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm)) hzero hassign
   exact execBlockAppendOk hdog
     (ExecBlock.consNormal hlotIte (ExecBlock.consNormal hunlock ExecBlock.nil))
 

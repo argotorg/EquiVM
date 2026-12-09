@@ -55,7 +55,7 @@ theorem daiNoncesBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (noncesStore I) noncesTransition.body
       (.returned { contract := contract, locals := noncesStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (noncesStorageSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -68,7 +68,7 @@ theorem daiNoncesBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (t := .int uint256Int)
         (loc := wordLoc (noncesStorageSlot I) (.int uint256Int))
         (value := .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (noncesStorageSlot I)).toNat))
         (hbase := by
           simp [noncesStore, noncesRef])
@@ -82,7 +82,7 @@ theorem daiNoncesBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256_own evm (noncesStorageSlot I))])
+            storageLocLoad_uint256 evm.storage (noncesStorageSlot I))])
 
 /-! ## EVM trace -/
 
@@ -171,11 +171,12 @@ theorem daiNoncesBodyCoreOk
         (.returned { contract := contract, locals := noncesStore I }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (noncesWord σ I).toNat))])) := by
-    simpa [noncesWord, noncesStorageSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       daiNoncesBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
+    rw [storage_initState_load] at h
+    simpa [noncesWord, noncesStorageSlot] using h
   exact (daiX_nonces_ok (g := Sat256.ofUInt256 g) hsz36 hsize hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

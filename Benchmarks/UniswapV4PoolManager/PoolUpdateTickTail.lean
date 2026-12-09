@@ -6,8 +6,8 @@ namespace Benchmarks.UniswapV4PoolManager
 set_option maxRecDepth 5000
 
 def tickLiquidityStore (evm : EVM.State) (id : UInt256) (tick : Int) (gross : UInt256) (net : Int) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (tickSlot id tick)
-    (tickLiquidityPacked gross (EVM.wordOfInt net))
+  evm.setStorage (evm.storage.store (tickSlot id tick)
+    (tickLiquidityPacked gross (EVM.wordOfInt net)))
 def poolUpdateTickTailResult (f : Frame) (evm : EVM.State) (id packed gross : UInt256)
     (tick delta : Int) (upper flipped : Bool) : ExecResult :=
   if signedFits ⟨128, by decide⟩ (tickNetAfter packed delta upper) then

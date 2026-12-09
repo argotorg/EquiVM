@@ -38,7 +38,7 @@ theorem permissionBool_state {s0 I σ evm} (hs : SourceState s0 I σ evm)
         AccountAddress.ofUInt256 (UInt256.ofNat manager.val) at ha
       simpa only [accountAddress_roundtrip] using ha
     · intro he; rw [he]
-  have hr := hs.storageRead (isAllowedSlot owner manager)
+  have hr := hs.slotRead (isAllowedSlot owner manager)
   simp only [permissionBool, permissionRuntimeWord, heq]
   by_cases he : owner = manager
   · simp only [he, decide_true, Bool.true_or, if_true]

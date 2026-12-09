@@ -14,16 +14,16 @@ theorem tickFeeWrites_accounts {evm : EVM.State} {I : ExecutionEnv} (hI : evm.ex
           (sstoreAccountMap I.codeOwner evm.accountMap (tickSlot id tick+⟨1⟩)
             (solcSlotWordAt (poolSlot id+⟨1⟩) evm.accountMap I)) I) := by
   have h0 : poolFeeGrowthWord evm id false = solcSlotWordAt (poolSlot id+⟨1⟩) evm.accountMap I :=
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])
+    storage_load_eq_solcSlotWordAt evm I _ hI
   have hI1 : (tickFeeWrite0 evm id tick).executionEnv = I := by
-    rw [tickFeeWrite0, storageStore_executionEnv, hI]
+    rw [tickFeeWrite0, setStorage_executionEnv, hI]
   have hs1 : (tickFeeWrite0 evm id tick).accountMap =
       sstoreAccountMap I.codeOwner evm.accountMap (tickSlot id tick+⟨1⟩)
         (solcSlotWordAt (poolSlot id+⟨1⟩) evm.accountMap I) := by
-    rw [tickFeeWrite0, storageStore_accountMap, hI, h0]
+    rw [tickFeeWrite0, setStorage_storage_store_accountMap, hI, h0]
   have h1 : poolFeeGrowthWord (tickFeeWrite0 evm id tick) id true =
       solcSlotWordAt (poolSlot id+⟨2⟩) (tickFeeWrite0 evm id tick).accountMap I :=
-    storageLoad_codeOwner_eq_solcSlotWordAt _ I _ (by rw [hI1])
-  rw [tickFeeWrites, storageStore_accountMap, hI1, h1, hs1]
+    storage_load_eq_solcSlotWordAt _ I _ hI1
+  rw [tickFeeWrites, setStorage_storage_store_accountMap, hI1, h1, hs1]
 
 end Benchmarks.UniswapV4PoolManager

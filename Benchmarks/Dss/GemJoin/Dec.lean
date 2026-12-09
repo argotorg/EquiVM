@@ -56,8 +56,7 @@ theorem gemJoinDecBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (gemJoinDecWord σ I).toNat))])) := by
-    simpa [decTransition, gemJoinDecWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       gemJoinUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := decRef) (er := ({ base := "dec", steps := [] } : EvaledStorageRef))
@@ -65,6 +64,8 @@ theorem gemJoinDecBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [decRef])
         (by simp [evalStorageRef, evalStorageRefSteps, decRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [decTransition, gemJoinDecWord, solcSlotWordAt] using h
   exact gemJoinUint256GetterBodyCore (entry := ⟨374⟩) (returnPc := ⟨318⟩)
     (routine := ⟨1514⟩) (slot := ⟨4⟩)
     hcode (gemJoinDispatchDec hsel) (gemJoinDecode_dec hsz)

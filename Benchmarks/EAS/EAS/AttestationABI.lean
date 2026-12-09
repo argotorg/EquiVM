@@ -53,13 +53,14 @@ theorem attestationTupleEncoding (evm : EVM.State) (word : UInt256) :
   simp only [abiTupleHeadSize?, staticABIEncodedSize?, isDynamicABIType, Option.bind, bind,
     Option.pure_def, Option.map, pure]
   simp only [attestationStoredFields, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-    storageLocLoad_bytes32_own, attestationU64_read, storageLocLoad_address_offset0_own, attestationBool_read]
+    storageLocLoad_bytes32, attestationU64_read, storageLocLoad_address_offset0, attestationBool_read]
   simp only [encodeABIValuesFrom?, hb, hd, hu, encodeABIValue_addr_masked,
     encodeABIValue_boolWord, isDynamicABIType, Option.bind, bind, Option.pure_def, pure,
     Bool.false_eq_true, if_false, if_true, List.nil_append, List.append_nil, List.length_nil, Nat.add_zero]
   simp only [storedAttestationWords, wordBytes, ByteArray.data_append, Array.toList_append, ByteArray.empty, Array.toList_empty,
     List.append_nil, List.append_assoc, toByteArray_eq_toBytesBE, byteArray_toList_eq, List.toList_toArray]
   rw [show (8 * (0 : Fin 32).val) = 0 from rfl, wordShiftRight_zero]
+  simp only [storage_load_eq_solcSlotWord]
   rfl
 
 

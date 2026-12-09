@@ -48,7 +48,7 @@ theorem cometSupplyAsset {v : CometWithExtendedAssetListImmutables}
       have hv : supplyBorrowValid v evm dst ↔ BorrowBalanceValid v
           (solcSlotWordAt ⟨0⟩ σ ee) (solcSlotWordAt ⟨1⟩ σ ee) (timestampWord ee)
           (solcSlotWordAt (solcMappingSlot ⟨5⟩ (EVM.word dst.val)) σ ee) := by
-        rw [supplyBorrowValid, hs.storageRead, hs.storageRead, hs.storageRead, hs.env]
+        rw [supplyBorrowValid, hs.slotRead, hs.slotRead, hs.slotRead, hs.env]
         rfl
       by_cases hf : supplyBorrowValid v evm dst
       · rw [if_pos (hv.mp hf)] at hr
@@ -56,7 +56,7 @@ theorem cometSupplyAsset {v : CometWithExtendedAssetListImmutables}
         have hword : supplyBorrowWord v evm dst = borrowBalanceWord v
             (solcSlotWordAt ⟨0⟩ σ ee) (solcSlotWordAt ⟨1⟩ σ ee) (timestampWord ee)
             (solcSlotWordAt (solcMappingSlot ⟨5⟩ (EVM.word dst.val)) σ ee) := by
-          rw [supplyBorrowWord, hs.storageRead, hs.storageRead, hs.storageRead, hs.env]
+          rw [supplyBorrowWord, hs.slotRead, hs.slotRead, hs.slotRead, hs.env]
           rfl
         have r5 := cometWithExtendedAssetList_block_12181
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)

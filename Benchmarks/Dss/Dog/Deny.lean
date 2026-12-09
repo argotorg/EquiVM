@@ -380,7 +380,8 @@ theorem dogDenyBodyCoreOk
       rw [← hcallerWord]
       exact hauthEvm
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (denySlotFor I) ⟨0⟩
+    let evm1 := evm0.setStorage
+      (evm0.storage.store (denySlotFor I) ⟨0⟩)
     have hbodySplit :
         (I.perm = true → ExecTransitionBody config contract evm0 locals denyTransition.body
           (.returned { contract := contract, locals := locals, immutables := immStore v } evm1 none) (immStore v)) ∧
@@ -401,8 +402,9 @@ theorem dogDenyBodyCoreOk
             evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
             EvalResult.ofOption, EvalResult.bind, pure, bind, locals, denyLocals]
         have hstore :
-            (storageLocStore (Stele.EVM.storage evm0) (wordLoc (denySlotFor I)) (.int 0)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-          simpa [evm1] using storageLocStore_uint256_own evm0 (denySlotFor I) ⟨0⟩
+            (storageLocStore evm0.storage (wordLoc (denySlotFor I)) (.int 0)).map evm0.setStorage = some evm1 := by
+          simpa [evm1] using storageLocStore_plain
+            (storageLocStore_uint256 evm0.storage (denySlotFor I) ⟨0⟩)
         exact assignStorageRef_storage_scalar (hbackend := rfl)
           (ty := .elem (.int uint256Int)) (loc := wordLoc (denySlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
           (hbase := by simp [locals, denyLocals, wardsRef])
@@ -490,7 +492,8 @@ theorem dogDenyBodyCoreOk
     have haccounts :
         Eq (sstoreAccountMap I.codeOwner σ slot ⟨0⟩)
           evm1.accountMap := by
-      simp [evm1, evm0, initState, storageStore_accountMap, hslot]
+      simp only [evm1, hslot]
+      exact (setStorage_storage_store_accountMap evm0 slot ⟨0⟩).symm
     have henc : returnEquiv ByteArray.empty none denyTransition.returnType := by
       rw [show denyTransition.returnType = [] by rfl]
       exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

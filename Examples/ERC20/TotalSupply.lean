@@ -10,19 +10,13 @@ namespace ERC20
 def totalSupplyWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨2⟩ ⟨0⟩)
 
-theorem totalSupplyWord_eq_storageLoad_init {σ σ₀ A I} {g : Sat256} :
-    totalSupplyWord σ I =
-      Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner ⟨2⟩ :=
-  rfl
-
 /-- The Stele `totalSupply()` body returns the word stored in slot 2. -/
 theorem erc20TotalSupplyBodyReturns (evm : EVM.State) (locals : Store)
     (h : evm.executionEnv.weiValue = ⟨0⟩)
     (hlocals : locals.get? "totalSupply" = none) :
     ExecTransitionBody erc20Config erc20Contract evm locals totalSupplyTransition.body
       (.returned { contract := erc20Contract, locals := locals } evm
-        (some [(.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat))])) := by
+        (some [(.int (Int.ofNat (evm.storage.load ⟨2⟩).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
       have her : evalStorageRef erc20Config { contract := erc20Contract, locals := locals } evm
@@ -31,8 +25,8 @@ theorem erc20TotalSupplyBodyReturns (evm : EVM.State) (locals : Store)
       have hty : storageTypeAt? erc20Contract.storage ({ base := "totalSupply", steps := [] } : EvaledStorageRef)
           = some (.elem (.int uint256Int)) := by decide
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := hlocals) (her := her)
-        (hty := hty) (hloc := erc20Config_storage_totalSupply), storageLocLoad_uint256,
-        Stele.EVM.storage_load])
+        (hty := hty) (hloc := erc20Config_storage_totalSupply)]
+      erw [storageLocLoad_uint256])
 
 /-- The EVM `totalSupply()` wrapper loads slot 2 and returns it as a single ABI word. -/
 theorem erc20X_totalSupply {σ σ₀ A I} {g : Sat256} {sel : UInt256}
@@ -122,10 +116,11 @@ theorem erc20TotalSupplyBodyCore
         (.returned { contract := erc20Contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (totalSupplyWord σ I).toNat))])) := by
-    simpa [totalSupplyWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-      erc20TotalSupplyBodyReturns
+    have h := erc20TotalSupplyBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
+    rw [storage_initState_load] at h
+    exact h
   exact (erc20X_totalSupply (g := Sat256.ofUInt256 g) hreach).reEquivExecutionGen
     hcode hd hdec hbody (by rfl)
     (returnEquiv_of_encode (uint256ReturnEncoding (totalSupplyWord σ I)))

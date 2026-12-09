@@ -11,7 +11,7 @@ namespace VyperERC20
 theorem erc20X_transferFromBeforeFromStoreCore {σ σ₀ A I} {g : Sat256}
     (hbalanceDebit : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord
-        (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I).toNat)
+        (transferFromAllowanceMap σ I) I).toNat)
     (hreach : ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨508⟩
       [transferFromFromBalanceRawAfterAllowance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g),
@@ -23,7 +23,7 @@ theorem erc20X_transferFromBeforeFromStoreCore {σ σ₀ A I} {g : Sat256}
     ∃ k C, RD vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨526⟩
       [transferFromFromSlot I,
         transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I,
+          (transferFromAllowanceMap σ I) I,
         transferFromFromSlot I, transferFromSelectorWord]
       (transferFromAfterFromLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
@@ -31,14 +31,13 @@ theorem erc20X_transferFromBeforeFromStoreCore {σ σ₀ A I} {g : Sat256}
         (transferFromAllowanceDebitI σ σ₀ A I g)) k C := by
   obtain ⟨k, C, rdAfterLoad⟩ := hreach
   let evm0 := initState σ σ₀ g A I
-  let evm1 := transferFromAfterAllowanceState evm0 I
+  let evm1 := transferFromAllowanceMap σ I
   have hfromLoadRaw :
       transferFromFromBalanceRawAfterAllowance σ I
           (transferFromAllowanceDebitI σ σ₀ A I g) =
-        transferFromFromBalanceWord evm1 I := by
+        transferFromFromBalanceWord (transferFromAllowanceMap σ I) I := by
     simpa [evm0, evm1] using
-      (transferFromFromBalanceRawAfterAllowance_initState
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g))
+      (transferFromFromBalanceRawAfterAllowance_eq σ I)
   have hfromEnoughRaw :
       (transferFromValueWord I).toNat ≤
         (transferFromFromBalanceRawAfterAllowance σ I
@@ -47,10 +46,10 @@ theorem erc20X_transferFromBeforeFromStoreCore {σ σ₀ A I} {g : Sat256}
     simpa [evm0, evm1] using hbalanceDebit
   have hdebitNat :
       (transferFromBalanceDebitWord evm1 I).toNat =
-        (transferFromFromBalanceWord evm1 I).toNat - (transferFromValueWord I).toNat := by
+        (transferFromFromBalanceWord (transferFromAllowanceMap σ I) I).toNat - (transferFromValueWord I).toNat := by
     unfold transferFromBalanceDebitWord
     exact ulit_toNat' _ (lt_of_le_of_lt (Nat.sub_le _ _)
-      (transferFromFromBalanceWord evm1 I).val.isLt)
+      (transferFromFromBalanceWord (transferFromAllowanceMap σ I) I).val.isLt)
   have hdebitWordRaw :
       UInt256.sub
           (transferFromFromBalanceRawAfterAllowance σ I

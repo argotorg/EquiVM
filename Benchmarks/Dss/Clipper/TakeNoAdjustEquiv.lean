@@ -55,15 +55,11 @@ theorem clipperTakeNoAdjustEquiv
       let owe := UInt256.mul slice price
       ExecStmt config
         (Frame.mk contract (clipperTakeLocalsOwe
-            (Stele.EVM.storageStore
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              I.codeOwner ⟨13⟩ ⟨1⟩)
+            ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
             evmPrice I false price slice owe owe) (immStore v))
         evmPrice clipperTakeOweAdjustmentStmt
         (.ok (Frame.mk contract (clipperTakeLocalsOwe
-            (Stele.EVM.storageStore
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              I.codeOwner ⟨13⟩ ⟨1⟩)
+            ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
             evmPrice I false price slice owe owe) (immStore v)) evmPrice))
     (hlocked : solcSlotWord σ I ⟨13⟩ = ⟨0⟩)
     (hstopped : (solcSlotWord
@@ -73,7 +69,7 @@ theorem clipperTakeNoAdjustEquiv
     (hmax : price.toNat ≤ (clipperTakeMaxWord I).toNat)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config (Frame.mk contract (clipperTakeLocalsTic evmLock I) (immStore v))
         evmLock (.internalCall "status" [.var "tic", .storage (salesF (.var "id") "top")] "st")
         (.ok (Frame.mk contract (clipperTakeLocalsSt evmLock I false price) (immStore v)) evmPrice))
@@ -85,7 +81,7 @@ theorem clipperTakeNoAdjustEquiv
     runtimeRefinementFor config contract
       σ σ₀ g A I (immStore v) := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLock := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let owe := UInt256.mul price slice
   let tabNew := UInt256.sub tab owe
   let lotNew := UInt256.sub lot slice
@@ -161,8 +157,8 @@ theorem clipperTakeNoAdjustEquiv
       clipperTakeLocalsDone, clipperTakeLocalsSt, clipperTakeLocalsTic,
       clipperTakeLocalsUsr, clipperTakeSalesUsrEVMWord,
       clipperTakeSalesUsrWord, evmLock, evm0, initState,
-      Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      solcSlotWord, storageStore_accountMap, storageStore_executionEnv,
+      storage_load_eq_solcSlotWord,
+      solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv,
       hpackedWord,
       Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem_insert]
   have hfluxData : fluxLocals.get? "data" = some (clipperTakeDataValue I) := by

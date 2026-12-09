@@ -81,7 +81,7 @@ theorem cometSupplyBaseTotals {v : CometWithExtendedAssetListImmutables}
           (immWords := wordsOf (immStore v)) (by change R.length + 9 + 2 ≤ 1024; omega)
           (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r10
         have hp1 : (supplyBaseSupplyState evm supplied).executionEnv.perm = true := by
-          simpa only [supplyBaseSupplyState, storeTotalsPrincipal, storageStore_executionEnv]
+          simpa only [supplyBaseSupplyState, storeTotalsPrincipal, setStorage_executionEnv]
             using hp
         have hrB := cometStoreTotalsPrincipal (v := v) true
           (by change R.length + 7 + 7 ≤ 1024; omega) hp1 hs1

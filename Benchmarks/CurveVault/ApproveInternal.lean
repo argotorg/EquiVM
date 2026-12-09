@@ -12,12 +12,12 @@ def vaultApproveLocals (owner spender : AccountAddress) (value : UInt256) : Stor
   (((∅ : Store).insert "_value" (.int (Int.ofNat value.toNat))).insert
     "_spender" (.address spender)).insert "_owner" (.address owner)
 
-theorem vaultApproveSource (evm : State) (owner spender : AccountAddress) (value : UInt256)
+theorem vaultApproveSource (evm : EVM.State) (owner spender : AccountAddress) (value : UInt256)
     (hperm : evm.executionEnv.perm = true) :
     ExecFuncBody config {contract := contract, locals := vaultApproveLocals owner spender value}
       evm vaultApproveFunction.body
       (.returned {contract := contract, locals := vaultApproveLocals owner spender value}
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (vaultAllowanceSlot owner spender) value) none) := by
+        (evm.setStorage (evm.storage.store (vaultAllowanceSlot owner spender) value)) none) := by
   let locals := vaultApproveLocals owner spender value
   have ha (s : State) : evalExpr? config {contract := contract, locals := locals} s (.var "_owner") =
       .ok (.address owner) := by simp [evalExpr?, EvalResult.ofOption, locals, vaultApproveLocals]
@@ -33,7 +33,7 @@ theorem vaultApproveSource (evm : State) (owner spender : AccountAddress) (value
   apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (hv evm)
     (vaultAllowanceAssign evm locals (.var "_owner") (.var "_spender") owner spender value
       (by simp [locals, vaultApproveLocals]) (ha evm) (hb evm)))
-  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv] using hperm) (vals := [.address owner, .address spender, .int (Int.ofNat value.toNat)]) ?_) ExecBlock.nil
+  refine ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (vals := [.address owner, .address spender, .int (Int.ofNat value.toNat)]) ?_) ExecBlock.nil
   change evalExprs? config {contract := contract, locals := locals} _
     [.var "_owner", .var "_spender", .var "_value"] = _
   simp only [evalExprs?, ha, hb, hv, EvalResult.bind, pure, bind]
@@ -53,7 +53,7 @@ theorem vaultApproveMemory_frame (mem : ByteArray) (owner spender value : UInt25
     ((wordMemoryRange_vyperHash _ _ spender 192 UInt256.size (by omega)).trans
       (wordMemoryRange_write _ value 160 192 UInt256.size (hgap _ (by omega) _) (Or.inr (by omega))))
 
-theorem vaultApproveRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
+theorem vaultApproveRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap}
     {k C : Nat} {owner spender value returnPc : UInt256} {R : List UInt256}
     (hs : SourceState s0 I σ evm) (hsize : 160 ≤ mem.size)
@@ -111,7 +111,6 @@ theorem vaultApproveRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (memLoad (UInt256.ofNat 128) mem)) k' C' at rd
   rw [hmem, hmo, hms0, hhash0, hhash1, hmv] at rd
   refine ⟨_, _, aw', k', C', vaultApproveSource (hperm := by simpa only [hs.env] using hperm) evm _ _ value, ?_, rd⟩
-  rw [hs.env]
-  exact hs.storageWrite _ _
+  exact SourceState.slotWrite hs _ _
 
 end Benchmarks.CurveVault

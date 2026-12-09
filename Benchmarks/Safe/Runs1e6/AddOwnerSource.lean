@@ -16,11 +16,11 @@ def addOwnerFrame (key threshold : UInt256) : Frame :=
 def addOwnerFrame₁ (key threshold : UInt256) : Frame :=
   resumeAfterInternalCall (addOwnerFrame key threshold) "_ok" none
 
-def addOwnerLinks (evm : EVM.State) (key : UInt256) : EVM.State :=
-  writeOwnerLink (writeOwnerLink evm key (ownerLink evm ⟨1⟩)) ⟨1⟩ key
+def addOwnerLinks (s : SlotMap) (key : UInt256) : SlotMap :=
+  writeOwnerLink (writeOwnerLink s key (ownerLink s ⟨1⟩)) ⟨1⟩ key
 
-def addOwnerCountState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ (UInt256.add (ownerCount evm) ⟨1⟩)
+def addOwnerCountSlots (s : SlotMap) : SlotMap :=
+  s.store ⟨3⟩ (UInt256.add (ownerCount s) ⟨1⟩)
 
 def addOwnerTail : List Stmt :=
   [ .assign .storage ownerCountRef (inc256 (.storage ownerCountRef)),
@@ -51,12 +51,13 @@ theorem safeAddOwnerLocal (key threshold : UInt256) (name : Ident)
     Std.HashMap.getElem_insert, hn.1, hn.2.1, hn.2.2,
     Ne.symm hn.1, Ne.symm hn.2.1, Ne.symm hn.2.2]
 
-theorem safeAddOwnerCanAdd (evm : EVM.State) (key threshold : UInt256)
-    (hc : key.toNat < EVM.addressModulus) (hv : validOwner evm.accountMap evm.executionEnv key)
-    (he : ownerLink evm key = ⟨0⟩) :
-    ExecStmt config (addOwnerFrame key threshold) evm
+theorem safeAddOwnerCanAdd {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (key threshold : UInt256)
+    (hc : key.toNat < EVM.addressModulus)
+    (hv : validOwner evm₀.accountMap evm₀.executionEnv key) (he : ownerLink s key = ⟨0⟩) :
+    ExecStmt config (addOwnerFrame key threshold) (evm₀.setStorage s)
       (.internalCall "requireCanAddOwner" [.var "owner"] "_ok")
-      (.ok (addOwnerFrame₁ key threshold) evm) := by
+      (.ok (addOwnerFrame₁ key threshold) (evm₀.setStorage s)) := by
   apply internalCallFunctionReturn (callee := requireCanAddOwnerFunction)
     (argVals := [.address (AccountAddress.ofNat key.toNat)])
     (locals := canAddOwnerArgs key) (calleeStele := canAddOwnerFrame key)
@@ -64,121 +65,139 @@ theorem safeAddOwnerCanAdd (evm : EVM.State) (key threshold : UInt256)
       EvalResult.bind, bind, pure, Std.HashMap.getElem_insert]
   · rfl
   · rfl
-  · exact safeCanAddOwnerSource evm key hc hv he
+  · exact safeCanAddOwnerSource _ (storage_setStorage hex s) key hc
+      ((validOwner_setStorage hex s key).2 hv) he
 
-theorem safeAddOwnerPrefix (evm : EVM.State) (key threshold : UInt256) {result : ExecResult}
+theorem safeAddOwnerPrefix {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (key threshold : UInt256) {result : ExecResult}
     (hc : key.toNat < EVM.addressModulus)
-    (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hv : validOwner evm.accountMap evm.executionEnv key) (he : ownerLink evm key = ⟨0⟩)
-    (htail : ExecBlock config (addOwnerFrame₁ key threshold) (addOwnerLinks evm key)
-      addOwnerTail result)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecBlock config (addOwnerFrame key threshold) evm addownerwiththresholdTransition.body
-      result := by
+    (hvalue : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hauth : evm₀.executionEnv.source = evm₀.executionEnv.codeOwner)
+    (hv : validOwner evm₀.accountMap evm₀.executionEnv key) (he : ownerLink s key = ⟨0⟩)
+    (htail : ExecBlock config (addOwnerFrame₁ key threshold)
+      (evm₀.setStorage (addOwnerLinks s key)) addOwnerTail result)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock config (addOwnerFrame key threshold) (evm₀.setStorage s)
+      addownerwiththresholdTransition.body result := by
   have hb := safeAddOwnerLocal key threshold "owners" (by decide)
-  have hload := safeEvalOwnerLink evm _ sentinelAddr ⟨1⟩ hb (by decide)
-    (safeEvalOwnerSentinel evm _)
-  have hfirst := safeAssignOwnerLink evm _ _ key (ownerLink evm ⟨1⟩) hb hc
-    (solcAddrMask_result_canonical _) (safeAddOwnerEval evm key threshold)
-  have hsecond := safeAssignOwnerLink (writeOwnerLink evm key (ownerLink evm ⟨1⟩))
+  have hload := safeEvalOwnerLink _ (storage_setStorage hex s) _ sentinelAddr ⟨1⟩ hb (by decide)
+    (safeEvalOwnerSentinel _ _)
+  have hfirst := safeAssignOwnerLink hex s _ _ key (ownerLink s ⟨1⟩) hb hc
+    (solcAddrMask_result_canonical _) (safeAddOwnerEval _ key threshold)
+  have hsecond := safeAssignOwnerLink hex (writeOwnerLink s key (ownerLink s ⟨1⟩))
     _ sentinelAddr ⟨1⟩ key hb (by decide) hc (safeEvalOwnerSentinel _ _)
-  exact .consNormal (.requireTrue (evalCallvalueEq_true hvalue))
-    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
-      (.consNormal (safeAddOwnerCanAdd evm key threshold hc hv he)
-        (.consNormal (.assign (hperm := Or.inr hperm) hload hfirst)
-          (.consNormal (.assign (hperm := Or.inr (by simpa only [writeOwnerLink, storageStore_executionEnv] using hperm)) (safeAddOwnerEval _ key threshold) hsecond) htail))))
+  exact .consNormal (.requireTrue (evalCallvalueEq_true
+      (by simpa only [setStorage_executionEnv] using hvalue)))
+    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized (evm₀.setStorage s) _))
+      (.consNormal (safeAddOwnerCanAdd hex s key threshold hc hv he)
+        (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) hload hfirst)
+          (.consNormal (.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm)) (safeAddOwnerEval _ key threshold) hsecond) htail))))
 
-theorem safeAddOwnerIncrement (evm : EVM.State) (key threshold : UInt256)
-    (hno : (ownerCount evm).toNat + 1 < UInt256.size)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecStmt config (addOwnerFrame₁ key threshold) evm
+theorem safeAddOwnerIncrement {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (key threshold : UInt256)
+    (hno : (ownerCount s).toNat + 1 < UInt256.size)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecStmt config (addOwnerFrame₁ key threshold) (evm₀.setStorage s)
       (.assign .storage ownerCountRef (inc256 (.storage ownerCountRef)))
-      (.ok (addOwnerFrame₁ key threshold) (addOwnerCountState evm)) := by
+      (.ok (addOwnerFrame₁ key threshold) (evm₀.setStorage (addOwnerCountSlots s))) := by
   have hb := safeAddOwnerLocal key threshold "ownerCount" (by decide)
-  exact .assign (hperm := Or.inr hperm) (checkedAddSourceOk (safeEvalOwnerCount evm _ hb)
-      (b := ⟨1⟩) (by simp [evalExpr?]; rfl) hno) (safeAssignOwnerCount evm _ _ hb)
+  exact .assign (hperm := Or.inr (by simpa only [setStorage_executionEnv] using hperm))
+    (checkedAddSourceOk (safeEvalOwnerCount _ (storage_setStorage hex s) _ hb)
+      (b := ⟨1⟩) (by simp [evalExpr?]; rfl) hno) (safeAssignOwnerCount hex s _ _ hb)
 
-theorem safeAddOwnerIncrementOverflow (evm : EVM.State) (key threshold : UInt256)
-    (hno : ¬(ownerCount evm).toNat + 1 < UInt256.size) :
+theorem safeAddOwnerIncrementOverflow (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (key threshold : UInt256)
+    (hno : ¬(ownerCount s).toNat + 1 < UInt256.size) :
     ExecBlock config (addOwnerFrame₁ key threshold) evm addOwnerTail .reverted :=
   .consRevert (.assignExprRevert (checkedAddSourceOverflow
-    (safeEvalOwnerCount evm _ (safeAddOwnerLocal key threshold "ownerCount" (by decide)))
+    (safeEvalOwnerCount evm hs _ (safeAddOwnerLocal key threshold "ownerCount" (by decide)))
     (b := ⟨1⟩) (by simp [evalExpr?]; rfl) (by change UInt256.size ≤ _ + 1; omega)))
 
-theorem safeAddOwnerThresholdGuard (evm : EVM.State) (key threshold : UInt256) :
+theorem safeAddOwnerThresholdGuard (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (key threshold : UInt256) :
     evalExpr? config (addOwnerFrame₁ key threshold) evm
       (neE (.storage thresholdRef) (.var "_threshold")) =
-      .ok (.bool (decide (storedThreshold evm ≠ threshold))) :=
-  safeThresholdChangeGuard evm _ threshold
+      .ok (.bool (decide (storedThreshold s ≠ threshold))) :=
+  safeThresholdChangeGuard evm hs _ threshold
     (safeAddOwnerLocal key threshold "threshold" (by decide))
     (safeAddOwnerEvalThreshold evm key threshold)
 
-theorem safeAddOwnerThresholdUnchanged (evm : EVM.State) (key threshold : UInt256)
-    (ht : storedThreshold evm = threshold) :
+theorem safeAddOwnerThresholdUnchanged (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (key threshold : UInt256)
+    (ht : storedThreshold s = threshold) :
     ExecStmt config (addOwnerFrame₁ key threshold) evm addOwnerThresholdStmt
       (.ok (addOwnerFrame₁ key threshold) evm) :=
-  safeThresholdChangeUnchanged evm _ threshold
+  safeThresholdChangeUnchanged evm hs _ threshold
     (safeAddOwnerLocal key threshold "threshold" (by decide))
-    (safeAddOwnerEvalThreshold evm key threshold) ht
+    (safeAddOwnerEvalThreshold _ key threshold) ht
 
-theorem safeAddOwnerThresholdChanged (evm : EVM.State) (key threshold : UInt256)
-    (ht : storedThreshold evm ≠ threshold)
-    (hle : threshold.toNat ≤ (ownerCount evm).toNat) (hnz : threshold ≠ ⟨0⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecStmt config (addOwnerFrame₁ key threshold) evm addOwnerThresholdStmt
+theorem safeAddOwnerThresholdChanged {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (key threshold : UInt256)
+    (ht : storedThreshold s ≠ threshold)
+    (hle : threshold.toNat ≤ (ownerCount s).toNat) (hnz : threshold ≠ ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecStmt config (addOwnerFrame₁ key threshold) (evm₀.setStorage s)
+      addOwnerThresholdStmt
       (.ok (resumeAfterInternalCall (addOwnerFrame₁ key threshold) "_thresholdChanged" none)
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ threshold)) :=
-  safeThresholdChangeChanged (hperm := by assumption) evm _ threshold
+        (evm₀.setStorage (s.store ⟨4⟩ threshold))) :=
+  safeThresholdChangeChanged (hperm := hperm) hex s _ threshold
     (safeAddOwnerLocal key threshold "threshold" (by decide))
-    (safeAddOwnerEvalThreshold evm key threshold) ht hle hnz
+    (safeAddOwnerEvalThreshold _ key threshold) ht hle hnz
 
-theorem safeAddOwnerThresholdRevert (evm : EVM.State) (key threshold : UInt256)
-    (ht : storedThreshold evm ≠ threshold)
+theorem safeAddOwnerThresholdRevert (evm : EVM.State) {s : SlotMap}
+    (hs : evm.storage = s) (key threshold : UInt256)
+    (ht : storedThreshold s ≠ threshold)
     (hb : ExecFuncBody config (thresholdFrame threshold) evm changeThresholdBodyFunction.body
       .reverted) :
     ExecStmt config (addOwnerFrame₁ key threshold) evm addOwnerThresholdStmt .reverted :=
-  safeThresholdChangeRevert evm _ threshold
+  safeThresholdChangeRevert evm hs _ threshold
     (safeAddOwnerLocal key threshold "threshold" (by decide))
-    (safeAddOwnerEvalThreshold evm key threshold) ht hb
+    (safeAddOwnerEvalThreshold _ key threshold) ht hb
 
-theorem safeAddOwnerTailOK (evm : EVM.State) (key threshold : UInt256) {frame' evm'}
-    (hno : (ownerCount evm).toNat + 1 < UInt256.size)
-    (ht : ExecStmt config (addOwnerFrame₁ key threshold) (addOwnerCountState evm)
-      addOwnerThresholdStmt (.ok frame' evm'))
-    (hperm : evm.executionEnv.perm = true) :
-    ExecBlock config (addOwnerFrame₁ key threshold) evm addOwnerTail (.ok frame' evm') :=
-  .consNormal (safeAddOwnerIncrement (hperm := by assumption) evm key threshold hno)
-    (.consNormal (.emit (hperm := by simpa only [addOwnerCountState, storageStore_executionEnv] using hperm) (evalExprs?_singleton (safeAddOwnerEval _ key threshold)))
+theorem safeAddOwnerTailOK {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (key threshold : UInt256) {frame' evm'}
+    (hno : (ownerCount s).toNat + 1 < UInt256.size)
+    (ht : ExecStmt config (addOwnerFrame₁ key threshold)
+      (evm₀.setStorage (addOwnerCountSlots s)) addOwnerThresholdStmt (.ok frame' evm'))
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock config (addOwnerFrame₁ key threshold) (evm₀.setStorage s) addOwnerTail
+      (.ok frame' evm') :=
+  .consNormal (safeAddOwnerIncrement hex s key threshold hno hperm)
+    (.consNormal (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (evalExprs?_singleton (safeAddOwnerEval _ key threshold)))
       (.consNormal ht .nil))
 
-theorem safeAddOwnerTailRevert (evm : EVM.State) (key threshold : UInt256)
-    (hno : (ownerCount evm).toNat + 1 < UInt256.size)
-    (ht : ExecStmt config (addOwnerFrame₁ key threshold) (addOwnerCountState evm)
-      addOwnerThresholdStmt .reverted)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecBlock config (addOwnerFrame₁ key threshold) evm addOwnerTail .reverted :=
-  .consNormal (safeAddOwnerIncrement (hperm := by assumption) evm key threshold hno)
-    (.consNormal (.emit (hperm := by simpa only [addOwnerCountState, storageStore_executionEnv] using hperm) (evalExprs?_singleton (safeAddOwnerEval _ key threshold)))
+theorem safeAddOwnerTailRevert {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (key threshold : UInt256)
+    (hno : (ownerCount s).toNat + 1 < UInt256.size)
+    (ht : ExecStmt config (addOwnerFrame₁ key threshold)
+      (evm₀.setStorage (addOwnerCountSlots s)) addOwnerThresholdStmt .reverted)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecBlock config (addOwnerFrame₁ key threshold) (evm₀.setStorage s) addOwnerTail
+      .reverted :=
+  .consNormal (safeAddOwnerIncrement hex s key threshold hno hperm)
+    (.consNormal (.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (evalExprs?_singleton (safeAddOwnerEval _ key threshold)))
       (.consRevert ht))
 
-theorem safeAddOwnerSourceStatic (evm : EVM.State) (key threshold : UInt256)
+theorem safeAddOwnerSourceStatic {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (key threshold : UInt256)
     (hc : key.toNat < EVM.addressModulus)
-    (hvalue : evm.executionEnv.weiValue = ⟨0⟩)
-    (hauth : evm.executionEnv.source = evm.executionEnv.codeOwner)
-    (hv : validOwner evm.accountMap evm.executionEnv key) (he : ownerLink evm key = ⟨0⟩)
-    (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (addOwnerArgs key threshold)
+    (hvalue : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hauth : evm₀.executionEnv.source = evm₀.executionEnv.codeOwner)
+    (hv : validOwner evm₀.accountMap evm₀.executionEnv key) (he : ownerLink s key = ⟨0⟩)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (addOwnerArgs key threshold)
       addownerwiththresholdTransition.body .staticViolation := by
   have hb := safeAddOwnerLocal key threshold "owners" (by decide)
-  have hload := safeEvalOwnerLink evm _ sentinelAddr ⟨1⟩ hb (by decide)
-    (safeEvalOwnerSentinel evm _)
-  have hfirst := safeAssignOwnerLink evm _ _ key (ownerLink evm ⟨1⟩) hb hc
-    (solcAddrMask_result_canonical _) (safeAddOwnerEval evm key threshold)
-  exact .execBlockStatic (.consNormal (.requireTrue (evalCallvalueEq_true hvalue))
-    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized evm _))
-      (.consNormal (safeAddOwnerCanAdd evm key threshold hc hv he)
-        (.consStatic (.assignStatic hload hfirst hperm)))))
+  have hload := safeEvalOwnerLink _ (storage_setStorage hex s) _ sentinelAddr ⟨1⟩ hb (by decide)
+    (safeEvalOwnerSentinel _ _)
+  have hfirst := safeAssignOwnerLink hex s _ _ key (ownerLink s ⟨1⟩) hb hc
+    (solcAddrMask_result_canonical _) (safeAddOwnerEval _ key threshold)
+  exact .execBlockStatic (.consNormal (.requireTrue (evalCallvalueEq_true
+      (by simpa only [setStorage_executionEnv] using hvalue)))
+    (.consNormal (.requireTrue (by simpa [hauth] using safeEvalAuthorized (evm₀.setStorage s) _))
+      (.consNormal (safeAddOwnerCanAdd hex s key threshold hc hv he)
+        (.consStatic (.assignStatic hload hfirst
+          (by simpa only [setStorage_executionEnv] using hperm))))))
 
 theorem safeAddOwnerSourceGuardRevert (evm : EVM.State) (key threshold : UInt256)
     (hvalue : evm.executionEnv.weiValue = ⟨0⟩)

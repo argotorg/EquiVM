@@ -56,7 +56,7 @@ theorem cometCollateralDebtRead {v : CometWithExtendedAssetListImmutables}
   change RD _ _ _ _ _ (UInt256.land (UInt256.ofNat 65535)
     (UInt256.shiftRight (solcSlotWord σ ee (userBasicSlot account)) (UInt256.ofNat 232)) :: _)
     _ _ _ _ _ _ at r3
-  rw [← hs.storageRead] at r3
+  rw [← hs.slotRead] at r3
   have hassets : UInt256.land (UInt256.ofNat 65535)
       (UInt256.shiftRight basic (UInt256.ofNat 232)) = userBasicFieldWord basic 2 := by
     rw [u256_land_comm]
@@ -87,7 +87,7 @@ theorem cometCollateralDebtRead {v : CometWithExtendedAssetListImmutables}
   change RD _ _ _ _ _
     (UInt256.shiftRight (solcSlotWord σ ee (userBasicSlot account)) (UInt256.ofNat 248) :: _)
     _ _ _ _ _ _ at r6
-  rw [← hs.storageRead] at r6
+  rw [← hs.slotRead] at r6
   have hreserved : UInt256.shiftRight basic (UInt256.ofNat 248) = userBasicFieldWord basic 3 :=
     (userBasicFieldWords basic).2.2.2.symm
   change RD _ _ _ _ _ (UInt256.shiftRight basic (UInt256.ofNat 248) :: _) _ _ _ _ _ _ at r6

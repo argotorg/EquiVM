@@ -602,11 +602,10 @@ theorem flopperDealBodyCoreNotLive
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, solcSlotWordAt, storage_initState_load] using
       flopperDealBodyReverts_notLive evmStele I
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord)
   exact (flopperDealX_notLive (g := Sat256.ofUInt256 g) hlive
       (flopperDealX_decoded (g := Sat256.ofUInt256 g) hsz36 hsize hreach))
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
@@ -633,11 +632,10 @@ theorem flopperDealBodyCoreTicZero
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, solcSlotWordAt, storage_initState_load] using
       flopperDealBodyReverts_ticZero evmStele I
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord)
         hticStele
   obtain ⟨_, _, rd3966⟩ :=
     flopperDealX_liveOk (g := Sat256.ofUInt256 g) hlive
@@ -678,11 +676,10 @@ theorem flopperDealBodyCoreNotFinished
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, solcSlotWordAt, storage_initState_load] using
       flopperDealBodyReverts_notFinished evmStele I
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord hticStele hticGeStele hendGeStele
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord) hticStele hticGeStele hendGeStele
   obtain ⟨_, _, rd3966⟩ :=
     flopperDealX_liveOk (g := Sat256.ofUInt256 g) hlive
       (flopperDealX_decoded (g := Sat256.ofUInt256 g) hsz36 hsize hreach)
@@ -735,11 +732,10 @@ theorem flopperDealBodyCoreMintNoCode
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, solcSlotWordAt, storage_initState_load] using
       flopperDealBodyReverts_mintNoCode evmStele I
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord hticStele hfinishedStele
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord) hticStele hfinishedStele
         (by simpa [evmStele, initState] using hnoCodeStele)
   obtain ⟨_, _, rd3966⟩ :=
     flopperDealX_liveOk (g := Sat256.ofUInt256 g) hlive
@@ -824,11 +820,10 @@ theorem flopperDealBodyCoreMintCallFailure
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, evmCallStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, evmCallStele, solcSlotWordAt, storage_initState_load] using
       flopperDealBodyReverts_mintCallFailure evmStele evmCallStele I out
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord hticStele hfinishedStele
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord) hticStele hfinishedStele
         (by simpa [evmStele, initState] using hcodeSizeStele)
         hcallStele
   exact (flopperDealX_mintCallFailure rd1164 houtSize)
@@ -908,12 +903,11 @@ theorem flopperDealBodyCoreMintCallDepthLimit
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, gem, guy, lot, id, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    simpa [evmStele, gem, guy, lot, id, solcSlotWordAt, storage_initState_load] using
       flopperDealBodyReverts_mintCallFailure evmStele
         { evmStele with substate := A_mint } I ByteArray.empty
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord hticStele hfinishedStele
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord) hticStele hfinishedStele
         (by simpa [evmStele, initState] using hcodeSizeStele)
         hcallStele
   obtain ⟨_, _, rd3966⟩ :=
@@ -1004,11 +998,10 @@ theorem flopperDealBodyCoreMintCallSuccess
           (auctionDeletePostState (dealIdWord I) evmCallStele) none)) ∧
       (I.perm = false → ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .staticViolation) := by
-    simpa [evmStele, evmCallStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, evmCallStele, solcSlotWordAt, storage_initState_load] using
       flopperDealBodyReturns_mintCallSuccessSplit evmStele evmCallStele I out
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord hticStele hfinishedStele
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord) hticStele hfinishedStele
         (by simpa [evmStele, initState] using hcodeSizeStele)
         hcallStele
   rcases

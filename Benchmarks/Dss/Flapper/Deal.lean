@@ -119,34 +119,31 @@ theorem resolveStorageRef_auction_bid (evm : EVM.State) (locals : Store) (id : U
   simp [contract, storageDecls, storageTypeAt?, storageTypeStep?, BidStructTy,
     EvalResult.ofOption, EvalResult.bind, bind, pure]
 
-def auctionDeleteAfterBid (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (auctionBidSlot id) ⟨0⟩
+/-- The storage maps after each step of `delete bids[id]`: the `bid` and `lot` words, then the
+`guy`, `tic` and `end` fields of the packed slot, in declaration order. -/
+def auctionDeleteAfterBid (id : UInt256) (s : SlotMap) : SlotMap :=
+  s.store (auctionBidSlot id) ⟨0⟩
 
-def auctionDeleteAfterLot (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (auctionDeleteAfterBid id evm)
-    (auctionDeleteAfterBid id evm).executionEnv.codeOwner (auctionLotSlot id) ⟨0⟩
+def auctionDeleteAfterLot (id : UInt256) (s : SlotMap) : SlotMap :=
+  (auctionDeleteAfterBid id s).store (auctionLotSlot id) ⟨0⟩
 
-def auctionDeleteAfterGuy (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (auctionDeleteAfterLot id evm)
-    (auctionDeleteAfterLot id evm).executionEnv.codeOwner (auctionPackedSlot id)
+def auctionDeleteAfterGuy (id : UInt256) (s : SlotMap) : SlotMap :=
+  (auctionDeleteAfterLot id s).store (auctionPackedSlot id)
     (setAddressOffset0Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterLot id evm)
-        (auctionDeleteAfterLot id evm).executionEnv.codeOwner (auctionPackedSlot id))
-      ⟨0⟩)
+      ((auctionDeleteAfterLot id s).load (auctionPackedSlot id)) ⟨0⟩)
 
-def auctionDeleteAfterTic (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (auctionDeleteAfterGuy id evm)
-    (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id)
+def auctionDeleteAfterTic (id : UInt256) (s : SlotMap) : SlotMap :=
+  (auctionDeleteAfterGuy id s).store (auctionPackedSlot id)
     (clearUint48Offset20Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-        (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id)))
+      ((auctionDeleteAfterGuy id s).load (auctionPackedSlot id)))
+
+def auctionDeleteSlots (id : UInt256) (s : SlotMap) : SlotMap :=
+  (auctionDeleteAfterTic id s).store (auctionPackedSlot id)
+    (clearUint48Offset26Word
+      ((auctionDeleteAfterTic id s).load (auctionPackedSlot id)))
 
 def auctionDeletePostState (id : UInt256) (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore (auctionDeleteAfterTic id evm)
-    (auctionDeleteAfterTic id evm).executionEnv.codeOwner (auctionPackedSlot id)
-    (clearUint48Offset26Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterTic id evm)
-        (auctionDeleteAfterTic id evm).executionEnv.codeOwner (auctionPackedSlot id)))
+  evm.setStorage (auctionDeleteSlots id evm.storage)
 
 theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt256)
     (hget : locals.get? "id" = some (.int (Int.ofNat id.toNat)))
@@ -158,8 +155,8 @@ theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt2
   simp only [EvalResult.bind, bind]
   have hfields : config.storageBackend.clear
       { base := "bids", steps := [.mindex (auctionIdKey id)] } BidStructTy
-        (Stele.EVM.storage evm) =
-      solidityClearFields? config.storageBackend.locate? (Stele.EVM.storage evm)
+        evm.storage =
+      solidityClearFields? config.storageBackend.locate? evm.storage
         { base := "bids", steps := [.mindex (auctionIdKey id)] }
         [("bid", uint256St), ("lot", uint256St), ("guy", addrSt),
           ("tic", uint48St), ("end", uint48St)] := by
@@ -196,151 +193,57 @@ theorem deleteStorage_auction_bid (evm : EVM.State) (locals : Store) (id : UInt2
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint48_offset26_zero (slot := auctionPackedSlot id)
     (hloc := auctionEndLayout evm id)]
   simp only [solidityClearFields?, EvalResult.bind, bind]
-  exact congrArg EvalResult.ok
-    ((((((StorageRel.refl evm).store (auctionBidSlot id) (fun _ => ⟨0⟩)).store
-      (auctionLotSlot id) (fun _ => ⟨0⟩)).store
-      (auctionPackedSlot id) (fun w => setAddressOffset0Word w ⟨0⟩)).store
-      (auctionPackedSlot id) clearUint48Offset20Word).store
-      (auctionPackedSlot id) clearUint48Offset26Word).1
+  rfl
 
-theorem auctionDeletePackedFinalWord_zero (id : UInt256) (evm : EVM.State) :
+theorem auctionDeletePackedFinalWord_zero (id : UInt256) (s : SlotMap) :
     clearUint48Offset26Word
-        (Stele.EVM.storageLoad (auctionDeleteAfterTic id evm)
-          (auctionDeleteAfterTic id evm).executionEnv.codeOwner (auctionPackedSlot id)) =
+        ((auctionDeleteAfterTic id s).load (auctionPackedSlot id)) =
       ⟨0⟩ := by
-  by_cases hacc0 : evm.accountMap.get? evm.executionEnv.codeOwner = none
-  · have hbid : auctionDeleteAfterBid id evm = evm := by
-      exact storageStore_absent evm evm.executionEnv.codeOwner hacc0 (auctionBidSlot id) ⟨0⟩
-    have hlot : auctionDeleteAfterLot id evm = evm := by
-      simp [auctionDeleteAfterLot, hbid,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0 (auctionLotSlot id) ⟨0⟩]
-    have hguy : auctionDeleteAfterGuy id evm = evm := by
-      simp [auctionDeleteAfterGuy, hlot,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0
-          (auctionPackedSlot id)
-          (setAddressOffset0Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot id)) ⟨0⟩)]
-    have htic : auctionDeleteAfterTic id evm = evm := by
-      simp [auctionDeleteAfterTic, hguy,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0
-          (auctionPackedSlot id)
-          (clearUint48Offset20Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot id)))]
-    have hload :
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot id) = ⟨0⟩ := by
-      rw [Std.ExtTreeMap.get?_eq_getElem?] at hacc0
-      simp [Stele.EVM.storageLoad, State.lookupAccount, hacc0, Option.option]
-    rw [htic, hload]
-    exact clearUint48Offset26Word_zero
-  · obtain ⟨_, hacc0some⟩ := Option.ne_none_iff_exists'.mp hacc0
-    have hacc0someElem := hacc0some
-    rw [Std.ExtTreeMap.get?_eq_getElem?] at hacc0someElem
-    have haccLotExists :
-        ∃ acc, (auctionDeleteAfterLot id evm).accountMap.get?
-          (auctionDeleteAfterLot id evm).executionEnv.codeOwner = some acc := by
-      simp [auctionDeleteAfterLot, auctionDeleteAfterBid, Stele.EVM.storageStore,
-        State.lookupAccount, hacc0someElem, Option.option, State.setAccount,
-        Std.ExtTreeMap.getElem?_insert_self]
-    obtain ⟨_, haccLot⟩ := haccLotExists
-    have haccLotElem := haccLot
-    rw [Std.ExtTreeMap.get?_eq_getElem?] at haccLotElem
-    have hloadGuy :
-        Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-            (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id) =
-          setAddressOffset0Word
-            (Stele.EVM.storageLoad (auctionDeleteAfterLot id evm)
-              (auctionDeleteAfterLot id evm).executionEnv.codeOwner (auctionPackedSlot id))
-            ⟨0⟩ := by
-      rw [show (auctionDeleteAfterGuy id evm).executionEnv =
-          (auctionDeleteAfterLot id evm).executionEnv by
-        simp [auctionDeleteAfterGuy, storageStore_executionEnv]]
-      exact storageLoad_storageStore_same_present (auctionDeleteAfterLot id evm)
-        (auctionDeleteAfterLot id evm).executionEnv.codeOwner haccLot
-        (auctionPackedSlot id)
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad (auctionDeleteAfterLot id evm)
-            (auctionDeleteAfterLot id evm).executionEnv.codeOwner (auctionPackedSlot id)) ⟨0⟩)
-    have haccGuyExists :
-        ∃ acc, (auctionDeleteAfterGuy id evm).accountMap.get?
-          (auctionDeleteAfterGuy id evm).executionEnv.codeOwner = some acc := by
-      simp [auctionDeleteAfterGuy, haccLotElem, Stele.EVM.storageStore, State.lookupAccount,
-        Option.option, State.setAccount, Std.ExtTreeMap.getElem?_insert_self]
-    obtain ⟨_, haccGuy⟩ := haccGuyExists
-    have hloadTic :
-        Stele.EVM.storageLoad (auctionDeleteAfterTic id evm)
-            (auctionDeleteAfterTic id evm).executionEnv.codeOwner (auctionPackedSlot id) =
-          clearUint48Offset20Word
-            (Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-              (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id)) := by
-      rw [show (auctionDeleteAfterTic id evm).executionEnv =
-          (auctionDeleteAfterGuy id evm).executionEnv by
-        simp [auctionDeleteAfterTic, storageStore_executionEnv]]
-      exact storageLoad_storageStore_same_present (auctionDeleteAfterGuy id evm)
-        (auctionDeleteAfterGuy id evm).executionEnv.codeOwner haccGuy
-        (auctionPackedSlot id)
-        (clearUint48Offset20Word
-          (Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-            (auctionDeleteAfterGuy id evm).executionEnv.codeOwner (auctionPackedSlot id)))
-    rw [hloadTic, hloadGuy]
-    exact clearUint48Offset26_after_offset20_after_address_zero _
+  unfold auctionDeleteAfterTic
+  rw [SlotMap.load_store_self]
+  unfold auctionDeleteAfterGuy
+  rw [SlotMap.load_store_self]
+  exact clearUint48Offset26_after_offset20_after_address_zero _
 
-set_option maxHeartbeats 1000000 in
 theorem auctionRuntimeDeleteAccountMap_eq_postState (id : UInt256) (evm : EVM.State)
     (owner : AccountAddress) (howner : evm.executionEnv.codeOwner = owner) :
     Eq (auctionRuntimeDeleteAccountMap owner id evm.accountMap)
       (auctionDeletePostState id evm).accountMap := by
   let srcOwner := evm.executionEnv.codeOwner
-  let bidSlot := auctionBidSlot id
-  let lotSlot := auctionLotSlot id
+  let S := evm.storage
   let packedSlot := auctionPackedSlot id
   let m2 :=
-    sstoreAccountMap srcOwner (sstoreAccountMap srcOwner evm.accountMap bidSlot ⟨0⟩)
-      lotSlot ⟨0⟩
-  let vGuy :=
-    setAddressOffset0Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterLot id evm)
-        (auctionDeleteAfterLot id evm).executionEnv.codeOwner packedSlot) ⟨0⟩
-  let vTic :=
-    clearUint48Offset20Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterGuy id evm)
-        (auctionDeleteAfterGuy id evm).executionEnv.codeOwner packedSlot)
-  let vEnd :=
-    clearUint48Offset26Word
-      (Stele.EVM.storageLoad (auctionDeleteAfterTic id evm)
-        (auctionDeleteAfterTic id evm).executionEnv.codeOwner packedSlot)
-  have hfinal : vEnd = ⟨0⟩ := by
-    simpa [vEnd, packedSlot] using auctionDeletePackedFinalWord_zero id evm
-  have h1 :
-      Eq (sstoreAccountMap srcOwner m2 packedSlot vEnd)
-        (sstoreAccountMap srcOwner (sstoreAccountMap srcOwner m2 packedSlot vGuy)
-          packedSlot vEnd) :=
-    sstoreAccountMap_self_update m2 srcOwner packedSlot vGuy vEnd
-  have h2 :
-      Eq
-        (sstoreAccountMap srcOwner (sstoreAccountMap srcOwner m2 packedSlot vGuy)
-          packedSlot vEnd)
-        (sstoreAccountMap srcOwner
-          (sstoreAccountMap srcOwner
-            (sstoreAccountMap srcOwner m2 packedSlot vGuy) packedSlot vTic)
-          packedSlot vEnd) :=
-    sstoreAccountMap_self_update
-      (sstoreAccountMap srcOwner m2 packedSlot vGuy) srcOwner packedSlot vTic vEnd
-  have h := Eq.trans h1 h2
-  have hleftEq :
-      sstoreAccountMap srcOwner m2 packedSlot vEnd =
-        sstoreAccountMap srcOwner m2 packedSlot ⟨0⟩ := by
-    rw [hfinal]
-  have h' :
-      Eq (sstoreAccountMap srcOwner m2 packedSlot ⟨0⟩)
-        (sstoreAccountMap srcOwner
-          (sstoreAccountMap srcOwner
-            (sstoreAccountMap srcOwner m2 packedSlot vGuy) packedSlot vTic)
-          packedSlot vEnd) := by
-    simpa [hleftEq] using h
-  simpa [auctionRuntimeDeleteAccountMap, auctionDeletePostState, auctionDeleteAfterTic,
-    auctionDeleteAfterGuy, auctionDeleteAfterLot, auctionDeleteAfterBid, m2, srcOwner, bidSlot,
-    lotSlot, packedSlot, vGuy, vTic, vEnd, howner, storageStore_accountMap,
-    storageStore_executionEnv] using h'
+    sstoreAccountMap srcOwner (sstoreAccountMap srcOwner evm.accountMap (auctionBidSlot id) ⟨0⟩)
+      (auctionLotSlot id) ⟨0⟩
+  let vGuy := setAddressOffset0Word ((auctionDeleteAfterLot id S).load packedSlot) ⟨0⟩
+  let vTic := clearUint48Offset20Word ((auctionDeleteAfterGuy id S).load packedSlot)
+  let vEnd := clearUint48Offset26Word ((auctionDeleteAfterTic id S).load packedSlot)
+  have e0 : (evm.setStorage (auctionDeleteAfterBid id S)).accountMap =
+      sstoreAccountMap srcOwner evm.accountMap (auctionBidSlot id) ⟨0⟩ :=
+    setStorage_storage_store_accountMap evm _ _
+  have e1 : (evm.setStorage (auctionDeleteAfterLot id S)).accountMap = m2 :=
+    (setStorage_store_accountMap evm (auctionDeleteAfterBid id S) (auctionLotSlot id) ⟨0⟩).trans
+      (by rw [e0])
+  have e2 : (evm.setStorage (auctionDeleteAfterGuy id S)).accountMap =
+      sstoreAccountMap srcOwner m2 packedSlot vGuy :=
+    (setStorage_store_accountMap evm (auctionDeleteAfterLot id S) packedSlot vGuy).trans
+      (by rw [e1])
+  have e3 : (evm.setStorage (auctionDeleteAfterTic id S)).accountMap =
+      sstoreAccountMap srcOwner (sstoreAccountMap srcOwner m2 packedSlot vGuy) packedSlot vTic :=
+    (setStorage_store_accountMap evm (auctionDeleteAfterGuy id S) packedSlot vTic).trans
+      (by rw [e2])
+  have e4 : (auctionDeletePostState id evm).accountMap =
+      sstoreAccountMap srcOwner
+        (sstoreAccountMap srcOwner (sstoreAccountMap srcOwner m2 packedSlot vGuy) packedSlot vTic)
+        packedSlot vEnd :=
+    (setStorage_store_accountMap evm (auctionDeleteAfterTic id S) packedSlot vEnd).trans
+      (by rw [e3])
+  have hfinal : vEnd = ⟨0⟩ := auctionDeletePackedFinalWord_zero id S
+  have h1 := sstoreAccountMap_self_update m2 srcOwner packedSlot vGuy vEnd
+  have h2 := sstoreAccountMap_self_update (sstoreAccountMap srcOwner m2 packedSlot vGuy)
+    srcOwner packedSlot vTic vEnd
+  rw [e4, ← h2, ← h1, hfinal]
+  simp only [auctionRuntimeDeleteAccountMap, howner, m2, srcOwner, packedSlot]
 
 abbrev dealBurnSelectorWord : UInt256 :=
   ⟨0x9dc29fac⟩
@@ -850,23 +753,23 @@ theorem dealSubFunctionRevert (evm : EVM.State) {x y : UInt256}
 
 theorem evalExpr_deal_live_storage (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm (.storage liveRef) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) := by
+      .ok (.int (Int.ofNat (evm.storage.load ⟨7⟩).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
     (slot := liveRef) (er := dealLiveEvaledRef)
     (t := .int uint256Int) (loc := wordLoc ⟨7⟩)
     (value := .int (Int.ofNat
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat))
+      (evm.storage.load ⟨7⟩).toNat))
     (by simp [frame, liveRef])
     (by simp [frame, dealLiveEvaledRef, evalStorageRef, evalStorageRefSteps,
       liveRef, EvalResult.bind, bind, pure])
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
-    (by exact storageLocLoad_uint256_own evm ⟨7⟩)
+    (by exact storageLocLoad_uint256 evm.storage ⟨7⟩)
 
 theorem evalExpr_deal_live_one_true (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩) :
+    (hload : evm.storage.load ⟨7⟩ = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
   have hstorage :
@@ -877,13 +780,13 @@ theorem evalExpr_deal_live_one_true (evm : EVM.State) (I : ExecutionEnv)
   rfl
 
 theorem evalExpr_deal_live_one_false (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ ≠ ⟨1⟩) :
+    (hload : evm.storage.load ⟨7⟩ ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := dealLocals I } evm
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
   have hstorage := evalExpr_deal_live_storage evm I
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat) ≠
+          (evm.storage.load ⟨7⟩).toNat) ≠
         Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -892,7 +795,7 @@ theorem evalExpr_deal_live_one_false (evm : EVM.State) (I : ExecutionEnv)
     exact Int.ofNat.inj hbad
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat) ==
+          (evm.storage.load ⟨7⟩).toNat) ==
         Value.int 1) = false :=
     beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
@@ -905,16 +808,11 @@ theorem evalExpr_deal_tic_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dealTicWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm)
+      storageLocLoad evm.storage
           (uint48Loc (auctionPackedSlot (dealIdWord I)) ⟨20, by decide⟩ (by decide)) =
         .int (Int.ofNat (dealTicWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset20_own]
-    rw [u256_land_comm
-      (UInt256.div
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (auctionPackedSlot (dealIdWord I)))
-        (UInt256.ofNat (256 ^ 20)))
-      uint48Mask]
+    rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset20,
+      storage_load_eq_solcSlotWord, u256_land_comm]
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
@@ -939,16 +837,11 @@ theorem evalExpr_deal_end_storage (evm : EVM.State) (I : ExecutionEnv) :
       .ok (.int (Int.ofNat (dealEndWord evm I).toNat)) := by
   let frame : Frame := { contract := contract, locals := dealLocals I }
   have hload :
-      storageLocLoad (Stele.EVM.storage evm)
+      storageLocLoad evm.storage
           (uint48Loc (auctionPackedSlot (dealIdWord I)) ⟨26, by decide⟩ (by decide)) =
         .int (Int.ofNat (dealEndWord evm I).toNat) := by
-    erw [storageLocLoad_uint48_offset26_own]
-    rw [u256_land_comm
-      (UInt256.div
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (auctionPackedSlot (dealIdWord I)))
-        (UInt256.ofNat (256 ^ 26)))
-      uint48Mask]
+    rw [show uint48Loc = packedUInt48Loc from rfl, storageLocLoad_uint48_offset26,
+      storage_load_eq_solcSlotWord, u256_land_comm]
     rfl
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config) (stele := frame) (evm := evm)
@@ -987,8 +880,9 @@ theorem evalExpr_deal_lot_storage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
     (by rfl)
     (by
-      simpa [dealLotWord, solcSlotWordAt] using
-        storageLocLoad_uint256_own evm (auctionLotSlot (dealIdWord I)))
+      have h := storageLocLoad_uint256 evm.storage (auctionLotSlot (dealIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [dealLotWord, solcSlotWordAt] using h)
 
 theorem evalExpr_deal_vat_storage_of_locals
     (evm : EVM.State) (locals : Store) (hvat : "vat" ∉ locals) :
@@ -1012,8 +906,9 @@ theorem evalExpr_deal_gem_storage_of_locals
     (by simp [frame, storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
     (by
-      simpa [dealGemWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm ⟨3⟩)
+      have h := storageLocLoad_address_offset0 evm.storage ⟨3⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [dealGemWord, solcAddressSlotWord, solcSlotWordAt] using h)
 
 theorem evalExpr_deal_guy_storage_of_lotLocals (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLotLocals evm I } evm
@@ -1037,8 +932,10 @@ theorem evalExpr_deal_guy_storage_of_lotLocals (evm : EVM.State) (I : ExecutionE
         BidStructTy, addrSt])
     (by rfl)
     (by
-      simpa [dealGuyWord, solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm (auctionPackedSlot (dealIdWord I)))
+      have h := storageLocLoad_address_offset0 evm.storage
+        (auctionPackedSlot (dealIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [dealGuyWord, solcAddressSlotWord, solcSlotWordAt] using h)
 
 theorem evalExpr_deal_lot_var (evm evm' : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := dealLotLocals evm I } evm'
@@ -1106,8 +1003,9 @@ theorem evalExpr_deal_bid_storage_of_moveLocals (evm0 evm : EVM.State) (I : Exec
         BidStructTy, uint256St])
     (by rfl)
     (by
-      simpa [dealBidWord, solcSlotWordAt] using
-        storageLocLoad_uint256_own evm (auctionBidSlot (dealIdWord I)))
+      have h := storageLocLoad_uint256 evm.storage (auctionBidSlot (dealIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [dealBidWord, solcSlotWordAt] using h)
 
 theorem evalExpr_deal_fill_storage_of_locals
     (evm : EVM.State) (locals : Store) (hfill : "fill" ∉ locals) :
@@ -1125,8 +1023,9 @@ theorem evalExpr_deal_fill_storage_of_locals
     (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
     (by rfl)
     (by
-      simpa [dealFillWord, solcSlotWordAt] using
-        storageLocLoad_uint256_own evm ⟨9⟩)
+      have h := storageLocLoad_uint256 evm.storage ⟨9⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [dealFillWord, solcSlotWordAt] using h)
 
 theorem evalExprs_deal_burn_args (evm0 evm : EVM.State) (I : ExecutionEnv) :
     evalExprs? config { contract := contract, locals := dealMoveLocals evm0 I } evm
@@ -1149,8 +1048,8 @@ theorem assign_deal_fillNew (evm0 evmFill : EVM.State) (I : ExecutionEnv) :
       evmFill .storage fillRef
       (.int (Int.ofNat (UInt256.sub (dealFillWord evmFill) (dealLotWord evm0 I)).toNat)) =
         .ok ({ contract := contract, locals := dealFillNewLocals evm0 evmFill I },
-          Stele.EVM.storageStore evmFill evmFill.executionEnv.codeOwner ⟨9⟩
-            (UInt256.sub (dealFillWord evmFill) (dealLotWord evm0 I))) := by
+          evmFill.setStorage (evmFill.storage.store ⟨9⟩
+            (UInt256.sub (dealFillWord evmFill) (dealLotWord evm0 I)))) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := dealFillEvaledRef)
@@ -1161,9 +1060,9 @@ theorem assign_deal_fillNew (evm0 evmFill : EVM.State) (I : ExecutionEnv) :
         EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [dealFillWord] using
-    storageLocStore_uint256_own evmFill ⟨9⟩
-      (UInt256.sub (dealFillWord evmFill) (dealLotWord evm0 I))
+  exact storageLocStore_plain
+    (storageLocStore_uint256 evmFill.storage ⟨9⟩
+      (UInt256.sub (dealFillWord evmFill) (dealLotWord evm0 I)))
 
 theorem dealMoveDecode_ok (out : ByteArray) :
     config.externalABI.decode? "move" out = some [] := by
@@ -1319,7 +1218,7 @@ theorem evalExpr_deal_finished_true (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flapperDealBodyReverts_notLive (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ ≠ ⟨1⟩) :
+    (hlive : evm.storage.load ⟨7⟩ ≠ ⟨1⟩) :
     ExecTransitionBody config contract evm (dealLocals I) dealTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [dealTransition, nonpayable] using
@@ -1348,7 +1247,7 @@ theorem flapperDealBodyReverts_notLive (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flapperDealBodyReverts_ticZero (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I = ⟨0⟩) :
     ExecTransitionBody config contract evm (dealLocals I) dealTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
@@ -1361,7 +1260,7 @@ theorem flapperDealBodyReverts_ticZero (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flapperDealBodyReverts_notFinished (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hticGe : (dealTimestampWord evm).toNat ≤ (dealTicWord evm I).toNat)
     (hendGe : (dealTimestampWord evm).toNat ≤ (dealEndWord evm I).toNat) :
@@ -1377,7 +1276,7 @@ theorem flapperDealBodyReverts_notFinished (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flapperDealBodyReverts_moveNoCode (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -1443,7 +1342,7 @@ theorem flapperDealBodyReverts_moveNoCode (evm : EVM.State) (I : ExecutionEnv)
 theorem flapperDealBodyReverts_moveCallFailure
     (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -1518,7 +1417,7 @@ theorem flapperDealBodyReverts_moveCallFailure
 theorem flapperDealBodyReverts_burnNoCode
     (evm evmMove : EVM.State) (I : ExecutionEnv) (outMove : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -1623,7 +1522,7 @@ theorem flapperDealBodyReverts_burnCallFailure
     (evm evmMove evmBurn : EVM.State) (I : ExecutionEnv)
     (outMove outBurn : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -1821,7 +1720,7 @@ theorem flapperDealBodyReverts_fillSubUnderflowSplit
     (evm evmMove evmBurn : EVM.State) (I : ExecutionEnv)
     (outMove outBurn : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -1926,7 +1825,7 @@ theorem flapperDealBodyReverts_fillSubUnderflow
     (evm evmMove evmBurn : EVM.State) (I : ExecutionEnv)
     (outMove outBurn : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -1963,7 +1862,7 @@ theorem flapperDealBodyReturns_success
     (evm evmMove evmBurn : EVM.State) (I : ExecutionEnv)
     (outMove outBurn : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨1⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨1⟩)
     (htic : dealTicWord evm I ≠ ⟨0⟩)
     (hfinished :
       (dealTicWord evm I).toNat < (dealTimestampWord evm).toNat ∨
@@ -1996,11 +1895,11 @@ theorem flapperDealBodyReturns_success
       (.returned
         { contract := contract,
           locals := dealFillNewLocals evm (auctionDeletePostState (dealIdWord I) evmBurn) I }
-        (Stele.EVM.storageStore (auctionDeletePostState (dealIdWord I) evmBurn)
-          (auctionDeletePostState (dealIdWord I) evmBurn).executionEnv.codeOwner ⟨9⟩
+        ((auctionDeletePostState (dealIdWord I) evmBurn).setStorage
+          ((auctionDeletePostState (dealIdWord I) evmBurn).storage.store ⟨9⟩
           (UInt256.sub
             (dealFillWord (auctionDeletePostState (dealIdWord I) evmBurn))
-            (dealLotWord evm I)))
+            (dealLotWord evm I))))
         none) := by
   have hpBurn : evmBurn.executionEnv.perm = true := by
     rw [typedCallViaEVM_executionEnv_eq hburnCall, typedCallViaEVM_executionEnv_eq hmoveCall]
@@ -2008,7 +1907,7 @@ theorem flapperDealBodyReturns_success
   let evmDelete := auctionDeletePostState (dealIdWord I) evmBurn
   let diff := UInt256.sub (dealFillWord evmDelete) (dealLotWord evm I)
   let evmFinal :=
-    Stele.EVM.storageStore evmDelete evmDelete.executionEnv.codeOwner ⟨9⟩ diff
+    evmDelete.setStorage (evmDelete.storage.store ⟨9⟩ diff)
   have hprefix :=
     flapperDealBodyBurnSuccessPrefix evm evmMove evmBurn I outMove outBurn
       hmoveCodeSize hmoveCall hburnCodeSize hburnCall
@@ -2046,7 +1945,7 @@ theorem flapperDealBodyReturns_success
         (.ok { contract := contract, locals := dealFillNewLocals evm evmDelete I }
           evmFinal) := by
     simpa [evmFinal, diff] using
-      (ExecStmt.assign (hperm := Or.inr (by simpa only [evmDelete, auctionDeletePostState, auctionDeleteAfterTic, auctionDeleteAfterGuy, auctionDeleteAfterLot, auctionDeleteAfterBid, storageStore_executionEnv] using hpBurn)) (evalExpr_deal_fillNew_var evm evmDelete evmDelete I)
+      (ExecStmt.assign (hperm := Or.inr (by simpa only [evmDelete, auctionDeletePostState, auctionDeleteAfterTic, auctionDeleteAfterGuy, auctionDeleteAfterLot, auctionDeleteAfterBid, setStorage_executionEnv] using hpBurn)) (evalExpr_deal_fillNew_var evm evmDelete evmDelete I)
         (assign_deal_fillNew evm evmDelete I))
   have hdeleteSubAssign :
       ExecBlock config { contract := contract, locals := dealBurnLocals evm I } evmBurn
@@ -3970,12 +3869,13 @@ theorem flapperDealBodyCoreNotLive
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I ≠ ⟨1⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ ≠ ⟨1⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperDealBodyReverts_notLive evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -3999,14 +3899,15 @@ theorem flapperDealBodyCoreTicZero
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨1⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hticStele : dealTicWord evmStele I = ⟨0⟩ := by
     simpa [evmStele, initState, dealTicWord] using htic
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperDealBodyReverts_ticZero evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -4039,7 +3940,9 @@ theorem flapperDealBodyCoreNotFinished
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨1⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hticStele : dealTicWord evmStele I ≠ ⟨0⟩ := by
     intro hzero
     exact htic (by simpa [evmStele, initState, dealTicWord] using hzero)
@@ -4050,8 +3953,7 @@ theorem flapperDealBodyCoreNotFinished
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperDealBodyReverts_notFinished evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord hticStele hticGeStele hendGeStele
@@ -4086,7 +3988,9 @@ theorem flapperDealBodyCoreMoveNoCode
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨1⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hticStele : dealTicWord evmStele I ≠ ⟨0⟩ := by
     intro hzero
     exact htic (by simpa [evmStele, initState, dealTicWord] using hzero)
@@ -4107,8 +4011,7 @@ theorem flapperDealBodyCoreMoveNoCode
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperDealBodyReverts_moveNoCode evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord hticStele hfinishedStele
@@ -4180,7 +4083,9 @@ theorem flapperDealBodyCoreMoveCallFailure
           (solcSlotWordAt (auctionLotSlot (dealIdWord I)) σ I).toNat)]
         (false, evmCallStele, out) true := by
     simpa [evmStele, evmCallStele] using hcall
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨1⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hticStele : dealTicWord evmStele I ≠ ⟨0⟩ := by
     intro hzero
     exact htic (by simpa [evmStele, initState, dealTicWord] using hzero)
@@ -4201,8 +4106,7 @@ theorem flapperDealBodyCoreMoveCallFailure
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, evmCallStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperDealBodyReverts_moveCallFailure evmStele evmCallStele I out
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord hticStele hfinishedStele
@@ -4276,7 +4180,9 @@ theorem flapperDealBodyCoreMoveCallDepthLimit
           yankMoveOutPtr.toNat yankMoveInSize.toNat)
         (yankMoveEncode_eq src guy lot hmemMap hsrcCanon hguyCanon)
         hdepthInit)
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨1⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hticStele : dealTicWord evmStele I ≠ ⟨0⟩ := by
     intro hzero
     exact htic (by simpa [evmStele, initState, dealTicWord] using hzero)
@@ -4297,8 +4203,7 @@ theorem flapperDealBodyCoreMoveCallDepthLimit
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, vat, src, guy, lot, id, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    exact
       flapperDealBodyReverts_moveCallFailure evmStele
         { evmStele with substate := A_move } I ByteArray.empty
         (by simp only [evmStele, initState]; exact hwv)
@@ -4377,7 +4282,9 @@ theorem flapperDealBodyCoreBurnNoCode
           (solcSlotWordAt (auctionLotSlot (dealIdWord I)) σ I).toNat)]
         (true, evmMoveStele, outMove) true := by
     simpa [evmStele, evmMoveStele] using hmoveCall
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨1⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hticStele : dealTicWord evmStele I ≠ ⟨0⟩ := by
     intro hzero
     exact htic (by simpa [evmStele, initState, dealTicWord] using hzero)
@@ -4402,8 +4309,7 @@ theorem flapperDealBodyCoreBurnNoCode
   have hbody :
       ExecTransitionBody config contract evmStele (dealLocals I)
         dealTransition.body .reverted := by
-    simpa [evmStele, evmMoveStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperDealBodyReverts_burnNoCode evmStele evmMoveStele I outMove
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord hticStele hfinishedStele
@@ -4475,7 +4381,9 @@ theorem flapperDealBodyCoreMoveCallSuccess
           (solcSlotWordAt (auctionLotSlot (dealIdWord I)) σ I).toNat)]
         (true, evmMoveStele, outMove) true := by
     simpa [evmStele, evmMoveStele] using hmoveCall
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨1⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨1⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hticStele : dealTicWord evmStele I ≠ ⟨0⟩ := by
     intro hzero
     exact htic (by simpa [evmStele, initState, dealTicWord] using hzero)
@@ -4571,7 +4479,7 @@ theorem flapperDealBodyCoreMoveCallSuccess
       have hDeleteEnv : evmDeleteStele.executionEnv = I := by
         simp [evmDeleteStele, auctionDeletePostState, auctionDeleteAfterTic,
           auctionDeleteAfterGuy, auctionDeleteAfterLot, auctionDeleteAfterBid,
-          evmBurnStele, evmMoveStele, evmStele, initState, storageStore_executionEnv]
+          evmBurnStele, evmMoveStele, evmStele, initState, setStorage_executionEnv]
       have hlotSource :
           dealLotWord evmStele I = solcSlotWordAt (auctionLotSlot id) σ I := by
         simp [dealLotWord, evmStele, initState, id]
@@ -4591,12 +4499,11 @@ theorem flapperDealBodyCoreMoveCallSuccess
             ExecTransitionBody config contract evmStele (dealLocals I)
               dealTransition.body
               (.returned { contract := contract, locals := dealFillNewLocals evmStele evmDeleteStele I }
-                (Stele.EVM.storageStore evmDeleteStele
-                  evmDeleteStele.executionEnv.codeOwner ⟨9⟩
-                  (UInt256.sub (dealFillWord evmDeleteStele) (dealLotWord evmStele I)))
+                (evmDeleteStele.setStorage
+                  (evmDeleteStele.storage.store ⟨9⟩
+                    (UInt256.sub (dealFillWord evmDeleteStele) (dealLotWord evmStele I))))
                 none) := by
-          simpa [evmStele, evmMoveStele, evmBurnStele, evmDeleteStele, solcSlotWordAt,
-            initState, Stele.EVM.storageLoad, State.lookupAccount] using
+          exact
             flapperDealBodyReturns_success (hperm := by assumption) evmStele evmMoveStele evmBurnStele I outMove outBurn
               (by simp only [evmStele, initState]; exact hwv)
               hliveSteleWord hticStele hfinishedStele
@@ -4617,13 +4524,11 @@ theorem flapperDealBodyCoreMoveCallSuccess
           simp [diffRuntime, diffSource, fillRuntime, lotRuntime, hfillSource, hlotSource]
         have hFinalAccounts :
             Eq (sstoreAccountMap I.codeOwner σDel ⟨9⟩ diffRuntime)
-              (Stele.EVM.storageStore evmDeleteStele evmDeleteStele.executionEnv.codeOwner
-                ⟨9⟩ diffSource).accountMap := by
+              (evmDeleteStele.setStorage
+                (evmDeleteStele.storage.store ⟨9⟩ diffSource)).accountMap := by
           have hDeleteOwner : evmDeleteStele.executionEnv.codeOwner = I.codeOwner := by
             simp [hDeleteEnv]
-          simpa [storageStore_accountMap, evmDeleteStele, hdiff, hDeleteOwner] using
-            congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨9⟩
-              diffRuntime) hDeleteAccounts
+          rw [setStorage_storage_store_accountMap, hDeleteOwner, ← hDeleteAccounts, hdiff]
         exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody
           (by
             simpa [id, σDel, fillRuntime, lotRuntime, diffRuntime] using hFinalAccounts)
@@ -4641,8 +4546,7 @@ theorem flapperDealBodyCoreMoveCallSuccess
         have hbody :
             ExecTransitionBody config contract evmStele (dealLocals I)
               dealTransition.body .reverted := by
-          simpa [evmStele, evmMoveStele, evmBurnStele, evmDeleteStele, solcSlotWordAt,
-            initState, Stele.EVM.storageLoad, State.lookupAccount] using
+          exact
             flapperDealBodyReverts_fillSubUnderflow (hperm := by assumption) evmStele evmMoveStele evmBurnStele I
               outMove outBurn
               (by simp only [evmStele, initState]; exact hwv)
@@ -4679,8 +4583,7 @@ theorem flapperDealBodyCoreMoveCallSuccess
       have hbody :
           ExecTransitionBody config contract evmStele (dealLocals I)
             dealTransition.body .reverted := by
-        simpa [evmStele, evmMoveStele, evmBurnStele, solcSlotWordAt, initState,
-          Stele.EVM.storageLoad, State.lookupAccount] using
+        exact
           flapperDealBodyReverts_burnCallFailure evmStele evmMoveStele evmBurnStele I
             outMove outBurn
             (by simp only [evmStele, initState]; exact hwv)

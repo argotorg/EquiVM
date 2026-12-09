@@ -8,12 +8,12 @@ def reentrancySlot : UInt256 :=
   UInt256.ofNat 91163063775796598582698250372395185889154745920815755245223157833676084630444
 
 def reentrancyWord (evm : EVM.State) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner reentrancySlot
+  evm.storage.load reentrancySlot
 
 def reentrancyValue (enter : Bool) : UInt256 := if enter then ⟨1⟩ else ⟨0⟩
 
 def reentrancyState (evm : EVM.State) (enter : Bool) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner reentrancySlot (reentrancyValue enter)
+  evm.setStorage (evm.storage.store reentrancySlot (reentrancyValue enter))
 
 def reentrancyWriteOutcome (evm : EVM.State) (enter : Bool) : InternalOutcome :=
   if evm.executionEnv.perm then .ok (reentrancyState evm enter) else .staticViolation

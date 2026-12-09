@@ -13,13 +13,13 @@ def seeded : AccountMap := Id.run do
   let mut evm := initialState t.world t.world (UInt256.ofNat t.gas) default I
   for (slot, value) in [(0, 0x6001), (1, 0x6001), (2, 0x6000), (3, 0x6000),
       (4, 0x6000), (5, 2^256-1), (14, 100000), (15, 1)] do
-    evm := EVM.storageStore evm t.selfAddress (UInt256.ofNat slot) (UInt256.ofNat value)
+    evm := evm.setStorage (evm.storage.store (UInt256.ofNat slot) (UInt256.ofNat value))
   let balanceSlot := vyperMappingSlot (UInt256.ofNat 13) (.address (EVM.address 0x2000))
-  evm := EVM.storageStore evm t.selfAddress balanceSlot (UInt256.ofNat 100000)
+  evm := evm.setStorage (evm.storage.store balanceSlot (UInt256.ofNat 100000))
   let allowanceSlot := vyperMappingSlot
     (vyperMappingSlot (UInt256.ofNat 12) (.address (EVM.address 0x2000)))
     (.address (EVM.address 0x2000))
-  evm := EVM.storageStore evm t.selfAddress allowanceSlot (UInt256.ofNat (2^256-1))
+  evm := evm.setStorage (evm.storage.store allowanceSlot (UInt256.ofNat (2^256-1)))
   return evm.accountMap
 
 def argument (p : Param) : Value :=

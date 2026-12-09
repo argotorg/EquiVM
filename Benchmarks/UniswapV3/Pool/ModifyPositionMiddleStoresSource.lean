@@ -32,7 +32,7 @@ private theorem storePairSource (locals imms : Store) (state : EVM.State) (index
         EvalResult.ofOption, bind, EvalResult.bind, tupleGetValue?] <;> rfl
   exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (heval _ false)
     (assignSlot0ObservationField _ locals imms false index hbase))
-    (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storeSlot0ObservationField, modifyStorageWord, storageStore_executionEnv] using hperm)) (heval _ true)
+    (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storeSlot0ObservationField, modifyStorageWord, modifyStorageWord_executionEnv, setStorage_executionEnv] using hperm)) (heval _ true)
       (assignSlot0ObservationField _ locals imms true cardinality hbase)) ExecBlock.nil)
 
 theorem modifyPositionMiddleStoresSource (v : UniswapV3PoolImmutables)

@@ -84,10 +84,7 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                   (clipperYankDogTarget σLocked I) ≠ ⟨0⟩ := hcodeSizeDog
             have hdogCodeStele :
                 0 < (UInt256.ofNat
-                  (((Stele.EVM.storageStore
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                    ⟨13⟩ ⟨1⟩).lookupAccount
+                  ((((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩)).lookupAccount
                       (AccountAddress.ofUInt256
                         (clipperYankDogTarget σLocked I))).option
                     0 (fun acc => acc.code.size))).toNat := by
@@ -97,8 +94,8 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                   0 < (UInt256.ofNat
                     ((σLock.get? (AccountAddress.ofUInt256 target)).option
                       0 (fun acc => acc.code.size))).toNat by
-                simpa [σLock, target, σLocked, initState, storageStore_accountMap,
-                  storageStore_executionEnv, State.lookupAccount] using hlookup
+                simpa [σLock, target, σLocked, initState, setStorage_storage_store_accountMap,
+                  setStorage_executionEnv, State.lookupAccount] using hlookup
               unfold Reasoning.Theory.extCodeSizeWord at hcodeSizeDogNE
               cases hacc : σLock.get? (AccountAddress.ofUInt256 target) with
               | none =>
@@ -170,21 +167,14 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                     substate := A_dog_stele
                      }
                 have hlockStateEq :
-                    Stele.EVM.storageStore
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        ⟨13⟩ ⟨1⟩ =
+                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩) =
                       { initState σ σ₀ (Sat256.ofUInt256 g) A I with
                         accountMap := σLocked } := by
-                  simp [-Std.ExtTreeMap.get?_eq_getElem?, σLocked, initState, Stele.EVM.storageStore, sstoreAccountMap,
-                    State.lookupAccount, State.setAccount, Account.updateStorage]
-                  cases σ.get? I.codeOwner <;> rfl
+                  rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+                  simp [σLocked, initState]
                 have hcallDogStele :
                     typedCallViaEVM config
-                      (Stele.EVM.storageStore
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        ⟨13⟩ ⟨1⟩)
+                      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
                       (EVM.address (AccountAddress.ofUInt256
                         (clipperYankDogTarget σLocked I)))
                       "digs" 0
@@ -193,7 +183,7 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                           (clipperYankSalesTabWord σLocked I).toNat)]
                       (false, evmDogStele, outDog) true := by
                   simpa [evmDogStele, evmDogSteleStart, evmDogEvm, hlockStateEq, σLocked,
-                    storageStore_accountMap, storageStore_executionEnv] using hcallDogSteleRaw
+                    setStorage_storage_store_accountMap, setStorage_executionEnv] using hcallDogSteleRaw
                 let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
                 have hbody :
                     ExecTransitionBody config contract evmStele locals
@@ -271,21 +261,14 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                     substate := A_dog_stele
                      }
                 have hlockStateEq :
-                    Stele.EVM.storageStore
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        ⟨13⟩ ⟨1⟩ =
+                    (initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩) =
                       { initState σ σ₀ (Sat256.ofUInt256 g) A I with
                         accountMap := σLocked } := by
-                  simp [-Std.ExtTreeMap.get?_eq_getElem?, σLocked, initState, Stele.EVM.storageStore, sstoreAccountMap,
-                    State.lookupAccount, State.setAccount, Account.updateStorage]
-                  cases σ.get? I.codeOwner <;> rfl
+                  rw [← setStorage_eq_accountMap_update, setStorage_storage_store_accountMap]
+                  simp [σLocked, initState]
                 have hcallDogStele :
                     typedCallViaEVM config
-                      (Stele.EVM.storageStore
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                        ⟨13⟩ ⟨1⟩)
+                      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
                       (EVM.address (AccountAddress.ofUInt256
                         (clipperYankDogTarget σLocked I)))
                       "digs" 0
@@ -294,7 +277,7 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                           (clipperYankSalesTabWord σLocked I).toNat)]
                       (true, evmDogStele, outDog) true := by
                   simpa [evmDogStele, evmDogSteleStart, evmDogEvm, hlockStateEq, σLocked,
-                    storageStore_accountMap, storageStore_executionEnv] using hcallDogSteleRaw
+                    setStorage_storage_store_accountMap, setStorage_executionEnv] using hcallDogSteleRaw
                 have hLotWord :
                     clipperYankSalesLotWord σ_dog I =
                       clipperYankSalesLotWord σ_dog_stele I :=
@@ -408,23 +391,22 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                         substate := A_vat_stele
                          }
                     have hlotLoadStele :
-                        Stele.EVM.storageLoad evmDogStele evmDogStele.executionEnv.codeOwner
+                        evmDogStele.storage.load
                             (clipperYankSalesLotSlot I) =
                           clipperYankSalesLotWord σ_dog_stele I := by
                       simp [evmDogStele, evmDogSteleStart, clipperYankSalesLotWord,
-                        solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, initState]
-                      cases σ_dog_stele.get? I.codeOwner <;> rfl
+                        solcSlotWord, storage_load_eq_solcSlotWord, initState]
                     have hcallVatStele :
                         typedCallViaEVM config evmDogStele (EVM.address v.vat) "flux" 0
                           [v.ilk, .address evmDogStele.executionEnv.codeOwner,
                             .address evmDogStele.executionEnv.source,
                             .int (Int.ofNat
-                              (Stele.EVM.storageLoad evmDogStele
-                                evmDogStele.executionEnv.codeOwner
+                              (evmDogStele.storage.load
                                 (clipperYankSalesLotSlot I)).toNat)]
                           (false, evmVatStele, outVat) true := by
+                      rw [hlotLoadStele]
                       simpa [evmVatStele, evmVatEvmStart, evmDogStele, evmDogSteleStart,
-                        initState, hLotWord, hlotLoadStele] using hcallVatSteleRaw
+                        initState, hLotWord] using hcallVatSteleRaw
                     let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
                     have hbody :
                         ExecTransitionBody config contract evmStele locals
@@ -471,23 +453,22 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                       simpa [evmVatEvmStart, evmDogStele, evmDogSteleStart, initState] using
                         hAccountsVatRaw
                     have hlotLoadStele :
-                        Stele.EVM.storageLoad evmDogStele evmDogStele.executionEnv.codeOwner
+                        evmDogStele.storage.load
                             (clipperYankSalesLotSlot I) =
                           clipperYankSalesLotWord σ_dog_stele I := by
                       simp [evmDogStele, evmDogSteleStart, clipperYankSalesLotWord,
-                        solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, initState]
-                      cases σ_dog_stele.get? I.codeOwner <;> rfl
+                        solcSlotWord, storage_load_eq_solcSlotWord, initState]
                     have hcallVatStele :
                         typedCallViaEVM config evmDogStele (EVM.address v.vat) "flux" 0
                           [v.ilk, .address evmDogStele.executionEnv.codeOwner,
                             .address evmDogStele.executionEnv.source,
                             .int (Int.ofNat
-                              (Stele.EVM.storageLoad evmDogStele
-                                evmDogStele.executionEnv.codeOwner
+                              (evmDogStele.storage.load
                                 (clipperYankSalesLotSlot I)).toNat)]
                           (true, evmVatStele, outVat) true := by
+                      rw [hlotLoadStele]
                       simpa [evmVatStele, evmVatEvmStart, evmDogStele, evmDogSteleStart,
-                        initState, hLotWord, hlotLoadStele] using hcallVatSteleRaw
+                        initState, hLotWord] using hcallVatSteleRaw
                     obtain ⟨k8274, C8274, rd8274⟩ :=
                       Benchmarks.Dss.Clipper.RD.clipperYankVatFluxCallSuccessToRemove v hpatch
                         (by simpa using rd2511)
@@ -498,10 +479,10 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                       have hactiveLenSteleWord : solcSlotWord σ_vat_stele I ⟨11⟩ = ⟨0⟩ := by
                         simpa only [hAccountsVat] using hactiveLenEvm
                       have hactiveLenStele :
-                          Stele.EVM.storageLoad evmVatStele evmVatStele.executionEnv.codeOwner
+                          evmVatStele.storage.load
                             ⟨11⟩ = ⟨0⟩ := by
                         simpa [evmVatStele, evmDogStele, evmDogSteleStart, initState,
-                          solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount] using
+                          solcSlotWord, storage_load_eq_solcSlotWord] using
                           hactiveLenSteleWord
                       let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
                       have hbody :
@@ -570,22 +551,20 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                         intro hzero
                         exact hactiveLenEvm (by simpa [hactiveLenEq, hzero])
                       have hactiveLenStele :
-                          Stele.EVM.storageLoad evmVatStele evmVatStele.executionEnv.codeOwner
+                          evmVatStele.storage.load
                             ⟨11⟩ ≠ ⟨0⟩ := by
                         simpa [evmVatStele, evmDogStele, evmDogSteleStart, initState,
-                          solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount] using
+                          solcSlotWord, storage_load_eq_solcSlotWord] using
                           hactiveLenSteleWord
                       have hloadLenStele :
-                          Stele.EVM.storageLoad evmVatStele evmVatStele.executionEnv.codeOwner
+                          evmVatStele.storage.load
                             ⟨11⟩ = solcSlotWord σ_vat_stele I ⟨11⟩ := by
                         simp [evmVatStele, evmDogStele, evmDogSteleStart, initState,
-                          solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount]
-                        cases σ_vat_stele.get? I.codeOwner <;> rfl
+                          solcSlotWord, storage_load_eq_solcSlotWord]
                       have hlastIndexEq :
                           lastIndexEvm =
                             UInt256.sub
-                              (Stele.EVM.storageLoad evmVatStele
-                                evmVatStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+                              (evmVatStele.storage.load ⟨11⟩) ⟨1⟩ := by
                         rw [show lastIndexEvm =
                             solcSlotWord σ_vat I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
                         rw [u256_add_lnot_zero_eq_sub_one]
@@ -601,10 +580,9 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                         | none =>
                             exfalso
                             have hzero :
-                                Stele.EVM.storageLoad evmVatStele
-                                  evmVatStele.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
-                              simp [-Std.ExtTreeMap.get?_eq_getElem?, Stele.EVM.storageLoad, State.lookupAccount, hfind,
-                                Option.option]
+                                evmVatStele.storage.load ⟨11⟩ = ⟨0⟩ := by
+                              simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord,
+                                solcSlotWord, hfind, Option.option]
                             exact hactiveLenStele hzero
                         | some acc =>
                             exact ⟨acc, rfl⟩
@@ -650,22 +628,18 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                             (fun m => solcSlotWord m I (clipperYankActiveSlot lastIndexEvm))
                             hAccountsVat
                         have hloadMoveStele :
-                            Stele.EVM.storageLoad evmVatStele
-                              evmVatStele.executionEnv.codeOwner
+                            evmVatStele.storage.load
                               (clipperYankActiveSlot lastIndexEvm) =
                                 solcSlotWord σ_vat_stele I
                                   (clipperYankActiveSlot lastIndexEvm) := by
                           simp [evmVatStele, evmDogStele, evmDogSteleStart, initState,
-                            solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount]
-                          cases σ_vat_stele.get? I.codeOwner <;> rfl
+                            solcSlotWord, storage_load_eq_solcSlotWord]
                         have hidEqStele :
                             clipperYankArgWord I =
-                              Stele.EVM.storageLoad evmVatStele
-                                evmVatStele.executionEnv.codeOwner
+                              evmVatStele.storage.load
                                 (clipperYankActiveSlot
                                   (UInt256.sub
-                                    (Stele.EVM.storageLoad evmVatStele
-                                      evmVatStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)) := by
+                                    (evmVatStele.storage.load ⟨11⟩) ⟨1⟩)) := by
                           rw [← hlastIndexEq, hloadMoveStele, ← hmoveEq]
                           exact hidEq
                         have hafter :=
@@ -679,19 +653,15 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                               (.returned
                                 { contract := contract,
                                   locals := (clipperYankFluxRetStore I).insert "_removeRet" .unit, immutables := immStore v }
-                                (Stele.EVM.storageStore
-                                  (clipperYankDeleteSaleState
+                                ((clipperYankDeleteSaleState
                                     (clipperYankRemovePopState evmVatStele
                                       (UInt256.sub
-                                        (Stele.EVM.storageLoad evmVatStele
-                                          evmVatStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩))
-                                    I)
-                                  (clipperYankDeleteSaleState
+                                        (evmVatStele.storage.load ⟨11⟩) ⟨1⟩))
+                                    I).setStorage ((clipperYankDeleteSaleState
                                     (clipperYankRemovePopState evmVatStele
                                       (UInt256.sub
-                                        (Stele.EVM.storageLoad evmVatStele
-                                          evmVatStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩))
-                                    I).executionEnv.codeOwner ⟨13⟩ ⟨0⟩)
+                                        (evmVatStele.storage.load ⟨11⟩) ⟨1⟩))
+                                    I).storage.store ⟨13⟩ ⟨0⟩))
                                 none) (immStore v) := by
                           simpa [evmStele, locals, σLocked] using
                             (clipperYankAfterVatSourceOk (hperm := by assumption)
@@ -705,19 +675,15 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                         have hAccountsFinal :
                             Eq
                               (clipperYankSuccessAccountMap σ_vat I lastIndexEvm)
-                              (Stele.EVM.storageStore
-                                (clipperYankDeleteSaleState
+                              ((clipperYankDeleteSaleState
                                   (clipperYankRemovePopState evmVatStele
                                     (UInt256.sub
-                                      (Stele.EVM.storageLoad evmVatStele
-                                        evmVatStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩))
-                                  I)
-                                (clipperYankDeleteSaleState
+                                      (evmVatStele.storage.load ⟨11⟩) ⟨1⟩))
+                                  I).setStorage ((clipperYankDeleteSaleState
                                   (clipperYankRemovePopState evmVatStele
                                     (UInt256.sub
-                                      (Stele.EVM.storageLoad evmVatStele
-                                        evmVatStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩))
-                                  I).executionEnv.codeOwner ⟨13⟩ ⟨0⟩).accountMap := by
+                                      (evmVatStele.storage.load ⟨11⟩) ⟨1⟩))
+                                  I).storage.store ⟨13⟩ ⟨0⟩)).accountMap := by
                           have hbase :=
                             clipperYankSuccessAccountMap_state_accounts_eq
                               (σ := σ_vat) (τ := σ_vat_stele) evmVatStele I lastIndexEvm
@@ -741,22 +707,18 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                               (fun m => solcSlotWord m I (clipperYankActiveSlot lastIndexEvm))
                               hAccountsVat
                         have hloadMoveStele :
-                            Stele.EVM.storageLoad evmVatStele
-                              evmVatStele.executionEnv.codeOwner
+                            evmVatStele.storage.load
                               (clipperYankActiveSlot lastIndexEvm) =
                                 solcSlotWord σ_vat_stele I
                                   (clipperYankActiveSlot lastIndexEvm) := by
                           simp [evmVatStele, evmDogStele, evmDogSteleStart, initState,
-                            solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount]
-                          cases σ_vat_stele.get? I.codeOwner <;> rfl
+                            solcSlotWord, storage_load_eq_solcSlotWord]
                         have hidNeStele :
                             clipperYankArgWord I ≠
-                              Stele.EVM.storageLoad evmVatStele
-                                evmVatStele.executionEnv.codeOwner
+                              evmVatStele.storage.load
                                 (clipperYankActiveSlot
                                   (UInt256.sub
-                                    (Stele.EVM.storageLoad evmVatStele
-                                      evmVatStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)) := by
+                                    (evmVatStele.storage.load ⟨11⟩) ⟨1⟩)) := by
                           intro heq
                           apply hidEq
                           rw [← hlastIndexEq, hloadMoveStele, ← hmoveEq] at heq
@@ -769,14 +731,12 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                               (fun m => solcSlotWord m I (clipperYankSalesPosSlot I))
                               hAccountsVat
                         have hloadIdxStele :
-                            Stele.EVM.storageLoad evmVatStele
-                              evmVatStele.executionEnv.codeOwner
+                            evmVatStele.storage.load
                               (clipperYankSalesPosSlot I) =
                                 solcSlotWord σ_vat_stele I
                                   (clipperYankSalesPosSlot I) := by
                           simp [evmVatStele, evmDogStele, evmDogSteleStart, initState,
-                            solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount]
-                          cases σ_vat_stele.get? I.codeOwner <;> rfl
+                            solcSlotWord, storage_load_eq_solcSlotWord]
                         by_cases hidxBound :
                             idxEvm.toNat < (solcSlotWord σ_vat I ⟨11⟩).toNat
                         · obtain ⟨k8379, C8379, rd8379, hjoinMemSize⟩ :=
@@ -790,13 +750,9 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                               (by simp)
                               hperm
                           let evmIndexStele :=
-                            Stele.EVM.storageStore evmVatStele
-                              evmVatStele.executionEnv.codeOwner
-                              (clipperYankActiveSlot idxEvm) moveEvm
+                            evmVatStele.setStorage (evmVatStele.storage.store (clipperYankActiveSlot idxEvm) moveEvm)
                           let evmMovePosStele :=
-                            Stele.EVM.storageStore evmIndexStele
-                              evmIndexStele.executionEnv.codeOwner
-                              (clipperYankSalesMovePosSlot moveEvm) idxEvm
+                            evmIndexStele.setStorage (evmIndexStele.storage.store (clipperYankSalesMovePosSlot moveEvm) idxEvm)
                           have hmoveAccounts :
                               Eq
                                 (clipperYankMoveAccountMap σ_vat I idxEvm moveEvm)
@@ -807,15 +763,13 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                                 idxEvm moveEvm hAccountsVat (by rfl) hownerVatStele
                           have hownerMovePosStele :
                               evmMovePosStele.executionEnv.codeOwner = I.codeOwner := by
-                            simp [evmMovePosStele, evmIndexStele, storageStore_executionEnv,
+                            simp [evmMovePosStele, evmIndexStele, setStorage_executionEnv,
                               hownerVatStele]
                           have hloadLenAfterStele :
-                              Stele.EVM.storageLoad evmMovePosStele
-                                evmMovePosStele.executionEnv.codeOwner ⟨11⟩ =
+                              evmMovePosStele.storage.load ⟨11⟩ =
                                   solcSlotWord evmMovePosStele.accountMap I ⟨11⟩ := by
-                            simp [Stele.EVM.storageLoad, State.lookupAccount, solcSlotWord,
+                            simp [storage_load_eq_solcSlotWord, solcSlotWord,
                               hownerMovePosStele]
-                            cases evmMovePosStele.accountMap.get? I.codeOwner <;> rfl
                           have hlenAfterEq :
                               solcSlotWord
                                   (clipperYankMoveAccountMap σ_vat I idxEvm moveEvm)
@@ -823,11 +777,9 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                                 solcSlotWord evmMovePosStele.accountMap I ⟨11⟩ :=
                             congrArg (fun m => solcSlotWord m I ⟨11⟩) hmoveAccounts
                           have hidxBoundStele :
-                              (Stele.EVM.storageLoad evmVatStele
-                                evmVatStele.executionEnv.codeOwner
+                              (evmVatStele.storage.load
                                 (clipperYankSalesPosSlot I)).toNat <
-                                (Stele.EVM.storageLoad evmVatStele
-                                  evmVatStele.executionEnv.codeOwner ⟨11⟩).toNat := by
+                                (evmVatStele.storage.load ⟨11⟩).toNat := by
                             simpa [idxEvm, hloadIdxStele, hloadLenStele, ← hidxEq,
                               ← hactiveLenEq] using hidxBound
                           by_cases hlenAfterEvm :
@@ -838,8 +790,7 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                               Benchmarks.Dss.Clipper.RD.clipperYankRemoveJoinEmptyInvalid
                                 v hpatch rd8379 hlenAfterEvm
                             have hlenAfterStele :
-                                Stele.EVM.storageLoad evmMovePosStele
-                                  evmMovePosStele.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
+                                evmMovePosStele.storage.load ⟨11⟩ = ⟨0⟩ := by
                               rw [hloadLenAfterStele, ← hlenAfterEq]
                               exact hlenAfterEvm
                             have hremoveRevert :
@@ -907,8 +858,7 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                                 (Benchmarks.Dss.Clipper.RD.clipperYankRemoveJoinSuccess
                                   v hpatch rd8379 hlenAfterEvm hjoinMemSize hperm)
                             have hlenAfterStele :
-                                Stele.EVM.storageLoad evmMovePosStele
-                                  evmMovePosStele.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+                                evmMovePosStele.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
                               intro hzero
                               exact hlenAfterEvm (by
                                 rw [hloadLenAfterStele, ← hlenAfterEq] at hzero
@@ -916,8 +866,7 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                             have hlastAfterEq :
                                 lastIndexAfterEvm =
                                   UInt256.sub
-                                    (Stele.EVM.storageLoad evmMovePosStele
-                                      evmMovePosStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+                                    (evmMovePosStele.storage.load ⟨11⟩) ⟨1⟩ := by
                               rw [show lastIndexAfterEvm =
                                   solcSlotWord
                                     (clipperYankMoveAccountMap σ_vat I idxEvm moveEvm)
@@ -934,19 +883,15 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                                     { contract := contract,
                                       locals := (clipperYankFluxRetStore I).insert
                                         "_removeRet" .unit, immutables := immStore v }
-                                    (Stele.EVM.storageStore
-                                      (clipperYankDeleteSaleState
+                                    ((clipperYankDeleteSaleState
                                         (clipperYankRemovePopState evmMovePosStele
                                           (UInt256.sub
-                                            (Stele.EVM.storageLoad evmMovePosStele
-                                              evmMovePosStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩))
-                                        I)
-                                      (clipperYankDeleteSaleState
+                                            (evmMovePosStele.storage.load ⟨11⟩) ⟨1⟩))
+                                        I).setStorage ((clipperYankDeleteSaleState
                                         (clipperYankRemovePopState evmMovePosStele
                                           (UInt256.sub
-                                            (Stele.EVM.storageLoad evmMovePosStele
-                                              evmMovePosStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩))
-                                        I).executionEnv.codeOwner ⟨13⟩ ⟨0⟩)) := by
+                                            (evmMovePosStele.storage.load ⟨11⟩) ⟨1⟩))
+                                        I).storage.store ⟨13⟩ ⟨0⟩))) := by
                               simpa [evmIndexStele, evmMovePosStele, ← hlastIndexEq,
                                 hloadMoveStele, ← hmoveEq, hloadIdxStele, ← hidxEq] using
                                 (clipperYankAfterVatRemoveIdNeMoveSourceOk (hperm := by assumption)
@@ -965,19 +910,15 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                                     { contract := contract,
                                       locals := (clipperYankFluxRetStore I).insert
                                         "_removeRet" .unit, immutables := immStore v }
-                                    (Stele.EVM.storageStore
-                                      (clipperYankDeleteSaleState
+                                    ((clipperYankDeleteSaleState
                                         (clipperYankRemovePopState evmMovePosStele
                                           (UInt256.sub
-                                            (Stele.EVM.storageLoad evmMovePosStele
-                                              evmMovePosStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩))
-                                        I)
-                                      (clipperYankDeleteSaleState
+                                            (evmMovePosStele.storage.load ⟨11⟩) ⟨1⟩))
+                                        I).setStorage ((clipperYankDeleteSaleState
                                         (clipperYankRemovePopState evmMovePosStele
                                           (UInt256.sub
-                                            (Stele.EVM.storageLoad evmMovePosStele
-                                              evmMovePosStele.executionEnv.codeOwner ⟨11⟩) ⟨1⟩))
-                                        I).executionEnv.codeOwner ⟨13⟩ ⟨0⟩)
+                                            (evmMovePosStele.storage.load ⟨11⟩) ⟨1⟩))
+                                        I).storage.store ⟨13⟩ ⟨0⟩))
                                     none) (immStore v) := by
                               simpa [evmStele, locals, σLocked] using
                                 (clipperYankAfterVatSourceOk (hperm := by assumption)
@@ -993,21 +934,17 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                                   (clipperYankSuccessAccountMap
                                     (clipperYankMoveAccountMap σ_vat I idxEvm moveEvm)
                                     I lastIndexAfterEvm)
-                                  (Stele.EVM.storageStore
-                                    (clipperYankDeleteSaleState
+                                  ((clipperYankDeleteSaleState
                                       (clipperYankRemovePopState evmMovePosStele
                                         (UInt256.sub
-                                          (Stele.EVM.storageLoad evmMovePosStele
-                                            evmMovePosStele.executionEnv.codeOwner ⟨11⟩)
+                                          (evmMovePosStele.storage.load ⟨11⟩)
                                           ⟨1⟩))
-                                      I)
-                                    (clipperYankDeleteSaleState
+                                      I).setStorage ((clipperYankDeleteSaleState
                                       (clipperYankRemovePopState evmMovePosStele
                                         (UInt256.sub
-                                          (Stele.EVM.storageLoad evmMovePosStele
-                                            evmMovePosStele.executionEnv.codeOwner ⟨11⟩)
+                                          (evmMovePosStele.storage.load ⟨11⟩)
                                           ⟨1⟩))
-                                      I).executionEnv.codeOwner ⟨13⟩ ⟨0⟩).accountMap := by
+                                      I).storage.store ⟨13⟩ ⟨0⟩)).accountMap := by
                               have hbase :=
                                 clipperYankSuccessAccountMap_state_accounts_eq
                                   (σ := clipperYankMoveAccountMap σ_vat I idxEvm moveEvm)
@@ -1033,10 +970,8 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                               (by simpa [removeMem] using hremoveMemSize)
                               (by simpa [idxEvm] using hidxBoundEvm)
                           have hidxBoundStele :
-                              (Stele.EVM.storageLoad evmVatStele
-                                evmVatStele.executionEnv.codeOwner ⟨11⟩).toNat ≤
-                                (Stele.EVM.storageLoad evmVatStele
-                                  evmVatStele.executionEnv.codeOwner
+                              (evmVatStele.storage.load ⟨11⟩).toNat ≤
+                                (evmVatStele.storage.load
                                   (clipperYankSalesPosSlot I)).toNat := by
                             simpa [idxEvm, hloadIdxStele, hloadLenStele, ← hidxEq,
                               ← hactiveLenEq] using hidxBoundEvm
@@ -1106,21 +1041,18 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                 (by simpa using rd2317) (by native_decide) (by simp)
               let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
               let evmSteleLock :=
-                Stele.EVM.storageStore evmStele evmStele.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+                evmStele.setStorage (evmStele.storage.store ⟨13⟩ ⟨1⟩)
               let A_dog :=
                 (evmSteleLock.addAccessedAccount
                   (EVM.address (AccountAddress.ofUInt256
                     (clipperYankDogTarget σLocked I)))).substate
               let evmDogStele : EVM.State := { evmSteleLock with substate := A_dog }
               have hdepthLock : evmSteleLock.executionEnv.depth = 1024 := by
-                simpa [evmSteleLock, evmStele, initState, storageStore_executionEnv]
+                simpa [evmSteleLock, evmStele, initState, setStorage_executionEnv]
                   using hdepthEq
               have hcallDogStele :
                   typedCallViaEVM config
-                    (Stele.EVM.storageStore
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                      (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-                      ⟨13⟩ ⟨1⟩)
+                    ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
                     (EVM.address (AccountAddress.ofUInt256
                       (clipperYankDogTarget σLocked I)))
                     "digs" 0
@@ -1129,7 +1061,7 @@ theorem clipperYankBody (v : ClipperImmutables) {code : ByteArray}
                         (clipperYankSalesTabWord σLocked I).toNat)]
                     (false, evmDogStele, ByteArray.empty) true := by
                 simpa [evmDogStele, A_dog, evmSteleLock, evmStele, σLocked, initState,
-                  storageStore_accountMap, storageStore_executionEnv] using
+                  setStorage_storage_store_accountMap, setStorage_executionEnv] using
                   (callNotMade_depthLimit (cfg := config) (evm := evmSteleLock)
                     (tgt := EVM.address (AccountAddress.ofUInt256
                       (clipperYankDogTarget σLocked I)))

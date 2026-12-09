@@ -47,7 +47,7 @@ theorem cometTransferAsset {v : CometWithExtendedAssetListImmutables}
         (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
       have hv : withdrawBalanceValid v evm ↔ CurrentIndicesValid v
           (solcSlotWordAt ⟨0⟩ σ ee) (solcSlotWordAt ⟨1⟩ σ ee) (timestampWord ee) := by
-        rw [withdrawBalanceValid, hs.storageRead, hs.storageRead, hs.env]
+        rw [withdrawBalanceValid, hs.slotRead, hs.slotRead, hs.env]
         rfl
       by_cases hf : withdrawBalanceValid v evm
       · rw [if_pos (hv.mp hf)] at hr
@@ -55,7 +55,7 @@ theorem cometTransferAsset {v : CometWithExtendedAssetListImmutables}
         have hword : withdrawBalanceWord v evm src = balanceWord v
             (solcSlotWordAt ⟨0⟩ σ ee) (solcSlotWordAt ⟨1⟩ σ ee) (timestampWord ee)
             (solcSlotWordAt (solcMappingSlot ⟨5⟩ (EVM.word src.val)) σ ee) := by
-          rw [withdrawBalanceWord, hs.storageRead, hs.storageRead, hs.storageRead, hs.env]
+          rw [withdrawBalanceWord, hs.slotRead, hs.slotRead, hs.slotRead, hs.env]
           rfl
         have r5 := cometWithExtendedAssetList_block_14620
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)

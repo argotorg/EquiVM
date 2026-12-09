@@ -54,9 +54,9 @@ theorem cureAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have her := cureCallerWardsEvaledRef_ok (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  have hload : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  have hload : (initState σ σ₀ g A I).storage.load
       (cureCallerWardsSlot I) = ⟨1⟩ := by
-    simpa [solcSlotWordAt] using hauth
+    rw [storage_initState_load]; exact hauth
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -68,7 +68,7 @@ theorem cureAuthGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         cureCallerWardsEvaledRef, cureCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  erw [storageLocLoad_uint256_own]
+  erw [storageLocLoad_uint256]
   simp only [initState] at hload ⊢
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
@@ -82,11 +82,11 @@ theorem cureAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have her := cureCallerWardsEvaledRef_ok (σ := σ)
     (σ₀ := σ₀) (A := A) (I := I) (g := g) (locals := locals) hbase
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  let w := (initState σ σ₀ g A I).storage.load
       (cureCallerWardsSlot I)
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hauth (by simpa [w, solcSlotWordAt] using hw)
+    exact hauth (by simp only [w, storage_initState_load] at hw; exact hw)
   rw [evalExpr?]
   simp only [EvalResult.bind, bind]
   rw [evalExpr_storage_scalar (hbackend := rfl)
@@ -98,7 +98,7 @@ theorem cureAuthGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
         cureCallerWardsEvaledRef, cureCallerWardsSlot, wardsSlot, mapSlot, solcMappingSlot,
         keyValueToWord_address, solcSourceWord])]
-  erw [storageLocLoad_uint256_own]
+  erw [storageLocLoad_uint256]
   simp only [initState] at hload ⊢
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
@@ -113,9 +113,9 @@ theorem cureLiveGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
     evalExpr? config { contract := contract, locals := locals }
       (initState σ σ₀ g A I)
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
-  have hload : Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
+  have hload : (initState σ σ₀ g A I).storage.load
       ⟨1⟩ = ⟨1⟩ := by
-    simpa [solcSlotWordAt] using hlive
+    rw [storage_initState_load]; exact hlive
   have her :
       evalStorageRef config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) liveRef = .ok cureLiveEvaledRef := by
@@ -130,7 +130,7 @@ theorem cureLiveGuardEval_true {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, cureLiveEvaledRef])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp only [initState] at hload ⊢
   rw [hload]
   simp [evalExpr?, evalBinaryOp?]
@@ -142,10 +142,10 @@ theorem cureLiveGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
     evalExpr? config { contract := contract, locals := locals }
       (initState σ σ₀ g A I)
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
-  let w := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner ⟨1⟩
+  let w := (initState σ σ₀ g A I).storage.load ⟨1⟩
   have hload : w ≠ ⟨1⟩ := by
     intro hw
-    exact hlive (by simpa [w, solcSlotWordAt] using hw)
+    exact hlive (by simp only [w, storage_initState_load] at hw; exact hw)
   have her :
       evalStorageRef config { contract := contract, locals := locals }
         (initState σ σ₀ g A I) liveRef = .ok cureLiveEvaledRef := by
@@ -160,7 +160,7 @@ theorem cureLiveGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, cureLiveEvaledRef])]
-  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
+  rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256]
   simp only [initState] at hload ⊢
   simp [evalExpr?, evalBinaryOp?]
   · intro hnat
@@ -168,6 +168,32 @@ theorem cureLiveGuardEval_false {σ σ₀ A I} {g : Sat256} {locals : Store}
     apply u256_inj
     simpa using hnat
   all_goals native_decide
+
+theorem cureRelyAssign {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
+    assignStorageRef?
+        config { contract := contract, locals := (∅ : Store).insert "usr" (.address (relyUsr I)) }
+        (evm₀.setStorage s) .storage (wardsRef (.var "usr")) (.int 1) =
+      .ok ({ contract := contract, locals := (∅ : Store).insert "usr" (.address (relyUsr I)) },
+        evm₀.setStorage (s.store (relySlotFor I) ⟨1⟩)) := by
+  have her :
+      evalStorageRef config
+        { contract := contract, locals := (∅ : Store).insert "usr" (.address (relyUsr I)) }
+        (evm₀.setStorage s) (wardsRef (.var "usr")) = .ok (relyEvaledRef I) := by
+    simp [relyEvaledRef, relyUsr, wardsRef, evalStorageRef,
+      evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
+      EvalResult.ofOption, EvalResult.bind, pure, bind]
+  refine assignStorageRef_storage_scalar (hbackend := rfl)
+    (ty := .elem (.int uint256Int)) (loc := wordLoc (relySlotFor I))
+    (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (hbase := by simp [wardsRef])
+    (her := her)
+    (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
+    (hloc := by
+      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
+        relyEvaledRef, relySlotFor])
+    (hstore := ?_)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s (relySlotFor I) ⟨1⟩)
 
 theorem cureDispatchRely {I : ExecutionEnv}
     (hsel : selIs I (cureSelBytes 12)) :
@@ -573,7 +599,8 @@ theorem cureRelyBodyCore {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = cureBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (cureSelBytes 12)) :
+    (hsel : selIs I (cureSelBytes 12))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let sel := cureSelWord I
   let key := relyKey I
@@ -629,7 +656,8 @@ theorem cureRelyBodyCore {σ σ₀ A I} {g : UInt256}
           rw [← hliveWord]
           exact hliveEvm
         let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-        let evm1 := Stele.EVM.storageStore evm0 I.codeOwner (relySlotFor I) ⟨1⟩
+        obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+        let evm1 := evm0.setStorage (SlotMap.store acc.storage (relySlotFor I) ⟨1⟩)
         have hbodySplit :
             (I.perm = true → ExecTransitionBody config contract evm0 locals relyTransition.body
               (.returned { contract := contract, locals := locals } evm1 none)) ∧
@@ -648,24 +676,10 @@ theorem cureRelyBodyCore {σ σ₀ A I} {g : UInt256}
               assignStorageRef? config { contract := contract, locals := locals } evm0
                 .storage (wardsRef (.var "usr")) (.int 1) =
                   .ok ({ contract := contract, locals := locals }, evm1) := by
-            have her :
-                evalStorageRef config { contract := contract, locals := locals } evm0
-                  (wardsRef (.var "usr")) = .ok (relyEvaledRef I) := by
-              simp [evm0, relyEvaledRef, relyUsr, wardsRef, evalStorageRef,
-                evalStorageRefSteps, evalStorageRefStep, evalExpr?, valueToKey?,
-                EvalResult.ofOption, EvalResult.bind, pure, bind, locals]
-            have hstore :
-                (storageLocStore (Stele.EVM.storage evm0) (wordLoc (relySlotFor I)) (.int 1)).map (Stele.EVM.setStorage evm0) = some evm1 := by
-              simpa [evm1] using storageLocStore_uint256_own evm0 (relySlotFor I) ⟨1⟩
-            exact assignStorageRef_storage_scalar (hbackend := rfl)
-              (ty := .elem (.int uint256Int)) (loc := wordLoc (relySlotFor I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
-              (hbase := by simp [locals, wardsRef])
-              (her := her)
-              (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-              (hloc := by
-                simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw,
-                  relyEvaledRef, relySlotFor])
-              (hstore := hstore)
+            have h := cureRelyAssign (evm₀ := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (codeOwnerExists_initState hacc) acc.storage I
+            rw [setStorage_initState_self hacc] at h
+            exact h
           have hprefix {result : ExecResult}
               (hrest : ExecBlock config { contract := contract, locals := locals } evm0
                 (relyTransition.body.drop 3) result) :
@@ -723,7 +737,8 @@ theorem cureRelyBodyCore {σ σ₀ A I} {g : UInt256}
           simpa [slot] using RD.stop hretPc' (by native_decide) (by simp)
         have haccounts :
             sstoreAccountMap I.codeOwner σ slot ⟨1⟩ = evm1.accountMap := by
-          simp [evm1, evm0, initState, storageStore_accountMap, hslot]
+          rw [sstoreAccountMap_of_get? hacc, ← hslot]
+          exact (setStorage_initState_accountMap hacc _).symm
         have henc : returnEquiv ByteArray.empty none relyTransition.returnType := by
           rw [show relyTransition.returnType = [] by rfl]
           exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

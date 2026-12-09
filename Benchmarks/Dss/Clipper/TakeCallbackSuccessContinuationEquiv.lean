@@ -69,7 +69,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
       (true, evmVat, outVat) true)
     (hcallback :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 I.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       let slice := clipperMinWord
         (clipperTakeSalesLotEVMWord evmPrice I) (clipperTakeAmtWord I)
       let owe0 := UInt256.mul slice price
@@ -94,7 +94,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
     (hdepth : I.depth.val < 1024) (hperm : I.perm = true)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0 I.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config
         { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
         evmLock
@@ -103,7 +103,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
     runtimeRefinementFor config contract
       σ σ₀ g A I (immStore v) := by
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmLock := Stele.EVM.storageStore evm0 I.codeOwner ⟨13⟩ ⟨1⟩
+  let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
   let slice := clipperMinWord
     (clipperTakeSalesLotEVMWord evmPrice I) (clipperTakeAmtWord I)
   let owe0 := UInt256.mul slice price
@@ -115,16 +115,15 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
       slice' tabNew lotNew) (immStore v)
   have hAccountsLock : Eq
       (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) evmLock.accountMap := by
-    simp [evmLock, evm0, initState, storageStore_accountMap]
+    simp [evmLock, evm0, initState, setStorage_storage_store_accountMap]
   have hpackedWord :
       UInt256.land
           (solcSlotWord (sstoreAccountMap I.codeOwner σ ⟨13⟩ ⟨1⟩) I
             (clipperTakeSalesPackedSlot I)) solcAddrMask =
         clipperTakeSalesUsrEVMWord evmLock I := by
     have hslot := congrArg (fun m => solcSlotWord m I (clipperTakeSalesPackedSlot I)) hAccountsLock
-    simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperTakeSalesUsrEVMWord, Stele.EVM.storageLoad, State.lookupAccount,
-      Account.lookupStorage, solcSlotWord, evmLock, evm0, initState,
-      storageStore_executionEnv, hslot]
+    simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperTakeSalesUsrEVMWord, storage_load_eq_solcSlotWord, solcSlotWord, evmLock, evm0, initState,
+      setStorage_executionEnv, hslot]
   have hsrcMul : slice.toNat * price.toNat < UInt256.size := by
     simpa [slice] using
       (clipperTakeOweGtTabSourceMul_of_post_lot
@@ -284,7 +283,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
         clipperTakeVowEVMWord evmCb := by
       have hslot := congrArg (fun m => solcSlotWord m I ⟨2⟩) hAccountsCb
       simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperTakeVowTarget, clipperTakeVowEVMWord, hevmCbEnv,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord,
         solcSlotWord, hslot]
     have hmoveBlock := clipperTakeVatMoveCallFailureBlockAtCallbackRet v
       evmLock evmPrice evmVat evmCb evmMove I price slice owe0 owe0 slice'
@@ -314,7 +313,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
         clipperTakeVowEVMWord evmCb := by
       have hslot := congrArg (fun m => solcSlotWord m I ⟨2⟩) hAccountsCb
       simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperTakeVowTarget, clipperTakeVowEVMWord, hevmCbEnv,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord,
         solcSlotWord, hslot]
     have hmoveCodeStele :
         0 < (UInt256.ofNat
@@ -378,7 +377,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
         clipperTakeVowEVMWord evmCb := by
       have hslot := congrArg (fun m => solcSlotWord m I ⟨2⟩) hAccountsCb
       simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperTakeVowTarget, clipperTakeVowEVMWord, hevmCbEnv,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord,
         solcSlotWord, hslot]
     have hmoveCodeStele :
         0 < (UInt256.ofNat
@@ -465,7 +464,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
         clipperTakeVowEVMWord evmCb := by
       have hslot := congrArg (fun m => solcSlotWord m I ⟨2⟩) hAccountsCb
       simp [-Std.ExtTreeMap.get?_eq_getElem?, clipperTakeVowTarget, clipperTakeVowEVMWord, hevmCbEnv,
-        Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        storage_load_eq_solcSlotWord,
         solcSlotWord, hslot]
     have hmoveCodeStele :
         0 < (UInt256.ofNat
@@ -638,9 +637,9 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
           hlot] using hcallFluxStele
       have hstorageFlux (slot : UInt256) :
           solcSlotWord σFlux I slot =
-            Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner slot := by
+            evmFlux.storage.load slot := by
         have hslot := congrArg (fun m => solcSlotWord m I slot) hAccountsFlux
-        simp [-Std.ExtTreeMap.get?_eq_getElem?, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+        simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord,
           solcSlotWord, hevmFluxEnvI, evmFluxEvm, hslot]
       have postDogReverted
           (hremove : ExecFuncBody config
@@ -656,8 +655,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
       apply RD.clipperTakeRemoveContinuationElim v hpatch rd8274
         (by simp [clipperTakeIdWord, clipperYankArgWord]) hmemFlux hperm
       · intro hlen hinvalid
-        have hlenStele : Stele.EVM.storageLoad evmFlux
-            evmFlux.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
+        have hlenStele : evmFlux.storage.load ⟨11⟩ = ⟨0⟩ := by
           rw [← hstorageFlux]
           exact hlen
         have hremove := clipperYankRemoveEmptySourceReverts v evmFlux I hlenStele
@@ -665,19 +663,18 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
           (sourceReverted (tailOfPostDog (postDogReverted hremove)))
       · intro hlen hidEq hret
         let lastIndex := solcSlotWord σFlux I ⟨11⟩ + UInt256.lnot ⟨0⟩
-        have hlenStele : Stele.EVM.storageLoad evmFlux
-            evmFlux.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+        have hlenStele : evmFlux.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
           intro hzero
           exact hlen (by rw [hstorageFlux]; exact hzero)
         have hlastIndexEq : lastIndex = UInt256.sub
-            (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+            (evmFlux.storage.load ⟨11⟩) ⟨1⟩ := by
           rw [show lastIndex = solcSlotWord σFlux I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
           rw [u256_add_lnot_zero_eq_sub_one, hstorageFlux]
         have hidEqStele : clipperYankArgWord I =
-            Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            evmFlux.storage.load
               (clipperYankActiveSlot
                 (UInt256.sub
-                  (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩)
+                  (evmFlux.storage.load ⟨11⟩)
                   ⟨1⟩)) := by
           rw [← hlastIndexEq, ← hstorageFlux]
           simpa [lastIndex] using hidEq
@@ -688,17 +685,17 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
               exfalso
               apply hlenStele
               rw [Std.ExtTreeMap.get?_eq_getElem?] at hfind
-              simp [Stele.EVM.storageLoad, State.lookupAccount, hfind, Option.option]
+              simp [storage_load_eq_solcSlotWord, solcSlotWord, hfind, Option.option]
           | some acc => exact ⟨acc, rfl⟩
         obtain ⟨accFlux, haccFlux⟩ := haccFlux
         let sourceLastIndex := UInt256.sub
-          (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+          (evmFlux.storage.load ⟨11⟩) ⟨1⟩
         let evmRemove := clipperYankDeleteSaleState
           (clipperYankRemovePopState evmFlux sourceLastIndex) I
         let calleeFrame : Frame :=
           { contract := contract,
             locals := clipperYankRemoveMoveStore I sourceLastIndex
-              (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+              (evmFlux.storage.load
                 (clipperYankActiveSlot sourceLastIndex)), immutables := immStore v }
         have hremove : ExecFuncBody config
             { contract := contract, locals := clipperYankRemoveStore I, immutables := immStore v }
@@ -710,7 +707,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
           clipperTakePostDogTabZeroFluxRemoveSourceOkAtCallbackDigsRet
             (hperm := by
               simpa (config := { zetaDelta := true }) only [clipperYankDeleteSaleState,
-                clipperYankRemovePopState, storageStore_executionEnv] using
+                clipperYankRemovePopState, setStorage_executionEnv] using
                 (congrArg ExecutionEnv.perm hevmFluxEnv).trans hperm) v
             evmLock evmPrice evmVat evmDog evmFlux evmRemove I price slice owe0
             owe0 slice' tabNew lotNew
@@ -734,41 +731,37 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
         let lastIndex := solcSlotWord σFlux I ⟨11⟩ + UInt256.lnot ⟨0⟩
         let move := solcSlotWord σFlux I (clipperYankActiveSlot lastIndex)
         let idx := solcSlotWord σFlux I (clipperYankSalesPosSlot I)
-        let evmIndex := Stele.EVM.storageStore evmFlux
-          evmFlux.executionEnv.codeOwner (clipperYankActiveSlot idx) move
-        let evmMovePos := Stele.EVM.storageStore evmIndex
-          evmIndex.executionEnv.codeOwner (clipperYankSalesMovePosSlot move) idx
-        have hlenStele : Stele.EVM.storageLoad evmFlux
-            evmFlux.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+        let evmIndex := evmFlux.setStorage (evmFlux.storage.store (clipperYankActiveSlot idx) move)
+        let evmMovePos := evmIndex.setStorage (evmIndex.storage.store (clipperYankSalesMovePosSlot move) idx)
+        have hlenStele : evmFlux.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
           intro hzero
           exact hlen (by rw [hstorageFlux]; exact hzero)
         have hlastIndexEq : lastIndex = UInt256.sub
-            (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+            (evmFlux.storage.load ⟨11⟩) ⟨1⟩ := by
           rw [show lastIndex = solcSlotWord σFlux I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
           rw [u256_add_lnot_zero_eq_sub_one, hstorageFlux]
         have hidNeStele : clipperYankArgWord I ≠
-            Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            evmFlux.storage.load
               (clipperYankActiveSlot
                 (UInt256.sub
-                  (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩)
+                  (evmFlux.storage.load ⟨11⟩)
                   ⟨1⟩)) := by
           rw [← hlastIndexEq, ← hstorageFlux]
           simpa [lastIndex] using hidNe
         have hidxBoundStele :
-            (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            (evmFlux.storage.load
               (clipperYankSalesPosSlot I)).toNat <
-              (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩).toNat := by
+              (evmFlux.storage.load ⟨11⟩).toNat := by
           rw [← hstorageFlux, ← hstorageFlux]
           simpa [idx] using hidxBound
         have hmoveStele :
-            Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            evmFlux.storage.load
                 (clipperYankActiveSlot
                   (UInt256.sub
-                    (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩)
+                    (evmFlux.storage.load ⟨11⟩)
                     ⟨1⟩)) = move := by
           rw [← hlastIndexEq, ← hstorageFlux]
-        have hidxStele : Stele.EVM.storageLoad evmFlux
-            evmFlux.executionEnv.codeOwner (clipperYankSalesPosSlot I) = idx := by
+        have hidxStele : evmFlux.storage.load (clipperYankSalesPosSlot I) = idx := by
           rw [← hstorageFlux]
         have hmoveAccounts : Eq
             (clipperYankMoveAccountMap σFlux I idx move) evmMovePos.accountMap := by
@@ -777,15 +770,14 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
               (σ := σFlux) (τ := evmFlux.accountMap) evmFlux I idx move
               hAccountsFlux rfl hownerFlux
         have hownerMovePos : evmMovePos.executionEnv.codeOwner = I.codeOwner := by
-          simp [evmMovePos, evmIndex, storageStore_executionEnv, hownerFlux]
+          simp [evmMovePos, evmIndex, setStorage_executionEnv, hownerFlux]
         have hstorageMove (slot : UInt256) :
             solcSlotWord (clipperYankMoveAccountMap σFlux I idx move) I slot =
-              Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner slot := by
+              evmMovePos.storage.load slot := by
           have hslot := congrArg (fun m => solcSlotWord m I slot) hmoveAccounts
-          simp [-Std.ExtTreeMap.get?_eq_getElem?, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+          simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord,
             solcSlotWord, hownerMovePos, hslot]
-        have hlenAfterStele : Stele.EVM.storageLoad evmMovePos
-            evmMovePos.executionEnv.codeOwner ⟨11⟩ = ⟨0⟩ := by
+        have hlenAfterStele : evmMovePos.storage.load ⟨11⟩ = ⟨0⟩ := by
           rw [← hstorageMove]
           simpa [lastIndex, move, idx] using hlenAfter
         have hremoveRaw := clipperYankRemoveIdNeMovePopEmptySourceReverts
@@ -801,40 +793,36 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
         let move := solcSlotWord σFlux I (clipperYankActiveSlot lastIndex)
         let idx := solcSlotWord σFlux I (clipperYankSalesPosSlot I)
         let σMove := clipperYankMoveAccountMap σFlux I idx move
-        let evmIndex := Stele.EVM.storageStore evmFlux
-          evmFlux.executionEnv.codeOwner (clipperYankActiveSlot idx) move
-        let evmMovePos := Stele.EVM.storageStore evmIndex
-          evmIndex.executionEnv.codeOwner (clipperYankSalesMovePosSlot move) idx
-        have hlenStele : Stele.EVM.storageLoad evmFlux
-            evmFlux.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+        let evmIndex := evmFlux.setStorage (evmFlux.storage.store (clipperYankActiveSlot idx) move)
+        let evmMovePos := evmIndex.setStorage (evmIndex.storage.store (clipperYankSalesMovePosSlot move) idx)
+        have hlenStele : evmFlux.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
           intro hzero
           exact hlen (by rw [hstorageFlux]; exact hzero)
         have hlastIndexEq : lastIndex = UInt256.sub
-            (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+            (evmFlux.storage.load ⟨11⟩) ⟨1⟩ := by
           rw [show lastIndex = solcSlotWord σFlux I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
           rw [u256_add_lnot_zero_eq_sub_one, hstorageFlux]
         have hmoveStele :
-            Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            evmFlux.storage.load
                 (clipperYankActiveSlot
                   (UInt256.sub
-                    (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩)
+                    (evmFlux.storage.load ⟨11⟩)
                     ⟨1⟩)) = move := by
           rw [← hlastIndexEq, ← hstorageFlux]
-        have hidxStele : Stele.EVM.storageLoad evmFlux
-            evmFlux.executionEnv.codeOwner (clipperYankSalesPosSlot I) = idx := by
+        have hidxStele : evmFlux.storage.load (clipperYankSalesPosSlot I) = idx := by
           rw [← hstorageFlux]
         have hidNeStele : clipperYankArgWord I ≠
-            Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            evmFlux.storage.load
               (clipperYankActiveSlot
                 (UInt256.sub
-                  (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩)
+                  (evmFlux.storage.load ⟨11⟩)
                   ⟨1⟩)) := by
           rw [hmoveStele]
           simpa [lastIndex, move] using hidNe
         have hidxBoundStele :
-            (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            (evmFlux.storage.load
               (clipperYankSalesPosSlot I)).toNat <
-              (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩).toNat := by
+              (evmFlux.storage.load ⟨11⟩).toNat := by
           rw [hidxStele, ← hstorageFlux]
           simpa [idx] using hidxBound
         have hmoveAccounts : Eq σMove evmMovePos.accountMap := by
@@ -843,15 +831,14 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
               (σ := σFlux) (τ := evmFlux.accountMap) evmFlux I idx move
               hAccountsFlux rfl hownerFlux
         have hownerMovePos : evmMovePos.executionEnv.codeOwner = I.codeOwner := by
-          simp [evmMovePos, evmIndex, storageStore_executionEnv, hownerFlux]
+          simp [evmMovePos, evmIndex, setStorage_executionEnv, hownerFlux]
         have hstorageMove (slot : UInt256) :
             solcSlotWord σMove I slot =
-              Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner slot := by
+              evmMovePos.storage.load slot := by
           have hslot := congrArg (fun m => solcSlotWord m I slot) hmoveAccounts
-          simp [-Std.ExtTreeMap.get?_eq_getElem?, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+          simp [-Std.ExtTreeMap.get?_eq_getElem?, storage_load_eq_solcSlotWord,
             solcSlotWord, hownerMovePos, σMove, hslot]
-        have hlenAfterStele : Stele.EVM.storageLoad evmMovePos
-            evmMovePos.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+        have hlenAfterStele : evmMovePos.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
           intro hzero
           apply hlenAfter
           simpa [lastIndex, move, idx, σMove] using
@@ -865,18 +852,18 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
               exfalso
               apply hlenStele
               rw [Std.ExtTreeMap.get?_eq_getElem?] at hfind
-              simp [Stele.EVM.storageLoad, State.lookupAccount, hfind, Option.option]
+              simp [storage_load_eq_solcSlotWord, solcSlotWord, hfind, Option.option]
           | some acc => exact ⟨acc, rfl⟩
         obtain ⟨accFlux, haccFlux⟩ := haccFlux
         let popLastIndex := UInt256.sub
-          (Stele.EVM.storageLoad evmMovePos evmMovePos.executionEnv.codeOwner ⟨11⟩) ⟨1⟩
+          (evmMovePos.storage.load ⟨11⟩) ⟨1⟩
         let evmRemove := clipperYankDeleteSaleState
           (clipperYankRemovePopState evmMovePos popLastIndex) I
         let calleeFrame : Frame :=
           { contract := contract,
             locals := clipperYankRemoveIndexStore I
               (UInt256.sub
-                (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩) ⟨1⟩)
+                (evmFlux.storage.load ⟨11⟩) ⟨1⟩)
               move idx, immutables := immStore v }
         have hremoveRaw := clipperYankRemoveIdNeMoveSource
             (hperm := (congrArg ExecutionEnv.perm hevmFluxEnv).trans hperm)
@@ -893,7 +880,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
           clipperTakePostDogTabZeroFluxRemoveSourceOkAtCallbackDigsRet
             (hperm := by
               simpa (config := { zetaDelta := true }) only [clipperYankDeleteSaleState,
-                clipperYankRemovePopState, storageStore_executionEnv] using
+                clipperYankRemovePopState, setStorage_executionEnv] using
                 (congrArg ExecutionEnv.perm hevmFluxEnv).trans hperm) v
             evmLock evmPrice evmVat evmDog evmFlux evmRemove I price slice owe0
             owe0 slice' tabNew lotNew
@@ -921,25 +908,24 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquiv
                 rfl rfl (by native_decide)))
       · intro hlen hidNe hidxBound hinvalid
         let lastIndex := solcSlotWord σFlux I ⟨11⟩ + UInt256.lnot ⟨0⟩
-        have hlenStele : Stele.EVM.storageLoad evmFlux
-            evmFlux.executionEnv.codeOwner ⟨11⟩ ≠ ⟨0⟩ := by
+        have hlenStele : evmFlux.storage.load ⟨11⟩ ≠ ⟨0⟩ := by
           intro hzero
           exact hlen (by rw [hstorageFlux]; exact hzero)
         have hlastIndexEq : lastIndex = UInt256.sub
-            (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩) ⟨1⟩ := by
+            (evmFlux.storage.load ⟨11⟩) ⟨1⟩ := by
           rw [show lastIndex = solcSlotWord σFlux I ⟨11⟩ + UInt256.lnot ⟨0⟩ from rfl]
           rw [u256_add_lnot_zero_eq_sub_one, hstorageFlux]
         have hidNeStele : clipperYankArgWord I ≠
-            Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            evmFlux.storage.load
               (clipperYankActiveSlot
                 (UInt256.sub
-                  (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩)
+                  (evmFlux.storage.load ⟨11⟩)
                   ⟨1⟩)) := by
           rw [← hlastIndexEq, ← hstorageFlux]
           simpa [lastIndex] using hidNe
         have hidxBoundStele :
-            (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner ⟨11⟩).toNat ≤
-              (Stele.EVM.storageLoad evmFlux evmFlux.executionEnv.codeOwner
+            (evmFlux.storage.load ⟨11⟩).toNat ≤
+              (evmFlux.storage.load
                 (clipperYankSalesPosSlot I)).toNat := by
           rw [← hstorageFlux, ← hstorageFlux]
           simpa using hidxBound
@@ -1038,8 +1024,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquivFromPostCallAccounts
     (hdepth : I.depth.val < 1024) (hperm : I.perm = true)
     (hstatus :
       let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evmLock := Stele.EVM.storageStore evm0
-        evm0.executionEnv.codeOwner ⟨13⟩ ⟨1⟩
+      let evmLock := evm0.setStorage (evm0.storage.store ⟨13⟩ ⟨1⟩)
       ExecStmt config
         { contract := contract, locals := clipperTakeLocalsTic evmLock I, immutables := immStore v }
         evmLock
@@ -1076,9 +1061,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquivFromPostCallAccounts
     simpa [hdogClean, hdogWord] using hwhoDog
   have hguard :=
     clipperEvalTakeCallbackGuardTrue v
-      (Stele.EVM.storageStore
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨13⟩ ⟨1⟩)
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
       evmPriceStele evmVatStele I price
       (clipperMinWord (clipperTakeSalesLotEVMWord evmPriceStele I)
         (clipperTakeAmtWord I))
@@ -1148,9 +1131,7 @@ theorem clipperTakeOweGtTabCallbackSuccessContinuationEquivFromPostCallAccounts
     simpa only [evmCbStele, hevmVatEnv, htab] using hcallCbSteleRaw
   have hcallback :=
     clipperTakeCallbackCallSuccessStmt v
-      (Stele.EVM.storageStore
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        I.codeOwner ⟨13⟩ ⟨1⟩)
+      ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage ((initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.store ⟨13⟩ ⟨1⟩))
       evmPriceStele evmVatStele evmCbStele I price
       (clipperMinWord (clipperTakeSalesLotEVMWord evmPriceStele I)
         (clipperTakeAmtWord I))

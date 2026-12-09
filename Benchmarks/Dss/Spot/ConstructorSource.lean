@@ -14,219 +14,163 @@ set_option maxRecDepth 2000000
 abbrev spotCtorLocals (vat : AccountAddress) : Store :=
   (∅ : Store).insert "vat_" (.address vat)
 
-abbrev spotCtorAfterWardsState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-    (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
+/-! The constructor body runs on the threaded state `setStorage evm₀ s`. -/
 
-abbrev spotCtorAfterVatState (evm : EVM.State) (vat : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨2⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
-      (EVM.word vat.val))
+/-- The storage map after `wards[msg.sender] = 1`. -/
+def spotCtorWardsSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (wardsSlot (.address I.source)) ⟨1⟩
 
-abbrev spotCtorAfterParState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ spotCtorOneWord
+/-- The storage map after `wards[msg.sender] = 1; vat = vat_`. -/
+def spotCtorVatSlots (s : SlotMap) (I : ExecutionEnv) (vat : AccountAddress) : SlotMap :=
+  (spotCtorWardsSlots s I).store ⟨2⟩
+    (setAddressOffset0Word ((spotCtorWardsSlots s I).load ⟨2⟩) (EVM.word vat.val))
 
-abbrev spotCtorAfterLiveState (evm : EVM.State) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩ ⟨1⟩
+/-- The storage map after `wards[msg.sender] = 1; vat = vat_; par = ONE`. -/
+def spotCtorParSlots (s : SlotMap) (I : ExecutionEnv) (vat : AccountAddress) : SlotMap :=
+  (spotCtorVatSlots s I vat).store ⟨3⟩ spotCtorOneWord
 
+/-- The storage map after all four constructor stores. -/
+def spotCtorSlots (s : SlotMap) (I : ExecutionEnv) (vat : AccountAddress) : SlotMap :=
+  (spotCtorParSlots s I vat).store ⟨4⟩ ⟨1⟩
 
 theorem evalExpr_spotCtorLocalVat {evm : EVM.State} (vat : AccountAddress) :
     evalExpr? config { contract := contract, locals := spotCtorLocals vat } evm (.var "vat_") =
       .ok (.address vat) := by
   simp [evalExpr?, spotCtorLocals, EvalResult.ofOption]
 
-theorem assign_spotCtorWardsCaller (evm : EVM.State) {locals : Store}
+section Stele
+
+variable {evm₀ : EVM.State}
+
+theorem assign_spotCtorWardsCaller (hex : CodeOwnerExists evm₀) (s : SlotMap) {locals : Store}
     (hbase : locals.get? "wards" = none) :
-    let evm' := spotCtorAfterWardsState evm
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage (wardsRef sender) (.int 1) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage (wardsRef sender) (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (spotCtorWardsSlots s evm₀.executionEnv)) := by
   have her :
-      evalStorageRef config { contract := contract, locals := locals } evm
-        (wardsRef sender) =
-          .ok { base := "wards", steps := [.mindex (.address evm.executionEnv.source)] } := by
+      evalStorageRef config { contract := contract, locals := locals }
+        (evm₀.setStorage s) (wardsRef sender) =
+          .ok { base := "wards", steps := [.mindex (.address evm₀.executionEnv.source)] } := by
     simp [wardsRef, sender, evalStorageRef, evalStorageRefSteps, evalStorageRefStep,
       evalExpr?, envValue, valueToKey?, EvalResult.ofOption, EvalResult.bind, pure, bind]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc (wardsSlot (.address evm.executionEnv.source))) (.int 1)).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [evm', spotCtorAfterWardsState] using
-      storageLocStore_uint256_own evm (wardsSlot (.address evm.executionEnv.source)) ⟨1⟩
   exact assignStorageRef_storage_scalar (hbackend := rfl)
-    (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm.executionEnv.source))) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+    (ty := .elem (.int uint256Int)) (loc := wordLoc (wardsSlot (.address evm₀.executionEnv.source)))
+    (hleaf := Or.inl ⟨_, rfl⟩)
     (hbase := by simpa [wardsRef] using hbase)
     (her := her)
     (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-    (hstore := hstore)
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_uint256 s (wardsSlot (.address evm₀.executionEnv.source)) ⟨1⟩))
 
-private theorem assign_spotCtorAddressStorage (evm : EVM.State) (locals : Store)
-    (ref : StorageRef) (er : EvaledStorageRef) (slot : UInt256) (addrValue : AccountAddress)
-    (hbase : locals.get? ref.base = none)
-    (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
-    (hty : storageTypeAt? contract.storage er = some (.elem .address))
-    (hloc : config.storageBackend.locate? er = some (.leaf (addrLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-        (EVM.word addrValue.val))
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ref (.address addrValue) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+theorem assign_spotCtorVatStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (locals : Store)
+    (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage vatRef (.address vat) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨2⟩
+            (setAddressOffset0Word (s.load ⟨2⟩) (EVM.word vat.val)))) := by
   have hvalue :
-      (.address addrValue : Value) =
-        .address (AccountAddress.ofNat (EVM.word addrValue.val).toNat) := by
+      (.address vat : Value) = .address (AccountAddress.ofNat (EVM.word vat.val).toNat) := by
     rw [accountAddress_of_word_val]
   rw [hvalue]
-  have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc slot)
-          (.address (AccountAddress.ofNat (EVM.word addrValue.val).toNat))).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm slot (EVM.word addrValue.val)
-        (word_val_addr_canonical addrValue)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
-    (ty := .elem .address) (loc := addrLoc slot) (hleaf := by exact Or.inl ⟨_, rfl⟩)
-    (hbase := hbase)
-    (her := her)
-    (hty := hty)
-    (hloc := hloc)
+    (ty := .elem .address) (er := { base := "vat", steps := [] }) (loc := addrLoc ⟨2⟩)
+    (hleaf := Or.inl ⟨_, rfl⟩)
+    (hbase := by simpa [vatRef] using hbase)
+    (her := by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
+    (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
+    (hloc := by simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    (hstore := storageLocStore_threaded hex
+      (storageLocStore_address_offset0 s ⟨2⟩ (EVM.word vat.val) (word_val_addr_canonical vat)))
 
-    (hstore := hstore)
-
-theorem assign_spotCtorVatStorage (evm : EVM.State) (locals : Store)
-    (vat : AccountAddress) (hbase : locals.get? "vat" = none) :
-    let evm' := spotCtorAfterVatState evm vat
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage vatRef (.address vat) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  exact assign_spotCtorAddressStorage evm locals vatRef { base := "vat", steps := [] } ⟨2⟩ vat
-    (by simpa [vatRef] using hbase)
-    (by simp [vatRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
-    (by simp [storageTypeAt?, contract, storageDecls, addrSt])
-    (by
-      simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
-
-private theorem assign_spotCtorUint256Storage (evm : EVM.State) (locals : Store)
-    (ref : StorageRef) (er : EvaledStorageRef) (slot value : UInt256)
-    (hbase : locals.get? ref.base = none)
-    (her : evalStorageRef config { contract := contract, locals := locals } evm ref = .ok er)
-    (hty : storageTypeAt? contract.storage er = some uint256St)
-    (hloc : config.storageBackend.locate? er = some (.leaf (wordLoc slot))) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot value
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage ref (.int (Int.ofNat value.toNat)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
-  apply assignStorageRef_storage_scalar (hbackend := rfl)
-      (ty := uint256St)
-      (er := er)
-      (loc := wordLoc slot) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
-      (hbase := hbase)
-      (her := her)
-      (hty := hty)
-      (hloc := hloc)
-  simpa [evm'] using storageLocStore_uint256_own evm slot value
-
-theorem assign_spotCtorParStorage (evm : EVM.State) (locals : Store)
+theorem assign_spotCtorParStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (locals : Store)
     (hbase : locals.get? "par" = none) :
-    let evm' := spotCtorAfterParState evm
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage parRef (.int one) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  simpa [spotCtorAfterParState, spotCtorOneWord_toInt] using
-    assign_spotCtorUint256Storage evm locals parRef { base := "par", steps := [] } ⟨3⟩
-      spotCtorOneWord
-      (by simpa [parRef] using hbase)
-      (by simp [parRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
-      (by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (by
-        simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage parRef (.int one) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨3⟩ spotCtorOneWord)) := by
+  apply assignStorageRef_storage_scalar (hbackend := rfl)
+    (ty := uint256St) (loc := wordLoc ⟨3⟩) (hleaf := Or.inl ⟨_, rfl⟩)
+    (er := { base := "par", steps := [] })
+    (hbase := by simpa [parRef] using hbase)
+    (her := by simp [parRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
+    (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
+    (hloc := by rfl)
+  rw [← spotCtorOneWord_toInt]
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨3⟩ spotCtorOneWord)
 
-theorem assign_spotCtorLiveStorage (evm : EVM.State) (locals : Store)
+theorem assign_spotCtorLiveStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (locals : Store)
     (hbase : locals.get? "live" = none) :
-    let evm' := spotCtorAfterLiveState evm
-    assignStorageRef? config { contract := contract, locals := locals } evm
-      .storage liveRef (.int 1) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  simpa [spotCtorAfterLiveState] using
-    assign_spotCtorUint256Storage evm locals liveRef { base := "live", steps := [] } ⟨4⟩
-      ⟨1⟩
-      (by simpa [liveRef] using hbase)
-      (by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
-      (by simp [storageTypeAt?, contract, storageDecls, uint256St])
-      (by
-        simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s) .storage liveRef (.int 1) =
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨4⟩ ⟨1⟩)) := by
+  apply assignStorageRef_storage_scalar (hbackend := rfl)
+    (ty := uint256St) (loc := wordLoc ⟨4⟩) (hleaf := Or.inl ⟨_, rfl⟩)
+    (er := { base := "live", steps := [] })
+    (hbase := by simpa [liveRef] using hbase)
+    (her := by simp [liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
+    (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
+    (hloc := by rfl)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨4⟩ ⟨1⟩)
+
+theorem spotCtorBodySuccess (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    {I : ExecutionEnv} (henv : evm₀.executionEnv = I) (vat : AccountAddress)
+    (hwv : I.weiValue = ⟨0⟩)
+    (hperm : I.perm = true) :
+    ExecBlock config { contract := contract, locals := spotCtorLocals vat }
+      (evm₀.setStorage s) constructorDecl.body
+      (.ok { contract := contract, locals := spotCtorLocals vat }
+        (evm₀.setStorage (spotCtorSlots s I vat))) := by
+  have hassignWards := assign_spotCtorWardsCaller hex s (locals := spotCtorLocals vat)
+    (by simp [spotCtorLocals])
+  rw [henv] at hassignWards
+  have hassignVat := assign_spotCtorVatStorage hex (spotCtorWardsSlots s I) (spotCtorLocals vat) vat
+    (by simp [spotCtorLocals])
+  have hassignPar := assign_spotCtorParStorage hex (spotCtorVatSlots s I vat) (spotCtorLocals vat)
+    (by simp [spotCtorLocals])
+  have hassignLive := assign_spotCtorLiveStorage hex (spotCtorParSlots s I vat) (spotCtorLocals vat)
+    (by simp [spotCtorLocals])
+  simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
+  refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
+  · exact evalCallvalueEq_true (by simpa [henv] using hwv)
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by simp [evalExpr?, pure]) hassignWards) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (evalExpr_spotCtorLocalVat vat) hassignVat) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by rw [evalExpr?]; rfl) hassignPar) ?_
+  exact ExecBlock.consNormal
+    (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (by rw [evalExpr?]; rfl) hassignLive) ExecBlock.nil
+
+end Stele
 
 theorem spotCtorCallerWardsSlot_eq (I : ExecutionEnv) :
     wardsSlot (.address I.source) = spotCtorCallerWardsSlot I := by
   unfold wardsSlot mapSlot spotCtorCallerWardsSlot solcMappingSlot solcSourceWord
   rw [keyValueToWord_address]
 
-theorem spotCtorBodySuccess
-    {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress)
-    (hwv : I.weiValue = ⟨0⟩)
-    (hperm : I.perm = true) :
-    let locals := spotCtorLocals vat
-    let evm0 := initState σ σ₀
-      (Sat256.ofUInt256 g) A I
-    let evm1 := spotCtorAfterWardsState evm0
-    let evm2 := spotCtorAfterVatState evm1 vat
-    let evm3 := spotCtorAfterParState evm2
-    let evm4 := spotCtorAfterLiveState evm3
-    ExecBlock config { contract := contract, locals := locals } evm0 constructorDecl.body
-      (.ok { contract := contract, locals := locals } evm4) := by
-  intro locals evm0 evm1 evm2 evm3 evm4
-  have hassignWards :
-      assignStorageRef? config { contract := contract, locals := locals } evm0
-        .storage (wardsRef sender) (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [evm1, spotCtorAfterWardsState] using
-      assign_spotCtorWardsCaller evm0 (locals := locals) (by simp [locals, spotCtorLocals])
-  have hassignVat :
-      assignStorageRef? config { contract := contract, locals := locals } evm1
-        .storage vatRef (.address vat) =
-          .ok ({ contract := contract, locals := locals }, evm2) := by
-    simpa [evm2, spotCtorAfterVatState] using
-      assign_spotCtorVatStorage evm1 locals vat (by simp [locals, spotCtorLocals])
-  have hassignPar :
-      assignStorageRef? config { contract := contract, locals := locals } evm2
-        .storage parRef (.int one) =
-          .ok ({ contract := contract, locals := locals }, evm3) := by
-    simpa [evm3, spotCtorAfterParState] using
-      assign_spotCtorParStorage evm2 locals (by simp [locals, spotCtorLocals])
-  have hassignLive :
-      assignStorageRef? config { contract := contract, locals := locals } evm3
-        .storage liveRef (.int 1) =
-          .ok ({ contract := contract, locals := locals }, evm4) := by
-    simpa [evm4, spotCtorAfterLiveState] using
-      assign_spotCtorLiveStorage evm3 locals (by simp [locals, spotCtorLocals])
-  simp only [constructorDecl, nonpayable, List.cons_append, List.nil_append]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-  · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (by simp [evalExpr?, pure]) hassignWards) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm1, spotCtorAfterWardsState, storageStore_executionEnv, evm0, initState] using hperm)) ?_ hassignVat) ?_
-  · simpa [locals] using evalExpr_spotCtorLocalVat (evm := evm1) vat
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm2, evm1, spotCtorAfterWardsState, spotCtorAfterVatState, storageStore_executionEnv, evm0, initState] using hperm)) (by rw [evalExpr?]; rfl) hassignPar) ?_
-  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evm3, evm2, evm1, spotCtorAfterWardsState, spotCtorAfterVatState, spotCtorAfterParState, storageStore_executionEnv, evm0, initState] using hperm)) (by rw [evalExpr?]; rfl) hassignLive) ExecBlock.nil
-
 theorem spotSteleCtorExecSuccess
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
-    {g : UInt256} (vat : AccountAddress)
+    {g : UInt256} {acc : Account} (hacc : σ.get? I.codeOwner = some acc) (vat : AccountAddress)
     (hwv : I.weiValue = ⟨0⟩)
     (hperm : I.perm = true) :
     steleCtorExec config contract [.address vat] σ σ₀ g A I
       (.returned { contract := contract, locals := spotCtorLocals vat }
-        (spotCtorAfterLiveState
-          (spotCtorAfterParState
-            (spotCtorAfterVatState
-              (spotCtorAfterWardsState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I))
-              vat)))
+        ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+          (spotCtorSlots acc.storage I vat))
         none) := by
+  have hbody := spotCtorBodySuccess
+    (codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc)
+    acc.storage (I := I) rfl vat hwv hperm
+  rw [setStorage_initState_self hacc] at hbody
   refine steleCtorExec.intro
     (evmState := initState σ σ₀
       (Sat256.ofUInt256 g) A I)
@@ -235,9 +179,7 @@ theorem spotSteleCtorExecSuccess
   · rfl
   · rfl
   · simpa [ExecTransitionBody, contract, constructorDecl] using
-      ExecFuncBody.execBlockOK
-        (spotCtorBodySuccess (hperm := hperm)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) vat hwv)
+      ExecFuncBody.execBlockOK hbody
 
 theorem spotSteleCtorExecReverts_nonpayable
     {σ : AccountMap} {σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}

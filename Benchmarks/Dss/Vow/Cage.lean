@@ -245,9 +245,27 @@ abbrev cageSinEvaledRef : EvaledStorageRef :=
 abbrev cageAshEvaledRef : EvaledStorageRef :=
   { base := "Ash", steps := [] }
 
+/-- The `live`, `Sin`, `Ash` slots cleared in turn by `cage()`. -/
+def vowCageClearedSlots (s : SlotMap) : SlotMap :=
+  ((s.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩).store ⟨6⟩ ⟨0⟩
+
+theorem vowCage_setStorage_cleared_accountMap (evm : EVM.State) :
+    (evm.setStorage (vowCageClearedSlots evm.storage)).accountMap =
+      vowCageClearedAccountMap evm.executionEnv.codeOwner evm.accountMap := by
+  unfold vowCageClearedSlots
+  rw [setStorage_store_accountMap, setStorage_store_accountMap,
+    setStorage_storage_store_accountMap]
+
+theorem vowCage_setStorage_sin_accountMap (evm : EVM.State) :
+    (evm.setStorage
+        ((evm.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)).accountMap =
+      sstoreAccountMap evm.executionEnv.codeOwner
+        (sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap ⟨12⟩ ⟨0⟩) ⟨5⟩ ⟨0⟩ := by
+  rw [setStorage_store_accountMap, setStorage_storage_store_accountMap]
+
 theorem assign_cageLiveStorage (evm : EVM.State) {locals : Store} (value : UInt256)
     (hbase : locals.get? "live" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨12⟩ value
+    let evm' := evm.setStorage (evm.storage.store ⟨12⟩ value)
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage liveRef (.int (Int.ofNat value.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -258,8 +276,9 @@ theorem assign_cageLiveStorage (evm : EVM.State) {locals : Store} (value : UInt2
     simp [liveEvaledRef, liveRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨12⟩) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨12⟩ value
+      (storageLocStore evm.storage (wordLoc ⟨12⟩) (.int (Int.ofNat value.toNat))).map
+        evm.setStorage = some evm' :=
+    storageLocStore_plain (storageLocStore_uint256 _ _ _)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨12⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -269,21 +288,25 @@ theorem assign_cageLiveStorage (evm : EVM.State) {locals : Store} (value : UInt2
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, liveEvaledRef])
     (hstore := hstore)
 
-theorem assign_cageSinStorage (evm : EVM.State) {locals : Store} (value : UInt256)
-    (hbase : locals.get? "Sin" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩ value
-    assignStorageRef? config { contract := contract, locals := locals } evm
+theorem assign_cageSinStorage (evm₀ : EVM.State) (s : SlotMap) {locals : Store}
+    (value : UInt256) (hbase : locals.get? "Sin" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s)
       .storage SinRef (.int (Int.ofNat value.toNat)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨5⟩ value)) := by
+  rw [← setStorage_store_setStorage evm₀ s]
+  generalize evm₀.setStorage s = evm
   have her :
       evalStorageRef config { contract := contract, locals := locals } evm SinRef =
         .ok cageSinEvaledRef := by
     simp [cageSinEvaledRef, SinRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨5⟩) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨5⟩ value
+      (storageLocStore evm.storage (wordLoc ⟨5⟩) (.int (Int.ofNat value.toNat))).map
+        evm.setStorage =
+          some (evm.setStorage (evm.storage.store ⟨5⟩ value)) :=
+    storageLocStore_plain (storageLocStore_uint256 _ _ _)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨5⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -293,21 +316,25 @@ theorem assign_cageSinStorage (evm : EVM.State) {locals : Store} (value : UInt25
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw, cageSinEvaledRef])
     (hstore := hstore)
 
-theorem assign_cageAshStorage (evm : EVM.State) {locals : Store} (value : UInt256)
-    (hbase : locals.get? "Ash" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨6⟩ value
-    assignStorageRef? config { contract := contract, locals := locals } evm
+theorem assign_cageAshStorage (evm₀ : EVM.State) (s : SlotMap) {locals : Store}
+    (value : UInt256) (hbase : locals.get? "Ash" = none) :
+    assignStorageRef? config { contract := contract, locals := locals }
+      (evm₀.setStorage s)
       .storage AshRef (.int (Int.ofNat value.toNat)) =
-        .ok ({ contract := contract, locals := locals }, evm') := by
-  intro evm'
+        .ok ({ contract := contract, locals := locals },
+          evm₀.setStorage (s.store ⟨6⟩ value)) := by
+  rw [← setStorage_store_setStorage evm₀ s]
+  generalize evm₀.setStorage s = evm
   have her :
       evalStorageRef config { contract := contract, locals := locals } evm AshRef =
         .ok cageAshEvaledRef := by
     simp [cageAshEvaledRef, AshRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind,
       pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (wordLoc ⟨6⟩) (.int (Int.ofNat value.toNat))).map (Stele.EVM.setStorage evm) = some evm' := by
-    simpa [evm'] using storageLocStore_uint256_own evm ⟨6⟩ value
+      (storageLocStore evm.storage (wordLoc ⟨6⟩) (.int (Int.ofNat value.toNat))).map
+        evm.setStorage =
+          some (evm.setStorage (evm.storage.store ⟨6⟩ value)) :=
+    storageLocStore_plain (storageLocStore_uint256 _ _ _)
   exact assignStorageRef_storage_scalar (hbackend := rfl)
     (ty := .elem (.int uint256Int)) (loc := wordLoc ⟨6⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
     (hbase := hbase)
@@ -323,9 +350,11 @@ theorem vowCageSourceClearPrefixSplit {σ σ₀ A I} {g : UInt256}
     (hlive : solcSlotWordAt ⟨12⟩ σ I = ⟨1⟩) :
     let locals : Store := ∅
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-    let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-    let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+    let evmLive := evm0.setStorage
+      (evm0.storage.store ⟨12⟩ ⟨0⟩)
+    let evmSin := evm0.setStorage
+      ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+    let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
     (I.perm = true → ExecBlock config { contract := contract, locals := locals } evm0
       (.require (.binary .eq (.env .callvalue) (.intLit 0)) ::
         .require (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) ::
@@ -355,14 +384,12 @@ theorem vowCageSourceClearPrefixSplit {σ σ₀ A I} {g : UInt256}
       assignStorageRef? config { contract := contract, locals := locals } evmLive
         .storage SinRef (.int 0) =
           .ok ({ contract := contract, locals := locals }, evmSin) := by
-    simpa [evmSin, evmLive, storageStore_executionEnv] using
-      assign_cageSinStorage evmLive (locals := locals) (⟨0⟩ : UInt256) (by simp [locals])
+    exact assign_cageSinStorage evm0 _ (locals := locals) (⟨0⟩ : UInt256) (by simp [locals])
   have hassignAsh :
       assignStorageRef? config { contract := contract, locals := locals } evmSin
         .storage AshRef (.int 0) =
           .ok ({ contract := contract, locals := locals }, evmAsh) := by
-    simpa [evmAsh, evmSin, evmLive, storageStore_executionEnv] using
-      assign_cageAshStorage evmSin (locals := locals) (⟨0⟩ : UInt256) (by simp [locals])
+    exact assign_cageAshStorage evm0 _ (locals := locals) (⟨0⟩ : UInt256) (by simp [locals])
   have hpre : ∀ rest r, ExecBlock config { contract := contract, locals := locals } evm0
       (.assign .storage liveRef (.intLit 0) :: rest) r →
       ExecBlock config { contract := contract, locals := locals } evm0
@@ -383,8 +410,8 @@ theorem vowCageSourceClearPrefixSplit {σ σ₀ A I} {g : UInt256}
     (ExecBlock.consStatic (ExecStmt.assignStatic hzero hassignLive
       (by simp [evm0, initState]; exact hpf))))⟩
   refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) hzero hassignLive) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmLive, storageStore_executionEnv] using hperm)) (by simp [evalExpr?, pure]) hassignSin) ?_
-  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmSin, evmLive, storageStore_executionEnv] using hperm)) (by simp [evalExpr?, pure]) hassignAsh)
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmLive, setStorage_executionEnv] using hperm)) (by simp [evalExpr?, pure]) hassignSin) ?_
+  exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [evmSin, setStorage_executionEnv] using hperm)) (by simp [evalExpr?, pure]) hassignAsh)
     ExecBlock.nil
 
 theorem vowCageSourceClearPrefix {σ σ₀ A I} {g : UInt256}
@@ -394,9 +421,11 @@ theorem vowCageSourceClearPrefix {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals : Store := ∅
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmLive := Stele.EVM.storageStore evm0 I.codeOwner ⟨12⟩ ⟨0⟩
-    let evmSin := Stele.EVM.storageStore evmLive I.codeOwner ⟨5⟩ ⟨0⟩
-    let evmAsh := Stele.EVM.storageStore evmSin I.codeOwner ⟨6⟩ ⟨0⟩
+    let evmLive := evm0.setStorage
+      (evm0.storage.store ⟨12⟩ ⟨0⟩)
+    let evmSin := evm0.setStorage
+      ((evm0.storage.store ⟨12⟩ ⟨0⟩).store ⟨5⟩ ⟨0⟩)
+    let evmAsh := evm0.setStorage (vowCageClearedSlots evm0.storage)
     ExecBlock config { contract := contract, locals := locals } evm0
       (.require (.binary .eq (.env .callvalue) (.intLit 0)) ::
         .require (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) ::

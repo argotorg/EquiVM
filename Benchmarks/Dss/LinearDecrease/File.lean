@@ -144,120 +144,47 @@ theorem evalExpr_fileWhatEq_false {evm : EVM.State} {I : ExecutionEnv} {locals :
   simp [evalExpr?, evalBinaryOp?, hwhat]
   all_goals decide
 
-theorem evalStorageRef_file_auth (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source) :
-    evalStorageRef config { contract := contract, locals := fileLocals I } evm
-      (wardsRef sender) = .ok (relyAuthEvaledRef I) := by
-  simp [evalStorageRef, evalStorageRefStep, wardsRef, sender, envValue, relyAuthEvaledRef,
-    relyAuthKey, hsrc, valueToKey?, EvalResult.bind, EvalResult.ofOption, bind, pure,
-    evalExpr?]
+section Stele
 
-theorem evalExpr_file_auth_true (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := fileLocals I } evm
-      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := fileLocals I } evm
-        (.storage (wardsRef sender)) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := fileLocals I })
-      (slot := wardsRef sender)
-      (er := relyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (relyAuthStorageSlot I))
-      (value := .int 1)
-      (hbase := by simp [fileLocals, wardsRef])
-      (her := evalStorageRef_file_auth evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        simpa [hload] using storageLocLoad_uint256_own evm (relyAuthStorageSlot I))]
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  rfl
+variable {evm₀ : EVM.State}
 
-theorem evalExpr_file_auth_false (evm : EVM.State) (I : ExecutionEnv)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := fileLocals I } evm
-      (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := fileLocals I } evm
-        (.storage (wardsRef sender)) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (relyAuthStorageSlot I)).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := fileLocals I })
-      (slot := wardsRef sender)
-      (er := relyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (relyAuthStorageSlot I))
-      (hbase := by simp [fileLocals, wardsRef])
-      (her := evalStorageRef_file_auth evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by exact storageLocLoad_uint256_own evm (relyAuthStorageSlot I))
-  have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (relyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
-    intro hbad
-    rw [Value.int.injEq] at hbad
-    apply hload
-    exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
-  have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (relyAuthStorageSlot I)).toNat) == Value.int 1) = false := by
-    exact beq_eq_false_iff_ne.mpr hne
-  simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
-  change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I)).toNat))
-      (Value.int 1) = .ok (.bool false)
-  simp only [evalBinaryOp?]
-  rw [hbeq]
+/-- The storage map after `tau = data`. -/
+def fileTauSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store ⟨1⟩ (fileData I)
 
-def fileTauPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩ (fileData I)
-
-theorem assign_fileTauStorage (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := fileLocals I } evm
-      .storage tauRef (.int (Int.ofNat (fileData I).toNat)) =
-        .ok ({ contract := contract, locals := fileLocals I }, fileTauPostState evm I) := by
+theorem assign_fileTauStorage (hex : CodeOwnerExists evm₀) (s : SlotMap) (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := fileLocals I }
+      (evm₀.setStorage s) .storage tauRef (.int (Int.ofNat (fileData I).toNat)) =
+        .ok ({ contract := contract, locals := fileLocals I },
+          evm₀.setStorage (fileTauSlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (er := ({ base := "tau", steps := [] } : EvaledStorageRef))
-      (loc := wordLoc ⟨1⟩) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
+      (loc := wordLoc ⟨1⟩) (hleaf := Or.inl ⟨_, rfl⟩)
       (hbase := fileLocals_get_tau I)
       (her := by simp [tauRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [fileTauPostState] using storageLocStore_uint256_own evm ⟨1⟩ (fileData I)
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s ⟨1⟩ (fileData I))
 
-theorem stairstepFileSourceBodyTauSplit {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
+theorem stairstepFileSourceBodyTauSplit (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hwhat : fileWhat I = fileTauBytes) :
     let locals := fileLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := fileTauPostState evm0 I
-    (I.perm = true → ExecTransitionBody config contract evm0 locals fileTransition.body
-      (.returned { contract := contract, locals := locals } evm1 none)) ∧
-    (I.perm = false →
+    let evm0 := evm₀.setStorage s
+    let evm1 := evm₀.setStorage (fileTauSlots s I)
+    (evm₀.executionEnv.perm = true → ExecTransitionBody config contract evm0 locals
+      fileTransition.body (.returned { contract := contract, locals := locals } evm1 none)) ∧
+    (evm₀.executionEnv.perm = false →
       ExecTransitionBody config contract evm0 locals fileTransition.body .staticViolation) := by
   intro locals evm0 evm1
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_file_auth_true evm0 I (by simp [evm0, initState]) hauth
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
+    evalExpr_auth_true_of_wards_none hex s I locals (fileLocals_get_wards I) hsrc hauth
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") tauParamLit) = .ok (.bool true) := by
@@ -273,77 +200,65 @@ theorem stairstepFileSourceBodyTauSplit {σ σ₀ A I} {g : UInt256}
   have hassign :
       assignStorageRef? config { contract := contract, locals := locals } evm0
         .storage tauRef (.int (Int.ofNat (fileData I).toNat)) =
-          .ok ({ contract := contract, locals := locals }, evm1) := by
-    simpa [locals, evm1] using assign_fileTauStorage evm0 I
+          .ok ({ contract := contract, locals := locals }, evm1) :=
+    assign_fileTauStorage hex s I
   have hbody : ∀ r, ExecStmt config { contract := contract, locals := locals } evm0
       (.assign .storage tauRef (.var "data")) r →
       ExecBlock config { contract := contract, locals := locals } evm0 fileTransition.body r := by
     intro r h
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguard) ?_
     exact execBlock_singleton (ExecStmt.iteTrue hcond (execBlock_singleton h))
   refine ⟨?_, fun hpf ↦ ?_⟩
   · intro hperm
     simpa [ExecTransitionBody, locals, evm0, evm1] using
-      ExecFuncBody.execBlockOK (hbody _ (ExecStmt.assign (hperm := Or.inr hperm) hdata hassign))
+      ExecFuncBody.execBlockOK
+        (hbody _ (ExecStmt.assign (hperm := Or.inr (by simpa [evm0] using hperm)) hdata hassign))
   · simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockStatic
-      (hbody _ (ExecStmt.assignStatic hdata hassign (by simp [evm0, initState]; exact hpf)))
+      (hbody _ (ExecStmt.assignStatic hdata hassign (by simpa [evm0] using hpf)))
 
-theorem stairstepFileSourceBodyTauOk {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
-    (hwhat : fileWhat I = fileTauBytes)
-    (hperm : I.perm = true) :
-    let locals := fileLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := fileTauPostState evm0 I
-    ExecTransitionBody config contract evm0 locals fileTransition.body
-      (.returned { contract := contract, locals := locals } evm1 none) :=
-  (stairstepFileSourceBodyTauSplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hwhat).1 hperm
-
-theorem stairstepFileSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I ≠ ⟨1⟩) :
-    let locals := fileLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 locals fileTransition.body .reverted := by
-  intro locals evm0
+theorem stairstepFileSourceBodyAuthReverts (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileLocals I)
+      fileTransition.body .reverted := by
   have hguard :
-      evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-    simpa [locals, evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_file_auth_false evm0 I (by simp [evm0, initState]) hauth
+      evalExpr? config { contract := contract, locals := fileLocals I }
+        (evm₀.setStorage s)
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) :=
+    evalExpr_auth_false_of_wards_none hex s I (fileLocals I) (fileLocals_get_wards I) hsrc hauth
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
       (cfg := config)
-      (stele := { contract := contract, locals := locals })
-      (evm := evm0)
+      (stele := { contract := contract, locals := fileLocals I })
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := ([
         Stmt.ite (.binary .eq (.var "what") tauParamLit)
           [Stmt.assign .storage tauRef (.var "data")]
           [Stmt.require (.boolLit false)]
       ] : List Stmt))
-      (by simp [evm0, initState]; exact hwv)
+      (by simpa using hwv)
       hguard
 
-theorem stairstepFileSourceBodyUnrecognizedReverts {σ σ₀ A I} {g : UInt256}
-    (hwv : I.weiValue = ⟨0⟩)
-    (hauth : relyAuthWord σ I = ⟨1⟩)
+theorem stairstepFileSourceBodyUnrecognizedReverts (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv)
+    (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (relyAuthStorageSlot I) = ⟨1⟩)
     (hnotTau : fileWhat I ≠ fileTauBytes) :
-    let locals := fileLocals I
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    ExecTransitionBody config contract evm0 locals fileTransition.body .reverted := by
-  intro locals evm0
+    ExecTransitionBody config contract (evm₀.setStorage s) (fileLocals I)
+      fileTransition.body .reverted := by
+  let locals := fileLocals I
+  let evm0 := evm₀.setStorage s
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
-        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-    simpa [locals, evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_file_auth_true evm0 I (by simp [evm0, initState]) hauth
+        (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) :=
+    evalExpr_auth_true_of_wards_none hex s I locals (fileLocals_get_wards I) hsrc hauth
   have htau :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") tauParamLit) = .ok (.bool false) := by
@@ -362,10 +277,12 @@ theorem stairstepFileSourceBodyUnrecognizedReverts {σ σ₀ A I} {g : UInt256}
       ExecBlock config { contract := contract, locals := locals } evm0 fileTransition.body
         .reverted := by
     refine ExecBlock.consNormal (ExecStmt.requireTrue ?_) ?_
-    · exact evalCallvalueEq_true (by simp [evm0, initState]; exact hwv)
+    · exact evalCallvalueEq_true (by simpa [evm0] using hwv)
     refine ExecBlock.consNormal (ExecStmt.requireTrue hguard) ?_
     exact ExecBlock.consRevert (ExecStmt.iteFalse htau hunrec)
   simpa [ExecTransitionBody, locals, evm0] using ExecFuncBody.execBlockRevert hblock
+
+end Stele
 
 /-! ## EVM/refinement assembly -/
 
@@ -764,7 +681,8 @@ theorem stairstepFileBody {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = linearDecreaseBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (stairstepSelBytes 1)) :
+    (hsel : selIs I (stairstepSelBytes 1))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (stairstepSelBytes 1) rfl hsel
@@ -777,7 +695,13 @@ theorem stairstepFileBody {σ σ₀ A I} {g : UInt256}
   · have hdecode := stairstepDecode_file_ok (I := I) hsz68
     obtain ⟨_, _, rd350⟩ :=
       stairstepFileX_decoded (g := Sat256.ofUInt256 g) hsz68 hsize hreach
-    let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+    have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+    have hwvS : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.weiValue = ⟨0⟩ := by
+      simpa [initState] using hwv
+    have hsrcS : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.source = I.source := by
+      simp [initState]
     by_cases hauth : relyAuthWord σ I = ⟨1⟩
     · obtain ⟨_, _, rd428⟩ := stairstepFileX_authorized (I := I) hauth rd350
       have hsz36 : 36 ≤ I.calldata.size := by omega
@@ -790,20 +714,26 @@ theorem stairstepFileBody {σ σ₀ A I} {g : UInt256}
         · have hpf : I.perm = false := by simpa using hperm
           exact (permSplit_false hpf (stairstepFileX_tau_okSplit htauWord rd428))
             |>.reEquivStaticHalt hcode hdispatch hdecode
-              ((stairstepFileSourceBodyTauSplit (σ₀ := σ₀) (A := A) (g := g)
-                hwv hauth htau).2 hpf)
+              (by
+                have h := (stairstepFileSourceBodyTauSplit hex acc.storage I hwvS hsrcS
+                  ((solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth)
+                  htau).2 (by simpa [initState] using hpf)
+                rw [hself] at h
+                exact h)
         have hbody :
-            ExecTransitionBody config contract evmStele (fileLocals I) fileTransition.body
+            ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (fileLocals I) fileTransition.body
               (.returned { contract := contract, locals := fileLocals I }
-                (fileTauPostState evmStele I) none) := by
-          simpa [evmStele] using
-            stairstepFileSourceBodyTauOk (hperm := by assumption)
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-              hwv hauth htau
+                ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+                  (fileTauSlots acc.storage I)) none) := by
+          have h := (stairstepFileSourceBodyTauSplit hex acc.storage I hwvS hsrcS
+            ((solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth)
+            htau).1 (by simpa [initState] using hperm)
+          rw [hself] at h
+          exact h
         exact (stairstepFileX_tau_ok hperm htauWord rd428)
           |>.reEquivExecutionGen hcode hdispatch hdecode hbody
-            (by
-              simp [fileTauPostState, evmStele, initState, storageStore_accountMap])
+            (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc]; rfl)
             (by
               simpa [fileTransition] using
                 (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -812,21 +742,24 @@ theorem stairstepFileBody {σ σ₀ A I} {g : UInt256}
             calldataWord I.calldata 4 ≠ ABI.bytesToWord fileTauBytes :=
           fileWhatWord_ne_of_bytes_ne hsz36 htau fileTauBytes_length
         have hbody :
-            ExecTransitionBody config contract evmStele (fileLocals I)
+            ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (fileLocals I)
               fileTransition.body .reverted := by
-          simpa [evmStele] using
-            stairstepFileSourceBodyUnrecognizedReverts
-              (σ := σ) (σ₀ := σ₀)
-              (A := A) (I := I) (g := g) hwv hauth htau
+          have h := stairstepFileSourceBodyUnrecognizedReverts hex acc.storage I hwvS hsrcS
+            ((solcSlotWord_of_get? hacc (relyAuthStorageSlot I)).symm.trans hauth) htau
+          rw [hself] at h
+          exact h
         exact (stairstepFileX_unrecognized hnotTauWord rd428)
           |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
     · have hbody :
-          ExecTransitionBody config contract evmStele (fileLocals I)
+          ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (fileLocals I)
             fileTransition.body .reverted := by
-        simpa [evmStele] using
-          stairstepFileSourceBodyAuthReverts
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := g) hwv hauth
+        have hauthS : SlotMap.load acc.storage (relyAuthStorageSlot I) ≠ ⟨1⟩ := by
+          rw [← solcSlotWord_of_get? hacc]; exact hauth
+        have h := stairstepFileSourceBodyAuthReverts hex acc.storage I hwvS hsrcS hauthS
+        rw [hself] at h
+        exact h
       exact (stairstepFileX_unauthorized (I := I) hauth rd350)
         |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
   · exact (stairstepFileX_shortarg (g := Sat256.ofUInt256 g) hsz4 hsize (by omega) hreach)

@@ -20,6 +20,10 @@ namespace Tests.Pipeline.VyperWrapper
 
 set_option maxRecDepth 2000000
 
+/-- A single-slot write on a plain state. -/
+abbrev storeSlot (evm : EVM.State) (k v : UInt256) : EVM.State :=
+  evm.setStorage (evm.storage.store k v)
+
 /-- Every message call this contract makes from the account map `σ` leaves `hook` (slot 0) a
 canonical address word.  `wrap` re-reads `hook` after `TOKEN.transferFrom`, so the spec's `address`
 view of the slot must agree with the raw word after the callee ran; the contract's own `setHook`
@@ -213,7 +217,7 @@ abbrev tsRef : StorageRef := { base := "totalShares", steps := [] }
 /-- `hook` as the spec reads it: the address the raw word denotes. -/
 theorem evalHookRead (imms L : Store) (evm : EVM.State) (hL : L.get? "hook" = none) :
     evalExpr? config (frame imms L) evm (.storage hookRef) =
-      .ok (.address (AccountAddress.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩).toNat)) := by
+      .ok (.address (AccountAddress.ofNat (evm.storage.load ⟨0⟩).toNat)) := by
   rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .address)
       (er := { base := "hook", steps := [] }) (loc := vyperWordLoc ⟨0⟩ .address) (hbase := hL)
       (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -228,7 +232,7 @@ theorem evalAddrZero (imms L : Store) (evm : EVM.State) :
 /-- `totalShares` as the spec reads it. -/
 theorem evalTsRead (imms L : Store) (evm : EVM.State) (hL : L.get? "totalShares" = none) :
     evalExpr? config (frame imms L) evm (.storage tsRef) =
-      .ok (uint256Value (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (UInt256.ofNat 2))) := by
+      .ok (uint256Value (evm.storage.load (UInt256.ofNat 2))) := by
   rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "totalShares", steps := [] }) (physicalSlot := UInt256.ofNat 2) (hbase := hL)
       (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
@@ -237,7 +241,7 @@ theorem evalTsRead (imms L : Store) (evm : EVM.State) (hL : L.get? "totalShares"
 /-- `shares[msg.sender]` as the spec reads it. -/
 theorem evalSharesCallerRead (imms L : Store) (evm : EVM.State) (hL : L.get? "shares" = none) :
     evalExpr? config (frame imms L) evm (.storage { base := "shares", steps := [.mindex (.env .caller)] }) =
-      .ok (uint256Value (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (sharesSlot evm.executionEnv.source))) := by
+      .ok (uint256Value (evm.storage.load (sharesSlot evm.executionEnv.source))) := by
   rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "shares", steps := [.mindex (.address evm.executionEnv.source)] })
       (physicalSlot := sharesSlot evm.executionEnv.source) (hbase := hL)

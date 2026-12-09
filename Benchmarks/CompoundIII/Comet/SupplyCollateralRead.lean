@@ -13,7 +13,7 @@ set_option maxRecDepth 2000
 def supplyCollateralReadMemory (mem : ByteArray) (free : UInt256) (evm : EVM.State)
     (asset : AccountAddress) : ByteArray :=
   totalsCollateralAllocatedMemory (twoWordHashMem (EVM.word asset.val) ⟨2⟩ mem) free
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset))
+    (evm.storage.load (totalsCollateralSlot asset))
 
 theorem supplyCollateralReadMemory_asset {mem ptr free out evm asset}
     (hm : AssetMemory mem ptr free out) (hb : free.toNat + 64 < UInt256.size) :
@@ -30,7 +30,7 @@ theorem supplyCollateralReadMemory_asset {mem ptr free out evm asset}
       (supplyCollateralReserved evm asset)) hb).mono hm'.separate
 
 theorem cometSupplyCollateralRead {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem out : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem out : ByteArray}
     {aw ptr free amount ret sender dst : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
     (asset : AccountAddress) (hstack : R.length + 16 ≤ 1024)
     (hm : AssetMemory mem ptr free out) (hb : free.toNat + 64 < 2^64)
@@ -60,8 +60,8 @@ theorem cometSupplyCollateralRead {v : CometWithExtendedAssetListImmutables}
     (by change R.length + 7 + 9 ≤ 1024; omega) hm'.freeWord hb
     (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
   have hread : solcSlotWordAt (solcMappingSlot (UInt256.ofNat 2) (EVM.word asset.val)) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (totalsCollateralSlot asset) := by
-    simpa only [hs.env] using (hs.storageRead (totalsCollateralSlot asset)).symm
+      evm.storage.load (totalsCollateralSlot asset) := by
+    simpa only [hs.env] using (hs.slotRead (totalsCollateralSlot asset)).symm
   rw [hread] at ht r4
   exact ⟨aw4, k4, C4, ht, supplyCollateralReadMemory_asset hm
     (by change free.toNat + 64 < 2^256; omega), r4⟩

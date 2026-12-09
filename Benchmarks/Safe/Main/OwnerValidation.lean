@@ -17,6 +17,20 @@ instance (σ : AccountMap) (I : ExecutionEnv) (key : UInt256) :
     Decidable (validOwner σ I key) := inferInstanceAs (Decidable
       (key ≠ ⟨0⟩ ∧ key ≠ ⟨1⟩ ∧ (key ≠ UInt256.ofNat I.codeOwner.val ∨ delegatedAccount σ I)))
 
+theorem validOwner_setStorage {evm₀ : EVM.State} (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (key : UInt256) :
+    validOwner (evm₀.setStorage s).accountMap (evm₀.setStorage s).executionEnv
+        key ↔ validOwner evm₀.accountMap evm₀.executionEnv key := by
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hex
+  have hcode : thisCode (evm₀.setStorage s).accountMap evm₀.executionEnv =
+      thisCode evm₀.accountMap evm₀.executionEnv := by
+    rw [setStorage_of_get? hacc]
+    have hacc' : evm₀.accountMap[evm₀.executionEnv.codeOwner]? = some acc := by
+      rw [← Std.ExtTreeMap.get?_eq_getElem?]; exact hacc
+    simp [thisCode, externalCode, accountAddress_roundtrip, State.setAccount,
+      Std.ExtTreeMap.getElem?_insert_self, hacc', Option.option]
+  simp only [validOwner, delegatedAccount, setStorage_executionEnv, hcode]
+
 theorem safeEvalValidOwner (evm : EVM.State) (frame : Frame) (expr : Expr) (key : UInt256)
     (hcanon : key.toNat < EVM.addressModulus)
     (heval : evalExpr? config frame evm expr =

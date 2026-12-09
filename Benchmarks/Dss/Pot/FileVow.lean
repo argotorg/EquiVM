@@ -176,7 +176,7 @@ theorem evalStorageRef_fileVow_auth (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_fileVow_auth_true (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩) :
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fileVowLocals I } evm
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have hstorage :
@@ -194,21 +194,21 @@ theorem evalExpr_fileVow_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileVow_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm (relyAuthStorageSlot I))]
+      (hload := by simpa [hload] using storageLocLoad_uint256 evm.storage (relyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
 theorem evalExpr_fileVow_auth_false (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+      evm.storage.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fileVowLocals I } evm
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := fileVowLocals I } evm
         (.storage (wardsRef sender)) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (relyAuthStorageSlot I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
@@ -221,10 +221,10 @@ theorem evalExpr_fileVow_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileVow_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := storageLocLoad_uint256_own evm (relyAuthStorageSlot I))
+      (hload := storageLocLoad_uint256 evm.storage (relyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (relyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -232,20 +232,21 @@ theorem evalExpr_fileVow_auth_false (evm : EVM.State) (I : ExecutionEnv)
     exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (relyAuthStorageSlot I)).toNat) == Value.int 1) = false := beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I)).toNat))
+        (evm.storage.load (relyAuthStorageSlot I)).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
 
 theorem assign_fileVowStorage (evm : EVM.State) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨6⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨6⟩)
-        (fileVowDataMaskedWord I))
+    let evm' := evm.setStorage
+      (evm.storage.store ⟨6⟩
+        (setAddressOffset0Word (evm.storage.load ⟨6⟩)
+          (fileVowDataMaskedWord I)))
     assignStorageRef? config { contract := contract, locals := fileVowLocals I } evm
       .storage vowRef (.address (fileVowData I)) =
         .ok ({ contract := contract, locals := fileVowLocals I }, evm') := by
@@ -260,9 +261,9 @@ theorem assign_fileVowStorage (evm : EVM.State) (I : ExecutionEnv) :
       (hty := by simp [storageTypeAt?, contract, storageDecls, addrSt])
       (hloc := by rfl)
 
-  simpa [addrLoc, evm'] using
-    storageLocStore_address_offset0_own evm ⟨6⟩ (fileVowDataMaskedWord I)
-      (fileVowDataMaskedWord_canonical I)
+  exact storageLocStore_plain
+    (storageLocStore_address_offset0 evm.storage ⟨6⟩ (fileVowDataMaskedWord I)
+      (fileVowDataMaskedWord_canonical I))
 
 /-! ### Stele-side transition body results -/
 
@@ -272,9 +273,10 @@ theorem potFileVowSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileVowWhat I = fileVowBytes) :
     let locals := fileVowLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨6⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨6⟩)
-        (fileVowDataMaskedWord I))
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨6⟩
+        (setAddressOffset0Word (evm0.storage.load ⟨6⟩)
+          (fileVowDataMaskedWord I)))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileVowTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -286,8 +288,7 @@ theorem potFileVowSourceBodySplit {σ σ₀ A I} {g : UInt256}
     simpa [locals] using evalExpr_fileVow_auth_true evm0 I
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vowParamLit) = .ok (.bool true) := by
@@ -327,9 +328,10 @@ theorem potFileVowSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileVowLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨6⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨6⟩)
-        (fileVowDataMaskedWord I))
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨6⟩
+        (setAddressOffset0Word (evm0.storage.load ⟨6⟩)
+          (fileVowDataMaskedWord I)))
     ExecTransitionBody config contract evm0 locals fileVowTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (potFileVowSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hwhat).1 hperm
@@ -358,8 +360,7 @@ theorem potFileVowSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
     simpa [locals] using evalExpr_fileVow_auth_false evm0 I
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileVowTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
@@ -386,8 +387,7 @@ theorem potFileVowSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
     simpa [locals] using evalExpr_fileVow_auth_true evm0 I
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") vowParamLit) = .ok (.bool false) := by
@@ -777,7 +777,7 @@ theorem potFileVowBodyCoreOk
   let locals := fileVowLocals I
   let stored := setAddressOffset0Word (solcSlotWord σ I ⟨6⟩) data
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨6⟩ stored
+  let evm1 := evm0.setStorage (evm0.storage.store ⟨6⟩ stored)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
   have hstoredStele :
       stored = setAddressOffset0Word (solcSlotWord σ I ⟨6⟩) data := by
@@ -785,7 +785,7 @@ theorem potFileVowBodyCoreOk
   have hbody :
       ExecTransitionBody config contract evm0 locals fileVowTransition.body
         (.returned { contract := contract, locals := locals } evm1 none) := by
-    simpa [evm0, evm1, locals, stored, data, hstoredStele, solcSlotWord, initState] using
+    simpa [evm0, evm1, locals, stored, data, hstoredStele, storage_initState_load] using
       (potFileVowSourceBody (hperm := hperm) (σ := σ)
         (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hauthStele hwhat)
   obtain ⟨_, _, hdecoded⟩ := potFileVowX_decoded (g := Sat256.ofUInt256 g) hsz68 hsize hreach
@@ -799,7 +799,7 @@ theorem potFileVowBodyCoreOk
         (sstoreAccountMap I.codeOwner σ ⟨6⟩ stored) ByteArray.empty := by
     simpa [stored, data] using hret
   exact hret'.reEquivExecutionGen hcode hdispatch hdecode hbody
-    (by simp [evm1, evm0, initState, storageStore_accountMap, stored, data,
+    (by simp [evm1, evm0, initState, setStorage_storage_store_accountMap, stored, data,
       solcSlotWord])
     (by
       simpa [fileVowTransition] using

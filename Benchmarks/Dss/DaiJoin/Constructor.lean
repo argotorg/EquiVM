@@ -19,7 +19,8 @@ set_option maxHeartbeats 1000000 in
 theorem daiJoinConstructorCorrect :
     typedConstructorRefinement config daiJoinCreationBytecode contract (fun _ => daiJoinBytecode) := by
   intro σ σ₀ g A I args deployedInitcode
-    hdeploy hcode _hcalldata hperm _hacc
+    hdeploy hcode _hcalldata hperm hexists
+  obtain ⟨acc, hown⟩ := Option.ne_none_iff_exists'.1 hexists
   rcases daiJoinCtorDeployment_shape hdeploy with ⟨vat, dai, hargs, hdeployed⟩
   subst args
   have hcodeCtor : I.code = daiJoinCtorCode vat dai := by
@@ -43,30 +44,25 @@ theorem daiJoinConstructorCorrect :
       have hσ' : s.accountMap = σDai := by
         simpa [σWards, σLive, σVat, σDai] using hacc
       rw [hσ'] at hsuccess
-      let evm0s :=
-        initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1s := daiJoinCtorAfterWardsState evm0s
-      let evm2s := daiJoinCtorAfterLiveState evm1s
-      let evm3s := daiJoinCtorAfterVatState evm2s vat
-      let evm4s := daiJoinCtorAfterDaiState evm3s dai
       have hslot : wardsSlot (.address I.source) = daiJoinCtorCallerWardsSlot I :=
         daiJoinCtorCallerWardsSlot_eq I
-      have hFinalMap : σDai = evm4s.accountMap := by
-        simp [σDai, σVat, σLive, σWards, evm4s, evm3s, evm2s, evm1s, evm0s,
-          daiJoinCtorAfterDaiState, daiJoinCtorAfterVatState, daiJoinCtorAfterLiveState,
-          daiJoinCtorAfterWardsState, daiJoinCtorVatStored, daiJoinCtorDaiStored,
-          storageStore_accountMap, storageStore_executionEnv, initState,
-          Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-          solcSlotWord, hslot]
+      have hMapWards :
+          σWards = σ.insert I.codeOwner { acc with storage := daiJoinCtorWardsSlots acc.storage I } := by
+        dsimp only [σWards]
+        rw [sstoreAccountMap_of_get? hown, daiJoinCtorWardsSlots, hslot]
+      have hFinalMap :
+          ((initState σ σ₀ (Sat256.ofUInt256 g) A I).setStorage
+            (daiJoinCtorSlots acc.storage I vat dai)).accountMap = σDai := by
+        rw [setStorage_initState_accountMap hown]
+        dsimp only [σDai, σVat, σLive, daiJoinCtorVatStored, daiJoinCtorDaiStored]
+        rw [hMapWards]
+        simp only [sstoreAccountMap_insert_storage, solcSlotWord_insert_storage,
+          daiJoinCtorSlots, daiJoinCtorDaiSlots, daiJoinCtorVatSlots, daiJoinCtorLiveSlots]
       refine typedConstructorRefinementFor.execution hsuccess
-        (by
-          simpa [evm0s, evm1s, evm2s, evm3s, evm4s] using
-            daiJoinSteleCtorExecSuccess (hperm := by assumption)
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-              (g := g) vat dai hwv)
+        (daiJoinSteleCtorExecSuccess (hperm := hperm) (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+          (g := g) hown vat dai hwv)
         ?_
-      refine ctorResultEquiv.success rfl rfl ?_ rfl
-      simpa [evm4s] using hFinalMap
+      exact ctorResultEquiv.success rfl rfl hFinalMap.symm rfl
   · have hrd := daiJoinInitcodeNonpayableRevert
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) vat dai hcodeCtor hwv

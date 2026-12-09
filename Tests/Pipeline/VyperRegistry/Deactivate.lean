@@ -90,7 +90,7 @@ theorem memLoad288_dMem2 (σ : AccountMap) (I : ExecutionEnv) : memLoad (UInt256
 /-- `deactivate(uint256)`: the theorem `Correct.lean` routes selector 6 to. -/
 theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
-    (hsel : selIs I (registrySelBytes 6)) :
+    (hsel : selIs I (registrySelBytes 6)) (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 6) rfl hsel
   obtain ⟨_, _, rd⟩ := registryReachDeactivateBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
@@ -119,8 +119,8 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
   have howner : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .caller) (.storage ownerRef)) =
       .ok (.bool (decide (UInt256.ofNat I.source.val = solcSlotWordAt ⟨0⟩ σ I))) := by
-    rw [evalCallerEqOwner _ (by simp) (by rw [storageLoad_initState_ofUInt256_solcSlotWordAt]; exact hwf.1),
-      storageLoad_initState_ofUInt256_solcSlotWordAt]
+    rw [evalCallerEqOwner _ (by simp) (by rw [slotLoad_initState_solcSlotWordAt]; exact hwf.1),
+      slotLoad_initState_solcSlotWordAt]
     rfl
   by_cases hown : UInt256.ofNat I.source.val = solcSlotWordAt ⟨0⟩ σ I
   swap
@@ -150,7 +150,7 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
       .ok (.struct "Entry" [("account", .address (AccountAddress.ofNat (dAcc σ I).toNat)),
         ("weight", uint256Value (dWt σ I)), ("active", wordToElem .bool (dAct σ I))]) := by
     rw [evalEntriesRead _ _ (argWord I) "id" (by rw [store_get_ne _ _ (by decide), store_get_self]) (by simp)]
-    simp only [entryValue, storageLoad_initState_ofUInt256_solcSlotWordAt]
+    simp only [entryValue, slotLoad_initState_solcSlotWordAt]
   set L2 : Store := (dL1 I).insert "entry" (.struct "Entry" [("account", .address (AccountAddress.ofNat (dAcc σ I).toNat)),
         ("weight", uint256Value (dWt σ I)), ("active", wordToElem .bool (dAct σ I))]) with hL2
   have hactive : evalExpr? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.field (.var "entry") "active") =
@@ -189,19 +189,18 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
     · show EvalResult.ok (wordToElem .bool (solcSlotWordAt (entrySlot (argWord I) + UInt256.ofNat 2) σ I)) = _
       rw [h]; rfl
   have hassignA : assignStorageRef? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage activeRef
-      (.bool false) = .ok (frame L2, Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner
-        (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) := by
+      (.bool false) = .ok (frame L2, storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) := by
     apply assignStorageRef_storage_vyper_scalar_value (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "entries", steps := [.mindex (.int (Int.ofNat (argWord I).toNat)), .field "active"] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem .bool) (loc := vyperWordLoc (entrySlot (argWord I) + UInt256.ofNat 2) .bool)
       (hbase := by simp [hL2])
       (her := evalEntriesFieldRef _ _ (argWord I) "id" "active" (by rw [hL2, store_get_ne2 _ _ _ (by decide) (by decide), store_get_self]))
       (hty := rfl) (hloc := rfl)
+    apply storageLocStore_plain
     rw [storageLocStore_vyperWord_value _ _ _ _ ⟨0⟩ rfl]
-    rfl
   have hkec2 := keccak_entry_over (dMem σ I) (by rw [(dMem_sizes σ I).2.2]; omega) (argWord I)
   have htw : evalExpr? config (frame L2)
-      (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
+      (storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
       (.storage twRef) =
       .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 20)
         (sstoreAccountMap I.codeOwner σ (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) I)) := by
@@ -209,7 +208,7 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
         (er := { base := "totalWeight", steps := [] }) (physicalSlot := UInt256.ofNat 20) (hbase := by simp [hL2])
         (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
-      storageLoad_eq_slotWord, storageStore_executionEnv, storageStore_accountMap]
+      storage_load_eq_solcSlotWord, setStorage_executionEnv, setStorage_storage_store_accountMap]
     rfl
   by_cases hperm : I.perm = true
   swap
@@ -273,35 +272,31 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
   have rd7 := registryBlocks.registry_block_1359 (by simp) hperm rd6
   have hsub := evalExpr_uint256_sub htw (hweight _) hund
   have hassignT : assignStorageRef? config (frame L2)
-      (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
+      (storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
       .storage twRef (uint256Value (UInt256.sub (solcSlotWordAt (UInt256.ofNat 20)
         (sstoreAccountMap I.codeOwner σ (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) I) (dWt σ I))) =
-      .ok (frame L2, Stele.EVM.storageStore
-        (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
-        I.codeOwner (UInt256.ofNat 20) (UInt256.sub (solcSlotWordAt (UInt256.ofNat 20)
+      .ok (frame L2, storeSlot (storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) (UInt256.ofNat 20) (UInt256.sub (solcSlotWordAt (UInt256.ofNat 20)
           (sstoreAccountMap I.codeOwner σ (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) I) (dWt σ I))) := by
     apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "totalWeight", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc (UInt256.ofNat 20))
       (hbase := by simp [hL2]) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-    erw [storageLocStore_uint256, storageStore_executionEnv]
-    rfl
+    apply storageLocStore_plain
+    erw [storageLocStore_uint256]
   have hbody : ExecTransitionBody config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (dStore I)
       deactivateTransition.body
       (.returned (frame L2)
-        (Stele.EVM.storageStore
-          (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
-          I.codeOwner (UInt256.ofNat 20) (UInt256.sub (solcSlotWordAt (UInt256.ofNat 20)
+        (storeSlot (storeSlot (initState σ σ₀ (Sat256.ofUInt256 g) A I) (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) (UInt256.ofNat 20) (UInt256.sub (solcSlotWordAt (UInt256.ofNat 20)
             (sstoreAccountMap I.codeOwner σ (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) I) (dWt σ I))) none) := by
     rw [deactivateBody_eq]
     exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consNormal hcheck (ExecBlock.consNormal (ExecStmt.letDecl hentry)
         (ExecBlock.consNormal (ExecStmt.requireTrue hactTrue)
           (ExecBlock.consNormal (ExecStmt.assign (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl) (by rw [evalExpr?]; rfl) hassignA)
-            (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hsub hassignT) ExecBlock.nil))))))
+            (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [setStorage_executionEnv, initState] using hperm)) hsub hassignT) ExecBlock.nil))))))
   exact rd7.reEquivExecutionGen hcode hd hdec hbody
-    (by rw [storageStore_accountMap, storageStore_accountMap]; rfl)
+    (by rw [setStorage_storage_store_accountMap, setStorage_storage_store_accountMap, setStorage_executionEnv]; rfl)
     (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 end Tests.Pipeline.VyperRegistry

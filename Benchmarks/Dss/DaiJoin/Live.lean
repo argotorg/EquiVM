@@ -55,8 +55,7 @@ theorem daiJoinLiveBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (daiJoinLiveWord σ I).toNat))])) := by
-    simpa [liveTransition, daiJoinLiveWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       daiJoinUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := liveRef) (er := ({ base := "live", steps := [] } : EvaledStorageRef))
@@ -64,6 +63,8 @@ theorem daiJoinLiveBodyCore {σ σ₀ A I} {g : UInt256}
         (by simp only [initState]; exact hwv) (by simp [liveRef])
         (by simp [evalStorageRef, evalStorageRefSteps, liveRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [liveTransition, daiJoinLiveWord, solcSlotWordAt] using h
   exact daiJoinUint256GetterBodyCore (entry := ⟨280⟩) (returnPc := ⟨288⟩)
     (routine := ⟨1077⟩) (slot := ⟨3⟩)
     hcode (daiJoinDispatchLive hsel) (daiJoinDecode_live hsz)

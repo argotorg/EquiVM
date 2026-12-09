@@ -203,11 +203,10 @@ theorem flopperYankBodyCoreStillLive
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, solcSlotWordAt, initState] using
       flopperYankBodyReverts_stillLive evmStele I
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord)
   exact (flopperYankX_stillLive (g := Sat256.ofUInt256 g) hlive
       (flopperYankX_decoded (g := Sat256.ofUInt256 g) hsz36 hsize hreach))
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
@@ -234,11 +233,10 @@ theorem flopperYankBodyCoreGuyNotSet
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, solcSlotWordAt, initState] using
       flopperYankBodyReverts_guyNotSet evmStele I
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord)
         (by simpa [evmStele, initState] using hguyStele)
   exact (flopperYankX_guyNotSet (g := Sat256.ofUInt256 g) hlive hguy
       (flopperYankX_decoded (g := Sat256.ofUInt256 g) hsz36 hsize hreach))
@@ -273,11 +271,10 @@ theorem flopperYankBodyCoreSuckNoCode
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, solcSlotWordAt, initState] using
       flopperYankBodyReverts_suckNoCode evmStele I
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord)
         (by simpa [evmStele, initState] using hguyStele)
         (by simpa [evmStele, initState] using hnoCodeStele)
   obtain ⟨_, _, rd1050⟩ :=
@@ -356,11 +353,10 @@ theorem flopperYankBodyCoreSuckCallFailure
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, evmCallStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, evmCallStele, solcSlotWordAt, initState] using
       flopperYankBodyReverts_suckCallFailure evmStele evmCallStele I out
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord)
         (by simpa [evmStele, initState] using hguyStele)
         (by simpa [evmStele, initState] using hcodeSizeStele)
         hcallStele
@@ -434,12 +430,11 @@ theorem flopperYankBodyCoreSuckCallDepthLimit
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, vat, vow, guy, bid, id, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    simpa [evmStele, vat, vow, guy, bid, id, solcSlotWordAt, initState] using
       flopperYankBodyReverts_suckCallFailure evmStele
         { evmStele with substate := A_suck } I ByteArray.empty
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord)
         (by simpa [evmStele, initState] using hguyStele)
         (by simpa [evmStele, initState] using hcodeSizeStele)
         hcallStele
@@ -524,11 +519,10 @@ theorem flopperYankBodyCoreSuckCallSuccess
           (yankDeletePostState evmCallStele I) none)) ∧
       (I.perm = false → ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .staticViolation) := by
-    simpa [evmStele, evmCallStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    simpa [evmStele, evmCallStele, solcSlotWordAt, initState] using
       flopperYankBodyReturns_suckCallSuccessSplit evmStele evmCallStele I out
         (by simp only [evmStele, initState]; exact hwv)
-        hliveSteleWord
+        (by simpa [evmStele, storage_initState_load, solcSlotWordAt] using hliveSteleWord)
         (by simpa [evmStele, initState] using hguyStele)
         (by simpa [evmStele, initState] using hcodeSizeStele)
         hcallStele

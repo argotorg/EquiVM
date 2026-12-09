@@ -283,9 +283,7 @@ theorem catClawBodyCore
         (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
         (hloc := by
           simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
-      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256_own]
-      simp [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-        solcSlotWord]
+      rw [show wordLoc = uint256Loc from rfl, storageLocLoad_uint256, storage_initState_load]
     have hradExpr :
         evalExpr? config { contract := contract, locals := clawLocals I } evm0 (.var "rad") =
           .ok (.int (Int.ofNat (clawRad I).toNat)) :=
@@ -308,7 +306,8 @@ theorem catClawBodyCore
         (ret := ⟨302⟩) (R := [sel]) hokPc (by jump_dest)
         (by rw [hword]; exact hle) (by simp)
       let diff := UInt256.sub (solcSlotWord σ I ⟨6⟩) (clawRad I)
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨6⟩ diff
+      let evm1 := evm0.setStorage
+        (evm0.storage.store ⟨6⟩ diff)
       have hbodySplit :
           (I.perm = true → ExecTransitionBody config contract evm0 (clawLocals I) clawTransition.body
             (.returned
@@ -347,8 +346,10 @@ theorem catClawBodyCore
                 .ok (resumeAfterInternalCall { contract := contract, locals := clawLocals I }
                   "litterNew" (some [.int (Int.ofNat diff.toNat)]), evm1) := by
           have hstore :
-              (storageLocStore (Stele.EVM.storage evm0) (wordLoc ⟨6⟩) (.int (Int.ofNat diff.toNat))).map (Stele.EVM.setStorage evm0) = some evm1 := by
-            simpa [evm1] using storageLocStore_uint256_own evm0 ⟨6⟩ diff
+              (storageLocStore evm0.storage (wordLoc ⟨6⟩) (.int (Int.ofNat diff.toNat))).map
+                evm0.setStorage = some evm1 :=
+            storageLocStore_plain
+              (storageLocStore_uint256 evm0.storage ⟨6⟩ diff)
           have hassignRef :
               evalStorageRef config
                 (resumeAfterInternalCall { contract := contract, locals := clawLocals I } "litterNew"
@@ -393,7 +394,8 @@ theorem catClawBodyCore
       have haccounts :
           sstoreAccountMap I.codeOwner σ ⟨6⟩
             (UInt256.sub (solcSlotWord σ I ⟨6⟩) (clawRad I)) = evm1.accountMap := by
-        simp [evm1, evm0, initState, storageStore_accountMap, diff, hword]
+        simp only [evm1, diff, hword]
+        exact (setStorage_storage_store_accountMap evm0 ⟨6⟩ _).symm
       have henc : returnEquiv ByteArray.empty none clawTransition.returnType := by
         rw [show clawTransition.returnType = [] by rfl]
         exact returnEquiv.fallthrough rfl (by rfl) (by native_decide)

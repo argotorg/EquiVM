@@ -294,10 +294,10 @@ abbrev clipperRedoSalesLotRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "sales", steps := [.mindex (clipperRedoIdKey I), .field "lot"] }
 
 abbrev clipperRedoSalesTabEVMWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperRedoSalesTabSlot I)
+  evm.storage.load (clipperRedoSalesTabSlot I)
 
 abbrev clipperRedoSalesLotEVMWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
-  Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperRedoSalesLotSlot I)
+  evm.storage.load (clipperRedoSalesLotSlot I)
 
 abbrev clipperRedoLocalsTab (evmLoc evmRead : EVM.State) (I : ExecutionEnv)
     (price : UInt256) : Store :=
@@ -370,7 +370,7 @@ theorem clipperEvalRedoSalesTabAfterStatusTrue (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperRedoSalesTabEVMWord, clipperRedoSalesTabSlot, wordLoc, uint256Loc]
-      using storageLocLoad_uint256_own evmRead (clipperRedoSalesTabSlot I))
+      using storageLocLoad_uint256 evmRead.storage (clipperRedoSalesTabSlot I))
 
 theorem clipperEvalRedoSalesLotAfterTab (v : ClipperImmutables)
     (evmLoc evmRead : EVM.State) (I : ExecutionEnv) (price : UInt256) :
@@ -395,7 +395,7 @@ theorem clipperEvalRedoSalesLotAfterTab (v : ClipperImmutables)
       storageDecls, SaleStructTy, uint256St])
     (by rfl)
     (by simpa [clipperRedoSalesLotEVMWord, clipperRedoSalesLotSlot, wordLoc, uint256Loc]
-      using storageLocLoad_uint256_own evmRead (clipperRedoSalesLotSlot I))
+      using storageLocLoad_uint256 evmRead.storage (clipperRedoSalesLotSlot I))
 
 theorem clipperEvalRedoTimestamp96 (v : ClipperImmutables)
     (evm : EVM.State) (locals : Store) :
@@ -422,21 +422,18 @@ private theorem clipperSalesUint96Mask_idempotent (w : UInt256) :
   rw [clipperUInt256LandSalesUint96Mask_toNat, clipperUInt256LandSalesUint96Mask_toNat]
   rw [Nat.mod_eq_of_lt (Nat.mod_lt _ (by norm_num))]
 
-theorem clipperStorageLocStore_uint96_offset20
-    (evm : EVM.State) (slot val : UInt256) :
-    (storageLocStore (Stele.EVM.storage evm) (uint96Loc slot ⟨20, by decide⟩ (by decide))
-        (.int (Int.ofNat val.toNat))).map (Stele.EVM.setStorage evm) =
-      some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
-        (UInt256.lor
+theorem clipperStorageLocStore_uint96_offset20_slots
+    (s : SlotMap) (slot val : UInt256) :
+    storageLocStore s (uint96Loc slot ⟨20, by decide⟩ (by decide))
+        (.int (Int.ofNat val.toNat)) =
+      some (s.store slot (UInt256.lor
           (UInt256.mul (UInt256.land val clipperSalesUint96Mask)
             (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
-            solcAddrMask))) := by
+          (UInt256.land (s.load slot) solcAddrMask))) := by
   unfold storageLocStore storageLocWriteWord uint96Loc
-  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure, Option.map_some,
-    Stele.EVM.setStorage_store, Stele.EVM.storage_load]
+  simp only [valueToWord, wordOfInt_ofNat_toNat, bind, Option.bind, pure]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
-    (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2
+    (s.load slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof val).2
   congr 2
   apply u256_inj
@@ -445,21 +442,21 @@ theorem clipperStorageLocStore_uint96_offset20
         ++ List.drop ((20 : Fin 32).val + (12 : Fin 33).val) _) =
       (UInt256.lor
         ((val.land clipperSalesUint96Mask).mul ((⟨1⟩ : UInt256).shiftLeft ⟨160⟩))
-        ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).land solcAddrMask)).toNat
+        ((s.load slot).land solcAddrMask)).toNat
   rw [show (20 : Fin 32).val = 20 from rfl, show (12 : Fin 33).val = 12 from rfl]
   rw [show 20 + 12 = 32 by norm_num, List.drop_eq_nil_of_le (by rw [hslen]),
     List.append_nil]
   rw [fromBytes'_append, fromBytes'_take20_wordLE_solcAddrMask, fromBytes'_take_wordLE]
   have hlen20 : ((EVM.Word.toBytesLEWithSizeProof
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.take 20).length = 20 := by
+      (s.load slot)).1.take 20).length = 20 := by
     rw [List.length_take, hslen]
     norm_num
   rw [hlen20]
   have hlowOld :
-      ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).land solcAddrMask).toNat <
+      ((s.load slot).land solcAddrMask).toNat <
         2 ^ 160 := by
     simpa [EVM.addressModulus, EVM.twoPow] using
-      solcAddrMask_result_canonical (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+      solcAddrMask_result_canonical (s.load slot)
   have hvalMask : (val.land clipperSalesUint96Mask).toNat = val.toNat % 2 ^ 96 :=
     clipperUInt256LandSalesUint96Mask_toNat val
   have hshift : (((⟨1⟩ : UInt256).shiftLeft ⟨160⟩).toNat) = 2 ^ 160 := by
@@ -485,16 +482,16 @@ theorem clipperStorageLocStore_uint96_offset20
   rw [nat_lor_comm]
   rw [nat_lor_shift_add _ _ 160 hlowOld]
   have hsumLt :
-      ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).land solcAddrMask).toNat +
+      ((s.load slot).land solcAddrMask).toNat +
           val.toNat % 2 ^ 96 * 2 ^ 160 <
         UInt256.size := by
     have hmod : val.toNat % 2 ^ 96 < 2 ^ 96 := Nat.mod_lt _ (by norm_num)
     have hlowLe :
-        ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).land solcAddrMask).toNat ≤
+        ((s.load slot).land solcAddrMask).toNat ≤
           2 ^ 160 - 1 := Nat.le_pred_of_lt hlowOld
     have hmodLe : val.toNat % 2 ^ 96 ≤ 2 ^ 96 - 1 := Nat.le_pred_of_lt hmod
     calc
-      ((Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).land solcAddrMask).toNat +
+      ((s.load slot).land solcAddrMask).toNat +
           val.toNat % 2 ^ 96 * 2 ^ 160 ≤
         (2 ^ 160 - 1) + (2 ^ 96 - 1) * 2 ^ 160 := by
           exact Nat.add_le_add hlowLe (Nat.mul_le_mul_right _ hmodLe)
@@ -503,17 +500,27 @@ theorem clipperStorageLocStore_uint96_offset20
   rw [show 2 ^ (8 * 20) = 2 ^ 160 by norm_num, show 256 ^ 12 = 2 ^ 96 by norm_num]
   ring
 
+theorem clipperStorageLocStore_uint96_offset20
+    (evm : EVM.State) (slot val : UInt256) :
+    (storageLocStore evm.storage (uint96Loc slot ⟨20, by decide⟩ (by decide))
+        (.int (Int.ofNat val.toNat))).map evm.setStorage =
+      some (evm.setStorage (evm.storage.store slot (UInt256.lor
+          (UInt256.mul (UInt256.land val clipperSalesUint96Mask)
+            (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
+          (UInt256.land (evm.storage.load slot)
+            solcAddrMask)))) :=
+  storageLocStore_plain (clipperStorageLocStore_uint96_offset20_slots _ slot val)
+
 abbrev clipperRedoPostTicPackedWord (evm : EVM.State) (I : ExecutionEnv) : UInt256 :=
   UInt256.lor
     (UInt256.mul
       (UInt256.land clipperSalesUint96Mask (UInt256.ofNat evm.executionEnv.header.timestamp))
       (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
     (UInt256.land solcAddrMask
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperRedoSalesPackedSlot I)))
+      (evm.storage.load (clipperRedoSalesPackedSlot I)))
 
 abbrev clipperRedoPostTicState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (clipperRedoSalesPackedSlot I)
-    (clipperRedoPostTicPackedWord evm I)
+  evm.setStorage (evm.storage.store (clipperRedoSalesPackedSlot I) (clipperRedoPostTicPackedWord evm I))
 
 
 theorem clipperRedoPostTicAccountMap_eq
@@ -531,8 +538,7 @@ theorem clipperRedoPostTicAccountMap_eq
   subst I
   subst σ
   simp [clipperRedoPostTicState, clipperRedoPostTicPackedWord,
-    storageStore_accountMap, solcSlotWord, Stele.EVM.storageLoad,
-    State.lookupAccount, Account.lookupStorage]
+    setStorage_storage_store_accountMap, solcSlotWord, storage_load_eq_solcSlotWord]
 
 theorem clipperRedoPostTicSpotterAddress_eq_of_accountMap_eq
     {σ : AccountMap} {I : ExecutionEnv} (evm : EVM.State)
@@ -551,9 +557,9 @@ theorem clipperRedoPostTicSpotterAddress_eq_of_accountMap_eq
   subst I
   subst σ
   simp [clipperGetFeedPriceSpotterAddress, clipperRedoPostTicState,
-    clipperRedoPostTicPackedWord, clipperSpotterTarget, storageStore_accountMap,
-    solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-    storageStore_executionEnv]
+    clipperRedoPostTicPackedWord, clipperSpotterTarget, setStorage_storage_store_accountMap,
+    solcSlotWord, storage_load_eq_solcSlotWord,
+    setStorage_executionEnv]
 
 theorem clipperRedoPostTicNoCode_of_accountMap_eq
     {σ : AccountMap} {I : ExecutionEnv} (evm : EVM.State)
@@ -588,17 +594,16 @@ theorem clipperRedoPostTicNoCode_of_accountMap_eq
           (clipperSpotterTarget (clipperRedoPostTicState evm evm.executionEnv).accountMap
             evm.executionEnv) := by
     simp [clipperGetFeedPriceSpotterAddress, clipperRedoPostTicState,
-      clipperRedoPostTicPackedWord, clipperSpotterTarget, storageStore_accountMap,
-      solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      storageStore_executionEnv]
+      clipperRedoPostTicPackedWord, clipperSpotterTarget, setStorage_storage_store_accountMap,
+      solcSlotWord, storage_load_eq_solcSlotWord,
+      setStorage_executionEnv]
   have hzero' :
       Reasoning.Theory.extCodeSizeWord
         (clipperRedoPostTicState evm evm.executionEnv).accountMap
         (clipperSpotterTarget (clipperRedoPostTicState evm evm.executionEnv).accountMap
           evm.executionEnv) = ⟨0⟩ := by
     simpa [clipperRedoPostTicState, clipperRedoPostTicPackedWord,
-      storageStore_accountMap, solcSlotWord, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage] using hzero
+      setStorage_storage_store_accountMap, solcSlotWord, storage_load_eq_solcSlotWord] using hzero
   simpa [State.lookupAccount, haddr] using
     extCodeSizeWord_zero_lookup_code_zero rfl hzero'
 
@@ -635,17 +640,16 @@ theorem clipperRedoPostTicCode_of_accountMap_eq
           (clipperSpotterTarget (clipperRedoPostTicState evm evm.executionEnv).accountMap
             evm.executionEnv) := by
     simp [clipperGetFeedPriceSpotterAddress, clipperRedoPostTicState,
-      clipperRedoPostTicPackedWord, clipperSpotterTarget, storageStore_accountMap,
-      solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      storageStore_executionEnv]
+      clipperRedoPostTicPackedWord, clipperSpotterTarget, setStorage_storage_store_accountMap,
+      solcSlotWord, storage_load_eq_solcSlotWord,
+      setStorage_executionEnv]
   have hcode' :
       Reasoning.Theory.extCodeSizeWord
         (clipperRedoPostTicState evm evm.executionEnv).accountMap
         (clipperSpotterTarget (clipperRedoPostTicState evm evm.executionEnv).accountMap
           evm.executionEnv) ≠ ⟨0⟩ := by
     simpa [clipperRedoPostTicState, clipperRedoPostTicPackedWord,
-      storageStore_accountMap, solcSlotWord, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage] using hcode
+      setStorage_storage_store_accountMap, solcSlotWord, storage_load_eq_solcSlotWord] using hcode
   simpa [State.lookupAccount, haddr] using
     extCodeSizeWord_ne_zero_lookup_code_pos
       (target := clipperSpotterTarget
@@ -661,38 +665,34 @@ theorem clipperRedoAssignSalesTicTimestampExact (v : ClipperImmutables)
       evmRead
       (.assign .storage (salesF (.var "id") "tic") (wrap96 (.env .timestamp)))
       (.ok { contract := contract, locals := clipperRedoLocalsLot evmLoc evmRead I price, immutables := immStore v }
-        (Stele.EVM.storageStore evmRead evmRead.executionEnv.codeOwner
-          (clipperRedoSalesPackedSlot I)
-          (UInt256.lor
+        (evmRead.setStorage (evmRead.storage.store (clipperRedoSalesPackedSlot I) (UInt256.lor
             (UInt256.mul
               (UInt256.land clipperSalesUint96Mask
                 (UInt256.ofNat evmRead.executionEnv.header.timestamp))
               (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
             (UInt256.land solcAddrMask
-              (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner
-                (clipperRedoSalesPackedSlot I)))))) := by
+              (evmRead.storage.load
+                (clipperRedoSalesPackedSlot I))))))) := by
   let ticWord : UInt256 :=
     UInt256.land (UInt256.ofNat evmRead.executionEnv.header.timestamp) clipperSalesUint96Mask
   let loc : StorageLoc := uint96Loc (clipperRedoSalesPackedSlot I) ⟨20, by decide⟩ (by decide)
   have hstore :
-      (storageLocStore (Stele.EVM.storage evmRead) loc (.int (Int.ofNat ticWord.toNat))).map (Stele.EVM.setStorage evmRead) =
-        some (Stele.EVM.storageStore evmRead evmRead.executionEnv.codeOwner
-          (clipperRedoSalesPackedSlot I)
-          (UInt256.lor
+      (storageLocStore evmRead.storage loc (.int (Int.ofNat ticWord.toNat))).map evmRead.setStorage =
+        some (evmRead.setStorage (evmRead.storage.store (clipperRedoSalesPackedSlot I) (UInt256.lor
             (UInt256.mul
               (UInt256.land clipperSalesUint96Mask
                 (UInt256.ofNat evmRead.executionEnv.header.timestamp))
               (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
             (UInt256.land solcAddrMask
-              (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner
-                (clipperRedoSalesPackedSlot I))))) := by
+              (evmRead.storage.load
+                (clipperRedoSalesPackedSlot I)))))) := by
     have hbase :=
       clipperStorageLocStore_uint96_offset20 evmRead (clipperRedoSalesPackedSlot I) ticWord
     rw [clipperSalesUint96Mask_idempotent] at hbase
     rw [u256_land_comm (UInt256.ofNat evmRead.executionEnv.header.timestamp)
       clipperSalesUint96Mask] at hbase
     rw [u256_land_comm
-      (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner
+      (evmRead.storage.load
         (clipperRedoSalesPackedSlot I)) solcAddrMask] at hbase
     simpa [loc, ticWord] using hbase
   have hticWord :
@@ -711,16 +711,14 @@ theorem clipperRedoAssignSalesTicTimestampExact (v : ClipperImmutables)
         { contract := contract, locals := clipperRedoLocalsLot evmLoc evmRead I price, immutables := immStore v }
         evmRead .storage (salesF (.var "id") "tic") (.int (Int.ofNat ticWord.toNat)) =
       .ok ({ contract := contract, locals := clipperRedoLocalsLot evmLoc evmRead I price, immutables := immStore v },
-        Stele.EVM.storageStore evmRead evmRead.executionEnv.codeOwner
-          (clipperRedoSalesPackedSlot I)
-          (UInt256.lor
+        evmRead.setStorage (evmRead.storage.store (clipperRedoSalesPackedSlot I) (UInt256.lor
             (UInt256.mul
               (UInt256.land clipperSalesUint96Mask
                 (UInt256.ofNat evmRead.executionEnv.header.timestamp))
               (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
             (UInt256.land solcAddrMask
-              (Stele.EVM.storageLoad evmRead evmRead.executionEnv.codeOwner
-                (clipperRedoSalesPackedSlot I))))) := by
+              (evmRead.storage.load
+                (clipperRedoSalesPackedSlot I)))))) := by
     apply assignStorageRef_storage_scalar (hbackend := rfl)
       (er := clipperRedoSalesTicRef I)
       (ty := uint96St) (loc := loc) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
@@ -801,9 +799,9 @@ theorem clipperRedoDoneTrueSourcePrefix
   have hlockedEval :
       evalExpr? config startFrame evm0
         (.binary .eq (.storage lockedRef) (.intLit 0)) = .ok (.bool true) := by
-    simpa [startFrame, locals, evm0, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
-      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals]) hlocked
+    simpa [startFrame, locals, evm0, solcSlotWord, initState, storage_load_eq_solcSlotWord] using
+      evalExpr_clipperLocked_zero_true v evm0 locals (by simp [locals])
+        (by rw [storage_load_eq_solcSlotWord]; exact hlocked)
   have hlockRhs :
       evalExpr? config startFrame evm0 (.intLit 1) = .ok (.int 1) := by
     simp [startFrame, evalExpr?, pure]
@@ -811,19 +809,18 @@ theorem clipperRedoDoneTrueSourcePrefix
       assignStorageRef? config startFrame evm0 .storage lockedRef (.int 1) =
         .ok (startFrame, evmLock) := by
     simpa [startFrame, locals, evmLock, clipperRedoLockedState] using
-      assign_clipperLocked v evm0 locals (by simp [locals]) ⟨1⟩
+      assign_clipperLockedPlain v evm0 locals (by simp [locals]) ⟨1⟩
   have hstoppedEval :
       evalExpr? config startFrame evmLock
         (.binary .lt (.storage stoppedRef) (.intLit 2)) = .ok (.bool true) := by
     apply evalExpr_clipperRedoStopped_lt_two_true
     · simp [locals]
     · simpa [evmLock, clipperRedoLockedState, evm0, initState, solcSlotWord,
-        Stele.EVM.storageLoad, State.lookupAccount, storageStore_accountMap,
-        storageStore_executionEnv] using hstopped
+        storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap,
+        setStorage_executionEnv] using hstopped
   have husrLoad : clipperRedoSalesUsrEVMWord evmLock I ≠ ⟨0⟩ := by
     simpa [clipperRedoSalesUsrEVMWord, clipperRedoSalesUsrWord, evmLock,
-      clipperRedoLockedState, evm0, initState, solcSlotWord, Stele.EVM.storageLoad,
-      State.lookupAccount, storageStore_accountMap, storageStore_executionEnv] using husr
+      clipperRedoLockedState, evm0, initState, solcSlotWord, storage_load_eq_solcSlotWord, setStorage_storage_store_accountMap, setStorage_executionEnv] using husr
   have hletUsr :
       ExecStmt config startFrame evmLock
         (.letDecl "usr" (some addr) (.storage (salesF (.var "id") "usr")))

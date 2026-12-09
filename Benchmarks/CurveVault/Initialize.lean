@@ -76,8 +76,8 @@ theorem vaultInitializeBodyCore {σ σ₀ A I} {g : UInt256}
     simp only [locals, vaultInitializeLocals, Std.HashMap.get?_eq_getElem?,
       Std.HashMap.getElem?_insert, Std.HashMap.getElem?_empty]
     rfl
-  have hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ = codeOwnerStorageWord I σ ⟨0⟩ :=
-    codeOwnerStorageWord_initState _
+  have hload : evm.storage.load ⟨0⟩ = codeOwnerStorageWord I σ ⟨0⟩ :=
+    storage_initState_load _ _ _ _ _ _
   have hguard := vaultInitializeGuardEval evm locals hbase
     (by rw [hload]; exact vaultSlotWord_canonical hwf 0 (by omega))
   rw [hload] at hguard

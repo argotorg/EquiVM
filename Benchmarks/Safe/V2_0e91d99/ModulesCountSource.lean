@@ -46,13 +46,13 @@ theorem safeModulesCountCondition (evm : EVM.State) {locals start pageSize index
 def modulesCountNextLocals (evm : EVM.State) (locals : Store) (index : Nat)
     (current : UInt256) : Store :=
   ((locals.insert "last" (.address (AccountAddress.ofNat current.toNat))).insert
-    "next" (.address (AccountAddress.ofNat (moduleLink evm current).toNat))).insert
+    "next" (.address (AccountAddress.ofNat (moduleLink evm.storage current).toNat))).insert
       "moduleCount" (.int (Int.ofNat (index + 1)))
 
 theorem safeModulesCountNextLocals (evm : EVM.State) {locals start pageSize index current last}
     (hl : ModulesCountLocals locals start pageSize index current last) :
     ModulesCountLocals (modulesCountNextLocals evm locals index current) start pageSize
-      (index + 1) (moduleLink evm current) current := by
+      (index + 1) (moduleLink evm.storage current) current := by
   constructor
   · simpa [modulesCountNextLocals, Std.HashMap.getElem?_insert] using hl.start
   · simpa [modulesCountNextLocals, Std.HashMap.getElem?_insert] using hl.pageSize
@@ -68,12 +68,12 @@ theorem safeModulesCountStep (evm : EVM.State) {locals start pageSize index curr
       (.ok { contract := contract, locals := modulesCountNextLocals evm locals index current }
         evm) := by
   let ls₁ := locals.insert "last" (.address (AccountAddress.ofNat current.toNat))
-  let ls₂ := ls₁.insert "next" (.address (AccountAddress.ofNat (moduleLink evm current).toNat))
+  let ls₂ := ls₁.insert "next" (.address (AccountAddress.ofNat (moduleLink evm.storage current).toNat))
   have hnext₁ : ls₁["next"]? = some (.address (AccountAddress.ofNat current.toNat)) := by
     simpa [ls₁, Std.HashMap.getElem?_insert] using hl.next
   have hcount₂ : ls₂["moduleCount"]? = some (.int (Int.ofNat index)) := by
     simpa [ls₂, ls₁, Std.HashMap.getElem?_insert] using hl.count
-  have hn := safeEvalModuleLink evm ls₁ (.var "next") current
+  have hn := safeEvalModuleLink evm rfl ls₁ (.var "next") current
     (by simpa [ls₁, Std.HashMap.getElem?_insert] using hl.modules) hc (evalLocalValue hnext₁)
   exact .consNormal (.assign (hperm := by first | exact Or.inl rfl | assumption | exact Or.inr ‹_›) (evalLocalValue hl.next) (assignLocalVarBase_ok hl.last))
     (.consNormal (.assign (hperm := by first | exact Or.inl rfl | assumption | exact Or.inr ‹_›) hn (assignLocalVarBase_ok hnext₁))
@@ -85,7 +85,7 @@ theorem safeModulesCountLoop (evm : EVM.State) {locals start pageSize index curr
     (hl : ModulesCountLocals locals start pageSize index current last)
     (hc : current.toNat < EVM.addressModulus)
     (hf : index + fuel = pageSize.toNat)
-    (hp : LinkedPage (moduleLink evm) fuel current words next) :
+    (hp : LinkedPage (moduleLink evm.storage) fuel current words next) :
     ∃ locals', ExecStmt config { contract := contract, locals := locals } evm modulesCountLoop
         (.ok { contract := contract, locals := locals' } evm) ∧
       ModulesCountLocals locals' start pageSize (index + words.length) next (words.getLastD last)

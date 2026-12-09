@@ -12,7 +12,7 @@ namespace Benchmarks.CompoundIII.Comet
 set_option maxRecDepth 2000
 
 def withdrawBaseBasic (evm : EVM.State) (src : AccountAddress) : UserBasicData :=
-  userBasicData (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot src))
+  userBasicData (evm.storage.load (userBasicSlot src))
 
 def withdrawBaseReadMemory (mem : ByteArray) (free : UInt256) (evm : EVM.State)
     (src : AccountAddress) : ByteArray :=
@@ -25,7 +25,7 @@ theorem withdrawBaseReadMemory_free (mem : ByteArray) (free : UInt256) (evm : EV
   userBasicAllocatedMemory_free _ _ _ hlo hb
 
 theorem cometWithdrawBaseRead {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem rdata : ByteArray}
     {aw free recipient amount ret : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
     (src : AccountAddress) (hstack : R.length + 13 ≤ 1024)
     (hfree : memLoad (UInt256.ofNat 64) mem = free) (hmem : 96 ≤ mem.size)
@@ -57,8 +57,8 @@ theorem cometWithdrawBaseRead {v : CometWithExtendedAssetListImmutables}
   have hread : solcSlotWordAt (solcMappingSlot (UInt256.ofNat 5) (EVM.word src.val)) σ ee =
       (withdrawBaseBasic evm src).principal := by
     change solcSlotWordAt (userBasicSlot src) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot src)
-    simpa only [hs.env] using (hs.storageRead (userBasicSlot src)).symm
+      evm.storage.load (userBasicSlot src)
+    simpa only [hs.env] using (hs.slotRead (userBasicSlot src)).symm
   rw [hread] at hm4 r4
   change UserBasicMemory (withdrawBaseReadMemory mem free evm src) free
     (withdrawBaseBasic evm src) at hm4

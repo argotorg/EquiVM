@@ -11,6 +11,14 @@ set_option maxRecDepth 3000
 def wordRangeTraceValue (I : ExecutionEnv) (σ : AccountMap) (start : UInt256) (i : Nat) : UInt256 :=
   solcSlotWordAt (wordRangeSlot start i) σ I
 
+theorem wordRangeValue_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) (start : UInt256) :
+    wordRangeValue (initState σ σ₀ g A I) start = wordRangeTraceValue I σ start := by
+  funext i
+  unfold wordRangeValue wordRangeTraceValue
+  rw [storage_initState_load]
+  try rfl
+
 theorem wordRangeSlot_next (start : UInt256) (i : Nat) :
     wordRangeSlot start i + UInt256.ofNat 1 = wordRangeSlot start (i+1) := by
   change (start + UInt256.ofNat i) + (⟨1⟩ : UInt256) = _

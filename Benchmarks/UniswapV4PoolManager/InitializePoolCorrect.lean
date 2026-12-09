@@ -57,7 +57,7 @@ theorem initializePoolCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         have hsrc := initializePoolSource (f := f) (evm := evm) hf hc hprice hfee hk hp he ht hb hcalls
         refine ⟨_, hsrc, ?_⟩
         simp only [initializePoolResult, if_neg hz, hresult, hI, if_neg hperm]
-        exact initializeFinishTrace v ((storageStore_executionEnv _ _ _ _).trans hI)
+        exact initializeFinishTrace v ((setStorage_executionEnv _ _).trans hI)
           (tickPriceResult_canonical hresult) htrace
 
 end Benchmarks.UniswapV4PoolManager

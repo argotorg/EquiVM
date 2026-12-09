@@ -44,8 +44,9 @@ def clipperRelyAuthStorageSlot (I : ExecutionEnv) : UInt256 :=
 def clipperRelyAuthWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   solcSlotWord σ I (clipperRelyAuthStorageSlot I)
 
-def clipperRelyPostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (clipperRelyUsrStorageSlot I) ⟨1⟩
+/-- The storage map after `wards[usr] = 1`. -/
+def clipperRelySlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (clipperRelyUsrStorageSlot I) ⟨1⟩
 
 abbrev clipperRelyUsrEvaledRef (I : ExecutionEnv) : EvaledStorageRef :=
   { base := "wards", steps := [.mindex (clipperRelyUsrKey I)] }
@@ -110,166 +111,149 @@ theorem evalStorageRef_clipperRely_auth (v : ClipperImmutables) (evm : EVM.State
     EvalResult.ofOption, bind, pure, evalExpr?]
 
 
-theorem evalExpr_clipperRely_auth_true (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (clipperRelyAuthStorageSlot I) = ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v } evm
+section Stele
+
+variable {evm₀ : EVM.State}
+
+/-- The `wards[msg.sender]` read on the threaded state. -/
+theorem evalExpr_clipperRely_wards_sender (v : ClipperImmutables) (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) (hsrc : evm₀.executionEnv.source = I.source) :
+    evalExpr? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v }
+      (evm₀.setStorage s) (.storage (wardsRef sender)) =
+        .ok (.int (Int.ofNat (s.load (clipperRelyAuthStorageSlot I)).toNat)) := by
+  exact evalExpr_storage_scalar_value (hbackend := rfl)
+    (cfg := config)
+    (stele := { contract := contract, locals := clipperRelyStore I, immutables := immStore v })
+    (slot := wardsRef sender)
+    (er := clipperRelyAuthEvaledRef I)
+    (t := .int uint256Int)
+    (loc := wordLoc (clipperRelyAuthStorageSlot I))
+    (hbase := by simp [clipperRelyStore, wardsRef])
+    (her := evalStorageRef_clipperRely_auth v _ I (by simpa using hsrc))
+    (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
+    (hloc := by rfl)
+    (hload := by
+      rw [storage_setStorage hex]
+      exact storageLocLoad_uint256 s (clipperRelyAuthStorageSlot I))
+
+theorem evalExpr_clipperRely_auth_true (v : ClipperImmutables) (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v }
+      (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v } evm
-        (.storage (wardsRef sender)) = .ok (.int 1) := by
-    rw [evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := clipperRelyStore I, immutables := immStore v })
-      (slot := wardsRef sender)
-      (er := clipperRelyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (clipperRelyAuthStorageSlot I))
-      (value := .int 1)
-      (hbase := by simp [clipperRelyStore, wardsRef])
-      (her := evalStorageRef_clipperRely_auth v evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        simpa [hload] using storageLocLoad_uint256_own evm
-          (clipperRelyAuthStorageSlot I))]
+  have hstorage := evalExpr_clipperRely_wards_sender v hex s I hsrc
+  rw [hload] at hstorage
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
-theorem evalExpr_clipperRely_auth_false (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) (hsrc : evm.executionEnv.source = I.source)
-    (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩) :
-    evalExpr? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v } evm
+theorem evalExpr_clipperRely_auth_false (v : ClipperImmutables) (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) (hsrc : evm₀.executionEnv.source = I.source)
+    (hload : s.load (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩) :
+    evalExpr? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v }
+      (evm₀.setStorage s)
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
-  have hstorage :
-      evalExpr? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v } evm
-        (.storage (wardsRef sender)) =
-          .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (clipperRelyAuthStorageSlot I)).toNat)) := by
-    exact evalExpr_storage_scalar_value (hbackend := rfl)
-      (cfg := config)
-      (stele := { contract := contract, locals := clipperRelyStore I, immutables := immStore v })
-      (slot := wardsRef sender)
-      (er := clipperRelyAuthEvaledRef I)
-      (t := .int uint256Int)
-      (loc := wordLoc (clipperRelyAuthStorageSlot I))
-      (hbase := by simp [clipperRelyStore, wardsRef])
-      (her := evalStorageRef_clipperRely_auth v evm I hsrc)
-      (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
-      (hloc := by rfl)
-      (hload := by
-        exact storageLocLoad_uint256_own evm (clipperRelyAuthStorageSlot I))
+  have hstorage := evalExpr_clipperRely_wards_sender v hex s I hsrc
   have hne :
-      Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (clipperRelyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
+      Value.int (Int.ofNat (s.load (clipperRelyAuthStorageSlot I)).toNat) ≠
+        Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     apply hload
     exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
   have hbeq :
-      (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-            (clipperRelyAuthStorageSlot I)).toNat) == Value.int 1) = false := by
+      (Value.int (Int.ofNat (s.load (clipperRelyAuthStorageSlot I)).toNat) ==
+        Value.int 1) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
-      (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (clipperRelyAuthStorageSlot I)).toNat))
+      (Value.int (Int.ofNat (s.load (clipperRelyAuthStorageSlot I)).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
 
-theorem clipperRelyAssign (v : ClipperImmutables) (evm : EVM.State) (I : ExecutionEnv) :
-    assignStorageRef? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v } evm
-      .storage (wardsRef (.var "usr")) (.int 1) =
+theorem clipperRelyAssign (v : ClipperImmutables) (hex : CodeOwnerExists evm₀) (s : SlotMap)
+    (I : ExecutionEnv) :
+    assignStorageRef? config { contract := contract, locals := clipperRelyStore I, immutables := immStore v }
+      (evm₀.setStorage s) .storage (wardsRef (.var "usr")) (.int 1) =
         .ok ({ contract := contract, locals := clipperRelyStore I, immutables := immStore v },
-          clipperRelyPostState evm I) := by
+          evm₀.setStorage (clipperRelySlots s I)) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl)
       (ty := uint256St)
       (loc := wordLoc (clipperRelyUsrStorageSlot I)) (hleaf := by first | exact Or.inl ⟨_, rfl⟩ | exact Or.inr ⟨_, rfl⟩)
       (hbase := clipperRelyStore_wards I)
-      (her := evalStorageRef_clipperRely_usr v evm I)
+      (her := evalStorageRef_clipperRely_usr v _ I)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [clipperRelyPostState] using
-    storageLocStore_uint256_own evm (clipperRelyUsrStorageSlot I) ⟨1⟩
+  exact storageLocStore_threaded hex (storageLocStore_uint256 s (clipperRelyUsrStorageSlot I) ⟨1⟩)
 
-theorem clipperRelyBodyReturns (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (clipperRelyAuthStorageSlot I) = ⟨1⟩)
-    (hperm : evm.executionEnv.perm = true) :
-    ExecTransitionBody config contract evm (clipperRelyStore I) relyTransition.body
+theorem clipperRelyBodyReturns (v : ClipperImmutables) (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hperm : evm₀.executionEnv.perm = true) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (clipperRelyStore I)
+      relyTransition.body
       (.returned { contract := contract, locals := clipperRelyStore I, immutables := immStore v }
-        (clipperRelyPostState evm I) none) (immStore v) := by
+        (evm₀.setStorage (clipperRelySlots s I)) none) (immStore v) := by
   refine ExecFuncBody.execBlockOK ?_
   simpa [relyTransition, nonpayable, auth] using
-    nonpayableRequireAssignStorageBlock (hperm := hperm)
+    nonpayableRequireAssignStorageBlock (hperm := by simpa using hperm)
       (cfg := config)
       (stele := { contract := contract, locals := clipperRelyStore I, immutables := immStore v })
-      (evm := evm)
-      (evm' := clipperRelyPostState evm I)
+      (evm := evm₀.setStorage s)
+      (evm' := evm₀.setStorage (clipperRelySlots s I))
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rhs := .intLit 1)
       (ref := wardsRef (.var "usr"))
       (value := .int 1)
-      hwv
-      (evalExpr_clipperRely_auth_true v evm I hsrc hauth)
+      (by simpa using hwv)
+      (evalExpr_clipperRely_auth_true v hex s I hsrc hauth)
       (by simp [evalExpr?, pure])
-      (clipperRelyAssign v evm I)
+      (clipperRelyAssign v hex s I)
 
-theorem clipperRelyBodyStatic (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (clipperRelyAuthStorageSlot I) = ⟨1⟩) (hperm : evm.executionEnv.perm = false) :
-    ExecTransitionBody config contract evm (clipperRelyStore I) relyTransition.body
-      .staticViolation (immStore v) := by
+theorem clipperRelyBodyStatic (v : ClipperImmutables) (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) = ⟨1⟩)
+    (hperm : evm₀.executionEnv.perm = false) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (clipperRelyStore I)
+      relyTransition.body .staticViolation (immStore v) := by
   refine ExecFuncBody.execBlockStatic ?_
   simpa [relyTransition, nonpayable, auth] using
     nonpayableRequireAssignStorageBlockStatic
       (cfg := config)
       (stele := { contract := contract, locals := clipperRelyStore I, immutables := immStore v })
-      (evm := evm)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rhs := .intLit 1)
       (ref := wardsRef (.var "usr"))
       (value := .int 1)
       (rest := [])
-      hwv
-      (evalExpr_clipperRely_auth_true v evm I hsrc hauth)
+      (by simpa using hwv)
+      (evalExpr_clipperRely_auth_true v hex s I hsrc hauth)
       (by simp [evalExpr?, pure])
-      (clipperRelyAssign v evm I)
-      hperm
+      (clipperRelyAssign v hex s I)
+      (by simpa using hperm)
 
-theorem clipperRelyBodyReverts (v : ClipperImmutables) (evm : EVM.State)
-    (I : ExecutionEnv) (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hsrc : evm.executionEnv.source = I.source)
-    (hauth :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩) :
-    ExecTransitionBody config contract evm (clipperRelyStore I)
+theorem clipperRelyBodyReverts (v : ClipperImmutables) (hex : CodeOwnerExists evm₀)
+    (s : SlotMap) (I : ExecutionEnv) (hwv : evm₀.executionEnv.weiValue = ⟨0⟩)
+    (hsrc : evm₀.executionEnv.source = I.source)
+    (hauth : s.load (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩) :
+    ExecTransitionBody config contract (evm₀.setStorage s) (clipperRelyStore I)
       relyTransition.body .reverted (immStore v) := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [relyTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
       (cfg := config)
       (stele := { contract := contract, locals := clipperRelyStore I, immutables := immStore v })
-      (evm := evm)
+      (evm := evm₀.setStorage s)
       (guard := .binary .eq (.storage (wardsRef sender)) (.intLit 1))
       (rest := [.assign .storage (wardsRef (.var "usr")) (.intLit 1)])
-      hwv
-      (evalExpr_clipperRely_auth_false v evm I hsrc hauth)
+      (by simpa using hwv)
+      (evalExpr_clipperRely_auth_false v hex s I hsrc hauth)
+
+end Stele
 
 /-! ## Local LOG2 step helper -/
 
@@ -1258,26 +1242,20 @@ theorem clipperRelyBodyCoreOk
         (transitionSignature relyTransition).paramTypes I.calldata = some (clipperRelyStore I))
     (hreach : ∃ k C, RD code I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) (⟨837⟩ : UInt256) [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (immStore v) := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : clipperRelyAuthWord σ I = ⟨1⟩ := by
-    exact hauth
-  have hbody :
-      ExecTransitionBody config contract evmStele (clipperRelyStore I)
-        relyTransition.body
-        (.returned { contract := contract, locals := clipperRelyStore I, immutables := immStore v }
-          (clipperRelyPostState evmStele I) none) (immStore v) := by
-    simpa [evmStele, clipperRelyAuthWord, solcSlotWord, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
-      clipperRelyBodyReturns (hperm := hperm) v evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (clipperRelyAuthStorageSlot I)).symm.trans hauth
+  have hbody := clipperRelyBodyReturns v hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) hauthS (by simp only [initState]; exact hperm)
+  rw [hself] at hbody
   exact (clipperX_rely_ok (v := v) (g := Sat256.ofUInt256 g) hpatch hsz36 hsize
       hperm hauth hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
-      (by simp [clipperRelyPostState, evmStele, initState, storageStore_accountMap])
+      (by rw [sstoreAccountMap_of_get? hacc, setStorage_initState_accountMap hacc]; rfl)
       (by
         simpa [relyTransition] using
           (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
@@ -1297,22 +1275,16 @@ theorem clipperRelyBodyCoreStatic
         (transitionSignature relyTransition).paramTypes I.calldata = some (clipperRelyStore I))
     (hreach : ∃ k C, RD code I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) (⟨837⟩ : UInt256) [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (immStore v) := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : clipperRelyAuthWord σ I = ⟨1⟩ := by
-    exact hauth
-  have hbody :
-      ExecTransitionBody config contract evmStele (clipperRelyStore I)
-        relyTransition.body
-        .staticViolation (immStore v) := by
-    simpa [evmStele, clipperRelyAuthWord, solcSlotWord, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
-      clipperRelyBodyStatic v evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
-        (by simp only [evmStele, initState]; exact hperm)
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS := (solcSlotWord_of_get? hacc (clipperRelyAuthStorageSlot I)).symm.trans hauth
+  have hbody := clipperRelyBodyStatic v hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) hauthS (by simp only [initState]; exact hperm)
+  rw [hself] at hbody
   exact (permSplit_false hperm (clipperX_rely_okSplit
       (v := v) (g := Sat256.ofUInt256 g) hpatch hsz36 hsize hauth hreach))
     |>.reEquivStaticHalt hcode hdispatch hdecode hbody
@@ -1331,21 +1303,17 @@ theorem clipperRelyBodyCoreUnauthorized
         (transitionSignature relyTransition).paramTypes I.calldata = some (clipperRelyStore I))
     (hreach : ∃ k C, RD code I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) (⟨837⟩ : UInt256) [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (immStore v) := by
-  let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hauthWord : clipperRelyAuthWord σ I ≠ ⟨1⟩ := by
-    intro hbad
-    exact hauth hbad
-  have hbody :
-      ExecTransitionBody config contract evmStele (clipperRelyStore I)
-        relyTransition.body .reverted (immStore v) := by
-    simpa [evmStele, clipperRelyAuthWord, solcSlotWord, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
-      clipperRelyBodyReverts v evmStele I
-        (by simp only [evmStele, initState]; exact hwv)
-        (by simp [evmStele, initState])
-        hauthWord
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hself := setStorage_initState_self (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hauthS : SlotMap.load acc.storage (clipperRelyAuthStorageSlot I) ≠ ⟨1⟩ := by
+    rw [← solcSlotWord_of_get? hacc]; exact hauth
+  have hbody := clipperRelyBodyReverts v hex acc.storage I (by simp only [initState]; exact hwv)
+    (by simp [initState]) hauthS
+  rw [hself] at hbody
   exact (clipperX_rely_unauthorized (v := v) (g := Sat256.ofUInt256 g) hpatch hsz36
       hsize hauth hreach)
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
@@ -1370,7 +1338,8 @@ theorem clipperRelyBody (v : ClipperImmutables) {code : ByteArray}
     {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = code) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (clipperSelBytes 17)) :
+    (hsel : selIs I (clipperSelBytes 17))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (immStore v) := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (clipperSelBytes 17) (by native_decide) hsel
@@ -1381,9 +1350,9 @@ theorem clipperRelyBody (v : ClipperImmutables) {code : ByteArray}
     (v := v) hpatch hcode hwv hsz4 hsize hsel
   by_cases hsz36 : 36 ≤ I.calldata.size
   · by_cases hauth : clipperRelyAuthWord σ I = ⟨1⟩
-    · exact clipperRelyBodyCoreOk (v := v) hpatch hcode hsize hperm hwv hsz36
+    · exact clipperRelyBodyCoreOk (v := v) (hexists := hexists) hpatch hcode hsize hperm hwv hsz36
         hauth hdispatch (clipperDecode_rely_ok hsz36) hreach
-    · exact clipperRelyBodyCoreUnauthorized (v := v) hpatch hcode hsize hwv hsz36
+    · exact clipperRelyBodyCoreUnauthorized (v := v) (hexists := hexists) hpatch hcode hsize hwv hsz36
         hauth hdispatch (clipperDecode_rely_ok hsz36) hreach
   · exact clipperRelyBodyCoreDecodeFailed_short (v := v) hpatch hcode hsize hsz4
       (by omega) hdispatch hreach
@@ -1393,10 +1362,11 @@ theorem clipperRelyBodyAnyPerm (v : ClipperImmutables) {code : ByteArray}
     {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = code) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (clipperSelBytes 17)) :
+    (hsel : selIs I (clipperSelBytes 17))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I (immStore v) := by
   by_cases hperm : I.perm = true
-  · exact clipperRelyBody v hpatch hcode hsize hperm hwv hsel
+  · exact clipperRelyBody v hpatch hcode hsize hperm hwv hsel hexists
   have hstatic : I.perm = false := by simpa using hperm
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I (clipperSelBytes 17) (by decide) hsel
@@ -1407,9 +1377,9 @@ theorem clipperRelyBodyAnyPerm (v : ClipperImmutables) {code : ByteArray}
     (v := v) hpatch hcode hwv hsz4 hsize hsel
   by_cases hsz36 : 36 ≤ I.calldata.size
   · by_cases hauth : clipperRelyAuthWord σ I = ⟨1⟩
-    · exact clipperRelyBodyCoreStatic (v := v) hpatch hcode hsize hstatic hwv hsz36
+    · exact clipperRelyBodyCoreStatic (v := v) (hexists := hexists) hpatch hcode hsize hstatic hwv hsz36
         hauth hdispatch (clipperDecode_rely_ok hsz36) hreach
-    · exact clipperRelyBodyCoreUnauthorized (v := v) hpatch hcode hsize hwv hsz36
+    · exact clipperRelyBodyCoreUnauthorized (v := v) (hexists := hexists) hpatch hcode hsize hwv hsz36
         hauth hdispatch (clipperDecode_rely_ok hsz36) hreach
   · exact clipperRelyBodyCoreDecodeFailed_short (v := v) hpatch hcode hsize hsz4
       (by omega) hdispatch hreach

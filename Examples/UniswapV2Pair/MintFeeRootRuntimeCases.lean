@@ -103,7 +103,7 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail
                 hrecipient (by rw [hmem]; omega) hfitSupply hfitBalance,
               ?_, rdRet, ?_, ?_, ?_, ?_⟩
             · simp only [mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-                storageStore_executionEnv, henv]
+                setStorage_executionEnv, henv]
             · exact (uniswapInternalMintSuccessMem_size_of_ge160 feeToWord
                 (mintFeeLiquidityWord evmFeeS rootK rootKLast) (by rw [hmem]; omega)).trans hmem
             · exact uniswapInternalMintSuccessMem_read64_of_ge160 feeToWord
@@ -111,7 +111,7 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail
             · exact uniswapInternalMintSuccessMem_read96 feeToWord
                 (mintFeeLiquidityWord evmFeeS rootK rootKLast) (by rw [hmem]; omega)
             · simpa only [mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-                storageStore_σ0] using hσ0
+                setStorage_σ₀] using hσ0
           · exact Or.inl ⟨uniswapMintFeeAfterRoots_mintCallReverts evmFeeS reserve0 reserve1
               feeTo kLast rootK rootKLast hroot hrootKNonneg hrootKSize hrootKLastNonneg
               hnumFit hrootFiveFit hdenFit hdenom hliq

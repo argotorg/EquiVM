@@ -17,12 +17,18 @@ def snapshotOf (σ : AccountMap) (I : ExecutionEnv) : Snapshot :=
   ⟨solcSlotWord σ I ⟨207⟩, solcSlotWord σ I ⟨208⟩, solcSlotWord σ I ⟨209⟩,
     solcSlotWord σ I ⟨210⟩, solcSlotWord σ I ⟨211⟩⟩
 
+/-- The snapshot of a storage map. -/
+def snapshotOfSlots (s : SlotMap) : Snapshot :=
+  ⟨s.load ⟨207⟩, s.load ⟨208⟩, s.load ⟨209⟩,
+    s.load ⟨210⟩, s.load ⟨211⟩⟩
+
 def snapshotOfState (evm : EVM.State) : Snapshot :=
-  ⟨Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨207⟩,
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨208⟩,
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨209⟩,
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨210⟩,
-    Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨211⟩⟩
+  snapshotOfSlots evm.storage
+
+theorem snapshotOfState_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
+    (I : ExecutionEnv) :
+    snapshotOfState (initState σ σ₀ g A I) = snapshotOf σ I := by
+  simp [snapshotOfState, snapshotOfSlots, snapshotOf, storage_initState_load]
 
 def Snapshot.bidderWord (s : Snapshot) : UInt256 := UInt256.land s.packed solcAddrMask
 def Snapshot.settledSourceWord (s : Snapshot) : UInt256 := UInt256.div s.packed ⟨2 ^ 160⟩

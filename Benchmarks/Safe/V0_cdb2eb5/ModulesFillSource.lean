@@ -32,13 +32,13 @@ theorem safeModulesFillCondition (evm : EVM.State) {locals words index count cur
 def modulesFillNextLocals (evm : EVM.State) (locals : Store) (words : List UInt256)
     (index : Nat) (current : UInt256) : Store :=
   ((locals.insert "array" (.array ((words.set index current).map addressArrayValue))).insert
-    "current" (addressArrayValue (moduleLink evm current))).insert
+    "current" (addressArrayValue (moduleLink evm.storage current))).insert
       "fill" (.int (Int.ofNat (index + 1)))
 
 theorem safeModulesFillNextLocals (evm : EVM.State) {locals words index count current next}
     (hl : ModulesFillLocals locals words index count current next) :
     ModulesFillLocals (modulesFillNextLocals evm locals words index current)
-      (words.set index current) (index + 1) count (moduleLink evm current) next := by
+      (words.set index current) (index + 1) count (moduleLink evm.storage current) next := by
   constructor
   · simp [modulesFillNextLocals, Std.HashMap.getElem_insert]
   · simp [modulesFillNextLocals, Std.HashMap.getElem_insert]
@@ -55,7 +55,7 @@ theorem safeModulesFillStep (evm : EVM.State) {locals words index count current 
       (.ok { contract := contract, locals :=
         modulesFillNextLocals evm locals words index current } evm) := by
   let ls₁ := locals.insert "array" (.array ((words.set index current).map addressArrayValue))
-  let ls₂ := ls₁.insert "current" (addressArrayValue (moduleLink evm current))
+  let ls₂ := ls₁.insert "current" (addressArrayValue (moduleLink evm.storage current))
   have hi₁ : ls₁["fill"]? = some (.int (Int.ofNat index)) := by
     simpa [ls₁, Std.HashMap.getElem?_insert] using hl.fill
   have hi₂ : ls₂["fill"]? = some (.int (Int.ofNat index)) := by
@@ -66,7 +66,7 @@ theorem safeModulesFillStep (evm : EVM.State) {locals words index count current 
     (frame := { contract := contract, locals := locals }) (addressArrayValue current)
     hl.array (evalLocalValue hl.fill) (by simpa using hi)
   simp only [← List.map_set] at hwrite
-  have hnext := safeEvalModuleLink evm ls₁ (.var "current") current
+  have hnext := safeEvalModuleLink evm rfl ls₁ (.var "current") current
     (by simpa [ls₁, Std.HashMap.getElem?_insert] using hl.modules) hc (evalLocalValue hc₁)
   exact .consNormal (.assign (hperm := by first | exact Or.inl rfl | assumption | exact Or.inr ‹_›) (evalLocalValue hl.current) hwrite)
     (.consNormal (.assign (hperm := by first | exact Or.inl rfl | assumption | exact Or.inr ‹_›) hnext (assignLocalVarBase_ok hc₁))
@@ -74,7 +74,7 @@ theorem safeModulesFillStep (evm : EVM.State) {locals words index count current 
         (assignLocalVarBase_ok hi₂)) .nil))
 
 theorem safeModulesFillLoop (evm : EVM.State) {locals doneWords fuel current words last next count}
-    (hp : LinkedPage (moduleLink evm) fuel current words last)
+    (hp : LinkedPage (moduleLink evm.storage) fuel current words last)
     (hl : ModulesFillLocals locals (doneWords ++ List.replicate words.length ⟨0⟩)
       doneWords.length count current next)
     (hc : current.toNat < EVM.addressModulus)

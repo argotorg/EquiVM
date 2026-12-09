@@ -32,7 +32,7 @@ theorem erc20X_transferFromAllowanceStoreAfterOuterFinish {σ σ₀ A I} {g : Sa
         transferFromAllowanceSlotI I := by
     unfold transferFromAllowanceScratchMemI
     rw [transferFromAllowanceScratchMem_read0_64]
-    unfold transferFromAllowanceSlotI erc20AllowanceSlot vyperMappingSlot
+    unfold transferFromAllowanceSlotI transferFromAllowanceSlot erc20AllowanceSlot vyperMappingSlot
     rw [transferFromAllowanceInnerKeccakSlot (I := I) hcanonFrom, keyValueToWord_address]
     exact keccakSlot_eq _
   have rd492 := evm_run rd486 with [

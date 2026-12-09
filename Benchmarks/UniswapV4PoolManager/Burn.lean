@@ -70,7 +70,7 @@ theorem burnFromRefinement {σ σ₀ A I} {g : UInt256} {args imms : Store} {f :
           exact htrace.reEquivStaticHalt hcode hd hdec hbody
         · rw [if_neg hp] at hbody htrace
           exact burnBalanceRefinement (sender := sender) (amount := amount) (currency := currency)
-            v hcode ((storageStore_executionEnv _ _ _ _).trans hI) hd hdec hbody htrace
+            v hcode ((setStorage_executionEnv _ _).trans hI) hd hdec hbody htrace
       · rw [if_neg hsub] at hbody htrace
         exact htrace.reEquivExecutionRevert hcode hd hdec hbody
   · rw [if_neg hneed] at hbody htrace

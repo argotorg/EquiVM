@@ -40,7 +40,8 @@ theorem evalExpr_flipperBeg_of_get {σ σ₀ A I} {g : Sat256} {locals : Store}
     (hloc := by
       simp [config, storageLayout, solidityStorageBackend, storageLayoutRaw])]
   exact congrArg EvalResult.ok
-    (storageLocLoad_uint256_own (initState σ σ₀ g A I) ⟨4⟩)
+    ((storageLocLoad_uint256 (initState σ σ₀ g A I).storage ⟨4⟩).trans
+      (by rw [storage_initState_load]; rfl))
 
 
 theorem evalExpr_mul256_ok {evm : EVM.State} {locals : Store}

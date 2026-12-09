@@ -68,7 +68,7 @@ theorem cometCollateralReservesInternal {v : CometWithExtendedAssetListImmutable
         have hr := cometCollateralSubtract (v := v) asset (by omega) hret r4
         have hsupply : collateralSupply evm' asset = low128 (totalsCollateralWord σ' ee asset) := by
           unfold collateralSupply
-          rw [hs'.storageRead]
+          rw [hs'.slotRead]
           rfl
         simpa only [CollateralReservesValid, hsupply, hlen, and_self, true_and,
           collateralReservesValue] using hr

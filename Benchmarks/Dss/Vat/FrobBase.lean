@@ -780,26 +780,16 @@ def frobSourceFinalState
     (I : ExecutionEnv) (g : UInt256)
     (urnInkNew urnArtNew ilkArtNew gemNew daiNew : UInt256) : State :=
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmDebt := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-    foldDebtSlot (frobDebtNew σ I)
-  let evmGem := Stele.EVM.storageStore evmDebt evmDebt.executionEnv.codeOwner
-    (frobGemVSourceSlot I) gemNew
-  let evmDai := Stele.EVM.storageStore evmGem evmGem.executionEnv.codeOwner
-    (frobDaiWSourceSlot I) daiNew
-  let evmInk := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner
-    (frobUrnInkSourceSlot I) urnInkNew
-  let evmArt := Stele.EVM.storageStore evmInk evmInk.executionEnv.codeOwner
-    (frobUrnArtSourceSlot I) urnArtNew
-  let evmIlk := Stele.EVM.storageStore evmArt evmArt.executionEnv.codeOwner
-    (frobIlkArtSourceSlot I) ilkArtNew
-  let evmRate := Stele.EVM.storageStore evmIlk evmIlk.executionEnv.codeOwner
-    (frobIlkRateSourceSlot I) (solcSlotWord σ I (frobIlkRateSlot I))
-  let evmSpot := Stele.EVM.storageStore evmRate evmRate.executionEnv.codeOwner
-    (frobIlkSpotSourceSlot I) (solcSlotWord σ I (frobIlkSpotSlot I))
-  let evmLine := Stele.EVM.storageStore evmSpot evmSpot.executionEnv.codeOwner
-    (frobIlkLineSourceSlot I) (solcSlotWord σ I (frobIlkLineSlot I))
-  Stele.EVM.storageStore evmLine evmLine.executionEnv.codeOwner
-    (frobIlkDustSourceSlot I) (solcSlotWord σ I (frobIlkDustSlot I))
+  let evmDebt := evm0.setStorage (evm0.storage.store foldDebtSlot (frobDebtNew σ I))
+  let evmGem := evmDebt.setStorage (evmDebt.storage.store (frobGemVSourceSlot I) gemNew)
+  let evmDai := evmGem.setStorage (evmGem.storage.store (frobDaiWSourceSlot I) daiNew)
+  let evmInk := evmDai.setStorage (evmDai.storage.store (frobUrnInkSourceSlot I) urnInkNew)
+  let evmArt := evmInk.setStorage (evmInk.storage.store (frobUrnArtSourceSlot I) urnArtNew)
+  let evmIlk := evmArt.setStorage (evmArt.storage.store (frobIlkArtSourceSlot I) ilkArtNew)
+  let evmRate := evmIlk.setStorage (evmIlk.storage.store (frobIlkRateSourceSlot I) (solcSlotWord σ I (frobIlkRateSlot I)))
+  let evmSpot := evmRate.setStorage (evmRate.storage.store (frobIlkSpotSourceSlot I) (solcSlotWord σ I (frobIlkSpotSlot I)))
+  let evmLine := evmSpot.setStorage (evmSpot.storage.store (frobIlkLineSourceSlot I) (solcSlotWord σ I (frobIlkLineSlot I)))
+  evmLine.setStorage (evmLine.storage.store (frobIlkDustSourceSlot I) (solcSlotWord σ I (frobIlkDustSlot I)))
 
 theorem frobDinkSubGuardNegCond {I : ExecutionEnv} {old new : UInt256}
     (h :
@@ -1351,40 +1341,27 @@ theorem frobSourceFinal_accountMap_eq
     (hGem : gemNew = frobGemNew σ I)
     (hDai : daiNew = frobDaiNew σ I) :
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evmDebt := Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner
-      foldDebtSlot (frobDebtNew σ I)
-    let evmGem := Stele.EVM.storageStore evmDebt evmDebt.executionEnv.codeOwner
-      (frobGemVSourceSlot I) gemNew
-    let evmDai := Stele.EVM.storageStore evmGem evmGem.executionEnv.codeOwner
-      (frobDaiWSourceSlot I) daiNew
-    let evmInk := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner
-      (frobUrnInkSourceSlot I) urnInkNew
-    let evmArt := Stele.EVM.storageStore evmInk evmInk.executionEnv.codeOwner
-      (frobUrnArtSourceSlot I) urnArtNew
-    let evmIlk := Stele.EVM.storageStore evmArt evmArt.executionEnv.codeOwner
-      (frobIlkArtSourceSlot I) ilkArtNew
-    let evmRate := Stele.EVM.storageStore evmIlk evmIlk.executionEnv.codeOwner
-      (frobIlkRateSourceSlot I) (solcSlotWord σ I (frobIlkRateSlot I))
-    let evmSpot := Stele.EVM.storageStore evmRate evmRate.executionEnv.codeOwner
-      (frobIlkSpotSourceSlot I) (solcSlotWord σ I (frobIlkSpotSlot I))
-    let evmLine := Stele.EVM.storageStore evmSpot evmSpot.executionEnv.codeOwner
-      (frobIlkLineSourceSlot I) (solcSlotWord σ I (frobIlkLineSlot I))
-    let evmDust := Stele.EVM.storageStore evmLine evmLine.executionEnv.codeOwner
-      (frobIlkDustSourceSlot I) (solcSlotWord σ I (frobIlkDustSlot I))
+    let evmDebt := evm0.setStorage (evm0.storage.store foldDebtSlot (frobDebtNew σ I))
+    let evmGem := evmDebt.setStorage (evmDebt.storage.store (frobGemVSourceSlot I) gemNew)
+    let evmDai := evmGem.setStorage (evmGem.storage.store (frobDaiWSourceSlot I) daiNew)
+    let evmInk := evmDai.setStorage (evmDai.storage.store (frobUrnInkSourceSlot I) urnInkNew)
+    let evmArt := evmInk.setStorage (evmInk.storage.store (frobUrnArtSourceSlot I) urnArtNew)
+    let evmIlk := evmArt.setStorage (evmArt.storage.store (frobIlkArtSourceSlot I) ilkArtNew)
+    let evmRate := evmIlk.setStorage (evmIlk.storage.store (frobIlkRateSourceSlot I) (solcSlotWord σ I (frobIlkRateSlot I)))
+    let evmSpot := evmRate.setStorage (evmRate.storage.store (frobIlkSpotSourceSlot I) (solcSlotWord σ I (frobIlkSpotSlot I)))
+    let evmLine := evmSpot.setStorage (evmSpot.storage.store (frobIlkLineSourceSlot I) (solcSlotWord σ I (frobIlkLineSlot I)))
+    let evmDust := evmLine.setStorage (evmLine.storage.store (frobIlkDustSourceSlot I) (solcSlotWord σ I (frobIlkDustSlot I)))
     Eq (frobAfterRuntimeFinal σ I) evmDust.accountMap := by
   intro evm0 evmDebt evmGem evmDai evmInk evmArt evmIlk evmRate evmSpot evmLine evmDust
   have h0 : Eq (frobAfterDebt σ I) evmDebt.accountMap := by
-    simpa [evmDebt, evm0, initState, storageStore_accountMap, frobAfterDebt] using
+    simpa [evmDebt, evm0, initState, setStorage_storage_store_accountMap, frobAfterDebt, -setStorage_setStorage] using
       (rfl : σ = σ)
   have hGemMap : Eq (frobAfterGem σ I) evmGem.accountMap := by
-    simpa [evmGem, evmDebt, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv, frobAfterGem,
-      frobGemVSourceSlot_eq I hsz196, hGem] using
+    simpa [evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobAfterGem, frobGemVSourceSlot_eq I hsz196, hGem, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (frobGemVSlot I) (frobGemNew σ I)) h0
   have hDaiMap : Eq (frobAfterDai σ I) evmDai.accountMap := by
-    simpa [evmDai, evmGem, evmDebt, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv, frobAfterDai, frobDaiWSourceSlot_eq I, hDai] using
+    simpa [evmDai, evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobAfterDai, frobDaiWSourceSlot_eq I, hDai, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (frobDaiWSlot I) (frobDaiNew σ I)) hGemMap
   have hInkMap :
@@ -1392,8 +1369,7 @@ theorem frobSourceFinal_accountMap_eq
         (sstoreAccountMap I.codeOwner (frobAfterDai σ I)
           (frobUrnInkSlot I) (frobUrnInkNew σ I))
         evmInk.accountMap := by
-    simpa [evmInk, evmDai, evmGem, evmDebt, evm0, initState, storageStore_accountMap,
-      storageStore_executionEnv, frobUrnInkSourceSlot_eq I hsz196, hInk] using
+    simpa [evmInk, evmDai, evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobUrnInkSourceSlot_eq I hsz196, hInk, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (frobUrnInkSlot I) (frobUrnInkNew σ I)) hDaiMap
   have hArtMap :
@@ -1403,15 +1379,11 @@ theorem frobSourceFinal_accountMap_eq
             (frobUrnInkSlot I) (frobUrnInkNew σ I))
           (frobUrnArtSlot I) (frobUrnArtNew σ I))
         evmArt.accountMap := by
-    simpa [evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState,
-      storageStore_accountMap,
-      storageStore_executionEnv, frobUrnArtSourceSlot_eq I hsz196, hArt] using
+    simpa [evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobUrnArtSourceSlot_eq I hsz196, hArt, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (frobUrnArtSlot I) (frobUrnArtNew σ I)) hInkMap
   have hIlkMap : Eq (frobAfterSourceFinal σ I) evmIlk.accountMap := by
-    simpa [evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState,
-      storageStore_accountMap, storageStore_executionEnv, frobAfterSourceFinal,
-      frobIlkArtSourceSlot_eq I hsz196, hIlk] using
+    simpa [evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobAfterSourceFinal, frobIlkArtSourceSlot_eq I hsz196, hIlk, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (frobIlkArtSlot I) (frobIlkArtNew σ I)) hArtMap
   have hRateMap :
@@ -1419,9 +1391,7 @@ theorem frobSourceFinal_accountMap_eq
         (sstoreAccountMap I.codeOwner (frobAfterSourceFinal σ I)
           (frobIlkRateSlot I) (solcSlotWord σ I (frobIlkRateSlot I)))
         evmRate.accountMap := by
-    simpa [evmRate, evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState,
-      storageStore_accountMap, storageStore_executionEnv,
-      frobIlkRateSourceSlot_eq I hsz196] using
+    simpa [evmRate, evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobIlkRateSourceSlot_eq I hsz196, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (frobIlkRateSlot I) (solcSlotWord σ I (frobIlkRateSlot I))) hIlkMap
   have hSpotMap :
@@ -1431,9 +1401,7 @@ theorem frobSourceFinal_accountMap_eq
             (frobIlkRateSlot I) (solcSlotWord σ I (frobIlkRateSlot I)))
           (frobIlkSpotSlot I) (solcSlotWord σ I (frobIlkSpotSlot I)))
         evmSpot.accountMap := by
-    simpa [evmSpot, evmRate, evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt, evm0,
-      initState, storageStore_accountMap, storageStore_executionEnv,
-      frobIlkSpotSourceSlot_eq I hsz196] using
+    simpa [evmSpot, evmRate, evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobIlkSpotSourceSlot_eq I hsz196, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (frobIlkSpotSlot I) (solcSlotWord σ I (frobIlkSpotSlot I))) hRateMap
   have hLineMap :
@@ -1445,14 +1413,10 @@ theorem frobSourceFinal_accountMap_eq
             (frobIlkSpotSlot I) (solcSlotWord σ I (frobIlkSpotSlot I)))
           (frobIlkLineSlot I) (solcSlotWord σ I (frobIlkLineSlot I)))
         evmLine.accountMap := by
-    simpa [evmLine, evmSpot, evmRate, evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt,
-      evm0, initState, storageStore_accountMap, storageStore_executionEnv,
-      frobIlkLineSourceSlot_eq I hsz196] using
+    simpa [evmLine, evmSpot, evmRate, evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobIlkLineSourceSlot_eq I hsz196, -setStorage_setStorage] using
       congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
         (frobIlkLineSlot I) (solcSlotWord σ I (frobIlkLineSlot I))) hSpotMap
-  simpa [evmDust, evmLine, evmSpot, evmRate, evmIlk, evmArt, evmInk, evmDai,
-    evmGem, evmDebt, evm0, initState, storageStore_accountMap, storageStore_executionEnv,
-    frobAfterRuntimeFinal, frobIlkDustSourceSlot_eq I hsz196] using
+  simpa [evmDust, evmLine, evmSpot, evmRate, evmIlk, evmArt, evmInk, evmDai, evmGem, evmDebt, evm0, initState, setStorage_storage_store_accountMap, setStorage_executionEnv, frobAfterRuntimeFinal, frobIlkDustSourceSlot_eq I hsz196, -setStorage_setStorage] using
     congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts
       (frobIlkDustSlot I) (solcSlotWord σ I (frobIlkDustSlot I))) hLineMap
 
@@ -1477,83 +1441,56 @@ theorem frobSourceFinalState_accountMap_eq
 
 theorem frobSourceLoad_urnInk {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobUrnInkSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobUrnInkSourceSlot I) =
       solcSlotWordAt (frobUrnInkSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobUrnInkSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobUrnInkSourceSlot_eq I hsz196]
 
 theorem frobSourceLoad_urnArt {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobUrnArtSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobUrnArtSourceSlot I) =
       solcSlotWordAt (frobUrnArtSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobUrnArtSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobUrnArtSourceSlot_eq I hsz196]
 
 theorem frobSourceLoad_ilkArt {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkArtSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkArtSourceSlot I) =
       solcSlotWordAt (frobIlkArtSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobIlkArtSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobIlkArtSourceSlot_eq I hsz196]
 
 theorem frobSourceLoad_gemV {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobGemVSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobGemVSourceSlot I) =
       solcSlotWordAt (frobGemVSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobGemVSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobGemVSourceSlot_eq I hsz196]
 
 theorem frobSourceLoad_daiW {σ σ₀ A I} {g : UInt256} :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobDaiWSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobDaiWSourceSlot I) =
       solcSlotWordAt (frobDaiWSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobDaiWSourceSlot_eq I]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobDaiWSourceSlot_eq I]
 
 theorem frobSourceLoad_ilkRate {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkRateSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkRateSourceSlot I) =
       solcSlotWordAt (frobIlkRateSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobIlkRateSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobIlkRateSourceSlot_eq I hsz196]
 
 theorem frobSourceLoad_ilkSpot {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkSpotSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkSpotSourceSlot I) =
       solcSlotWordAt (frobIlkSpotSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobIlkSpotSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobIlkSpotSourceSlot_eq I hsz196]
 
 theorem frobSourceLoad_ilkLine {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkLineSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkLineSourceSlot I) =
       solcSlotWordAt (frobIlkLineSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobIlkLineSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobIlkLineSourceSlot_eq I hsz196]
 
 theorem frobSourceLoad_ilkDust {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkDustSourceSlot I) =
+    (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkDustSourceSlot I) =
       solcSlotWordAt (frobIlkDustSlot I) σ I := by
-  simp [initState, Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord,
-    State.lookupAccount, Account.lookupStorage, frobIlkDustSourceSlot_eq I hsz196]
+  simp [initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord, frobIlkDustSourceSlot_eq I hsz196]
 
 
 def frobAlloc2Mem (mem : ByteArray) : ByteArray :=
@@ -8780,14 +8717,13 @@ theorem evalExpr_frob_urn_ink_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (urnsF (.var "i") (.var "u") "ink")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobUrnInkSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobUrnInkSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_urn_ink_locals evm I locals hsz196 hi hu)
     (hty := frobStorageType_urn_ink I)
     (hloc := frobStorageLayout_urn_ink_source I)
-    (hload := storageLocLoad_uint256_own evm (frobUrnInkSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobUrnInkSourceSlot I))
 
 theorem evalExpr_frob_urn_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8797,14 +8733,13 @@ theorem evalExpr_frob_urn_art_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (urnsF (.var "i") (.var "u") "art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobUrnArtSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobUrnArtSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_urn_art_locals evm I locals hsz196 hi hu)
     (hty := frobStorageType_urn_art I)
     (hloc := frobStorageLayout_urn_art_source I)
-    (hload := storageLocLoad_uint256_own evm (frobUrnArtSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobUrnArtSourceSlot I))
 
 theorem evalExpr_frob_ilk_art_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8813,14 +8748,13 @@ theorem evalExpr_frob_ilk_art_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "i") "Art")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobIlkArtSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobIlkArtSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_ilk_art_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_art I)
     (hloc := frobStorageLayout_ilk_art_source I)
-    (hload := storageLocLoad_uint256_own evm (frobIlkArtSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobIlkArtSourceSlot I))
 
 theorem evalExpr_frob_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8829,14 +8763,13 @@ theorem evalExpr_frob_ilk_rate_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "i") "rate")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobIlkRateSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobIlkRateSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_ilk_rate_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_rate I)
     (hloc := frobStorageLayout_ilk_rate_source I)
-    (hload := storageLocLoad_uint256_own evm (frobIlkRateSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobIlkRateSourceSlot I))
 
 theorem evalExpr_frob_ilk_spot_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8845,14 +8778,13 @@ theorem evalExpr_frob_ilk_spot_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "i") "spot")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobIlkSpotSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobIlkSpotSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_ilk_spot_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_spot I)
     (hloc := frobStorageLayout_ilk_spot_source I)
-    (hload := storageLocLoad_uint256_own evm (frobIlkSpotSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobIlkSpotSourceSlot I))
 
 theorem evalExpr_frob_ilk_line_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8861,14 +8793,13 @@ theorem evalExpr_frob_ilk_line_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "i") "line")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobIlkLineSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobIlkLineSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_ilk_line_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_line I)
     (hloc := frobStorageLayout_ilk_line_source I)
-    (hload := storageLocLoad_uint256_own evm (frobIlkLineSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobIlkLineSourceSlot I))
 
 theorem evalExpr_frob_ilk_dust_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store) (hsz196 : 196 ≤ I.calldata.size)
@@ -8877,14 +8808,13 @@ theorem evalExpr_frob_ilk_dust_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (ilksF (.var "i") "dust")) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobIlkDustSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobIlkDustSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_ilk_dust_locals evm I locals hsz196 hi)
     (hty := frobStorageType_ilk_dust I)
     (hloc := frobStorageLayout_ilk_dust_source I)
-    (hload := storageLocLoad_uint256_own evm (frobIlkDustSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobIlkDustSourceSlot I))
 
 theorem evalExpr_frob_can_u_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store)
@@ -8894,14 +8824,13 @@ theorem evalExpr_frob_can_u_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (canRef (.var "u") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobUWishSlot I)).toNat)) := by
+        (evm.storage.load (frobUWishSlot I)).toNat)) := by
   have h := evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_can_u_locals evm I locals hsrc hu)
     (hty := frobStorageType_can (frobUKey I) I)
     (hloc := frobStorageLayout_can (frobUKey I) I)
-    (hload := storageLocLoad_uint256_own evm (canSlot (frobUKey I) (frobSourceKey I)))
+    (hload := storageLocLoad_uint256 evm.storage (canSlot (frobUKey I) (frobSourceKey I)))
   simpa [frobUWishSourceSlot_eq I] using h
 
 theorem evalExpr_frob_can_v_locals {evm : EVM.State} {I : ExecutionEnv}
@@ -8912,14 +8841,13 @@ theorem evalExpr_frob_can_v_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (canRef (.var "v") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobVWishSlot I)).toNat)) := by
+        (evm.storage.load (frobVWishSlot I)).toNat)) := by
   have h := evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_can_v_locals evm I locals hsrc hv)
     (hty := frobStorageType_can (frobVKey I) I)
     (hloc := frobStorageLayout_can (frobVKey I) I)
-    (hload := storageLocLoad_uint256_own evm (canSlot (frobVKey I) (frobSourceKey I)))
+    (hload := storageLocLoad_uint256 evm.storage (canSlot (frobVKey I) (frobSourceKey I)))
   simpa [frobVWishSourceSlot_eq I] using h
 
 theorem evalExpr_frob_can_w_locals {evm : EVM.State} {I : ExecutionEnv}
@@ -8930,14 +8858,13 @@ theorem evalExpr_frob_can_w_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (canRef (.var "w") sender)) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobWWishSlot I)).toNat)) := by
+        (evm.storage.load (frobWWishSlot I)).toNat)) := by
   have h := evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_can_w_locals evm I locals hsrc hw)
     (hty := frobStorageType_can (frobWKey I) I)
     (hloc := frobStorageLayout_can (frobWKey I) I)
-    (hload := storageLocLoad_uint256_own evm (canSlot (frobWKey I) (frobSourceKey I)))
+    (hload := storageLocLoad_uint256 evm.storage (canSlot (frobWKey I) (frobSourceKey I)))
   simpa [frobWWishSourceSlot_eq I] using h
 
 theorem evalExpr_frob_can_u_eq_true {evm : EVM.State} {I : ExecutionEnv}
@@ -8945,7 +8872,7 @@ theorem evalExpr_frob_can_u_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hu : locals.get? "u" = some (frobUValue I))
     (hbase : locals.get? "can" = none)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobUWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (frobUWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage (canRef (.var "u") sender)) (.intLit 1)) =
       .ok (.bool true) := by
@@ -8958,7 +8885,7 @@ theorem evalExpr_frob_can_v_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hv : locals.get? "v" = some (frobVValue I))
     (hbase : locals.get? "can" = none)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobVWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (frobVWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage (canRef (.var "v") sender)) (.intLit 1)) =
       .ok (.bool true) := by
@@ -8971,7 +8898,7 @@ theorem evalExpr_frob_can_w_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hw : locals.get? "w" = some (frobWValue I))
     (hbase : locals.get? "can" = none)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobWWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (frobWWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage (canRef (.var "w") sender)) (.intLit 1)) =
       .ok (.bool true) := by
@@ -8984,12 +8911,12 @@ theorem evalExpr_frob_can_u_eq_false {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hu : locals.get? "u" = some (frobUValue I))
     (hbase : locals.get? "can" = none)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobUWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (frobUWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage (canRef (.var "u") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobUWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (frobUWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -9003,12 +8930,12 @@ theorem evalExpr_frob_can_v_eq_false {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hv : locals.get? "v" = some (frobVValue I))
     (hbase : locals.get? "can" = none)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobVWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (frobVWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage (canRef (.var "v") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobVWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (frobVWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -9022,12 +8949,12 @@ theorem evalExpr_frob_can_w_eq_false {evm : EVM.State} {I : ExecutionEnv}
     (hsrc : evm.executionEnv.source = I.source)
     (hw : locals.get? "w" = some (frobWValue I))
     (hbase : locals.get? "can" = none)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobWWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (frobWWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (.binary .eq (.storage (canRef (.var "w") sender)) (.intLit 1)) =
       .ok (.bool false) := by
   have hneNat :
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobWWishSlot I)).toNat ≠ 1 := by
+      (evm.storage.load (frobWWishSlot I)).toNat ≠ 1 := by
     intro hnat
     apply hcan
     apply u256_inj
@@ -9044,14 +8971,13 @@ theorem evalExpr_frob_gem_v_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (gemRef (.var "i") (.var "v"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobGemVSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobGemVSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_gem_v_locals evm I locals hsz196 hi hv)
     (hty := frobStorageType_gem_v I)
     (hloc := frobStorageLayout_gem_v_source I)
-    (hload := storageLocLoad_uint256_own evm (frobGemVSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobGemVSourceSlot I))
 
 theorem evalExpr_frob_dai_w_locals {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store)
@@ -9060,14 +8986,13 @@ theorem evalExpr_frob_dai_w_locals {evm : EVM.State} {I : ExecutionEnv}
     evalExpr? config { contract := contract, locals := locals } evm
       (.storage (daiRef (.var "w"))) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-          (frobDaiWSourceSlot I)).toNat)) := by
+        (evm.storage.load (frobDaiWSourceSlot I)).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (hbase := hbase)
     (her := evalStorageRef_frob_dai_w_locals evm I locals hw)
     (hty := frobStorageType_dai_w I)
     (hloc := frobStorageLayout_dai_w_source I)
-    (hload := storageLocLoad_uint256_own evm (frobDaiWSourceSlot I))
+    (hload := storageLocLoad_uint256 evm.storage (frobDaiWSourceSlot I))
 
 theorem evalExpr_frob_u_sender_eq_true {evm : EVM.State} {I : ExecutionEnv}
     (locals : Store)
@@ -9264,7 +9189,7 @@ theorem evalExpr_frob_wish_u_true_can {evm : EVM.State} {I : ExecutionEnv}
     (hu : locals.get? "u" = some (frobUValue I))
     (hbase : locals.get? "can" = none)
     (hne : frobUMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobUWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (frobUWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (wishExpr (.var "u") sender) = .ok (.bool true) := by
   exact vatEvalExpr_or_false_right
@@ -9279,7 +9204,7 @@ theorem evalExpr_frob_wish_v_true_can {evm : EVM.State} {I : ExecutionEnv}
     (hv : locals.get? "v" = some (frobVValue I))
     (hbase : locals.get? "can" = none)
     (hne : frobVMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobVWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (frobVWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (wishExpr (.var "v") sender) = .ok (.bool true) := by
   exact vatEvalExpr_or_false_right
@@ -9294,7 +9219,7 @@ theorem evalExpr_frob_wish_w_true_can {evm : EVM.State} {I : ExecutionEnv}
     (hw : locals.get? "w" = some (frobWValue I))
     (hbase : locals.get? "can" = none)
     (hne : frobWMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobWWishSlot I) = ⟨1⟩) :
+    (hcan : evm.storage.load (frobWWishSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (wishExpr (.var "w") sender) = .ok (.bool true) := by
   exact vatEvalExpr_or_false_right
@@ -9309,7 +9234,7 @@ theorem evalExpr_frob_wish_u_false {evm : EVM.State} {I : ExecutionEnv}
     (hu : locals.get? "u" = some (frobUValue I))
     (hbase : locals.get? "can" = none)
     (hne : frobUMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobUWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (frobUWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (wishExpr (.var "u") sender) = .ok (.bool false) := by
   exact vatEvalExpr_or_false_right
@@ -9324,7 +9249,7 @@ theorem evalExpr_frob_wish_v_false {evm : EVM.State} {I : ExecutionEnv}
     (hv : locals.get? "v" = some (frobVValue I))
     (hbase : locals.get? "can" = none)
     (hne : frobVMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobVWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (frobVWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (wishExpr (.var "v") sender) = .ok (.bool false) := by
   exact vatEvalExpr_or_false_right
@@ -9339,7 +9264,7 @@ theorem evalExpr_frob_wish_w_false {evm : EVM.State} {I : ExecutionEnv}
     (hw : locals.get? "w" = some (frobWValue I))
     (hbase : locals.get? "can" = none)
     (hne : frobWMaskedWord I ≠ hopeSourceWord I)
-    (hcan : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobWWishSlot I) ≠ ⟨1⟩) :
+    (hcan : evm.storage.load (frobWWishSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := locals } evm
       (wishExpr (.var "w") sender) = .ok (.bool false) := by
   exact vatEvalExpr_or_false_right
@@ -9404,7 +9329,7 @@ theorem evalExpr_frob_LineRef {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "Line" = none) :
     evalExpr? config { contract := contract, locals := locals } evm (.storage LineRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩).toNat)) := by
+        (evm.storage.load ⟨9⟩).toNat)) := by
   rw [evalExpr_storage_scalar (hbackend := rfl)
     (er := ({ base := "Line", steps := [] } : EvaledStorageRef))
     (t := .int uint256Int) (hbase := hbase)
@@ -9415,7 +9340,7 @@ theorem evalExpr_frob_LineRef {evm : EVM.State} {locals : Store}
       change storageLayoutRaw ({ base := "Line", steps := [] } : EvaledStorageRef) =
         some (.leaf (wordLoc ⟨9⟩))
       simp [storageLayoutRaw])]
-  exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm ⟨9⟩)
+  exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage ⟨9⟩)
 
 
 theorem frobCeilingSourceCond_of_evm {I : ExecutionEnv}
@@ -9710,7 +9635,7 @@ theorem evalExpr_frob_auth_u_req_true {evm : EVM.State} {I : ExecutionEnv}
     (hbase : locals.get? "can" = none)
     (hsrc : evm.executionEnv.source = I.source)
     (hcanLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobUWishSlot I) = uWish)
+      evm.storage.load (frobUWishSlot I) = uWish)
     (hok :
       (frobDartInt I ≤ 0 ∧ 0 ≤ frobDinkInt I) ∨
         (uWish = ⟨1⟩ ∨ frobUMaskedWord I = hopeSourceWord I)) :
@@ -9882,7 +9807,7 @@ theorem evalExpr_frob_auth_u_req_false {evm : EVM.State} {I : ExecutionEnv}
     (hbase : locals.get? "can" = none)
     (hsrc : evm.executionEnv.source = I.source)
     (hcanLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobUWishSlot I) = uWish)
+      evm.storage.load (frobUWishSlot I) = uWish)
     (hbad :
       ¬ (frobDartInt I ≤ 0 ∧ 0 ≤ frobDinkInt I) ∧
         uWish ≠ ⟨1⟩ ∧ frobUMaskedWord I ≠ hopeSourceWord I) :
@@ -9931,7 +9856,7 @@ theorem evalExpr_frob_auth_v_req_true {evm : EVM.State} {I : ExecutionEnv}
     (hbase : locals.get? "can" = none)
     (hsrc : evm.executionEnv.source = I.source)
     (hcanLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobVWishSlot I) = vWish)
+      evm.storage.load (frobVWishSlot I) = vWish)
     (hok :
       frobDinkInt I ≤ 0 ∨
         (vWish = ⟨1⟩ ∨ frobVMaskedWord I = hopeSourceWord I)) :
@@ -10022,7 +9947,7 @@ theorem evalExpr_frob_auth_v_req_false {evm : EVM.State} {I : ExecutionEnv}
     (hbase : locals.get? "can" = none)
     (hsrc : evm.executionEnv.source = I.source)
     (hcanLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobVWishSlot I) = vWish)
+      evm.storage.load (frobVWishSlot I) = vWish)
     (hbad :
       ¬ frobDinkInt I ≤ 0 ∧
         vWish ≠ ⟨1⟩ ∧ frobVMaskedWord I ≠ hopeSourceWord I) :
@@ -10047,7 +9972,7 @@ theorem evalExpr_frob_auth_w_req_true {evm : EVM.State} {I : ExecutionEnv}
     (hbase : locals.get? "can" = none)
     (hsrc : evm.executionEnv.source = I.source)
     (hcanLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobWWishSlot I) = wWish)
+      evm.storage.load (frobWWishSlot I) = wWish)
     (hok :
       0 ≤ frobDartInt I ∨
         (wWish = ⟨1⟩ ∨ frobWMaskedWord I = hopeSourceWord I)) :
@@ -10138,7 +10063,7 @@ theorem evalExpr_frob_auth_w_req_false {evm : EVM.State} {I : ExecutionEnv}
     (hbase : locals.get? "can" = none)
     (hsrc : evm.executionEnv.source = I.source)
     (hcanLoad :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobWWishSlot I) = wWish)
+      evm.storage.load (frobWWishSlot I) = wWish)
     (hbad :
       ¬ 0 ≤ frobDartInt I ∧
         wWish ≠ ⟨1⟩ ∧ frobWMaskedWord I ≠ hopeSourceWord I) :
@@ -10192,7 +10117,7 @@ theorem evalExpr_frob_ceiling_req_true {evm : EVM.State} {I : ExecutionEnv}
     (hilkLine : locals.get? "ilkLine" = some (.int (Int.ofNat ilkLine.toNat)))
     (hdebtNew : locals.get? "debtNew" = some (.int (Int.ofNat debtNew.toNat)))
     (hbaseLine : locals.get? "Line" = none)
-    (hlineLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩ = Line)
+    (hlineLoad : evm.storage.load ⟨9⟩ = Line)
     (hok :
       frobDartInt I ≤ 0 ∨
         (ceilingDebt.toNat ≤ ilkLine.toNat ∧ debtNew.toNat ≤ Line.toNat)) :
@@ -10262,7 +10187,7 @@ theorem evalExpr_frob_ceiling_req_false {evm : EVM.State} {I : ExecutionEnv}
     (hilkLine : locals.get? "ilkLine" = some (.int (Int.ofNat ilkLine.toNat)))
     (hdebtNew : locals.get? "debtNew" = some (.int (Int.ofNat debtNew.toNat)))
     (hbaseLine : locals.get? "Line" = none)
-    (hlineLoad : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨9⟩ = Line)
+    (hlineLoad : evm.storage.load ⟨9⟩ = Line)
     (hdartPos : 0 < frobDartInt I)
     (hbad :
       ¬ (ceilingDebt.toNat ≤ ilkLine.toNat ∧ debtNew.toNat ≤ Line.toNat)) :
@@ -10449,40 +10374,19 @@ theorem vatFrobSourceBodyRateZero {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size)
     (hlive : solcSlotWordAt ⟨10⟩ σ I = ⟨1⟩)
     (hloadUrnInk :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobUrnInkSourceSlot I) = urnInk)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobUrnInkSourceSlot I) = urnInk)
     (hloadUrnArt :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobUrnArtSourceSlot I) = urnArt)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobUrnArtSourceSlot I) = urnArt)
     (hloadIlkArt :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkArtSourceSlot I) = ilkArt)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkArtSourceSlot I) = ilkArt)
     (hloadIlkRate :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkRateSourceSlot I) = ilkRate)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkRateSourceSlot I) = ilkRate)
     (hloadIlkSpot :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkSpotSourceSlot I) = ilkSpot)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkSpotSourceSlot I) = ilkSpot)
     (hloadIlkLine :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkLineSourceSlot I) = ilkLine)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkLineSourceSlot I) = ilkLine)
     (hloadIlkDust :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkDustSourceSlot I) = ilkDust)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkDustSourceSlot I) = ilkDust)
     (hrateZero : ilkRate.toNat = 0) :
     let locals := frobStore I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -10597,40 +10501,19 @@ theorem vatFrobSourceRateNonzeroPrefix {σ σ₀ A I} {g : UInt256}
     (hsz196 : 196 ≤ I.calldata.size)
     (hlive : solcSlotWordAt ⟨10⟩ σ I = ⟨1⟩)
     (hloadUrnInk :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobUrnInkSourceSlot I) = urnInk)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobUrnInkSourceSlot I) = urnInk)
     (hloadUrnArt :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobUrnArtSourceSlot I) = urnArt)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobUrnArtSourceSlot I) = urnArt)
     (hloadIlkArt :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkArtSourceSlot I) = ilkArt)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkArtSourceSlot I) = ilkArt)
     (hloadIlkRate :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkRateSourceSlot I) = ilkRate)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkRateSourceSlot I) = ilkRate)
     (hloadIlkSpot :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkSpotSourceSlot I) = ilkSpot)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkSpotSourceSlot I) = ilkSpot)
     (hloadIlkLine :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkLineSourceSlot I) = ilkLine)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkLineSourceSlot I) = ilkLine)
     (hloadIlkDust :
-      Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
-        (frobIlkDustSourceSlot I) = ilkDust)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I).storage.load (frobIlkDustSourceSlot I) = ilkDust)
     (hratePos : 0 < ilkRate.toNat) :
     let locals := frobStore I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -12300,11 +12183,11 @@ theorem execFrobAuthorizationDustOk_from_sourceConds {evm : EVM.State}
     (hbaseCan : locals.get? "can" = none)
     (hsrc : evm.executionEnv.source = I.source)
     (hloadU :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobUWishSlot I) = uWish)
+      evm.storage.load (frobUWishSlot I) = uWish)
     (hloadV :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobVWishSlot I) = vWish)
+      evm.storage.load (frobVWishSlot I) = vWish)
     (hloadW :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (frobWWishSlot I) = wWish)
+      evm.storage.load (frobWWishSlot I) = wWish)
     (hurnArtNew :
       locals.get? "urnArtNew" = some (.int (Int.ofNat urnArtNew.toNat)))
     (htab : locals.get? "tab" = some (.int (Int.ofNat tab.toNat)))
@@ -12350,8 +12233,7 @@ theorem assignStorageRef_frob_urn_ink (evm : EVM.State) (I : ExecutionEnv)
     (hi : locals.get? "i" = some (frobIValue I))
     (hu : locals.get? "u" = some (frobUValue I))
     (hbase : locals.get? "urns" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobUrnInkSourceSlot I) urnInkNew
+    let evm' := evm.setStorage (evm.storage.store (frobUrnInkSourceSlot I) urnInkNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (urnsF (.var "i") (.var "u") "ink") (.int (Int.ofNat urnInkNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12363,7 +12245,7 @@ theorem assignStorageRef_frob_urn_ink (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_urn_ink I)
     (hloc := frobStorageLayout_urn_ink_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobUrnInkSourceSlot I) urnInkNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobUrnInkSourceSlot I) urnInkNew))
 
 theorem assignStorageRef_frob_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (urnArtNew : UInt256)
@@ -12371,8 +12253,7 @@ theorem assignStorageRef_frob_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (hi : locals.get? "i" = some (frobIValue I))
     (hu : locals.get? "u" = some (frobUValue I))
     (hbase : locals.get? "urns" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobUrnArtSourceSlot I) urnArtNew
+    let evm' := evm.setStorage (evm.storage.store (frobUrnArtSourceSlot I) urnArtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (urnsF (.var "i") (.var "u") "art") (.int (Int.ofNat urnArtNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12384,15 +12265,14 @@ theorem assignStorageRef_frob_urn_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_urn_art I)
     (hloc := frobStorageLayout_urn_art_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobUrnArtSourceSlot I) urnArtNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobUrnArtSourceSlot I) urnArtNew))
 
 theorem assignStorageRef_frob_ilk_art (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkArtNew : UInt256)
     (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (frobIValue I))
     (hbase : locals.get? "ilks" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobIlkArtSourceSlot I) ilkArtNew
+    let evm' := evm.setStorage (evm.storage.store (frobIlkArtSourceSlot I) ilkArtNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (ilksF (.var "i") "Art") (.int (Int.ofNat ilkArtNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12404,15 +12284,14 @@ theorem assignStorageRef_frob_ilk_art (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_art I)
     (hloc := frobStorageLayout_ilk_art_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobIlkArtSourceSlot I) ilkArtNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobIlkArtSourceSlot I) ilkArtNew))
 
 theorem assignStorageRef_frob_ilk_rate (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkRate : UInt256)
     (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (frobIValue I))
     (hbase : locals.get? "ilks" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobIlkRateSourceSlot I) ilkRate
+    let evm' := evm.setStorage (evm.storage.store (frobIlkRateSourceSlot I) ilkRate)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (ilksF (.var "i") "rate") (.int (Int.ofNat ilkRate.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12424,15 +12303,14 @@ theorem assignStorageRef_frob_ilk_rate (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_rate I)
     (hloc := frobStorageLayout_ilk_rate_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobIlkRateSourceSlot I) ilkRate)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobIlkRateSourceSlot I) ilkRate))
 
 theorem assignStorageRef_frob_ilk_spot (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkSpot : UInt256)
     (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (frobIValue I))
     (hbase : locals.get? "ilks" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobIlkSpotSourceSlot I) ilkSpot
+    let evm' := evm.setStorage (evm.storage.store (frobIlkSpotSourceSlot I) ilkSpot)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (ilksF (.var "i") "spot") (.int (Int.ofNat ilkSpot.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12444,15 +12322,14 @@ theorem assignStorageRef_frob_ilk_spot (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_spot I)
     (hloc := frobStorageLayout_ilk_spot_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobIlkSpotSourceSlot I) ilkSpot)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobIlkSpotSourceSlot I) ilkSpot))
 
 theorem assignStorageRef_frob_ilk_line (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkLine : UInt256)
     (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (frobIValue I))
     (hbase : locals.get? "ilks" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobIlkLineSourceSlot I) ilkLine
+    let evm' := evm.setStorage (evm.storage.store (frobIlkLineSourceSlot I) ilkLine)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (ilksF (.var "i") "line") (.int (Int.ofNat ilkLine.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12464,15 +12341,14 @@ theorem assignStorageRef_frob_ilk_line (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_line I)
     (hloc := frobStorageLayout_ilk_line_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobIlkLineSourceSlot I) ilkLine)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobIlkLineSourceSlot I) ilkLine))
 
 theorem assignStorageRef_frob_ilk_dust (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (ilkDust : UInt256)
     (hsz196 : 196 ≤ I.calldata.size)
     (hi : locals.get? "i" = some (frobIValue I))
     (hbase : locals.get? "ilks" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobIlkDustSourceSlot I) ilkDust
+    let evm' := evm.setStorage (evm.storage.store (frobIlkDustSourceSlot I) ilkDust)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (ilksF (.var "i") "dust") (.int (Int.ofNat ilkDust.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12484,7 +12360,7 @@ theorem assignStorageRef_frob_ilk_dust (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_ilk_dust I)
     (hloc := frobStorageLayout_ilk_dust_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobIlkDustSourceSlot I) ilkDust)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobIlkDustSourceSlot I) ilkDust))
 
 theorem assignStorageRef_frob_gem_v (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (gemNew : UInt256)
@@ -12492,8 +12368,7 @@ theorem assignStorageRef_frob_gem_v (evm : EVM.State) (I : ExecutionEnv)
     (hi : locals.get? "i" = some (frobIValue I))
     (hv : locals.get? "v" = some (frobVValue I))
     (hbase : locals.get? "gem" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobGemVSourceSlot I) gemNew
+    let evm' := evm.setStorage (evm.storage.store (frobGemVSourceSlot I) gemNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (gemRef (.var "i") (.var "v")) (.int (Int.ofNat gemNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12505,14 +12380,13 @@ theorem assignStorageRef_frob_gem_v (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_gem_v I)
     (hloc := frobStorageLayout_gem_v_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobGemVSourceSlot I) gemNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobGemVSourceSlot I) gemNew))
 
 theorem assignStorageRef_frob_dai_w (evm : EVM.State) (I : ExecutionEnv)
     (locals : Store) (daiNew : UInt256)
     (hw : locals.get? "w" = some (frobWValue I))
     (hbase : locals.get? "dai" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobDaiWSourceSlot I) daiNew
+    let evm' := evm.setStorage (evm.storage.store (frobDaiWSourceSlot I) daiNew)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage
       (daiRef (.var "w")) (.int (Int.ofNat daiNew.toNat)) =
       .ok ({ contract := contract, locals := locals }, evm') := by
@@ -12524,7 +12398,7 @@ theorem assignStorageRef_frob_dai_w (evm : EVM.State) (I : ExecutionEnv)
     (hty := frobStorageType_dai_w I)
     (hloc := frobStorageLayout_dai_w_source I)
     (hstore := by simpa [evm'] using
-      storageLocStore_uint256_own evm (frobDaiWSourceSlot I) daiNew)
+      storageLocStore_plain (storageLocStore_uint256 evm.storage (frobDaiWSourceSlot I) daiNew))
 
 theorem execCheckedSubSignedOk {evm : EVM.State} {locals : Store}
     {x y : Expr} {name : Ident} {old new : UInt256} {subtrahendInt : Int}
@@ -12737,8 +12611,7 @@ theorem execFrobGemSubCheckedOk {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (frobDinkValue I))
     (hbase : locals.get? "gem" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobGemVSourceSlot I) = gemOld)
+      evm.storage.load (frobGemVSourceSlot I) = gemOld)
     (hnew : gemNew = UInt256.sub gemOld (frobDinkWord I))
     (hguardNeg : frobDinkInt I ≤ 0 ∨ gemNew.toNat ≤ gemOld.toNat)
     (hguardPos : 0 ≤ frobDinkInt I ∨ gemOld.toNat ≤ gemNew.toNat) :
@@ -12802,8 +12675,7 @@ theorem execFrobGemSubCheckedRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (frobDinkValue I))
     (hbase : locals.get? "gem" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobGemVSourceSlot I) = gemOld)
+      evm.storage.load (frobGemVSourceSlot I) = gemOld)
     (hnew : gemNew = UInt256.sub gemOld (frobDinkWord I))
     (hfail :
       ¬ (UInt256.sgt (frobDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -12865,8 +12737,7 @@ theorem execFrobGemSubCheckedRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (frobDinkValue I))
     (hbase : locals.get? "gem" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobGemVSourceSlot I) = gemOld)
+      evm.storage.load (frobGemVSourceSlot I) = gemOld)
     (hnew : gemNew = UInt256.sub gemOld (frobDinkWord I))
     (hguardNeg :
       UInt256.sgt (frobDinkWord I) ⟨0⟩ = ⟨0⟩ ∨
@@ -12943,8 +12814,7 @@ theorem execFrobGemUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdink : locals.get? "dink" = some (frobDinkValue I))
     (hbase : locals.get? "gem" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobGemVSourceSlot I) = gemOld)
+      evm.storage.load (frobGemVSourceSlot I) = gemOld)
     (hnew : gemNew = UInt256.sub gemOld (frobDinkWord I))
     (hguardNeg : frobDinkInt I ≤ 0 ∨ gemNew.toNat ≤ gemOld.toNat)
     (hguardPos : 0 ≤ frobDinkInt I ∨ gemOld.toNat ≤ gemNew.toNat)
@@ -12955,11 +12825,10 @@ theorem execFrobGemUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "gemNew" (.int (Int.ofNat gemNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (frobGemVSourceSlot I)
-          gemNew)) := by
+        (evm.setStorage (evm.storage.store (frobGemVSourceSlot I) gemNew))) := by
   let localsGem := locals.insert "gemNew" (.int (Int.ofNat gemNew.toNat))
   let evmGem :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner (frobGemVSourceSlot I) gemNew
+    evm.setStorage (evm.storage.store (frobGemVSourceSlot I) gemNew)
   have hsub :
       ExecBlock config { contract := contract, locals := locals } evm
         (checkedSubSignedInto "gemNew" (.storage (gemRef (.var "i") (.var "v"))) (.var "dink"))
@@ -13004,8 +12873,7 @@ theorem execFrobDaiAddCheckedOk {evm : EVM.State} {I : ExecutionEnv}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "dai" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobDaiWSourceSlot I) = daiOld)
+      evm.storage.load (frobDaiWSourceSlot I) = daiOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : daiNew = dtabWord + daiOld)
     (hguardNeg : 0 ≤ dtab ∨ daiNew.toNat ≤ daiOld.toNat)
@@ -13061,8 +12929,7 @@ theorem execFrobDaiAddCheckedRevertGuardNeg {evm : EVM.State} {I : ExecutionEnv}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "dai" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobDaiWSourceSlot I) = daiOld)
+      evm.storage.load (frobDaiWSourceSlot I) = daiOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : daiNew = dtabWord + daiOld)
     (hfail :
@@ -13118,8 +12985,7 @@ theorem execFrobDaiAddCheckedRevertGuardPos {evm : EVM.State} {I : ExecutionEnv}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "dai" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobDaiWSourceSlot I) = daiOld)
+      evm.storage.load (frobDaiWSourceSlot I) = daiOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : daiNew = dtabWord + daiOld)
     (hguardNeg :
@@ -13190,8 +13056,7 @@ theorem execFrobDaiUpdateOk {evm : EVM.State} {I : ExecutionEnv}
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hbase : locals.get? "dai" = none)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobDaiWSourceSlot I) = daiOld)
+      evm.storage.load (frobDaiWSourceSlot I) = daiOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : daiNew = dtabWord + daiOld)
     (hguardNeg : 0 ≤ dtab ∨ daiNew.toNat ≤ daiOld.toNat)
@@ -13203,11 +13068,10 @@ theorem execFrobDaiUpdateOk {evm : EVM.State} {I : ExecutionEnv}
       (.ok
         { contract := contract,
           locals := locals.insert "daiNew" (.int (Int.ofNat daiNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner (frobDaiWSourceSlot I)
-          daiNew)) := by
+        (evm.setStorage (evm.storage.store (frobDaiWSourceSlot I) daiNew))) := by
   let localsDai := locals.insert "daiNew" (.int (Int.ofNat daiNew.toNat))
   let evmDai :=
-    Stele.EVM.storageStore evm evm.executionEnv.codeOwner (frobDaiWSourceSlot I) daiNew
+    evm.setStorage (evm.storage.store (frobDaiWSourceSlot I) daiNew)
   have hadd :
       ExecBlock config { contract := contract, locals := locals } evm
         (checkedAddSignedInto "daiNew" (.storage (daiRef (.var "w"))) (.var "dtab"))
@@ -13341,13 +13205,10 @@ theorem execFrobFinalStoreTailOk {evm : EVM.State} {I : ExecutionEnv}
     (hbaseUrns : locals.get? "urns" = none)
     (hbaseIlks : locals.get? "ilks" = none)
     (hloadGem :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-        (frobGemVSourceSlot I) = gemOld)
+      evm.storage.load (frobGemVSourceSlot I) = gemOld)
     (hloadDai :
-      let evmGem := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-        (frobGemVSourceSlot I) gemNew
-      Stele.EVM.storageLoad evmGem evmGem.executionEnv.codeOwner
-        (frobDaiWSourceSlot I) = daiOld)
+      let evmGem := evm.setStorage (evm.storage.store (frobGemVSourceSlot I) gemNew)
+      evmGem.storage.load (frobDaiWSourceSlot I) = daiOld)
     (hgemNew : gemNew = UInt256.sub gemOld (frobDinkWord I))
     (hdaiNew : daiNew = dtabWord + daiOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
@@ -13356,24 +13217,15 @@ theorem execFrobFinalStoreTailOk {evm : EVM.State} {I : ExecutionEnv}
     (hDaiNeg : 0 ≤ dtab ∨ daiNew.toNat ≤ daiOld.toNat)
     (hDaiPos : dtab ≤ 0 ∨ daiOld.toNat ≤ daiNew.toNat)
     (hperm : evm.executionEnv.perm = true) :
-    let evmGem := Stele.EVM.storageStore evm evm.executionEnv.codeOwner
-      (frobGemVSourceSlot I) gemNew
-    let evmDai := Stele.EVM.storageStore evmGem evmGem.executionEnv.codeOwner
-      (frobDaiWSourceSlot I) daiNew
-    let evmInk := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner
-      (frobUrnInkSourceSlot I) urnInkNew
-    let evmArt := Stele.EVM.storageStore evmInk evmInk.executionEnv.codeOwner
-      (frobUrnArtSourceSlot I) urnArtNew
-    let evmIlk := Stele.EVM.storageStore evmArt evmArt.executionEnv.codeOwner
-      (frobIlkArtSourceSlot I) ilkArtNew
-    let evmRate := Stele.EVM.storageStore evmIlk evmIlk.executionEnv.codeOwner
-      (frobIlkRateSourceSlot I) ilkRate
-    let evmSpot := Stele.EVM.storageStore evmRate evmRate.executionEnv.codeOwner
-      (frobIlkSpotSourceSlot I) ilkSpot
-    let evmLine := Stele.EVM.storageStore evmSpot evmSpot.executionEnv.codeOwner
-      (frobIlkLineSourceSlot I) ilkLine
-    let evmDust := Stele.EVM.storageStore evmLine evmLine.executionEnv.codeOwner
-      (frobIlkDustSourceSlot I) ilkDust
+    let evmGem := evm.setStorage (evm.storage.store (frobGemVSourceSlot I) gemNew)
+    let evmDai := evmGem.setStorage (evmGem.storage.store (frobDaiWSourceSlot I) daiNew)
+    let evmInk := evmDai.setStorage (evmDai.storage.store (frobUrnInkSourceSlot I) urnInkNew)
+    let evmArt := evmInk.setStorage (evmInk.storage.store (frobUrnArtSourceSlot I) urnArtNew)
+    let evmIlk := evmArt.setStorage (evmArt.storage.store (frobIlkArtSourceSlot I) ilkArtNew)
+    let evmRate := evmIlk.setStorage (evmIlk.storage.store (frobIlkRateSourceSlot I) ilkRate)
+    let evmSpot := evmRate.setStorage (evmRate.storage.store (frobIlkSpotSourceSlot I) ilkSpot)
+    let evmLine := evmSpot.setStorage (evmSpot.storage.store (frobIlkLineSourceSlot I) ilkLine)
+    let evmDust := evmLine.setStorage (evmLine.storage.store (frobIlkDustSourceSlot I) ilkDust)
     ExecBlock config { contract := contract, locals := locals } evm
       (checkedSubSignedInto "gemNew" (.storage (gemRef (.var "i") (.var "v"))) (.var "dink") ++
         [ .assign .storage (gemRef (.var "i") (.var "v")) (.var "gemNew") ] ++
@@ -13401,7 +13253,7 @@ theorem execFrobFinalStoreTailOk {evm : EVM.State} {I : ExecutionEnv}
           [ .assign .storage (gemRef (.var "i") (.var "v")) (.var "gemNew") ])
         (.ok { contract := contract, locals := localsGem } evmGem) := by
     simpa [localsGem, evmGem] using
-      execFrobGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evm) (I := I) locals gemOld gemNew hsz196 hi hv
+      execFrobGemUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evm) (I := I) locals gemOld gemNew hsz196 hi hv
         hdink hbaseGem hloadGem hgemNew hGemNeg hGemPos
   have hwGem : localsGem.get? "w" = some (frobWValue I) := by
     change (locals.insert "gemNew" (.int (Int.ofNat gemNew.toNat))).get? "w" =
@@ -13423,7 +13275,7 @@ theorem execFrobFinalStoreTailOk {evm : EVM.State} {I : ExecutionEnv}
           [ .assign .storage (daiRef (.var "w")) (.var "daiNew") ])
         (.ok { contract := contract, locals := localsDai } evmDai) := by
     simpa [localsGem, localsDai, evmGem, evmDai] using
-      execFrobDaiUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm) (evm := evmGem) (I := I) localsGem daiOld daiNew
+      execFrobDaiUpdateOk (hperm := by simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm) (evm := evmGem) (I := I) localsGem daiOld daiNew
         dtabWord dtab hwGem hdtabGem hbaseDaiGem (by simpa [evmGem] using hloadDai)
         hdtabMod hdaiNew hDaiNeg hDaiPos
   have hTailBaseI : localsDai.get? "i" = some (frobIValue I) := by
@@ -13525,43 +13377,43 @@ theorem execFrobFinalStoreTailOk {evm : EVM.State} {I : ExecutionEnv}
         (.ok { contract := contract, locals := localsDai } evmDust) := by
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by
-        simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+        simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
         (evalVarAfterDai (evm' := evmDai) hurnInkNew (by native_decide)
           (by native_decide))
         hassignInk) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by
-        simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+        simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
         (evalVarAfterDai (evm' := evmInk) hurnArtNew (by native_decide)
           (by native_decide))
         hassignArt) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by
-        simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+        simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
         (evalVarAfterDai (evm' := evmArt) hilkArtNew (by native_decide)
           (by native_decide))
         hassignIlkArt) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by
-        simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+        simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
         (evalVarAfterDai (evm' := evmIlk) hilkRate (by native_decide)
           (by native_decide))
         hassignRate) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by
-        simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+        simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
         (evalVarAfterDai (evm' := evmRate) hilkSpot (by native_decide)
           (by native_decide))
         hassignSpot) ?_
     refine ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by
-        simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+        simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
         (evalVarAfterDai (evm' := evmSpot) hilkLine (by native_decide)
           (by native_decide))
         hassignLine) ?_
     exact ExecBlock.consNormal
       (ExecStmt.assign (hperm := Or.inr (by
-        simpa (config := { zetaDelta := true }) only [storageStore_executionEnv] using hperm))
+        simpa (config := { zetaDelta := true }) only [setStorage_executionEnv] using hperm))
         (evalVarAfterDai (evm' := evmLine) hilkDust (by native_decide)
           (by native_decide))
         hassignDust) ExecBlock.nil
@@ -13575,7 +13427,7 @@ theorem execFrobDebtAddStoreSplit {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "debt" = none)
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hguardNeg : 0 ≤ dtab ∨ debtNew.toNat ≤ debtOld.toNat)
@@ -13587,14 +13439,14 @@ theorem execFrobDebtAddStoreSplit {evm : EVM.State} {locals : Store}
       (.ok
         { contract := contract,
           locals := locals.insert "debtNew" (.int (Int.ofNat debtNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew))) ∧
+        (evm.setStorage (evm.storage.store foldDebtSlot debtNew)))) ∧
     (evm.executionEnv.perm = false →
       ExecBlock config { contract := contract, locals := locals } evm
         (checkedAddSignedInto "debtNew" (.storage debtRef) (.var "dtab") ++
           [ .assign .storage debtRef (.var "debtNew") ])
         .staticViolation) := by
   let localsDebt := locals.insert "debtNew" (.int (Int.ofNat debtNew.toNat))
-  let evmDebt := Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew
+  let evmDebt := evm.setStorage (evm.storage.store foldDebtSlot debtNew)
   have hdebt :
       evalExpr? config { contract := contract, locals := locals } evm (.storage debtRef) =
         .ok (.int (Int.ofNat debtOld.toNat)) := by
@@ -13683,7 +13535,7 @@ theorem execFrobDebtAddStoreOk {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "debt" = none)
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hguardNeg : 0 ≤ dtab ∨ debtNew.toNat ≤ debtOld.toNat)
@@ -13695,7 +13547,7 @@ theorem execFrobDebtAddStoreOk {evm : EVM.State} {locals : Store}
       (.ok
         { contract := contract,
           locals := locals.insert "debtNew" (.int (Int.ofNat debtNew.toNat)) }
-        (Stele.EVM.storageStore evm evm.executionEnv.codeOwner foldDebtSlot debtNew)) :=
+        (evm.setStorage (evm.storage.store foldDebtSlot debtNew))) :=
   (execFrobDebtAddStoreSplit debtOld debtNew dtabWord dtab hbase hdtab hload hdtabMod hnew
     hguardNeg hguardPos).1 hperm
 
@@ -13704,7 +13556,7 @@ theorem execFrobDebtAddCheckedRevertGuardNeg {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "debt" = none)
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hcond : dtab < 0 ∧ debtOld.toNat < debtNew.toNat) :
@@ -13749,7 +13601,7 @@ theorem execFrobDebtAddCheckedRevertGuardPos {evm : EVM.State} {locals : Store}
     (hbase : locals.get? "debt" = none)
     (hdtab : locals.get? "dtab" = some (.int dtab))
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner foldDebtSlot = debtOld)
+      evm.storage.load foldDebtSlot = debtOld)
     (hdtabMod : dtab % (Int.ofNat EVM.wordModulus) = Int.ofNat dtabWord.toNat)
     (hnew : debtNew = dtabWord + debtOld)
     (hguardNeg : 0 ≤ dtab ∨ debtNew.toNat ≤ debtOld.toNat)

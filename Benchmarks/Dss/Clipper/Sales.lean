@@ -82,12 +82,12 @@ theorem clipperDecode_sales_none_short {I : ExecutionEnv}
       hsz4 hshort
 
 theorem clipperStorageLocLoad_uint96 (evm : EVM.State) (slot : UInt256) :
-    storageLocLoad (Stele.EVM.storage evm) (uint96Loc slot ⟨20, by decide⟩ (by decide)) =
+    storageLocLoad evm.storage (uint96Loc slot ⟨20, by decide⟩ (by decide)) =
       .int (Int.ofNat (UInt256.land
-        (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+        (UInt256.div (evm.storage.load slot)
           (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩))
         (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨96⟩) ⟨1⟩)).toNat) := by
-  have h := storageLocLoad_uint_offset_own (evm := evm) (slot := slot)
+  have h := storageLocLoad_uint_offset evm.storage slot
     (offset := ⟨20, by decide⟩) (size := ⟨12, by decide⟩)
     (width := ⟨96, by decide⟩) (hbound := by decide) (by decide) (by decide) (by decide)
   simpa [uint96Loc, uint96Int, show (256 ^ 20 = 2 ^ 160) by native_decide,
@@ -169,29 +169,29 @@ theorem clipperSalesBodyReturns (v : ClipperImmutables) (evm : EVM.State)
       salesTransition.body
       (.returned { contract := contract, locals := clipperSalesStore I, immutables := immStore v } evm
         (some [
-          .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          .int (Int.ofNat (evm.storage.load
             (clipperSalesPosSlot I)).toNat),
-          .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          .int (Int.ofNat (evm.storage.load
             (clipperSalesTabSlot I)).toNat),
-          .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          .int (Int.ofNat (evm.storage.load
             (clipperSalesLotSlot I)).toNat),
           .address (AccountAddress.ofNat
-            (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (UInt256.land (evm.storage.load
               (clipperSalesPackedSlot I)) solcAddrMask).toNat),
           .int (Int.ofNat (clipperSalesPackedTicWord
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (clipperSalesPackedSlot I))).toNat),
-          .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          .int (Int.ofNat (evm.storage.load
             (clipperSalesTopSlot I)).toNat)])) (immStore v) := by
   let frame : Frame := { contract := contract, locals := clipperSalesStore I, immutables := immStore v }
   have hpos : evalExpr? config frame evm (.storage (salesF (.var "arg0") "pos")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (clipperSalesPosSlot I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
       (slot := salesF (.var "arg0") "pos") (er := clipperSalesPosRef I)
       (t := .int uint256Int) (loc := wordLoc (clipperSalesPosSlot I))
-      (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (value := .int (Int.ofNat (evm.storage.load
         (clipperSalesPosSlot I)).toNat))
       (by simp [frame, salesF, clipperSalesStore])
       (by
@@ -203,15 +203,15 @@ theorem clipperSalesBodyReturns (v : ClipperImmutables) (evm : EVM.State)
         storageDecls, SaleStructTy, uint256St])
       (by rfl)
       (by simpa [clipperSalesPosSlot, clipperSalesBaseSlot, wordLoc, uint256Loc] using
-        storageLocLoad_uint256_own evm (clipperSalesPosSlot I))
+        storageLocLoad_uint256 evm.storage (clipperSalesPosSlot I))
   have htab : evalExpr? config frame evm (.storage (salesF (.var "arg0") "tab")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (clipperSalesTabSlot I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
       (slot := salesF (.var "arg0") "tab") (er := clipperSalesTabRef I)
       (t := .int uint256Int) (loc := wordLoc (clipperSalesTabSlot I))
-      (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (value := .int (Int.ofNat (evm.storage.load
         (clipperSalesTabSlot I)).toNat))
       (by simp [frame, salesF, clipperSalesStore])
       (by
@@ -223,15 +223,15 @@ theorem clipperSalesBodyReturns (v : ClipperImmutables) (evm : EVM.State)
         storageDecls, SaleStructTy, uint256St])
       (by rfl)
       (by simpa [clipperSalesTabSlot, clipperSalesBaseSlot, wordLoc, uint256Loc] using
-        storageLocLoad_uint256_own evm (clipperSalesTabSlot I))
+        storageLocLoad_uint256 evm.storage (clipperSalesTabSlot I))
   have hlot : evalExpr? config frame evm (.storage (salesF (.var "arg0") "lot")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (clipperSalesLotSlot I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
       (slot := salesF (.var "arg0") "lot") (er := clipperSalesLotRef I)
       (t := .int uint256Int) (loc := wordLoc (clipperSalesLotSlot I))
-      (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (value := .int (Int.ofNat (evm.storage.load
         (clipperSalesLotSlot I)).toNat))
       (by simp [frame, salesF, clipperSalesStore])
       (by
@@ -243,17 +243,17 @@ theorem clipperSalesBodyReturns (v : ClipperImmutables) (evm : EVM.State)
         storageDecls, SaleStructTy, uint256St])
       (by rfl)
       (by simpa [clipperSalesLotSlot, clipperSalesBaseSlot, wordLoc, uint256Loc] using
-        storageLocLoad_uint256_own evm (clipperSalesLotSlot I))
+        storageLocLoad_uint256 evm.storage (clipperSalesLotSlot I))
   have husr : evalExpr? config frame evm (.storage (salesF (.var "arg0") "usr")) =
       .ok (.address (AccountAddress.ofNat (UInt256.land
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperSalesPackedSlot I))
+        (evm.storage.load (clipperSalesPackedSlot I))
         solcAddrMask).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
       (slot := salesF (.var "arg0") "usr") (er := clipperSalesUsrRef I)
       (t := .address) (loc := addrLoc (clipperSalesPackedSlot I))
       (value := .address (AccountAddress.ofNat (UInt256.land
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (clipperSalesPackedSlot I))
+        (evm.storage.load (clipperSalesPackedSlot I))
         solcAddrMask).toNat))
       (by simp [frame, salesF, clipperSalesStore])
       (by
@@ -265,10 +265,10 @@ theorem clipperSalesBodyReturns (v : ClipperImmutables) (evm : EVM.State)
         storageDecls, SaleStructTy, addrSt])
       (by rfl)
       (by simpa [clipperSalesPackedSlot, clipperSalesBaseSlot] using
-        storageLocLoad_address_offset0_own evm (clipperSalesPackedSlot I))
+        storageLocLoad_address_offset0 evm.storage (clipperSalesPackedSlot I))
   have htic : evalExpr? config frame evm (.storage (salesF (.var "arg0") "tic")) =
       .ok (.int (Int.ofNat (clipperSalesPackedTicWord
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (clipperSalesPackedSlot I))).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
@@ -276,7 +276,7 @@ theorem clipperSalesBodyReturns (v : ClipperImmutables) (evm : EVM.State)
       (t := .int uint96Int)
       (loc := uint96Loc (clipperSalesPackedSlot I) ⟨20, by decide⟩ (by decide))
       (value := .int (Int.ofNat (clipperSalesPackedTicWord
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+        (evm.storage.load
           (clipperSalesPackedSlot I))).toNat))
       (by simp [frame, salesF, clipperSalesStore])
       (by
@@ -290,13 +290,13 @@ theorem clipperSalesBodyReturns (v : ClipperImmutables) (evm : EVM.State)
       (by simpa [clipperSalesPackedTicWord, clipperSalesPackedSlot, clipperSalesBaseSlot] using
         clipperStorageLocLoad_uint96 evm (clipperSalesPackedSlot I))
   have htop : evalExpr? config frame evm (.storage (salesF (.var "arg0") "top")) =
-      .ok (.int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      .ok (.int (Int.ofNat (evm.storage.load
         (clipperSalesTopSlot I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
       (slot := salesF (.var "arg0") "top") (er := clipperSalesTopRef I)
       (t := .int uint256Int) (loc := wordLoc (clipperSalesTopSlot I))
-      (value := .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+      (value := .int (Int.ofNat (evm.storage.load
         (clipperSalesTopSlot I)).toNat))
       (by simp [frame, salesF, clipperSalesStore])
       (by
@@ -308,25 +308,25 @@ theorem clipperSalesBodyReturns (v : ClipperImmutables) (evm : EVM.State)
         storageDecls, SaleStructTy, uint256St])
       (by rfl)
       (by simpa [clipperSalesTopSlot, clipperSalesBaseSlot, wordLoc, uint256Loc] using
-        storageLocLoad_uint256_own evm (clipperSalesTopSlot I))
+        storageLocLoad_uint256 evm.storage (clipperSalesTopSlot I))
   have hreturns : evalExprs? config frame evm
       [ .storage (salesF (.var "arg0") "pos"), .storage (salesF (.var "arg0") "tab"),
         .storage (salesF (.var "arg0") "lot"), .storage (salesF (.var "arg0") "usr"),
         .storage (salesF (.var "arg0") "tic"), .storage (salesF (.var "arg0") "top") ] =
       .ok [
-          .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          .int (Int.ofNat (evm.storage.load
             (clipperSalesPosSlot I)).toNat),
-          .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          .int (Int.ofNat (evm.storage.load
             (clipperSalesTabSlot I)).toNat),
-          .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          .int (Int.ofNat (evm.storage.load
             (clipperSalesLotSlot I)).toNat),
           .address (AccountAddress.ofNat
-            (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (UInt256.land (evm.storage.load
               (clipperSalesPackedSlot I)) solcAddrMask).toNat),
           .int (Int.ofNat (clipperSalesPackedTicWord
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (clipperSalesPackedSlot I))).toNat),
-          .int (Int.ofNat (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          .int (Int.ofNat (evm.storage.load
             (clipperSalesTopSlot I)).toNat)] := by
     simp [evalExprs?, hpos, htab, hlot, husr, htic, htop, EvalResult.bind, bind, pure]
   simpa [salesTransition, nonpayable, frame] using
@@ -1391,12 +1391,12 @@ theorem clipperSalesBody (v : ClipperImmutables) {code : ByteArray}
               .int (Int.ofNat
                 (clipperSalesPackedTicWord (solcSlotWord σ I (base + ⟨3⟩))).toNat),
               .int (Int.ofNat (solcSlotWord σ I (base + ⟨4⟩)).toNat)])) (immStore v) := by
-      simpa [key, base, clipperSalesPosSlot, clipperSalesTabSlot, clipperSalesLotSlot,
-        clipperSalesPackedSlot, clipperSalesTopSlot, clipperSalesBaseSlot_eq I,
-        solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+      have h :=
         clipperSalesBodyReturns v
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
           (by simp only [initState]; exact hwv)
+      simp only [storage_initState_load] at h
+      simpa [key, base, clipperSalesPosSlot, clipperSalesTabSlot, clipperSalesLotSlot, clipperSalesPackedSlot, clipperSalesTopSlot, clipperSalesBaseSlot_eq I, solcSlotWord, initState] using h
     have hposWord : posE = solcSlotWord σ I base := by
       rfl
     have htabWord : tabE = solcSlotWord σ I (base + ⟨1⟩) := by

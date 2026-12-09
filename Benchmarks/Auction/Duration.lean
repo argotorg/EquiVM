@@ -11,7 +11,7 @@ theorem durationBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody auctionConfig auctionContract evm locals durationGetter.body
       (.returned { contract := auctionContract, locals := locals } evm
         (some [.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨206⟩).toNat)])) := by
+          (evm.storage.load ⟨206⟩).toNat)])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true hwv)).returns (by
       rw [durationRef, scalarRead evm locals "duration" (.int uint256Int) (auctionUint256Loc ⟨206⟩)
@@ -46,9 +46,10 @@ theorem durationBodyCore {σ σ₀ A I} {g : UInt256}
         (.returned { contract := auctionContract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [.int (Int.ofNat (solcSlotWord σ I ⟨206⟩).toNat)])) := by
-      simpa [solcSlotWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
-        durationBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          ∅ hwv (by simp)
+      have h := durationBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        ∅ hwv (by simp)
+      rw [storage_initState_load] at h
+      exact h
     exact (durationX hreach hwv).reEquivExecution hcode hd hdec hbody
       (returnEquiv_of_encode (uint256ReturnEncoding (solcSlotWord σ I ⟨206⟩)))
   · exact entryNonpayableRevert 0 (by decide) hcode hsel hreach hwv

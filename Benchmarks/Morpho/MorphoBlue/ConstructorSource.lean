@@ -72,8 +72,8 @@ def morphoConstructorFinal (a : AccountAddress) (I : ExecutionEnv) : Frame :=
       (.fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE (morphoDomainSeparator I)))) }
 
 def morphoConstructorState (evm : EVM.State) (a : AccountAddress) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨0⟩
-    (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) (UInt256.ofNat a.val))
+  evm.setStorage (evm.storage.store ⟨0⟩
+    (setAddressOffset0Word (evm.storage.load ⟨0⟩) (UInt256.ofNat a.val)))
 
 theorem morphoConstructorOwner_eval (a : AccountAddress) (evm : EVM.State) :
     evalExpr? config (morphoConstructorFrame a) evm
@@ -105,7 +105,7 @@ theorem morphoConstructorSource (a : AccountAddress) (evm : EVM.State)
     exact address_word_roundtrip a
   apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm)
     (evm' := morphoConstructorState evm a) (value := .address a) ?_ ?_)
-  · apply ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [morphoConstructorState, storageStore_executionEnv] using hperm) (vals := [.address a]) ?_)
+  · apply ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [morphoConstructorState, setStorage_executionEnv] using hperm) (vals := [.address a]) ?_)
     · exact ExecBlock.nil
     · simp only [evalExprs?, evalExpr?, morphoConstructorFinal, morphoConstructorFrame,
         morphoConstructorArgs, store_get_self, EvalResult.ofOption, pure, bind, EvalResult.bind]

@@ -969,13 +969,16 @@ theorem callerArg0_canonical {I : ExecutionEnv}
 /-- **Whole-slot store.**  Storing `.int k` into the `stored` location (slot 0, offset 0, size 32)
     writes exactly the word `ofNat k` — i.e. the value the EVM `SSTORE`s. -/
 theorem callerLocStore (evm' : EVM.State) (k : ℕ) :
-    (storageLocStore (Stele.EVM.storage evm')
+    (storageLocStore evm'.storage
         { slot := ⟨0⟩, offset := 0, size := 32, hbound := by decide,
           bitOffset := .none,
           type := .int (.uint ⟨256, by decide⟩) } (.int (Int.ofNat k))).map
-        (Stele.EVM.setStorage evm')
-      = some (EVM.storageStore evm' evm'.executionEnv.codeOwner ⟨0⟩ (UInt256.ofNat k)) := by
-  exact storageLocStore_uint256_ofNat_own evm' ⟨0⟩ k
+        evm'.setStorage
+      = some (evm'.setStorage
+          (evm'.storage.store ⟨0⟩ (UInt256.ofNat k))) := by
+  have h := storageLocStore_uint256_ofNat evm'.storage ⟨0⟩ k
+  refine (congrArg (Option.map evm'.setStorage) h).trans ?_
+  rfl
 
 /-- **The Stele `.assign stored := .int k` step.**  Dispatches to the storage write (the local
     `stored` is absent, `hbase`), producing the post-`SSTORE` EVM state. -/
@@ -983,7 +986,8 @@ theorem callerAssign (evm' : EVM.State) (L : Stele.Store) (k : ℕ) (hbase : L.g
     assignStorageRef? callerConfig { contract := callerContract, locals := L } evm'
         .storage { base := "stored", steps := [] } (.int (Int.ofNat k))
       = .ok ({ contract := callerContract, locals := L },
-             EVM.storageStore evm' evm'.executionEnv.codeOwner ⟨0⟩ (UInt256.ofNat k)) := by
+             evm'.setStorage
+               (evm'.storage.store ⟨0⟩ (UInt256.ofNat k))) := by
   have her : evalStorageRef callerConfig { contract := callerContract, locals := L } evm'
       { base := "stored", steps := [] } = .ok { base := "stored", steps := [] } := by
     simp [evalStorageRef, bind, EvalResult.bind, pure]
@@ -1150,7 +1154,7 @@ theorem callerExec_canonical {σ σ₀ A I} {g : Sat256}
             (callerDecStore I) (by exact hwv) (callerStore_t I) (callerStore_n I)
             hcoin hdecv hassign (by simp only [hevmP, initState]; exact hperm)
           exact RDret.reEquivExecutionGen hcode (permSplit_true hperm hrd) hd hdec hbody
-            (by rw [storageStore_accountMap]; simp [evmP, initState])
+            (by rw [setStorage_storage_store_accountMap]; simp [evmP, initState])
             (returnEquiv.fallthrough rfl rfl (by native_decide))
         · -- static mode: both sides halt at the store of the decoded result
           have hpf : I.perm = false := by simpa using hperm

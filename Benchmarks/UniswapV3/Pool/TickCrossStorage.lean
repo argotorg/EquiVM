@@ -39,7 +39,7 @@ theorem SourceState.tickCross {s0 : EVM.State} {ee : ExecutionEnv} {σ : Account
     {evm : EVM.State} (hs : SourceState s0 ee σ evm) (a : TickCrossArgs) :
     SourceState s0 ee (tickCrossMap a σ ee) (tickCrossState evm a) := by
   rw [tickCrossState_eq]
-  exact (SourceState.tickCrossFee (SourceState.tickCrossFee hs a false) a true).readModifyWrite
+  exact (SourceState.tickCrossFee (SourceState.tickCrossFee hs a false) a true).slotReadModifyWrite
     (tickFieldSlot a.tick 3) (tickCrossOutsideWord a)
 
 end Benchmarks.UniswapV3.Pool

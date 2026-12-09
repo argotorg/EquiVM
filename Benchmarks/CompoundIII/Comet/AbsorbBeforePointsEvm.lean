@@ -23,7 +23,7 @@ theorem cometAbsorbBeforePoints {v : CometWithExtendedAssetListImmutables}
         absorbAccountsRun (deployedRuntime v) ee g s0 absorber (⟨22⟩ :: startGas :: R) result := by
   have hp : pauseBitWord evm ⟨3, by decide⟩ =
       UInt256.land (UInt256.shiftRight (solcSlotWordAt ⟨1⟩ σ ee) ⟨248⟩) ⟨8⟩ := by
-    rw [pauseBitWord, pauseFlagsWord_eq_shift, hs.storageRead]
+    rw [pauseBitWord, pauseFlagsWord_eq_shift, hs.slotRead]
     rfl
   by_cases hz : (pauseBitWord evm ⟨3, by decide⟩).toNat = 0
   · have hw := uint256_toNat_eq_zero hz

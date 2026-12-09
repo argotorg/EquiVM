@@ -212,10 +212,10 @@ theorem mintFunctionPostState_accountMap_eq_of_runtimeMintRecipient
     have hstore := congrArg
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨0⟩
         (solcSlotWordAt ⟨0⟩ σ I + liquidity)) hPost
-    simpa [mintFunctionAfterTotalSupplyState, henv, storageStore_accountMap, hnewSupply]
+    simpa [mintFunctionAfterTotalSupplyState, henv, setStorage_storage_store_accountMap, setStorage_store_accountMap, hnewSupply]
       using hstore
   have henvAfter : (mintFunctionAfterTotalSupplyState evm liquidity).executionEnv = I := by
-    simp [mintFunctionAfterTotalSupplyState, henv, storageStore_executionEnv]
+    simp [mintFunctionAfterTotalSupplyState, henv, setStorage_executionEnv]
   have hslotSource :
       mintFunctionToSlot recipient = mapSlot (UInt256.land recipientWord solcAddrMask) ⟨1⟩ := by
     subst recipient
@@ -243,8 +243,7 @@ theorem mintFunctionPostState_accountMap_eq_of_runtimeMintRecipient
     have hword := congrArg
       (fun m => uniswapCodeOwnerStorageWord I m
         (mapSlot (UInt256.land recipientWord solcAddrMask) ⟨1⟩)) hafterTotal
-    simpa [mintFunctionToBalanceWord, uniswapCodeOwnerStorageWord, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, henv, henvAfter, hslotSource, hslotRuntime]
+    simpa [storage_load_eq_solcSlotWord, mintFunctionToBalanceWord, uniswapCodeOwnerStorageWord, henv, henvAfter, hslotSource, hslotRuntime]
       using hword.symm
   have hnewBalance :
       mintFunctionToBalanceNewWord evm recipient liquidity =
@@ -263,7 +262,7 @@ theorem mintFunctionPostState_accountMap_eq_of_runtimeMintRecipient
       (uniswapCodeOwnerStorageWord I
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ (solcSlotWordAt ⟨0⟩ σ I + liquidity))
         (uniswapInternalMintBalanceHashSlot recipientWord mem) + liquidity)) hafterTotal
-  simpa [mintFunctionPostState, storageStore_accountMap, henv, henvAfter, hslotSource,
+  simpa [mintFunctionPostState, setStorage_storage_store_accountMap, setStorage_store_accountMap, henv, henvAfter, hslotSource,
     hslotRuntimeStore, hnewBalance] using hstoreBalance
 
 theorem mintFunctionPostState_accountMap_eq_of_runtimeMint
@@ -302,10 +301,10 @@ theorem mintFunctionPostState_accountMap_eq_of_runtimeMint
     have hstore := congrArg
       (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨0⟩
         (solcSlotWordAt ⟨0⟩ σ I + liquidity)) hPost
-    simpa [mintFunctionAfterTotalSupplyState, henv, storageStore_accountMap, hnewSupply]
+    simpa [mintFunctionAfterTotalSupplyState, henv, setStorage_storage_store_accountMap, setStorage_store_accountMap, hnewSupply]
       using hstore
   have henvAfter : (mintFunctionAfterTotalSupplyState evm liquidity).executionEnv = I := by
-    simp [mintFunctionAfterTotalSupplyState, henv, storageStore_executionEnv]
+    simp [mintFunctionAfterTotalSupplyState, henv, setStorage_executionEnv]
   have hslotSource :
       mintFunctionToSlot recipient = mapSlot (mintToMaskedWord I) ⟨1⟩ := by
     subst recipient
@@ -339,8 +338,7 @@ theorem mintFunctionPostState_accountMap_eq_of_runtimeMint
     have hword := congrArg
       (fun m => uniswapCodeOwnerStorageWord I m (mapSlot (mintToMaskedWord I) ⟨1⟩))
       hafterTotal
-    simpa [mintFunctionToBalanceWord, uniswapCodeOwnerStorageWord, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage, henv, henvAfter, hslotSource, hslotRuntime]
+    simpa [storage_load_eq_solcSlotWord, mintFunctionToBalanceWord, uniswapCodeOwnerStorageWord, henv, henvAfter, hslotSource, hslotRuntime]
       using hword.symm
   have hnewBalance :
       mintFunctionToBalanceNewWord evm recipient liquidity =
@@ -360,7 +358,7 @@ theorem mintFunctionPostState_accountMap_eq_of_runtimeMint
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ (solcSlotWordAt ⟨0⟩ σ I + liquidity))
         (uniswapInternalMintBalanceHashSlot (mintToMaskedWord I) mem) + liquidity))
     hafterTotal
-  simpa [mintFunctionPostState, storageStore_accountMap, henv, henvAfter, recipient,
+  simpa [mintFunctionPostState, setStorage_storage_store_accountMap, setStorage_store_accountMap, henv, henvAfter, recipient,
     hslotSource, hslotRuntimeStore, hnewBalance] using hstoreBalance
 
 theorem uniswapInternalMintDoubleBalanceHashMem_size_of_ge64

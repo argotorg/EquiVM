@@ -49,7 +49,7 @@ theorem clipperCorrect (v : ClipperImmutables) {code : ByteArray}
     (hcode : patchRuntime clipperBytecode (patches v) = some code) :
     runtimeRefinementWithWF clipperStorageWF noGasBound config code contract (immStore v) := by
   refine runtimeRefinementWithWF.intro ?_
-  intro σ σ₀ g A I hIcode hsize hStorageWF _ _hacc
+  intro σ σ₀ g A I hIcode hsize hStorageWF _ hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hactive : selIs I (clipperSelBytes 0)
     · exact clipperActiveBody v hcode hIcode hsize hwv hactive
@@ -66,15 +66,16 @@ theorem clipperCorrect (v : ClipperImmutables) {code : ByteArray}
               · by_cases hcusp : selIs I (clipperSelBytes 6)
                 · exact clipperCuspBody v hcode hIcode hsize hwv hcusp
                 · by_cases hdeny : selIs I (clipperSelBytes 7)
-                  · exact clipperDenyBodyAnyPerm v hcode hIcode hsize hwv hdeny
+                  · exact clipperDenyBodyAnyPerm v hcode hIcode hsize hwv hdeny hexists
                   · by_cases hdog : selIs I (clipperSelBytes 8)
                     · exact clipperDogBody v hcode hIcode hsize hwv hdog
                     · by_cases hfileUint : selIs I (clipperSelBytes 9)
                       · exact clipperFileUintBody v hcode hIcode hsize hwv hfileUint
+                          hexists
 
                       · by_cases hfileAddress : selIs I (clipperSelBytes 10)
                         · exact clipperFileAddressBody v hcode hIcode hsize hwv
-                            hfileAddress
+                            hfileAddress hexists
                         · by_cases hgetStatus : selIs I (clipperSelBytes 11)
                           · exact clipperGetStatusBody v hcode hIcode hsize hwv
                               hgetStatus
@@ -94,7 +95,7 @@ theorem clipperCorrect (v : ClipperImmutables) {code : ByteArray}
                                         hredo
                                     · by_cases hrely : selIs I (clipperSelBytes 17)
                                       · exact clipperRelyBodyAnyPerm v hcode hIcode hsize
-                                          hwv hrely
+                                          hwv hrely hexists
                                       · by_cases hsales : selIs I (clipperSelBytes 18)
                                         · exact clipperSalesBody v hcode hIcode hsize
                                             hwv hsales

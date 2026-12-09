@@ -34,7 +34,7 @@ theorem daiDomainSeparatorBodyReturns (evm : EVM.State)
       (.returned { contract := contract, locals := domainSeparatorStore } evm
         (some [(.fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               domainSeparatorStorageSlot)))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -47,7 +47,7 @@ theorem daiDomainSeparatorBodyReturns (evm : EVM.State)
         (loc := wordLoc domainSeparatorStorageSlot (.bytes bytes32Width))
         (value := .fixedBytes bytes32Width
           (EVM.Word.toBytesBE
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               domainSeparatorStorageSlot)))
         (hbase := by
           simp [domainSeparatorStore, domainSeparatorRef])
@@ -59,7 +59,7 @@ theorem daiDomainSeparatorBodyReturns (evm : EVM.State)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, bytes32Loc, bytes32Width] using
-            storageLocLoad_bytes32_own evm domainSeparatorStorageSlot)])
+            storageLocLoad_bytes32 evm.storage domainSeparatorStorageSlot)])
 
 /-! ## EVM trace -/
 
@@ -102,11 +102,12 @@ theorem daiDomainSeparatorBodyCoreOk
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.fixedBytes bytes32Width
             (EVM.Word.toBytesBE (domainSeparatorWord σ I)))])) := by
-    simpa [domainSeparatorWord, domainSeparatorStorageSlot, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    have h :=
       daiDomainSeparatorBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
         (by simp only [initState]; exact hwv)
+    rw [storage_initState_load] at h
+    simpa [domainSeparatorWord, domainSeparatorStorageSlot] using h
   exact (daiX_domainSeparator_ok (g := Sat256.ofUInt256 g) hreach)
     |>.reEquivExecution hcode hdispatch hdecode hbody
       (returnEquiv_of_encode

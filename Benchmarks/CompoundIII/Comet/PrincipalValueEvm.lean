@@ -11,7 +11,7 @@ namespace Benchmarks.CompoundIII.Comet
 set_option maxRecDepth 2000
 
 theorem cometPrincipalValue {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem rdata : ByteArray}
     {aw present ret : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
     (hstack : R.length + 12 ≤ 1024)
     (hret : (D_J (deployedRuntime v) 0).contains ret = true) (hs : SourceState s0 ee σ evm)
@@ -20,14 +20,14 @@ theorem cometPrincipalValue {v : CometWithExtendedAssetListImmutables}
       (principalValueWord evm present :: R) mem aw rdata σ k' C') ∨
     (¬ PrincipalValueFits evm present ∧ RDrev (deployedRuntime v) g s0) := by
   have hw0 : solcSlotWordAt (UInt256.ofNat 0) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩ := by
-    simpa only [hs.env] using (hs.storageRead ⟨0⟩).symm
+      evm.storage.load ⟨0⟩ := by
+    simpa only [hs.env] using (hs.slotRead ⟨0⟩).symm
   have hiS : principalValueIndex evm false = UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
+      (evm.storage.load ⟨0⟩)
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
         (UInt256.ofNat 1)) := totalsIndexWord_eq _ false
   have hiB : principalValueIndex evm true = UInt256.land
-      (UInt256.shiftRight (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩)
+      (UInt256.shiftRight (evm.storage.load ⟨0⟩)
         (UInt256.ofNat 64))
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
         (UInt256.ofNat 1)) := totalsIndexWord_eq _ true

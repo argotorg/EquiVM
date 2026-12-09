@@ -42,7 +42,7 @@ theorem poolModifyPriceExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
       mem (M aw (UInt256.ofNat 128) ⟨32⟩) rdata evm.accountMap k' C' := by
   have hs : solcSlotWordAt (memLoad (UInt256.ofNat 128) mem) evm.accountMap I = poolSlot0Word evm id := by
     rw [hm]
-    exact (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+    exact (storage_load_eq_solcSlotWordAt evm I _ hI).symm
   dsimp only [solcSlotWordAt, solcSlotWord] at hs
   by_cases hb : poolCurrentTick evm id < EVM.signed lower
   · rw [if_pos hb]

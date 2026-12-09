@@ -6,8 +6,8 @@ set_option maxRecDepth 10000
 
 -- LIBRARY CANDIDATE: exact byte payload read from Solidity's short/long storage encoding.
 def storedBytesPayload (evm : EVM.State) (slot : UInt256) (len : Nat) : ByteArray :=
-  if len < 32 then (EVM.storageLoad evm evm.executionEnv.codeOwner slot).toByteArray.extract 0 len
-  else (readSolidityBytesDataWordsFrom (Stele.EVM.storage evm) slot 0
+  if len < 32 then (evm.storage.load slot).toByteArray.extract 0 len
+  else (readSolidityBytesDataWordsFrom evm.storage slot 0
     (solidityBytesDataWordCount len)).extract 0 len
 
 theorem storedBytesPayload_size (evm : EVM.State) (slot : UInt256) (len : Nat) :
@@ -23,21 +23,21 @@ theorem storedBytesRead {cfg : Config} {layout : StorageLayout} {evm : EVM.State
     {er : EvaledStorageRef} {slot : UInt256}
     (hcfg : cfg.storageBackend = solidityStorageBackend layout)
     (hloc : layout er = some (.anchor slot)) :
-    cfg.storageBackend.read er .bytes (Stele.EVM.storage evm) =
-      if storedBytesValid (EVM.storageLoad evm evm.executionEnv.codeOwner slot) then
-        .ok (.bytes (storedBytesPayload evm slot (storedBytesLengthWord (EVM.storageLoad evm evm.executionEnv.codeOwner slot)).toNat))
+    cfg.storageBackend.read er .bytes evm.storage =
+      if storedBytesValid (evm.storage.load slot) then
+        .ok (.bytes (storedBytesPayload evm slot (storedBytesLengthWord (evm.storage.load slot)).toNat))
       else .revert := by
   simp only [hcfg, solidityStorageBackend, solidityReadStorage?, solidityReadBytesValue?,
-    solidityBytesBaseSlotAndLength?, solidityAnchor?, hloc, Stele.EVM.storage_load,
+    solidityBytesBaseSlotAndLength?, solidityAnchor?, hloc,
     storedBytesDecode]
-  by_cases hv : storedBytesValid (EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+  by_cases hv : storedBytesValid (evm.storage.load slot)
   · simp only [if_pos hv]
     unfold storedBytesPayload
     split <;> rfl
   · simp only [if_neg hv, solidityValueResultToEval]
 
 def attestationHeader (evm : EVM.State) (word : UInt256) : UInt256 :=
-  EVM.storageLoad evm evm.executionEnv.codeOwner (dbSlot word + ⟨6⟩)
+  evm.storage.load (dbSlot word + ⟨6⟩)
 
 def attestationPayload (evm : EVM.State) (word : UInt256) : ByteArray :=
   storedBytesPayload evm (dbSlot word + ⟨6⟩) (storedBytesLengthWord (attestationHeader evm word)).toNat
@@ -50,9 +50,9 @@ theorem attestation_read {evm : EVM.State} {locals imms : Store} {word : UInt256
   rw [evalExpr?, attestation_resolve hnone hkey]
   simp only [bind, EvalResult.bind, attestation_readFields, storedBytesRead easStorageBackend (attestation_data_layout word)]
   by_cases hv : storedBytesValid (attestationHeader evm word)
-  · simp only [show storedBytesValid (EVM.storageLoad evm evm.executionEnv.codeOwner (dbSlot word + ⟨6⟩)) from hv, if_true, hv, EvalResult.bind]
+  · simp only [show storedBytesValid (evm.storage.load (dbSlot word + ⟨6⟩)) from hv, if_true, hv, EvalResult.bind]
     rfl
-  · simp only [show ¬ storedBytesValid (EVM.storageLoad evm evm.executionEnv.codeOwner (dbSlot word + ⟨6⟩)) from hv, if_false, hv, EvalResult.bind]
+  · simp only [show ¬ storedBytesValid (evm.storage.load (dbSlot word + ⟨6⟩)) from hv, if_false, hv, EvalResult.bind]
 
 theorem attestationValue_data (evm : EVM.State) (word : UInt256) (payload : Value) :
     lookupField? (attestationValue evm word payload) "data" = some payload := by rfl

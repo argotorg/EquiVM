@@ -31,7 +31,7 @@ theorem totalsChangeOutcome_perm {evm evm' borrow increase decrease}
     split at h
     next hp =>
       cases h
-      simpa only [totalsChangeState, storeTotalsPrincipal, storageStore_executionEnv] using hp
+      simpa only [totalsChangeState, storeTotalsPrincipal, setStorage_executionEnv] using hp
     next hp => cases h
   next hf => cases h
 

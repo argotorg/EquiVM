@@ -6,7 +6,7 @@ namespace Benchmarks.UniswapV4PoolManager
 
 theorem poolSwapCrossPost_σ₀ (evm : State) (id : UInt256) (s : PoolSwapStepWords) (z : Bool) :
     (poolSwapCrossPost evm id s z).σ₀ = evm.σ₀ := by
-  simp only [poolSwapCrossPost, tickCrossPost, tickCrossWrite0, storageStore_σ₀]
+  simp only [poolSwapCrossPost, tickCrossPost, tickCrossWrite0, setStorage_σ₀]
 
 theorem poolSwapTickResult_σ₀ {f ff : Frame} {evm post : State} {id : UInt256}
     {s : PoolSwapStepWords} {r : PoolSwapResultWords} {z : Bool}
@@ -45,8 +45,8 @@ theorem poolSwapIterationResult_σ₀ {f ff : Frame} {evm post : State} {id : UI
 theorem poolSwapFinishPost_σ₀ (evm : State) (id packed : UInt256) (s : PoolSwapStepWords)
     (r : PoolSwapResultWords) (z : Bool) : (poolSwapFinishPost evm id packed s r z).σ₀ = evm.σ₀ := by
   unfold poolSwapFinishPost poolSwapGrowthPost
-  rw [storageStore_σ₀]
+  rw [setStorage_σ₀]
   unfold poolSwapLiquidityPost
-  split <;> simp only [poolLiquidityStore, poolSwapSlot0Post, storageStore_σ₀]
+  split <;> simp only [poolLiquidityStore, poolSwapSlot0Post, setStorage_σ₀]
 
 end Benchmarks.UniswapV4PoolManager

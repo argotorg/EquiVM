@@ -35,7 +35,7 @@ theorem vaultTransferFromRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     (AccountAddress.ofNat sender.toNat) I.source hbase
     (by rw [evalExpr?]; simp only [hf, EvalResult.ofOption])
     (by simp only [evalExpr?, envValue, hs0.env, pure])
-  rw [hs0.storageRead] at hread
+  rw [SourceState.slotRead hs0] at hread
   have hlet : ExecStmt config {contract := contract, locals := locals} evm0 vaultTransferFromFunction.body[0]!
       (.ok {contract := contract, locals := locals0} evm0) := ExecStmt.letDecl hread
   have ha0 : locals0.get? "allowance_" = some (.int (Int.ofNat old.toNat)) := store_get_self _ _ _

@@ -33,8 +33,7 @@ theorem safeExecNonceStart (evm : EVM.State) {I g s0 σ k C aw mem rdata len}
         execHashSaved I.calldata len ptr R) mem aw rdata σ k' C' := by
   have hload : (σ.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac ↦ ac.storage.getD (UInt256.ofNat 5) ⟨0⟩)) = execNonce evm := by
-    simp only [execNonce, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
-      hee, hacc]
+    rw [execNonce, storage_load_eq_solcSlotWord, hee, hacc]
     rfl
   obtain ⟨k', C', h₁⟩ := safeRuntime_block_4469 (by simp; omega) (by jump_dest) h
   simp only [safeRuntime_block_4469_stack, hload] at h₁
@@ -53,11 +52,9 @@ theorem safeExecNonceStore (evm : EVM.State) {I g s0 σ k C aw mem rdata len}
       mem aw rdata (execNonceState evm).accountMap k' C' := by
   obtain ⟨k', C', h₁⟩ := safeRuntime_block_4485 (by simp; omega) hp (by jump_dest) h
   simp only [safeRuntime_block_4485_stack, safeAddressMask] at h₁
-  simpa only [execNonceState, storageStore_accountMap, hee, hacc, solcAddrMask_clean hc] using
-    (show ∃ k' C', RD safeBytecode I g s0 ⟨9040⟩
-      (execHashStack I.calldata len ptr (execNonce evm) R)
-      mem aw rdata (sstoreAccountMap I.codeOwner σ ⟨5⟩ (execNonce evm + ⟨1⟩)) k' C' from
-        ⟨k', C', by simpa only [solcAddrMask_clean hc] using h₁⟩)
+  refine ⟨k', C', ?_⟩
+  rw [execNonceState, setStorage_storage_store_accountMap, hee, hacc]
+  simpa only [solcAddrMask_clean hc] using h₁
 
 theorem safeExecNonceStatic {I g s0 σ k C aw mem rdata} {value : UInt256}
     {R : List UInt256}

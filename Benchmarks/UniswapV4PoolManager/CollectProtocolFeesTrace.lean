@@ -53,7 +53,7 @@ theorem collectSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f :
         nextMem aw2 rdata evm.accountMap k2 C2 at rd2
       have hslot : keccakWord ⟨0⟩ ⟨64⟩ nextMem = protocolFeesSlot currency := mappingMemory_slot _ _ hmem
       have hload : protocolFeesWord evm currency = solcSlotWordAt (protocolFeesSlot currency) evm.accountMap I :=
-        storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])
+        storage_load_eq_solcSlotWordAt evm I _ hI
       rw [hslot, ← hload] at rd2
       exact ⟨nextMem, aw2, k2, C2, twoWordHashMem_size_96 _ _ hmem,
         (mappingMemory_load64 _ _ hmem).trans hfree, by simpa only [selected, if_pos hz] using rd2⟩

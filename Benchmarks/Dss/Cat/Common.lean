@@ -110,6 +110,18 @@ def catHighHighSelBytes : ℕ → ByteArray
 
 /-! ## Storage word helpers -/
 
+/-- A single slot write to the executing account only changes the account map. -/
+theorem catSetStorage_store_eq (evm : EVM.State) (k v : UInt256) :
+    evm.setStorage (evm.storage.store k v) =
+      { evm with accountMap := sstoreAccountMap evm.executionEnv.codeOwner evm.accountMap k v } := by
+  cases hacc : evm.accountMap.get? evm.executionEnv.codeOwner with
+  | none =>
+      rw [setStorage_of_get?_none hacc]
+      simp [sstoreAccountMap, -Std.ExtTreeMap.get?_eq_getElem?, hacc, Option.option]
+  | some acc =>
+      rw [storage_of_get? hacc, setStorage_of_get? hacc, sstoreAccountMap_of_get? hacc]
+      rfl
+
 
 /-! ## ABI decode helpers -/
 
@@ -129,11 +141,11 @@ theorem catUint256GetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot).toNat))])) := by
+          (evm.storage.load slot).toNat))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_uint256_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_uint256 evm.storage slot))
 
 theorem catAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
     {ref : StorageRef} {er : EvaledStorageRef} {slot : UInt256}
@@ -145,12 +157,12 @@ theorem catAddressGetterBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody config contract evm locals (nonpayable ++ [ .return [(.storage ref)] ])
       (.returned { contract := contract, locals := locals } evm
         (some [(.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
+          (UInt256.land (evm.storage.load slot)
             solcAddrMask).toNat))])) := by
   simpa [nonpayable] using
     nonpayableReturnExprBodyReturns (cfg := config) (contract := contract) h (by
       rw [evalExpr_storage_scalar (hbackend := rfl) (hbase := hbase) (her := her) (hty := hty) (hloc := hloc)]
-      exact congrArg EvalResult.ok (storageLocLoad_address_offset0_own evm slot))
+      exact congrArg EvalResult.ok (storageLocLoad_address_offset0 evm.storage slot))
 
 theorem catUint256GetterBodyCore
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

@@ -33,7 +33,7 @@ theorem poolGetCall {f : Frame} {evm : EVM.State} {e : Expr} {id : UInt256}
 def poolSetProtocolFrame (f : Frame) (evm : EVM.State) (id fee : UInt256) : Frame :=
   poolSetSlot0Frame f id (slot0ProtocolFeeWord (poolSlot0Word evm id) fee) poolSetProtocolAlias
 def poolSetProtocolPost (evm : EVM.State) (id fee : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (poolSlot id) (slot0ProtocolFeeWord (poolSlot0Word evm id) fee)
+  evm.setStorage (evm.storage.store (poolSlot id) (slot0ProtocolFeeWord (poolSlot0Word evm id) fee))
 def poolSetProtocolResult (f : Frame) (evm : EVM.State) (id fee : UInt256) : ExecResult :=
   poolSetSlot0Result f evm id (slot0ProtocolFeeWord (poolSlot0Word evm id) fee)
 

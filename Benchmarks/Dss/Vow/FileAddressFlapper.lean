@@ -162,7 +162,7 @@ theorem fileAddressVatAddress_sstore_flapper
 theorem fileAddressVatAddressOf_eq_ofUInt256 (evm : EVM.State) :
     fileAddressVatAddressOf evm =
       AccountAddress.ofUInt256
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+        (UInt256.land (evm.storage.load ⟨1⟩)
           solcAddrMask) := by
   apply Fin.ext
   simp [fileAddressVatAddressOf, accountAddress_ofUInt256_eq_ofNat_toNat]
@@ -170,7 +170,7 @@ theorem fileAddressVatAddressOf_eq_ofUInt256 (evm : EVM.State) :
 theorem fileAddressFlapperAddressOf_eq_ofUInt256 (evm : EVM.State) :
     fileAddressFlapperAddressOf evm =
       AccountAddress.ofUInt256
-        (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩)
+        (UInt256.land (evm.storage.load ⟨2⟩)
           solcAddrMask) := by
   apply Fin.ext
   simp [fileAddressFlapperAddressOf, accountAddress_ofUInt256_eq_ofNat_toNat]
@@ -181,7 +181,7 @@ theorem fileAddressVatAddressOf_initState_eq
       AccountAddress.ofUInt256 (fileAddressVatTargetWord σ I) := by
   apply Fin.ext
   simp [fileAddressVatAddressOf, fileAddressVatTargetWord, solcAddressSlotWord,
-    initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+    initState, storage_load_eq_solcSlotWord,
     solcSlotWordAt, solcSlotWord,
     accountAddress_ofUInt256_eq_ofNat_toNat]
 
@@ -191,7 +191,7 @@ theorem fileAddressFlapperAddressOf_initState_eq
       AccountAddress.ofUInt256 (fileAddressFlapperTargetWord σ I) := by
   apply Fin.ext
   simp [fileAddressFlapperAddressOf, fileAddressFlapperTargetWord, solcAddressSlotWord,
-    initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
+    initState, storage_load_eq_solcSlotWord,
     solcSlotWordAt, solcSlotWord,
     accountAddress_ofUInt256_eq_ofNat_toNat]
 

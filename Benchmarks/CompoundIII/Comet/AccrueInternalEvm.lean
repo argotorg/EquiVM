@@ -9,7 +9,7 @@ namespace Benchmarks.CompoundIII.Comet
 set_option maxRecDepth 2000
 
 theorem cometAccrueInternal {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem rdata : ByteArray}
     {aw : UInt256} {σ : AccountMap} {k C : Nat} {ret : UInt256} {R : List UInt256}
     (hstack : R.length + 37 ≤ 1024) (hs : SourceState s0 ee σ evm)
     (hvalid : (D_J (deployedRuntime v) 0).contains ret = true)
@@ -18,8 +18,7 @@ theorem cometAccrueInternal {v : CometWithExtendedAssetListImmutables}
   let time := timestampWord ee
   let w1 := solcSlotWordAt ⟨1⟩ σ ee
   let elapsed := currentElapsed time w1
-  have hr1 : Stele.EVM.storageLoad evm ee.codeOwner ⟨1⟩ = w1 := by
-    simpa only [hs.env] using hs.storageRead ⟨1⟩
+  have hr1 : evm.storage.load ⟨1⟩ = w1 := hs.slotRead ⟨1⟩
   have he : accrueElapsed evm = elapsed := by
     simp only [accrueElapsed, hs.env, hr1]
     rfl

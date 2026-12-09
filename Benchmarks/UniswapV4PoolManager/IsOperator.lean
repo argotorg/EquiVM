@@ -30,7 +30,7 @@ theorem isOperatorBodyReturns (evm : EVM.State) (locals imms : Store) (a b : UIn
     ExecTransitionBody config contract evm locals isOperatorTransition.body
       (.returned (calldataFrame contract locals imms evm) evm
         (some [wordToElem .bool (UInt256.land
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (mappingSlotWord b (mappingSlotWord a ⟨3⟩))) ⟨255⟩)])) imms := by
   apply guardedReturnBody hwv hhi
   apply evalExpr_storage_scalar_value (hbackend := rfl) (hloc := isOperator_loc a b hca hcb)
@@ -40,7 +40,7 @@ theorem isOperatorBodyReturns (evm : EVM.State) (locals imms : Store) (a b : UIn
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg0") = false)).trans harg0
     · exact (store_get_ne locals _ (by decide : ("__calldata" == "arg1") = false)).trans harg1
   · exact isOperator_type _ _
-  · exact storageLocLoad_bool_offset0_own _ _
+  · exact storageLocLoad_bool_offset0 _ _
 
 theorem isOperatorTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {rdata : ByteArray} {aw : UInt256} {σ : AccountMap} {k C : Nat}
@@ -128,6 +128,7 @@ theorem poolManagerIsOperatorBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolMana
             have hbody := isOperatorBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) args
               (immStore v) (calldataWord I.calldata 4) (calldataWord I.calldata 36) hwv hhi hcanon hcanon1
               harg0 (store_get_self _ _ _) hbase
+            rw [storage_initState_load] at hbody
             exact hret.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (boolWordReturnEncoding _))
           · exact (decodeAddress36Reverts v (by simp) hcanon1 rdAddr1).reEquivDecodingFailed hcode hd
               (decodeCalldata_address_address_none_noncanon1 hlen hhi hcanon hcanon1)

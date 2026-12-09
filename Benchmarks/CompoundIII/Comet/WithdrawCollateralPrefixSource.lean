@@ -101,7 +101,7 @@ theorem withdrawCollateralPrefix_source (frame : Frame) (evm : EVM.State)
           (UInt256.sub balance amount) hf2.contract hf2.user
           (by simp only [evalExpr?, f2, hf2.src, EvalResult.ofOption])
           (by simp only [evalExpr?, f2, hf2.asset, EvalResult.ofOption])
-        exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storePackedWord, storageStore_executionEnv] using hp)) he hw) .nil
+        exact ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storePackedWord, setStorage_executionEnv] using hp)) he hw) .nil
     · simp only [withdrawCollateralPrefixResult, withdrawCollateralPrefixOutcome,
         if_pos hbnd, if_neg htnd]
       exact ExecBlock.consRevert (ExecStmt.assignExprRevert

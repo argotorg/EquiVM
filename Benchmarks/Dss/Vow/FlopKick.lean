@@ -39,18 +39,18 @@ theorem flopPrefixToDaiSuccess
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpVal)
+      evmSin.storage.load ⟨9⟩ = SumpVal)
     (henough : SumpVal.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -74,7 +74,7 @@ theorem flopPrefixToDaiSuccess
   have hvat :
       evalExpr? config { contract := contract, locals := locals } evm0 (.storage vatRef) =
         .ok (.address (kissVatAddress σ I)) := by
-    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt] using
+    simpa [evm0, initState, kissVatAddress, solcAddressSlotWord, solcSlotWordAt, storage_load_eq_solcSlotWord] using
       evalExpr_kissVatStorage (evm := evm0) (locals := locals) (by simp [locals])
   have hguard :
       evalExpr? config { contract := contract, locals := locals } evm0
@@ -227,16 +227,16 @@ theorem flopAshAssignThenKickNoCode
     {evmDai : EVM.State}
     {vatSin freeSin flopDebt vatDai AshValDai SumpValDai AshNew : UInt256}
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hflopperNoCode :
       (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat = 0)
     (hperm : evmDai.executionEnv.perm = true) :
     let locals4 := flopLocalsVatSinFreeSinDebtDai vatSin freeSin flopDebt vatDai
@@ -244,7 +244,7 @@ theorem flopAshAssignThenKickNoCode
       (flopAshAssignStmts ++ flopKickAndReturnStmts) .reverted := by
   intro locals4
   let locals5 := flopLocalsVatSinFreeSinDebtDaiAshNew vatSin freeSin flopDebt vatDai AshNew
-  let evmAsh := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew
+  let evmAsh := evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)
   have hflopperNoCode' :
       (UInt256.ofNat
         ((evmAsh.lookupAccount (flopFlopperAddressOf evmAsh)).option 0
@@ -286,36 +286,32 @@ theorem flopAshAssignThenKickCallFailure
     {outKick : ByteArray}
     {vatSin freeSin flopDebt vatDai AshValDai SumpValDai AshNew DumpVal SumpVal : UInt256}
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (false, evmKick, outKick) true)
     (hperm : evmDai.executionEnv.perm = true) :
@@ -324,12 +320,12 @@ theorem flopAshAssignThenKickCallFailure
       (flopAshAssignStmts ++ flopKickAndReturnStmts) .reverted := by
   intro locals4
   let locals5 := flopLocalsVatSinFreeSinDebtDaiAshNew vatSin freeSin flopDebt vatDai AshNew
-  let evmAsh := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew
+  let evmAsh := evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)
   have hDumpLoadAsh' :
-      Stele.EVM.storageLoad evmAsh evmAsh.executionEnv.codeOwner ⟨8⟩ = DumpVal := by
+      evmAsh.storage.load ⟨8⟩ = DumpVal := by
     simpa [evmAsh] using hDumpLoadAsh
   have hSumpLoadAsh' :
-      Stele.EVM.storageLoad evmAsh evmAsh.executionEnv.codeOwner ⟨9⟩ = SumpVal := by
+      evmAsh.storage.load ⟨9⟩ = SumpVal := by
     simpa [evmAsh] using hSumpLoadAsh
   have hflopperCode' :
       0 < (UInt256.ofNat
@@ -412,36 +408,32 @@ theorem flopAshAssignThenKickDecodeRevert
     {outKick : ByteArray}
     {vatSin freeSin flopDebt vatDai AshValDai SumpValDai AshNew DumpVal SumpVal : UInt256}
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (true, evmKick, outKick) true)
     (hdecKick : config.externalABI.decode? "kick" outKick = none)
@@ -451,12 +443,12 @@ theorem flopAshAssignThenKickDecodeRevert
       (flopAshAssignStmts ++ flopKickAndReturnStmts) .reverted := by
   intro locals4
   let locals5 := flopLocalsVatSinFreeSinDebtDaiAshNew vatSin freeSin flopDebt vatDai AshNew
-  let evmAsh := Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew
+  let evmAsh := evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)
   have hDumpLoadAsh' :
-      Stele.EVM.storageLoad evmAsh evmAsh.executionEnv.codeOwner ⟨8⟩ = DumpVal := by
+      evmAsh.storage.load ⟨8⟩ = DumpVal := by
     simpa [evmAsh] using hDumpLoadAsh
   have hSumpLoadAsh' :
-      Stele.EVM.storageLoad evmAsh evmAsh.executionEnv.codeOwner ⟨9⟩ = SumpVal := by
+      evmAsh.storage.load ⟨9⟩ = SumpVal := by
     simpa [evmAsh] using hSumpLoadAsh
   have hflopperCode' :
       0 < (UInt256.ofNat
@@ -560,16 +552,16 @@ theorem flopPostDaiTailNoCode
     {vatSin freeSin flopDebt vatDai AshValDai SumpValDai AshNew : UInt256}
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hflopperNoCode :
       (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat = 0)
     (hperm : evmDai.executionEnv.perm = true) :
     let locals4 := flopLocalsVatSinFreeSinDebtDai vatSin freeSin flopDebt vatDai
@@ -599,36 +591,32 @@ theorem flopPostDaiTailCallFailure
     {vatSin freeSin flopDebt vatDai AshValDai SumpValDai AshNew DumpVal SumpVal : UInt256}
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (false, evmKick, outKick) true)
     (hperm : evmDai.executionEnv.perm = true) :
@@ -661,36 +649,32 @@ theorem flopPostDaiTailDecodeRevert
     {vatSin freeSin flopDebt vatDai AshValDai SumpValDai AshNew DumpVal SumpVal : UInt256}
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (true, evmKick, outKick) true)
     (hdecKick : config.externalABI.decode? "kick" outKick = none)
@@ -724,36 +708,32 @@ theorem flopPostDaiTailSuccess
     {vatSin freeSin flopDebt vatDai AshValDai SumpValDai AshNew DumpVal SumpVal id : UInt256}
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (true, evmKick, outKick) true)
     (hdecKick :
@@ -805,18 +785,18 @@ theorem flopSourceBlockFromPostDai
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpVal)
+      evmSin.storage.load ⟨9⟩ = SumpVal)
     (henough : SumpVal.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -874,18 +854,18 @@ theorem vowFlopSourceKickNoCode
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpVal)
+      evmSin.storage.load ⟨9⟩ = SumpVal)
     (henough : SumpVal.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -899,16 +879,16 @@ theorem vowFlopSourceKickNoCode
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hflopperNoCode :
       (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat = 0)
     (hperm : I.perm = true) :
     let locals := (∅ : Store)
@@ -956,18 +936,18 @@ theorem vowFlopSourceKickCallFailure
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpValSin)
+      evmSin.storage.load ⟨9⟩ = SumpValSin)
     (henough : SumpValSin.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -981,36 +961,32 @@ theorem vowFlopSourceKickCallFailure
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (false, evmKick, outKick) true)
     (hperm : I.perm = true) :
@@ -1061,18 +1037,18 @@ theorem vowFlopSourceKickDecodeRevert
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpValSin)
+      evmSin.storage.load ⟨9⟩ = SumpValSin)
     (henough : SumpValSin.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -1086,36 +1062,32 @@ theorem vowFlopSourceKickDecodeRevert
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (true, evmKick, outKick) true)
     (hdecKick : config.externalABI.decode? "kick" outKick = none)
@@ -1167,18 +1139,18 @@ theorem vowFlopSourceSuccess
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpValSin)
+      evmSin.storage.load ⟨9⟩ = SumpValSin)
     (henough : SumpValSin.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -1192,36 +1164,32 @@ theorem vowFlopSourceSuccess
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (true, evmKick, outKick) true)
     (hdecKick :
@@ -1281,18 +1249,18 @@ theorem vowFlopSourceStatic
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpVal)
+      evmSin.storage.load ⟨9⟩ = SumpVal)
     (henough : SumpVal.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -1306,9 +1274,9 @@ theorem vowFlopSourceStatic
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hpf : I.perm = false) :
@@ -1464,18 +1432,18 @@ theorem vowFlopKickNoCodeBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpValSin)
+      evmSin.storage.load ⟨9⟩ = SumpValSin)
     (henough : SumpValSin.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -1485,18 +1453,18 @@ theorem vowFlopKickNoCodeBodyCore
       typedCallViaEVM config evmSin (EVM.address (kissVatAddress σ I)) "dai" 0
         [.address I.codeOwner] (true, evmDai, outDai) false)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshEvm : AshValDai = solcSlotWordAt ⟨6⟩ acc I)
     (hSumpEvm : SumpValDai = solcSlotWordAt ⟨9⟩ acc I)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hflopperNoCode :
       (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat = 0)
     (hflopperNoCodeEvm :
       let σAsh := sstoreAccountMap I.codeOwner acc ⟨6⟩ AshNew
@@ -1565,18 +1533,18 @@ theorem vowFlopKickCallFailureBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpValSin)
+      evmSin.storage.load ⟨9⟩ = SumpValSin)
     (henough : SumpValSin.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -1590,36 +1558,32 @@ theorem vowFlopKickCallFailureBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (false, evmKick, outKick) true)
     (hperm : I.perm = true) :
@@ -1674,18 +1638,18 @@ theorem vowFlopKickDecodeShortBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpValSin)
+      evmSin.storage.load ⟨9⟩ = SumpValSin)
     (henough : SumpValSin.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -1699,36 +1663,32 @@ theorem vowFlopKickDecodeShortBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (true, evmKick, outKick) true)
     (hperm : I.perm = true) :
@@ -1786,18 +1746,18 @@ theorem vowFlopKickSuccessBodyCore
       config.externalABI.decode? "sin" outSin =
         some [.int (Int.ofNat vatSin.toNat)])
     (hSinLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨5⟩ = SinVal)
+      evmSin.storage.load ⟨5⟩ = SinVal)
     (hfree : freeSin = UInt256.sub vatSin SinVal)
     (hfreeOk : SinVal.toNat ≤ vatSin.toNat)
     (hAshLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨6⟩ = AshVal)
+      evmSin.storage.load ⟨6⟩ = AshVal)
     (hdebt : flopDebt = UInt256.sub freeSin AshVal)
     (hdebtOk : AshVal.toNat ≤ freeSin.toNat)
     (hSumpLoad :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨9⟩ = SumpValSin)
+      evmSin.storage.load ⟨9⟩ = SumpValSin)
     (henough : SumpValSin.toNat ≤ flopDebt.toNat)
     (hvatLoadSin :
-      Stele.EVM.storageLoad evmSin evmSin.executionEnv.codeOwner ⟨1⟩ =
+      evmSin.storage.load ⟨1⟩ =
         solcSlotWordAt ⟨1⟩ σ I)
     (hvatCodeDai :
       0 < (UInt256.ofNat
@@ -1811,36 +1771,32 @@ theorem vowFlopKickSuccessBodyCore
         some [.int (Int.ofNat vatDai.toNat)])
     (hvatDaiZero : vatDai = ⟨0⟩)
     (hAshLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨6⟩ = AshValDai)
+      evmDai.storage.load ⟨6⟩ = AshValDai)
     (hSumpLoadDai :
-      Stele.EVM.storageLoad evmDai evmDai.executionEnv.codeOwner ⟨9⟩ = SumpValDai)
+      evmDai.storage.load ⟨9⟩ = SumpValDai)
     (hAshNew : AshNew = AshValDai + SumpValDai)
     (hfit : AshValDai.toNat + SumpValDai.toNat < UInt256.size)
     (hDumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨8⟩ = DumpVal)
     (hSumpLoadAsh :
-      Stele.EVM.storageLoad
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner
+      (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).storage.load
         ⟨9⟩ = SumpVal)
     (hflopperCode :
       0 < (UInt256.ofNat
-        (((Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).lookupAccount
+        (((evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).lookupAccount
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew))).option
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)))).option
           0 (fun acc => acc.code.size))).toNat)
     (hcallKick :
       typedCallViaEVM config
-        (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)
+        (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))
         (EVM.address
           (flopFlopperAddressOf
-            (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew)))
+            (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew))))
         "kick" 0
         [.address
-          (Stele.EVM.storageStore evmDai evmDai.executionEnv.codeOwner ⟨6⟩ AshNew).executionEnv.codeOwner,
+          (evmDai.setStorage (evmDai.storage.store ⟨6⟩ AshNew)).executionEnv.codeOwner,
           .int (Int.ofNat DumpVal.toNat), .int (Int.ofNat SumpVal.toNat)]
         (true, evmKick, outKick) true)
     (hAccountsFinal : Eq acc evmKick.accountMap)

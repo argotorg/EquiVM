@@ -33,7 +33,7 @@ theorem vaultLendRateCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have hbuffer : 352 ≤ (vaultBlocks.vault_block_1194_memory (mem := mem)).size :=
     toByteArray_write_size_ge_off_add32 _ _ 320 (lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 320 (by norm_num)))
   have hreceiver := vaultAmmEval evm locals hbase
-  rw [hs.storageRead] at hreceiver
+  rw [SourceState.slotRead hs] at hreceiver
   have hbridge := staticWordCallBridge (cfg := config) (pc := UInt256.ofNat 1219) (next := UInt256.ofNat 1240)
     (nextStack := fun _ => codeOwnerStorageWord I σ ⟨2⟩ :: R)
     (mem := vaultBlocks.vault_block_1194_memory (mem := mem)) (inOffset := UInt256.ofNat 348) (outOffset := UInt256.ofNat 320)

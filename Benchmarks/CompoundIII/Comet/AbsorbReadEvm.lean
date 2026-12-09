@@ -10,7 +10,7 @@ namespace Benchmarks.CompoundIII.Comet
 set_option maxRecDepth 2000
 
 theorem cometAbsorbRead {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem rdata : ByteArray}
     {aw free : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
     (account : AccountAddress) (hstack : R.length + 11 ≤ 1024)
     (hfree : memLoad ⟨64⟩ mem = free) (hmem : 96 ≤ mem.size)
@@ -41,8 +41,8 @@ theorem cometAbsorbRead {v : CometWithExtendedAssetListImmutables}
   have hread : solcSlotWordAt (solcMappingSlot (UInt256.ofNat 5) (EVM.word account.val)) σ ee =
       (withdrawBaseBasic evm account).principal := by
     change solcSlotWordAt (userBasicSlot account) σ ee =
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (userBasicSlot account)
-    simpa only [hs.env] using (hs.storageRead (userBasicSlot account)).symm
+      evm.storage.load (userBasicSlot account)
+    simpa only [hs.env] using (hs.slotRead (userBasicSlot account)).symm
   rw [hread] at hm4 r4
   change UserBasicMemory (withdrawBaseReadMemory mem free evm account) free
     (withdrawBaseBasic evm account) at hm4
@@ -56,7 +56,7 @@ theorem cometAbsorbRead {v : CometWithExtendedAssetListImmutables}
   exact ⟨_, _, _, hm4.normalized, r5⟩
 
 theorem cometAbsorbPresent {v : CometWithExtendedAssetListImmutables}
-    {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray}
+    {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State} {mem rdata : ByteArray}
     {aw ptr : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
     (account : AccountAddress) (hstack : R.length + 15 ≤ 1024)
     (hbasic : UserBasicMemory mem ptr (absorbBasic evm account)) (hs : SourceState s0 ee σ evm)

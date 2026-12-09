@@ -70,8 +70,7 @@ theorem flopperKicksBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (kicksWord σ I).toNat))])) := by
-    simpa [kicksTransition, kicksWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       flopperUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := kicksRef) (er := ({ base := "kicks", steps := [] } : EvaledStorageRef))
@@ -79,6 +78,8 @@ theorem flopperKicksBodyCore
         (by simp only [initState]; exact hwv) (by simp [kicksRef])
         (by simp [evalStorageRef, evalStorageRefSteps, kicksRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [kicksTransition, kicksWord, solcSlotWordAt, initState] using h
   exact flopperUint256GetterBodyCore (entry := ⟨841⟩) (returnPc := ⟨644⟩)
     (routine := ⟨4286⟩) (slot := ⟨7⟩)
     hcode hdispatch hdecode hreach

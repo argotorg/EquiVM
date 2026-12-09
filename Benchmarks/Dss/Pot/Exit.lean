@@ -600,7 +600,7 @@ theorem potDecode_exit_none_short {I : ExecutionEnv}
   show decodeCalldataWithMode DecodeMode.legacySolc05 ["wad"] [abiUInt256] I.calldata = _
   exact decodeCalldata_legacyUInt256_none_short (cd := I.calldata) (x := "wad") hsz4 hshort
 
-/-! ## `exit(uint256)` — post-store state abbreviations -/
+/-! ## `exit(uint256)` — post-store account maps and slot-map bridges -/
 
 /-- EVM post-`pie`-store account map. -/
 abbrev exitSigma' (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
@@ -612,80 +612,88 @@ abbrev exitSigma'' (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
   sstoreAccountMap I.codeOwner (exitSigma' σ I) ⟨2⟩
     (UInt256.sub (solcSlotWord (exitSigma' σ I) I ⟨2⟩) (joinWadWord I))
 
-/-- Stele post-`pie`-store state. -/
-abbrev exitSteleEvm1 (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
-    (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner (pieSlot (.address I.source))
-    (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-      (pieSlot (.address I.source))) (joinWadWord I))
+/-- The storage map after `pie[msg.sender] -= wad`. -/
+abbrev exitPieSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  s.store (pieSlot (.address I.source))
+    (UInt256.sub (s.load (pieSlot (.address I.source))) (joinWadWord I))
+
+/-- The storage map after `pie[msg.sender] -= wad; Pie -= wad`. -/
+abbrev exitSlots (s : SlotMap) (I : ExecutionEnv) : SlotMap :=
+  (exitPieSlots s I).store ⟨2⟩
+    (UInt256.sub ((exitPieSlots s I).load ⟨2⟩) (joinWadWord I))
+
+theorem exitSigma'_eq {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    exitSigma' σ I = σ.insert I.codeOwner { acc with storage := exitPieSlots acc.storage I } := by
+  unfold exitSigma' exitPieSlots
+  rw [sstoreAccountMap_of_get? hacc]
+  unfold joinPie0
+  rw [solcSlotWord_of_get? hacc, ← joinPieSlot_eq]
+
+theorem exitSigma''_eq {σ : AccountMap} {I : ExecutionEnv} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    exitSigma'' σ I = σ.insert I.codeOwner { acc with storage := exitSlots acc.storage I } := by
+  unfold exitSigma'' exitSlots
+  rw [exitSigma'_eq hacc, solcSlotWord_insert_storage, sstoreAccountMap_insert_storage]
 
 /-- Stele post-`Pie`-store state. -/
-abbrev exitSteleEvm2 (σ σ₀ : AccountMap) (g : Sat256) (A : Substate)
-    (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (exitSteleEvm1 σ σ₀ g A I) I.codeOwner ⟨2⟩
-    (UInt256.sub (Stele.EVM.storageLoad (exitSteleEvm1 σ σ₀ g A I) I.codeOwner ⟨2⟩)
-      (joinWadWord I))
+abbrev exitSteleEvm2 (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv)
+    (acc : Account) : EVM.State :=
+  (initState σ σ₀ g A I).setStorage (exitSlots acc.storage I)
 
-theorem exitSteleEvm2_codeOwner {σ σ₀ A I} {g : Sat256} :
-    (exitSteleEvm2 σ σ₀ g A I).executionEnv.codeOwner = I.codeOwner := by
-  rw [exitSteleEvm2, storageStore_executionEnv, exitSteleEvm1, storageStore_executionEnv]; rfl
+theorem exitSteleEvm2_env {σ σ₀ A I} {g : Sat256} {acc : Account} :
+    (exitSteleEvm2 σ σ₀ g A I acc).executionEnv = I := setStorage_initState_env _
 
-theorem exitSteleEvm2_source {σ σ₀ A I} {g : Sat256} :
-    (exitSteleEvm2 σ σ₀ g A I).executionEnv.source = I.source := by
-  rw [exitSteleEvm2, storageStore_executionEnv, exitSteleEvm1, storageStore_executionEnv]; rfl
+theorem exitSteleEvm2_codeOwner {σ σ₀ A I} {g : Sat256} {acc : Account} :
+    (exitSteleEvm2 σ σ₀ g A I acc).executionEnv.codeOwner = I.codeOwner := by
+  rw [exitSteleEvm2_env]
 
-theorem exitSteleEvm2_env {σ σ₀ A I} {g : Sat256} :
-    (exitSteleEvm2 σ σ₀ g A I).executionEnv = I := by
-  rw [exitSteleEvm2, storageStore_executionEnv, exitSteleEvm1, storageStore_executionEnv]; rfl
+theorem exitSteleEvm2_source {σ σ₀ A I} {g : Sat256} {acc : Account} :
+    (exitSteleEvm2 σ σ₀ g A I acc).executionEnv.source = I.source := by
+  rw [exitSteleEvm2_env]
 
-theorem exitSteleEvm2_σ₀ {σ σ₀ A I} {g : Sat256} :
-    (exitSteleEvm2 σ σ₀ g A I).σ₀ = σ₀ := by
-  rw [exitSteleEvm2, storageStore_σ₀, exitSteleEvm1, storageStore_σ₀]; rfl
+theorem exitSteleEvm2_σ₀ {σ σ₀ A I} {g : Sat256} {acc : Account} :
+    (exitSteleEvm2 σ σ₀ g A I acc).σ₀ = σ₀ := setStorage_initState_σ₀ _
 
-theorem exitSteleEvm2_substate {σ σ₀ A I} {g : Sat256} :
-    (exitSteleEvm2 σ σ₀ g A I).substate = A := by
-  rw [exitSteleEvm2, storageStore_substate, exitSteleEvm1, storageStore_substate]; rfl
+/-- The pre-`CALL` account-map coincidence. -/
+theorem exitAccPre {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    exitSigma'' σ I = (exitSteleEvm2 σ σ₀ g A I acc).accountMap := by
+  rw [exitSteleEvm2, setStorage_initState_accountMap hacc, exitSigma''_eq hacc]
 
-/-! ## `exit(uint256)` — the pre-`CALL` account-map coincidence -/
-
-/-- The EVM and Stele post-store account maps agree when both start from `σ`. -/
-theorem exitPreCallAccounts {σ σ₀ A I} {g : Sat256} :
-    exitSigma'' σ I = (exitSteleEvm2 σ σ₀ g A I).accountMap := by
-  rw [exitSigma'', exitSigma', exitSteleEvm2, exitSteleEvm1,
-    storageStore_accountMap, storageStore_accountMap]
-  simp [storageLoad_eq_solcSlotWord, storageStore_accountMap, initState, joinPieSlot_eq]
-
-/-- The pre-`CALL` account-map equality in abbreviation form. -/
-theorem exitAccPre {σ σ₀ A I} {g : Sat256} :
-    exitSigma'' σ I = (exitSteleEvm2 σ σ₀ g A I).accountMap :=
-  exitPreCallAccounts
-
-theorem exitChiReadB {σ σ₀ A I} {g : Sat256} :
-    Stele.EVM.storageLoad (exitSteleEvm2 σ σ₀ g A I) I.codeOwner ⟨4⟩
+theorem exitChiReadB {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
+    (exitSteleEvm2 σ σ₀ g A I acc).storage.load ⟨4⟩
       = joinChi (exitSigma'' σ I) I := by
-  rw [storageLoad_eq_solcSlotWord, exitAccPre]
+  rw [exitSteleEvm2, storage_setStorage (codeOwnerExists_initState hacc), exitSigma''_eq hacc]
+  exact (solcSlotWord_insert_storage σ I acc _ _).symm
 
-theorem exitVatReadB {σ σ₀ A I} {g : Sat256} :
+theorem exitVatReadB {σ σ₀ A I} {g : Sat256} {acc : Account}
+    (hacc : σ.get? I.codeOwner = some acc) :
     joinVatRaw (exitSigma'' σ I) I
-      = Stele.EVM.storageLoad (exitSteleEvm2 σ σ₀ g A I) I.codeOwner ⟨5⟩ := by
-  rw [storageLoad_eq_solcSlotWord, exitAccPre]
+      = (exitSteleEvm2 σ σ₀ g A I acc).storage.load ⟨5⟩ := by
+  rw [exitSteleEvm2, storage_setStorage (codeOwnerExists_initState hacc), exitSigma''_eq hacc]
+  exact solcSlotWord_insert_storage σ I acc _ _
 
 /-! ## `exit(uint256)` — Stele-side statement drivers -/
+
+section Stele
+
+variable {evm₀ : EVM.State}
 
 set_option maxHeartbeats 1000000 in
 /-- Runs the Stele body prefix up to the `pie[caller] -= wad` store (statements 0–2), leaving
     the obligation from that store on. -/
-theorem potExitStelePrefixPie {σ σ₀ A I} {g : Sat256} {result : ExecResult}
+theorem potExitStelePrefixPie (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) {result : ExecResult}
     (hwv : I.weiValue = ⟨0⟩)
-    (hpieOk : (joinWadWord I).toNat ≤ (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source))).toNat)
+    (hpieOk : (joinWadWord I).toNat ≤ (s.load (pieSlot (.address I.source))).toNat)
     (hrest : ExecBlock config
         { contract := contract,
           locals := ((∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat))).insert
-            "pieNew" (.int (Int.ofNat (UInt256.sub (Stele.EVM.storageLoad
-              (initState σ σ₀ g A I) I.codeOwner (pieSlot (.address I.source)))
+            "pieNew" (.int (Int.ofNat (UInt256.sub (s.load (pieSlot (.address I.source)))
               (joinWadWord I)).toNat)) }
-        (initState σ σ₀ g A I)
+        (evm₀.setStorage s)
         (.assign .storage (pieRef sender) (.var "pieNew") ::
           [ .letDecl "PieNew" (some uint256) (sub256 (.storage PieRef) (.var "wad")),
             .require (.binary .le (.var "PieNew") (.storage PieRef)),
@@ -698,49 +706,41 @@ theorem potExitStelePrefixPie {σ σ₀ A I} {g : Sat256} {result : ExecResult}
     ExecBlock config
       { contract := contract,
         locals := (∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat)) }
-      (initState σ σ₀ g A I) exitTransition.body result := by
-  have hpieValNat : (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-      (pieSlot (.address I.source))) (joinWadWord I)).toNat
-      = (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-          (pieSlot (.address I.source))).toNat - (joinWadWord I).toNat := by
+      (evm₀.setStorage s) exitTransition.body result := by
+  have hpieValNat : (UInt256.sub (s.load (pieSlot (.address I.source)))
+      (joinWadWord I)).toNat
+      = (s.load (pieSlot (.address I.source))).toNat - (joinWadWord I).toNat := by
     rw [usub_toNat hpieOk]
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue
+    (evalCallvalueEq_true (by simpa [henv] using hwv))) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl
     (evalExpr_sub256_ok
-      (a := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source)))
+      (a := s.load (pieSlot (.address I.source)))
       (b := joinWadWord I)
-      (diff := UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source))) (joinWadWord I))
-      (evalExpr_joinPieMapOf (by simp))
+      (diff := UInt256.sub (s.load (pieSlot (.address I.source))) (joinWadWord I))
+      (evalExpr_joinPieMapT hex s henv (by simp))
       (evalExpr_varUInt256 (by simp)) rfl hpieOk)) ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue
     (evalExpr_le_uint256_true
-      (a := UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source))) (joinWadWord I))
-      (b := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source)))
+      (a := UInt256.sub (s.load (pieSlot (.address I.source))) (joinWadWord I))
+      (b := s.load (pieSlot (.address I.source)))
       (evalExpr_varUInt256 (by simp))
-      (evalExpr_joinPieMapOf (by simp)) (by rw [hpieValNat]; omega))) ?_
+      (evalExpr_joinPieMapT hex s henv (by simp)) (by rw [hpieValNat]; omega))) ?_
   exact hrest
 
 set_option maxHeartbeats 1000000 in
 /-- Runs the Stele body prefix through the `pie[caller] -= wad` store (statements 0–3),
     leaving the tail obligation from the post-`pie`-store frame/state. -/
-theorem potExitSteleDriverPie {σ σ₀ A I} {g : Sat256} {result : ExecResult}
+theorem potExitSteleDriverPie (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) {result : ExecResult}
     (hwv : I.weiValue = ⟨0⟩)
-    (hpieOk : (joinWadWord I).toNat ≤ (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source))).toNat)
+    (hpieOk : (joinWadWord I).toNat ≤ (s.load (pieSlot (.address I.source))).toNat)
     (htail : ExecBlock config
         { contract := contract,
           locals := ((∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat))).insert
-            "pieNew" (.int (Int.ofNat (UInt256.sub (Stele.EVM.storageLoad
-              (initState σ σ₀ g A I) I.codeOwner (pieSlot (.address I.source)))
+            "pieNew" (.int (Int.ofNat (UInt256.sub (s.load (pieSlot (.address I.source)))
               (joinWadWord I)).toNat)) }
-        (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner
-          (pieSlot (.address I.source))
-          (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-            (pieSlot (.address I.source))) (joinWadWord I)))
+        (evm₀.setStorage (exitPieSlots s I))
         [ .letDecl "PieNew" (some uint256) (sub256 (.storage PieRef) (.var "wad")),
           .require (.binary .le (.var "PieNew") (.storage PieRef)),
           .assign .storage PieRef (.var "PieNew"),
@@ -753,54 +753,44 @@ theorem potExitSteleDriverPie {σ σ₀ A I} {g : Sat256} {result : ExecResult}
     ExecBlock config
       { contract := contract,
         locals := (∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat)) }
-      (initState σ σ₀ g A I) exitTransition.body result :=
-  potExitStelePrefixPie hwv hpieOk (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm))
-    (value := .int (Int.ofNat (UInt256.sub (Stele.EVM.storageLoad
-      (initState σ σ₀ g A I) I.codeOwner (pieSlot (.address I.source)))
-      (joinWadWord I)).toNat))
-    (evalExpr_varUInt256 (by simp))
-    (joinAssignPieMap (initState σ σ₀ g A I)
-      (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source))) (joinWadWord I)) (by simp))) htail)
+      (evm₀.setStorage s) exitTransition.body result :=
+  potExitStelePrefixPie hex s henv hwv hpieOk
+    (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+      (value := .int (Int.ofNat (UInt256.sub (s.load (pieSlot (.address I.source)))
+        (joinWadWord I)).toNat))
+      (evalExpr_varUInt256 (by simp))
+      (joinAssignPieMapT s henv _ (by simp))) htail)
 
 /-- In a static call the `pie[caller]` store halts. -/
-theorem potExitStelePieStatic {σ σ₀ A I} {g : Sat256}
+theorem potExitStelePieStatic (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hpieOk : (joinWadWord I).toNat ≤ (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source))).toNat)
+    (hpieOk : (joinWadWord I).toNat ≤ (s.load (pieSlot (.address I.source))).toNat)
     (hperm : I.perm = false) :
     ExecBlock config
       { contract := contract,
         locals := (∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat)) }
-      (initState σ σ₀ g A I) exitTransition.body .staticViolation :=
-  potExitStelePrefixPie hwv hpieOk (ExecBlock.consStatic (ExecStmt.assignStatic
-    (value := .int (Int.ofNat (UInt256.sub (Stele.EVM.storageLoad
-      (initState σ σ₀ g A I) I.codeOwner (pieSlot (.address I.source)))
-      (joinWadWord I)).toNat))
-    (evalExpr_varUInt256 (by simp))
-    (joinAssignPieMap (initState σ σ₀ g A I)
-      (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source))) (joinWadWord I)) (by simp))
-    (by simpa [initState] using hperm)))
+      (evm₀.setStorage s) exitTransition.body .staticViolation :=
+  potExitStelePrefixPie hex s henv hwv hpieOk
+    (ExecBlock.consStatic (ExecStmt.assignStatic
+      (value := .int (Int.ofNat (UInt256.sub (s.load (pieSlot (.address I.source)))
+        (joinWadWord I)).toNat))
+      (evalExpr_varUInt256 (by simp))
+      (joinAssignPieMapT s henv _ (by simp))
+      (by simpa [henv] using hperm)))
 
 set_option maxHeartbeats 1000000 in
 /-- Runs statements 4–6 (`Pie -= wad` store), from the post-`pie`-store frame/state. -/
-theorem potExitSteleMulSeg {σ σ₀ A I} {g : Sat256} {result : ExecResult}
-    {PIEV : UInt256} {pnV : Value}
-    (hPieOk : (joinWadWord I).toNat ≤ (Stele.EVM.storageLoad
-        (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner
-          (pieSlot (.address I.source)) PIEV) I.codeOwner ⟨2⟩).toNat)
+theorem potExitSteleMulSeg (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I) {result : ExecResult} {pnV : Value}
+    (hPieOk : (joinWadWord I).toNat ≤ (s.load ⟨2⟩).toNat)
     (htail : ExecBlock config
         { contract := contract,
           locals := ((((∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat))).insert
-            "pieNew" pnV).insert "PieNew" (.int (Int.ofNat (UInt256.sub (Stele.EVM.storageLoad
-              (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner
-                (pieSlot (.address I.source)) PIEV) I.codeOwner ⟨2⟩) (joinWadWord I)).toNat))) }
-        (Stele.EVM.storageStore (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner
-          (pieSlot (.address I.source)) PIEV) I.codeOwner ⟨2⟩
-          (UInt256.sub (Stele.EVM.storageLoad (Stele.EVM.storageStore
-            (initState σ σ₀ g A I) I.codeOwner (pieSlot (.address I.source)) PIEV)
-            I.codeOwner ⟨2⟩) (joinWadWord I)))
+            "pieNew" pnV).insert "PieNew"
+              (.int (Int.ofNat (UInt256.sub (s.load ⟨2⟩) (joinWadWord I)).toNat))) }
+        (evm₀.setStorage
+          (s.store ⟨2⟩ (UInt256.sub (s.load ⟨2⟩) (joinWadWord I))))
         [ .internalCall "_mul" [.storage chiRef, .var "wad"] "rad",
           .require (.binary .gt (.extCodeSize (.storage vatRef)) (.intLit 0)),
           .externalCall (.storage vatRef) "move" (.intLit 0) [.env .this, sender, .var "rad"]
@@ -811,8 +801,7 @@ theorem potExitSteleMulSeg {σ σ₀ A I} {g : Sat256} {result : ExecResult}
       { contract := contract,
         locals := (((∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat))).insert
           "pieNew" pnV) }
-      (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source)) PIEV)
+      (evm₀.setStorage s)
       [ .letDecl "PieNew" (some uint256) (sub256 (.storage PieRef) (.var "wad")),
         .require (.binary .le (.var "PieNew") (.storage PieRef)),
         .assign .storage PieRef (.var "PieNew"),
@@ -821,44 +810,29 @@ theorem potExitSteleMulSeg {σ σ₀ A I} {g : Sat256} {result : ExecResult}
         .externalCall (.storage vatRef) "move" (.intLit 0) [.env .this, sender, .var "rad"]
           "_moveRet" ]
       result := by
-  have hco0 : (initState σ σ₀ g A I).executionEnv.codeOwner = I.codeOwner := rfl
-  have he1co : (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner
-      (pieSlot (.address I.source)) PIEV).executionEnv.codeOwner = I.codeOwner := by
-    rw [storageStore_executionEnv]; exact hco0
-  have hPieValNat : (UInt256.sub (Stele.EVM.storageLoad (Stele.EVM.storageStore
-      (initState σ σ₀ g A I) I.codeOwner (pieSlot (.address I.source)) PIEV)
-      I.codeOwner ⟨2⟩) (joinWadWord I)).toNat
-      = (Stele.EVM.storageLoad (Stele.EVM.storageStore (initState σ σ₀ g A I)
-          I.codeOwner (pieSlot (.address I.source)) PIEV) I.codeOwner ⟨2⟩).toNat
-          - (joinWadWord I).toNat := by
+  have hPieValNat : (UInt256.sub (s.load ⟨2⟩) (joinWadWord I)).toNat
+      = (s.load ⟨2⟩).toNat - (joinWadWord I).toNat := by
     rw [usub_toNat hPieOk]
   refine ExecBlock.consNormal (ExecStmt.letDecl
     (evalExpr_sub256_ok
-      (a := Stele.EVM.storageLoad (Stele.EVM.storageStore (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source)) PIEV) I.codeOwner ⟨2⟩)
+      (a := s.load ⟨2⟩)
       (b := joinWadWord I)
-      (diff := UInt256.sub (Stele.EVM.storageLoad (Stele.EVM.storageStore
-        (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source)) PIEV) I.codeOwner ⟨2⟩) (joinWadWord I))
-      (joinReadPieScalar he1co (by simp))
+      (diff := UInt256.sub (s.load ⟨2⟩) (joinWadWord I))
+      (evalExpr_joinPieScalarT hex s (by simp))
       (evalExpr_varUInt256 (by rw [store_get_ne _ _ (by decide), store_get_self])) rfl hPieOk)) ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue
     (evalExpr_le_uint256_true
-      (a := UInt256.sub (Stele.EVM.storageLoad (Stele.EVM.storageStore
-        (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source)) PIEV) I.codeOwner ⟨2⟩) (joinWadWord I))
-      (b := Stele.EVM.storageLoad (Stele.EVM.storageStore (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source)) PIEV) I.codeOwner ⟨2⟩)
-      (evalExpr_varUInt256 (by simp)) (joinReadPieScalar he1co (by simp))
+      (a := UInt256.sub (s.load ⟨2⟩) (joinWadWord I))
+      (b := s.load ⟨2⟩)
+      (evalExpr_varUInt256 (by simp)) (evalExpr_joinPieScalarT hex s (by simp))
       (by rw [hPieValNat]; omega))) ?_
-  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv] using hperm))
-    (value := .int (Int.ofNat (UInt256.sub (Stele.EVM.storageLoad (Stele.EVM.storageStore
-      (initState σ σ₀ g A I) I.codeOwner (pieSlot (.address I.source)) PIEV)
-      I.codeOwner ⟨2⟩) (joinWadWord I)).toNat))
+  refine ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa [henv] using hperm))
+    (value := .int (Int.ofNat (UInt256.sub (s.load ⟨2⟩) (joinWadWord I)).toNat))
     (evalExpr_varUInt256 (by simp))
-    (joinAssignPieScalar _ _ (by simp))) ?_
-  rw [he1co]
+    (joinAssignPieScalarT s _ (by simp))) ?_
   exact htail
+
+end Stele
 
 /-! ### `exit(uint256)` — Stele-side statement drivers (`move(this, caller, rad)` tails) -/
 
@@ -868,12 +842,12 @@ theorem exitTailSuccess {evm2 evm' : EVM.State} {I : ExecutionEnv} {c wad : UInt
     {L : Store} {o : ByteArray} {vtgt : AccountAddress}
     (hco : evm2.executionEnv.codeOwner = I.codeOwner)
     (hsrc : evm2.executionEnv.source = I.source)
-    (hc : Stele.EVM.storageLoad evm2 I.codeOwner ⟨4⟩ = c)
+    (hc : evm2.storage.load ⟨4⟩ = c)
     (hwadget : L.get? "wad" = some (.int (Int.ofNat wad.toNat)))
     (hbaseChi : L.get? "chi" = none) (hbaseVat : L.get? "vat" = none)
     (hfit : c.toNat * wad.toNat < UInt256.size)
     (hvtgt : AccountAddress.ofNat
-      (UInt256.land (Stele.EVM.storageLoad evm2 I.codeOwner ⟨5⟩) solcAddrMask).toNat = vtgt)
+      (UInt256.land (evm2.storage.load ⟨5⟩) solcAddrMask).toNat = vtgt)
     (hextcode : 0 < (UInt256.ofNat ((evm2.lookupAccount vtgt).option 0
       (fun acc => acc.code.size))).toNat)
     (hcall : typedCallViaEVM config evm2 (EVM.address vtgt) "move" 0
@@ -889,7 +863,7 @@ theorem exitTailSuccess {evm2 evm' : EVM.State} {I : ExecutionEnv} {c wad : UInt
   have hvat : evalExpr? config
       { contract := contract, locals := L.insert "rad" (.int (Int.ofNat (c * wad).toNat)) }
       evm2 (.storage vatRef) = .ok (.address vtgt) := by
-    rw [← hvtgt]; exact joinReadVat (I := I) hco (by rw [store_get_ne _ _ (by decide)]; exact hbaseVat)
+    rw [← hvtgt]; exact evalExpr_joinVatOf (evm := evm2) (by rw [store_get_ne _ _ (by decide)]; exact hbaseVat)
   have hcallArgs : evalExprs? config
       { contract := contract, locals := L.insert "rad" (.int (Int.ofNat (c * wad).toNat)) }
       evm2 [.env .this, sender, .var "rad"]
@@ -907,12 +881,12 @@ theorem exitTailFail {evm2 evm' : EVM.State} {I : ExecutionEnv} {c wad : UInt256
     {L : Store} {o : ByteArray} {vtgt : AccountAddress}
     (hco : evm2.executionEnv.codeOwner = I.codeOwner)
     (hsrc : evm2.executionEnv.source = I.source)
-    (hc : Stele.EVM.storageLoad evm2 I.codeOwner ⟨4⟩ = c)
+    (hc : evm2.storage.load ⟨4⟩ = c)
     (hwadget : L.get? "wad" = some (.int (Int.ofNat wad.toNat)))
     (hbaseChi : L.get? "chi" = none) (hbaseVat : L.get? "vat" = none)
     (hfit : c.toNat * wad.toNat < UInt256.size)
     (hvtgt : AccountAddress.ofNat
-      (UInt256.land (Stele.EVM.storageLoad evm2 I.codeOwner ⟨5⟩) solcAddrMask).toNat = vtgt)
+      (UInt256.land (evm2.storage.load ⟨5⟩) solcAddrMask).toNat = vtgt)
     (hextcode : 0 < (UInt256.ofNat ((evm2.lookupAccount vtgt).option 0
       (fun acc => acc.code.size))).toNat)
     (hcall : typedCallViaEVM config evm2 (EVM.address vtgt) "move" 0
@@ -928,7 +902,7 @@ theorem exitTailFail {evm2 evm' : EVM.State} {I : ExecutionEnv} {c wad : UInt256
   have hvat : evalExpr? config
       { contract := contract, locals := L.insert "rad" (.int (Int.ofNat (c * wad).toNat)) }
       evm2 (.storage vatRef) = .ok (.address vtgt) := by
-    rw [← hvtgt]; exact joinReadVat (I := I) hco (by rw [store_get_ne _ _ (by decide)]; exact hbaseVat)
+    rw [← hvtgt]; exact evalExpr_joinVatOf (evm := evm2) (by rw [store_get_ne _ _ (by decide)]; exact hbaseVat)
   have hcallArgs : evalExprs? config
       { contract := contract, locals := L.insert "rad" (.int (Int.ofNat (c * wad).toNat)) }
       evm2 [.env .this, sender, .var "rad"]
@@ -945,12 +919,12 @@ set_option maxHeartbeats 1000000 in
 theorem exitTailEcs {evm2 : EVM.State} {I : ExecutionEnv} {c wad : UInt256}
     {L : Store} {vtgt : AccountAddress}
     (hco : evm2.executionEnv.codeOwner = I.codeOwner)
-    (hc : Stele.EVM.storageLoad evm2 I.codeOwner ⟨4⟩ = c)
+    (hc : evm2.storage.load ⟨4⟩ = c)
     (hwadget : L.get? "wad" = some (.int (Int.ofNat wad.toNat)))
     (hbaseChi : L.get? "chi" = none) (hbaseVat : L.get? "vat" = none)
     (hfit : c.toNat * wad.toNat < UInt256.size)
     (hvtgt : AccountAddress.ofNat
-      (UInt256.land (Stele.EVM.storageLoad evm2 I.codeOwner ⟨5⟩) solcAddrMask).toNat = vtgt)
+      (UInt256.land (evm2.storage.load ⟨5⟩) solcAddrMask).toNat = vtgt)
     (hextcode : (UInt256.ofNat ((evm2.lookupAccount vtgt).option 0
       (fun acc => acc.code.size))).toNat = 0) :
     ExecBlock config { contract := contract, locals := L } evm2
@@ -963,7 +937,7 @@ theorem exitTailEcs {evm2 : EVM.State} {I : ExecutionEnv} {c wad : UInt256}
   have hvat : evalExpr? config
       { contract := contract, locals := L.insert "rad" (.int (Int.ofNat (c * wad).toNat)) }
       evm2 (.storage vatRef) = .ok (.address vtgt) := by
-    rw [← hvtgt]; exact joinReadVat (I := I) hco (by rw [store_get_ne _ _ (by decide)]; exact hbaseVat)
+    rw [← hvtgt]; exact evalExpr_joinVatOf (evm := evm2) (by rw [store_get_ne _ _ (by decide)]; exact hbaseVat)
   exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_joinExtCodeGuard_false hvat hextcode))
 
 /-! ### `exit(uint256)` — the `vat.move(this, caller, rad)` external-call bridge -/
@@ -990,24 +964,24 @@ theorem potExitCallBridge {σ₀ I} {A : Substate} {g : Sat256}
     ∃ (σ'_stele : AccountMap) (A'_stele : Substate),
       typedCallViaEVM config evm2_stele
         (EVM.address (AccountAddress.ofNat
-          (UInt256.land (Stele.EVM.storageLoad evm2_stele I.codeOwner ⟨5⟩) solcAddrMask).toNat))
+          (UInt256.land (evm2_stele.storage.load ⟨5⟩) solcAddrMask).toNat))
         "move" 0
         [.address I.codeOwner, .address I.source,
-          .int (Int.ofNat (UInt256.mul (Stele.EVM.storageLoad evm2_stele I.codeOwner ⟨4⟩)
+          .int (Int.ofNat (UInt256.mul (evm2_stele.storage.load ⟨4⟩)
             (joinWadWord I)).toNat)]
         (z, { evm2_stele with accountMap := σ'_stele, substate := A'_stele }, o)
         I.perm ∧ σ_final = σ'_stele := by
-  have hChi : joinChi σ'' I = Stele.EVM.storageLoad evm2_stele I.codeOwner ⟨4⟩ := by
-    rw [storageLoad_eq_solcSlotWord, hAccountsPre]
-  have hVat : joinVatRaw σ'' I = Stele.EVM.storageLoad evm2_stele I.codeOwner ⟨5⟩ := by
-    rw [storageLoad_eq_solcSlotWord, hAccountsPre]
+  have hChi : joinChi σ'' I = evm2_stele.storage.load ⟨4⟩ := by
+    rw [storage_load_eq_solcSlotWord, hEnv, ← hAccountsPre]
+  have hVat : joinVatRaw σ'' I = evm2_stele.storage.load ⟨5⟩ := by
+    rw [storage_load_eq_solcSlotWord, hEnv, ← hAccountsPre]
   have htgt : EVM.address (AccountAddress.ofNat
-      (UInt256.land (Stele.EVM.storageLoad evm2_stele I.codeOwner ⟨5⟩) solcAddrMask).toNat) =
+      (UInt256.land (evm2_stele.storage.load ⟨5⟩) solcAddrMask).toNat) =
       AccountAddress.ofUInt256 (joinVatMasked σ'' I) := by
     exact joinVatTarget_eq σ'' I _ hVat
   have hcd : config.externalABI.encode? "move"
       [.address I.codeOwner, .address I.source,
-        .int (Int.ofNat (UInt256.mul (Stele.EVM.storageLoad evm2_stele I.codeOwner ⟨4⟩)
+        .int (Int.ofNat (UInt256.mul (evm2_stele.storage.load ⟨4⟩)
           (joinWadWord I)).toNat)] =
       some ((potMoveCalldataMem (joinThisWord I) (joinCallerWord I)
         (UInt256.mul (joinChi σ'' I) (joinWadWord I)) mem).readWithPadding 128 100) := by
@@ -1030,10 +1004,10 @@ theorem potExitCallBridge {σ₀ I} {A : Substate} {g : Sat256}
   have hdepth' : evm2_stele.executionEnv.depth ≠ 1024 := by rw [hEnv]; exact hdepth
   exact callCoincides (cfg := config) (evm := evm2_stele) (name := "move")
     (args := [.address I.codeOwner, .address I.source,
-      .int (Int.ofNat (UInt256.mul (Stele.EVM.storageLoad evm2_stele I.codeOwner ⟨4⟩)
+      .int (Int.ofNat (UInt256.mul (evm2_stele.storage.load ⟨4⟩)
         (joinWadWord I)).toNat)])
     (tgt := EVM.address (AccountAddress.ofNat
-      (UInt256.land (Stele.EVM.storageLoad evm2_stele I.codeOwner ⟨5⟩) solcAddrMask).toNat))
+      (UInt256.land (evm2_stele.storage.load ⟨5⟩) solcAddrMask).toNat))
     (targetWord := joinVatMasked σ'' I) (σ' := σ_final) (A' := A')
     (A_in := A_in) (z := z) (o := o) (g'' := g'') (callGas := callGas)
     (mem := potMoveCalldataMem (joinThisWord I) (joinCallerWord I)
@@ -1043,111 +1017,99 @@ theorem potExitCallBridge {σ₀ I} {A : Substate} {g : Sat256}
 
 /-! ### `exit(uint256)` — early-underflow Stele bodies -/
 
+section Stele
+
+variable {evm₀ : EVM.State}
+
 set_option maxHeartbeats 1000000 in
 /-- `pie[caller] - wad` underflows: the body reverts at the `pieNew` `letDecl`. -/
-theorem potExitSteleRevertPie {σ σ₀ A I} {g : Sat256}
+theorem potExitSteleRevertPie (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hunder : (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-      (pieSlot (.address I.source))).toNat < (joinWadWord I).toNat) :
-    ExecTransitionBody config contract (initState σ σ₀ g A I)
+    (hunder : (s.load (pieSlot (.address I.source))).toNat < (joinWadWord I).toNat) :
+    ExecTransitionBody config contract (evm₀.setStorage s)
       ((∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat)))
       exitTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
+  refine ExecBlock.consNormal (ExecStmt.requireTrue
+    (evalCallvalueEq_true (by simpa [henv] using hwv))) ?_
   exact ExecBlock.consRevert (ExecStmt.letDeclRevert
     (evalExpr_sub256_revert
-      (a := Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source)))
+      (a := s.load (pieSlot (.address I.source)))
       (b := joinWadWord I)
-      (evalExpr_joinPieMapOf (by simp)) (evalExpr_varUInt256 (by simp)) hunder))
+      (evalExpr_joinPieMapT hex s henv (by simp)) (evalExpr_varUInt256 (by simp)) hunder))
 
 set_option maxHeartbeats 1000000 in
 /-- `Pie - wad` underflows: the body reverts at the `PieNew` `letDecl` (after `pie` is stored). -/
-theorem potExitSteleRevertPie2 {σ σ₀ A I} {g : Sat256}
+theorem potExitSteleRevertPie2 (hex : CodeOwnerExists evm₀) (s : SlotMap) {I : ExecutionEnv}
+    (henv : evm₀.executionEnv = I)
     (hwv : I.weiValue = ⟨0⟩)
-    (hpieOk : (joinWadWord I).toNat ≤ (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source))).toNat)
-    (hunder : (Stele.EVM.storageLoad
-        (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner
-          (pieSlot (.address I.source))
-          (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-            (pieSlot (.address I.source))) (joinWadWord I))) I.codeOwner ⟨2⟩).toNat
-        < (joinWadWord I).toNat)
+    (hpieOk : (joinWadWord I).toNat ≤ (s.load (pieSlot (.address I.source))).toNat)
+    (hunder : ((exitPieSlots s I).load ⟨2⟩).toNat < (joinWadWord I).toNat)
     (hperm : I.perm = true) :
-    ExecTransitionBody config contract (initState σ σ₀ g A I)
+    ExecTransitionBody config contract (evm₀.setStorage s)
       ((∅ : Store).insert "wad" (.int (Int.ofNat (joinWadWord I).toNat)))
       exitTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  refine potExitSteleDriverPie (hperm := hperm) hwv hpieOk ?_
-  have he1co : (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner
-      (pieSlot (.address I.source))
-      (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-        (pieSlot (.address I.source))) (joinWadWord I))).executionEnv.codeOwner = I.codeOwner := by
-    rw [storageStore_executionEnv]; rfl
+  refine potExitSteleDriverPie hex s henv hwv hpieOk ?_ hperm
   exact ExecBlock.consRevert (ExecStmt.letDeclRevert
     (evalExpr_sub256_revert
-      (a := Stele.EVM.storageLoad (Stele.EVM.storageStore (initState σ σ₀ g A I)
-        I.codeOwner (pieSlot (.address I.source))
-        (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner
-          (pieSlot (.address I.source))) (joinWadWord I))) I.codeOwner ⟨2⟩)
+      (a := (exitPieSlots s I).load ⟨2⟩)
       (b := joinWadWord I)
-      (joinReadPieScalar he1co (by simp))
+      (evalExpr_joinPieScalarT hex (exitPieSlots s I) (by simp))
       (evalExpr_varUInt256 (by rw [store_get_ne _ _ (by decide), store_get_self])) hunder))
+
+end Stele
 
 /-! ## `exit(uint256)` -/
 
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 0 in
 /-- `exit(uint256)` external: `pie[snd] -= wad; Pie -= wad; vat.move(this, snd, chi*wad)`. -/
 theorem potExitBody {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = potBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (_hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (potSelBytes 6)) :
+    (hsel : selIs I (potSelBytes 6))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   have hsz4 : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (potSelBytes 6) rfl hsel
   have hdispatch : dispatchMsg contract I.calldata = some exitTransition := potDispatchExit hsel
   have hreach := potReachExitBody (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
-  have hpieB : Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-      I.codeOwner (pieSlot (.address I.source)) = joinPie0 σ I := by
-    rw [storageLoad_eq_solcSlotWord, joinPieSlot_eq]
-    change solcSlotWord σ I (joinPieSlot I) = joinPie0 σ I
-    rfl
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hpieB : SlotMap.load acc.storage (pieSlot (.address I.source)) = joinPie0 σ I := by
+    rw [joinPieSlot_eq]; exact (solcSlotWord_of_get? hacc _).symm
   by_cases hsz36 : 36 ≤ I.calldata.size
   · obtain ⟨_, _, rd1602⟩ := potExitX_decoded hsz36 hsize hreach
     by_cases hpieUf : (joinPie0 σ I).toNat < (joinWadWord I).toNat
     · exact (potExitX_pieUnderflowReverts hpieUf rd1602).reEquivExecutionRevert hcode hdispatch
         (potDecode_exit_ok hsz36)
-        (potExitSteleRevertPie hwv (by rw [hpieB]; exact hpieUf))
+        (execTransitionBody_initState_of_threaded hacc <| potExitSteleRevertPie hex acc.storage (I := I) rfl hwv (by rw [hpieB]; exact hpieUf))
     · obtain ⟨_, _, rd1645⟩ := potExitX_pieStore _hperm (not_lt.mp hpieUf) rd1602
-      have hPie1B : Stele.EVM.storageLoad (Stele.EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner
-          (pieSlot (.address I.source))
-          (UInt256.sub (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            I.codeOwner (pieSlot (.address I.source))) (joinWadWord I))) I.codeOwner ⟨2⟩
+      have hPie1B : (exitPieSlots acc.storage I).load ⟨2⟩
           = solcSlotWord (sstoreAccountMap I.codeOwner σ (joinPieSlot I)
             (UInt256.sub (joinPie0 σ I) (joinWadWord I))) I ⟨2⟩ := by
-        rw [storageLoad_eq_solcSlotWord, storageStore_accountMap, storageLoad_eq_solcSlotWord,
-          joinPieSlot_eq]
-        rfl
+        show _ = solcSlotWord (exitSigma' σ I) I ⟨2⟩
+        rw [exitSigma'_eq hacc, solcSlotWord_insert_storage]
       by_cases hPieUf : (solcSlotWord (sstoreAccountMap I.codeOwner σ
           (joinPieSlot I) (UInt256.sub (joinPie0 σ I) (joinWadWord I))) I ⟨2⟩).toNat
           < (joinWadWord I).toNat
       · exact (potExitX_PieUnderflowReverts hPieUf rd1645).reEquivExecutionRevert hcode hdispatch
           (potDecode_exit_ok hsz36)
-          (potExitSteleRevertPie2 (hperm := _hperm) hwv (by rw [hpieB]; exact not_lt.mp hpieUf)
+          (execTransitionBody_initState_of_threaded hacc <| potExitSteleRevertPie2 (hperm := _hperm) hex acc.storage (I := I) rfl hwv (by rw [hpieB]; exact not_lt.mp hpieUf)
             (by rw [hPie1B]; exact hPieUf))
       · obtain ⟨_, _, rd1661⟩ := potExitX_PieStore _hperm (not_lt.mp hPieUf) rd1645
         by_cases hMulOvf : UInt256.size ≤ (joinChi (exitSigma'' σ I) I).toNat
             * (joinWadWord I).toNat
         · exact (potExitX_mulOverflowReverts hMulOvf rd1661).reEquivExecutionRevert hcode hdispatch
             (potDecode_exit_ok hsz36)
-            (ExecFuncBody.execBlockRevert (potExitSteleDriverPie (hperm := _hperm) hwv
+            (ExecFuncBody.execBlockRevert (execBlock_initState_of_threaded hacc <| potExitSteleDriverPie (hperm := _hperm) hex acc.storage (I := I) rfl hwv
               (by rw [hpieB]; exact not_lt.mp hpieUf)
-              (potExitSteleMulSeg (hperm := _hperm) (by rw [hPie1B]; exact not_lt.mp hPieUf)
-                (ExecBlock.consRevert (joinMulStmtRevert exitSteleEvm2_codeOwner
-                  (exitChiReadB)
+              (potExitSteleMulSeg (hperm := _hperm) hex (exitPieSlots acc.storage I) (I := I) rfl (by rw [hPie1B]; exact not_lt.mp hPieUf)
+                (ExecBlock.consRevert (joinMulStmtRevert (evm2 := exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I acc) exitSteleEvm2_codeOwner
+                  ((exitChiReadB hacc))
                   (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
                     store_get_self])
                   (by simp) hMulOvf)))))
@@ -1163,77 +1125,76 @@ theorem potExitBody {σ σ₀ A I} {g : UInt256}
               (joinVatMasked (exitSigma'' σ I) I) = ⟨0⟩
           · refine (potJoinX_ecsZero hEcs rd927).reEquivExecutionRevert hcode hdispatch
               (potDecode_exit_ok hsz36)
-              (ExecFuncBody.execBlockRevert (potExitSteleDriverPie (hperm := _hperm) hwv
+              (ExecFuncBody.execBlockRevert (execBlock_initState_of_threaded hacc <| potExitSteleDriverPie (hperm := _hperm) hex acc.storage (I := I) rfl hwv
                 (by rw [hpieB]; exact not_lt.mp hpieUf)
-                (potExitSteleMulSeg (hperm := _hperm) (by rw [hPie1B]; exact not_lt.mp hPieUf)
-                  (exitTailEcs exitSteleEvm2_codeOwner rfl
+                (potExitSteleMulSeg (hperm := _hperm) hex (exitPieSlots acc.storage I) (I := I) rfl (by rw [hPie1B]; exact not_lt.mp hPieUf)
+                  (exitTailEcs (evm2 := exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I acc) exitSteleEvm2_codeOwner rfl
                     (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
                       store_get_self])
                     (by simp) (by simp)
-                    (by rw [exitChiReadB]; exact not_le.mp hMulOvf) rfl
+                    (by rw [exitChiReadB hacc]; exact not_le.mp hMulOvf) rfl
                     (joinExtCodeEq (exitSigma'' σ I) (exitSteleEvm2 σ σ₀
-                      (Sat256.ofUInt256 g) A I) I (exitAccPre)
-                      (exitVatReadB) hEcs)))))
+                      (Sat256.ofUInt256 g) A I acc) I (exitAccPre hacc)
+                      (exitVatReadB hacc) hEcs)))))
           · by_cases hdepth : I.depth = 1024
             · refine (potExitX_depthLimitReverts hdepth hEcs rd927).reEquivExecutionRevert hcode
                 hdispatch (potDecode_exit_ok hsz36)
-                (ExecFuncBody.execBlockRevert (potExitSteleDriverPie (hperm := _hperm) hwv
+                (ExecFuncBody.execBlockRevert (execBlock_initState_of_threaded hacc <| potExitSteleDriverPie (hperm := _hperm) hex acc.storage (I := I) rfl hwv
                   (by rw [hpieB]; exact not_lt.mp hpieUf)
-                  (potExitSteleMulSeg (hperm := _hperm) (by rw [hPie1B]; exact not_lt.mp hPieUf)
-                    (exitTailFail exitSteleEvm2_codeOwner exitSteleEvm2_source rfl
+                  (potExitSteleMulSeg (hperm := _hperm) hex (exitPieSlots acc.storage I) (I := I) rfl (by rw [hPie1B]; exact not_lt.mp hPieUf)
+                    (exitTailFail (evm2 := exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I acc) exitSteleEvm2_codeOwner exitSteleEvm2_source rfl
                       (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
                         store_get_self])
                       (by simp) (by simp)
-                      (by rw [exitChiReadB]; exact not_le.mp hMulOvf) rfl
+                      (by rw [exitChiReadB hacc]; exact not_le.mp hMulOvf) rfl
                       (joinExtCodeNe (exitSigma'' σ I) (exitSteleEvm2 σ σ₀
-                        (Sat256.ofUInt256 g) A I) I (exitAccPre)
-                        (exitVatReadB) hEcs)
+                        (Sat256.ofUInt256 g) A I acc) I (exitAccPre hacc)
+                        (exitVatReadB hacc) hEcs)
                       (callNotMade_depthLimit
                         (potMoveEncode_eq I.codeOwner I.source (joinThisWord I) (joinCallerWord I)
-                          (UInt256.mul (Stele.EVM.storageLoad
-                            (exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner
-                            ⟨4⟩) (joinWadWord I)) hmemSz rfl rfl)
-                        (by rw [exitSteleEvm2_env]; exact hdepth))))))
+                          (UInt256.mul ((exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I acc).storage.load ⟨4⟩) (joinWadWord I)) hmemSz rfl rfl)
+                        (by rw [setStorage_initState_env]; exact hdepth))))))
             · have hdepthLt : I.depth.val < 1024 :=
                 lt_of_le_of_ne (Nat.le_of_lt_succ I.depth.isLt) (fun h => hdepth (Fin.ext h))
               obtain ⟨σ_final, z, o, A_in, callGas, mem', aw', k', C', ⟨g'', A', hΘ⟩,
                 rd943, hosz⟩ := potExitX_postCall hmemSz hdepthLt hEcs rd927
               obtain ⟨σ'_stele, A'_stele, hcall, hAcc'⟩ :=
                 potExitCallBridge (A := A) (g := Sat256.ofUInt256 g) (σ'' := exitSigma'' σ I)
-                  (evm2_stele := exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I)
+                  (evm2_stele := exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I acc)
                   hmemSz exitSteleEvm2_env exitSteleEvm2_σ₀
-                  (exitAccPre) hdepth hΘ
+                  (exitAccPre hacc) hdepth hΘ
+              rw [_hperm] at hcall
               cases z
               · simp only [Bool.false_eq_true, if_false] at rd943
                 refine (potJoinX_failTailGen hosz rd943).reEquivExecutionRevert hcode hdispatch
                   (potDecode_exit_ok hsz36)
-                  (ExecFuncBody.execBlockRevert (potExitSteleDriverPie (hperm := _hperm) hwv
+                  (ExecFuncBody.execBlockRevert (execBlock_initState_of_threaded hacc <| potExitSteleDriverPie (hperm := _hperm) hex acc.storage (I := I) rfl hwv
                     (by rw [hpieB]; exact not_lt.mp hpieUf)
-                    (potExitSteleMulSeg (hperm := _hperm) (by rw [hPie1B]; exact not_lt.mp hPieUf)
-                      (exitTailFail exitSteleEvm2_codeOwner exitSteleEvm2_source rfl
+                    (potExitSteleMulSeg (hperm := _hperm) hex (exitPieSlots acc.storage I) (I := I) rfl (by rw [hPie1B]; exact not_lt.mp hPieUf)
+                      (exitTailFail (evm2 := exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I acc) exitSteleEvm2_codeOwner exitSteleEvm2_source rfl
                         (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
                           store_get_self])
                         (by simp) (by simp)
-                        (by rw [exitChiReadB]; exact not_le.mp hMulOvf) rfl
+                        (by rw [exitChiReadB hacc]; exact not_le.mp hMulOvf) rfl
                         (joinExtCodeNe (exitSigma'' σ I) (exitSteleEvm2 σ σ₀
-                          (Sat256.ofUInt256 g) A I) I (exitAccPre)
-                          (exitVatReadB) hEcs)
-                        (_hperm ▸ hcall)))))
+                          (Sat256.ofUInt256 g) A I acc) I (exitAccPre hacc)
+                          (exitVatReadB hacc) hEcs)
+                        hcall))))
               · simp only [if_true] at rd943
                 refine (potJoinX_successTailGen rd943).reEquivExecutionGen hcode
                   hdispatch (potDecode_exit_ok hsz36)
-                  (ExecFuncBody.execBlockOK (potExitSteleDriverPie (hperm := _hperm) hwv
+                  (ExecFuncBody.execBlockOK (execBlock_initState_of_threaded hacc <| potExitSteleDriverPie (hperm := _hperm) hex acc.storage (I := I) rfl hwv
                     (by rw [hpieB]; exact not_lt.mp hpieUf)
-                    (potExitSteleMulSeg (hperm := _hperm) (by rw [hPie1B]; exact not_lt.mp hPieUf)
-                      (exitTailSuccess exitSteleEvm2_codeOwner exitSteleEvm2_source rfl
+                    (potExitSteleMulSeg (hperm := _hperm) hex (exitPieSlots acc.storage I) (I := I) rfl (by rw [hPie1B]; exact not_lt.mp hPieUf)
+                      (exitTailSuccess (evm2 := exitSteleEvm2 σ σ₀ (Sat256.ofUInt256 g) A I acc) exitSteleEvm2_codeOwner exitSteleEvm2_source rfl
                         (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
                           store_get_self])
                         (by simp) (by simp)
-                        (by rw [exitChiReadB]; exact not_le.mp hMulOvf) rfl
+                        (by rw [exitChiReadB hacc]; exact not_le.mp hMulOvf) rfl
                         (joinExtCodeNe (exitSigma'' σ I) (exitSteleEvm2 σ σ₀
-                          (Sat256.ofUInt256 g) A I) I (exitAccPre)
-                          (exitVatReadB) hEcs)
-                        (_hperm ▸ hcall)))))
+                          (Sat256.ofUInt256 g) A I acc) I (exitAccPre hacc)
+                          (exitVatReadB hacc) hEcs)
+                        hcall))))
                   (by simpa using hAcc')
                   (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
                     (dvs := []) rfl (by native_decide) (by native_decide))
@@ -1245,29 +1206,29 @@ theorem potExitBodyAnyPerm {σ σ₀ A I} {g : UInt256}
     (hcode : I.code = potBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
-    (hsel : selIs I (potSelBytes 6)) :
+    (hsel : selIs I (potSelBytes 6))
+    (hexists : σ.get? I.codeOwner ≠ none) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   by_cases hperm : I.perm = true
-  · exact potExitBody hcode hsize hperm hwv hsel
+  · exact potExitBody hcode hsize hperm hwv hsel hexists
   replace hperm : I.perm = false := by simpa using hperm
   have hsz4 : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (potSelBytes 6) rfl hsel
   have hdispatch : dispatchMsg contract I.calldata = some exitTransition := potDispatchExit hsel
   have hreach := potReachExitBody (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
-  have hpieB : Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-      I.codeOwner (pieSlot (.address I.source)) = joinPie0 σ I := by
-    rw [storageLoad_eq_solcSlotWord, joinPieSlot_eq]
-    change solcSlotWord σ I (joinPieSlot I) = joinPie0 σ I
-    rfl
+  obtain ⟨acc, hacc⟩ := Option.ne_none_iff_exists'.1 hexists
+  have hex := codeOwnerExists_initState (σ₀ := σ₀) (g := Sat256.ofUInt256 g) (A := A) hacc
+  have hpieB : SlotMap.load acc.storage (pieSlot (.address I.source)) = joinPie0 σ I := by
+    rw [joinPieSlot_eq]; exact (solcSlotWord_of_get? hacc _).symm
   by_cases hsz36 : 36 ≤ I.calldata.size
   · obtain ⟨_, _, rd1602⟩ := potExitX_decoded hsz36 hsize hreach
     by_cases hpieUf : (joinPie0 σ I).toNat < (joinWadWord I).toNat
     · exact (potExitX_pieUnderflowReverts hpieUf rd1602).reEquivExecutionRevert hcode hdispatch
         (potDecode_exit_ok hsz36)
-        (potExitSteleRevertPie hwv (by rw [hpieB]; exact hpieUf))
+        (execTransitionBody_initState_of_threaded hacc <| potExitSteleRevertPie hex acc.storage (I := I) rfl hwv (by rw [hpieB]; exact hpieUf))
     · exact (permSplit_false hperm (potExitX_pieStoreSplit (not_lt.mp hpieUf) rd1602))
         |>.reEquivStaticHalt hcode hdispatch (potDecode_exit_ok hsz36)
-          (ExecFuncBody.execBlockStatic (potExitStelePieStatic hwv
+          (ExecFuncBody.execBlockStatic (execBlock_initState_of_threaded hacc <| potExitStelePieStatic hex acc.storage (I := I) rfl hwv
             (by rw [hpieB]; exact not_lt.mp hpieUf) hperm))
   · exact (potExitX_shortReverts hsz4 hsize (by omega) hreach).reEquivDecodingFailed hcode hdispatch
       (potDecode_exit_none_short hsz4 (by omega))

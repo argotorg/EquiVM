@@ -35,7 +35,7 @@ theorem flopFlopperAddressOf_eq_vowAddressReturnWord (evm : EVM.State) (I : Exec
       AccountAddress.ofUInt256 (solcAddressSlotWord ⟨3⟩ evm.accountMap I) := by
   rw [accountAddress_ofUInt256_eq_ofNat_toNat]
   simp [flopFlopperAddressOf, solcAddressSlotWord,
-    storageLoad_codeOwner_eq_solcSlotWordAt evm I ⟨3⟩ howner]
+    vowLoad_eq_solcSlotWordAt evm I ⟨3⟩ howner]
 
 theorem flopFlopperCode_pos_of_codeSize_ne (evm : EVM.State) (I : ExecutionEnv)
     (howner : evm.executionEnv.codeOwner = I.codeOwner)
@@ -145,7 +145,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
         rd1277, hcallSinEvmRaw, hoszSin⟩ :=
       RD.vowFlopSin0PostCall hreach hcodeSizeSinNE hdepthLt
     cases zSin
-    · let evmSinStele :=
+    · let evmSinStele : EVM.State :=
         { initState σ σ₀ (Sat256.ofUInt256 g) A I with
             accountMap := σ_sin
             substate := A_sin
@@ -172,7 +172,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
             accountMap := σ_sin
             substate := A_sin
         }
-      let evmSinStele := evmSinEvm
+      let evmSinStele : EVM.State := evmSinEvm
       have hcallSinStele :
           typedCallViaEVM config (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (EVM.address (kissVatAddress σ I)) "sin" 0 [.address I.codeOwner]
@@ -186,16 +186,15 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
               some [.int (Int.ofNat vatSin.toNat)] := by
           simpa [vatSin] using vatSinDecode_ok (o := outSin) ho32Sin
         have hslotLoad : ∀ slot : UInt256,
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner slot =
+            evmSinStele.storage.load slot =
               solcSlotWordAt slot σ_sin I := by
           intro slot
-          simp [evmSinStele, evmSinEvm, initState, Stele.EVM.storageLoad,
-            State.lookupAccount, Account.lookupStorage, solcSlotWordAt, solcSlotWord]
+          simp [evmSinStele, evmSinEvm, initState, storage_load_eq_solcSlotWord, solcSlotWordAt, solcSlotWord]
         let SinVal : UInt256 := solcSlotWordAt ⟨5⟩ σ_sin I
         let AshVal : UInt256 := solcSlotWordAt ⟨6⟩ σ_sin I
         let SumpVal : UInt256 := solcSlotWordAt ⟨9⟩ σ_sin I
         have hSinLoad :
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨5⟩ =
+            evmSinStele.storage.load ⟨5⟩ =
               SinVal := by
           simpa [SinVal] using hslotLoad ⟨5⟩
         by_cases hfreeUnder : vatSin.toNat < SinVal.toNat
@@ -251,7 +250,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
           RD.vowFlopFreeSinSubSuccess (vatSin := vatSin)
             (by simpa [vatSin] using rd1318) (by simpa [SinVal] using hfreeOk)
         have hAshLoad :
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨6⟩ =
+            evmSinStele.storage.load ⟨6⟩ =
               AshVal := by
           simpa [AshVal] using hslotLoad ⟨6⟩
         by_cases hdebtUnder : freeSin.toNat < AshVal.toNat
@@ -266,7 +265,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
           RD.vowFlopDebtSubSuccess (freeSin := freeSin)
             rd1325 (by simpa [AshVal] using hdebtOk)
         have hSumpLoad :
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨9⟩ =
+            evmSinStele.storage.load ⟨9⟩ =
               SumpVal := by
           simpa [SumpVal] using hslotLoad ⟨9⟩
         by_cases hinsuff : flopDebt.toNat < SumpVal.toNat
@@ -289,7 +288,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
             hcallSinStele
           simpa [evmSinStele, initState, solcSlotWordAt, solcSlotWord] using h
         have hvatLoadSin :
-            Stele.EVM.storageLoad evmSinStele evmSinStele.executionEnv.codeOwner ⟨1⟩ =
+            evmSinStele.storage.load ⟨1⟩ =
               solcSlotWordAt ⟨1⟩ σ I := by
           rw [hslotLoad, hSlotSteleStatic]
         have hVatAddrSin : kissVatAddress σ_sin I = kissVatAddress σ I := by
@@ -373,7 +372,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
           simpa [evmDaiEvmIn, initState] using hdepthNeI
         obtain ⟨A_dai_stele, hcallDaiSteleRaw⟩ :=
           typedCallViaEVM_zero_setSubstate hcallDaiEvm hdepthNeDai evmSinStele.substate
-        let evmDaiStele :=
+        let evmDaiStele : EVM.State :=
           { evmSinStele with
               accountMap := σ_dai
               substate := A_dai_stele
@@ -428,21 +427,20 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
               have hzeroNat : vatDai.toNat = 0 := not_not.mp hvatDaiNonzero
               simpa using hzeroNat
             have hslotDaiLoad : ∀ slot : UInt256,
-                Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner slot =
+                evmDaiStele.storage.load slot =
                   solcSlotWordAt slot σ_dai I := by
               intro slot
               simp [evmDaiStele, evmSinStele, evmSinEvm, initState,
-                Stele.EVM.storageLoad, State.lookupAccount,
-                Account.lookupStorage,
+                storage_load_eq_solcSlotWord,
                 solcSlotWordAt, solcSlotWord]
             let AshValDai : UInt256 := solcSlotWordAt ⟨6⟩ σ_dai I
             let SumpValDai : UInt256 := solcSlotWordAt ⟨9⟩ σ_dai I
             have hAshLoadDai :
-                Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨6⟩ =
+                evmDaiStele.storage.load ⟨6⟩ =
                   AshValDai := by
               simpa [AshValDai] using hslotDaiLoad ⟨6⟩
             have hSumpLoadDai :
-                Stele.EVM.storageLoad evmDaiStele evmDaiStele.executionEnv.codeOwner ⟨9⟩ =
+                evmDaiStele.storage.load ⟨9⟩ =
                   SumpValDai := by
               simpa [SumpValDai] using hslotDaiLoad ⟨9⟩
             by_cases hover :
@@ -460,29 +458,28 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
             let AshNew : UInt256 := AshValDai + SumpValDai
             let σAshEvm : AccountMap := sstoreAccountMap I.codeOwner σ_dai ⟨6⟩ AshNew
             let evmAshStele :=
-              Stele.EVM.storageStore evmDaiStele evmDaiStele.executionEnv.codeOwner
-                ⟨6⟩ AshNew
+              evmDaiStele.setStorage (evmDaiStele.storage.store ⟨6⟩ AshNew)
             have rflAsh : Eq σAshEvm evmAshStele.accountMap := by
               simp [σAshEvm, evmAshStele, evmDaiStele, evmSinStele, evmSinEvm,
-                initState, storageStore_accountMap]
+                initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage]
             have hslotAshLoad : ∀ slot : UInt256,
-                Stele.EVM.storageLoad evmAshStele evmAshStele.executionEnv.codeOwner slot =
+                evmAshStele.storage.load slot =
                   solcSlotWordAt slot σAshEvm I := by
               intro slot
               have howner : evmAshStele.executionEnv.codeOwner = I.codeOwner := by
                 simp [evmAshStele, evmDaiStele, evmSinStele, evmSinEvm, initState,
-                  storageStore_executionEnv]
+                  setStorage_executionEnv]
               simpa [evmAshStele, evmDaiStele, evmSinStele, evmSinEvm,
-                σAshEvm, AshNew, initState, storageStore_accountMap] using
-                storageLoad_codeOwner_eq_solcSlotWordAt evmAshStele I slot howner
+                σAshEvm, AshNew, initState, setStorage_storage_store_accountMap, setStorage_store_setStorage, setStorage_store_accountMap, -setStorage_setStorage] using
+                vowLoad_eq_solcSlotWordAt evmAshStele I slot howner
             let DumpVal : UInt256 := solcSlotWordAt ⟨8⟩ σAshEvm I
             let SumpValKick : UInt256 := solcSlotWordAt ⟨9⟩ σAshEvm I
             have hDumpLoadAsh :
-                Stele.EVM.storageLoad evmAshStele evmAshStele.executionEnv.codeOwner ⟨8⟩ =
+                evmAshStele.storage.load ⟨8⟩ =
                   DumpVal := by
               simpa [DumpVal] using hslotAshLoad ⟨8⟩
             have hSumpLoadAsh :
-                Stele.EVM.storageLoad evmAshStele evmAshStele.executionEnv.codeOwner ⟨9⟩ =
+                evmAshStele.storage.load ⟨9⟩ =
                   SumpValKick := by
               simpa [SumpValKick] using hslotAshLoad ⟨9⟩
             have hTargetAshEq :
@@ -532,7 +529,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
                 simpa [rflAsh] using hcodeSizeKick
               have hownerAshStele : evmAshStele.executionEnv.codeOwner = I.codeOwner := by
                 simp [evmAshStele, evmDaiStele, evmSinStele, evmSinEvm, initState,
-                  storageStore_executionEnv]
+                  setStorage_executionEnv]
               have hflopperNoCode :
                   (UInt256.ofNat
                     ((evmAshStele.lookupAccount (flopFlopperAddressOf evmAshStele)).option 0
@@ -559,7 +556,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
               simpa [rflAsh] using hcodeSizeKickNE
             have hownerAshStele : evmAshStele.executionEnv.codeOwner = I.codeOwner := by
               simp [evmAshStele, evmDaiStele, evmSinStele, evmSinEvm, initState,
-                storageStore_executionEnv]
+                setStorage_executionEnv]
             have hflopperCode :
                 0 < (UInt256.ofNat
                   ((evmAshStele.lookupAccount (flopFlopperAddressOf evmAshStele)).option 0
@@ -615,9 +612,10 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
             have hKickInput : evmKickSteleBase = evmKickEvmIn := by
               cases hFind : σ_dai.get? I.codeOwner <;>
                 simp [-Std.ExtTreeMap.get?_eq_getElem?, evmKickSteleBase, evmKickEvmIn, evmAshStele, evmDaiStele,
-                  evmSinStele, evmSinEvm, initState, Stele.EVM.storageStore,
+                  evmSinStele, evmSinEvm, initState, EVM.State.setStorage, EVM.State.storage, SlotMap.store,
                   State.setAccount, State.lookupAccount, σAshEvm, sstoreAccountMap,
-                  Account.updateStorage, Option.option, hFind]
+                  Account.updateStorage, Option.option, hFind] <;>
+                (split <;> rfl)
             have hcallKickSteleBase :
                 typedCallViaEVM config evmKickSteleBase
                   (EVM.address (flopFlopperAddressOf evmAshStele)) "kick" 0
@@ -629,7 +627,7 @@ theorem vowFlopBody {σ σ₀ A I} {g : UInt256}
               simpa [hKickInput, evmKickEvmOut, evmKickEvmIn] using hcallKickEvm
             have hdepthNeBaseKick : evmKickSteleBase.executionEnv.depth ≠ 1024 := by
               simpa [evmKickSteleBase, evmAshStele, evmDaiStele, evmSinStele, evmSinEvm, initState,
-                storageStore_executionEnv] using hdepthNeI
+                setStorage_executionEnv] using hdepthNeI
             obtain ⟨A_kick_stele, hcallKickSteleRaw⟩ :=
               typedCallViaEVM_zero_setSubstate hcallKickSteleBase hdepthNeBaseKick
                 evmAshStele.substate

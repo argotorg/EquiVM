@@ -53,7 +53,7 @@ theorem poolProtocolFeeStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {
   · rw [if_neg hp]
     have hr := poolManagerBlocks.poolManager_block_3855 hstack (Bool.eq_true_of_not_eq_false hp) h
     have hword : solcSlotWordAt (poolSlot id) evm.accountMap I = poolSlot0Word evm id :=
-      (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
+      (storage_load_eq_solcSlotWordAt evm I _ hI).symm
     change RDret _ _ _ (sstoreAccountMap I.codeOwner evm.accountMap (poolSlot id)
       (UInt256.lor (UInt256.land protocolFeeClearMask (solcSlotWordAt (poolSlot id) evm.accountMap I))
         (UInt256.land (UInt256.shiftLeft fee (UInt256.ofNat 184))
@@ -62,7 +62,7 @@ theorem poolProtocolFeeStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {
     have hm : (poolSetProtocolPost evm id fee).accountMap =
         sstoreAccountMap I.codeOwner evm.accountMap (poolSlot id)
           (slot0ProtocolFeeWord (poolSlot0Word evm id) fee) := by
-      rw [poolSetProtocolPost, storageStore_accountMap, hI]
+      rw [poolSetProtocolPost, setStorage_storage_store_accountMap, hI]
     rw [hm]
     exact hr
 
@@ -81,7 +81,7 @@ theorem poolProtocolFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm :
     poolSetProtocolTraceResult v I g s0 evm id fee := by
   have hword : slot0SqrtPriceWord (solcSlotWordAt (poolSlot id) evm.accountMap I) = poolSqrtPriceWord evm id := by
     unfold poolSqrtPriceWord poolSlot0Word
-    rw [storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])]
+    rw [storage_load_eq_solcSlotWordAt evm I _ hI]
   have hcheck := poolCheckTrace v (by simp; omega)
     (by rw [deployedRuntime_jumps]; jump_dest) h
   rw [hword] at hcheck

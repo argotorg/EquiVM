@@ -76,7 +76,7 @@ theorem tickLowerStoreExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     have hI' := (tickLiquidityStore_env evm id lower gross net).trans hI
     have hload : solcSlotWordAt (tickSlot id (EVM.signed upper)) (tickLiquidityStore evm id lower gross net).accountMap I =
         tickFieldWord (tickLiquidityStore evm id lower gross net) id (EVM.signed upper) .liquidityPacked :=
-      (storageLoad_codeOwner_eq_solcSlotWordAt _ I _ (by rw [hI'])).symm
+      (storage_load_eq_solcSlotWordAt _ I _ hI').symm
     dsimp only [solcSlotWordAt, solcSlotWord] at hload
     rw [hload] at rd1
     exact ⟨k1, C1, rd1⟩

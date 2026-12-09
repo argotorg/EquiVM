@@ -23,7 +23,7 @@ def storeUserBasicSlot (s : SlotMap) (addr : AccountAddress) (basic : UserBasicD
 
 theorem setStorage_storeUserBasicSlot (evm : EVM.State) (addr : AccountAddress)
     (basic : UserBasicData) :
-    Stele.EVM.setStorage evm (storeUserBasicSlot (Stele.EVM.storage evm) addr basic) =
+    evm.setStorage (storeUserBasicSlot evm.storage addr basic) =
       storeUserBasic evm addr basic := by
   simp only [storeUserBasicSlot, storeUserBasic, setStorage_storePackedSlot,
     setStorage_storage]

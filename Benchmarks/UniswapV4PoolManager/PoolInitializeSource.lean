@@ -13,7 +13,7 @@ theorem poolInitialize_lookup : lookupCallable? contract "Pool_initialize" =
 def poolInitializeWord (price tick fee : UInt256) : UInt256 :=
   slot0LPFeeWord (slot0SetTickWord (slot0SetSqrtWord ⟨0⟩ price) tick) fee
 def poolInitializePost (evm : EVM.State) (id price tick fee : UInt256) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (poolSlot id) (poolInitializeWord price tick fee)
+  evm.setStorage (evm.storage.store (poolSlot id) (poolInitializeWord price tick fee))
 def poolInitializeTailResult (f : Frame) (evm : EVM.State) (id price tick fee : UInt256) : ExecResult :=
   if evm.executionEnv.perm = false then .staticViolation else
     .returned f (poolInitializePost evm id price tick fee) (some [.int (EVM.signed tick)])

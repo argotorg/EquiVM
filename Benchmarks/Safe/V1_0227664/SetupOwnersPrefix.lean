@@ -19,10 +19,10 @@ theorem safeSetupOwnersLength (p : SetupOwnersInput) (evm : EVM.State) :
 
 theorem safeSetupOwnersUninitialized (p : SetupOwnersInput) (evm : EVM.State) :
     evalExpr? config p.frame evm (eqE (.storage thresholdRef) (.intLit 0)) =
-      .ok (.bool (decide ((storedThreshold evm).toNat = 0))) := by
+      .ok (.bool (decide ((storedThreshold evm.storage).toNat = 0))) := by
   have h : evalExpr? config p.frame evm (.storage thresholdRef) =
-      .ok (.int (Int.ofNat (storedThreshold evm).toNat)) :=
-    safeEvalStoredThreshold evm p.args (by
+      .ok (.int (Int.ofNat (storedThreshold evm.storage).toNat)) :=
+    safeEvalStoredThreshold evm rfl p.args (by
       simp [SetupOwnersInput.args, Std.HashMap.getElem?_insert, Std.HashMap.getElem_insert])
   rw [eqE, evalExpr_binary_nonshort (by decide) (by decide), h]
   simp [evalExpr?, evalBinaryOp?, EvalResult.bind, bind, pure]
@@ -45,7 +45,7 @@ theorem safeSetupOwnersNonzero (p : SetupOwnersInput) (evm : EVM.State) :
   simp only [beq_iff_eq, Value.int.injEq, decide_eq_true_eq, Int.natCast_eq_zero]
 
 theorem safeSetupOwnersPrefix (p : SetupOwnersInput) (evm : EVM.State) {result : ExecResult}
-    (hz : (storedThreshold evm).toNat = 0) (hle : p.threshold.toNat ≤ p.owners.length)
+    (hz : (storedThreshold evm.storage).toNat = 0) (hle : p.threshold.toNat ≤ p.owners.length)
     (hne : p.threshold.toNat ≠ 0)
     (htail : ExecBlock config { contract := contract, locals := p.loopLocals } evm
       (setupOwnersFunction.body.drop 6) result) :
@@ -67,13 +67,13 @@ theorem safeSetupOwnersPrefix (p : SetupOwnersInput) (evm : EVM.State) {result :
   simpa only [List.length_map] using h
 
 theorem safeSetupOwnersAlreadyInitialized (p : SetupOwnersInput) (evm : EVM.State)
-    (hz : (storedThreshold evm).toNat ≠ 0) :
+    (hz : (storedThreshold evm.storage).toNat ≠ 0) :
     ExecFuncBody config p.frame evm setupOwnersFunction.body .reverted :=
   .execBlockRevert (.consRevert (.requireFalse (by
     simpa only [hz, decide_false] using safeSetupOwnersUninitialized p evm)))
 
 theorem safeSetupOwnersThresholdTooLarge (p : SetupOwnersInput) (evm : EVM.State)
-    (hz : (storedThreshold evm).toNat = 0) (hle : ¬p.threshold.toNat ≤ p.owners.length) :
+    (hz : (storedThreshold evm.storage).toNat = 0) (hle : ¬p.threshold.toNat ≤ p.owners.length) :
     ExecFuncBody config p.frame evm setupOwnersFunction.body .reverted :=
   .execBlockRevert (.consNormal (.requireTrue (by
       simpa only [hz, decide_true] using safeSetupOwnersUninitialized p evm))
@@ -81,7 +81,7 @@ theorem safeSetupOwnersThresholdTooLarge (p : SetupOwnersInput) (evm : EVM.State
       simpa only [hle, decide_false] using safeSetupOwnersBound p evm))))
 
 theorem safeSetupOwnersThresholdZero (p : SetupOwnersInput) (evm : EVM.State)
-    (hz : (storedThreshold evm).toNat = 0) (hle : p.threshold.toNat ≤ p.owners.length)
+    (hz : (storedThreshold evm.storage).toNat = 0) (hle : p.threshold.toNat ≤ p.owners.length)
     (hne : p.threshold.toNat = 0) :
     ExecFuncBody config p.frame evm setupOwnersFunction.body .reverted :=
   .execBlockRevert (.consNormal (.requireTrue (by

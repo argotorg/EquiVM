@@ -73,7 +73,7 @@ theorem weth9BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     ExecTransitionBody config contract evm (balanceOfStore I) balanceOfTransition.body
       (.returned { contract := contract, locals := balanceOfStore I } evm
         (some [(.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (balanceOfStorageSlot I)).toNat))])) := by
   exact ExecFuncBody.execBlockRet <|
     (ABlock.start.requireStep (evalCallvalueEq_true h)).returns (by
@@ -85,7 +85,7 @@ theorem weth9BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (t := .int uint256Int)
         (loc := wordLoc (balanceOfStorageSlot I))
         (value := .int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (balanceOfStorageSlot I)).toNat))
         (hbase := by simp [balanceOfStore, balanceOfRef])
         (her := by
@@ -98,7 +98,7 @@ theorem weth9BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
         (hloc := by rfl)
         (hload := by
           simpa [wordLoc, uint256Loc, uint256Int] using
-            storageLocLoad_uint256_own evm (balanceOfStorageSlot I))])
+            storageLocLoad_uint256 evm.storage (balanceOfStorageSlot I))])
 
 /-! ## EVM trace -/
 
@@ -179,10 +179,10 @@ theorem weth9BalanceOfBodyCoreOk {σ σ₀ A I} {g : UInt256}
           (.returned { contract := contract, locals := balanceOfStore I }
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (some [(.int (Int.ofNat (balanceOfWord σ I).toNat))])) := by
-      simpa [balanceOfWord, balanceOfStorageSlot, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using
-        weth9BalanceOfBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
-          (by simp only [initState]; exact hwv)
+      have hb := weth9BalanceOfBodyReturns (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+        (by simp only [initState]; exact hwv)
+      rw [storage_initState_load] at hb
+      exact hb
     exact weth9ReEquivExecGen hcode
       (weth9BalanceOfX_ok (g := Sat256.ofUInt256 g) hcode hwv hsz36 hsize hsel)
       hdisp (weth9Decode_balanceOf_ok hsz36) hbody rfl

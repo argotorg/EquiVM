@@ -25,18 +25,18 @@ namespace Benchmarks.Dss.StairstepExponentialDecrease
 theorem stairstepExponentialDecreaseCorrect :
     runtimeRefinement config stairstepExponentialDecreaseBytecode contract := by
   refine runtimeRefinement.intro ?_
-  intro σ σ₀ g A I hcode hsize _hacc
+  intro σ σ₀ g A I hcode hsize hexists
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hcut : selIs I (stairstepSelBytes 0)
     · exact stairstepCutBody hcode hsize hwv hcut
     · by_cases hdeny : selIs I (stairstepSelBytes 1)
-      · exact stairstepDenyBodyAnyPerm hcode hsize hwv hdeny
+      · exact stairstepDenyBodyAnyPerm hcode hsize hwv hdeny hexists
       · by_cases hfile : selIs I (stairstepSelBytes 2)
-        · exact stairstepFileBody hcode hsize hwv hfile
+        · exact stairstepFileBody hcode hsize hwv hfile hexists
         · by_cases hprice : selIs I (stairstepSelBytes 3)
           · exact stairstepPriceBody hcode hsize hwv hprice
           · by_cases hrely : selIs I (stairstepSelBytes 4)
-            · exact stairstepRelyBodyAnyPerm hcode hsize hwv hrely
+            · exact stairstepRelyBodyAnyPerm hcode hsize hwv hrely hexists
             · by_cases hstep : selIs I (stairstepSelBytes 5)
               · exact stairstepStepBody hcode hsize hwv hstep
               · by_cases hwards : selIs I (stairstepSelBytes 6)

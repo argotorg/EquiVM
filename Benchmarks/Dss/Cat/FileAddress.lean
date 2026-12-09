@@ -184,9 +184,10 @@ theorem evalExpr_fileAddressWhatEq_false {evm : EVM.State} {I : ExecutionEnv}
 
 theorem assign_fileAddressVowStorage (evm : EVM.State) {locals : Store} (data : UInt256)
     (hbase : locals.get? "vow" = none) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨4⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨4⟩)
-        (UInt256.land solcAddrMask data))
+    let evm' := evm.setStorage
+      (evm.storage.store ⟨4⟩
+        (setAddressOffset0Word (evm.storage.load ⟨4⟩)
+          (UInt256.land solcAddrMask data)))
     assignStorageRef? config { contract := contract, locals := locals } evm
       .storage vowRef (.address (AccountAddress.ofNat data.toNat)) =
         .ok ({ contract := contract, locals := locals }, evm') := by
@@ -201,13 +202,15 @@ theorem assign_fileAddressVowStorage (evm : EVM.State) {locals : Store} (data : 
         .ok { base := "vow", steps := [] } := by
     simp [vowRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
   have hstore :
-      (storageLocStore (Stele.EVM.storage evm) (addrLoc ⟨4⟩)
-          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map (Stele.EVM.setStorage evm) =
-        some evm' := by
-    simpa [addrLoc, evm'] using
-      storageLocStore_address_offset0_own evm ⟨4⟩ (UInt256.land solcAddrMask data) (by
-        rw [u256_land_comm solcAddrMask data]
-        exact solcAddrMask_result_canonical data)
+      (storageLocStore evm.storage (addrLoc ⟨4⟩)
+          (.address (AccountAddress.ofNat (UInt256.land solcAddrMask data).toNat))).map
+        evm.setStorage = some evm' :=
+    storageLocStore_plain (by
+      simpa [addrLoc] using
+        storageLocStore_address_offset0 evm.storage ⟨4⟩
+          (UInt256.land solcAddrMask data) (by
+            rw [u256_land_comm solcAddrMask data]
+            exact solcAddrMask_result_canonical data))
   exact assignStorageRef_storage_scalar_value (hbackend := rfl)
     (ty := .elem .address) (loc := addrLoc ⟨4⟩) (hleaf := by exact Or.inl ⟨_, rfl⟩)
     (hbase := hbase)
@@ -224,8 +227,10 @@ theorem fileAddressVowSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileAddressWhat I = fileAddressVowBytes) :
     let locals := fileAddressLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨4⟩) (fileAddressDataKey I))
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨4⟩
+        (setAddressOffset0Word (evm0.storage.load ⟨4⟩)
+          (fileAddressDataKey I)))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -276,8 +281,10 @@ theorem fileAddressVowSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileAddressLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩
-      (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨4⟩) (fileAddressDataKey I))
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨4⟩
+        (setAddressOffset0Word (evm0.storage.load ⟨4⟩)
+          (fileAddressDataKey I)))
     ExecTransitionBody config contract evm0 locals fileAddressTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (fileAddressVowSourceBodySplit (σ₀ := σ₀) (A := A) (g := g)
@@ -690,8 +697,10 @@ theorem catFileAddressBodyCore
       simpa [callerSlot, catCallerWardsSlot, solcSlotWordAt] using hauthEvm
     by_cases hvow : fileAddressWhat I = fileAddressVowBytes
     · let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-      let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩
-        (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨4⟩) (fileAddressDataKey I))
+      let evm1 := evm0.setStorage
+        (evm0.storage.store ⟨4⟩
+          (setAddressOffset0Word (evm0.storage.load ⟨4⟩)
+            (fileAddressDataKey I)))
       have hbody (hperm : I.perm = true) :
           ExecTransitionBody config contract evm0 locals fileAddressTransition.body
             (.returned { contract := contract, locals := locals } evm1 none) := by
@@ -710,18 +719,13 @@ theorem catFileAddressBodyCore
           sstoreAccountMap I.codeOwner σ ⟨4⟩
             (setAddressOffset0Word (solcSlotWord σ I ⟨4⟩) (fileAddressDataKey I)) =
             evm1.accountMap := by
-        have hsl : Stele.EVM.storageLoad evm0 I.codeOwner ⟨4⟩ = solcSlotWord σ I ⟨4⟩ := by
-          simp [evm0, initState, Stele.EVM.storageLoad, State.lookupAccount,
-            Account.lookupStorage, solcSlotWord]
         have hEq :
             evm1.accountMap =
               sstoreAccountMap I.codeOwner σ ⟨4⟩
                 (setAddressOffset0Word (solcSlotWord σ I ⟨4⟩) (fileAddressDataKey I)) := by
-          show (Stele.EVM.storageStore evm0 I.codeOwner ⟨4⟩
-              (setAddressOffset0Word (Stele.EVM.storageLoad evm0 I.codeOwner ⟨4⟩)
-                (fileAddressDataKey I))).accountMap = _
-          rw [storageStore_accountMap, hsl]
-          simp [evm0, initState]
+          simp only [evm1]
+          rw [setStorage_storage_store_accountMap, storage_load_eq_solcSlotWord]
+          rfl
         exact hEq.symm
       exact hret.reEquivExecutionGen hcode hdispatch hdecode (hbody hperm)
         haccounts henc

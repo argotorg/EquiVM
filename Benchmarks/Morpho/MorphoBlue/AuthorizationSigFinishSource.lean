@@ -7,9 +7,10 @@ namespace Benchmarks.Morpho.MorphoBlue
 set_option maxRecDepth 1000
 
 def storeAuthorizationEnabled (evm : EVM.State) (a : AuthorizationWords) : EVM.State :=
-  EVM.storageStore evm evm.executionEnv.codeOwner (authorizationSlot a.authorizer a.authorized)
-    (setBoolOffset0Word (EVM.storageLoad evm evm.executionEnv.codeOwner
-      (authorizationSlot a.authorizer a.authorized)) a.enabled)
+  evm.setStorage (evm.storage.store
+    (authorizationSlot a.authorizer a.authorized)
+    (setBoolOffset0Word (evm.storage.load
+      (authorizationSlot a.authorizer a.authorized)) a.enabled))
 
 theorem morphoAuthorizationSourceFinish {a cd locals} (hl : AuthorizationLocals a cd locals)
     (imms : Store) (evm : EVM.State) (hc : a.Canonical)
@@ -39,7 +40,7 @@ theorem morphoAuthorizationSourceFinish {a cd locals} (hl : AuthorizationLocals 
   · apply ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr hperm) (h2 evm)
       (assignMorphoIsAuthorized evm locals imms _ _ a.authorizer a.authorized a.enabled
         hl.authorized (h0 evm) (h1 evm) hc.1 hc.2.1))
-    apply ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv] using hperm) (vals := [.address evm.executionEnv.source,
+    apply ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [setStorage_executionEnv] using hperm) (vals := [.address evm.executionEnv.source,
       .address (AccountAddress.ofNat a.authorizer.toNat), .address (AccountAddress.ofNat a.authorized.toNat),
       wordToElem .bool a.enabled]) ?_)
     · apply ExecBlock.consReturn (ExecStmt.return ?_)
@@ -50,15 +51,17 @@ theorem morphoAuthorizationSourceFinish {a cd locals} (hl : AuthorizationLocals 
       dsimp only [storeAuthorizationEnabled] at hr
       simp [evalExprs?, hr, bind, EvalResult.bind, pure]
     · simp only [evalExprs?, h0, h1, h2, evalExpr?, envValue, pure, bind, EvalResult.bind,
-        storageStore_executionEnv]
+        setStorage_executionEnv]
   · simp only [evalExprs?, h0, h3, evalExpr?, envValue, pure, bind, EvalResult.bind]
 
 
 theorem authorizationFinalSourceState {s0 ee σ evm} (hs : SourceState s0 ee σ evm)
     (a : AuthorizationWords) :
     SourceState s0 ee (authorizationFinalAccounts a σ ee) (storeAuthorizationEnabled evm a) := by
-  have hw := hs.readModifyWrite (authorizationSlot a.authorizer a.authorized)
+  have h := setStorage_slotUpdate_accountMap evm (authorizationSlot a.authorizer a.authorized)
     (fun old ↦ setBoolOffset0Word old a.enabled)
-  simpa only [storeAuthorizationEnabled, authorizationFinalAccounts, solcSlotWordAt] using hw
+  refine ⟨(setStorage_σ₀ _ _).trans hs.world, (setStorage_executionEnv _ _).trans hs.env, ?_⟩
+  rw [storeAuthorizationEnabled, h, hs.env, ← hs.accounts]
+  rfl
 
 end Benchmarks.Morpho.MorphoBlue

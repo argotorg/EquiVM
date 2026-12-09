@@ -85,7 +85,7 @@ abbrev cageLocalsAfterHealRet
 abbrev cageVatAddressOf (evm : EVM.State) : AccountAddress :=
   AccountAddress.ofNat
     (UInt256.land
-      (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩)
+      (evm.storage.load ⟨1⟩)
       solcAddrMask).toNat
 
 def cageFlopperCageStmts : List Stmt :=

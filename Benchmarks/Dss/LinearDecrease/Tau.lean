@@ -60,8 +60,7 @@ theorem stairstepTauBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (tauWord σ I).toNat))])) := by
-    simpa [tauTransition, tauWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       stairstepUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := tauRef) (er := ({ base := "tau", steps := [] } : EvaledStorageRef))
@@ -69,6 +68,8 @@ theorem stairstepTauBodyCore
         (by simp only [initState]; exact hwv) (by simp [tauRef])
         (by simp [evalStorageRef, evalStorageRefSteps, tauRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [tauTransition, tauWord, solcSlotWordAt] using h
   exact stairstepUint256GetterBodyCore (entry := stairstepTauEntryPc)
     (returnPc := ⟨175⟩) (routine := ⟨981⟩) (slot := ⟨1⟩)
     hcode hdispatch hdecode hreach

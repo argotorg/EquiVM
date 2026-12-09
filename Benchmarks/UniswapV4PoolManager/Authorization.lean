@@ -13,9 +13,17 @@ set_option maxRecDepth 2000000
 
 def ownerAuthorized (evm : EVM.State) : Prop :=
   accountWord evm.executionEnv.source =
-    UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) solcAddrMask
+    UInt256.land (evm.storage.load ⟨0⟩) solcAddrMask
 
 instance (evm : EVM.State) : Decidable (ownerAuthorized evm) := inferInstanceAs (Decidable (_ = _))
+
+theorem ownerAuthorized_initState_iff {σ σ₀ : AccountMap} {g : Sat256} {A : Substate}
+    {I : ExecutionEnv} :
+    ownerAuthorized (initState σ σ₀ g A I) ↔
+      accountWord I.source = UInt256.land (solcSlotWordAt ⟨0⟩ σ I) solcAddrMask := by
+  unfold ownerAuthorized
+  rw [storage_initState_load]
+  try rfl
 
 theorem ownerGuard_eval {f : Frame} {evm : EVM.State}
     (hf : f.contract = contract) (hbase : f.locals.get? "owner" = none) :

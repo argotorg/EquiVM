@@ -54,8 +54,7 @@ theorem potChiBodyCore
         (.returned { contract := contract, locals := ∅ }
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (chiWord σ I).toNat))])) := by
-    simpa [chiTransition, chiWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    have h :=
       potUint256GetterBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (ref := chiRef) (er := ({ base := "chi", steps := [] } : EvaledStorageRef))
@@ -63,6 +62,8 @@ theorem potChiBodyCore
         (by simp only [initState]; exact hwv) (by simp [chiRef])
         (by simp [evalStorageRef, evalStorageRefSteps, chiRef, EvalResult.bind, pure, bind])
         (by decide) (by rfl)
+    rw [storage_initState_load] at h
+    simpa [chiTransition, chiWord, solcSlotWordAt] using h
   exact potUint256GetterBodyCore (entry := ⟨629⟩) (returnPc := ⟨341⟩)
     (routine := ⟨2137⟩) (slot := ⟨4⟩)
     hcode hdispatch hdecode hreach

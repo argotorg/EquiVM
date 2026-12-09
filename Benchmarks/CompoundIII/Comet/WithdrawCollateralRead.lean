@@ -57,7 +57,7 @@ theorem cometWithdrawCollateralRead {v : CometWithExtendedAssetListImmutables}
     (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
   change RD _ _ _ _ _ (withdrawCollateralBalanceStack src recipient asset amount
     (low128 (solcSlotWord σ ee (userCollateralSlot src asset))) ret R) _ _ _ _ _ _ at r3
-  rw [← hs.storageRead] at r3
+  rw [← hs.slotRead] at r3
   exact ⟨_, _, _, r3⟩
 
 def withdrawCollateralSubStack (src recipient asset : AccountAddress)
@@ -101,7 +101,7 @@ theorem cometWithdrawCollateralTotalRead {v : CometWithExtendedAssetListImmutabl
     (withdrawCollateralTotalStack src recipient asset amount balance next
       (low128 (solcSlotWord σ ee (totalsCollateralSlot asset))) ret R)
     (twoWordHashMem (EVM.word asset.val) ⟨2⟩ mem) _ _ _ _ _ at r1
-  rw [← hs.storageRead] at r1
+  rw [← hs.slotRead] at r1
   exact ⟨_, _, _, r1⟩
 
 end Benchmarks.CompoundIII.Comet

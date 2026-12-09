@@ -131,34 +131,28 @@ theorem resolveStorageRef_yankMove_bid (evm : EVM.State) (I : ExecutionEnv) :
   simp [contract, storageDecls, storageTypeAt?, storageTypeStep?, BidStructTy,
     EvalResult.ofOption, EvalResult.bind, bind, pure]
 
-def yankDeleteAfterBid (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore evm evm.executionEnv.codeOwner (auctionBidSlot (yankIdWord I)) ⟨0⟩
+/-- The storage maps after each step of `delete bids[id]`: the `bid` and `lot` words, then the
+`guy`, `tic` and `end` fields of the packed slot, in declaration order. -/
+def yankDeleteAfterBid (s : SlotMap) (id : UInt256) : SlotMap :=
+  s.store (auctionBidSlot id) ⟨0⟩
 
-def yankDeleteAfterLot (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (yankDeleteAfterBid evm I)
-    (yankDeleteAfterBid evm I).executionEnv.codeOwner (auctionLotSlot (yankIdWord I)) ⟨0⟩
+def yankDeleteAfterLot (s : SlotMap) (id : UInt256) : SlotMap :=
+  (yankDeleteAfterBid s id).store (auctionLotSlot id) ⟨0⟩
 
-def yankDeleteAfterGuy (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (yankDeleteAfterLot evm I)
-    (yankDeleteAfterLot evm I).executionEnv.codeOwner (auctionPackedSlot (yankIdWord I))
-    (setAddressOffset0Word
-      (Stele.EVM.storageLoad (yankDeleteAfterLot evm I)
-        (yankDeleteAfterLot evm I).executionEnv.codeOwner (auctionPackedSlot (yankIdWord I)))
-      ⟨0⟩)
+def yankDeleteAfterGuy (s : SlotMap) (id : UInt256) : SlotMap :=
+  (yankDeleteAfterLot s id).store (auctionPackedSlot id)
+    (setAddressOffset0Word ((yankDeleteAfterLot s id).load (auctionPackedSlot id)) ⟨0⟩)
 
-def yankDeleteAfterTic (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (yankDeleteAfterGuy evm I)
-    (yankDeleteAfterGuy evm I).executionEnv.codeOwner (auctionPackedSlot (yankIdWord I))
-    (clearUint48Offset20Word
-      (Stele.EVM.storageLoad (yankDeleteAfterGuy evm I)
-        (yankDeleteAfterGuy evm I).executionEnv.codeOwner (auctionPackedSlot (yankIdWord I))))
+def yankDeleteAfterTic (s : SlotMap) (id : UInt256) : SlotMap :=
+  (yankDeleteAfterGuy s id).store (auctionPackedSlot id)
+    (clearUint48Offset20Word ((yankDeleteAfterGuy s id).load (auctionPackedSlot id)))
+
+def yankDeleteSlots (s : SlotMap) (id : UInt256) : SlotMap :=
+  (yankDeleteAfterTic s id).store (auctionPackedSlot id)
+    (clearUint48Offset26Word ((yankDeleteAfterTic s id).load (auctionPackedSlot id)))
 
 def yankDeletePostState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
-  Stele.EVM.storageStore (yankDeleteAfterTic evm I)
-    (yankDeleteAfterTic evm I).executionEnv.codeOwner (auctionPackedSlot (yankIdWord I))
-    (clearUint48Offset26Word
-      (Stele.EVM.storageLoad (yankDeleteAfterTic evm I)
-        (yankDeleteAfterTic evm I).executionEnv.codeOwner (auctionPackedSlot (yankIdWord I))))
+  evm.setStorage (yankDeleteSlots evm.storage (yankIdWord I))
 
 def yankRuntimeDeleteAccountMap (I : ExecutionEnv) (σ : AccountMap) : AccountMap :=
   sstoreAccountMap I.codeOwner
@@ -175,8 +169,8 @@ theorem deleteStorage_yankMove_bid (evm : EVM.State) (I : ExecutionEnv) :
   simp only [EvalResult.bind, bind]
   have hfields : config.storageBackend.clear
       { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] } BidStructTy
-        (Stele.EVM.storage evm) =
-      solidityClearFields? config.storageBackend.locate? (Stele.EVM.storage evm)
+        evm.storage =
+      solidityClearFields? config.storageBackend.locate? evm.storage
         { base := "bids", steps := [.mindex (auctionIdKey (yankIdWord I))] }
         [("bid", uint256St), ("lot", uint256St), ("guy", addrSt),
           ("tic", uint48St), ("end", uint48St)] := by
@@ -214,157 +208,58 @@ theorem deleteStorage_yankMove_bid (evm : EVM.State) (I : ExecutionEnv) :
   rw [Benchmarks.Dss.Flopper.solidityClearStorage_uint48_offset26_zero (slot := auctionPackedSlot (yankIdWord I))
     (hloc := auctionEndLayout evm (yankIdWord I))]
   simp only [solidityClearFields?, EvalResult.bind, bind]
-  exact congrArg EvalResult.ok
-    ((((((StorageRel.refl evm).store (auctionBidSlot (yankIdWord I)) (fun _ => ⟨0⟩)).store
-      (auctionLotSlot (yankIdWord I)) (fun _ => ⟨0⟩)).store
-      (auctionPackedSlot (yankIdWord I)) (fun w => setAddressOffset0Word w ⟨0⟩)).store
-      (auctionPackedSlot (yankIdWord I)) clearUint48Offset20Word).store
-      (auctionPackedSlot (yankIdWord I)) clearUint48Offset26Word).1
+  rfl
 
-theorem yankDeletePackedFinalWord_zero (evm : EVM.State) (I : ExecutionEnv) :
+theorem yankDeletePackedFinalWord_zero (s : SlotMap) (id : UInt256) :
     clearUint48Offset26Word
-        (Stele.EVM.storageLoad (yankDeleteAfterTic evm I)
-          (yankDeleteAfterTic evm I).executionEnv.codeOwner
-          (auctionPackedSlot (yankIdWord I))) =
+        ((yankDeleteAfterTic s id).load (auctionPackedSlot id)) =
       ⟨0⟩ := by
-  by_cases hacc0 : evm.accountMap.get? evm.executionEnv.codeOwner = none
-  · have hbid : yankDeleteAfterBid evm I = evm := by
-      exact storageStore_absent evm evm.executionEnv.codeOwner hacc0
-        (auctionBidSlot (yankIdWord I)) ⟨0⟩
-    have hlot : yankDeleteAfterLot evm I = evm := by
-      simp [yankDeleteAfterLot, hbid,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0
-          (auctionLotSlot (yankIdWord I)) ⟨0⟩]
-    have hguy : yankDeleteAfterGuy evm I = evm := by
-      simp [yankDeleteAfterGuy, hlot,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0
-          (auctionPackedSlot (yankIdWord I))
-          (setAddressOffset0Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (auctionPackedSlot (yankIdWord I))) ⟨0⟩)]
-    have htic : yankDeleteAfterTic evm I = evm := by
-      simp [yankDeleteAfterTic, hguy,
-        storageStore_absent evm evm.executionEnv.codeOwner hacc0
-          (auctionPackedSlot (yankIdWord I))
-          (clearUint48Offset20Word
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
-              (auctionPackedSlot (yankIdWord I))))]
-    have hload :
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (auctionPackedSlot (yankIdWord I)) =
-          ⟨0⟩ := by
-      rw [Std.ExtTreeMap.get?_eq_getElem?] at hacc0
-      simp [Stele.EVM.storageLoad, State.lookupAccount, hacc0, Option.option]
-    rw [htic, hload]
-    exact clearUint48Offset26Word_zero
-  · obtain ⟨_, hacc0some⟩ := Option.ne_none_iff_exists'.mp hacc0
-    have hacc0someElem := hacc0some
-    rw [Std.ExtTreeMap.get?_eq_getElem?] at hacc0someElem
-    have haccLotExists :
-        ∃ acc, (yankDeleteAfterLot evm I).accountMap.get?
-          (yankDeleteAfterLot evm I).executionEnv.codeOwner = some acc := by
-      simp [yankDeleteAfterLot, yankDeleteAfterBid, Stele.EVM.storageStore,
-        State.lookupAccount, hacc0someElem, Option.option, State.setAccount,
-        Std.ExtTreeMap.getElem?_insert_self]
-    obtain ⟨_, haccLot⟩ := haccLotExists
-    have haccLotElem := haccLot
-    rw [Std.ExtTreeMap.get?_eq_getElem?] at haccLotElem
-    have hloadGuy :
-        Stele.EVM.storageLoad (yankDeleteAfterGuy evm I)
-            (yankDeleteAfterGuy evm I).executionEnv.codeOwner
-            (auctionPackedSlot (yankIdWord I)) =
-          setAddressOffset0Word
-            (Stele.EVM.storageLoad (yankDeleteAfterLot evm I)
-              (yankDeleteAfterLot evm I).executionEnv.codeOwner
-              (auctionPackedSlot (yankIdWord I))) ⟨0⟩ := by
-      rw [show (yankDeleteAfterGuy evm I).executionEnv =
-          (yankDeleteAfterLot evm I).executionEnv by
-        simp [yankDeleteAfterGuy, storageStore_executionEnv]]
-      exact storageLoad_storageStore_same_present (yankDeleteAfterLot evm I)
-        (yankDeleteAfterLot evm I).executionEnv.codeOwner haccLot
-        (auctionPackedSlot (yankIdWord I))
-        (setAddressOffset0Word
-          (Stele.EVM.storageLoad (yankDeleteAfterLot evm I)
-            (yankDeleteAfterLot evm I).executionEnv.codeOwner
-            (auctionPackedSlot (yankIdWord I))) ⟨0⟩)
-    have haccGuyExists :
-        ∃ acc, (yankDeleteAfterGuy evm I).accountMap.get?
-          (yankDeleteAfterGuy evm I).executionEnv.codeOwner = some acc := by
-      simp [yankDeleteAfterGuy, haccLotElem, Stele.EVM.storageStore, State.lookupAccount,
-        Option.option, State.setAccount, Std.ExtTreeMap.getElem?_insert_self]
-    obtain ⟨_, haccGuy⟩ := haccGuyExists
-    have hloadTic :
-        Stele.EVM.storageLoad (yankDeleteAfterTic evm I)
-            (yankDeleteAfterTic evm I).executionEnv.codeOwner
-            (auctionPackedSlot (yankIdWord I)) =
-          clearUint48Offset20Word
-            (Stele.EVM.storageLoad (yankDeleteAfterGuy evm I)
-              (yankDeleteAfterGuy evm I).executionEnv.codeOwner
-              (auctionPackedSlot (yankIdWord I))) := by
-      rw [show (yankDeleteAfterTic evm I).executionEnv =
-          (yankDeleteAfterGuy evm I).executionEnv by
-        simp [yankDeleteAfterTic, storageStore_executionEnv]]
-      exact storageLoad_storageStore_same_present (yankDeleteAfterGuy evm I)
-        (yankDeleteAfterGuy evm I).executionEnv.codeOwner haccGuy
-        (auctionPackedSlot (yankIdWord I))
-        (clearUint48Offset20Word
-          (Stele.EVM.storageLoad (yankDeleteAfterGuy evm I)
-            (yankDeleteAfterGuy evm I).executionEnv.codeOwner
-            (auctionPackedSlot (yankIdWord I))))
-    rw [hloadTic, hloadGuy]
-    exact clearUint48Offset26_after_offset20_after_address_zero _
+  unfold yankDeleteAfterTic
+  rw [SlotMap.load_store_self]
+  unfold yankDeleteAfterGuy
+  rw [SlotMap.load_store_self]
+  exact clearUint48Offset26_after_offset20_after_address_zero _
 
-set_option maxHeartbeats 1000000 in
 theorem yankDeletePostState_eq (evm : EVM.State) (I : ExecutionEnv)
     (howner : evm.executionEnv.codeOwner = I.codeOwner) :
     yankRuntimeDeleteAccountMap I evm.accountMap =
       (yankDeletePostState evm I).accountMap := by
   let owner := evm.executionEnv.codeOwner
-  let bidSlot := auctionBidSlot (yankIdWord I)
-  let lotSlot := auctionLotSlot (yankIdWord I)
-  let packedSlot := auctionPackedSlot (yankIdWord I)
+  let S := evm.storage
+  let id := yankIdWord I
+  let packedSlot := auctionPackedSlot id
   let m2 :=
-    sstoreAccountMap owner (sstoreAccountMap owner evm.accountMap bidSlot ⟨0⟩)
-      lotSlot ⟨0⟩
-  let vGuy :=
-    setAddressOffset0Word
-      (Stele.EVM.storageLoad (yankDeleteAfterLot evm I)
-        (yankDeleteAfterLot evm I).executionEnv.codeOwner packedSlot) ⟨0⟩
-  let vTic :=
-    clearUint48Offset20Word
-      (Stele.EVM.storageLoad (yankDeleteAfterGuy evm I)
-        (yankDeleteAfterGuy evm I).executionEnv.codeOwner packedSlot)
-  let vEnd :=
-    clearUint48Offset26Word
-      (Stele.EVM.storageLoad (yankDeleteAfterTic evm I)
-        (yankDeleteAfterTic evm I).executionEnv.codeOwner packedSlot)
-  have hfinal : vEnd = ⟨0⟩ := by
-    simpa [vEnd, packedSlot] using yankDeletePackedFinalWord_zero evm I
-  have h1 :
-      sstoreAccountMap owner m2 packedSlot vEnd =
-        (sstoreAccountMap owner (sstoreAccountMap owner m2 packedSlot vGuy) packedSlot vEnd) :=
-    sstoreAccountMap_self_update m2 owner packedSlot vGuy vEnd
-  have h2 :
-      sstoreAccountMap owner (sstoreAccountMap owner m2 packedSlot vGuy) packedSlot vEnd =
-        (sstoreAccountMap owner
-          (sstoreAccountMap owner (sstoreAccountMap owner m2 packedSlot vGuy) packedSlot vTic)
-          packedSlot vEnd) :=
-    sstoreAccountMap_self_update
-      (sstoreAccountMap owner m2 packedSlot vGuy) owner packedSlot vTic vEnd
-  have h := h1.trans h2
-  have hleftEq :
-      sstoreAccountMap owner m2 packedSlot vEnd =
-        sstoreAccountMap owner m2 packedSlot ⟨0⟩ := by
-    rw [hfinal]
-  have h' :
-      sstoreAccountMap owner m2 packedSlot ⟨0⟩ =
-        (sstoreAccountMap owner
-          (sstoreAccountMap owner (sstoreAccountMap owner m2 packedSlot vGuy) packedSlot vTic)
-          packedSlot vEnd) := by
-    simpa [hleftEq] using h
-  simpa [yankRuntimeDeleteAccountMap, yankDeletePostState, yankDeleteAfterTic,
-    yankDeleteAfterGuy, yankDeleteAfterLot, yankDeleteAfterBid, m2, owner, bidSlot, lotSlot,
-    packedSlot, vGuy, vTic, vEnd, howner, storageStore_accountMap, storageStore_executionEnv]
-    using h'
+    sstoreAccountMap owner (sstoreAccountMap owner evm.accountMap (auctionBidSlot id) ⟨0⟩)
+      (auctionLotSlot id) ⟨0⟩
+  let vGuy := setAddressOffset0Word ((yankDeleteAfterLot S id).load packedSlot) ⟨0⟩
+  let vTic := clearUint48Offset20Word ((yankDeleteAfterGuy S id).load packedSlot)
+  let vEnd := clearUint48Offset26Word ((yankDeleteAfterTic S id).load packedSlot)
+  have e0 : (evm.setStorage (yankDeleteAfterBid S id)).accountMap =
+      sstoreAccountMap owner evm.accountMap (auctionBidSlot id) ⟨0⟩ :=
+    setStorage_storage_store_accountMap evm _ _
+  have e1 : (evm.setStorage (yankDeleteAfterLot S id)).accountMap = m2 :=
+    (setStorage_store_accountMap evm (yankDeleteAfterBid S id) (auctionLotSlot id) ⟨0⟩).trans
+      (by rw [e0])
+  have e2 : (evm.setStorage (yankDeleteAfterGuy S id)).accountMap =
+      sstoreAccountMap owner m2 packedSlot vGuy :=
+    (setStorage_store_accountMap evm (yankDeleteAfterLot S id) packedSlot vGuy).trans
+      (by rw [e1])
+  have e3 : (evm.setStorage (yankDeleteAfterTic S id)).accountMap =
+      sstoreAccountMap owner (sstoreAccountMap owner m2 packedSlot vGuy) packedSlot vTic :=
+    (setStorage_store_accountMap evm (yankDeleteAfterGuy S id) packedSlot vTic).trans
+      (by rw [e2])
+  have e4 : (yankDeletePostState evm I).accountMap =
+      sstoreAccountMap owner
+        (sstoreAccountMap owner (sstoreAccountMap owner m2 packedSlot vGuy) packedSlot vTic)
+        packedSlot vEnd :=
+    (setStorage_store_accountMap evm (yankDeleteAfterTic S id) packedSlot vEnd).trans
+      (by rw [e3])
+  have hfinal : vEnd = ⟨0⟩ := yankDeletePackedFinalWord_zero S id
+  have h1 := sstoreAccountMap_self_update m2 owner packedSlot vGuy vEnd
+  have h2 := sstoreAccountMap_self_update (sstoreAccountMap owner m2 packedSlot vGuy) owner
+    packedSlot vTic vEnd
+  rw [e4, ← h2, ← h1, hfinal]
+  simp only [yankRuntimeDeleteAccountMap, howner, m2, owner, packedSlot, id]
 
 abbrev yankLiveEvaledRef : EvaledStorageRef :=
   { base := "live", steps := [] }
@@ -698,7 +593,7 @@ theorem RD.flapperAuctionDeleteTailSplit
     auctionBaseSlot_eq] using hstop
 
 theorem evalExpr_yank_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨0⟩) :
+    (hload : evm.storage.load ⟨7⟩ = ⟨0⟩) :
     evalExpr? config { contract := contract, locals := yankLocals I } evm
       (.binary .eq (.storage liveRef) (.intLit 0)) = .ok (.bool true) := by
   let frame : Frame := { contract := contract, locals := yankLocals I }
@@ -714,43 +609,43 @@ theorem evalExpr_yank_live_zero_true (evm : EVM.State) (I : ExecutionEnv)
         liveRef, EvalResult.bind, bind, pure])
       (hty := by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨7⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256 evm.storage ⟨7⟩)]
   change evalExpr? config frame evm (.binary .eq (.storage liveRef) (.intLit 0)) =
     .ok (.bool true)
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
 theorem evalExpr_yank_live_zero_false (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ ≠ ⟨0⟩) :
+    (hload : evm.storage.load ⟨7⟩ ≠ ⟨0⟩) :
     evalExpr? config { contract := contract, locals := yankLocals I } evm
       (.binary .eq (.storage liveRef) (.intLit 0)) = .ok (.bool false) := by
   let frame : Frame := { contract := contract, locals := yankLocals I }
   have hstorage :
       evalExpr? config frame evm (.storage liveRef) =
         .ok (.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) := by
+          (evm.storage.load ⟨7⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config) (stele := frame) (evm := evm)
       (slot := liveRef) (er := yankLiveEvaledRef)
       (t := .int uint256Int) (loc := wordLoc ⟨7⟩)
       (value := .int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat))
+        (evm.storage.load ⟨7⟩).toNat))
       (by simp [frame, liveRef])
       (by simp [frame, yankLiveEvaledRef, evalStorageRef, evalStorageRefSteps,
         liveRef, EvalResult.bind, bind, pure])
       (by simp [frame, storageTypeAt?, contract, storageDecls, uint256St])
       (by rfl)
-      (by exact storageLocLoad_uint256_own evm ⟨7⟩)
+      (by exact storageLocLoad_uint256 evm.storage ⟨7⟩)
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat) ≠
+          (evm.storage.load ⟨7⟩).toNat) ≠
         Value.int 0 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     exact hload (uint256_toNat_eq_zero (Int.ofNat.inj hbad))
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat) ==
+          (evm.storage.load ⟨7⟩).toNat) ==
         Value.int 0) = false := by
     exact beq_eq_false_iff_ne.mpr hne
   change evalExpr? config frame evm (.binary .eq (.storage liveRef) (.intLit 0)) =
@@ -787,8 +682,10 @@ theorem evalExpr_yank_guy_ne_zero_false (evm : EVM.State) (I : ExecutionEnv)
           BidStructTy, addrSt])
       (by rfl)
       (by
-        simpa [solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0_own evm (auctionPackedSlot (yankIdWord I)))
+        have h := storageLocLoad_address_offset0 evm.storage
+          (auctionPackedSlot (yankIdWord I))
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [solcAddressSlotWord, solcSlotWordAt] using h)
   have hzero :
       evalExpr? config frame evm zeroAddr = .ok (.address (AccountAddress.ofNat 0)) := by
     simp only [zeroAddr, evalExpr?, pure, EvalResult.bind, bind]
@@ -829,8 +726,10 @@ theorem evalExpr_yank_guy_ne_zero_true (evm : EVM.State) (I : ExecutionEnv)
           BidStructTy, addrSt])
       (by rfl)
       (by
-        simpa [guyWord, solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0_own evm (auctionPackedSlot (yankIdWord I)))
+        have h := storageLocLoad_address_offset0 evm.storage
+          (auctionPackedSlot (yankIdWord I))
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [guyWord, solcAddressSlotWord, solcSlotWordAt] using h)
   have hzero :
       evalExpr? config frame evm zeroAddr = .ok (.address (AccountAddress.ofNat 0)) := by
     simp only [zeroAddr, evalExpr?, pure, EvalResult.bind, bind]
@@ -879,8 +778,9 @@ theorem evalExpr_yank_gem_storage (evm : EVM.State) (I : ExecutionEnv) :
     (by simp [frame, storageTypeAt?, contract, storageDecls, addrSt])
     (by rfl)
     (by
-      simpa [solcAddressSlotWord, solcSlotWordAt] using
-        storageLocLoad_address_offset0_own evm ⟨3⟩)
+      have h := storageLocLoad_address_offset0 evm.storage ⟨3⟩
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [solcAddressSlotWord, solcSlotWordAt] using h)
 
 theorem evalExpr_yank_this (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := yankLocals I } evm thisAddr =
@@ -911,8 +811,9 @@ theorem evalExpr_yank_bid_storage (evm : EVM.State) (I : ExecutionEnv) :
         BidStructTy, uint256St])
     (by rfl)
     (by
-      simpa [solcSlotWordAt] using
-        storageLocLoad_uint256_own evm (auctionBidSlot (yankIdWord I)))
+      have h := storageLocLoad_uint256 evm.storage (auctionBidSlot (yankIdWord I))
+      rw [storage_load_eq_solcSlotWord] at h
+      simpa [solcSlotWordAt] using h)
 
 theorem evalExprs_yank_move_args (evm : EVM.State) (I : ExecutionEnv) :
     evalExprs? config { contract := contract, locals := yankLocals I } evm
@@ -949,8 +850,10 @@ theorem evalExprs_yank_move_args (evm : EVM.State) (I : ExecutionEnv) :
           BidStructTy, addrSt])
       (by rfl)
       (by
-        simpa [solcAddressSlotWord, solcSlotWordAt] using
-          storageLocLoad_address_offset0_own evm (auctionPackedSlot (yankIdWord I)))
+        have h := storageLocLoad_address_offset0 evm.storage
+          (auctionPackedSlot (yankIdWord I))
+        rw [storage_load_eq_solcSlotWord] at h
+        simpa [solcAddressSlotWord, solcSlotWordAt] using h)
   simp [evalExprs?, evalExpr_yank_this, hguy, evalExpr_yank_bid_storage]
   rfl
 
@@ -980,7 +883,7 @@ theorem evalExpr_yank_extCodeGuard_false {evm : EVM.State} {locals : Store}
 
 theorem flapperYankBodyReverts_stillLive (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ ≠ ⟨0⟩) :
+    (hlive : evm.storage.load ⟨7⟩ ≠ ⟨0⟩) :
     ExecTransitionBody config contract evm (yankLocals I) yankTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [yankTransition, nonpayable] using
@@ -1000,7 +903,7 @@ theorem flapperYankBodyReverts_stillLive (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flapperYankBodyReverts_guyNotSet (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨0⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨0⟩)
     (hguy : solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) evm.accountMap
         evm.executionEnv = ⟨0⟩) :
     ExecTransitionBody config contract evm (yankLocals I) yankTransition.body .reverted := by
@@ -1014,7 +917,7 @@ theorem flapperYankBodyReverts_guyNotSet (evm : EVM.State) (I : ExecutionEnv)
 
 theorem flapperYankBodyReverts_moveNoCode (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨0⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨0⟩)
     (hguy : solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) evm.accountMap
         evm.executionEnv ≠ ⟨0⟩)
     (hnoCode :
@@ -1054,7 +957,7 @@ theorem flapperYankBodyReverts_moveNoCode (evm : EVM.State) (I : ExecutionEnv)
 theorem flapperYankBodyReverts_moveCallFailure
     (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨0⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨0⟩)
     (hguy : solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) evm.accountMap
         evm.executionEnv ≠ ⟨0⟩)
     (hcodeSize :
@@ -1122,7 +1025,7 @@ theorem flapperYankBodyReverts_moveCallFailure
 theorem flapperYankBodyReturns_moveCallSuccessSplit
     (evm evm' : EVM.State) (I : ExecutionEnv) (out : ByteArray)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
-    (hlive : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ = ⟨0⟩)
+    (hlive : evm.storage.load ⟨7⟩ = ⟨0⟩)
     (hguy : solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) evm.accountMap
         evm.executionEnv ≠ ⟨0⟩)
     (hcodeSize :
@@ -2050,12 +1953,13 @@ theorem flapperYankBodyCoreStillLive
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I ≠ ⟨0⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ ≠ ⟨0⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperYankBodyReverts_stillLive evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -2079,14 +1983,15 @@ theorem flapperYankBodyCoreGuyNotSet
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨0⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨0⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hguyStele :
       solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) σ I = ⟨0⟩ := hguy
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperYankBodyReverts_guyNotSet evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -2114,7 +2019,9 @@ theorem flapperYankBodyCoreMoveNoCode
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor config contract σ σ₀ g A I := by
   let evmStele := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨0⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨0⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hguyStele :
       solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) σ I ≠ ⟨0⟩ := by
     intro hzero
@@ -2126,8 +2033,7 @@ theorem flapperYankBodyCoreMoveNoCode
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperYankBodyReverts_moveNoCode evmStele I
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -2197,7 +2103,9 @@ theorem flapperYankBodyCoreMoveCallFailure
           (solcSlotWordAt (auctionBidSlot (yankIdWord I)) σ I).toNat)]
         (false, evmCallStele, out) true := by
     simpa [evmStele, evmCallStele] using hcall
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨0⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨0⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hguyStele :
       solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) σ I ≠ ⟨0⟩ := hguy
   have hcodeSizeStele :
@@ -2207,8 +2115,7 @@ theorem flapperYankBodyCoreMoveCallFailure
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, evmCallStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperYankBodyReverts_moveCallFailure evmStele evmCallStele I out
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord
@@ -2281,7 +2188,8 @@ theorem flapperYankBodyCoreMoveCallDepthLimit
           yankMoveOutPtr.toNat yankMoveInSize.toNat)
         (yankMoveEncode_eq src guy bid hmemMap hsrcCanon hguyCanon)
         hdepthInit)
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨0⟩ := by
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨0⟩ := by
+    rw [storage_initState_load]
     exact hlive
   have hguyStele :
       solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) σ I ≠ ⟨0⟩ := by
@@ -2293,8 +2201,7 @@ theorem flapperYankBodyCoreMoveCallDepthLimit
   have hbody :
       ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .reverted := by
-    simpa [evmStele, gem, src, guy, bid, id, solcSlotWordAt, initState,
-      Stele.EVM.storageLoad, State.lookupAccount] using
+    exact
       flapperYankBodyReverts_moveCallFailure evmStele
         { evmStele with substate := A_move } I ByteArray.empty
         (by simp only [evmStele, initState]; exact hwv)
@@ -2367,7 +2274,9 @@ theorem flapperYankBodyCoreMoveCallSuccess
           (solcSlotWordAt (auctionBidSlot (yankIdWord I)) σ I).toNat)]
         (true, evmCallStele, out) true := by
     simpa [evmStele, evmCallStele] using hcall
-  have hliveSteleWord : solcSlotWordAt ⟨7⟩ σ I = ⟨0⟩ := hlive
+  have hliveSteleWord : evmStele.storage.load ⟨7⟩ = ⟨0⟩ := by
+    rw [storage_initState_load]
+    exact hlive
   have hguyStele :
       solcAddressSlotWord (auctionPackedSlot (yankIdWord I)) σ I ≠ ⟨0⟩ := hguy
   have hcodeSizeStele :
@@ -2381,8 +2290,7 @@ theorem flapperYankBodyCoreMoveCallSuccess
           (yankDeletePostState evmCallStele I) none)) ∧
       (I.perm = false → ExecTransitionBody config contract evmStele (yankLocals I)
         yankTransition.body .staticViolation) := by
-    simpa [evmStele, evmCallStele, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+    exact
       flapperYankBodyReturns_moveCallSuccessSplit evmStele evmCallStele I out
         (by simp only [evmStele, initState]; exact hwv)
         hliveSteleWord

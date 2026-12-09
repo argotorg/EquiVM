@@ -170,7 +170,7 @@ theorem evalStorageRef_fileDsr_auth (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_fileDsr_auth_true (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) = ⟨1⟩) :
+      evm.storage.load (relyAuthStorageSlot I) = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fileDsrLocals I } evm
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool true) := by
   have hstorage :
@@ -188,21 +188,21 @@ theorem evalExpr_fileDsr_auth_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileDsr_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm (relyAuthStorageSlot I))]
+      (hload := by simpa [hload] using storageLocLoad_uint256 evm.storage (relyAuthStorageSlot I))]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
 theorem evalExpr_fileDsr_auth_false (evm : EVM.State) (I : ExecutionEnv)
     (hsrc : evm.executionEnv.source = I.source)
     (hload :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I) ≠ ⟨1⟩) :
+      evm.storage.load (relyAuthStorageSlot I) ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fileDsrLocals I } evm
       (.binary .eq (.storage (wardsRef sender)) (.intLit 1)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := fileDsrLocals I } evm
         (.storage (wardsRef sender)) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+            (evm.storage.load
               (relyAuthStorageSlot I)).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
@@ -215,10 +215,10 @@ theorem evalExpr_fileDsr_auth_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileDsr_auth evm I hsrc)
       (hty := by simp [storageTypeAt?, storageTypeStep?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := storageLocLoad_uint256_own evm (relyAuthStorageSlot I))
+      (hload := storageLocLoad_uint256 evm.storage (relyAuthStorageSlot I))
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (relyAuthStorageSlot I)).toNat) ≠ Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -226,12 +226,12 @@ theorem evalExpr_fileDsr_auth_false (evm : EVM.State) (I : ExecutionEnv)
     exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
+          (evm.storage.load
             (relyAuthStorageSlot I)).toNat) == Value.int 1) = false := beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (relyAuthStorageSlot I)).toNat))
+        (evm.storage.load (relyAuthStorageSlot I)).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
@@ -247,7 +247,7 @@ theorem evalStorageRef_fileDsr_rho (evm : EVM.State) (I : ExecutionEnv) :
   simp [evalStorageRef, evalStorageRefSteps, rhoRef, EvalResult.bind, pure, bind]
 
 theorem evalExpr_fileDsrLiveEq_true (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ = ⟨1⟩) :
+    (hload : evm.storage.load ⟨8⟩ = ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fileDsrLocals I } evm
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
   have hstorage :
@@ -265,19 +265,19 @@ theorem evalExpr_fileDsrLiveEq_true (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileDsr_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := by simpa [hload] using storageLocLoad_uint256_own evm ⟨8⟩)]
+      (hload := by simpa [hload] using storageLocLoad_uint256 evm.storage ⟨8⟩)]
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   rfl
 
 theorem evalExpr_fileDsrLiveEq_false (evm : EVM.State) (I : ExecutionEnv)
-    (hload : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ ≠ ⟨1⟩) :
+    (hload : evm.storage.load ⟨8⟩ ≠ ⟨1⟩) :
     evalExpr? config { contract := contract, locals := fileDsrLocals I } evm
       (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
   have hstorage :
       evalExpr? config { contract := contract, locals := fileDsrLocals I } evm
         (.storage liveRef) =
           .ok (.int (Int.ofNat
-            (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat)) := by
+            (evm.storage.load ⟨8⟩).toNat)) := by
     exact evalExpr_storage_scalar_value (hbackend := rfl)
       (cfg := config)
       (stele := { contract := contract, locals := fileDsrLocals I })
@@ -289,22 +289,22 @@ theorem evalExpr_fileDsrLiveEq_false (evm : EVM.State) (I : ExecutionEnv)
       (her := evalStorageRef_fileDsr_live evm I)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-      (hload := storageLocLoad_uint256_own evm ⟨8⟩)
+      (hload := storageLocLoad_uint256 evm.storage ⟨8⟩)
   have hne :
       Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) ≠ Value.int 1 := by
+          (evm.storage.load ⟨8⟩).toNat) ≠ Value.int 1 := by
     intro hbad
     rw [Value.int.injEq] at hbad
     apply hload
     exact uInt256_toNat_eq_one (Int.ofNat.inj hbad)
   have hbeq :
       (Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat) == Value.int 1) =
+          (evm.storage.load ⟨8⟩).toNat) == Value.int 1) =
         false := beq_eq_false_iff_ne.mpr hne
   simp only [evalExpr?, hstorage, EvalResult.bind, bind, pure]
   change evalBinaryOp? BinaryOp.eq
       (Value.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩).toNat))
+        (evm.storage.load ⟨8⟩).toNat))
       (Value.int 1) = .ok (.bool false)
   simp only [evalBinaryOp?]
   rw [hbeq]
@@ -312,7 +312,7 @@ theorem evalExpr_fileDsrLiveEq_false (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_fileDsrStorageRho (evm : EVM.State) (I : ExecutionEnv) :
     evalExpr? config { contract := contract, locals := fileDsrLocals I } evm (.storage rhoRef) =
       .ok (.int (Int.ofNat
-        (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) := by
+        (evm.storage.load ⟨7⟩).toNat)) := by
   exact evalExpr_storage_scalar_value (hbackend := rfl)
     (cfg := config)
     (stele := { contract := contract, locals := fileDsrLocals I })
@@ -324,11 +324,11 @@ theorem evalExpr_fileDsrStorageRho (evm : EVM.State) (I : ExecutionEnv) :
     (her := evalStorageRef_fileDsr_rho evm I)
     (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
     (hloc := by rfl)
-    (hload := storageLocLoad_uint256_own evm ⟨7⟩)
+    (hload := storageLocLoad_uint256 evm.storage ⟨7⟩)
 
 theorem evalExpr_fileDsrNowEqRho_true (evm : EVM.State) (I : ExecutionEnv)
     (htime :
-      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩ =
+      evm.storage.load ⟨7⟩ =
         UInt256.ofNat evm.executionEnv.header.timestamp) :
     evalExpr? config { contract := contract, locals := fileDsrLocals I } evm
       (.binary .eq (.env .timestamp) (.storage rhoRef)) = .ok (.bool true) := by
@@ -336,7 +336,7 @@ theorem evalExpr_fileDsrNowEqRho_true (evm : EVM.State) (I : ExecutionEnv)
   have hval :
       (Value.int (Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) ==
         Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) = true := by
+          (evm.storage.load ⟨7⟩).toNat)) = true := by
     rw [htime]
     simp
   simp only [evalExpr?, envValue, hrho, EvalResult.bind, bind, pure, evalBinaryOp?, hval]
@@ -344,14 +344,14 @@ theorem evalExpr_fileDsrNowEqRho_true (evm : EVM.State) (I : ExecutionEnv)
 theorem evalExpr_fileDsrNowEqRho_false (evm : EVM.State) (I : ExecutionEnv)
     (htime :
       UInt256.ofNat evm.executionEnv.header.timestamp ≠
-        Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩) :
+        evm.storage.load ⟨7⟩) :
     evalExpr? config { contract := contract, locals := fileDsrLocals I } evm
       (.binary .eq (.env .timestamp) (.storage rhoRef)) = .ok (.bool false) := by
   have hrho := evalExpr_fileDsrStorageRho evm I
   have hval :
       (Value.int (Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) ==
         Value.int (Int.ofNat
-          (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨7⟩).toNat)) = false := by
+          (evm.storage.load ⟨7⟩).toNat)) = false := by
     rw [beq_eq_false_iff_ne]
     intro hbad
     rw [Value.int.injEq] at hbad
@@ -359,7 +359,8 @@ theorem evalExpr_fileDsrNowEqRho_false (evm : EVM.State) (I : ExecutionEnv)
   simp only [evalExpr?, envValue, hrho, EvalResult.bind, bind, pure, evalBinaryOp?, hval]
 
 theorem assign_fileDsrStorage (evm : EVM.State) (I : ExecutionEnv) :
-    let evm' := Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩ (fileDsrData I)
+    let evm' := evm.setStorage
+      (evm.storage.store ⟨3⟩ (fileDsrData I))
     assignStorageRef? config { contract := contract, locals := fileDsrLocals I } evm
       .storage dsrRef (.int (Int.ofNat (fileDsrData I).toNat)) =
         .ok ({ contract := contract, locals := fileDsrLocals I }, evm') := by
@@ -372,7 +373,7 @@ theorem assign_fileDsrStorage (evm : EVM.State) (I : ExecutionEnv) :
       (her := by simp [dsrRef, evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [evm'] using storageLocStore_uint256_own evm ⟨3⟩ (fileDsrData I)
+  exact storageLocStore_plain (storageLocStore_uint256 evm.storage ⟨3⟩ (fileDsrData I))
 
 /-! ### Stele-side transition body results -/
 
@@ -384,7 +385,8 @@ theorem potFileDsrSourceBodySplit {σ σ₀ A I} {g : UInt256}
     (hwhat : fileDsrWhat I = fileDsrBytes) :
     let locals := fileDsrLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ (fileDsrData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨3⟩ (fileDsrData I))
     (I.perm = true → ExecTransitionBody config contract evm0 locals fileDsrTransition.body
       (.returned { contract := contract, locals := locals } evm1 none)) ∧
     (I.perm = false →
@@ -396,22 +398,19 @@ theorem potFileDsrSourceBodySplit {σ σ₀ A I} {g : UInt256}
     simpa [locals] using evalExpr_fileDsr_auth_true evm0 I
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveG :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     simpa [locals] using
       (evalExpr_fileDsrLiveEq_true evm0 I
-        (by simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          solcSlotWord] using hlive))
+        (by simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive))
   have hrhoG :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.env .timestamp) (.storage rhoRef)) = .ok (.bool true) := by
     simpa [locals] using
       (evalExpr_fileDsrNowEqRho_true evm0 I
-        (by simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          solcSlotWord] using htime))
+        (by simpa [evm0, solcSlotWordAt, storage_initState_load] using htime))
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") dsrParamLit) = .ok (.bool true) := by
@@ -456,7 +455,8 @@ theorem potFileDsrSourceBody {σ σ₀ A I} {g : UInt256}
     (hperm : I.perm = true) :
     let locals := fileDsrLocals I
     let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-    let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ (fileDsrData I)
+    let evm1 := evm0.setStorage
+      (evm0.storage.store ⟨3⟩ (fileDsrData I))
     ExecTransitionBody config contract evm0 locals fileDsrTransition.body
       (.returned { contract := contract, locals := locals } evm1 none) :=
   (potFileDsrSourceBodySplit (σ₀ := σ₀) (A := A) (g := g) hwv hauth hlive htime hwhat).1 hperm
@@ -487,8 +487,7 @@ theorem potFileDsrSourceBodyAuthReverts {σ σ₀ A I} {g : UInt256}
     simpa [locals] using evalExpr_fileDsr_auth_false evm0 I
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   refine ExecFuncBody.execBlockRevert ?_
   simpa [fileDsrTransition, nonpayable, auth] using
     nonpayableSecondRequireReverts
@@ -517,15 +516,13 @@ theorem potFileDsrSourceBodyLiveReverts {σ σ₀ A I} {g : UInt256}
     simpa [locals] using evalExpr_fileDsr_auth_true evm0 I
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveG :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool false) := by
     simpa [locals] using
       (evalExpr_fileDsrLiveEq_false evm0 I
-        (by simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          solcSlotWord] using hlive))
+        (by simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive))
   have hblock :
       ExecBlock config { contract := contract, locals := locals } evm0 fileDsrTransition.body
         .reverted := by
@@ -550,22 +547,19 @@ theorem potFileDsrSourceBodyRhoReverts {σ σ₀ A I} {g : UInt256}
     simpa [locals] using evalExpr_fileDsr_auth_true evm0 I
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveG :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     simpa [locals] using
       (evalExpr_fileDsrLiveEq_true evm0 I
-        (by simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          solcSlotWord] using hlive))
+        (by simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive))
   have hrhoG :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.env .timestamp) (.storage rhoRef)) = .ok (.bool false) := by
     simpa [locals] using
       (evalExpr_fileDsrNowEqRho_false evm0 I
-        (by simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          solcSlotWord] using htime))
+        (by simpa [evm0, solcSlotWordAt, storage_initState_load] using htime))
   have hblock :
       ExecBlock config { contract := contract, locals := locals } evm0 fileDsrTransition.body
         .reverted := by
@@ -592,22 +586,19 @@ theorem potFileDsrSourceBodyUnrecognized {σ σ₀ A I} {g : UInt256}
     simpa [locals] using evalExpr_fileDsr_auth_true evm0 I
       (by simp [evm0, initState])
       (by
-        simpa [evm0, relyAuthWord, solcSlotWordAt, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using hauth)
+        simpa [evm0, relyAuthWord, solcSlotWordAt, storage_initState_load] using hauth)
   have hliveG :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.storage liveRef) (.intLit 1)) = .ok (.bool true) := by
     simpa [locals] using
       (evalExpr_fileDsrLiveEq_true evm0 I
-        (by simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          solcSlotWord] using hlive))
+        (by simpa [evm0, solcSlotWordAt, storage_initState_load] using hlive))
   have hrhoG :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.env .timestamp) (.storage rhoRef)) = .ok (.bool true) := by
     simpa [locals] using
       (evalExpr_fileDsrNowEqRho_true evm0 I
-        (by simpa [evm0, solcSlotWordAt, initState, Stele.EVM.storageLoad, State.lookupAccount,
-          solcSlotWord] using htime))
+        (by simpa [evm0, solcSlotWordAt, storage_initState_load] using htime))
   have hcond :
       evalExpr? config { contract := contract, locals := locals } evm0
         (.binary .eq (.var "what") dsrParamLit) = .ok (.bool false) := by
@@ -1152,7 +1143,7 @@ theorem potFileDsrBodyCoreOk
   let data := fileDsrData I
   let locals := fileDsrLocals I
   let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evm1 := Stele.EVM.storageStore evm0 I.codeOwner ⟨3⟩ data
+  let evm1 := evm0.setStorage (evm0.storage.store ⟨3⟩ data)
   have hauthStele : relyAuthWord σ I = ⟨1⟩ := hauth
   have hliveStele : solcSlotWordAt ⟨8⟩ σ I = ⟨1⟩ := hlive
   have htimeStele : solcSlotWordAt ⟨7⟩ σ I = UInt256.ofNat I.header.timestamp := htime
@@ -1170,7 +1161,7 @@ theorem potFileDsrBodyCoreOk
     fileDsrWhatWord_eq_of_bytes_eq (by omega) hwhat
   have hret := potFileDsrX_storeAuthorized hperm hmatch hrhod
   exact hret.reEquivExecutionGen hcode hdispatch hdecode hbody
-    (by simp [evm1, evm0, initState, storageStore_accountMap, data])
+    (by simp [evm1, evm0, initState, setStorage_storage_store_accountMap, data])
     (by
       simpa [fileDsrTransition] using
         (returnEquiv.fallthrough (o := ByteArray.empty) (r := none) (t := [])
