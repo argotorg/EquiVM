@@ -1,5 +1,6 @@
 import Proofs.Auction.EscrowStart
 import Proofs.Auction.EscrowBytecode
+import Proofs.CallDepth.Creation
 import Benchmarks.Auction.Constructor
 
 /-!
@@ -26,7 +27,7 @@ No assumption is made about storage slots or hashes, about who calls the contrac
 `initialize`, or about the code of other accounts.
 -/
 
-open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach CallDepth
+open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory CallDepth
 
 namespace Auction
 
@@ -135,25 +136,6 @@ theorem Deployed.full {a : AccountAddress} {σ : AccountMap} (h : Deployed a σ)
 section Creation
 
 variable {fork : Fork}
-
-/-- A run of the one-byte code `0xfe` (the invalid opcode) does not succeed. -/
-theorem Xi_invalid_ne_success {σ σ₀ : AccountMap} {g : UInt256} {A : Substate}
-    {I : ExecutionEnv} (hcode : I.code = ⟨#[0xfe]⟩)
-    {res : AccountMap × UInt256 × Substate} {out : ByteArray} :
-    Ξ fork σ σ₀ g A I ≠ .ok (.success res out) := by
-  intro h
-  have rd0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-    (g := Sat256.ofUInt256 g) (rfl : I.code = I.code)
-  have hdec : decode I.code ⟨0⟩ = some (.INVALID, .none) := by
-    rw [hcode]
-    decide
-  rcases RD.reachInvalidHaltXi rd0 hdec with h' | h'
-  · have h'' : Ξ fork σ σ₀ g A I = .error .OutOfGass := by simpa using h'
-    rw [h''] at h
-    cases h
-  · have h'' : Ξ fork σ σ₀ g A I = .error .InvalidInstruction := by simpa using h'
-    rw [h''] at h
-    cases h
 
 /-- **The creation code of the auction house.**  A run that succeeds changes no account and
 returns the runtime bytecode. -/
