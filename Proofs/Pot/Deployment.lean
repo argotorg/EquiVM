@@ -17,15 +17,13 @@ follows it with any sequence of calls.
   and other changes that keep the code and the storage of `a` (`Trace`).
 * `pot_invariant_from_creation`: `pot_deployed` and `Trace.potHolds` together.  After the creation
   and any trace from the account map it returns, the account at the new address holds the Pot
-  bytecode and `Pie` is the sum of the values in the `pie` slots
-  (`pot_invariant_from_creation_spelled_out`).
+  bytecode and `Pie` is the sum of the values in the `pie` slots (`potHolds_iff`).
 
 All of them assume `SlotAssumptions`.  The steps of a trace have no condition on balances, nonces,
 senders or block times.
 -/
 
 open Stele Ethereum Ethereum.EVM CallDepth
-open scoped BigOperators
 
 namespace Benchmarks.Dss.Pot
 
@@ -179,22 +177,5 @@ theorem pot_invariant_from_creation (ha : SlotAssumptions) {fork : Fork}
     (h : Trace a σ σ') :
     PotHolds a σ' :=
   h.potHolds ha (pot_deployed ha hdeploy hΛ)
-
-/-- `pot_invariant_from_creation` spelled out (`potHolds_iff`): after the creation and any trace
-that follows it, the code at `a` is the Pot bytecode, and slot `2` (`Pie`) holds the sum of the
-values in the `pie` slots `keccak(u ++ 1)`, each slot counted once.  If no two users share a `pie`
-slot, this is `Pie = Σ_u pie[u]` (`potHolds_iff_of_inj`). -/
-theorem pot_invariant_from_creation_spelled_out (ha : SlotAssumptions) {fork : Fork}
-    {σ₁ σ₀ σ σ' : AccountMap} {A A' : Substate} {s o a : AccountAddress} {g g' p v : UInt256}
-    {args : List Value} {i out : ByteArray} {e : Fin 1025} {ζ : Option ByteArray}
-    {H : BlockHeader} {blobVersionedHashes : List ByteArray} {blocks : ProcessedBlocks}
-    (hdeploy : config.selfDeployment potCreationBytecode args = some i)
-    (hΛ : Lambda fork σ₁ σ₀ A s o g p v i e ζ H blobVersionedHashes blocks true =
-      (a, σ, g', A', true, out))
-    (h : Trace a σ σ') :
-    (σ'.getD a default).code = potBytecode ∧
-      ((σ'.getD a default).storage.getD ⟨2⟩ ⟨0⟩).toNat =
-        ∑ k ∈ pieSlots, ((σ'.getD a default).storage.getD k ⟨0⟩).toNat :=
-  (potHolds_iff a σ').mp (pot_invariant_from_creation ha hdeploy hΛ h)
 
 end Benchmarks.Dss.Pot
