@@ -24,6 +24,11 @@ The invariant is established at deployment:
   new account satisfies the invariant if it did at the start (it does when the storage is empty,
   `slotsInv_of_empty_storage`), and the code it returns is the Pot bytecode.
 
+`Proofs.Pot.Deployment` starts from the contract creation: a creation that runs the Pot deployment
+code and succeeds leaves an account that holds the Pot bytecode and satisfies the invariant
+(`pot_deployed`), and every sequence of message calls and contract creations that follows keeps it
+(`pot_invariant_from_creation`).
+
 All of them assume `SlotAssumptions` (the `pie` slots and the slot of `Pie` are not shared with
 other variables; see `Proofs.Pot.Invariant`).
 -/

@@ -16,6 +16,7 @@ import Proofs.CallDepth.Creation
 import Proofs.Pot.Invariant
 import Proofs.Pot.Spec
 import Proofs.Pot.Bytecode
+import Proofs.Pot.Deployment
 import Proofs.Auction.Storage
 import Proofs.Auction.Spec
 import Proofs.Auction.Bytecode
