@@ -3,7 +3,7 @@ import Proofs.Pot.Invariant
 import Benchmarks.Dss.Pot.Correct
 
 /-!
-# Pot — every run of the specification preserves `Pie = Σ pie[u]`
+# Pot — every run of the specification preserves the invariant
 
 `pot_spec_preserves`: whatever the Stele dispatcher returns for a call to the Pot, the returned
 account map satisfies the invariant if the initial one did — provided the external calls the body
@@ -666,7 +666,7 @@ theorem other_returned (ha : SlotAssumptions) (hcode0 : code.size ≠ 0)
 
 end Whole
 
-/-- **Every run of the Pot specification preserves `Pie = Σ pie[u]`**, provided the message calls
+/-- **Every run of the Pot specification preserves the Pot invariant**, provided the message calls
 it makes do.  Whatever the Stele dispatcher returns for a call to the Pot in the account `a` — any
 calldata, caller, value and state — the returned account map satisfies the invariant if the
 initial one did. -/
