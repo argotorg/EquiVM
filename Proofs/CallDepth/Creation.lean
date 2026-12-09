@@ -1,4 +1,4 @@
-import Reasoning.Reach
+import Proofs.CallDepth.AccountLocality
 
 /-!
 # Contract creation at an address that is taken
@@ -10,27 +10,18 @@ succeed (`Xi_invalid_ne_success`), so a creation that succeeds has run its creat
 
 namespace CallDepth
 
-open Ethereum Ethereum.EVM Reasoning.Reach
+open Ethereum Ethereum.EVM
 
 variable {fork : Fork}
 
-/-- A run of the one-byte code `0xfe` (the invalid opcode) does not succeed. -/
+/-- A run of the one-byte code `0xfe` (the invalid opcode) does not succeed.  This is
+`DepthLocality.Xi_invalid_singleton_ne_success`, for an environment whose code is already `0xfe`. -/
 theorem Xi_invalid_ne_success {σ σ₀ : AccountMap} {g : UInt256} {A : Substate}
     {I : ExecutionEnv} (hcode : I.code = ⟨#[0xfe]⟩)
     {res : AccountMap × UInt256 × Substate} {out : ByteArray} :
     Ξ fork σ σ₀ g A I ≠ .ok (.success res out) := by
-  intro h
-  have rd0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
-    (g := Sat256.ofUInt256 g) (rfl : I.code = I.code)
-  have hdec : decode I.code ⟨0⟩ = some (.INVALID, .none) := by
-    rw [hcode]
-    decide
-  rcases RD.reachInvalidHaltXi rd0 hdec with h' | h'
-  · have h'' : Ξ fork σ σ₀ g A I = .error .OutOfGass := by simpa using h'
-    rw [h''] at h
-    cases h
-  · have h'' : Ξ fork σ σ₀ g A I = .error .InvalidInstruction := by simpa using h'
-    rw [h''] at h
-    cases h
+  have h := DepthLocality.Xi_invalid_singleton_ne_success (fork := fork) σ σ₀ g A I res out
+  rw [← hcode] at h
+  exact h
 
 end CallDepth
