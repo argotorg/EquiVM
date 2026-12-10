@@ -33,7 +33,7 @@ theorem cometUpdateAssetsIn {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
       (by change UInt256.isZero (UInt256.land mask initial) ≠ UInt256.ofNat 0
           rw [hci, hi0]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     change RD fork _ _ _ _ _
       (UInt256.isZero (UInt256.land mask initial) ::
         UInt256.isZero (UInt256.land mask initial) :: mask :: final ::
@@ -41,14 +41,14 @@ theorem cometUpdateAssetsIn {v : CometWithExtendedAssetListImmutables}
     rw [hci, hi0] at r1
     have r2 := cometWithExtendedAssetList_block_14485
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     dsimp only [cometWithExtendedAssetList_block_14485_stack] at r2
     rw [hcf] at r2
     by_cases hf0 : final = ⟨0⟩
     · have r3 := cometWithExtendedAssetList_block_14155_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 6 + 2 ≤ 1024; omega)
         (by rw [hf0]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       have r4 := cometWithExtendedAssetList_block_14321_fallthrough
         (immWords := wordsOf (immStore v)) (by change R.length + 3 + 5 ≤ 1024; omega)
         (by decide) r3
@@ -65,7 +65,7 @@ theorem cometUpdateAssetsIn {v : CometWithExtendedAssetListImmutables}
         (by rw [isZero_eq_zero_of_ne hf0]; decide) r2
       have r4 := cometWithExtendedAssetList_block_14161
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       dsimp only [cometWithExtendedAssetList_block_14161_stack] at r4
       rw [hoffset, hco] at r4
       simp only [assetMembershipResult, assetMembershipChange, if_pos hi0, if_neg hf0]
@@ -81,20 +81,20 @@ theorem cometUpdateAssetsIn {v : CometWithExtendedAssetListImmutables}
     rw [hci, isZero_eq_zero_of_ne hi0] at r1
     have r2 := cometWithExtendedAssetList_block_14155_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 6 + 2 ≤ 1024; omega)
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by decide) r1
     have r3 := cometWithExtendedAssetList_block_14321_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 5 ≤ 1024; omega)
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by decide) r2
     have r4 := cometWithExtendedAssetList_block_14474
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     dsimp only [cometWithExtendedAssetList_block_14474_stack] at r4
     rw [hcf] at r4
     by_cases hf0 : final = ⟨0⟩
     · have r5 := cometWithExtendedAssetList_block_14329_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 3 + 3 ≤ 1024; omega)
         (by rw [hf0]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       simp only [assetMembershipResult, assetMembershipChange, if_neg hi0, if_pos hf0]
       exact cometMembershipChange (v := v) account false hstack hoffset ho hret hs r5
     · have r5 := cometWithExtendedAssetList_block_14329_fallthrough

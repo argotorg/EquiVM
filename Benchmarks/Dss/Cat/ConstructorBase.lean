@@ -1,6 +1,7 @@
 import Reasoning.WordArithmetic
 import Reasoning.Memory
 import Benchmarks.Dss.Cat.Common
+import Benchmarks.Dss.Cat.CreationBytecode
 import Reasoning.ExternalCall
 import Reasoning.Initcode
 import Stele.Refine

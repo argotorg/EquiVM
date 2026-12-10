@@ -38,14 +38,14 @@ theorem oracleSearchAfterX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have rdMod := uniswapV3Pool_block_20581_taken (immWords := wordsOf (immStore v))
     (by evm_ov)
     (by simpa only [hcard'] using hne)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_20581_taken_stack, hcard',
     u256_add_comm (UInt256.ofNat 1)] at rdMod
   have hbound := oracleSearchRemainder_lt (oracleSearchMiddle left right + ⟨1⟩) card hn hc
   have rdRead := uniswapV3Pool_block_20598_taken (immWords := wordsOf (immStore v))
     (by evm_ov)
     (by rw [ult_one hbound]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdMod
+    rdMod
   obtain ⟨kh, Ch, hCh, rdHead⟩ := oracleReadHeadX (v := v) true rdRead hm hb
     (by evm_ov)
   change RD fork _ _ _ _ ⟨20696⟩
@@ -86,7 +86,7 @@ theorem oracleSearchAfterX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     omega
   have r := uniswapV3Pool_block_20696 (immWords := wordsOf (immStore v))
     (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdHead
+    rdHead
   have hloadMem : memLoad beforePtr
       ((if (oracleSearchAfter left right card σ ee).initialized then
         (⟨1⟩ : UInt256) else ⟨0⟩).toByteArray.write

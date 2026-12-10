@@ -66,12 +66,12 @@ theorem safeContractSignatureArgs (words : List UInt256)
     rw [memLoadReadWord, ulit_toNat' src (by omega),
       contractSignatureHeaderMemory_preserved _ _ _ _ _ hin ha,
       ← ulit_toNat' src (by omega), ← memLoadReadWord, hl]
-  have h₁ := safeRuntime_block_11320 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_11320 (by simp; omega) h
   simp only [safeRuntime_block_11320_stack, hm, hadd 64 (by omega),
     show ptr + 4 + 64 = ptr + 68 by omega] at h₁
   obtain ⟨_, _, _, h₂⟩ := safeMemoryBytesEncodeInto words h₁ hload hw hn hsrc
     (by rw [contractSignatureHeaderMemory_size]; omega) (by omega)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   have h₃ := safeRuntime_block_9449 (by omega) hret h₂
   have he : ptr + 68 + 32 + 32 * words.length = contractSignatureCallEnd ptr len := by
     simp only [contractSignatureCallEnd, contractSignatureCallLength, ABI.paddedSize, hn]
@@ -109,10 +109,10 @@ theorem safeContractSignatureEncode (words : List UInt256)
     change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
     simp only [safeRuntime_block_6850_memory, hf, hmagic, ulit_toNat' ptr (by omega),
       Reasoning.Theory.writeWord]
-  have h₁ := safeRuntime_block_6850 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_6850 (by simp; omega) h
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
   simp only [safeRuntime_block_6850_stack, hf, hsub, hmagic, hadd, hm, safeAddressMask] at h₁
   exact safeContractSignatureArgs words h₁ hl hw hn hin ha hsrc hb (by simp; omega)
-    (by jump_dest)
+    (by exact safeJumpdest rfl rfl)
 
 end Benchmarks.Safe.V1_0227664

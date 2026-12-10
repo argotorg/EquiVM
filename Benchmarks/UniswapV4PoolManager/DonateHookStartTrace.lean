@@ -35,14 +35,14 @@ theorem donateHookStartTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases after with
   | false =>
     have hr := poolManager_block_10577 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_10577_stack, poolManager_block_10577_memory, hfree] at hr
     refine ⟨_, _, _, ?_, hr⟩
     dsimp only [memExpansionCost]
     omega
   | true =>
     have hr := poolManager_block_10405 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_10405_stack, poolManager_block_10405_memory, hfree] at hr
     refine ⟨_, _, _, ?_, hr⟩
     dsimp only [memExpansionCost]

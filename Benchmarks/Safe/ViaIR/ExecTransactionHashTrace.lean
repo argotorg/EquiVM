@@ -60,7 +60,7 @@ theorem safeExecHashTrace (evm : EVM.State)
     (by rw [hn]; have := hb.dataLength; change dataLen < 2 ^ 256; omega)
     (by rw [ulit_toNat' _ hsrc, hn]; exact hb.dataEnd)
     (by rw [ulit_toNat' _ hsrc, hn]; rfl)
-    (by simp [execHashSaved]; omega) (by jump_dest)
+    (by simp [execHashSaved]; omega) (by exact safeJumpdest rfl rfl)
   have he : transactionWord I tx = execTransactionHash p evm := by
     dsimp only [execTransactionHash, tx]
     rw [hee]
@@ -75,7 +75,7 @@ theorem safeExecSignatureStart {I g s0 σ k C aw mem rdata len} {ptr hash : UInt
     ∃ k' C', RD fork safeBytecode I g s0 ⟨9258⟩
       (UInt256.ofNat I.source.val :: hash :: ptr :: ⟨4534⟩ ::
         execSignatureSaved I.calldata len ptr hash R) mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_4522 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_4522 (by simp; omega) h
   exact ⟨_, _, h₁⟩
 
 end Benchmarks.Safe.ViaIR

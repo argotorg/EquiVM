@@ -70,20 +70,16 @@ theorem poolManagerProtocolFeesAccruedBodyCore {σ σ₀ A I} {g : UInt256} (v :
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2942⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 816) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_2942_fallthrough (by simp) hwv rdEntry
     by_cases hlen : 36 ≤ I.calldata.size
     · by_cases hhi : I.calldata.size < calldataLimit
       · have rdDecode := poolManagerBlocks.poolManager_block_2948_fallthrough (by simp)
           (viaIRStaticLenCheckOk (words := 1) hlen hhi hsize) rdSize
-        have hjumpDec : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-            (UInt256.ofNat 11583) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
-        have rdAddr := poolManagerBlocks.poolManager_block_2990 (by simp) hjumpDec rdDecode
+        have rdAddr := poolManagerBlocks.poolManager_block_2990 (by simp) rdDecode
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · have hjumpReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 3018) = true := by
-            rw [deployedRuntime_jumps v]; jump_dest
+            exact poolManagerJumpdest v rfl rfl
           obtain ⟨k', C', rdReturn⟩ := decodeAddress4 v (by simp) hcanon hjumpReturn rdAddr
           have hret := protocolFeesAccruedTrace v (by simp) hcanon rdReturn
           have hdec : config.externalABI.decodeCalldata?
@@ -100,15 +96,15 @@ theorem poolManagerProtocolFeesAccruedBodyCore {σ σ₀ A I} {g : UInt256} (v :
             (decodeCalldata_address_none_noncanon hlen hhi hcanon)
       · have hguard := viaIRStaticLenCheckHuge (words := 1) (Nat.le_of_not_gt hhi) hsize (by decide)
         have rdRevert := poolManagerBlocks.poolManager_block_2948_taken (by simp)
-          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
         exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
           (decodeCalldata_address_none_huge (Nat.le_of_not_gt hhi))
     · have hguard := viaIRStaticLenCheckShort (words := 1) hsz (Nat.lt_of_not_ge hlen) (by decide) hsize
       have rdRevert := poolManagerBlocks.poolManager_block_2948_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
       exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
         (decodeCalldata_address_none_short hsz (Nat.lt_of_not_ge hlen))
-  · have rdRevert := poolManagerBlocks.poolManager_block_2942_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_2942_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

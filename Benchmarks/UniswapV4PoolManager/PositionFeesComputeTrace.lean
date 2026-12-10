@@ -31,20 +31,20 @@ theorem positionFeesComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     (storageLoad_codeOwner_eq_solcSlotWordAt evm I slot (by rw [hI])).symm
   obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_5950
     (by change R.length+13 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_5950_stack, hread] at rd1
   have hfirst := fullMath128Trace v (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   change (if fullMath128Fits (positionFeeDifference evm id key fee0 false) liquidity then _ else _) at hfirst
   by_cases hf0 : fullMath128Fits (positionFeeDifference evm id key fee0 false) liquidity
   · rw [if_pos hf0] at hfirst ⊢
     obtain ⟨k2, C2, rd2⟩ := hfirst
     obtain ⟨k3, C3, rd3⟩ := poolManagerBlocks.poolManager_block_5973
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     simp only [poolManagerBlocks.poolManager_block_5973_stack, hread] at rd3
     have hsecond := fullMath128Trace v (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd3
+      (by exact poolManagerJumpdest v rfl rfl) rd3
     change (if fullMath128Fits (positionFeeDifference evm id key fee1 true) liquidity then _ else _) at hsecond
     by_cases hf1 : fullMath128Fits (positionFeeDifference evm id key fee1 true) liquidity
     · rw [if_pos hf1] at hsecond ⊢

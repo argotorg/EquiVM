@@ -41,7 +41,7 @@ theorem cometTransferOutInternal {v : CometWithExtendedAssetListImmutables}
   by_cases hc : extCodeSizeWord σ (EVM.word asset.val) = ⟨0⟩
   · obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_16113_taken
       (immWords := wordsOf (immStore v)) (by omega) (by rw [ha, hc]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨none, .codeMissing (by simpa only [hs.accounts] using hc),
       cometWithExtendedAssetList_block_1410 (immWords := wordsOf (immStore v))
         (by change R.length + 4 + 2 ≤ 1024; omega) r1⟩
@@ -51,13 +51,13 @@ theorem cometTransferOutInternal {v : CometWithExtendedAssetListImmutables}
     simp only [cometWithExtendedAssetList_block_16113_fallthrough_stack, ha] at r1
     have r2 := cometWithExtendedAssetList_block_16132
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hf : memLoad (UInt256.ofNat 64) mem = ptr := hfree
     simp only [cometWithExtendedAssetList_block_16132_stack,
       cometWithExtendedAssetList_block_16132_memory, hf] at r2
     have r3 := cometWithExtendedAssetList_block_16086
       (immWords := wordsOf (immStore v)) (by change R.length + 10 + 7 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have hr : UInt256.land (EVM.word recipient.val)
         (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
           (UInt256.ofNat 1)) = EVM.word recipient.val := addressWord_val_clean recipient

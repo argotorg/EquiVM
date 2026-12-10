@@ -79,7 +79,7 @@ theorem poolFeeInsideStartExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : S
       rw [slt_signed, decide_eq_false hb]
       decide
     obtain ⟨k1, C1, rd1⟩ := poolManager_block_5722_taken hstack (by rw [hslot]; exact hg)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [poolManager_block_5722_taken_stack] at rd1
     rw [hslot] at rd1
     simp only [hl', hu', hm] at rd1

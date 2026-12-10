@@ -48,7 +48,7 @@ theorem liquidateAmountsConversion {I : ExecutionEnv} {g : Sat256} {s0 evm : Sta
       (R := maxDebt :: lltv :: lif :: price :: R)
       (by simp only [List.length_cons]; omega)
       (by simpa only [show (UInt256.ofNat 68).toNat = 68 from rfl, hcs', hz] using
-        (show UInt256.isZero ⟨0⟩ ≠ UInt256.ofNat 0 by decide)) (by jump_dest) rd
+        (show UInt256.isZero ⟨0⟩ ≠ UInt256.ofNat 0 by decide)) rd
     have hsource := liquidateRepaySource (fork := fork) (evm := evm) hf.contract hf.seized hf.repaid ha.price hl
       (by rw [hz]; rfl)
     rcases midnightLiquidateRepay (R := R) (by omega) hcr (hb.mono (by omega)) rd1 with

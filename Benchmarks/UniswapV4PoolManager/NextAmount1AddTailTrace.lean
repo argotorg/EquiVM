@@ -23,17 +23,17 @@ theorem nextAmount1AddTailTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         ([price+q, liquidity, price, j0, j1, j2, j3, amount, solcAddrMask] ++ R) mem aw rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := poolManagerBlocks.poolManager_block_20520 (by change R.length+13 ≤ 1024; exact hstack)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_20520_stack, solcAddrMask_clean hp] at rd1
   by_cases h256 : price.toNat+q.toNat < UInt256.size
   · obtain ⟨k2, C2, hC2, rd2⟩ := RD_retainCost (fun _ _ hin =>
       checkedAddPass v (by change R.length+13 ≤ 1024; exact hstack) h256
-        (by rw [deployedRuntime_jumps]; jump_dest) hin) rd1
+        (by exact poolManagerJumpdest _ rfl rfl) hin) rd1
     have rd3 := poolManagerBlocks.poolManager_block_20528
       (by change R.length+11 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have hc := uintToUint160CostTrace v (by change R.length+12 ≤ 1024; omega)
-      (by rw [deployedRuntime_jumps]; jump_dest) rd3
+      (by exact poolManagerJumpdest _ rfl rfl) rd3
     have hr : (price+q).toNat = price.toNat+q.toNat := by rw [uadd_toNat, Nat.mod_eq_of_lt h256]
     rw [hr] at hc
     by_cases h160 : price.toNat+q.toNat < 2^160
@@ -41,7 +41,7 @@ theorem nextAmount1AddTailTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       obtain ⟨k4, C4, hC4, rd4⟩ := hc
       have rd5 := poolManagerBlocks.poolManager_block_20533
         (by change R.length+10 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd4
+        rd4
       exact ⟨_, _, by omega, rd5⟩
     · rw [if_neg h160] at hc ⊢
       exact hc

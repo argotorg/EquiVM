@@ -1,4 +1,3 @@
-import Benchmarks.Morpho.MorphoBlue.Bytecode
 import Benchmarks.Morpho.MorphoBlue.Immutables
 import Reasoning.Immutables
 

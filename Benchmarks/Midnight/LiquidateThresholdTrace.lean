@@ -36,7 +36,7 @@ theorem midnightLiquidateRcfFinish {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (R := [pos, dp, dl, borrower, badDebt, receiver, mode, selector] ++ R)
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
     (isZero_eq_zero_of_ne hnz) rd
-  have rd2 := midnightBlocks.midnight_block_7159 (R := R) hstack (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_7159 (R := R) hstack rd1
   exact ⟨_, _, by omega, rd2⟩
 
 theorem midnightLiquidateThreshold {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -52,7 +52,7 @@ theorem midnightLiquidateThreshold {I : ExecutionEnv} {g : Sat256} {s0 : State}
       RD fork midnightBytecode I g s0 ⟨6744⟩
         ([selector, selector, selector, selector, pos, dp, dl, borrower, badDebt, receiver,
           mode, selector] ++ R) mem aw rdata σ k' C') := by
-  have rd1 := midnightBlocks.midnight_block_7253 (R := R) hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_7253 (R := R) hstack rd
   simp only [midnightBlocks.midnight_block_7253_stack, zeroFloorSubWord_eq,
     show (UInt256.ofNat 4).toNat = 4 from rfl] at rd1
   have ht := decodeCalldataMarket_rcfThreshold hd
@@ -65,7 +65,7 @@ theorem midnightLiquidateThreshold {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have rr := midnightBlocks.midnight_block_7150_taken
       (R := [pos, dp, dl, borrower, badDebt, receiver, mode, selector] ++ R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by rw [ult_zero (Nat.le_of_not_gt hlt)]; decide) (by jump_dest) rd1
+      (by rw [ult_zero (Nat.le_of_not_gt hlt)]; decide) rd1
     exact Or.inl ⟨hlt, midnightBlocks.midnight_block_7167
       (by simp only [midnightBlocks.midnight_block_7150_taken_stack,
         List.length_append, List.length_cons, List.length_nil]; omega) rr⟩

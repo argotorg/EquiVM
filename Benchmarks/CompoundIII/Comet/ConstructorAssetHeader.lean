@@ -66,7 +66,7 @@ theorem cometConstructorAssetHeader {σ σ₀ A I} {g : Sat256} {c : Constructor
       omega) r1
   simp only [cometWithExtendedAssetListCreation_block_580_fallthrough_stack, hlength] at r2
   have r3 := cometWithExtendedAssetListCreation_block_602
-    (by change 11 ≤ 1024; decide) (by native_decide) r2
+    (by change 11 ≤ 1024; decide) r2
   simp only [cometWithExtendedAssetListCreation_block_602_stack,
     constructorScalarMemory_free, constructorAssetArraySize hn] at r3
   exact ⟨_, _, _, r3⟩

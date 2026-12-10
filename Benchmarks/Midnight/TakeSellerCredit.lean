@@ -46,7 +46,7 @@ theorem midnightTakeSellerCredit {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
       .ok [.int decrease.toNat] := by
     simp only [evalExprs?, evalWordLocal hd, bind, pure, EvalResult.bind]
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_12469 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_12469 (by omega) rd
   simp only [midnightBlocks.midnight_block_12469_stack] at rd1
   by_cases hd128 : decrease.toNat < 2^128
   · have hx0 := callToUint128 (fork := fork) (name := "__c23") hc hargs hd128

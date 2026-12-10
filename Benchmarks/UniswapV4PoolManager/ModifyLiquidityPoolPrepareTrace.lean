@@ -47,7 +47,7 @@ theorem modifyLiquidityPoolPrepareTrace {I : ExecutionEnv} {g : Sat256} {s0 : St
   have hsalt := hload (i := 3) rfl
   have hspacing := hkey.load (i := 3) rfl
   have rd1 := poolManager_block_5511 (by change R.length+11 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hcl : UInt256.signextend (UInt256.ofNat 2) p.lower = p.lower := (signextend24_eq_iff _).mpr hl
   have hcu : UInt256.signextend (UInt256.ofNat 2) p.upper = p.upper := (signextend24_eq_iff _).mpr hu
   have hcs : UInt256.signextend (UInt256.ofNat 2) key.tickSpacing = key.tickSpacing :=
@@ -63,7 +63,7 @@ theorem modifyLiquidityPoolPrepareTrace {I : ExecutionEnv} {g : Sat256} {s0 : St
   have hword := wordOfInt_signed p.delta
   rw [← hword] at rd1
   have hcast := signedToInt128CostTrace v (by change R.length+12 ≤ 1024; omega)
-    (signedWord_fits p.delta) (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    (signedWord_fits p.delta) (by exact poolManagerJumpdest _ rfl rfl) rd1
   by_cases hd : signedFits ⟨128, by decide⟩ (EVM.signed p.delta)
   · rw [if_pos hd] at hcast ⊢
     obtain ⟨k2, C2, hcost2, rd2⟩ := hcast

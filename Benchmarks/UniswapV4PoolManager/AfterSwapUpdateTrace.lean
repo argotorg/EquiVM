@@ -27,15 +27,15 @@ theorem afterSwapUpdateTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         mem aw rdata post.accountMap k' C') (fun _ _ => False)
       (afterSwapUpdateResult f evm unspecified delta) := by
   have rd1 := poolManager_block_6381 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hcast := signedWordToInt128CostTrace v (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   by_cases hc : signedFits ⟨128, by decide⟩ (EVM.signed delta)
   · rw [if_pos hc] at hcast
     rw [afterSwapUpdateResult, if_pos hc]
     obtain ⟨k1, C1, hcost1, rd2⟩ := hcast
     have rd3 := poolManager_block_16136 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     simp only [poolManager_block_16136_stack] at rd3
     have hsum := int128AddTrace (a := unspecified) (b := EVM.signed delta) (R := R) v (by omega) hu hc hret
       (by rw [wordOfInt_signed]; exact rd3)

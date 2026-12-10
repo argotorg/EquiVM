@@ -23,14 +23,14 @@ theorem cometWithdrawFromCall {v : CometWithExtendedAssetListImmutables}
     ∃ result, WithdrawInternalTrace fork v ee.source src recipient asset amount evm result ∧
       voidOutcomeRun fork (deployedRuntime v) g s0 result := by
   have r1 := cometWithExtendedAssetList_block_2290 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by decide) h
   apply cometWithdrawInternalStart (v := v) ee.source src recipient asset
     (by change 11 ≤ 1024; decide) hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) ?_ r1
+    (by exact cometJumpdest v rfl rfl) ?_ r1
   intro evm' σ' aw' k' C' hs' hp r2
   have r3 := cometWithExtendedAssetList_block_2302 (immWords := wordsOf (immStore v))
     (by change 7 ≤ 1024; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   apply cometWithdrawInternalAfter (v := v) ee.source src recipient asset
     (free := ⟨128⟩) (by decide) hp ?_ (by decide) ?_ ?_ hs' r3
   · exact (reentrancyMemory_free v _ (by rw [solcFreePtrMem_size])).trans solcFreePtrMem_mload64
@@ -57,15 +57,15 @@ theorem withdrawFromX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLis
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachWithdrawFromBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1294 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_2270_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
     have rd3 := cometWithExtendedAssetList_block_2277
       (immWords := wordsOf (immStore v)) (by decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have hd := cometDecodeThreeAddressesUint (v := v) (by decide) hsz hsize
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd3
+      (by exact cometJumpdest v rfl rfl) rd3
     by_cases hargs : ThreeAddressUintCalldataValid I
     · rw [if_pos hargs] at hd
       obtain ⟨k4, C4, rd4⟩ := hd
@@ -80,7 +80,7 @@ theorem withdrawFromX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLis
   · simp only [WithdrawFromResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_2270_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

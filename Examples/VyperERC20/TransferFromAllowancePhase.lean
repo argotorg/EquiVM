@@ -214,7 +214,7 @@ theorem erc20TransferFromX_insufficientAllowance {σ σ₀ A I} {g : Sat256}
           (transferFromCurrentAllowanceRaw σ I)
           (uInt256OfByteArray (I.calldata.readBytes (⟨68⟩ : UInt256).toNat 32)) = ⟨1⟩ by
           simpa [transferFromValueWord] using hallowanceGuardRaw]; decide)
-      (by vyper_erc20_transferFrom_decode)]
+      (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]

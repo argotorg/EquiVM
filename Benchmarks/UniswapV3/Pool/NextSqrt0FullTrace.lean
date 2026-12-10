@@ -22,7 +22,7 @@ theorem nextSqrt0FullReturnX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (hret : (D_J (deployedRuntime v) 0).contains ret = true) (hov : R.length + 11 ≤ 1024) :
     ∃ k' C', RD fork (deployedRuntime v) ee g s0 ret (result :: R) mem aw rdata σ k' C' := by
   have r0 := uniswapV3Pool_block_20054 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by evm_ov) rd
   exact RD.pack (uniswapV3Pool_block_18117 (immWords := wordsOf (immStore v)) (by evm_ov) hret r0)
 
 theorem nextSqrt0FastFullX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
@@ -42,10 +42,10 @@ theorem nextSqrt0FastFullX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hp' : UInt256.land (UInt256.ofNat (2 ^ 160 - 1)) priceRaw = a.price := by
     rw [u256_land_comm]; exact hp
   have r0 := uniswapV3Pool_block_20035 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by evm_ov) rd
   simp only [uniswapV3Pool_block_20035_stack, amountDeltaMask160, hp'] at r0
   rcases fullMathRoundX (v := v) r0
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
     ⟨hb, hr⟩ | ⟨hv, kr, Cr, _, rr⟩
   · exact Or.inl ⟨by simpa only [nextSqrt0FullValid, nextSqrt0Denominator, ha, if_true]
       using hb, hr⟩
@@ -74,16 +74,16 @@ theorem nextSqrt0SubtractFullX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
       nextSqrt0Denominator a := by
     simp only [nextSqrt0Denominator, ha, Bool.false_eq_true, if_false]
   have r0 := uniswapV3Pool_block_20158 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by evm_ov) rd
   simp only [uniswapV3Pool_block_20158_stack, amountDeltaMask160, hp, hd] at r0
   rcases fullMathRoundX (v := v) r0
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
     ⟨hb, hr⟩ | ⟨hv, kr, Cr, _, rr⟩
   · exact Or.inl ⟨fun h ↦ hb h.1, hr⟩
   · have r1 := uniswapV3Pool_block_19816 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+      (by evm_ov) rr
     rcases safeCast160X (v := v) (nextSqrt0FullResult a) r1
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hr, hb⟩ | ⟨hc, kc, Cc, rc⟩
     · exact Or.inl ⟨fun h ↦ hb h.2, hr⟩
     · exact Or.inr ⟨hv, hc, nextSqrt0FullReturnX (v := v) a rc hret (by omega)⟩

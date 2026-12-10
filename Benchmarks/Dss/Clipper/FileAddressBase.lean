@@ -287,7 +287,7 @@ theorem clipperReachFileAddressBody {σ σ₀ A I} {g : Sat256}
       change decode code (selArmJumpiPc (⟨87⟩ : UInt256) 2) = some (.JUMPI, .none)
       clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1365⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1365⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h1365⟩
 

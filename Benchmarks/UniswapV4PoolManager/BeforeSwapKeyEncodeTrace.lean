@@ -41,7 +41,7 @@ theorem beforeSwapKeyEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have rd1 := poolManager_block_15230 hstack h
   rw [hm1, hs1] at rd1
   have rd2 := poolManager_block_15370 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   have hm2 := beforeSwapKeyEncodeMemory (sender := accountWord I.source) hk hc hb hf
   rw [poolManager_block_15370_stack, hm2] at rd2
   refine ⟨_, _, _, ?_, rd2⟩

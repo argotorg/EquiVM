@@ -42,8 +42,8 @@ theorem safeTokenTransferReturn {I g s0 σ k C aw mem out}
         flag :: ⟨0⟩ :: R) (callOutputMem mem out ⟨0⟩ ⟨32⟩) aw' out σ k' C' := by
   by_cases hz : out.size = 0
   · have h₁ := safeRuntime_block_5215_taken (by simp; omega)
-      (by rw [hz]; decide) (by jump_dest) h
-    have h₂ := safeRuntime_block_5260 (by simp; omega) (by jump_dest) h₁
+      (by rw [hz]; decide) h
+    have h₂ := safeRuntime_block_5260 (by simp; omega) h₁
     exact ⟨_, _, _, by simpa only [safeRuntime_block_5260_stack,
       tokenTransferResult, hz, ite_true] using h₂⟩
   have hnz : UInt256.ofNat out.size ≠ ⟨0⟩ := by
@@ -55,8 +55,8 @@ theorem safeTokenTransferReturn {I g s0 σ k C aw mem out}
     (isZero_eq_zero_of_ne hnz) h
   by_cases hs : out.size = 32
   · have h₂ := safeRuntime_block_5222_taken (by simp; omega)
-      (by rw [hs]; decide) (by jump_dest) h₁
-    have h₃ := safeRuntime_block_5248 (by simp; omega) (by jump_dest) h₂
+      (by rw [hs]; decide) h₁
+    have h₃ := safeRuntime_block_5248 (by simp; omega) h₂
     have hw : memLoad ⟨0⟩ (callOutputMem mem out ⟨0⟩ ⟨32⟩) = calldataWord out 0 := by
       apply memLoad_of_wordRead
       exact callOutput32_read_word _ _ _ hb (by omega) (by exact Nat.zero_le _)

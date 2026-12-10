@@ -24,12 +24,10 @@ theorem donateDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
           UInt256.ofNat (donateDataStart I.calldata+32), calldataWord I.calldata 164, ⟨160⟩, calldataWord I.calldata 196] ++ R)
         (poolKeyMemory (poolKeyOfCalldata I.calldata))
         aw' rdata σ k' C') := by
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have rd1 := poolManagerBlocks.poolManager_block_10029 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases decodePoolKeyTraceWords v (by omega) (by omega) hhi hsize
-      (by rw [deployedRuntime_jumps]; jump_dest) rd1 with
+      (by exact poolManagerJumpdest _ rfl rfl) rd1 with
     ⟨hbad, hr⟩ | ⟨hk, aw1, k1, C1, haw1, rd2⟩
   · exact .inl ⟨fun hb => hbad hb.2.2.1, hr⟩
   by_cases ho : (calldataWord I.calldata 228).toNat ≤ solcMaxU64
@@ -38,13 +36,13 @@ theorem donateDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [ugt_one (show (UInt256.ofNat solcMaxU64).toNat < (calldataWord I.calldata 228).toNat
         from Nat.lt_of_not_ge ho)]
       decide
-    have hr := poolManagerBlocks.poolManager_block_10037_taken (by omega) hc hjump rd2
+    have hr := poolManagerBlocks.poolManager_block_10037_taken (by omega) hc rd2
     exact .inl ⟨fun hb => ho hb.2.2.2.1,
       emptyRevert v (by change R.length+6 ≤ 1024; omega) hr⟩
   obtain ⟨k8, C8, rd8⟩ := RD.pack (poolManagerBlocks.poolManager_block_10037_fallthrough
     (by omega) (ugt_zero ho) rd2)
   have rd9 := poolManagerBlocks.poolManager_block_10063 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd8
+    rd8
   simp only [poolManagerBlocks.poolManager_block_10063_stack] at rd9
   have hs : (UInt256.ofNat 4+calldataWord I.calldata 228).toNat = donateDataStart I.calldata := by
     rw [uadd_toNat]
@@ -58,7 +56,7 @@ theorem donateDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   rcases decodeBytesSlice (ret := UInt256.ofNat 10076)
       (R := [calldataWord I.calldata 164, UInt256.ofNat 160, calldataWord I.calldata 196]++R) v
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hsize hstart
-      (by rw [deployedRuntime_jumps]; jump_dest) rd9 with ⟨hbad, hr⟩ | ⟨hb, k10, C10, hcost, rd10⟩
+      (by exact poolManagerJumpdest _ rfl rfl) rd9 with ⟨hbad, hr⟩ | ⟨hb, k10, C10, hcost, rd10⟩
   · exact .inl ⟨fun hh => hbad (hs ▸ hh.2.2.2.2), hr⟩
   rw [hs] at hb rd10
   have hsrc : (UInt256.ofNat 4+calldataWord I.calldata 228)+⟨32⟩ =

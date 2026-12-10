@@ -51,13 +51,13 @@ theorem easSignatureCalldataCopy {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (by omega) hhead rd
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_6286_packed (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_6273_fallthrough_stack,List.length_cons]; omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [easBlocks.eas_block_6286_stack,easBlocks.eas_block_6273_fallthrough_stack,hheap] at r2
     have hn : allocateNext heap.toNat 96 = heap.toNat+96 := fixedAllocation_next .bytes96 hh
     by_cases hg : heap.toNat+96 ≤ 2^64-1
     · obtain ⟨a3,k3,C3,r3⟩ := easFixedAllocate_ok v .bytes96 (by simp only [List.length_cons]; omega)
         (by rw [FixedAllocationSite.size,hn]; exact ⟨hg,by omega⟩)
-        (by rw [easPatchedValidJumps v]; jump_dest) r2
+        (by exact easJumpdest v rfl rfl) r2
       simp only [FixedAllocationSite.size,hn] at r3
       by_cases hc : signatureClean (signatureAt ee.calldata ptr)
       · have he : UInt256.sub (calldataWord ee.calldata ptr.toNat)
@@ -78,7 +78,7 @@ theorem easSignatureCalldataCopy {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         rw [hm] at r5
         exact ⟨fun _ => ⟨a5,k5,C5,r5⟩,fun h => False.elim (h ⟨⟨hhead,hc⟩,hg⟩)⟩
       · obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_6297_taken_packed (immWords := wordsOf (immStore v))
-          (by omega) (u256_sub_ne_zero_of_ne hc) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+          (by omega) (u256_sub_ne_zero_of_ne hc) r3
         have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
           (by simp only [easBlocks.eas_block_6297_taken_stack,List.length_cons]; omega) r4
         exact ⟨fun h => False.elim (hc h.1.2),fun _ => hr⟩
@@ -86,7 +86,7 @@ theorem easSignatureCalldataCopy {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (by rw [FixedAllocationSite.size,hn]; intro h; exact hg h.1) r2
       exact ⟨fun h => False.elim (hg h.2),fun _ => hr⟩
   · obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_6273_taken_packed (immWords := wordsOf (immStore v))
-      (by omega) hhead (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) hhead rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_6273_taken_stack,List.length_cons]; omega) r1
     exact ⟨fun h => False.elim (hhead h.1.1),fun _ => hr⟩

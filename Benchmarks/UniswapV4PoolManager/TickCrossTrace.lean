@@ -37,7 +37,7 @@ theorem tickCrossTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · rw [if_pos hd]
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_20029_taken hstack hperm
       (by rw [hd]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     dsimp only [poolManagerBlocks.poolManager_block_20029_taken_stack,
       poolManagerBlocks.poolManager_block_20029_taken_memory] at rd1
     rw [htick, hhash, signextend24_idempotent] at rd1

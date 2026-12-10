@@ -44,7 +44,7 @@ theorem flashFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (by evm_ov) hperm rd
   simp only [uniswapV3Pool_block_7421_stack] at rdEvent
   obtain ⟨_, _, rdDone⟩ := uniswapV3Pool_block_7532 (immWords := wordsOf (immStore v))
-    (by evm_ov) hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEvent
+    (by evm_ov) hperm (by exact uniswapV3PoolJumpdest v rfl rfl) rdEvent
   have hmap := storeSlot0Unlocked_accountMap evm true
   rw [slot0UnlockedWord_true, ← hs.accounts, hs.env] at hmap
   change (storeSlot0Unlocked evm true).accountMap =

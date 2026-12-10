@@ -79,7 +79,7 @@ theorem swapWriteLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hm67 := expandedWords_mono (off := UInt256.ofNat 128 + snap) (size := ⟨32⟩)
     hm5.active (hbsc 128 (by decide))
   have rr := uniswapV3Pool_block_4021 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rd
   simp only [uniswapV3Pool_block_4021_stack, htime, hliq, htick, hindex, hcard, hnext] at rr
   have hpc : UInt256.land (UInt256.ofNat 4294967295) (UInt256.ofNat 14801) =
       (⟨14801⟩ : UInt256) := by native_decide

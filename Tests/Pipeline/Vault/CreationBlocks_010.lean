@@ -1,6 +1,6 @@
 import Reasoning.Reach
 import Reasoning.Initcode
-import Tests.Pipeline.Vault.Bytecode
+import Tests.Pipeline.Vault.CreationBytecode
 
 variable {fork : Ethereum.Fork}
 
@@ -9,7 +9,8 @@ open Reasoning.Theory Reasoning.Reach
 
 namespace vaultCreationBlocks
 
-private abbrev d := Reasoning.Theory.decode_append_left_of_decode Tests.Pipeline.Vault.vaultCreationBytecode
+set_option maxRecDepth 10000
+
 private abbrev j := Reasoning.Theory.D_J_contains_append_left Tests.Pipeline.Vault.vaultCreationBytecode
 
 /-- Final stack for bytecode block summary `vaultCreation_block_2641_taken`. -/
@@ -24,19 +25,27 @@ theorem vaultCreation_block_2641_taken {tail : ByteArray} {ee : ExecutionEnv} {g
     (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2641) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2232) (vaultCreation_block_2641_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 10) (C + ((35))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.Vault.vaultCreationBytecode.size = 2673 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.gt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.iszero (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push2 (UInt256.ofNat 2232) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 2232) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2232)) r10 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 2641) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup3 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.add d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup1 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.dup3 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.gt d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.iszero d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.push2 (UInt256.ofNat 2232) d8.head (by evm_ov)
+  have d9 := d8.next 3 rfl
+  have r10 := r9.jumpiT d9.head hcond (j tail (UInt256.ofNat 2232) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r10 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vaultCreation_block_2641_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -59,19 +68,27 @@ theorem vaultCreation_block_2641_fallthrough {tail : ByteArray} {ee : ExecutionE
     (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2641) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2653) (vaultCreation_block_2641_fallthrough_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 10) (C + ((35))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.Vault.vaultCreationBytecode.size = 2673 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.gt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.iszero (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push2 (UInt256.ofNat 2232) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2653)) r10 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 2641) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup3 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.add d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup1 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.dup3 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.gt d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.iszero d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.push2 (UInt256.ofNat 2232) d8.head (by evm_ov)
+  have d9 := d8.next 3 rfl
+  have r10 := r9.jumpiNT d9.head hcond (by evm_ov)
+  exact RD.normalizeCounters r10 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vaultCreation_block_2641_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -93,12 +110,13 @@ theorem vaultCreation_block_2653 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat
     (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2653) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2193) (vaultCreation_block_2653_stack (R := R)) mem aw rdata σ (k + 3) (C + ((14))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.Vault.vaultCreationBytecode.size = 2673 := by native_decide
-  have r1 := r0.push2 (UInt256.ofNat 2232) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 2193) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2193) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2193)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 2641) rfl).drop 10 2653 rfl
+  have r1 := r0.push2 (UInt256.ofNat 2232) d0.head (by evm_ov)
+  have d1 := d0.next 3 rfl
+  have r2 := r1.push2 (UInt256.ofNat 2193) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jump d2.head (j tail (UInt256.ofNat 2193) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vaultCreation_block_2653_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -114,7 +132,7 @@ theorem vaultCreation_block_2660 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat
     (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2660) R mem aw rdata σ k C)
     : RDinvalid fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) g s0 := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.Vault.vaultCreationBytecode.size = 2673 := by native_decide
-  exact RD.invalid r0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide))
+  have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 2641) rfl).drop 13 2660 rfl
+  exact RD.invalid r0 d0.head
 
 end vaultCreationBlocks

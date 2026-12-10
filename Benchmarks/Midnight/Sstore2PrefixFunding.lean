@@ -25,7 +25,7 @@ theorem midnightSstore2Prefix_funded {credit : Nat} {I : ExecutionEnv} {g : Sat2
   have he : allocationEnd root (UInt256.ofNat 64) = root + UInt256.ofNat 64 := rfl
   have hc : allocationCheck root (allocationEnd root (UInt256.ofNat 64)) = ⟨0⟩ :=
     allocationCheck_bounded (by decide) (by simpa using hbound)
-  have rd1 := midnightBlocks.midnight_block_24347 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_24347 (by omega) rd
   simp only [midnightBlocks.midnight_block_24347_stack, hfree] at rd1
   have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
   obtain ⟨aw2, k2, C2, ha2, rd2⟩ := midnightAllocate_funded

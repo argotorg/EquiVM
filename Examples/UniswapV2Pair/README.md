@@ -26,7 +26,10 @@ Generated artifacts:
 - `creation.hex`: optimized creation bytecode.
 - `runtime.hex`: optimized deployed runtime bytecode.
 - `UniswapV2Pair.abi.json`: ABI emitted by solc.
-- `Bytecode.lean`: runtime bytecode as a Lean `ByteArray` plus the verified `JUMPDEST` set.
+- `Bytecode.lean`, `CreationBytecode.lean`: runtime / creation bytecode with kernel-checked
+  disassembly (`scripts/gen_bytecode.py`); the runtime one with its `JUMPDEST` set
+  (`@[valid_jumps]`).
+- `Selectors.lean`: the selector facts.
 - `Spec.lean`: full ABI/storage benchmark scaffold.
 - `Correct.lean`: top-level runtime-equivalence theorem routed to the per-function proof files.
 

@@ -43,7 +43,7 @@ theorem safeSetupOwnersLoop (fuel : Nat) (p : SetupOwnersInput) (evm : EVM.State
         rw [hi]
         exact ult_zero (by omega)
       have h₁ := safeRuntime_block_7892_taken (by simp; omega)
-        (by rw [hg]; decide) (by jump_dest) h
+        (by rw [hg]; decide) h
       rw [hi] at h₁ hl
       refine .inr ⟨locals, evm, current, mem, aw, _, _, .whileFalse ?_, hl, hc, hee, rfl,
         h₁, rfl, fun _ _ _ _ ↦ rfl⟩

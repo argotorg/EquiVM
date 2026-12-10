@@ -125,7 +125,7 @@ theorem vaultBorrowAprBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := borrow_aprTransition) (pc := UInt256.ofNat 1020)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (fun h => False.elim (by omega)) (vaultReachBorrow_aprBody hcode hsz hsize hsel)
   intro hvalue _ k C rdBody
   have hdec : config.externalABI.decodeCalldata? (borrow_aprTransition.params.map Param.name)
@@ -138,7 +138,7 @@ theorem vaultBorrowAprBodyCore {σ σ₀ A I} {g : UInt256}
   by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
   · have rdRevert := vaultBlocks.vault_block_1020_taken (by simp)
       (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _
-          rw [hlocked]; decide +kernel) (by native_decide) rdBody
+          rw [hlocked]; decide +kernel) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp) rdRevert
     have hsource := vaultLockedBodyReverts (fork := fork) (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
       [.internalCall "borrow_apr_body" [] "__r", .return [.var "__r"]] hvalue
@@ -173,7 +173,7 @@ theorem vaultBorrowAprBodyCore {σ σ₀ A I} {g : UInt256}
       exact hrev.reEquivExecutionRevert hcode hd hdec
         (hwrap (vaultBorrowAprFunctionCallFailed (by simp) hcall))
     | true =>
-      have rd1063 := vaultBlocks.vault_block_1052_taken (by simp) (by decide +kernel) (by native_decide) rd1052
+      have rd1063 := vaultBlocks.vault_block_1052_taken (by simp) (by decide +kernel) rd1052
       by_cases h32 : 32 ≤ out.size
       · have rd1072 := vaultBlocks.vault_block_1063_fallthrough
           (by simp [vaultBlocks.vault_block_1052_taken_stack])
@@ -206,7 +206,7 @@ theorem vaultBorrowAprBodyCore {σ σ₀ A I} {g : UInt256}
             (by change UInt256.xor (UInt256.div (UInt256.mul (memLoad _ (out.write 0 preMem 64 _)) _) _)
                   (memLoad _ (out.write 0 preMem 64 _)) ≠ _
                 rw [hword]; exact u256_xor_ne_zero_of_ne (u256_mul_div_right_overflow_ne _ _ hover))
-            (by native_decide) rd1072
+            rd1072
           have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_1072_taken_stack]) rdRevert
           exact hrev.reEquivExecutionRevert hcode hd hdec
             (hwrap (vaultBorrowAprFunctionOverflow (by simp) hcall h32 hover))
@@ -214,7 +214,7 @@ theorem vaultBorrowAprBodyCore {σ σ₀ A I} {g : UInt256}
         have rdRevert := vaultBlocks.vault_block_1063_taken
           (by simp [vaultBlocks.vault_block_1052_taken_stack])
           (by rw [ult_one (by rw [ulit_toNat' _ hout256]; exact hshort)]; decide +kernel)
-          (by native_decide) rd1063
+          rd1063
         have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_1052_taken_stack]) rdRevert
         have hdecode : config.externalABI.decode? "rate" out = none := by
           change (ABI.decodeReturnValueWithMode? .vyper (.elem (.int (.uint ⟨256, by decide⟩))) out).map (fun v => [v]) = _

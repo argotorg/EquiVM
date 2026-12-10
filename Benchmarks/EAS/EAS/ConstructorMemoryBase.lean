@@ -1,3 +1,4 @@
+import Benchmarks.EAS.EAS.CreationBytecode
 import Benchmarks.EAS.EAS.ConstructorData
 import Benchmarks.EAS.EAS.DelegatedRevokePrepareMemory
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.Immutables
@@ -17,8 +18,8 @@ def easCtorNameAllocated (registry : AccountAddress) : ByteArray := writeWord (e
 def easCtorStringsMemory (registry : AccountAddress) : ByteArray :=
   writeWord (writeWord (easCtorNameAllocated registry) 448 (UInt256.ofNat 3)) 480 easCtorNameWord
 
-theorem easCtorCreation_size : easCreationBytecode.size = 17674 := by native_decide
-theorem easCtorRuntime_size : easBytecode.size = 17208 := by native_decide
+theorem easCtorCreation_size : easCreationBytecode.size = 17674 := by decide +kernel
+theorem easCtorRuntime_size : easBytecode.size = 17208 := easBlocks.immutableTemplate_size
 theorem easCtorCode_size (registry : AccountAddress) : (easCtorCode registry).size = 17706 := by
   rw [easCtorCode,ByteArray.size_append,easCtorCreation_size,toByteArray_size]
 theorem easCtorCode_tail (registry : AccountAddress) :

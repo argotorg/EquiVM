@@ -28,10 +28,10 @@ theorem easRequestTimeCompare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single _ _ _ _ _ _ _ _ =>
     exact easBlocks.eas_block_9744_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
   | many _ _ _ _ _ _ =>
     exact easBlocks.eas_block_11925_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
 
 set_option maxRecDepth 10000 in
 theorem easRequestTimeRequire {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -48,7 +48,7 @@ theorem easRequestTimeRequire {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact easBlocks.eas_block_7926_fallthrough_packed (immWords := wordsOf (immStore v)) hstack hz rd
     · rw [if_neg hz]
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_7926_taken_packed (immWords := wordsOf (immStore v)) hstack hz
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact easBlocks.eas_block_9702 (immWords := wordsOf (immStore v)) hstack hr
   | many _ _ _ _ _ _ =>
     by_cases hz : bad = ⟨0⟩
@@ -56,7 +56,7 @@ theorem easRequestTimeRequire {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact easBlocks.eas_block_10143_fallthrough_packed (immWords := wordsOf (immStore v)) hstack hz rd
     · rw [if_neg hz]
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_10143_taken_packed (immWords := wordsOf (immStore v)) hstack hz
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact easBlocks.eas_block_9702 (immWords := wordsOf (immStore v)) hstack hr
 
 end Benchmarks.EAS.EAS

@@ -36,13 +36,13 @@ theorem midnightLiquidateCallbackCollateralStep {credit : Nat} {I : ExecutionEnv
   have ho96 := uadd_word_ofNat_toNat output 96 (by omega)
   simp only [List.cons_append, List.nil_append] at rd
   have rd1 := midnightBlocks.midnight_block_6376
-    (R := badDebt :: root :: R) (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (R := badDebt :: root :: R) (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_6376_stack, addressMask_computed] at rd1
   have ha1 := memoryFundingAt (credit := credit) rd1 (ha.mono (by omega))
   obtain ⟨k2, C2, hc2, ha2, rd2⟩ := midnightCalldataAddress_funded
     (by simp only [List.length_cons]; omega) hc.1 (by jump_dest) ha1 rd1
   have rd3 := midnightBlocks.midnight_block_6416
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   have ha3 := memoryFundingAt (credit := credit) rd3 (by
     unfold midnightBlocks.midnight_block_6416_memory
     memory_fund ha2)
@@ -51,7 +51,7 @@ theorem midnightLiquidateCallbackCollateralStep {credit : Nat} {I : ExecutionEnv
     (by simp only [List.length_cons]; omega) (by rw [hp96]; exact hc.2)
     (by jump_dest) ha3 rd3
   have rd5 := midnightBlocks.midnight_block_6445
-    (by omega) (by jump_dest) rd4
+    (by omega) rd4
   have ha5 := memoryFundingAt (credit := credit) rd5 (by
     unfold midnightBlocks.midnight_block_6445_memory
     memory_fund ha4)

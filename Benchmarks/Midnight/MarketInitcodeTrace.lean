@@ -57,7 +57,7 @@ theorem midnightMarketInitcodeConcat {I : ExecutionEnv} {g : Sat256} {s0 : State
       UInt256.ofNat (11 + m.encodingSize) := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_20604_packed hstack (by jump_dest) rd
+  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_20604_packed hstack rd
   simp only [midnightBlocks.midnight_block_20604_stack,
     midnightBlocks.midnight_block_20604_memory, hfree, hprefix, hp32,
     wordAddNat_add, ha 32 (by omega), ha 43 (by omega),

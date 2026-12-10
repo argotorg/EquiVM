@@ -25,14 +25,14 @@ theorem resolverOneStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases rev with
   | false =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16004_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨aw1,k1,C1,?_⟩
     rw [← hm]
     simpa only [easBlocks.eas_block_16004_stack, hh, resolverOnePreparePC, resolverPreparePC,
       Bool.false_eq_true, if_false] using rd1
   | true =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15794_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨aw1,k1,C1,?_⟩
     rw [← hm]
     simpa only [easBlocks.eas_block_15794_stack, hh, resolverOnePreparePC, resolverPreparePC, if_true] using rd1
@@ -82,7 +82,7 @@ theorem resolverOneEVM {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
   have hbound : dst.toNat+384+32*((a.data.size+31)/32) < UInt256.size := by rw [hdst]; omega
   have hdisj : dataPtr.toNat+32+32*((a.data.size+31)/32) ≤ dst.toNat := by rw [hdst]; omega
   have hret : (D_J (deployedRuntime v) 0).contains (resolverOnePreparePC rev) = true := by
-    cases rev <;> rw [easPatchedValidJumps v] <;> unfold resolverOnePreparePC <;> jump_dest
+    cases rev <;> unfold resolverOnePreparePC <;> exact easJumpdest v rfl rfl
   obtain ⟨aw1,k1,C1,rd1⟩ := resolverOneStart v rev (by omega) (by omega) hh rd
   obtain ⟨aw2,k2,C2,rd2⟩ := easEncodeAttestation v (by simp only [List.length_cons]; omega)
     hv.sourceLow hv.dataLow (by rw [hdst]; omega) hv.sourceCovered hdisj hv.dataCovered hv.pointer hv.length hbound hret rd1

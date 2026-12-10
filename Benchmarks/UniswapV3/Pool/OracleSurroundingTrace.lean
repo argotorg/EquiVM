@@ -73,7 +73,7 @@ theorem oracleSurroundingCursorX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       rw [if_neg hf] at r2
       have r3 := uniswapV3Pool_block_18776_taken (immWords := wordsOf (immStore v))
         (by dsimp only [oracleSurroundingStack, List.length]; omega) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       have hout := oracleSurroundingPastX (v := v) (tick := tick) r3 hin hfz hc htime htarget hm2
         (hbudget2.mono_cost (by omega)) hallowance hcover2 hret hov
       exact hout.lift (by omega) hfree hpre

@@ -72,10 +72,10 @@ theorem vaultMutationConversionSetup (flow : VaultFlow) {I : ExecutionEnv} {g : 
       (vaultConversionArgsMemory rawBase (calldataWord I.calldata 4) flag (memLoad (UInt256.ofNat 640) rawPartial))
       aw' rdata σ k' C' := by
     cases flow
-    · exact vaultBlocks.vault_block_2498_packed hstack (by native_decide) h
-    · exact vaultBlocks.vault_block_3320_packed hstack (by native_decide) h
-    · exact vaultBlocks.vault_block_4381_packed hstack (by native_decide) h
-    · exact vaultBlocks.vault_block_5232_packed hstack (by native_decide) h
+    · exact vaultBlocks.vault_block_2498_packed hstack h
+    · exact vaultBlocks.vault_block_3320_packed hstack h
+    · exact vaultBlocks.vault_block_4381_packed hstack h
+    · exact vaultBlocks.vault_block_5232_packed hstack h
   have hbaseEq : rawBase = baseMem := by
     cases flow with
     | deposit | withdraw => rfl

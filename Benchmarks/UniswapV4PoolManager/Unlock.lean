@@ -56,7 +56,7 @@ theorem poolManagerUnlockBody {σ σ₀ A I} {g : UInt256} (v : PoolManagerImmut
           nonpayableCalldataBody hwv (by change I.calldata.size < 2^255+4; have hh := hb.2.1; omega) hs
         exact bytesResultTrace_refinement hcode hd hdec hbody ht rfl rfl rfl
   · have rdRevert := poolManagerBlocks.poolManager_block_8810_taken (by simp) hwv
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+      rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd (fun _ => bodyReverts_nonPayable hwv)
 
 end Benchmarks.UniswapV4PoolManager

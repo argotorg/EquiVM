@@ -41,10 +41,10 @@ theorem safeNonceBodyCore
         (by
           change UInt256.slt (UInt256.ofNat I.calldata.size + UInt256.lnot ⟨3⟩) ⟨0⟩ ≠ ⟨0⟩
           rw [safeIRLengthCheckHuge (by omega) hsize]
-          decide) (by jump_dest) h4025
+          decide) h4025
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (safeDecodeCalldata_empty_huge (by omega)) (safeRuntime_block_589 (by simp) h589)
-  · have h589 := safeRuntime_block_4018_taken (by simp) hvalue (by jump_dest) h4018
+  · have h589 := safeRuntime_block_4018_taken (by simp) hvalue h4018
     have hrev := safeRuntime_block_589 (by simp [safeRuntime_block_4018_taken_stack]) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

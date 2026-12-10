@@ -73,12 +73,12 @@ theorem vaultConvertSharesFinish {I : ExecutionEnv} {g : Sat256} {s0 : State}
   | true =>
     have rd7305 := vaultBlocks.vault_block_7261_taken
       (by simp only [List.length_cons]; omega)
-      (by change memLoad (UInt256.ofNat 352) written ≠ _; rw [hf']; decide +kernel) (by native_decide) h
+      (by change memLoad (UInt256.ofNat 352) written ≠ _; rw [hf']; decide +kernel) h
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7305) (dest :: returnPc :: R) written _ rdata σ _ _ at rd7305
     by_cases hy0 : y = ⟨0⟩
     · have rd8284 := vaultBlocks.vault_block_7305_taken
         (by simp only [List.length_cons]; omega) (by rw [hy', hy0]; decide +kernel)
-        (by native_decide) rd7305
+        rd7305
       exact Or.inl ⟨hy0, vaultBlocks.vault_block_8284 (by simp only [vaultBlocks.vault_block_7305_taken_stack, List.length_cons]; omega) rd8284⟩
     · have rd7320 := vaultBlocks.vault_block_7305_fallthrough
         (by simp only [List.length_cons]; omega) (by rw [hy']; exact isZero_eq_zero_of_ne hy0) rd7305
@@ -93,12 +93,12 @@ theorem vaultConvertSharesFinish {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by simp only [List.length_cons]; omega) hf' h
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7275) (dest :: returnPc :: R) written _ rdata σ _ _ at rd7275
     have rd6946 := vaultBlocks.vault_block_7275
-      (by simp only [List.length_cons]; omega) (by native_decide) rd7275
+      (by simp only [List.length_cons]; omega) rd7275
     rcases vaultConversionCeilCall hsize' hx' hy' (by simp only [List.length_cons]; omega)
-      (by native_decide) rd6946 with hrev | ⟨hy0, scratch, aw', k', C', hframe', hvalue, rd7293⟩
+      (by exact vaultJumpdest rfl rfl) rd6946 with hrev | ⟨hy0, scratch, aw', k', C', hframe', hvalue, rd7293⟩
     · exact Or.inl hrev
     · have rd7330 := vaultBlocks.vault_block_7293
-        (by simp only [List.length_cons]; omega) (by native_decide) rd7293
+        (by simp only [List.length_cons]; omega) rd7293
       have rdRet := vaultBlocks.vault_block_7330 (by omega) hvalid rd7330
       change RD fork vaultBytecode I g s0 returnPc R
         ((memLoad (UInt256.ofNat 544) scratch).toByteArray.write 0 scratch dest.toNat 32) _ rdata σ _ _ at rdRet

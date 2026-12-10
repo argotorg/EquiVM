@@ -36,11 +36,11 @@ theorem easOneRequestAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     change allocateNext (heap.toNat+64) 192 = heap.toNat+64+192 at hi
     exact hi.trans (by omega)
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_6864_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_6864_stack,hheap] at r1
   obtain ⟨a2,k2,C2,r2⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
     (by change allocateNext heap.toNat 64 ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat 64; rw [hn64]; constructor <;> omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_6881_packed (immWords := wordsOf (immStore v)) (by omega) r2
   change RD fork (deployedRuntime v) ee g s0 ⟨6924⟩ (⟨0⟩::heap::⟨32⟩::ret::heap::R)
     (Reasoning.Theory.writeWord (Reasoning.Theory.writeWord mem 64 (UInt256.ofNat (allocateNext heap.toNat 64))) heap.toNat ⟨1⟩)
@@ -50,19 +50,19 @@ theorem easOneRequestAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (oneRequestHeadMemory mem heap) a3 rdata σ k3 C3 at r3
   obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_6924_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+    r3
   obtain ⟨a5,k5,C5,r5⟩ := easBlocks.eas_block_6936_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+    (by simp only [List.length_cons]; omega) r4
   have hf : memLoad (UInt256.ofNat 64) (oneRequestHeadMemory mem heap) = UInt256.ofNat (heap.toNat+64) := by
     exact writeWordSequence_setFree_load64 mem heap.toNat [⟨1⟩] _ hlo
   simp only [easBlocks.eas_block_6936_stack,hf] at r5
   obtain ⟨a6,k6,C6,r6⟩ := easFixedAllocate_ok v .bytes192
     (by simp only [List.length_cons]; omega)
     (by change allocateNext (UInt256.ofNat (heap.toNat+64)).toNat 192 ≤ 2^64-1 ∧ (UInt256.ofNat (heap.toNat+64)).toNat ≤ allocateNext (UInt256.ofNat (heap.toNat+64)).toNat 192; rw [hn192,hn]; constructor <;> omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) r5
+    (by exact easJumpdest v rfl rfl) r5
   simp only [FixedAllocationSite.size,hn192] at r6
   obtain ⟨a7,k7,C7,r7⟩ := easBlocks.eas_block_6951_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r6
+    (by simp only [List.length_cons]; omega) r6
   have hoff (n : Nat) (hn' : n ≤ 160) :
       (UInt256.ofNat (heap.toNat+64)+UInt256.ofNat n).toNat = heap.toNat+64+n := by
     rw [uadd_word_ofNat_toNat _ _ (by rw [hn]; change _ < 2^256; omega),hn]

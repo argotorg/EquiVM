@@ -39,10 +39,10 @@ theorem easAttestLoopTest {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single s1 s2 s3 s4 s5 s6 s7 s8 =>
       exact easBlocks.eas_block_7845_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hc rd
     | many s1 s2 s3 s4 s5 s6 =>
       exact easBlocks.eas_block_10064_taken_packed (immWords := wordsOf (immStore v))
-        (by omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by omega) hc rd
   · rw [if_neg hi]
     have hc : UInt256.lt idx (attestLoopLength site) = UInt256.ofNat 0 := ult_zero (by omega)
     cases site with
@@ -67,13 +67,13 @@ theorem easAttestRequestRead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     obtain ⟨aw1,k1,C1,h1⟩ := easBlocks.eas_block_7876_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) rd
     exact easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hi (by omega) (by omega) hl
-      (by simp only [requestTimePC]; rw [easPatchedValidJumps v]; jump_dest) h1
+      (by simp only [requestTimePC]; exact easJumpdest v rfl rfl) h1
   | many s1 s2 s3 s4 s5 s6 =>
     obtain ⟨aw1,k1,C1,h1⟩ := easBlocks.eas_block_10094_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) rd
     exact easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hi (by omega) (by omega) hl
-      (by simp only [requestTimePC]; rw [easPatchedValidJumps v]; jump_dest) h1
+      (by simp only [requestTimePC]; exact easJumpdest v rfl rfl) h1
 
 end Benchmarks.EAS.EAS

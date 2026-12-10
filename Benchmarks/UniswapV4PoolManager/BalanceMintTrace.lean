@@ -26,9 +26,7 @@ theorem balanceMintLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (solcSlotWordAt (balanceSlot receiver id) σ I :: amount :: ⟨607⟩ :: balanceSlot receiver id ::
         amount :: ⟨1005⟩ :: transferEventTopic :: ⟨0⟩ :: receiver :: id :: R)
       (nestedMappingMemory receiver id ⟨4⟩ mem) aw' rdata σ k' C' := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12282) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_10850 (R := R) hstack hj h
+  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_10850 (R := R) hstack h
   let masked := UInt256.land receiver solcAddrMask
   let nextMem := nestedMappingMemory masked id ⟨4⟩ mem
   change RD fork (deployedRuntime v) I g s0 ⟨12282⟩
@@ -60,7 +58,7 @@ theorem balanceMintReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (value :: slot :: amount :: ⟨1005⟩ :: transferEventTopic :: ⟨0⟩ :: receiver :: id :: R) mem aw rdata σ k C) :
     RDret fork (deployedRuntime v) g s0 (sstoreAccountMap I.codeOwner σ slot value) .empty := by
   have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 1005) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
+    exact poolManagerJumpdest _ rfl rfl
   obtain ⟨k', C', hlog⟩ := poolManagerBlocks.poolManager_block_607
     (R := transferEventTopic :: ⟨0⟩ :: receiver :: id :: R)
     (by simp only [List.length_cons]; omega) hp hj h
@@ -83,7 +81,7 @@ theorem balanceMintTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM
   by_cases hfit : balance.toNat + amount.toNat < UInt256.size
   · rw [if_pos hfit]
     have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 607) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
+      exact poolManagerJumpdest _ rfl rfl
     obtain ⟨k'', C'', hstore⟩ := checkedAddPass v (by simp only [List.length_cons]; omega) hfit hj hadd
     by_cases hp : I.perm = false
     · rw [if_pos hp]

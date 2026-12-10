@@ -20,8 +20,8 @@ theorem safeDecodeAddressTripleStart {I g s0 σ k C aw mem rdata} {head stop : U
       (calldataWord I.calldata head.toNat :: ⟨13596⟩ :: calldataWord I.calldata head.toNat ::
         ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: head :: stop :: R) mem aw rdata σ k' C' := by
   have h10941 := safeRuntime_block_13567_taken (by omega)
-    (by rw [hlen]; decide) (by jump_dest) h
-  exact ⟨_, _, safeRuntime_block_13585 (by simp; omega) (by jump_dest) h10941⟩
+    (by rw [hlen]; decide) h
+  exact ⟨_, _, safeRuntime_block_13585 (by simp; omega) h10941⟩
 
 theorem safeDecodeAddressTripleSecond {I g s0 σ k C aw mem rdata} {head stop : UInt256}
     {R : List UInt256}
@@ -34,8 +34,8 @@ theorem safeDecodeAddressTripleSecond {I g s0 σ k C aw mem rdata} {head stop : 
         calldataWord I.calldata (head + UInt256.ofNat 32).toNat :: ⟨0⟩ :: ⟨0⟩ ::
         calldataWord I.calldata head.toNat :: head :: stop :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h9076⟩ := safeDecodeAddressTripleStart h hov hlen
-  obtain ⟨_, _, h10952⟩ := safeValidateAddress h9076 (by simp; omega) hc (by jump_dest)
-  exact ⟨_, _, safeRuntime_block_13596 (by simp; omega) (by jump_dest) h10952⟩
+  obtain ⟨_, _, h10952⟩ := safeValidateAddress h9076 (by simp; omega) hc (by exact safeJumpdest rfl rfl)
+  exact ⟨_, _, safeRuntime_block_13596 (by simp; omega) h10952⟩
 
 theorem safeDecodeAddressTripleThird {I g s0 σ k C aw mem rdata} {head stop : UInt256}
     {R : List UInt256}
@@ -50,8 +50,8 @@ theorem safeDecodeAddressTripleThird {I g s0 σ k C aw mem rdata} {head stop : U
         calldataWord I.calldata (head + UInt256.ofNat 32).toNat ::
         calldataWord I.calldata head.toNat :: head :: stop :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h9076⟩ := safeDecodeAddressTripleSecond h hov hlen hc0
-  obtain ⟨_, _, h10968⟩ := safeValidateAddress h9076 (by simp; omega) hc1 (by jump_dest)
-  exact ⟨_, _, safeRuntime_block_13612 (by simp; omega) (by jump_dest) h10968⟩
+  obtain ⟨_, _, h10968⟩ := safeValidateAddress h9076 (by simp; omega) hc1 (by exact safeJumpdest rfl rfl)
+  exact ⟨_, _, safeRuntime_block_13612 (by simp; omega) h10968⟩
 
 theorem safeDecodeAddressTriple {I g s0 σ k C aw mem rdata} {head stop ret : UInt256}
     {R : List UInt256}
@@ -67,7 +67,7 @@ theorem safeDecodeAddressTriple {I g s0 σ k C aw mem rdata} {head stop ret : UI
         calldataWord I.calldata (head + UInt256.ofNat 32).toNat ::
         calldataWord I.calldata head.toNat :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h9076⟩ := safeDecodeAddressTripleThird h (by simp; omega) hlen hc0 hc1
-  obtain ⟨_, _, h10984⟩ := safeValidateAddress h9076 (by simp; omega) hc2 (by jump_dest)
+  obtain ⟨_, _, h10984⟩ := safeValidateAddress h9076 (by simp; omega) hc2 (by exact safeJumpdest rfl rfl)
   exact ⟨_, _, safeRuntime_block_13628 (by omega) hret h10984⟩
 
 theorem safeDecodeAddressTripleNoncanon0 {I g s0 σ k C aw mem rdata} {head stop : UInt256}

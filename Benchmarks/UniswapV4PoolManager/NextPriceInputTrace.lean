@@ -39,7 +39,7 @@ theorem nextPriceInputTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · simp only [nextPriceFits, hv, false_and, if_false]
     have rd1 := poolManagerBlocks.poolManager_block_20402_taken
       (by change R.length+19 ≤ 1024; omega) (nextPriceInvalid_test hv)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_20577 (by change R.length+17 ≤ 1024; omega) rd1
 
 end Benchmarks.UniswapV4PoolManager

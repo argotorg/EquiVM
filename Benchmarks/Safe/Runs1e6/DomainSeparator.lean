@@ -41,7 +41,7 @@ theorem safeDomainTrace {I g s0 σ k C} {R : List UInt256} {cv : UInt256}
       (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hov : R.length + 5 ≤ 1024) :
     RDret fork safeBytecode g s0 σ (domainWord I).toByteArray := by
-  have h974 := safeRuntime_block_1563 hov (by jump_dest) h
+  have h974 := safeRuntime_block_1563 hov h
   rw [safeDomainMemory, safeDomainStack] at h974
   apply safeReturnWordFromMem h974 (by omega)
   · exact mloadFreePtrValue (by rw [domainMemory_size]; decide) (domainMemory_read64 I)
@@ -65,7 +65,7 @@ theorem safeDomainseparatorBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1563 := safeRuntime_block_1552_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1552
+      (by rw [hvalue]; decide) h1552
     have hret := safeDomainTrace h1563 (by simp)
     have hbody := nonpayableReturnExprBodyReturns (fork := fork) (cfg := config) (contract := contract)
       (imms := ∅) (locals := (∅ : Store)) (evm := initState σ σ₀ (.ofUInt256 g) A I)

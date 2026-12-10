@@ -35,13 +35,13 @@ theorem safeSetupDecodeOwnersValid {I g s0 σ k C aw mem rdata n} {ret : UInt256
   have hsize : I.calldata.size < UInt256.size := by omega
   have h₁ := safeRuntime_block_10262_taken (by simp; omega) (by
     rw [solcDecodeLenCheckOk (by exact hh) (by omega) hsize (by decide)]
-    decide) (by jump_dest) h
+    decide) h
   simp only [safeRuntime_block_10262_taken_stack] at h₁
   have hmax : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have h₂ := safeRuntime_block_10288_taken (by simp; omega) (by
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata 4) _) ≠ _
-    rw [hmax, ugt_zero ho]; decide) (by jump_dest) h₁
+    rw [hmax, ugt_zero ho]; decide) h₁
   have hoff : (⟨4⟩ : UInt256) + calldataWord I.calldata 4 =
       UInt256.ofNat (4 + (calldataWord I.calldata 4).toNat) := by
     simpa only [u256_ofNat_toNat] using
@@ -52,7 +52,7 @@ theorem safeSetupDecodeOwnersValid {I g s0 σ k C aw mem rdata n} {ret : UInt256
     rw [hoff, wordOfNatAdd _ 31 (by omega)]
     rw [wordSgtReverse,
       slt_ofNat_lit_one_low hs (by dsimp only [setupOwnersStart] at hin; omega)]
-    decide) (by jump_dest) h₂
+    decide) h₂
   change RD fork safeBytecode I g s0 ⟨10325⟩
     ((⟨4⟩ + calldataWord I.calldata 4) :: setupDecodeZeros I.calldata ret R)
     mem aw rdata σ _ _ at h₃
@@ -63,7 +63,7 @@ theorem safeSetupDecodeOwnersValid {I g s0 σ k C aw mem rdata n} {ret : UInt256
   have h₄ := safeRuntime_block_10325_taken (by simp [setupDecodeZeros]; omega) (by
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata _) _) ≠ _
     rw [hoNat, hw, hmax, ugt_zero (by rw [hnNat]; exact hn)]
-    decide) (by jump_dest) h₃
+    decide) h₃
   change RD fork safeBytecode I g s0 ⟨10346⟩
     (calldataWord I.calldata (UInt256.ofNat (4 + (calldataWord I.calldata 4).toNat)).toNat ::
       UInt256.ofNat (4 + (calldataWord I.calldata 4).toNat) ::
@@ -76,7 +76,7 @@ theorem safeSetupDecodeOwnersValid {I g s0 σ k C aw mem rdata n} {ret : UInt256
       rw [ulit_toNat' _ (by omega), ulit_toNat' _ hsize]
       dsimp only [setupOwnersStart] at hin
       omega)]
-    decide) (by jump_dest) h₄
+    decide) h₄
   exact ⟨_, _, h₅⟩
 
 end Benchmarks.Safe.V2_0e91d99

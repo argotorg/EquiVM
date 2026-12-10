@@ -34,7 +34,7 @@ theorem midnightBuyCallbackHead {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
       (writeWord mem root.toNat (UInt256.ofNat (470529357 * 2^224))) = id
     rw [memLoad_writeWord_preserved _ _ (UInt256.ofNat 512) _ hm (Or.inl hlo), hid]
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_13805 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_13805 hstack rd
   simp only [midnightBlocks.midnight_block_13805_stack,
     midnightBlocks.midnight_block_13805_memory, hmarket, hfree, hsel,
     hid', addressMask_computed] at rd1

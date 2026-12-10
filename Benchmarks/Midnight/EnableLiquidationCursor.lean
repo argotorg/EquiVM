@@ -117,14 +117,13 @@ theorem midnightEnableLiquidationCursorBody {σ σ₀ A I} {g : UInt256}
                 (enableStatic (initState σ σ₀ (Sat256.ofUInt256 g) A I) true
                   (calldataWord I.calldata 4) hwv hhi hauth hbound hp)
           · have rd4 := midnightBlocks.midnight_block_9327_taken (by simp)
-              (by rw [ult_zero (a := calldataWord I.calldata 4) (b := UInt256.ofNat 1000000000000000000) (Nat.le_of_not_lt hbound)]; decide) (by jump_dest) rd3
+              (by rw [ult_zero (a := calldataWord I.calldata 4) (b := UInt256.ofNat 1000000000000000000) (Nat.le_of_not_lt hbound)]; decide) rd3
             have hr := midnightBlocks.midnight_block_9420 (by simp) rd4
             exact hr.reEquivExecutionRevert hcode hd hdec
               (enableBoundReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I) true
                 (calldataWord I.calldata 4) hwv hhi hauth hbound)
         · obtain ⟨k3, C3, rd3⟩ := midnightBlocks.midnight_block_9306_taken (by simp)
-            (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h))
-            (by jump_dest) rd2
+            (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h)) rd2
           have hr := midnightBlocks.midnight_block_1415
             (by simp [midnightBlocks.midnight_block_9306_taken_stack]) rd3
           exact hr.reEquivExecutionRevert hcode hd hdec
@@ -136,7 +135,7 @@ theorem midnightEnableLiquidationCursorBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 32) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h36) (by decide) hsize
-            rw [hc]; decide) (by jump_dest) rd1
+            rw [hc]; decide) rd1
         have hr := midnightBlocks.midnight_block_712 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeScalar_none_short "liquidationCursor" (.int (.uint ⟨256, by decide⟩))
@@ -146,12 +145,12 @@ theorem midnightEnableLiquidationCursorBody {σ σ₀ A I} {g : UInt256}
           have hc : UInt256.slt
               (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 32) = ⟨1⟩ := entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide) (by jump_dest) rd1
+          rw [hc]; decide) rd1
       have hr := midnightBlocks.midnight_block_712 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeScalar_none_huge "liquidationCursor" (.int (.uint ⟨256, by decide⟩))
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_9288_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_9288_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (enableLiquidationCursorTransition.params.map Param.name)
         (transitionSignature enableLiquidationCursorTransition).paramTypes I.calldata with

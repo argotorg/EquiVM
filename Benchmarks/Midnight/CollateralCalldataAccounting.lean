@@ -34,8 +34,7 @@ theorem midnightCollateralCalldata_accounted {I : ExecutionEnv} {g : Sat256} {s0
     (solcDecodeLenCheckOk (head := head) (need := UInt256.ofNat 128)
       hhead (by omega) (lt_size_of_lt_sign hsize) (by decide)) rd
   have rd2 := midnightBlocks.midnight_block_18513 (by
-    simp only [midnightBlocks.midnight_block_18500_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) rd1
+    simp only [midnightBlocks.midnight_block_18500_fallthrough_stack, List.length_cons]; omega) rd1
   simp only [midnightBlocks.midnight_block_18513_stack, hfree,
     midnightBlocks.midnight_block_18500_fallthrough_stack] at rd2
   have ha2 := memoryAccountingAt rd2 (by memory_account ha)

@@ -47,7 +47,7 @@ theorem safeBoolBytesReturn {I g s0 σ k C aw mem rdata src dst} {R : List UInt2
     rfl
   have hz : UInt256.isZero (UInt256.isZero z.toUInt256) = z.toUInt256 := by
     cases z <;> decide
-  have h₁ := safeRuntime_block_6293 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_6293 (by simp; omega) h
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat dst at hf
   simp only [safeRuntime_block_6293_stack, safeRuntime_block_6293_memory, hf, hz,
     h32, h64, ulit_toNat' dst (by omega)] at h₁
@@ -56,7 +56,7 @@ theorem safeBoolBytesReturn {I g s0 σ k C aw mem rdata src dst} {R : List UInt2
       UInt256.ofNat dst :: UInt256.ofNat dst :: R) headMem _ rdata σ _ _ at h₁
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeMemoryBytesEncodeInto words h₁ hl'
     (memoryWords_view _ _ _) hn (by rw [hn]; omega) hi (by rw [hn]; omega)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hr := safeRuntime_block_585 (by simp; omega) h₃
   rw [ulit_toNat' dst (by omega)] at hr
   have hlen : (UInt256.sub (UInt256.ofNat (dst + 64 + 32 + 32 * words.length))

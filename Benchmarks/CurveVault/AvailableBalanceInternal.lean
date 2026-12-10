@@ -69,7 +69,7 @@ theorem vaultAvailableBalanceRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : S
       memLoad_below_write _ _ 192 64 (by omega) (by omega) (hgap _ (by omega) _) (by decide +kernel)]
     exact memLoad_write_back _ _ 64 (by decide +kernel) (hgap _ (by omega) _)
   have hwordB : memLoad (UInt256.ofNat 192) mem1 = b := memLoad_write_back _ _ 192 (by decide +kernel) (hgap _ (by omega) _)
-  have rd7791 := vaultBlocks.vault_block_7912 (by simp only [List.length_cons]; omega) (by native_decide) rd1
+  have rd7791 := vaultBlocks.vault_block_7912 (by simp only [List.length_cons]; omega) rd1
   let argMem := b.toByteArray.write 0 mem1 96 32
   change RD fork vaultBytecode I g s0 (UInt256.ofNat 7791)
     (UInt256.ofNat 256 :: UInt256.ofNat 7930 :: dest :: returnPc :: R)
@@ -78,7 +78,7 @@ theorem vaultAvailableBalanceRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : S
   have ha : memLoad (UInt256.ofNat 64) argMem = a := by
     rw [memLoad_below_write _ _ 96 64 (by omega) (by omega) (hgap _ (by omega) _) (by decide +kernel), hwordA]
   have hb : memLoad (UInt256.ofNat 96) argMem = b := memLoad_write_back _ _ 96 (by decide +kernel) (hgap _ (by omega) _)
-  obtain ⟨aw2, k2, C2, rd7930⟩ := vaultSubOrZeroReach ha hb (by simp only [List.length_cons]; omega) (by native_decide) rd7791
+  obtain ⟨aw2, k2, C2, rd7930⟩ := vaultSubOrZeroReach ha hb (by simp only [List.length_cons]; omega) (by exact vaultJumpdest rfl rfl) rd7791
   let value := UInt256.sub (wordMax a b) b
   let scratch := value.toByteArray.write 0 argMem 256 32
   have hval : memLoad (UInt256.ofNat 256) scratch = value := memLoad_write_back _ _ 256 (by decide +kernel) (hgap _ (by omega) _)

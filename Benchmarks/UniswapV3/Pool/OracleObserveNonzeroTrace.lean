@@ -31,15 +31,15 @@ theorem oracleObserveSingleNonzeroCursorX {σ : AccountMap} {ee : ExecutionEnv} 
       mem aw free C := by
   have r1 := uniswapV3Pool_block_13193_taken (immWords := wordsOf (immStore v)) (by evm_ov)
     (by rw [u256_land_comm, hago]; exact hn)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_13193_taken_stack] at r1
   have r2 := uniswapV3Pool_block_13360 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [uniswapV3Pool_block_13360_stack] at r2
   have ht := oracleDelta_of_masks htime hago
   rcases oracleSurroundingCursorX (v := v) (time := time) (target := oracleDelta time secondsAgo)
     (tick := tick) r2 hi hc htime ht htick hliq hm (hbudget.mono_cost (by omega))
-    hallowance hcover (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    hallowance hcover (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     with hoog | ⟨hfail, rfail⟩ | ⟨hin, ⟨out⟩⟩
   · exact Or.inl hoog
   · exact Or.inr (Or.inl ⟨.surrounding hn hfail, rfail⟩)

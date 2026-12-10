@@ -170,7 +170,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
     rw [depositBody_eq]
     exact ExecFuncBody.execBlockRevert (ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_not_bool hp)))
   obtain ⟨_, _, rd1⟩ := vyperVaultBlocks.vyperVault_block_36_taken (by simp)
-    (by rw [slotWord_eq, h0]; decide) (by apply D_J_contains_append_left; jump_dest) rd
+    (by rw [slotWord_eq, h0]; decide) rd
   have hp : evalExpr? config (frame imms ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.storage pausedRef) =
       .ok (.bool false) := by
     rw [evalPausedRead (σ := σ) (σ₀ := σ₀) (A := A) (g := g) imms, h0]; rfl
@@ -189,7 +189,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
     show EvalResult.ok (Value.bool (decide (0 < I.weiValue.toNat))) = _
     rw [hwv]; rfl
   have rd2 := vyperVaultBlocks.vyperVault_block_165_taken (by simp) (fun h => hwv h)
-    (by apply D_J_contains_append_left; jump_dest) rd1
+    rd1
   have hpos : 0 < I.weiValue.toNat := by
     by_contra h
     exact hwv (uint256_toNat_eq_zero (by omega))
@@ -204,7 +204,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
   · -- `msg.value * 25` overflows
     have rd3 := vyperVaultBlocks.vyperVault_block_292_taken (by simp)
       (u256_xor_ne_zero_of_ne (u256_mul_div_right_overflow_ne _ _ (by rw [ulit_toNat' 25 (by decide)]; omega)))
-      (by apply D_J_contains_append_left; jump_dest) rd2
+      rd2
     have rd4 := vyperVaultBlocks.vyperVault_block_1403 (by simp [vyperVaultBlocks.vyperVault_block_292_taken_stack]) rd3
     refine RDrev.reEquivExecutionRevert hcode' rd4 hd hdec ?_
     rw [depositBody_eq]
@@ -269,7 +269,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
         rw [hkec, hm96, slotWord_eq,
           u256_add_overflow_lt (solcSlotWordAt (balSlot I) σ I) (depositCredited I.weiValue) (by omega)]
         decide)
-      (by apply D_J_contains_append_left; jump_dest) rd4
+      rd4
     have rd6 := vyperVaultBlocks.vyperVault_block_1403 (by simp [vyperVaultBlocks.vyperVault_block_330_taken_stack]) rd5
     refine RDrev.reEquivExecutionRevert hcode' rd6 hd hdec ?_
     rw [depositBody_eq]
@@ -353,7 +353,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
         rw [hm96, slotWord_eq,
           u256_add_overflow_lt (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I) (depositCredited I.weiValue) (by omega)]
         decide)
-      (by apply D_J_contains_append_left; jump_dest) rd5
+      rd5
     have rd7 := vyperVaultBlocks.vyperVault_block_1403 (by simp [vyperVaultBlocks.vyperVault_block_362_taken_stack]) rd6
     refine RDrev.reEquivExecutionRevert hcode' rd7 hd hdec ?_
     rw [depositBody_eq]
@@ -419,7 +419,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
         rw [hm64, slotWord_eq,
           u256_add_overflow_lt (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I) (depositFee I.weiValue) (by omega)]
         decide)
-      (by apply D_J_contains_append_left; jump_dest) rd6
+      rd6
     have rd8 := vyperVaultBlocks.vyperVault_block_1403 (by simp [vyperVaultBlocks.vyperVault_block_385_taken_stack]) rd7
     refine RDrev.reEquivExecutionRevert hcode' rd8 hd hdec ?_
     rw [depositBody_eq]

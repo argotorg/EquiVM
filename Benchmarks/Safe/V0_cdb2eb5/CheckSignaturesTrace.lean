@@ -43,18 +43,18 @@ theorem safeCheckSignaturesTrace (p : SignatureCheckInput) (evm : EVM.State)
       (by rw [hload, ht]; decide) h
     have h₂ := safeRuntime_block_6650 (by
       simp only [safeRuntime_block_6638_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₁
+      h₁
     exact .inl ⟨safeRuntime_block_6990 (by
       simp only [safeRuntime_block_6650_stack, safeRuntime_block_6638_fallthrough_stack,
         List.length_cons]; omega) h₂, signatureCheckZero p evm ht⟩
   obtain ⟨k₁, C₁, h₁⟩ := safeRuntime_block_6638_taken (by simp; omega)
-    (by rw [hload]; exact u256_zero_sub_ne_zero ht) (by jump_dest) h
+    (by rw [hload]; exact u256_zero_sub_ne_zero ht) h
   simp only [safeRuntime_block_6638_taken_stack, hload] at h₁
-  have h₂ := safeRuntime_block_6666 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_6666 (by simp; omega) h₁
   obtain ⟨hrev, hbody⟩ | ⟨f', evm', σ', mem', ptr', aw', out, k', C', hbody, hee', hacc', hw',
       h₃, hm', hf', hz', hpl, hph, hms, hpres⟩ :=
     safeCheckNSignaturesTrace (p.withRequired (storedThreshold evm)) evm h₂ he hee hacc hworld
-      hm hf hz hsrc ha hp hn (by simp; omega) (by jump_dest)
+      hm hf hz hsrc ha hp hn (by simp; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl ⟨hrev, .execBlockRevert (signatureCheckSource p evm ht hbody)⟩
   obtain ⟨aw'', k'', C'', h₄⟩ := safeRuntime_block_4189_packed (by omega) hret h₃
   exact .inr ⟨_, evm', σ', mem', ptr', aw'', out, k'', C'',

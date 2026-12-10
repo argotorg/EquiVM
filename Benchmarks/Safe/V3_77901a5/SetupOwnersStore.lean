@@ -38,7 +38,7 @@ theorem safeSetupOwnersStore (evm : EVM.State) {I g s0 σ k C aw mem rdata i n}
       (twoWordHashMem current ⟨2⟩ mem) aw' rdata (writeOwnerLink evm current owner).accountMap
       k' C' := by
   obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_8145_packed (by simp; omega)
-    hperm (by jump_dest) h
+    hperm h
   simp only [safeRuntime_block_8145_stack, safeRuntime_block_8145_memory, safeAddressMask,
     solcAddrMask_clean_left hc, uInt256_one_add_ofNat_of_lt hfit] at h'
   have hh := twoWordHashMemMapSlotAny current ⟨2⟩ mem

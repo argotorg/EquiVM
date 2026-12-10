@@ -31,7 +31,7 @@ theorem withdrawReservesX {σ σ₀ A I} {g : Sat256}
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachWithdrawReservesBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_817 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_6117_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -42,11 +42,11 @@ theorem withdrawReservesX {σ σ₀ A I} {g : Sat256}
           (calldataLength_ok (need := 64) (by decide) hlo hhi hsize) rd2
         have rd4 := cometWithExtendedAssetList_block_6136
           (immWords := wordsOf (immStore v)) (by decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k5, C5, rd5⟩ := cometValidateAddress_ok (v := v)
             (ret := UInt256.ofNat 6147) (by change 6 ≤ 1024; decide) hc
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+            (by exact cometJumpdest v rfl rfl) rd4
           have hgov : UInt256.land
               (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
                 (UInt256.ofNat 1)) (wordsOf (immStore v) "governor") = EVM.word v.governor.val := by
@@ -71,7 +71,7 @@ theorem withdrawReservesX {σ σ₀ A I} {g : Sat256}
               exact ha (by simpa only [accountAddress_roundtrip] using ht)
             have rd6 := cometWithExtendedAssetList_block_6147_taken
               (immWords := wordsOf (immStore v)) (by decide) (by rw [hgov]; exact hn)
-              (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd5
+              rd5
             exact ⟨none, .unauthorized ha,
               cometWithExtendedAssetList_block_3682 (immWords := wordsOf (immStore v))
                 (by change 6 ≤ 1024; decide) rd6⟩
@@ -81,18 +81,18 @@ theorem withdrawReservesX {σ σ₀ A I} {g : Sat256}
         have rd3 := cometWithExtendedAssetList_block_6124_taken
           (immWords := wordsOf (immStore v)) (by decide)
           (calldataLength_huge (need := 64) (by decide) (by omega) hsize)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         exact cometRevert1410 (by decide) rd3
     · simp only [WithdrawReservesResult, hlo, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_6124_taken
         (immWords := wordsOf (immStore v)) (by decide)
         (calldataLength_short (need := 64) (by decide) hsz (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [WithdrawReservesResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_6117_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

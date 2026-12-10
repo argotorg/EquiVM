@@ -37,13 +37,13 @@ theorem cometCollateralSolvent {v : CometWithExtendedAssetListImmutables}
   | false =>
       have r1 := cometWithExtendedAssetList_block_10957_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 10 ≤ 1024; omega) hcond
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       exact ⟨_, _, cometWithExtendedAssetList_block_11068
         (immWords := wordsOf (immStore v)) (by omega) hret r1⟩
   | true =>
       have r1 := cometWithExtendedAssetList_block_10437_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 10 ≤ 1024; omega) hcond
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       exact ⟨_, _, cometWithExtendedAssetList_block_10612
         (immWords := wordsOf (immStore v)) (by omega) hret r1⟩
 
@@ -70,13 +70,13 @@ theorem cometCollateralValueStart {v : CometWithExtendedAssetListImmutables}
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 10 ≤ 1024; omega) hcond h
       exact ⟨_, _, cometWithExtendedAssetList_block_10967
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 23 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1⟩
+        r1⟩
   | true =>
       have r1 := cometWithExtendedAssetList_block_10437_fallthrough
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 10 ≤ 1024; omega) hcond h
       exact ⟨_, _, cometWithExtendedAssetList_block_10447
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 23 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1⟩
+        r1⟩
 
 theorem cometCollateralSum {v : CometWithExtendedAssetListImmutables}
     {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem rdata : ByteArray}
@@ -92,10 +92,10 @@ theorem cometCollateralSum {v : CometWithExtendedAssetListImmutables}
       mem aw rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_10054 (immWords := wordsOf (immStore v))
     (by change R.length + 11 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := cometSignedAddNonnegRight (v := v)
     (by change R.length + 10 + 8 ≤ 1024; omega) hv
-    (by cases borrow <;> rw [cometWithExtendedAssetListPatchedValidJumps v] <;> jump_dest) r1
+    (by cases borrow <;> exact cometJumpdest v rfl rfl) r1
   rw [if_pos (collateralSum_bounds hl hv).2] at hr
   obtain ⟨k2, C2, r2⟩ := hr
   have hstep : ∃ k' C', RD fork (deployedRuntime v) ee g s0 (collateralIncrementPc borrow)
@@ -105,11 +105,11 @@ theorem cometCollateralSum {v : CometWithExtendedAssetListImmutables}
     | false =>
         exact ⟨_, _, cometWithExtendedAssetList_block_11059
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 9 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2⟩
+          r2⟩
     | true =>
         exact ⟨_, _, cometWithExtendedAssetList_block_10603
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 9 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2⟩
+          r2⟩
   obtain ⟨k3, C3, r3⟩ := hstep
   exact cometCollateralIncrement borrow (by omega) hi r3
 

@@ -108,21 +108,17 @@ theorem transferFromAuthCore {σ σ₀ A I} {g : UInt256} {args : Store}
     have hargs' := transferFromAllowedFrame_args hargs allowed
     by_cases hmax : allowed = maxAllowanceWord
     · rw [if_pos hmax] at hauth rdAllowed
-      have hj537 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 537) = true := by
-        rw [deployedRuntime_jumps]; jump_dest
       have rd537 := poolManagerBlocks.poolManager_block_723
-        (by simp only [transferFromStack, List.length_cons]; omega) hj537 rdAllowed
+        (by simp only [transferFromStack, List.length_cons]; omega) rdAllowed
       have hbody := transferFromBodyAfterAuth hwv hhi hcs hcr hargs' hauth
       exact transferFromBalanceCore v hcode hd hdec rfl hcr hstack hmemA hptrA hbody rd537
     · rw [if_neg hmax] at hauth rdAllowed
-      have hjSub : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12269) = true := by
-        rw [deployedRuntime_jumps]; jump_dest
       have rdSub := poolManagerBlocks.poolManager_block_730
-        (by simp only [transferFromStack, List.length_cons]; omega) hjSub rdAllowed
+        (by simp only [transferFromStack, List.length_cons]; omega) rdAllowed
       by_cases hsub : amount.toNat ≤ allowed.toNat
       · rw [if_pos hsub] at hauth
         have hj739 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 739) = true := by
-          rw [deployedRuntime_jumps]; jump_dest
+          exact poolManagerJumpdest _ rfl rfl
         obtain ⟨ks, Cs, rdStore⟩ := checkedSubPass v
           (by simp only [transferFromStack, List.length_cons]; omega) hsub hj739 rdSub
         cases hperm : I.perm with
@@ -171,27 +167,21 @@ theorem poolManagerTransferFromBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolMa
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨390⟩ []
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hj816 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_390_fallthrough (by simp) hwv rdEntry
     by_cases hlen : 132 ≤ I.calldata.size
     · by_cases hhi : I.calldata.size < calldataLimit
       · have rdDecode := poolManagerBlocks.poolManager_block_396_fallthrough (by simp)
           (viaIRStaticLenCheckOk (words := 4) hlen hhi hsize) rdSize
-        have hjDec0 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11583) = true := by
-          rw [deployedRuntime_jumps]; jump_dest
-        have rdAddr0 := poolManagerBlocks.poolManager_block_438 (by simp) hjDec0 rdDecode
+        have rdAddr0 := poolManagerBlocks.poolManager_block_438 (by simp) rdDecode
         by_cases hc0 : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · have hj445 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 445) = true := by
-            rw [deployedRuntime_jumps]; jump_dest
+            exact poolManagerJumpdest _ rfl rfl
           obtain ⟨k0, C0, rd445⟩ := decodeAddress4 v (by simp) hc0 hj445 rdAddr0
-          have hjDec1 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11618) = true := by
-            rw [deployedRuntime_jumps]; jump_dest
-          have rdAddr1 := poolManagerBlocks.poolManager_block_445 (by simp) hjDec1 rd445
+          have rdAddr1 := poolManagerBlocks.poolManager_block_445 (by simp) rd445
           by_cases hc1 : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · have hj453 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 453) = true := by
-              rw [deployedRuntime_jumps]; jump_dest
+              exact poolManagerJumpdest _ rfl rfl
             obtain ⟨k1, C1, rd453⟩ := decodeAddress36 v (by simp) hc1 hj453 rdAddr1
             let args := transferFromLocals (calldataWord I.calldata 4) (calldataWord I.calldata 36)
               (calldataWord I.calldata 68) (calldataWord I.calldata 100)
@@ -207,15 +197,15 @@ theorem poolManagerTransferFromBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolMa
             (decodeCalldata_address_address_uint256_uint256_none_noncanon0 hlen hhi hc0)
       · have hguard := viaIRStaticLenCheckHuge (words := 4) (Nat.le_of_not_gt hhi) hsize (by decide)
         have rdRevert := poolManagerBlocks.poolManager_block_396_taken (by simp)
-          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hj816 rdSize
+          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
         exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
           (decodeCalldata_address_address_uint256_uint256_none_huge (Nat.le_of_not_gt hhi))
     · have hguard := viaIRStaticLenCheckShort (words := 4) hsz (Nat.lt_of_not_ge hlen) (by decide) hsize
       have rdRevert := poolManagerBlocks.poolManager_block_396_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hj816 rdSize
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
       exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
         (decodeCalldata_address_address_uint256_uint256_none_short hsz (Nat.lt_of_not_ge hlen))
-  · have rdRevert := poolManagerBlocks.poolManager_block_390_taken (by simp) hwv hj816 rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_390_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

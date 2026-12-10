@@ -36,7 +36,7 @@ theorem safeSetupBodyTrace (evm : EVM.State)
           (by change 128 + 32 + 32 * (calldataWords _ _ n).length < UInt256.size
               rw [calldataWords_length]; have := hb.ownersLength; norm_num [UInt256.size]; omega)
           (fun j hj ↦ hc _ (List.getElem_mem hj)) hperm
-          (by simp [setupDecodedStack]; omega) (by jump_dest)
+          (by simp [setupDecodedStack]; omega) (by exact safeJumpdest rfl rfl)
       · exact .reverted (safeSetupPrefix (fork := fork) (hperm := by simpa only [hee] using hperm) p evm hv'
           (.consRevert (safeSetupOwnersCall p evm (SetupLocals.initial p) hs))) hrev
       have hm : mem'.size = 288 + 32 * n :=

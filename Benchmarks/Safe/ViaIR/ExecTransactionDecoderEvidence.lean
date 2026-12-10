@@ -36,14 +36,14 @@ theorem safeDecodeExecTransactionEvidence {I g s0 σ k C aw rdata}
   by_cases ht : (calldataWord I.calldata 4).toNat < EVM.addressModulus
   swap
   · exact .inl (safeDecodeAddressNoncanon h₁ (by simp; omega) ht)
-  obtain ⟨_, _, h₂⟩ := safeDecodeAddress h₁ (by simp; omega) ht (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeDecodeAddress h₁ (by simp; omega) ht (by exact safeJumpdest rfl rfl)
   by_cases hdo : (calldataWord I.calldata 68).toNat ≤ 2 ^ 64 - 1
   swap
   · exact .inl (safeExecDecodeDataOffsetRevert h₂ hdo hov)
   obtain ⟨_, _, h₃⟩ := safeExecDecodeDataStart h₂ hdo (by omega)
   obtain hr | ⟨dataLen, _, _, hdw, hdn, hs, hdi, h₄⟩ :=
     safeDecodeCalldataBytesEvidence h₃ (by omega) hsize
-      (by simp [execDecodeDataSaved]; omega) (by jump_dest)
+      (by simp [execDecodeDataSaved]; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl hr
   by_cases ho : (calldataWord I.calldata 100).toNat < 2
   swap
@@ -64,7 +64,7 @@ theorem safeDecodeExecTransactionEvidence {I g s0 σ k C aw rdata}
   obtain ⟨_, _, h₁₁⟩ := safeExecDecodeSignaturesStart h₁₀ hso (by omega)
   obtain hrev | ⟨sigLen, aw', k', C', hsw, hsn, _, hsi, h₁₂⟩ :=
     safeDecodeMemoryBytesEvidence h₁₁ (by omega) hsize
-      (by simp [execDecodeSignaturesSaved, execDecodeReceiverSaved]; omega) (by jump_dest)
+      (by simp [execDecodeSignaturesSaved, execDecodeReceiverSaved]; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl hrev
   exact .inr ⟨dataLen, sigLen, aw', k', C',
     ⟨hh, hs, ht, hdo, hdw, hdn, hdi, by omega, hk, hr, hso, hsw, by omega, hsi⟩,

@@ -35,7 +35,7 @@ theorem cometWithdrawAmounts {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by omega)
       (by rw [signedWord_sgt, signedWord_signextend104, signedWord_signextend104,
             decide_eq_true hi]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_13259
       (immWords := wordsOf (immStore v)) (by omega) hret r1
     refine Or.inl ⟨by simp only [WithdrawAmountsFits, if_pos hi], k + 14 + 11, C + 51 + 32, ?_⟩
@@ -53,9 +53,9 @@ theorem cometWithdrawAmounts {v : CometWithExtendedAssetListImmutables}
             rw [decide_eq_false (by omega)]; rfl) r1
       have r3 := cometWithExtendedAssetList_block_15253
         (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       rcases cometSigned104SubNonneg (v := v) (by change R.length + 1 + 8 ≤ 1024; omega)
-          hle (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3 with
+          hle (by exact cometJumpdest v rfl rfl) r3 with
         ⟨hf, k4, C4, r4⟩ | ⟨hf, hr⟩
       · rw [principalDecrease_word hle] at r4
         have r5 := cometWithExtendedAssetList_block_13184
@@ -72,7 +72,7 @@ theorem cometWithdrawAmounts {v : CometWithExtendedAssetListImmutables}
         (by rw [signedWord_sgt, signedWord_signextend104]
             change UInt256.fromBool (decide (signed104 next < 0)) ≠ _
             rw [decide_eq_true (by omega)]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       by_cases ho : signed104 old ≤ 0
       · have r3 := cometWithExtendedAssetList_block_15263_fallthrough
           (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
@@ -81,9 +81,9 @@ theorem cometWithdrawAmounts {v : CometWithExtendedAssetListImmutables}
               rw [decide_eq_false (by omega)]; rfl) r2
         have r4 := cometWithExtendedAssetList_block_15271
           (immWords := wordsOf (immStore v)) (by omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         rcases cometSigned104SubNonneg (v := v) (by change R.length + 1 + 8 ≤ 1024; omega)
-            hle (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4 with
+            hle (by exact cometJumpdest v rfl rfl) r4 with
           ⟨hf, k5, C5, r5⟩ | ⟨hf, hr⟩
         · rw [principalDecrease_word hle] at r5
           have r6 := cometWithExtendedAssetList_block_13216
@@ -102,12 +102,12 @@ theorem cometWithdrawAmounts {v : CometWithExtendedAssetListImmutables}
           (by rw [signedWord_slt, signedWord_signextend104]
               change UInt256.fromBool (decide (0 < signed104 old)) ≠ _
               rw [decide_eq_true (by omega)]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+          r2
         have r4 := cometWithExtendedAssetList_block_15280
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         rcases cometNegate104Packed (v := v) (by change R.length + 2 + 5 ≤ 1024; omega)
-            (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4 with
+            (by omega) (by exact cometJumpdest v rfl rfl) r4 with
           ⟨hf, k5, C5, r5⟩ | ⟨hf, hr⟩
         · have r6 := cometWithExtendedAssetList_block_15289
             (immWords := wordsOf (immStore v)) (by omega) hret r5

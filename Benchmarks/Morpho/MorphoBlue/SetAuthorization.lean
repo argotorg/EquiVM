@@ -134,7 +134,7 @@ theorem morphoSetAuthorizationReachDecode {σ σ₀ A I} {g : Sat256} (v : Morph
     (by simpa only [wordAddNegFour] using hcond) rdGuard
   have rdDecode := morphoBlocks.morpho_block_492
     (immWords := wordsOf (immStore v)) (by decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCall
+    rdCall
   exact ⟨_, _, rdDecode⟩
 
 def setAuthorizationCheckMem (I : ExecutionEnv) : ByteArray :=
@@ -172,14 +172,14 @@ theorem morphoSetAuthorizationReachCheck {σ σ₀ A I} {g : Sat256} (v : Morpho
   obtain ⟨k, C, rd⟩ := morphoSetAuthorizationReachDecode (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsize hsel hcv hlen hbound
   obtain ⟨ka, Ca, rdBool⟩ := morphoDecodeAddress4Ok (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hcanon rd
+    (morphoJumpdest v rfl rfl) hcanon rd
   have rdBody := morphoBlocks.morpho_block_499_fallthrough
     (immWords := wordsOf (immStore v)) (by simp)
     (by change UInt256.sub (calldataWord I.calldata 36) (UInt256.isZero (UInt256.isZero (calldataWord I.calldata 36))) = _
         rw [(boolWordClean_iff _).mpr hbool, u256_sub_self]; rfl) rdBool
   obtain ⟨kb, Cb, rdMessage⟩ := morphoBlocks.morpho_block_514
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdBody
+    rdBody
   change RD fork _ _ _ _ _
     [UInt256.ofNat 585, UInt256.isZero (UInt256.eq (UInt256.isZero (UInt256.isZero (calldataWord I.calldata 36)))
       (UInt256.isZero (UInt256.isZero (UInt256.land (solcSlotWordAt
@@ -192,14 +192,14 @@ theorem morphoSetAuthorizationReachCheck {σ σ₀ A I} {g : Sat256} (v : Morpho
       solcFreePtrMem) _ _ _ _ _ at rdMessage
   rw [solcAddrMask_clean hcanon, nestedMappingMem_hash] at rdMessage
   obtain ⟨aw, km, Cm, rdCheck⟩ := morphoAlreadySetMessage (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (by change UInt256.lor (UInt256.gt (memLoad (UInt256.ofNat 64) (setAuthorizationCheckMem I) + UInt256.ofNat 64) _)
           (UInt256.lt (memLoad (UInt256.ofNat 64) (setAuthorizationCheckMem I) + UInt256.ofNat 64)
             (memLoad (UInt256.ofNat 64) (setAuthorizationCheckMem I))) = _
         rw [setAuthorizationCheckMem_load64]; native_decide) rdMessage
   have rdRequire := morphoBlocks.morpho_block_585
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCheck
+    rdCheck
   have hptr : memLoad (UInt256.ofNat 64)
       (nestedMappingMem ⟨6⟩ (solcSourceWord I) (calldataWord I.calldata 4) solcFreePtrMem) = UInt256.ofNat 128 :=
     setAuthorizationCheckMem_load64 I
@@ -277,12 +277,12 @@ theorem morphoSetAuthorizationXSplit {σ σ₀ A I} {g : Sat256} (v : MorphoImmu
   obtain ⟨aw, k, C, rd⟩ := morphoSetAuthorizationReachCheck (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsize hsel hcv hlen hbound hcanon hbool
   obtain ⟨kt, Ct, rdStore⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [u256_eq_of_ne hne]; decide) rd
+    (morphoJumpdest v rfl rfl) (by rw [u256_eq_of_ne hne]; decide) rd
   by_cases hperm : I.perm = true
   · refine .inl ⟨hperm, ?_⟩
     obtain ⟨kw, Cw, rdEvent⟩ := morphoBlocks.morpho_block_591
       (immWords := wordsOf (immStore v)) (by decide) hperm
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdStore
+      (morphoJumpdest v rfl rfl) rdStore
     have ret := morphoBlocks.morpho_block_663 (immWords := wordsOf (immStore v)) (by decide) hperm rdEvent
     let mem := nestedMappingMem ⟨6⟩ (solcSourceWord I) (calldataWord I.calldata 4)
       (morphoAlreadySetMem (setAuthorizationCheckMem I))
@@ -310,9 +310,6 @@ theorem morphoSetAuthorizationXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoIm
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (morphoSelBytes 25) rfl hsel
   obtain ⟨k, C, rd⟩ := morphoReachSetAuthorizationBody (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsz hsize hsel
-  have hvalid : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 440) = true := by
-    rw [morphoPatchedValidJumps v]
-    jump_dest
   by_cases hcv : I.weiValue = ⟨0⟩
   · have hlen := hbad.resolve_left (not_not.mpr hcv)
     have rdGuard := morphoBlocks.morpho_block_443_fallthrough
@@ -323,10 +320,10 @@ theorem morphoSetAuthorizationXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoIm
       · exact solcCalldataStaticLenCheckHuge (words := 2) hbig hsize (by norm_num)
     have rdRevert := morphoBlocks.morpho_block_450_taken
       (immWords := wordsOf (immStore v)) (by decide)
-      (by rw [wordAddNegFour, hcond]; decide) hvalid rdGuard
+      (by rw [wordAddNegFour, hcond]; decide) rdGuard
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
   · have rdRevert := morphoBlocks.morpho_block_443_taken
-      (immWords := wordsOf (immStore v)) (by decide) hcv hvalid rd
+      (immWords := wordsOf (immStore v)) (by decide) hcv rd
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
 
 theorem morphoSetAuthorizationXNoncanonical {σ σ₀ A I} {g : Sat256} (v : MorphoImmutables)
@@ -341,13 +338,13 @@ theorem morphoSetAuthorizationXNoncanonical {σ σ₀ A I} {g : Sat256} (v : Mor
       (A := A) v hcode hsize hsel hcv hlen hbound
     by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
     · obtain ⟨ka, Ca, rdBool⟩ := morphoDecodeAddress4Ok (v := v) (by simp)
-        (by rw [morphoPatchedValidJumps v]; jump_dest) hc rd
+        (morphoJumpdest v rfl rfl) hc rd
       have rdRev := morphoBlocks.morpho_block_499_taken
         (immWords := wordsOf (immStore v)) (by simp)
         (by apply u256_sub_ne_zero_of_ne
             intro heq
             exact hnc ⟨hc, (boolWordClean_iff _).mp heq.symm⟩)
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdBool
+        rdBool
       exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v)) (by simp [morphoBlocks.morpho_block_499_taken_stack]) rdRev
     · exact morphoDecodeAddress4Revert (v := v) (by decide) hc rd
   · exact morphoSetAuthorizationXReverts v hcode hsize hsel (.inl hcv)

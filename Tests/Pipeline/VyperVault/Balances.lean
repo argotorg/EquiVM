@@ -65,14 +65,14 @@ theorem vyperVaultBalancesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
   by_cases hshort : I.calldata.size < 36
   · -- short calldata: the guard reverts, the spec does not decode
     have rd1 := vyperVaultBlocks.vyperVault_block_1223_taken (by simp) (guard_short hsize hshort)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode' rd2 hd (balancesDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := vyperVaultBlocks.vyperVault_block_1223_taken (by simp) (guard_wv hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [balancesBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -84,7 +84,7 @@ theorem vyperVaultBalancesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
       (by
         intro h
         exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h))
-      (by apply D_J_contains_append_left; jump_dest) rd1
+      rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1403
       (by simp [vyperVaultBlocks.vyperVault_block_1233_taken_stack]) rd2
     exact RDrev.reEquivDecodingFailed hcode' rd3 hd (balancesDecode_noncanon hsz36 hcanon)

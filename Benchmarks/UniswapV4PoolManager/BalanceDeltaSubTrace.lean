@@ -21,19 +21,19 @@ theorem balanceDeltaSubTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
           mem aw rdata post.accountMap k' C')
       (balanceDeltaCombineResult f evm true a b) := by
   have rd1 := poolManagerBlocks.poolManager_block_17855 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hc0 := signedToInt128Trace (ret := ⟨17876⟩) (R := a :: ⟨17890⟩ :: b :: ret :: R)
     (n := balanceDeltaCombineAmount true false a b) v (by simp only [List.length_cons]; omega)
-    (balanceDeltaCombineAmount_int256 true false a b) (by rw [deployedRuntime_jumps]; jump_dest)
+    (balanceDeltaCombineAmount_int256 true false a b) (by exact poolManagerJumpdest _ rfl rfl)
     (by rw [balanceDeltaCombineAmount0_word]; exact rd1)
   by_cases h0 : signedFits ⟨128, by decide⟩ (balanceDeltaCombineAmount true false a b)
   · rw [if_pos h0] at hc0
     obtain ⟨k2, C2, rd2⟩ := hc0
     have rd3 := poolManagerBlocks.poolManager_block_17876 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have hc1 := signedToInt128Trace (ret := ⟨17890⟩) (R := EVM.wordOfInt (balanceDeltaCombineAmount true false a b) :: ret :: R)
       (n := balanceDeltaCombineAmount true true a b) v (by simp only [List.length_cons]; omega)
-      (balanceDeltaCombineAmount_int256 true true a b) (by rw [deployedRuntime_jumps]; jump_dest)
+      (balanceDeltaCombineAmount_int256 true true a b) (by exact poolManagerJumpdest _ rfl rfl)
       (by rw [balanceDeltaCombineAmount1_word]; exact rd3)
     by_cases h1 : signedFits ⟨128, by decide⟩ (balanceDeltaCombineAmount true true a b)
     · rw [if_pos h1] at hc1

@@ -52,9 +52,9 @@ theorem easStoredLength_prepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (UInt256.land header ⟨1⟩ :: ret :: storedBytesLengthWord header :: R) mem aw rdata σ k' C' := by
   by_cases hf : UInt256.land header ⟨1⟩ = ⟨0⟩
   · have rd1 := easBlocks.eas_block_6418_taken (immWords := wordsOf (immStore v)) hstack
-      (by change UInt256.isZero (UInt256.land header ⟨1⟩) ≠ (⟨0⟩ : UInt256); rw [hf]; decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by change UInt256.isZero (UInt256.land header ⟨1⟩) ≠ (⟨0⟩ : UInt256); rw [hf]; decide) rd
     have rd2 := easBlocks.eas_block_6491 (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     refine ⟨k + 12 + 7, C + 41 + 24, ?_⟩
     simpa only [easBlocks.eas_block_6418_taken_stack, easBlocks.eas_block_6491_stack,
       storedBytesLengthWord, if_pos hf, wordShiftRight_div header 1 (by decide),
@@ -89,7 +89,7 @@ theorem easStoredLength {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         uInt256_eq_self]
       decide
     have rd2 := easBlocks.eas_block_6433_taken (immWords := wordsOf (immStore v)) hstack heq
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact easBlocks.eas_block_6444 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_6433_taken_stack, List.length_cons]; omega) rd2
 

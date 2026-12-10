@@ -38,14 +38,14 @@ theorem nextSqrt0AddChoiceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by evm_ov) (by
           rw [u256_add_comm (nextSqrt0Product a), ult_one (Nat.lt_of_not_ge hadd)]
           decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+        r0
       have r2 := uniswapV3Pool_block_20064 (immWords := wordsOf (immStore v)) (by evm_ov) r1
       exact Or.inl ⟨fun h ↦ hadd h.2, RD.pack r2⟩
   · have heq : UInt256.eq (UInt256.div (nextSqrt0Product a) a.amount) a.price = ⟨0⟩ :=
       u256_eq_of_ne he
     have r0 := uniswapV3Pool_block_20017_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [heq]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact Or.inl ⟨fun h ↦ he h.1, RD.pack r0⟩
 
 theorem nextSqrt0SubtractGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
@@ -68,7 +68,7 @@ theorem nextSqrt0SubtractGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
     by_cases hs : (nextSqrt0Product a).toNat < (nextSqrt0Numerator a).toNat
     · have r2 := uniswapV3Pool_block_20149_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [ugt_one hs]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact Or.inr ⟨⟨he, hs⟩, RD.pack r2⟩
     · have r2 := uniswapV3Pool_block_20149_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (ugt_zero (Nat.le_of_not_gt hs)) r1
@@ -79,7 +79,7 @@ theorem nextSqrt0SubtractGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
       u256_eq_of_ne he
     have r0 := uniswapV3Pool_block_20136_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [heq]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r1 := uniswapV3Pool_block_20149_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) heq r0
     refine Or.inl ⟨fun h ↦ he h.1, ?_⟩

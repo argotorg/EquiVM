@@ -162,35 +162,35 @@ theorem safeReachFallbackLong {σ σ₀ A I} {g : Sat256}
   · rw [hs] at h
     obtain ⟨k', C', h'⟩ := safeSkipSelectorGroup 4 ⟨95⟩ h hm
       (by native_decide) (by decide)
-    exact ⟨_, _, safeRuntime_block_95 (by evm_ov) (by jump_dest) h'⟩
+    exact ⟨_, _, safeRuntime_block_95 (by evm_ov) h'⟩
   · rw [hs] at h
     obtain ⟨k', C', h'⟩ := safeSkipSelectorGroup 4 ⟨144⟩ h hm
       (by native_decide) (by decide)
-    exact ⟨_, _, safeRuntime_block_144 (by evm_ov) (by jump_dest) h'⟩
+    exact ⟨_, _, safeRuntime_block_144 (by evm_ov) h'⟩
   · rw [hs] at h
     obtain ⟨k', C', h'⟩ := safeSkipSelectorGroup 4 ⟨204⟩ h hm
       (by native_decide) (by decide)
-    exact ⟨_, _, safeRuntime_block_204 (by evm_ov) (by jump_dest) h'⟩
+    exact ⟨_, _, safeRuntime_block_204 (by evm_ov) h'⟩
   · rw [hs] at h
     obtain ⟨k', C', h'⟩ := safeSkipSelectorGroup 4 ⟨253⟩ h hm
       (by native_decide) (by decide)
-    exact ⟨_, _, safeRuntime_block_253 (by evm_ov) (by jump_dest) h'⟩
+    exact ⟨_, _, safeRuntime_block_253 (by evm_ov) h'⟩
   · rw [hs] at h
     obtain ⟨k', C', h'⟩ := safeSkipSelectorGroup 4 ⟨324⟩ h hm
       (by native_decide) (by decide)
-    exact ⟨_, _, safeRuntime_block_324 (by evm_ov) (by jump_dest) h'⟩
+    exact ⟨_, _, safeRuntime_block_324 (by evm_ov) h'⟩
   · rw [hs] at h
     obtain ⟨k', C', h'⟩ := safeSkipSelectorGroup 4 ⟨373⟩ h hm
       (by native_decide) (by decide)
-    exact ⟨_, _, safeRuntime_block_373 (by evm_ov) (by jump_dest) h'⟩
+    exact ⟨_, _, safeRuntime_block_373 (by evm_ov) h'⟩
   · rw [hs] at h
     obtain ⟨k', C', h'⟩ := safeSkipSelectorGroup 4 ⟨433⟩ h hm
       (by native_decide) (by decide)
-    exact ⟨_, _, safeRuntime_block_433 (by evm_ov) (by jump_dest) h'⟩
+    exact ⟨_, _, safeRuntime_block_433 (by evm_ov) h'⟩
   · rw [hs] at h
     obtain ⟨k', C', h'⟩ := safeSkipSelectorGroup 3 ⟨471⟩ h hm
       (by native_decide) (by decide)
-    exact ⟨_, _, safeRuntime_block_471 (by evm_ov) (by jump_dest) h'⟩
+    exact ⟨_, _, safeRuntime_block_471 (by evm_ov) h'⟩
 
 set_option maxRecDepth 100000 in
 theorem safeReachFallback {σ σ₀ A I} {g : Sat256}
@@ -211,6 +211,6 @@ theorem safeReachFallback {σ σ₀ A I} {g : Sat256}
       rw [ulit_toNat' _ hsize] at he'
       exact hnonempty he'
     exact ⟨[], _, _, by decide,
-      safeRuntime_block_475_taken (by decide) hn (by jump_dest) h⟩
+      safeRuntime_block_475_taken (by decide) hn h⟩
 
 end Benchmarks.Safe.Main

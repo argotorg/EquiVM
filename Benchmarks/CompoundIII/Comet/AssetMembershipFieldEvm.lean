@@ -50,46 +50,46 @@ theorem cometMembershipReadStore {v : CometWithExtendedAssetListImmutables}
     cases add <;> cases reserved
     · obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_14387
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 6 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have r2 := cometWithExtendedAssetList_block_14404
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       refine ⟨k1 + 5, C1 + 18, ?_⟩
       simp only [typedBitUpdateWord, Bool.false_eq_true, if_false,
         (userBasicFieldWords _).2.2.1, hs.storageRead]
       exact r2
     · obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_14455
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have r2 := cometWithExtendedAssetList_block_14467
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       refine ⟨k1 + 5, C1 + 18, ?_⟩
       simp only [typedBitUpdateWord, if_true, (userBasicFieldWords _).2.2.2, hs.storageRead]
       exact r2
     · obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_14232
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 6 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have r2 := cometWithExtendedAssetList_block_14249
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       refine ⟨k1 + 5, C1 + 18, ?_⟩
       simp only [typedBitUpdateWord, Bool.false_eq_true, if_false, if_true,
         (userBasicFieldWords _).2.2.1, hs.storageRead]
       exact r2
     · obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_14302
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have r2 := cometWithExtendedAssetList_block_14314
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       refine ⟨k1 + 5, C1 + 18, ?_⟩
       simp only [typedBitUpdateWord, if_true,
         (userBasicFieldWords _).2.2.2, hs.storageRead]
       exact r2
   obtain ⟨k1, C1, r1⟩ := hstep
   have hrun := cometStoreMembership reserved (by change R.length + 1 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   cases hp : evm.executionEnv.perm
   · simpa only [assetMembershipFieldResult, hp, Bool.false_eq_true, if_false] using hrun
   · simp only [hp, if_true, internalMemoryRun] at hrun
@@ -113,12 +113,12 @@ theorem cometMembershipField {v : CometWithExtendedAssetListImmutables}
       (assetMembershipFieldResult evm account add reserved bit) := by
   have r1 := cometWithExtendedAssetList_block_14224
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hread : (D_J (deployedRuntime v) 0).contains
       (assetMembershipReadPc add reserved) = true := by
     cases add <;> cases reserved <;>
       simp only [assetMembershipReadPc, Bool.false_eq_true, if_false, if_true] <;>
-      rw [cometWithExtendedAssetListPatchedValidJumps v] <;> jump_dest
+      exact cometJumpdest v rfl rfl
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 3 + 6 ≤ 1024; omega) (word_val_addr_canonical account)
     hread r1

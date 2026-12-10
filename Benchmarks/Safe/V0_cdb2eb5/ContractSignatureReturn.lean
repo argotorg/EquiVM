@@ -33,8 +33,8 @@ theorem safeContractSignatureReturnBuffer {I g s0 σ k C aw mem ptr}
     ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨7300⟩ (calldataWord out 0 :: R)
       (signatureReturnMemory mem ptr out) aw' out σ k' C' ∧
       contractSignatureDecoded true out = true := by
-  have h₁ := safeRuntime_block_7250_taken (by simp; omega) (by decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_7264 (by simp; omega) (by jump_dest) h₁
+  have h₁ := safeRuntime_block_7250_taken (by simp; omega) (by decide) h
+  have h₂ := safeRuntime_block_7264 (by simp; omega) h₁
   have hfree : memLoad (UInt256.ofNat 64)
       (preModuleOutputMemory mem out (UInt256.ofNat ptr)) = UInt256.ofNat ptr :=
     preModuleOutputFree hf (by rw [ulit_toNat' ptr hptr]; omega)
@@ -48,7 +48,7 @@ theorem safeContractSignatureReturnBuffer {I g s0 σ k C aw mem ptr}
         calldataWord out 0 := preModuleReturnWord
       (by rw [ulit_toNat' ptr hptr]; exact hm) (by rw [ulit_toNat' ptr hptr]; exact hp) hl
     by_cases hd : calldataWord out 0 = UInt256.land (calldataWord out 0) bytes4Mask
-    · obtain ⟨aw', k', C', h₃⟩ := safeBytes4DecoderValid h₂ hov hl hb hword hd (by jump_dest)
+    · obtain ⟨aw', k', C', h₃⟩ := safeBytes4DecoderValid h₂ hov hl hb hword hd (by exact safeJumpdest rfl rfl)
       exact Or.inr ⟨aw', k', C', h₃, by
         simp only [contractSignatureDecoded, hl, decide_true, decide_eq_true hd, Bool.and_self]⟩
     · exact Or.inl ⟨safeBytes4DecoderNoncanon h₂ hov hl hb hword hd, by
@@ -75,7 +75,7 @@ theorem safeContractSignatureFinish {I g s0 σ k C aw mem} {out : ByteArray}
   by_cases hv : calldataWord out 0 = signatureMagicWord
   · have h₁ := safeRuntime_block_7300_taken (by simp; omega)
       (by change UInt256.eq (UInt256.land bytes4Mask (calldataWord out 0)) signatureMagicWord ≠ ⟨0⟩
-          rw [hclean, hv, uInt256_eq_self]; decide) (by jump_dest) h
+          rw [hclean, hv, uInt256_eq_self]; decide) h
     have h₂ := safeRuntime_block_7332 (by omega) hret h₁
     exact Or.inr ⟨_, _, _, h₂, by
       simp only [contractSignatureResult, hh.1, hv, decide_true, Bool.and_self]⟩
@@ -84,7 +84,7 @@ theorem safeContractSignatureFinish {I g s0 σ k C aw mem} {out : ByteArray}
           rw [hclean]
           exact uInt256_eq_zero_of_ne (fun he ↦ hv (uInt256_eq_one_eq he))) h
     simp only [safeRuntime_block_7300_fallthrough_stack] at h₁
-    have h₂ := safeRuntime_block_7316 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_7316 (by simp; omega) h₁
     refine Or.inl ⟨safeRuntime_block_6990 (by
       simp only [safeRuntime_block_7316_stack, safeRuntime_block_7300_fallthrough_stack,
         List.length_cons]; omega) h₂, ?_⟩

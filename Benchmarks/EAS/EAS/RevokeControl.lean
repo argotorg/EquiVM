@@ -78,7 +78,7 @@ theorem easRevokeUIDCheck {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨aw',k',C',hr⟩
   · rw [if_neg hv]
     have hc : UInt256.isZero (solcSlotWord σ ee (dbSlot word)) ≠ UInt256.ofNat 0 := by rw [not_ne_iff.mp hv]; decide
-    have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 9302) = true := by rw [easPatchedValidJumps v]; jump_dest
+    have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 9302) = true := by exact easJumpdest v rfl rfl
     cases kind with
     | single =>
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_12296_taken_packed (immWords := wordsOf (immStore v)) (x0 := cell) (x1 := idx) (R := R) hstack
@@ -86,7 +86,7 @@ theorem easRevokeUIDCheck {ee : ExecutionEnv} {g : Sat256} {s0 : State}
           change UInt256.isZero (solcSlotWord σ ee (keccakWord ⟨0⟩ ⟨64⟩
             (twoWordHashMem (memLoad (memLoad cell mem) mem) ⟨1⟩ mem))) ≠ UInt256.ofNat 0
           rw [hp,hu,hk]
-          exact hc) hd rd
+          exact hc) rd
       exact easBlocks.eas_block_9302 (immWords := wordsOf (immStore v)) (by simp only [easBlocks.eas_block_12296_taken_stack,List.length_cons]; omega) hr
     | many =>
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_12935_taken_packed (immWords := wordsOf (immStore v)) (x0 := cell) (x1 := idx) (R := R) hstack
@@ -94,7 +94,7 @@ theorem easRevokeUIDCheck {ee : ExecutionEnv} {g : Sat256} {s0 : State}
           change UInt256.isZero (solcSlotWord σ ee (keccakWord ⟨0⟩ ⟨64⟩
             (twoWordHashMem (memLoad (memLoad cell mem) mem) ⟨1⟩ mem))) ≠ UInt256.ofNat 0
           rw [hp,hu,hk]
-          exact hc) hd rd
+          exact hc) rd
       exact easBlocks.eas_block_9302 (immWords := wordsOf (immStore v)) (by simp only [easBlocks.eas_block_12935_taken_stack,List.length_cons]; omega) hr
 
 end Benchmarks.EAS.EAS

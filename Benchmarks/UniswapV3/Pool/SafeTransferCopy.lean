@@ -30,7 +30,7 @@ theorem transferCopyWordsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have rdCopy1 := uniswapV3Pool_block_15331_fallthrough (immWords := wordsOf (immStore v))
     hov (by decide +kernel) rd
   have rdLoop := uniswapV3Pool_block_15340 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdCopy1
+    rdCopy1
   simp only [uniswapV3Pool_block_15340_stack, uniswapV3Pool_block_15340_memory, hadd,
     show UInt256.ofNat 32 + (⟨32⟩ : UInt256) = ⟨64⟩ from by decide +kernel,
     show UInt256.ofNat 32 + (⟨100⟩ : UInt256) = ⟨132⟩ from by decide +kernel,
@@ -43,7 +43,7 @@ theorem transferCopyWordsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have rdCopy2 := uniswapV3Pool_block_15331_fallthrough (immWords := wordsOf (immStore v))
     hov (by decide +kernel) rdLoop
   have rdTail := uniswapV3Pool_block_15340 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdCopy2
+    rdCopy2
   simp only [uniswapV3Pool_block_15340_stack, uniswapV3Pool_block_15340_memory, hadd,
     show UInt256.ofNat 32 + (⟨64⟩ : UInt256) = ⟨96⟩ from by decide +kernel,
     show UInt256.ofNat 32 + (⟨132⟩ : UInt256) = ⟨164⟩ from by decide +kernel,
@@ -54,7 +54,7 @@ theorem transferCopyWordsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (by rw [h100, h132]; omega) (by rw [h132]; omega)
   rw [h132] at hm2
   have rdDone := uniswapV3Pool_block_15331_taken (immWords := wordsOf (immStore v))
-    hov (by decide +kernel) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdTail
+    hov (by decide +kernel) rdTail
   exact ⟨_, _, _, rdDone, hm2⟩
 
 theorem transferCopyX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}

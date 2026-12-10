@@ -51,7 +51,7 @@ theorem safeFallbackRevert {I g s0 σ k C aw mem out}
     rw [ulit_toNat' _ hout]
     change 0 + out.size ≤ out.size
     omega
-  have h105 := safeRuntime_block_93_taken hov hh (by decide) (by jump_dest) h
+  have h105 := safeRuntime_block_93_taken hov hh (by decide) h
   exact safeRuntime_block_105 (by omega) h105
 
 end Benchmarks.Safe.ViaIR

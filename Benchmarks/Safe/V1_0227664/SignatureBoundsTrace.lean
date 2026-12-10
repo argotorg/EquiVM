@@ -25,12 +25,12 @@ theorem safeSignatureBoundsTrace (p : SignatureInput) (evm : EVM.State)
       RD fork safeBytecode I g s0 ⟨2002⟩
         (⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: p.required :: UInt256.ofNat src ::
           p.hash :: executor :: ret :: R) mem aw' rdata σ k' C' := by
-  have h₁ := safeRuntime_block_1959 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_1959 (by simp; omega) h
   by_cases hfit : p.requiredBytes < UInt256.size
   swap
   · exact .inl ⟨safeMulOverflow h₁ (Nat.le_of_not_gt hfit) (by simp; omega),
       safeSignatureBoundsFailed p evm (by omega)⟩
-  obtain ⟨_, _, h₂⟩ := safeMulTrace h₁ hfit (by simp; omega) (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeMulTrace h₁ hfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hlen := hm.length
   have hmnat : (UInt256.mul p.required (UInt256.ofNat 65)).toNat = p.requiredBytes := by
     rw [u256_mul_toNat]
@@ -42,7 +42,7 @@ theorem safeSignatureBoundsTrace (p : SignatureInput) (evm : EVM.State)
       rw [hlen, ulit_toNat' _ hn, hmnat]
       exact hbound
     have h₃ := safeRuntime_block_1970_taken (by simp; omega)
-      (by rw [hcond]; decide) (by jump_dest) h₂
+      (by rw [hcond]; decide) h₂
     obtain ⟨aw', k', C', h₄⟩ := safeRuntime_block_1995_packed (by
       simp only [safeRuntime_block_1970_taken_stack, List.length_cons]; omega) h₃
     exact .inr ⟨aw', k', C', hbound, h₄⟩
@@ -55,7 +55,7 @@ theorem safeSignatureBoundsTrace (p : SignatureInput) (evm : EVM.State)
       (by rw [hcond]; decide) h₂
     have h₄ := safeRuntime_block_1979 (by
       simp only [safeRuntime_block_1970_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact .inl ⟨safeRuntime_block_6712 (by
       simp only [safeRuntime_block_1979_stack, safeRuntime_block_1970_fallthrough_stack,
         List.length_cons]; omega) h₄, safeSignatureBoundsFailed p evm (by omega)⟩

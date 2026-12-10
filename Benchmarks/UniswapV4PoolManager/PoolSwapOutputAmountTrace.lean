@@ -35,12 +35,12 @@ theorem poolSwapOutputAmountTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by rw [ho, uintToInt256_guard, decide_eq_false (not_not_intro hout)]; rfl) h
     simp only [poolManagerBlocks.poolManager_block_19740_fallthrough_stack, ho] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_19753 (by change R.length+14 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_19753_stack, hi, hf] at rd2
     by_cases hsum : s.amountIn.toNat+s.feeAmount.toNat < UInt256.size
     · obtain ⟨k3, C3, hC3, rd3⟩ := RD_retainCost (fun budget start rd =>
         checkedAddPass v (by change R.length+10+4 ≤ 1024; omega) hsum
-          (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd) rd2
+          (by exact poolManagerJumpdest v rfl rfl) rd) rd2
       by_cases ht : (s.amountIn+s.feeAmount).toNat < 2^255
       · have rd4 := poolManagerBlocks.poolManager_block_19773_fallthrough (by change R.length+10+3 ≤ 1024; omega)
           (by rw [uintToInt256_guard, decide_eq_false (not_not_intro ht)]; rfl) rd3
@@ -56,19 +56,19 @@ theorem poolSwapOutputAmountTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         · rw [if_neg (show ¬poolSwapOutputAmountFits s calculated from fun h => hfit h.2.2.2)]
           have rd5 := poolManagerBlocks.poolManager_block_19781_taken (by change R.length+9+3 ≤ 1024; omega)
             (by rw [signedSubNonnegGuard _ _ hb, decide_eq_true hfit]; decide)
-            (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd4
+            rd4
           exact poolManagerBlocks.poolManager_block_7572 (by change R.length+12 ≤ 1024; omega) rd5
       · rw [if_neg (show ¬poolSwapOutputAmountFits s calculated from fun h => ht h.2.2.1)]
         have rd4 := poolManagerBlocks.poolManager_block_19773_taken (by change R.length+10+3 ≤ 1024; omega)
           (by rw [uintToInt256_guard, decide_eq_true ht]; decide)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         exact poolManagerBlocks.poolManager_block_12488 (by change R.length+13 ≤ 1024; omega) rd4
     · rw [if_neg (show ¬poolSwapOutputAmountFits s calculated from fun h => hsum h.2.1)]
       exact checkedAddReverts v (by change R.length+10+4 ≤ 1024; omega) (Nat.le_of_not_gt hsum) rd2
   · rw [if_neg (show ¬poolSwapOutputAmountFits s calculated from fun h => hout h.1)]
     have rd1 := poolManagerBlocks.poolManager_block_19740_taken (by change R.length+13 ≤ 1024; omega)
       (by rw [ho, uintToInt256_guard, decide_eq_true hout]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_12488 (by change R.length+13 ≤ 1024; omega) rd1
 
 end Benchmarks.UniswapV4PoolManager

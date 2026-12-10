@@ -35,12 +35,12 @@ theorem midnightPositionUpdateFee {I : ExecutionEnv} {g : Sat256} {s0 : State}
   change RD fork midnightBytecode I g s0 ⟨23855⟩
     (pendingDecrease :: user :: solcAddrMask :: ⟨96⟩ :: updatePositionTopic :: id :: creditDecrease ::
       credit :: ret :: fee :: pending :: R) mem aw rdata σ k C at rd
-  have rd1 := midnightBlocks.midnight_block_23855 (by simp only [List.length_cons]; omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_23855 (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_23855_stack, uint128Mask_computed,
     uint128Mask_clean hfee] at rd1
   obtain ⟨k2, C2, rd2⟩ := midnightToUint128 (by simp only [List.length_cons]; omega) hfee (by jump_dest) rd1
   obtain ⟨k3, C3, rd3⟩ := midnightBlocks.midnight_block_23879
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   have hh : keccakWord ⟨0⟩ (UInt256.ofNat 64) (twoWordHashMem id (UInt256.ofNat 1) mem) =
       solcMappingSlot ⟨1⟩ id := twoWordHashMem_mapSlot_of_ge64 id (UInt256.ofNat 1) (by omega)
   simp only [midnightBlocks.midnight_block_23879_stack, midnightBlocks.midnight_block_23879_memory,

@@ -93,8 +93,8 @@ theorem safeForwardBytesCopy {I g s0 σ k C aw mem rdata src dst len}
   have hlt : UInt256.lt ⟨0⟩ (UInt256.ofNat len) = ⟨1⟩ :=
     ult_one (by rw [ulit_toNat' len (by omega)]; change 0 < len; omega)
   have h₁ := safeRuntime_block_7384_taken (by simp; omega)
-    (by rw [hlt]; decide) (by jump_dest) h
-  obtain ⟨_, _, _, h₂⟩ := safeRuntime_block_7416_packed (by simp; omega) (by jump_dest) h₁
+    (by rw [hlt]; decide) h
+  obtain ⟨_, _, _, h₂⟩ := safeRuntime_block_7416_packed (by simp; omega) h₁
   have hs : UInt256.ofNat src + UInt256.ofNat 32 = UInt256.ofNat (src + 32) := by
     rw [u256_add_comm]
     exact u256_32_add_ofNat src

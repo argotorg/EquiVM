@@ -60,14 +60,14 @@ theorem wrapperSetHookBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : i
     wrapperDispatch_setHook (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
   · have rd1 := wrapperBlocks.wrapper_block_36_taken (by simp) (guard_short hsize hshort)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode' rd2 hd (setHookDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := wrapperBlocks.wrapper_block_36_taken (by simp) (guard_wv hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [setHookBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -76,7 +76,7 @@ theorem wrapperSetHookBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : i
   swap
   · have rd2 := wrapperBlocks.wrapper_block_46_taken (by simp)
       (by intro h; exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h))
-      (by apply D_J_contains_append_left; jump_dest) rd1
+      rd1
     have rd3 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_46_taken_stack]) rd2
     exact RDrev.reEquivDecodingFailed hcode' rd3 hd (setHookDecode_noncanon hsz36 hcanon)
   have rd2 := wrapperBlocks.wrapper_block_46_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hcanon) rd1
@@ -104,7 +104,7 @@ theorem wrapperSetHookBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : i
     exact ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consRevert (ExecStmt.requireFalse (by rw [hhook, decide_eq_false hz]))))
   obtain ⟨_, _, rd3⟩ := wrapperBlocks.wrapper_block_57_taken (by simp)
-    (by rw [slotWord_eq, hz]; decide) (by apply D_J_contains_append_left; jump_dest) rd2
+    (by rw [slotWord_eq, hz]; decide) rd2
   simp only [wrapperBlocks.wrapper_block_57_taken_stack, wrapperBlocks.wrapper_block_57_taken_memory,
     ulit_toNat' 64 (by decide)] at rd3
   have hload : memLoad (UInt256.ofNat 64) ((argWord I).toByteArray.write 0 (wrapperDispatchMem 3) 64 32) = argWord I :=

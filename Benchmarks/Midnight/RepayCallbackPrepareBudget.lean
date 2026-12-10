@@ -42,7 +42,7 @@ theorem midnightRepayCallbackPrepare_budget {budgetRoot : UInt256} {credit : Nat
   have hsel : UInt256.shiftLeft (UInt256.ofNat 172211497) (UInt256.ofNat 226) =
       UInt256.ofNat (688845988 * 2^224) := by decide +kernel
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_10127 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10127 (by omega) rd
   simp only [midnightBlocks.midnight_block_10127_stack,
     midnightBlocks.midnight_block_10127_memory, hfree, hsel] at rd1
   have ha1 := transferBudgetAt (root := budgetRoot) (credit := credit + 4) rd1 (by transfer_budget ha)
@@ -61,7 +61,7 @@ theorem midnightRepayCallbackPrepare_budget {budgetRoot : UInt256} {credit : Nat
       452 + 128 * m.collaterals.length := by omega
   simp only [wordAddNat_add, he, List.cons_append, List.nil_append] at rd2
   have rd3 := midnightBlocks.midnight_block_10183
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   simp only [midnightBlocks.midnight_block_10183_stack,
     midnightBlocks.midnight_block_10183_memory, word_add_sub_left] at rd3
   have hd4 : UInt256.ofNat (452 + 128 * m.collaterals.length) + UInt256.lnot (UInt256.ofNat 3) =

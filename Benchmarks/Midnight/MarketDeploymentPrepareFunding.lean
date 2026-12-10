@@ -48,8 +48,7 @@ theorem midnightMarketDeploymentPrepare_funded {credit : Nat} {I : ExecutionEnv}
   have hf1 : memLoad (UInt256.ofNat 64) mem1 = ep := sstore2PrefixMemory_free mem hlo
   have hp1 := sstore2PrefixMemory_prefix mem root
   have hm1 := hm.preserve (hp1.mono hlimit)
-  have rd2 := midnightBlocks.midnight_block_21556 (by omega)
-    (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_21556 (by omega) rd1
   have hfund2 := memoryFundingAt (credit := credit) rd2 (by
     unfold midnightBlocks.midnight_block_21556_memory
     memory_fund hfund1)

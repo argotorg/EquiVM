@@ -41,7 +41,7 @@ theorem vaultLendRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (by change memLoad (UInt256.ofNat 256) ((memLoad (UInt256.ofNat 288) mem0).toByteArray.write 0 mem0 256 32) = _
           rw [hd0, hd1, hz]; rfl) rd1162
     have rd1457 := vaultBlocks.vault_block_1180 (by simp only [vaultBlocks.vault_block_1162_fallthrough_stack]; omega)
-      (by native_decide) rd1180
+      rd1180
     have hret := vaultBlocks.vault_block_1457 (by simp only [vaultBlocks.vault_block_1162_fallthrough_stack]; omega) rd1457
     change RDret fork vaultBytecode g s0 σ0
       (((⟨0⟩ : UInt256).toByteArray.write 0 _ 288 32).readWithPadding 288 32) at hret
@@ -58,7 +58,7 @@ theorem vaultLendRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (fun hn => hz (uint256_toNat_eq_zero (Int.ofNat.inj hn)))
   have rd1194 := vaultBlocks.vault_block_1162_taken (by omega)
     (by change memLoad (UInt256.ofNat 256) ((memLoad (UInt256.ofNat 288) mem0).toByteArray.write 0 mem0 256 32) ≠ _
-        rw [hd0, hd1]; exact hz) (by native_decide) rd1162
+        rw [hd0, hd1]; exact hz) rd1162
   change RD fork vaultBytecode I g s0 (UInt256.ofNat 1194) R
     ((memLoad (UInt256.ofNat 288) mem0).toByteArray.write 0 mem0 256 32) _ out0 σ0 _ _ at rd1194
   rw [hd0] at rd1194

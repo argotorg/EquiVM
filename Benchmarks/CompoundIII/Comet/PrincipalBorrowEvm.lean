@@ -26,11 +26,11 @@ theorem cometPrincipalBorrow {v : CometWithExtendedAssetListImmutables}
       (checkedMulGuard_zero hm) h
     have r2 := cometWithExtendedAssetList_block_12844
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     by_cases ha : (principalMagnitudeProduct present).toNat + index.toNat < UInt256.size
     · obtain ⟨k3, C3, r3⟩ := cometCheckedAdd (v := v)
         (by change R.length + 3 + 5 ≤ 1024; omega) ha
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+        (by exact cometJumpdest v rfl rfl) r2
       change RD fork _ _ _ _ _ (principalMagnitudeSum index present :: UInt256.lnot ⟨0⟩ ::
         index :: ret :: R) _ _ _ _ _ _ at r3
       by_cases hs : 1 ≤ (principalMagnitudeSum index present).toNat
@@ -43,7 +43,7 @@ theorem cometPrincipalBorrow {v : CometWithExtendedAssetListImmutables}
             (isZero_eq_zero_of_ne hi) r4
           have r6 := cometWithExtendedAssetList_block_12866
             (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+            r5
           change RD fork _ _ _ _ _ (UInt256.div
             (principalMagnitudeSum index present + UInt256.lnot ⟨0⟩) index :: ret :: R)
             _ _ _ _ _ _ at r6
@@ -56,10 +56,10 @@ theorem cometPrincipalBorrow {v : CometWithExtendedAssetListImmutables}
           have r5 := cometWithExtendedAssetList_block_12859_taken
             (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
             (by rw [hz]; decide)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+            r4
           have r6 := cometWithExtendedAssetList_block_12878
             (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+            r5
           exact Or.inr ⟨fun hf ↦ hi hf.1.2.2,
             cometWithExtendedAssetList_block_9151 (immWords := wordsOf (immStore v))
               (by change R.length + 4 + 2 ≤ 1024; omega) r6⟩
@@ -68,10 +68,10 @@ theorem cometPrincipalBorrow {v : CometWithExtendedAssetListImmutables}
           (by rw [ult_one (a := principalMagnitudeSum index present) (b := UInt256.ofNat 1)
                 (by change (principalMagnitudeSum index present).toNat < 1; omega)]
               decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         have r5 := cometWithExtendedAssetList_block_12891
           (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+          r4
         exact Or.inr ⟨fun hf ↦ hs (hf.1.2.1 rfl).2,
           cometWithExtendedAssetList_block_7730 (immWords := wordsOf (immStore v))
             (by change R.length + 4 + 2 ≤ 1024; omega) r5⟩
@@ -81,10 +81,10 @@ theorem cometPrincipalBorrow {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_12813_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
       (checkedMulGuard_nonzero (by change UInt256.size ≤ present.toNat * 1000000000000000; omega))
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_12904
       (immWords := wordsOf (immStore v)) (by change R.length + 7 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨fun hf ↦ hm hf.1.1,
       cometWithExtendedAssetList_block_7730 (immWords := wordsOf (immStore v))
         (by change R.length + 7 + 2 ≤ 1024; omega) r2⟩

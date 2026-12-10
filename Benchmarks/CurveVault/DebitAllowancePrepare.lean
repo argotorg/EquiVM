@@ -51,8 +51,8 @@ theorem vaultDebitAllowancePrepare (isWithdraw : Bool) {I : ExecutionEnv} {g : S
       have hc : UInt256.eq (memLoad (UInt256.ofNat off) scratch) (UInt256.ofNat (UInt256.size - 1)) ≠ ⟨0⟩ := by
         rw [hread, hmax, u256_eq_refl]; decide +kernel
       cases isWithdraw
-      · exact vaultBlocks.vault_block_5104_taken_packed hstack hc (by native_decide) h
-      · exact vaultBlocks.vault_block_4431_taken_packed hstack hc (by native_decide) h
+      · exact vaultBlocks.vault_block_5104_taken_packed hstack hc h
+      · exact vaultBlocks.vault_block_4431_taken_packed hstack hc h
     · rw [if_neg hmax]
       have hc : UInt256.eq (memLoad (UInt256.ofNat off) scratch) (UInt256.ofNat (UInt256.size - 1)) = ⟨0⟩ := by
         rw [hread]; exact u256_eq_of_ne hmax

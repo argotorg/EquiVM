@@ -33,7 +33,7 @@ theorem morphoLiquidateCreated (p : MarketParamsWords) (hstack : R.length + 30 �
     marketParamsMem_hash p _ _ (by decide) (by native_decide) (by native_decide)
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_1378_packed
     (immWords := wordsOf (immStore v)) (by simp only [liquidateGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [morphoBlocks.morpho_block_1378_stack, morphoBlocks.morpho_block_1378_memory, hid] at rd1
   let mem := twoWordHashMem p.id (UInt256.ofNat 3) (createMarketDecodedMem p)
   have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) mem = solcMappingSlot ⟨3⟩ p.id :=
@@ -48,10 +48,10 @@ theorem morphoLiquidateCreated (p : MarketParamsWords) (hstack : R.length + 30 �
     (by decide) 64 (by decide) (lt_usize _ (by decide))
   obtain ⟨a2, k2, C2, rd2⟩ := morphoMarketCreatedMessage (v := v)
     (by simp only [liquidateGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) hm (by decide)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd1
+    (morphoJumpdest v rfl rfl) rd1
   have rd3 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v))
     (by simp only [liquidateGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨a2, _, _, rd3⟩
 
 theorem morphoLiquidateInput (p : MarketParamsWords) (hstack : R.length + 30 ≤ 1024)
@@ -62,13 +62,13 @@ theorem morphoLiquidateInput (p : MarketParamsWords) (hstack : R.length + 30 ≤
         liquidateGuardTail p.id assets shares srcOff len R) (supplyInputMem p) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_1439 (immWords := wordsOf (immStore v))
     (by simp only [liquidateGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoInconsistentInputMessage (v := v)
     (by simp only [liquidateGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (accruePublicMemory p).1.freePtr (by decide) rd1
+    (morphoJumpdest v rfl rfl) (accruePublicMemory p).1.freePtr (by decide) rd1
   have rd3 := morphoBlocks.morpho_block_1450 (immWords := wordsOf (immStore v))
     (by simp only [liquidateGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨a2, _, _, rd3⟩
 
 
@@ -89,7 +89,7 @@ theorem morphoLiquidateGuards (p : MarketParamsWords) (hstack : R.length + 30 �
       (by rw [not_not.mp hc]; rfl) (by rw [(accruePublicMemory p).2]; decide)
       (by rw [(accruePublicMemory p).2]; decide) rd1⟩
   obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (by change R.length + 7 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [isZero_eq_zero_of_ne hc]; decide) rd1
+    (morphoJumpdest v rfl rfl) (by rw [isZero_eq_zero_of_ne hc]; decide) rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoLiquidateInput p hstack rd2
   by_cases hz : exactlyOneZero (calldataWord ee.calldata 196) (calldataWord ee.calldata 228) = true
   swap
@@ -97,7 +97,7 @@ theorem morphoLiquidateGuards (p : MarketParamsWords) (hstack : R.length + 30 �
       (by rw [exactlyOneZero_word, if_neg hz]) (by rw [(supplyInputHeap p).2]; decide)
       (by rw [(supplyInputHeap p).2]; decide) rd3⟩
   obtain ⟨k4, C4, rd4⟩ := morphoRequireTrue (by change R.length + 7 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [exactlyOneZero_word, if_pos hz]; decide) rd3
+    (morphoJumpdest v rfl rfl) (by rw [exactlyOneZero_word, if_pos hz]; decide) rd3
   exact .inr ⟨⟨hc, hz⟩, a3, k4, C4, rd4⟩
 
 end Guards

@@ -60,16 +60,16 @@ theorem midnightTakeReduceRead {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s
     exact ⟨_, _, _, ha1, rd1⟩
   · have rd1 := midnightBlocks.midnight_block_12212_taken
       (by simp only [List.length_cons]; omega)
-      (by rw [hr, isZero_eq_zero_of_ne hz]; decide) (by jump_dest) rd
+      (by rw [hr, isZero_eq_zero_of_ne hz]; decide) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_12212_taken_stack] at rd1
     by_cases hbuy : offer.buy = ⟨0⟩
     · have rd2 := midnightBlocks.midnight_block_14402_taken
-        (by simp only [List.length_cons]; omega) (by rw [hb, hbuy]; decide) (by jump_dest) rd1
+        (by simp only [List.length_cons]; omega) (by rw [hb, hbuy]; decide) rd1
       have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
       simp only [midnightBlocks.midnight_block_14402_taken_stack] at rd2
       have rd3 := midnightBlocks.midnight_block_14423
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) rd2
       have ha3 := memoryFundingAt (credit := credit) rd3 (by memory_fund ha2)
       simp only [takeReduceGuardWord, if_neg hz, takeReduceDelta, if_pos hbuy]
       exact ⟨_, _, _, ha3, rd3⟩
@@ -77,7 +77,7 @@ theorem midnightTakeReduceRead {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s
         (by simp only [List.length_cons]; omega) (by rw [hb, isZero_eq_zero_of_ne hbuy]; rfl) rd1
       have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
       simp only [midnightBlocks.midnight_block_14402_fallthrough_stack] at rd2
-      have rd3 := midnightBlocks.midnight_block_14417 (by omega) (by jump_dest) rd2
+      have rd3 := midnightBlocks.midnight_block_14417 (by omega) rd2
       have ha3 := memoryFundingAt (credit := credit) rd3 (by memory_fund ha2)
       simp only [takeReduceGuardWord, if_neg hz, takeReduceDelta, if_neg hbuy]
       exact ⟨_, _, _, ha3, rd3⟩

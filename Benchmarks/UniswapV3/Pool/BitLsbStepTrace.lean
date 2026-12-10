@@ -43,37 +43,37 @@ theorem bitLsbStepX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · have r1 := uniswapV3Pool_block_17817_fallthrough
         (immWords := wordsOf (immStore v)) hov hc rd
       have r2 := uniswapV3Pool_block_17834 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by evm_ov) r1
       simpa only [bitLsbPC, bitLsbStep, if_pos h,
         uniswapV3Pool_block_17834_stack, hd] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17850_fallthrough
         (immWords := wordsOf (immStore v)) hov hc rd
       have r2 := uniswapV3Pool_block_17863 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by evm_ov) r1
       simpa only [bitLsbPC, bitLsbStep, if_pos h,
         uniswapV3Pool_block_17863_stack, hd] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17879_fallthrough
         (immWords := wordsOf (immStore v)) hov hc rd
       have r2 := uniswapV3Pool_block_17890 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by evm_ov) r1
       simpa only [bitLsbPC, bitLsbStep, if_pos h,
         uniswapV3Pool_block_17890_stack, hd] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17906_fallthrough
         (immWords := wordsOf (immStore v)) hov hc rd
       have r2 := uniswapV3Pool_block_17916 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by evm_ov) r1
       simpa only [bitLsbPC, bitLsbStep, if_pos h,
         uniswapV3Pool_block_17916_stack, hd] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17932_fallthrough
         (immWords := wordsOf (immStore v)) hov hc rd
       have r2 := uniswapV3Pool_block_17942 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by evm_ov) r1
       simpa only [bitLsbPC, bitLsbStep, if_pos h,
         uniswapV3Pool_block_17942_stack, hd] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17958_fallthrough
         (immWords := wordsOf (immStore v)) hov hc rd
       have r2 := uniswapV3Pool_block_17968 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by evm_ov) r1
       simpa only [bitLsbPC, bitLsbStep, if_pos h,
         uniswapV3Pool_block_17968_stack, hd] using RD.pack r2
   · have hz : bitLsbLow state.2 (2 ^ (6 - i.val)) = ⟨0⟩ :=
@@ -85,37 +85,37 @@ theorem bitLsbStepX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     interval_cases i
     · have r1 := uniswapV3Pool_block_17817_taken
         (immWords := wordsOf (immStore v)) hov hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r2 := uniswapV3Pool_block_17842 (immWords := wordsOf (immStore v)) hov r1
       simpa only [bitLsbPC, bitLsbStep, if_neg h,
         uniswapV3Pool_block_17842_stack] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17850_taken
         (immWords := wordsOf (immStore v)) hov hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r2 := uniswapV3Pool_block_17871 (immWords := wordsOf (immStore v)) hov r1
       simpa only [bitLsbPC, bitLsbStep, if_neg h,
         uniswapV3Pool_block_17871_stack] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17879_taken
         (immWords := wordsOf (immStore v)) hov hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r2 := uniswapV3Pool_block_17898 (immWords := wordsOf (immStore v)) hov r1
       simpa only [bitLsbPC, bitLsbStep, if_neg h,
         uniswapV3Pool_block_17898_stack] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17906_taken
         (immWords := wordsOf (immStore v)) hov hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r2 := uniswapV3Pool_block_17924 (immWords := wordsOf (immStore v)) hov r1
       simpa only [bitLsbPC, bitLsbStep, if_neg h,
         uniswapV3Pool_block_17924_stack] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17932_taken
         (immWords := wordsOf (immStore v)) hov hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r2 := uniswapV3Pool_block_17950 (immWords := wordsOf (immStore v)) hov r1
       simpa only [bitLsbPC, bitLsbStep, if_neg h,
         uniswapV3Pool_block_17950_stack] using RD.pack r2
     · have r1 := uniswapV3Pool_block_17958_taken
         (immWords := wordsOf (immStore v)) hov hc
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r2 := uniswapV3Pool_block_17976 (immWords := wordsOf (immStore v)) hov r1
       simpa only [bitLsbPC, bitLsbStep, if_neg h,
         uniswapV3Pool_block_17976_stack] using RD.pack r2

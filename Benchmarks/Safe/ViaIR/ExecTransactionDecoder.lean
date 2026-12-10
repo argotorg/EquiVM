@@ -24,17 +24,17 @@ theorem safeDecodeExecTransactionValid {I g s0 σ k C aw rdata dataLen sigLen}
       (by change I.calldata.size < 2 ^ 255 + 4; have := hb.small; omega)
       (lt_size_of_lt_sign hb.small) (by decide))
     (by have := hb.head; omega) (lt_size_of_lt_sign hb.small) (by omega)
-  obtain ⟨_, _, h₂⟩ := safeDecodeAddress h₁ (by simp; omega) hb.target (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeDecodeAddress h₁ (by simp; omega) hb.target (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₃⟩ := safeExecDecodeDataStart h₂ hb.dataOffset (by omega)
   obtain ⟨_, _, h₄⟩ := safeDecodeCalldataBytesValid h₃ hb.dataWord hb.dataEnd
-    hb.small hb.dataLength (by simp [execDecodeDataSaved]; omega) (by jump_dest)
+    hb.small hb.dataLength (by simp [execDecodeDataSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₅⟩ := safeExecDecodeOperationStart h₄ ho (by omega)
   obtain ⟨_, _, h₆⟩ := safeExecDecodeTokenStart h₅ (by omega)
   obtain ⟨_, _, h₇⟩ := safeExecDecodeReceiverStart h₆ hb.gasToken (by omega)
   obtain ⟨_, _, h₈⟩ := safeExecDecodeReceiverFinish h₇ hb.refundReceiver (by omega)
   obtain ⟨_, _, h₉⟩ := safeExecDecodeSignaturesStart h₈ hb.sigOffset (by omega)
   obtain ⟨aw', k', C', h₁₀⟩ := safeDecodeMemoryBytesValid h₉ hb.sigWord hb.sigEnd hb.small hn
-    (by simp [execDecodeSignaturesSaved, execDecodeReceiverSaved]; omega) (by jump_dest)
+    (by simp [execDecodeSignaturesSaved, execDecodeReceiverSaved]; omega) (by exact safeJumpdest rfl rfl)
   exact ⟨aw', k', C', h₁₀⟩
 
 end Benchmarks.Safe.ViaIR

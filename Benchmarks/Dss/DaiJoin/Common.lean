@@ -1,5 +1,6 @@
 import Reasoning.SolcRoutines
 import Benchmarks.Dss.DaiJoin.Bytecode
+import Benchmarks.Dss.DaiJoin.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach

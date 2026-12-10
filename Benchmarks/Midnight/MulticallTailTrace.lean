@@ -67,7 +67,7 @@ theorem midnightMulticallTail {I : ExecutionEnv} {g : Sat256} {s0 : State}
               (multicallTailLength I.calldata base index.toNat)) ≠ ⟨0⟩ := by
           rw [UInt256.sgt, Bool.eq_true_of_not_eq_false he]
           decide
-        have rr := midnightBlocks.midnight_block_3649_taken (by simp only [List.length_cons]; omega) hc3 (by jump_dest) rd2
+        have rr := midnightBlocks.midnight_block_3649_taken (by simp only [List.length_cons]; omega) hc3 rd2
         exact Or.inl ⟨fun h ↦ he h.2.2,
           midnightBlocks.midnight_block_712 (by change R.length + 5 + 2 ≤ 1024; omega) rr⟩
     · have hc2 : UInt256.gt (multicallTailLength I.calldata base index.toNat)
@@ -75,7 +75,7 @@ theorem midnightMulticallTail {I : ExecutionEnv} {g : Sat256} {s0 : State}
             (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
         rw [ugt_one (by change 2^64 - 1 < _; omega)]
         decide
-      have rr := midnightBlocks.midnight_block_3630_taken (by simp only [List.length_cons]; omega) hc2 (by jump_dest) rd1
+      have rr := midnightBlocks.midnight_block_3630_taken (by simp only [List.length_cons]; omega) hc2 rd1
       exact Or.inl ⟨fun h ↦ hn h.2.1,
         midnightBlocks.midnight_block_712 (by change R.length + 5 + 2 ≤ 1024; omega) rr⟩
   · have hc : UInt256.isZero (UInt256.slt
@@ -88,7 +88,7 @@ theorem midnightMulticallTail {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (multicallTailBound I.calldata base))) ≠ _
       rw [Bool.eq_false_iff.mpr ho]
       decide
-    have rr := midnightBlocks.midnight_block_3614_taken (by omega) hc (by jump_dest) rd
+    have rr := midnightBlocks.midnight_block_3614_taken (by omega) hc rd
     exact Or.inl ⟨fun h ↦ ho h.1,
       midnightBlocks.midnight_block_712 (by change R.length + 4 + 2 ≤ 1024; omega) rr⟩
 

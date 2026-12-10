@@ -39,10 +39,10 @@ theorem swapPoolFeesBranchX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           rw [hp, solcMask128]
           change UInt256.isZero (uint128Word s.protocolFee) ≠ _
           rw [hclean, hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       have r2 := uniswapV3Pool_block_4413 (immWords := wordsOf (immStore v))
         (by change R.length + 1 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+        r1
       refine ⟨_, k1 + 3, C1 + 12, ?_, hm2⟩
       simpa only [swapPoolFeesMap, flashProtocolMap, hclean, hz, if_true, feeGrowthSlot,
         Bool.false_eq_true, if_false, hg] using r2
@@ -56,7 +56,7 @@ theorem swapPoolFeesBranchX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (immWords := wordsOf (immStore v)) hov hperm r1
       have r3 := uniswapV3Pool_block_4413 (immWords := wordsOf (immStore v))
         (by change R.length + 1 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r2
+        r2
       refine ⟨_, k2 + 3, C2 + 12, ?_, hm3⟩
       simp only [swapPoolFeesMap, flashProtocolMap, hclean, hz, if_false, feeGrowthSlot,
         Bool.false_eq_true]
@@ -69,7 +69,7 @@ theorem swapPoolFeesBranchX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           rw [hp, solcMask128]
           change UInt256.isZero (uint128Word s.protocolFee) ≠ _
           rw [hclean, hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       refine ⟨_, k1, C1, ?_, hm2⟩
       simpa only [swapPoolFeesMap, flashProtocolMap, hclean, hz, if_true, feeGrowthSlot, hg] using
         r1
@@ -117,7 +117,7 @@ theorem swapPoolFeesX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have r1 := uniswapV3Pool_block_4338_taken (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 13 ≤ 1024; omega)
       (by change UInt256.isZero a.zeroForOne.toUInt256 ≠ _; rw [hzero]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simpa only [swapLoopWords, swapWords, List.cons_append, List.nil_append,
       hzero, Bool.not_false] using
       swapPoolFeesBranchX (v := v) true s r1 hm hs hfit hperm hb

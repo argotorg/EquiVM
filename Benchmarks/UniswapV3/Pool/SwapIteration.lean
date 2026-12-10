@@ -118,7 +118,7 @@ theorem swapIterationX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · rcases out with ⟨out⟩
       have r2 := uniswapV3Pool_block_3993 (immWords := wordsOf (immStore v))
         (by change R.length + 13 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) out.rd
+        out.rd
       have hpre := (hp1.mono (show cache.toNat ≤ p.toNat by omega)).trans out.memory_prefix
       have hC2 := out.cost_bound
       have hf2 := out.free_mono

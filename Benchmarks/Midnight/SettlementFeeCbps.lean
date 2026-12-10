@@ -136,13 +136,13 @@ theorem settlementFeeCbpsAllocated {σ σ₀ A I} {g : Sat256} {k C : Nat}
       [calldataWord I.calldata 4, ⟨1056⟩, solcSelectorWord I]
       (writeWord (writeWord midnightEntryMemory 64 ⟨1056⟩) 64 ⟨1280⟩)
       aw' ByteArray.empty σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_17810 (by simp) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_17810 (by simp) rd
   have hfp0 : memLoad (UInt256.ofNat 64) midnightEntryMemory = ⟨832⟩ := midnightEntryMemory_freePtr
   simp only [midnightBlocks.midnight_block_17810_stack, hfp0] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := midnightAllocate (by simp) (by decide +kernel) (by jump_dest) rd1
   have hend : allocationEnd ⟨832⟩ (UInt256.ofNat 224) = ⟨1056⟩ := by decide +kernel
   rw [hend] at rd2
-  have rd3 := midnightBlocks.midnight_block_17827 (by simp) (by jump_dest) rd2
+  have rd3 := midnightBlocks.midnight_block_17827 (by simp) rd2
   have hm : (writeWord midnightEntryMemory 64 ⟨1056⟩).size = 832 := by
     rw [writeWord_sparse_size, midnightEntryMemory_size]; rfl
   have hzero : I.calldata.write (UInt256.ofNat I.calldata.size).toNat
@@ -224,8 +224,8 @@ theorem settlementFeeCopyStep {σ σ₀ A I} {g : Sat256} {k C : Nat}
   have hc : UInt256.lt (UInt256.ofNat i.val) (UInt256.ofNat 7) ≠ ⟨0⟩ := by
     rw [ult_one (by rw [UInt256.toNat_ofNat_of_lt hiword]; exact i.isLt)]
     decide
-  have rd1 := midnightBlocks.midnight_block_17950_taken (by simp) hc (by jump_dest) rd
-  have rd2 := midnightBlocks.midnight_block_17963 (by simp) (by jump_dest) rd1
+  have rd1 := midnightBlocks.midnight_block_17950_taken (by simp) hc rd
+  have rd2 := midnightBlocks.midnight_block_17963 (by simp) rd1
   have hf : ∀ j : Fin 7,
       UInt256.ofNat (1280 + 32 * j.val) + UInt256.ofNat 32 = UInt256.ofNat (1280 + 32 * (j.val + 1)) ∧
       UInt256.ofNat j.val + UInt256.ofNat 1 = UInt256.ofNat (j.val + 1) ∧
@@ -343,7 +343,7 @@ theorem midnightSettlementFeeCbpsBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.ofNat 32) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h36) (by decide) hsize
             rw [hc]
-            decide) (by jump_dest) rd1
+            decide) rd1
         have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeScalar_none_short "id" (.bytes abiBytes32Width)
@@ -355,12 +355,12 @@ theorem midnightSettlementFeeCbpsBody {σ σ₀ A I} {g : UInt256}
               (UInt256.ofNat 32) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
           rw [hc]
-          decide) (by jump_dest) rd1
+          decide) rd1
       have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeScalar_none_huge "id" (.bytes abiBytes32Width)
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_17792_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_17792_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (settlementFeeCbpsTransition.params.map Param.name)
         (transitionSignature settlementFeeCbpsTransition).paramTypes I.calldata with

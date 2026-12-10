@@ -22,7 +22,7 @@ theorem safeDecodeSetupValid {I g s0 σ k C aw mem rdata n len} {R : List UInt25
   obtain ⟨_, _, h₂⟩ := safeSetupDecodeTargetStart h₁ hb.target (by omega)
   obtain ⟨_, _, h₃⟩ := safeSetupDecodeDataStart h₂ hb.dataOffset (by omega)
   obtain ⟨_, _, h₄⟩ := safeDecodeCalldataBytesValid h₃ hb.dataWord hb.dataEnd
-    hb.small hb.dataLength (by simp [setupDecodeDataSaved]; omega) (by jump_dest)
+    hb.small hb.dataLength (by simp [setupDecodeDataSaved]; omega) (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₅⟩ := safeSetupDecodeFallbackStart h₄ hb.fallbackHandler (by omega)
   obtain ⟨_, _, h₆⟩ := safeSetupDecodeTokenStart h₅ hb.paymentToken (by omega)
   obtain ⟨_, _, h₇⟩ := safeSetupDecodeReceiverStart h₆ (by omega)
@@ -48,7 +48,7 @@ theorem safeDecodeSetupEvidence {I g s0 σ k C aw mem rdata} {R : List UInt256}
   obtain ⟨_, _, h₃⟩ := safeSetupDecodeDataStart h₂ hdo (by omega)
   obtain hr | ⟨len, _, _, hlw, hlen, _, hli, h₄⟩ :=
     safeDecodeCalldataBytesEvidence h₃ (by omega) hsize
-      (by simp [setupDecodeDataSaved]; omega) (by jump_dest)
+      (by simp [setupDecodeDataSaved]; omega) (by exact safeJumpdest rfl rfl)
   · exact Or.inl hr
   by_cases hf : (calldataWord I.calldata 132).toNat < EVM.addressModulus
   swap

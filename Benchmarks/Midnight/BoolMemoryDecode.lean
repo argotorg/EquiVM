@@ -18,7 +18,7 @@ theorem midnightBoolMemory_short {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hshort : UInt256.slt (UInt256.sub finish base) (UInt256.ofNat 32) ≠ ⟨0⟩)
     (rd : RD fork midnightBytecode I g s0 ⟨20432⟩ (base :: finish :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
-  have rd1 := midnightBlocks.midnight_block_20432_taken hstack hshort (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_20432_taken hstack hshort rd
   exact midnightBlocks.midnight_block_6350
     (by simp only [midnightBlocks.midnight_block_20432_taken_stack, List.length_cons]; omega) rd1
 
@@ -32,8 +32,7 @@ theorem midnightBoolMemory_dirty {I : ExecutionEnv} {g : Sat256} {s0 : State}
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_20432_fallthrough hstack hlen rd
   have rd2 := midnightBlocks.midnight_block_20444_taken (by omega)
-    (fun he ↦ hdirty ((boolWordClean_iff _).mp (u256_sub_eq_zero_iff_eq.mp he).symm))
-    (by jump_dest) rd1
+    (fun he ↦ hdirty ((boolWordClean_iff _).mp (u256_sub_eq_zero_iff_eq.mp he).symm)) rd1
   exact midnightBlocks.midnight_block_6350
     (by simp only [midnightBlocks.midnight_block_20444_taken_stack, List.length_cons]; omega) rd2
 

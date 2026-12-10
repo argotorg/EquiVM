@@ -47,7 +47,7 @@ theorem safeExecuteRawTrace {I g s0 σ k C aw mem rdata}
       Or.inl hd,
       he, ha, hw, h₆, hs, by simpa only [hdata] using hb⟩
   · have h₂ := safeRuntime_block_10154_taken (by simp; omega)
-      (u256_sub_ne_zero_of_ne (fun hh ↦ hd hh.symm)) (by jump_dest) h₁
+      (u256_sub_ne_zero_of_ne (fun hh ↦ hd hh.symm)) h₁
     have h₃ := safeRuntime_block_10178 (by simp; omega) h₂
     by_cases hp : I.perm = true ∨ value = ⟨0⟩
     · obtain ⟨evm', σ', z, out, aw', k', C', hc, he, ha, hw, h₄, hs, hb⟩ :=

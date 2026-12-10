@@ -37,10 +37,10 @@ theorem tickPriceNormalizeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have hc' : UInt256.lt msb (UInt256.ofNat 128) = ⟨1⟩ := ult_one (by change msb.toNat < 128; omega)
       rw [hc']; decide
     have rd1 := poolManagerBlocks.poolManager_block_18041_taken (by omega) hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_18041_taken_stack, hclean] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_18644 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [tickPriceNormalize, if_neg hh]
     exact ⟨_, _, rd2⟩
 

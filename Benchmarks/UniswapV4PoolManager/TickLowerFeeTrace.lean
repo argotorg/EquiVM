@@ -40,7 +40,7 @@ theorem tickLowerFeeExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       ∃ k' C', RD fork (deployedRuntime v) I g s0 ⟨7024⟩
         (tickLowerNetInput id tick packed x0 x1 x2 x3 x4 x5 x6 delta R) mem aw0 rdata σ k' C' := by
     exact ⟨_, _, poolManagerBlocks.poolManager_block_7679 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd0⟩
+      rd0⟩
   dsimp only [tickLowerLiquidityTail] at h
   by_cases hz : Int.ofNat (tickGrossWord packed).toNat = 0
   · rw [if_pos hz]
@@ -50,7 +50,7 @@ theorem tickLowerFeeExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       omega
     have rd1 := poolManagerBlocks.poolManager_block_7009_taken
       (by simp only [List.length_cons]; omega) (by rw [hzw]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_7009_taken_stack, hclean, hflip] at rd1
     have hfees := tickLowerFeeGuardExactTrace v (by simp only [List.length_cons]; omega) hI hm rd1
     by_cases hc : EVM.signed tick ≤ EVM.signed (slot0TickWord (poolSlot0Word evm id))

@@ -41,7 +41,7 @@ theorem cometConstructorAssetFields {tail : ByteArray} {ee : ExecutionEnv} {g : 
         a.word j := by
     rw [constructorAssetFieldMemory_load hj hsrc hdisj hin (by omega), hread j hj]
   have step0 := cometWithExtendedAssetListCreation_block_2524 (by omega)
-    (by native_decide) h
+    h
   change RD fork (cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 ⟨2747⟩
     (UInt256.ofNat src :: ⟨2535⟩ :: entry :: ⟨672⟩ :: ⟨32⟩ :: UInt256.ofNat dst :: ⟨928⟩ ::
       argSize :: count :: UInt256.ofNat src :: R)
@@ -49,10 +49,10 @@ theorem cometConstructorAssetFields {tail : ByteArray} {ee : ExecutionEnv} {g : 
   obtain ⟨_, _, _, read0⟩ := cometCreationReadAddress (by change R.length + 13 ≤ 1024; omega)
     (hload 0 0 (by decide))
     (show (a.word 0).toNat < 2^160 from constructorAddressScalar_canonical a.asset)
-    (by native_decide) step0
+    (by exact cometCreationJumpdest rfl rfl) step0
   have step1 := cometWithExtendedAssetListCreation_block_2535
     (by omega)
-    (by native_decide) read0
+    read0
   have hm1 : cometWithExtendedAssetListCreation_block_2535_memory
       (mem := constructorAssetFieldMemory mem dst a 0) (x0 := a.word 0)
       (x4 := UInt256.ofNat dst) = constructorAssetFieldMemory mem dst a 1 := by
@@ -68,10 +68,10 @@ theorem cometConstructorAssetFields {tail : ByteArray} {ee : ExecutionEnv} {g : 
   obtain ⟨_, _, _, read1⟩ := cometCreationReadAddress (by change R.length + 13 ≤ 1024; omega)
     (hload 1 1 (by decide))
     (show (a.word 1).toNat < 2^160 from constructorAddressScalar_canonical a.priceFeed)
-    (by native_decide) step1
+    (by exact cometCreationJumpdest rfl rfl) step1
   have step2 := cometWithExtendedAssetListCreation_block_2551
     (by omega)
-    (by native_decide) read1
+    read1
   have hm2 : cometWithExtendedAssetListCreation_block_2551_memory
       (mem := constructorAssetFieldMemory mem dst a 1) (x0 := a.word 1)
       (x4 := UInt256.ofNat dst) = constructorAssetFieldMemory mem dst a 2 := by
@@ -87,10 +87,10 @@ theorem cometConstructorAssetFields {tail : ByteArray} {ee : ExecutionEnv} {g : 
   obtain ⟨_, _, _, read2⟩ := cometCreationReadUint8 (by change R.length + 12 ≤ 1024; omega)
     (hload 2 2 (by decide))
     (show (a.word 2).toNat < 2^8 from constructorUintScalar_canonical ⟨8, by decide⟩ a.decimals)
-    (by native_decide) step2
+    (by exact cometCreationJumpdest rfl rfl) step2
   have step3 := cometWithExtendedAssetListCreation_block_2570
     (by omega)
-    (by native_decide) read2
+    read2
   have hm3 : cometWithExtendedAssetListCreation_block_2570_memory
       (mem := constructorAssetFieldMemory mem dst a 2) (x0 := a.word 2)
       (x4 := UInt256.ofNat dst) = constructorAssetFieldMemory mem dst a 3 := by
@@ -107,10 +107,10 @@ theorem cometConstructorAssetFields {tail : ByteArray} {ee : ExecutionEnv} {g : 
     (hload 3 3 (by decide))
     (show (a.word 3).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ a.borrowCollateralFactor)
-    (by native_decide) step3
+    (by exact cometCreationJumpdest rfl rfl) step3
   have step4 := cometWithExtendedAssetListCreation_block_2589
     (by omega)
-    (by native_decide) read3
+    read3
   have hm4 : cometWithExtendedAssetListCreation_block_2589_memory
       (mem := constructorAssetFieldMemory mem dst a 3) (x0 := a.word 3)
       (x4 := UInt256.ofNat dst) = constructorAssetFieldMemory mem dst a 4 := by
@@ -127,10 +127,10 @@ theorem cometConstructorAssetFields {tail : ByteArray} {ee : ExecutionEnv} {g : 
     (hload 4 4 (by decide))
     (show (a.word 4).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ a.liquidateCollateralFactor)
-    (by native_decide) step4
+    (by exact cometCreationJumpdest rfl rfl) step4
   have step5 := cometWithExtendedAssetListCreation_block_2608
     (by omega)
-    (by native_decide) read4
+    read4
   have hm5 : cometWithExtendedAssetListCreation_block_2608_memory
       (mem := constructorAssetFieldMemory mem dst a 4) (x0 := a.word 4)
       (x4 := UInt256.ofNat dst) = constructorAssetFieldMemory mem dst a 5 := by
@@ -147,7 +147,7 @@ theorem cometConstructorAssetFields {tail : ByteArray} {ee : ExecutionEnv} {g : 
     (hload 5 5 (by decide))
     (show (a.word 5).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ a.liquidationFactor)
-    (by native_decide) step5
+    (by exact cometCreationJumpdest rfl rfl) step5
   have hm6 : cometWithExtendedAssetListCreation_block_2627_fallthrough_memory
       (mem := constructorAssetFieldMemory mem dst a 5) (x0 := a.word 5)
       (x4 := UInt256.ofNat dst) = constructorAssetFieldMemory mem dst a 6 := by
@@ -173,7 +173,7 @@ theorem cometConstructorAssetFields {tail : ByteArray} {ee : ExecutionEnv} {g : 
   have step6 := cometWithExtendedAssetListCreation_block_2627_fallthrough
     (by omega) (by rw [hlRaw]; exact hc6) read5
   simp only [hm6, cometWithExtendedAssetListCreation_block_2627_fallthrough_stack, hlRaw] at step6
-  have done := cometWithExtendedAssetListCreation_block_2656 hstack (by native_decide) step6
+  have done := cometWithExtendedAssetListCreation_block_2656 hstack step6
   have hm7 : cometWithExtendedAssetListCreation_block_2656_memory
       (mem := constructorAssetFieldMemory mem dst a 6) (x0 := UInt256.ofNat dst)
       (x1 := entry) (x4 := a.word 6) =

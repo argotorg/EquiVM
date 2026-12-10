@@ -30,7 +30,7 @@ theorem beforeLiquidityKeyEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : Stat
   have rd1 := poolManager_block_14027 hstack h
   simp only [poolManager_block_14027_stack, hm] at rd1
   have rd2 := poolManager_block_14151 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   refine ⟨_, _, _, ?_, rd2⟩
   dsimp only [memExpansionCost]
   nat_sub_bounds

@@ -37,7 +37,7 @@ theorem morphoAuthorizationNoncePrepare {v : MorphoImmutables} {ee : ExecutionEn
   have h3 : memLoad (UInt256.ofNat 224) (authorizationExpiredMem a) = a.nonce := hp ⟨3, by decide⟩
   obtain ⟨k1, C1, rd1⟩ := morphoBlocks.morpho_block_6004 (immWords := wordsOf (immStore v))
     (by change R.length + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_6004_stack, morphoBlocks.morpho_block_6004_memory] at rd1
   have hm : UInt256.land a.authorizer
       (UInt256.ofNat 1461501637330902918203684832716283019655932542975) = a.authorizer :=
@@ -70,7 +70,7 @@ theorem morphoAuthorizationNonceIncrement {v : MorphoImmutables} {ee : Execution
     (R := [authorizationNonceSlot a, authorizationUsedNonce a σ ee, a.nonce,
       UInt256.ofNat 6120] ++ authorizationHashTail R)
     (by simp [authorizationHashTail]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit rd1
+    (morphoJumpdest v rfl rfl) hfit rd1
   exact ⟨_, _, _, rd2⟩
 
 theorem morphoAuthorizationNonceOverflow {v : MorphoImmutables} {ee : ExecutionEnv}

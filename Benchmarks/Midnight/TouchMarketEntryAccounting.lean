@@ -37,7 +37,7 @@ theorem midnightTouchMarketEntry_accounted {I : ExecutionEnv} {g : Sat256} {s0 :
       (solcSLT_sub4_of_check (bit := true) hc), ?_⟩
     have rd1 := midnightBlocks.midnight_block_4309_taken (by omega)
       (by change UInt256.slt (UInt256.lnot ⟨3⟩ + _) ⟨32⟩ ≠ ⟨0⟩
-          rw [hc]; decide) (by jump_dest) rd
+          rw [hc]; decide) rd
     exact midnightBlocks.midnight_block_712 (by omega) rd1
   by_cases hshort : I.calldata.size < 36
   · exact Or.inl (reject (entrySizeCheck_short h4 hshort (by decide) hsize))
@@ -57,7 +57,7 @@ theorem midnightTouchMarketEntry_accounted {I : ExecutionEnv} {g : Sat256} {s0 :
       change _ ≤ 18446744073709551615
       omega
     have rd2 := midnightBlocks.midnight_block_4321_fallthrough (by omega) hg rd1
-    have rd3 := midnightBlocks.midnight_block_4338 (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_4338 (by omega) rd2
     change RD fork midnightBytecode I g s0 ⟨18574⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 4) :: UInt256.ofNat I.calldata.size ::
         ⟨4356⟩ :: ⟨3755⟩ :: ⟨32⟩ :: R) mem aw rdata σ _ _ at rd3
@@ -86,7 +86,7 @@ theorem midnightTouchMarketEntry_accounted {I : ExecutionEnv} {g : Sat256} {s0 :
           change ¬ 1120 + 160 * m.collaterals.length < 2^64 at hc
           simp only [bind, Option.bind, hc, if_false]
       · have rd5 := midnightBlocks.midnight_block_4356
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+          (by simp only [List.length_cons]; omega) rd4
         have ha5 := memoryAccountingAt rd5 (by memory_account ha4)
         refine Or.inr ⟨m, ?_, h36, hsmall, mem', root, _, _, _, hroot, hstored, hf4,
           hmem4, ha5, rd5⟩
@@ -112,8 +112,7 @@ theorem midnightTouchMarketEntry_accounted {I : ExecutionEnv} {g : Sat256} {s0 :
         change 18446744073709551615 < _
         omega
       have rd2 := midnightBlocks.midnight_block_4321_taken (by omega)
-        (by change UInt256.gt (calldataWord I.calldata 4) _ ≠ _; rw [hg]; decide)
-        (by jump_dest) rd1
+        (by change UInt256.gt (calldataWord I.calldata 4) _ ≠ _; rw [hg]; decide) rd1
       exact midnightBlocks.midnight_block_712 (by
         simp only [midnightBlocks.midnight_block_4321_taken_stack, List.length_cons]; omega) rd2
 

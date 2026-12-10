@@ -218,56 +218,56 @@ theorem wrapperBucket0 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 0) :
     ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 213)
       [solcSelectorWord I] (wrapperDispatchMem 0) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  wrapperBucket 0 (UInt256.ofNat 213) hcode hm (by native_decide) (by native_decide)
+  wrapperBucket 0 (UInt256.ofNat 213) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 1 enters at pc 1728. -/
 theorem wrapperBucket1 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 1) :
     ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1728)
       [solcSelectorWord I] (wrapperDispatchMem 1) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  wrapperBucket 1 (UInt256.ofNat 1728) hcode hm (by native_decide) (by native_decide)
+  wrapperBucket 1 (UInt256.ofNat 1728) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 2 enters at pc 1639. -/
 theorem wrapperBucket2 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 2) :
     ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1639)
       [solcSelectorWord I] (wrapperDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  wrapperBucket 2 (UInt256.ofNat 1639) hcode hm (by native_decide) (by native_decide)
+  wrapperBucket 2 (UInt256.ofNat 1639) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 3 enters at pc 24. -/
 theorem wrapperBucket3 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 3) :
     ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 24)
       [solcSelectorWord I] (wrapperDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  wrapperBucket 3 (UInt256.ofNat 24) hcode hm (by native_decide) (by native_decide)
+  wrapperBucket 3 (UInt256.ofNat 24) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 4 enters at pc 1756. -/
 theorem wrapperBucket4 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 4) :
     ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1756)
       [solcSelectorWord I] (wrapperDispatchMem 4) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  wrapperBucket 4 (UInt256.ofNat 1756) hcode hm (by native_decide) (by native_decide)
+  wrapperBucket 4 (UInt256.ofNat 1756) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 5 enters at pc 1756. -/
 theorem wrapperBucket5 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 5) :
     ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1756)
       [solcSelectorWord I] (wrapperDispatchMem 5) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  wrapperBucket 5 (UInt256.ofNat 1756) hcode hm (by native_decide) (by native_decide)
+  wrapperBucket 5 (UInt256.ofNat 1756) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 6 enters at pc 897. -/
 theorem wrapperBucket6 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 6) :
     ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 897)
       [solcSelectorWord I] (wrapperDispatchMem 6) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  wrapperBucket 6 (UInt256.ofNat 897) hcode hm (by native_decide) (by native_decide)
+  wrapperBucket 6 (UInt256.ofNat 897) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 7 enters at pc 1756. -/
 theorem wrapperBucket7 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 7) :
     ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1756)
       [solcSelectorWord I] (wrapperDispatchMem 7) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  wrapperBucket 7 (UInt256.ofNat 1756) hcode hm (by native_decide) (by native_decide)
+  wrapperBucket 7 (UInt256.ofNat 1756) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-! ## Runtime dispatcher paths -/
 
@@ -310,7 +310,7 @@ theorem wrapperReachHookBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
       (by simpa [wrapperSelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 8 = 3 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := wrapperBucket3 hcode hm
-  have rd1 := wrapperBlocks.wrapper_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨1040005235⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by apply D_J_contains_append_left; jump_dest) rd0
+  have rd1 := wrapperBlocks.wrapper_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨1040005235⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := wrapperBlocks.wrapper_block_186_fallthrough (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨2136636539⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -325,7 +325,7 @@ theorem wrapperReachPreviewUnwrapBody {σ σ₀ A I} {g : Sat256} {suffix : Byte
       (by simpa [wrapperSelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 8 = 6 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := wrapperBucket6 hcode hm
-  have rd1 := wrapperBlocks.wrapper_block_897_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨3725498942⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by apply D_J_contains_append_left; jump_dest) rd0
+  have rd1 := wrapperBlocks.wrapper_block_897_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨3725498942⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := wrapperBlocks.wrapper_block_1486_fallthrough (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨2862286670⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -340,7 +340,7 @@ theorem wrapperReachSharesBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
       (by simpa [wrapperSelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 8 = 2 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := wrapperBucket2 hcode hm
-  have rd1 := wrapperBlocks.wrapper_block_1639_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨4228666474⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by apply D_J_contains_append_left; jump_dest) rd0
+  have rd1 := wrapperBlocks.wrapper_block_1639_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨4228666474⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := wrapperBlocks.wrapper_block_1669_fallthrough (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨3464243906⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -395,21 +395,21 @@ theorem wrapperX_short {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
   generalize hm : (solcSelectorWord I).toNat % 8 = m at hmlt
   interval_cases m
   · obtain ⟨_, _, rd0⟩ := wrapperBucket0 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_213_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3931737264⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := wrapperBlocks.wrapper_block_213_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3931737264⟩) hshort (by native_decide))) rd0
     have rd2 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := wrapperBucket1 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_1728_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨983101241⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := wrapperBlocks.wrapper_block_1728_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨983101241⟩) hshort (by native_decide))) rd0
     have rd2 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := wrapperBucket2 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_1639_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4228666474⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := wrapperBlocks.wrapper_block_1669_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3464243906⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := wrapperBlocks.wrapper_block_1639_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4228666474⟩) hshort (by native_decide))) rd0
+    have rd2 := wrapperBlocks.wrapper_block_1669_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3464243906⟩) hshort (by native_decide))) rd1
     have rd3 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := wrapperBucket3 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1040005235⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := wrapperBlocks.wrapper_block_186_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2136636539⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := wrapperBlocks.wrapper_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1040005235⟩) hshort (by native_decide))) rd0
+    have rd2 := wrapperBlocks.wrapper_block_186_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2136636539⟩) hshort (by native_decide))) rd1
     have rd3 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := wrapperBucket4 hcode hm
@@ -419,8 +419,8 @@ theorem wrapperX_short {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     have rd1 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd0
     exact rd1
   · obtain ⟨_, _, rd0⟩ := wrapperBucket6 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_897_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3725498942⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := wrapperBlocks.wrapper_block_1486_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2862286670⟩) hshort (by native_decide))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := wrapperBlocks.wrapper_block_897_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3725498942⟩) hshort (by native_decide))) rd0
+    have rd2 := wrapperBlocks.wrapper_block_1486_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2862286670⟩) hshort (by native_decide))) rd1
     have rd3 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := wrapperBucket7 hcode hm
@@ -437,21 +437,21 @@ theorem wrapperX_noMatch {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
   generalize hm : (solcSelectorWord I).toNat % 8 = m at hmlt
   interval_cases m
   · obtain ⟨_, _, rd0⟩ := wrapperBucket0 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_213_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3931737264⟩) hsz (by native_decide) (hnm 6 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := wrapperBlocks.wrapper_block_213_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3931737264⟩) hsz (by native_decide) (hnm 6 (by omega)))) rd0
     have rd2 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := wrapperBucket1 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_1728_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨983101241⟩) hsz (by native_decide) (hnm 0 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
+    have rd1 := wrapperBlocks.wrapper_block_1728_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨983101241⟩) hsz (by native_decide) (hnm 0 (by omega)))) rd0
     have rd2 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := wrapperBucket2 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_1639_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4228666474⟩) hsz (by native_decide) (hnm 7 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := wrapperBlocks.wrapper_block_1669_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3464243906⟩) hsz (by native_decide) (hnm 4 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := wrapperBlocks.wrapper_block_1639_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4228666474⟩) hsz (by native_decide) (hnm 7 (by omega)))) rd0
+    have rd2 := wrapperBlocks.wrapper_block_1669_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3464243906⟩) hsz (by native_decide) (hnm 4 (by omega)))) rd1
     have rd3 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := wrapperBucket3 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1040005235⟩) hsz (by native_decide) (hnm 1 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := wrapperBlocks.wrapper_block_186_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2136636539⟩) hsz (by native_decide) (hnm 2 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := wrapperBlocks.wrapper_block_24_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1040005235⟩) hsz (by native_decide) (hnm 1 (by omega)))) rd0
+    have rd2 := wrapperBlocks.wrapper_block_186_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2136636539⟩) hsz (by native_decide) (hnm 2 (by omega)))) rd1
     have rd3 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := wrapperBucket4 hcode hm
@@ -461,8 +461,8 @@ theorem wrapperX_noMatch {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     have rd1 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd0
     exact rd1
   · obtain ⟨_, _, rd0⟩ := wrapperBucket6 hcode hm
-    have rd1 := wrapperBlocks.wrapper_block_897_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3725498942⟩) hsz (by native_decide) (hnm 5 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd0
-    have rd2 := wrapperBlocks.wrapper_block_1486_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2862286670⟩) hsz (by native_decide) (hnm 3 (by omega)))) (by apply D_J_contains_append_left; jump_dest) rd1
+    have rd1 := wrapperBlocks.wrapper_block_897_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3725498942⟩) hsz (by native_decide) (hnm 5 (by omega)))) rd0
+    have rd2 := wrapperBlocks.wrapper_block_1486_taken (suffix := suffix) (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2862286670⟩) hsz (by native_decide) (hnm 3 (by omega)))) rd1
     have rd3 := wrapperBlocks.wrapper_block_1756 (suffix := suffix) (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := wrapperBucket7 hcode hm

@@ -26,8 +26,8 @@ theorem safeModuleGuardReturnStart {I g s0 σ k C aw out} {x0 x1 x2 : UInt256}
     ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨14540⟩
       (⟨128⟩ :: (⟨128⟩ + UInt256.ofNat out.size) :: ⟨7048⟩ :: R)
       ((guardDecodedMemory .moduleGuard) out) aw' out σ k' C' := by
-  have hr := safeRuntime_block_6998_taken (by simp; omega) (by decide) (by jump_dest) h
-  obtain ⟨aw', k', C', hd⟩ := safeRuntime_block_7012_packed (by omega) (by jump_dest) hr
+  have hr := safeRuntime_block_6998_taken (by simp; omega) (by decide) h
+  obtain ⟨aw', k', C', hd⟩ := safeRuntime_block_7012_packed (by omega) hr
   have hf : memLoad (UInt256.ofNat 64) ((guardOutputMemory .moduleGuard) out) = ⟨128⟩ :=
     guardOutputMemory_freePtr (kind := .moduleGuard) out
   exact ⟨aw', k', C', by simpa only [safeRuntime_block_7012_stack,
@@ -37,7 +37,7 @@ theorem safeModuleGuardSupported {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨7050⟩ (⟨0⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 2 ≤ 1024) :
     ∃ k' C', RD fork safeBytecode I g s0 ⟨7096⟩ R mem aw rdata σ k' C' :=
-  ⟨_, _, safeRuntime_block_7050_taken hov (by decide) (by jump_dest) h⟩
+  ⟨_, _, safeRuntime_block_7050_taken hov (by decide) h⟩
 
 theorem safeModuleGuardUnsupported {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨7050⟩ (⟨1⟩ :: R) mem aw rdata σ k C)
@@ -46,7 +46,7 @@ theorem safeModuleGuardUnsupported {I g s0 σ k C aw mem rdata} {R : List UInt25
   have hr := safeRuntime_block_7056
     (by simpa only [safeRuntime_block_7050_fallthrough_stack] using
       (show R.length + 3 ≤ 1024 by omega))
-    (by jump_dest) hf
+    hf
   exact safeRuntime_block_8421
     (by simp [safeRuntime_block_7056_stack, safeRuntime_block_7050_fallthrough_stack]; omega) hr
 
@@ -59,7 +59,7 @@ theorem safeModuleGuardReturnTrue {I g s0 σ k C aw out} {R : List UInt256}
     ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨7096⟩ R
       ((guardDecodedMemory .moduleGuard) out) aw' out σ k' C' := by
   obtain ⟨aw', k', C', hd⟩ := safeBoolDecoderValid h hov hl hb
-    (guardDecodedMemory_word (kind := .moduleGuard) out hl) (.inr hw) (by jump_dest)
+    (guardDecodedMemory_word (kind := .moduleGuard) out hl) (.inr hw) (by exact safeJumpdest rfl rfl)
   rw [hw] at hd
   have hr := safeRuntime_block_7048 (by omega) hd
   obtain ⟨k'', C'', he⟩ := safeModuleGuardSupported hr (by omega)
@@ -72,7 +72,7 @@ theorem safeModuleGuardReturnFalse {I g s0 σ k C aw out} {R : List UInt256}
     (hov : R.length + 7 ≤ 1024) (hl : 32 ≤ out.size) (hb : out.size < 2 ^ 255)
     (hw : calldataWord out 0 = ⟨0⟩) : RDrev fork safeBytecode g s0 := by
   obtain ⟨_, _, _, hd⟩ := safeBoolDecoderValid h hov hl hb
-    (guardDecodedMemory_word (kind := .moduleGuard) out hl) (.inl hw) (by jump_dest)
+    (guardDecodedMemory_word (kind := .moduleGuard) out hl) (.inl hw) (by exact safeJumpdest rfl rfl)
   rw [hw] at hd
   exact safeModuleGuardUnsupported (safeRuntime_block_7048 (by omega) hd) (by omega)
 

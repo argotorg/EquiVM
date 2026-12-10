@@ -48,7 +48,7 @@ theorem wrapperTotalSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
       rw [evalTsRead imms ∅ _ (by simp), storageLoad_initState_ofUInt256_solcSlotWordAt]
     exact rd2.reEquivExecution hcode' hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
   · have rd1 := wrapperBlocks.wrapper_block_1740_taken (by simp) (by simpa using hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [totalSharesBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2

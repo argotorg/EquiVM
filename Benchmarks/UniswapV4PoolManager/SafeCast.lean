@@ -92,9 +92,7 @@ theorem uintToInt128TraceReverts {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have hg : UInt256.isZero (UInt256.lt w ⟨2^127⟩) ≠ ⟨0⟩ := by
     change UInt256.isZero (UInt256.fromBool (decide (w < (⟨2^127⟩ : UInt256)))) ≠ ⟨0⟩
     rw [decide_eq_false (show ¬w < (⟨2^127⟩ : UInt256) from hfit)]; decide
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12488) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  have hnext := poolManagerBlocks.poolManager_block_12458_taken hstack hg hj h
+  have hnext := poolManagerBlocks.poolManager_block_12458_taken hstack hg h
   exact poolManagerBlocks.poolManager_block_12488 (by simp only [List.length_cons]; omega) hnext
 
 end Benchmarks.UniswapV4PoolManager

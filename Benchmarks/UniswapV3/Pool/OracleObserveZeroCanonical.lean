@@ -63,7 +63,7 @@ theorem oracleObserveZeroCanonicalFinishX {σ : AccountMap} {ee : ExecutionEnv} 
   by_cases heq : last.timestamp = time
   · have r1 := uniswapV3Pool_block_13311_taken (immWords := wordsOf (immStore v)) (by evm_ov)
       (by rw [ht, heq, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     rw [hmem] at r1
     simp only [uniswapV3Pool_block_13311_taken_stack] at r1
     have r2 := oracleObserveZeroLoadX (v := v) r1 hm1 (by rw [hp128]; omega) hlast
@@ -78,12 +78,12 @@ theorem oracleObserveZeroCanonicalFinishX {σ : AccountMap} {ee : ExecutionEnv} 
     rw [hmemf] at r1
     simp only [uniswapV3Pool_block_13311_fallthrough_stack] at r1
     have r2 := uniswapV3Pool_block_13326 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_13326_stack] at r2
     obtain ⟨aw2, k2, C2, _, r3, hm2, hobs2, _, hcover2⟩ :=
       oracleTransformMonoX (v := v) (time := time) (tick := tick) (last := last) r2 hm1 hlast
         (by have h := hm.lower; omega) (by rw [hp128]) (by rw [hp128]; omega)
-        htime htick hliq (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+        htime htick hliq (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     have hp256 : (p + (⟨128⟩ : UInt256) + ⟨128⟩).toNat = p.toNat + 256 := by
       rw [uadd_assoc]
       exact uadd_word_ofNat_toNat p 256 (by change _ < 2 ^ 256; omega)

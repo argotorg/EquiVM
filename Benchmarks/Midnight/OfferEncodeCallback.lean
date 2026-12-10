@@ -43,7 +43,7 @@ theorem midnightOfferEncodeCallback_funded {credit : Nat} {I : ExecutionEnv} {g 
       (writeWord mem (output + UInt256.ofNat 224).toNat (UInt256.ofNat offer.callback.val)) =
       callbackPtr := hm1.load_offset ⟨8, by change 8 < 15; decide⟩ rfl
   have rd1 := midnightBlocks.midnight_block_20243 (x1 := UInt256.ofNat 224)
-    hstack (by jump_dest) rd
+    hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_20243_memory
     memory_fund ha)

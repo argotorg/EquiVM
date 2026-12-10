@@ -82,7 +82,7 @@ theorem afterLiquidityActiveTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
       omega)
     (by omega) (by rw [afterLiquidityPayload, liquidityHookPayload_size, hsize, he]; change _+32+(452+_) ≤ _; omega)
     hfit (afterLiquidityMemory_free _ _ _ _ _ _ _ _ _ _ _)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   refine .inr ⟨post, z, out, hb, hcall, henv, hworld, ho, ?_⟩
   unfold afterLiquidityActiveResult
   by_cases hv : z = true ∧ hookReplyValid (afterLiquidityPayload add I.source key p delta fees

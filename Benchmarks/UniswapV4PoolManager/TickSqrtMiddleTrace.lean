@@ -29,9 +29,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16809_fallthrough (by simp only [List.length_cons]; omega) hz h⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16809_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have scaled := poolManagerBlocks.poolManager_block_17510 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16818⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 340214320654664324051920982716015181260) price) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -46,9 +46,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16818_fallthrough (by simp only [List.length_cons]; omega) hz rd1⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16818_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have scaled := poolManagerBlocks.poolManager_block_17482 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16827⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 340146287995602323631171512101879684304) p1) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -63,9 +63,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16827_fallthrough (by simp only [List.length_cons]; omega) hz rd2⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16827_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       have scaled := poolManagerBlocks.poolManager_block_17454 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16836⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 340010263488231146823593991679159461444) p2) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -80,9 +80,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16836_fallthrough (by simp only [List.length_cons]; omega) hz rd3⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16836_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       have scaled := poolManagerBlocks.poolManager_block_17426 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16845⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 339738377640345403697157401104375502016) p3) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -97,9 +97,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16845_fallthrough (by simp only [List.length_cons]; omega) hz rd4⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16845_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd4
+        rd4
       have scaled := poolManagerBlocks.poolManager_block_17398 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16854⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 339195258003219555707034227454543997025) p4) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -114,9 +114,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16854_fallthrough (by simp only [List.length_cons]; omega) hz rd5⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16854_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd5
+        rd5
       have scaled := poolManagerBlocks.poolManager_block_17370 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16863⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 338111622100601834656805679988414885971) p5) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -131,9 +131,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16863_fallthrough (by simp only [List.length_cons]; omega) hz rd6⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16863_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd6
+        rd6
       have scaled := poolManagerBlocks.poolManager_block_17342 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16873⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 335954724994790223023589805789778977700) p6) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -148,9 +148,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16873_fallthrough (by simp only [List.length_cons]; omega) hz rd7⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16873_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd7
+        rd7
       have scaled := poolManagerBlocks.poolManager_block_17314 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16883⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 331682121138379247127172139078559817300) p7) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -165,9 +165,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16883_fallthrough (by simp only [List.length_cons]; omega) hz rd8⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16883_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd8
+        rd8
       have scaled := poolManagerBlocks.poolManager_block_17286 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16893⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 323299236684853023288211250268160618739) p8) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -182,9 +182,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16893_fallthrough (by simp only [List.length_cons]; omega) hz rd9⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16893_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd9
+        rd9
       have scaled := poolManagerBlocks.poolManager_block_17258 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16903⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 307163716377032989948697243942600083929) p9) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -199,9 +199,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16903_fallthrough (by simp only [List.length_cons]; omega) hz rd10⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16903_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd10
+        rd10
       have scaled := poolManagerBlocks.poolManager_block_17230 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16913⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 277268403626896220162999269216087595045) p10) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -216,9 +216,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16913_fallthrough (by simp only [List.length_cons]; omega) hz rd11⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16913_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd11
+        rd11
       have scaled := poolManagerBlocks.poolManager_block_17202 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16923⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 225923453940442621947126027127485391333) p11) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -233,9 +233,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16923_fallthrough (by simp only [List.length_cons]; omega) hz rd12⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16923_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd12
+        rd12
       have scaled := poolManagerBlocks.poolManager_block_17174 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16933⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 149997214084966997727330242082538205943) p12) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -250,9 +250,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16933_fallthrough (by simp only [List.length_cons]; omega) hz rd13⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16933_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd13
+        rd13
       have scaled := poolManagerBlocks.poolManager_block_17146 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16943⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 66119101136024775622716233608466517926) p13) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -267,9 +267,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16943_fallthrough (by simp only [List.length_cons]; omega) hz rd14⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16943_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd14
+        rd14
       have scaled := poolManagerBlocks.poolManager_block_17118 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16954⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 12847376061809297530290974190478138313) p14) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -284,9 +284,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16954_fallthrough (by simp only [List.length_cons]; omega) hz rd15⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16954_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd15
+        rd15
       have scaled := poolManagerBlocks.poolManager_block_17091 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       change RD fork (deployedRuntime v) I g s0 ⟨16965⟩
         (absTick :: tick :: UInt256.shiftRight (UInt256.mul (UInt256.ofNat 485053260817066172746253684029974020) p15) (UInt256.ofNat 128) :: R)
         mem aw rdata σ _ _ at scaled
@@ -301,9 +301,9 @@ theorem tickSqrtMiddleTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, poolManagerBlocks.poolManager_block_16965_fallthrough (by simp only [List.length_cons]; omega) hz rd16⟩
     · intro hn
       have taken := poolManagerBlocks.poolManager_block_16965_taken (by simp only [List.length_cons]; omega) hn
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd16
+        rd16
       have scaled := poolManagerBlocks.poolManager_block_17064 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) taken
+        taken
       exact ⟨_, _, scaled⟩
   obtain ⟨k17, C17, rd17⟩ := h17
   exact ⟨_, _, rd17⟩

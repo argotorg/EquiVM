@@ -50,7 +50,7 @@ theorem midnightMarketInitcodeConcat_accounted {I : ExecutionEnv} {g : Sat256} {
       UInt256.ofNat (11 + m.encodingSize) := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  have rd1 := midnightBlocks.midnight_block_20604 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_20604 hstack rd
   have ha1 := memoryAccountingAt rd1 (by
     unfold midnightBlocks.midnight_block_20604_memory
     memory_account ha0)

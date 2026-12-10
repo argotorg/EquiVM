@@ -36,7 +36,7 @@ theorem cometConstructorDecimalsCheck {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
     have r := cometWithExtendedAssetListCreation_block_750_taken
       (by change 14 ≤ 1024; decide) (by
         rw [hclean, ugt_one (by change 18 < _; omega)]
-        decide) (by native_decide) h
+        decide) h
     exact cometWithExtendedAssetListCreation_block_2285 (by change 14 ≤ 1024; decide) r
 
 theorem constructorSourceDecimals_limit (c : ConstructorConfig) (w : UInt256) (evm : EVM.State) :

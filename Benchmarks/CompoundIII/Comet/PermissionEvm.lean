@@ -65,12 +65,12 @@ theorem cometHasPermission {v : CometWithExtendedAssetListImmutables}
     have rd1 := cometWithExtendedAssetList_block_6921_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
       (by rw [hoClean, hmClean, heqWord]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     unfold cometWithExtendedAssetList_block_6921_taken_stack at rd1
     rw [hoClean, hmClean, heqWord] at rd1
     have rd2 := cometWithExtendedAssetList_block_6950
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     let mem₀ := twoWordHashMem owner ⟨3⟩ mem
     let slot₀ := solcMappingSlot ⟨3⟩ owner
     have hhash₀ : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) mem₀ = slot₀ :=
@@ -81,7 +81,7 @@ theorem cometHasPermission {v : CometWithExtendedAssetListImmutables}
     rw [hhash₀] at rd2
     have rd3 := cometWithExtendedAssetList_block_2428
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by exact cometJumpdest v rfl rfl) rd2
     have hmCleanLeft : UInt256.land (UInt256.sub
         (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160)) (UInt256.ofNat 1)) manager = manager :=
       solcAddrMask_clean_left hm

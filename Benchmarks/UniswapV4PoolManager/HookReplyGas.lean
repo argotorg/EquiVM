@@ -35,7 +35,7 @@ theorem hookLargeReply_outOfGas {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (by change UInt256.isZero (UInt256.lt (memLoad (memLoad (UInt256.ofNat 64) mem)
           (poolManagerBlocks.poolManager_block_16189_taken_memory (mem := mem) (rdata := out))) _) ≠ _
         rw [hfree, hm, hlength, hlt]; decide)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [hfree] at rd
   let a1 := M aw (UInt256.ofNat 64) ⟨32⟩
   let a2 := M a1 (UInt256.ofNat 64) ⟨32⟩

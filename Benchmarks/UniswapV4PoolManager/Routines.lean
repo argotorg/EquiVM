@@ -49,10 +49,8 @@ theorem decodeAddress4Reverts {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hnc : ¬ (calldataWord I.calldata 4).toNat < EVM.addressModulus)
     (h : RD fork (deployedRuntime v) I g s0 ⟨11583⟩ (ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
-  have hjump : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 816) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
   have rdRevert := poolManagerBlocks.poolManager_block_11583_taken hstack
-    (addressSubMask_nonzero hnc) hjump h
+    (addressSubMask_nonzero hnc) h
   exact emptyRevert v (by simp [poolManagerBlocks.poolManager_block_11583_taken_stack]; omega) rdRevert
 
 theorem decodeAddress36 {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -76,10 +74,8 @@ theorem decodeAddress36Reverts {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hnc : ¬ (calldataWord I.calldata 36).toNat < EVM.addressModulus)
     (h : RD fork (deployedRuntime v) I g s0 ⟨11618⟩ (ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
-  have hjump : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 816) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
   have rdRevert := poolManagerBlocks.poolManager_block_11618_taken hstack
-    (addressSubMask_nonzero hnc) hjump h
+    (addressSubMask_nonzero hnc) h
   exact emptyRevert v (by simp [poolManagerBlocks.poolManager_block_11618_taken_stack]; omega) rdRevert
 
 theorem decodeAddressUintUint {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -111,10 +107,8 @@ theorem decodeAddressUintUintLengthReverts {I : ExecutionEnv} {g : Sat256} {s0 :
     (h : RD fork (deployedRuntime v) I g s0 ⟨11653⟩
       (UInt256.ofNat I.calldata.size :: ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps v]; jump_dest
   have rdRevert := poolManagerBlocks.poolManager_block_11653_taken
-    (by simpa only [List.length_cons] using hstack) hbad hjump h
+    (by simpa only [List.length_cons] using hstack) hbad h
   exact emptyRevert v (by change R.length + 1 + 2 ≤ 1024; omega) rdRevert
 
 theorem decodeAddressUintUintAddressReverts {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -130,10 +124,8 @@ theorem decodeAddressUintUintAddressReverts {I : ExecutionEnv} {g : Sat256} {s0 
   have rdAddr := poolManagerBlocks.poolManager_block_11653_fallthrough
     (by simpa only [List.length_cons] using hstack)
     (viaIRStaticLenCheckOk (words := 3) hlen hhi hsize) h
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps v]; jump_dest
   have rdRevert := poolManagerBlocks.poolManager_block_11696_taken
-    (by simpa only [List.length_cons] using hstack) (addressSubMask_nonzero hc) hjump rdAddr
+    (by simpa only [List.length_cons] using hstack) (addressSubMask_nonzero hc) rdAddr
   exact emptyRevert v (by change R.length + 1 + 1 + 2 ≤ 1024; omega) rdRevert
 
 end Benchmarks.UniswapV4PoolManager

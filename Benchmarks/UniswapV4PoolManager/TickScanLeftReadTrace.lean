@@ -38,7 +38,7 @@ theorem tickScanLeftReadTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         UInt256.ofNat 0 := by rw [hz]; decide
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_19234_taken hstack
       (by rw [hload, hmask]; exact hcond)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨k1, C1, ?_⟩
     simp only [poolManagerBlocks.poolManager_block_19234_taken_stack,
       poolManagerBlocks.poolManager_block_19234_taken_memory, hload, hmask] at rd1

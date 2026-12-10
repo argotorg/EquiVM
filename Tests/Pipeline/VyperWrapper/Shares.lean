@@ -75,14 +75,14 @@ theorem wrapperSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
   · have rd1 := wrapperBlocks.wrapper_block_1681_taken (by simp) (guard_short hsize hshort)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode' rd2 hd (sharesDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := wrapperBlocks.wrapper_block_1681_taken (by simp) (guard_wv hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [sharesBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -91,7 +91,7 @@ theorem wrapperSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
   swap
   · have rd2 := wrapperBlocks.wrapper_block_1691_taken (by simp)
       (by intro h; exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h))
-      (by apply D_J_contains_append_left; jump_dest) rd1
+      rd1
     have rd3 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_1691_taken_stack]) rd2
     exact RDrev.reEquivDecodingFailed hcode' rd3 hd (sharesDecode_noncanon hsz36 hcanon)
   have rd2 := wrapperBlocks.wrapper_block_1691_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hcanon) rd1

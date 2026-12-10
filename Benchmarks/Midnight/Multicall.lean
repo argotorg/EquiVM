@@ -126,7 +126,7 @@ theorem midnightMulticallBody {σ σ₀ A I} {g : UInt256}
           hm (by decide) hz hh hgas hfork (by exact ⟨rfl, rfl, rfl⟩) rd3 with hoog | hr
       · exact reEquiv_outOfGas (Xi_error_of_X (by rw [← hcode] at hoog; exact hoog))
       · exact hr.reEquivDecodingFailed hcode hd hdec
-  · have rd1 := midnightBlocks.midnight_block_3542_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_3542_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (multicallTransition.params.map Param.name)
         (transitionSignature multicallTransition).paramTypes I.calldata with

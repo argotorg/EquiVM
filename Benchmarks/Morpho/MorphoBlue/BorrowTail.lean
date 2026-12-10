@@ -63,7 +63,7 @@ theorem morphoBorrowTail {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
       rw [memoryPrefix_memLoad hpref (UInt256.ofNat 128) (by decide) hptr hsize]
       exact htoken
     obtain ⟨a3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_8850_packed (immWords := wordsOf (immStore v))
-      (by change 14 ≤ 1024; decide) hp (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by change 14 ≤ 1024; decide) hp rd2
     change RD fork _ _ _ _ _
       [UInt256.land (memLoad (UInt256.ofNat 128)
         (accrueEventMem m2 (UInt256.ofNat ee.source.val) assets shares)) solcAddrMask,

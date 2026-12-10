@@ -22,7 +22,7 @@ theorem morphoLiquidateDebtStore (hstack : R.length + 30 ≤ 1024) (hperm : ee.p
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out
       (storeMarketFieldAccounts σ ee id ⟨2, by decide⟩ debt) k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2391_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 1 + 13 ≤ 1024; omega) hperm (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 1 + 13 ≤ 1024; omega) hperm h
   change RD fork _ _ _ _ _ _ (twoWordHashMem id (UInt256.ofNat 3) mem) _ _
     (sstoreAccountMap ee.codeOwner σ
       (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) (twoWordHashMem id (UInt256.ofNat 3) mem) + UInt256.ofNat 1)
@@ -42,7 +42,7 @@ theorem morphoLiquidateCollateralReachSub (hstack : R.length + 30 ≤ 1024)
         positionSlot id account + UInt256.ofNat 1, UInt256.ofNat 2509] ++ liquidateMarketTail id assets seized shares srcOff len R)
       (supplyPositionMem id account mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2444_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 3 + 12 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 3 + 12 ≤ 1024; omega) h
   have haddr : UInt256.land (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 164).toNat 32))
       (UInt256.ofNat 1461501637330902918203684832716283019655932542975) = account := by
     change UInt256.land (calldataWord ee.calldata 164) solcAddrMask = account

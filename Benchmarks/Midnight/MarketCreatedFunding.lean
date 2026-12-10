@@ -24,7 +24,7 @@ theorem midnightMarketCreated_funded {credit : Nat} {I : ExecutionEnv} {g : Sat2
     ∃ aw' k' C', MemoryFunding credit (marketCreatedMemory mem root m) aw' C' ∧ RD fork midnightBytecode I g s0 ret (id :: R)
       (marketCreatedMemory mem root m) aw' rdata σ k' C' := by
   have rd1 := midnightBlocks.midnight_block_21682
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   have hfund1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_21682_memory
     memory_fund hfund)

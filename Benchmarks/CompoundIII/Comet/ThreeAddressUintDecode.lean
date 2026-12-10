@@ -32,26 +32,26 @@ theorem cometDecodeThreeAddressesUint {v : CometWithExtendedAssetListImmutables}
         (solcCalldataStaticLenCheckOk (words := 4) hlo hhi hsize) h
       have r2 := cometWithExtendedAssetList_block_2228
         (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       change RD fork _ _ _ _ _ (calldataWord ee.calldata 4 :: UInt256.ofNat 2238 ::
         calldataWord ee.calldata 4 :: ret :: UInt256.ofNat 4 :: R) _ _ _ _ _ _ at r2
       by_cases hc0 : (calldataWord ee.calldata 4).toNat < EVM.addressModulus
       · obtain ⟨_, _, r3⟩ := cometValidateAddress_ok (v := v) (ret := ⟨2238⟩)
           (by change R.length + 3 + 5 ≤ 1024; omega) hc0
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+          (by exact cometJumpdest v rfl rfl) r2
         have r4 := cometWithExtendedAssetList_block_2238
           (immWords := wordsOf (immStore v)) (by omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         change RD fork _ _ _ _ _ (calldataWord ee.calldata 36 :: UInt256.ofNat 2253 ::
           calldataWord ee.calldata 36 :: UInt256.ofNat 4 :: ret :: calldataWord ee.calldata 4 :: R)
           _ _ _ _ _ _ at r4
         by_cases hc1 : (calldataWord ee.calldata 36).toNat < EVM.addressModulus
         · obtain ⟨_, _, r5⟩ := cometValidateAddress_ok (v := v) (ret := ⟨2253⟩)
             (by change R.length + 4 + 5 ≤ 1024; omega) hc1
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+            (by exact cometJumpdest v rfl rfl) r4
           have r6 := cometWithExtendedAssetList_block_2253
             (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+            r5
           change RD fork _ _ _ _ _ (calldataWord ee.calldata 68 :: UInt256.ofNat 2040 ::
             calldataWord ee.calldata 68 :: UInt256.ofNat 96 :: ret :: UInt256.ofNat 4 ::
               calldataWord ee.calldata 36 :: calldataWord ee.calldata 4 :: R) _ _ _ _ _ _ at r6
@@ -59,7 +59,7 @@ theorem cometDecodeThreeAddressesUint {v : CometWithExtendedAssetListImmutables}
           · rw [if_pos ⟨hlo, hhi, hc0, hc1, hc2⟩]
             obtain ⟨_, _, r7⟩ := cometValidateAddress_ok (v := v) (ret := ⟨2040⟩)
               (by change R.length + 6 + 5 ≤ 1024; omega) hc2
-              (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r6
+              (by exact cometJumpdest v rfl rfl) r6
             have r8 := cometWithExtendedAssetList_block_2040
               (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
               hvalid r7
@@ -77,13 +77,13 @@ theorem cometDecodeThreeAddressesUint {v : CometWithExtendedAssetListImmutables}
       have r1 := cometWithExtendedAssetList_block_2215_taken
         (immWords := wordsOf (immStore v)) (by omega)
         (by rw [solcCalldataStaticLenCheckHuge (words := 4) (by omega) hsize (by decide)]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       exact cometRevert1410 (by change R.length + 2 + 2 ≤ 1024; omega) r1
   · rw [if_neg (fun hh ↦ hlo hh.1)]
     have r1 := cometWithExtendedAssetList_block_2215_taken
       (immWords := wordsOf (immStore v)) (by omega)
       (by rw [solcCalldataStaticLenCheckShort (words := 4) hsz (by omega) hsize (by decide)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact cometRevert1410 (by change R.length + 2 + 2 ≤ 1024; omega) r1
 
 end Benchmarks.CompoundIII.Comet

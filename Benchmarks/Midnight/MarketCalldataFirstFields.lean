@@ -29,14 +29,14 @@ theorem midnightMarketCalldataFirstFields {I : ExecutionEnv} {g : Sat256} {s0 : 
   have hh96 := uadd_word_ofNat_toNat head 96 (by omega)
   have hp32 := uadd_word_ofNat_toNat ptr 32 (by omega)
   have hp64 := uadd_word_ofNat_toNat ptr 64 (by omega)
-  have rd1 := midnightBlocks.midnight_block_18601 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_18601 (by omega) rd
   simp only [midnightBlocks.midnight_block_18601_stack] at rd1
   by_cases hm : (calldataWord I.calldata (head.toNat + 32)).toNat < EVM.addressModulus
   · obtain ⟨k2, C2, rd2⟩ := midnightCalldataAddress_ok
       (by simp only [List.length_cons]; omega) (by rw [hh32]; exact hm) (by jump_dest) rd1
     rw [hh32] at rd2
     have rd3 := midnightBlocks.midnight_block_18619 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd2
+      simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_18619_stack] at rd3
     by_cases hl : (calldataWord I.calldata (head.toNat + 64)).toNat < EVM.addressModulus
     · obtain ⟨k4, C4, rd4⟩ := midnightCalldataAddress_ok
@@ -82,7 +82,7 @@ theorem midnightMarketCalldataFirstFields {I : ExecutionEnv} {g : Sat256} {s0 : 
             change 18446744073709551615 < _
             omega
           have rd5 := midnightBlocks.midnight_block_18636_taken (by
-            simp only [List.length_cons]; omega) (by rw [hg]; decide) (by jump_dest) rd4
+            simp only [List.length_cons]; omega) (by rw [hg]; decide) rd4
           exact midnightBlocks.midnight_block_6350 (by
             simp only [midnightBlocks.midnight_block_18636_taken_stack, List.length_cons]; omega) rd5
     · left

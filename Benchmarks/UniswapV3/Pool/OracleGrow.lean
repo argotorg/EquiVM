@@ -34,10 +34,10 @@ theorem oracleGrowStepX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (by evm_ov) (by rw [hci, hcn, ult_one (by rw [hin]; exact hi)]; decide) rd
   have rdBound := uniswapV3Pool_block_16156_taken (immWords := wordsOf (immStore v)) (by evm_ov)
     (by rw [hci, ult_one (by rw [hin]; change i < 65535; change next.toNat < 65536 at hnext; omega)]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdCond
+    rdCond
   simp only [uniswapV3Pool_block_16156_taken_stack, hci] at rdBound
   obtain ⟨_, _, rdStore⟩ := uniswapV3Pool_block_16174 (immWords := wordsOf (immStore v))
-    (by evm_ov) hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdBound
+    (by evm_ov) hperm rdBound
   have hplus : UInt256.ofNat 1 + UInt256.ofNat i = UInt256.ofNat (i + 1) := u256_one_add_ofNat i
   have hs' := SourceState.storeObservationTimestampOne hs (UInt256.ofNat i)
   have hmap := hs'.accounts
@@ -68,7 +68,7 @@ theorem oracleGrowLoopX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       rw [u256_ofNat_toNat] at rd
       have hr := uniswapV3Pool_block_16139_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [uint16Word_clean hnext, ult_zero (Nat.le_refl _)]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       rw [hs.accounts] at hr
       exact ⟨_, _, hr⟩
   | succ count ih =>
@@ -103,13 +103,13 @@ theorem oracleGrowX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       exact hz (uint256_toNat_eq_zero (by omega))
     have rdCheck := uniswapV3Pool_block_16053_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hcc, ugt_one (show (UInt256.ofNat 0).toNat < current.toNat from hpos)]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_16053_taken_stack] at rdCheck
     refine Or.inr ⟨hpos, ?_⟩
     by_cases hgrow : current.toNat < next.toNat
     · have rdInit := uniswapV3Pool_block_16115_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hcn, hcc, ugt_one hgrow]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdCheck
+        rdCheck
       have rdLoop := uniswapV3Pool_block_16137 (immWords := wordsOf (immStore v)) (by evm_ov) rdInit
       simp only [uniswapV3Pool_block_16137_stack] at rdLoop
       rw [← u256_ofNat_toNat current] at rdLoop
@@ -121,7 +121,7 @@ theorem oracleGrowX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · have rdSkip := uniswapV3Pool_block_16115_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hcn, hcc]; exact ugt_zero (by omega)) rdCheck
       have rdRet := uniswapV3Pool_block_16131 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdSkip
+        rdSkip
       simp only [uniswapV3Pool_block_16131_stack] at rdRet
       have rdDone := uniswapV3Pool_block_13186 (immWords := wordsOf (immStore v)) (by evm_ov) hret rdRet
       rw [oracleGrowResult, if_neg hgrow, show next.toNat - current.toNat = 0 by omega, oracleGrowState]

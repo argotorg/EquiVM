@@ -57,14 +57,14 @@ theorem swapCallbackGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · obtain ⟨k', C', rd'⟩ := uniswapV3Pool_block_4987_taken
       (immWords := wordsOf (immStore v)) hov
       (by rw [isZero_eq_zero_of_ne hc]; decide +kernel)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_4987_taken_stack, hload, hend, hsize] at rd'
     exact ⟨_, _, _, uniswapV3Pool_block_5036 (immWords := wordsOf (immStore v))
       (by change R.length + 9 + 1 ≤ 1024; omega) rd'⟩
   · obtain ⟨k', C', rd'⟩ := uniswapV3Pool_block_4685_taken
       (immWords := wordsOf (immStore v)) hov
       (by rw [isZero_eq_zero_of_ne hc]; decide +kernel)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_4685_taken_stack, hload, hend, hsize] at rd'
     exact ⟨_, _, _, uniswapV3Pool_block_4734 (immWords := wordsOf (immStore v))
       (by change R.length + 9 + 1 ≤ 1024; omega) rd'⟩
@@ -95,9 +95,9 @@ theorem swapCallbackSuccessX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases zeroForOne
   · exact ⟨_, _, uniswapV3Pool_block_5040_taken (immWords := wordsOf (immStore v))
       hov (by decide +kernel)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+      rd⟩
   · exact ⟨_, _, uniswapV3Pool_block_4738_taken (immWords := wordsOf (immStore v))
       hov (by decide +kernel)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+      rd⟩
 
 end Benchmarks.UniswapV3.Pool

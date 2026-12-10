@@ -17,7 +17,7 @@ theorem safeSimulateReverts {σ σ₀ A I} {g : Sat256} {k C aw mem rdata select
     RDrev fork safeBytecode g (initState σ σ₀ g A I) := by
   by_cases hv : I.weiValue = UInt256.ofNat 0
   swap
-  · have hr := safeRuntime_block_3917_taken (by simp; omega) hv (by jump_dest) h
+  · have hr := safeRuntime_block_3917_taken (by simp; omega) hv h
     exact safeRuntime_block_589 (by simp; omega) hr
   have h3924 := safeRuntime_block_3917_fallthrough (by simp; omega) hv h
   rcases safeDecodeAddressMemoryBytesOrRevert h3924 hov with

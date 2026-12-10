@@ -1,4 +1,5 @@
 import Benchmarks.Dss.Dai.Bytecode
+import Benchmarks.Dss.Dai.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach

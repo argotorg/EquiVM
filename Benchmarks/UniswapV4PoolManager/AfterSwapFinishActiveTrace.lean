@@ -33,15 +33,15 @@ theorem afterSwapFinishActiveTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Sta
       (afterSwapFinishResult f evm p delta specified unspecified) := by
   obtain ⟨aw1, k1, C1, hcost1, rd1⟩ := afterSwapPackTrace v (by omega) hp hfit h
   have rd2 := poolManager_block_15880 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   simp only [poolManager_block_15880_stack] at rd2
   have ht := balanceDeltaSubCostTrace f v (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd2
+    (by exact poolManagerJumpdest v rfl rfl) rd2
   by_cases hf : balanceDeltaCombineFits true delta (afterSwapPackWord (afterSwapSpecifiedFirst p) specified unspecified)
   · rw [balanceDeltaCombineResult, if_pos hf] at ht
     obtain ⟨_, _, k2, C2, hcost2, rd3⟩ := ht
     have rd4 := poolManager_block_15887 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     have rd5 := poolManager_block_15825 (by omega) hret rd4
     rw [afterSwapFinishResult, if_pos hn, if_pos hf]
     exact ⟨rfl, rfl, _, _, _, by omega, rd5⟩

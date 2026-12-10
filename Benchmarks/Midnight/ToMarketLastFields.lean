@@ -64,7 +64,7 @@ theorem midnightToMarketLastFields {I : ExecutionEnv} {g : Sat256} {s0 : State}
     change writeWord m2 (ptr + UInt256.ofNat 160).toNat
       (memLoad (anchor + UInt256.ofNat 192) m2) = m3
     rw [h160]
-  have rd1 := midnightBlocks.midnight_block_1100 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_1100 (by omega) rd
   simp only [midnightBlocks.midnight_block_1100_stack, hmem] at rd1
   by_cases he : (calldataWord bytes (start + 192)).toNat < EVM.addressModulus
   · obtain ⟨aw2, k2, C2, rd2⟩ := midnightMemoryAddress_ok
@@ -75,7 +75,7 @@ theorem midnightToMarketLastFields {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have h224 : memLoad (anchor + UInt256.ofNat 256) m4 = calldataWord bytes (start + 224) :=
       load hb4 224 (by decide)
     have rd3 := midnightBlocks.midnight_block_1148
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_1148_stack, midnightBlocks.midnight_block_1148_memory] at rd3
     change RD fork midnightBytecode I g s0 ⟨23130⟩
       ((anchor + UInt256.ofNat 256) :: ⟨1159⟩ :: ptr :: ⟨1184⟩ ::

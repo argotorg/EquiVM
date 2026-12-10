@@ -27,7 +27,7 @@ theorem nextPriceCalleeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hc : (D_J (deployedRuntime v) 0).contains (nextPriceReturnPC a) = true := by
     cases hz : a.zeroForOne <;>
       simp only [nextPriceReturnPC, hz, Bool.false_eq_true, if_false, if_true] <;>
-      rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest
+      exact uniswapV3PoolJumpdest v rfl rfl
   cases ho : nextPriceOne input a
   · simp only [nextPriceCalleePC, ho, Bool.false_eq_true, if_false] at rd
     rcases nextSqrt0X (v := v) (a.sqrtArgs input) rd hp hl hc (by evm_ov) with

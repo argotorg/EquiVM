@@ -26,7 +26,7 @@ theorem vaultCreditMintSetup (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} 
   cases isDeposit with
   | false =>
     change calldataWord I.calldata 4 = shares at hinput
-    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_3754_packed hstack (by native_decide) h
+    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_3754_packed hstack h
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7682) (UInt256.ofNat 3775 :: R)
       (vaultSupplyArguments mem (memLoad (UInt256.ofNat 576) mem) (calldataWord I.calldata 4)) aw' rdata σ k' C' at rd
     rw [hr, hinput] at rd
@@ -35,7 +35,7 @@ theorem vaultCreditMintSetup (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} 
     change memLoad (UInt256.ofNat 672) mem = shares at hresult
     have hshares : memLoad (UInt256.ofNat 672) (receiver.toByteArray.write 0 mem 64 32) = shares := by
       rw [memLoad_above_write _ _ 64 672 (by rw [toByteArray_size]) (by omega) (by omega) hsize (by decide +kernel), hresult]
-    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_2749_packed hstack (by native_decide) h
+    obtain ⟨aw', k', C', rd⟩ := vaultBlocks.vault_block_2749_packed hstack h
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7682) (UInt256.ofNat 2771 :: R)
       (vaultSupplyArguments mem (memLoad (UInt256.ofNat 576) mem)
         (memLoad (UInt256.ofNat 672) ((memLoad (UInt256.ofNat 576) mem).toByteArray.write 0 mem 64 32))) aw' rdata σ k' C' at rd

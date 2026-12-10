@@ -273,7 +273,7 @@ theorem RD.catBiteUrnsStaticcall
   obtain ⟨gasWord, _, _, rd1398⟩ :=
     RD.solcExtcodesizeGuardOkGas (pc := ⟨1383⟩) (okPc := ⟨1395⟩) rd hcodeSize
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by native_decide) (by jump_dest) (by native_decide)
       (by native_decide) (by native_decide) (by simp only [List.length_cons]; omega)
   obtain ⟨σ', z, o', A_in, callGas, k', C', hΘpack, rd1399, hosz⟩ :=
     RD.solcStaticcall rd1398 (by native_decide) hdepth (by omega)
@@ -306,7 +306,7 @@ theorem RD.catBiteUrnsDepthLimit
   obtain ⟨gasWord, _, _, rd1398⟩ :=
     RD.solcExtcodesizeGuardOkGas (pc := ⟨1383⟩) (okPc := ⟨1395⟩) rd hcodeSize
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by native_decide) (by jump_dest) (by native_decide)
       (by native_decide) (by native_decide) (by simp only [List.length_cons]; omega)
   obtain ⟨k', C', rd1399⟩ :=
     RD.solcStaticcallDepthLimit rd1398 (by native_decide) hdepth (by omega)
@@ -346,7 +346,7 @@ theorem RD.catBiteUrnsCallSucceeded
   obtain ⟨_, _, rd1417⟩ :=
     RD.solcCallSuccessGuardOk (pc := ⟨1399⟩) (okPc := ⟨1415⟩) rd hstatus
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by jump_dest) (by native_decide) (by native_decide)
       (by simp only [List.length_cons]; omega)
   have rd1418 := RD.pop rd1417 (by native_decide) (by simp only [List.length_cons]; omega)
   have rd1419 := RD.pop rd1418 (by native_decide) (by simp only [List.length_cons]; omega)

@@ -40,9 +40,9 @@ theorem safeModuleReturnDataTrace (evm : EVM.State) (payload : ByteArray)
         (.returned frame evm' (some [.bool z, .bytes out])) ∧
       evm'.executionEnv = I ∧ evm'.accountMap = σ' ∧ evm'.σ₀ = s0.σ₀ ∧
       RDret fork safeBytecode g s0 σ' (boolBytesReturnBytes z out) := by
-  have h₁ := safeRuntime_block_6237 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_6237 (by simp; omega) h
   rcases safeModulePreDecodedTrace evm payload h₁ hee hacc hworld hn ho
-    (by simp; omega) (by jump_dest) with
+    (by simp; omega) (by exact safeJumpdest rfl rfl) with
     ⟨hr, hs⟩ | ⟨preFrame, evm₁, σ₁, mem₁, aw₁, out₁, hash, k₁, C₁,
       hpre, he₁, ha₁, hw₁, h₂, hmem⟩
   · exact Or.inl ⟨hr, .execBlockRevert (safeModuleChecks hv hn ho
@@ -51,13 +51,13 @@ theorem safeModuleReturnDataTrace (evm : EVM.State) (payload : ByteArray)
     at hmem
   obtain ⟨hl, hd⟩ := modulePreMemoryData hn hmem
   obtain ⟨ptr, hf, hm, hp, hb⟩ := modulePreMemoryFree hn hmem
-  have h₃ := safeRuntime_block_6255 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_6255 (by simp; omega) h₂
   have hdata : mem₁.readWithPadding ((⟨128⟩ : UInt256) + UInt256.ofNat 32).toNat
       (memLoad ⟨128⟩ mem₁).toNat = payload := by
     rw [hl, ulit_toNat' _ (by change _ < 2 ^ 256; omega)]
     exact hd
   rcases safeExecuteRawTrace evm₁ payload h₃ he₁ ha₁ hw₁ hdata (by omega)
-    (by simp; omega) (by jump_dest) with
+    (by simp; omega) (by exact safeJumpdest rfl rfl) with
     ⟨hr, hne, hperm, hvalue⟩ |
       ⟨evm₂, σ₂, z, out₂, aw₂, k₂, C₂, hcall, hcallPerm, he₂, ha₂, hw₂, h₄, hout₂, houtBound⟩
   · exact Or.inr (Or.inl ⟨hr, .execBlockStatic (safeModuleChecks hv hn ho
@@ -80,14 +80,14 @@ theorem safeModuleReturnDataTrace (evm : EVM.State) (payload : ByteArray)
   have hbool : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) = z.toUInt256 := by cases z <;> rfl
   rw [hbool] at h₄
   have h₅ := safeRuntime_block_6263 (by simp; omega)
-    (by rw [ulit_toNat' _ hout₂]; change 0 + out₂.size ≤ out₂.size; omega) (by jump_dest) h₄
+    (by rw [ulit_toNat' _ hout₂]; change 0 + out₂.size ≤ out₂.size; omega) h₄
   rw [safeModuleReturnDataMemory hf (by change dst < 2 ^ 256; omega)] at h₅
   change memLoad (UInt256.ofNat 64) mem₁ = ptr at hf
   simp only [safeRuntime_block_6263_stack, hf] at h₅
   rcases safePostModuleTrace z evm₂ h₅ he₂ ha₂ hw₂ hfree
     (by rw [hcopied]; omega) (by rw [hdstNat]; dsimp [dst]; omega)
     (by rw [hdstNat]; change dst + 68 < 2 ^ 256; omega)
-    (by simp; omega) (by jump_dest) with
+    (by simp; omega) (by exact safeJumpdest rfl rfl) with
     ⟨hr, hs⟩ | ⟨hr, hs⟩ |
       ⟨postFrame, evm₃, σ₃, mem₃, aw₃, out₃, k₃, C₃, hpost, he₃, ha₃, hw₃, h₆, hmem₃⟩
   · rcases hs with hs | hguard

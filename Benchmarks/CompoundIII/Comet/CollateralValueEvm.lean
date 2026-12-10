@@ -42,7 +42,7 @@ theorem cometCollateralPriceMath {v : CometWithExtendedAssetListImmutables}
   obtain ⟨evm', σ', z, priceOut, hcall, hs', hh, hr⟩ := cometPriceInternal (v := v)
     (AccountAddress.ofNat (calldataWord out 64).toNat)
     (by change R.length + 11 + 12 ≤ 1024; omega) hm.freeWord hlo hgap (by omega)
-    (by cases borrow <;> rw [cometWithExtendedAssetListPatchedValidJumps v] <;> jump_dest)
+    (by cases borrow <;> exact cometJumpdest v rfl rfl)
     hs r2
   have hh' : priceOut.size < 2^255 := lt_trans hh (by decide)
   by_cases hp : z = true ∧ PriceValid priceOut
@@ -113,7 +113,7 @@ theorem cometCollateralValue {v : CometWithExtendedAssetListImmutables}
       CollateralValueRun fork v ee g s0 borrow ret a b R free 928 result := by
   obtain ⟨evm', σ', z, out, hcall, hs', hh, hr⟩ := cometAssetInternal (v := v)
     (by change R.length + 13 + 13 ≤ 1024; omega) hi hfree hlo (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs h
+    (by exact cometJumpdest v rfl rfl) hs h
   have hh' : out.size < 2^255 := lt_trans hh (by decide)
   by_cases hp : z = true ∧ AssetValid out
   · rw [if_pos hp] at hr

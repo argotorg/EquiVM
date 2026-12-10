@@ -62,7 +62,7 @@ theorem midnightOfferAfterMarket {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
       dsimp only [m1, offerFirstMemory]
       rw [memLoad_writeWordArray_below mem 832 (UInt256.ofNat 64) _
         (by change 96 ≤ mem.size; omega) (by decide), hfree]
-    have rd2 := midnightBlocks.midnight_block_10669 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_10669 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
     simp only [midnightBlocks.midnight_block_10669_stack] at rd2
     have hh : (rel + calldataWord I.calldata (rel.toNat + 260) + UInt256.ofNat 4).toNat =

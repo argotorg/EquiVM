@@ -26,11 +26,11 @@ theorem swapCallerCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       abiResultTrace fork swapTransition.returnType (deployedRuntime v) g s0 result := by
   have rd := poolManagerBlocks.poolManager_block_1944 (R := [UInt256.ofNat 32, junk] ++ R)
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have ht := accountPoolCallTrace (ret := ⟨1954⟩) (target := I.source)
     (R := [delta, UInt256.ofNat 32, junk] ++ R) f "__c8" v
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hI hkey hkl
-    (by rw [deployedRuntime_jumps]; jump_dest) rd
+    (by exact poolManagerJumpdest _ rfl rfl) rd
   have hs := accountPoolCall (fork := fork) hf (evalLocalValue (evm := evm) hk) (evalLocalValue hd)
     (show evalExpr? config f evm (.env .caller) = .ok (.address I.source) by
       simp only [evalExpr?, envValue, hI, pure]) "__c8"

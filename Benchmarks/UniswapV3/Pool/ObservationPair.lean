@@ -31,11 +31,11 @@ theorem observationPairInitializeCursorX {σ : AccountMap} {ee : ExecutionEnv} {
       ((if search then ⟨20387⟩ else ⟨18650⟩) :: R) mem aw rdata σ (k + 4) (C + 15) := by
     cases search
     · exact uniswapV3Pool_block_18642 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
     · exact uniswapV3Pool_block_20379 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
   obtain ⟨aw1, k1, C1, hC1, r2, hm1, _⟩ := observationZeroCursorX (v := v) r1 hm (by omega)
-    (by cases search <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest) (by evm_ov)
+    (by cases search <;> exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   have hp1 : (p + (⟨128⟩ : UInt256)).toNat = p.toNat + 128 :=
     uadd_word_ofNat_toNat p 128 (by change _ < 2 ^ 256; omega)
   have r3 : RD fork (deployedRuntime v) ee g s0 ⟨22090⟩
@@ -43,12 +43,12 @@ theorem observationPairInitializeCursorX {σ : AccountMap} {ee : ExecutionEnv} {
       (wordArrayAllocMem mem p [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩]) aw1 rdata σ (k1 + 4) (C1 + 15) := by
     cases search
     · exact uniswapV3Pool_block_18650 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
     · exact uniswapV3Pool_block_20387 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
   obtain ⟨aw2, k2, C2, hC2, r4, hm2, hcover2⟩ := observationZeroMonoX (v := v) r3 hm1
     (by rw [hp1]; omega)
-    (by cases search <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest) (by evm_ov)
+    (by cases search <;> exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   refine ⟨aw2, k2, C2, by omega, r4, hm2, ?_, hcover2⟩
   have hpre1 := wordArrayAllocMem_prefix mem p [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩]
   have hpre2 := wordArrayAllocMem_prefix

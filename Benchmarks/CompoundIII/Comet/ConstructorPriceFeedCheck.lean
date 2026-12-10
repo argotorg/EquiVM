@@ -35,7 +35,7 @@ theorem cometConstructorPriceFeedCheck {ee : ExecutionEnv} {g : Sat256} {s0 : St
     have r := cometWithExtendedAssetListCreation_block_888_taken
       (by change 14 ≤ 1024; decide) (by
         rw [hclean]
-        exact u256_sub_ne_zero_of_ne he) (by native_decide) h
+        exact u256_sub_ne_zero_of_ne he) h
     exact cometWithExtendedAssetListCreation_block_2285 (by change 14 ≤ 1024; decide) r
 
 end Benchmarks.CompoundIII.Comet

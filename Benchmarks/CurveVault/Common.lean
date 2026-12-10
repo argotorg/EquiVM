@@ -38,7 +38,15 @@ def storageWF : StorageWF := fun σ I =>
       (UInt256.ofNat slot) (UInt256.ofNat 0)).toNat < 2 ^ 160
 
 @[simp] theorem vaultBytecode_size : vaultBytecode.size = 8635 := by
-  native_decide +revert
+  decide +kernel
+
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+runtime. For a literal offset both hypotheses are `rfl`. -/
+theorem vaultJumpdest {pc : UInt256} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? pc.toNat = some s) (hjd : EVM.Disassembly.startsJD s = true) :
+    (D_J vaultBytecode 0).contains pc = true := by
+  have hj := Bytecode.jumpdest_code h hjd pc.val.isLt
+  rwa [u256_ofNat_toNat] at hj
 
 /-- The transition list as its handles. -/
 theorem transitions_eq : contract.transitions = [withdraw_uint256_addressTransition, withdraw_uint256Transition, withdraw_uint256_address_addressTransition, totalAssetsTransition, nameTransition, convertToAssetsTransition, approveTransition, previewWithdrawTransition, totalSupplyTransition, transferFromTransition, collateral_tokenTransition, pricePerShare_boolTransition, pricePerShare_Transition, ammTransition, decimalsTransition, assetTransition, increaseAllowanceTransition, maxDepositTransition, previewRedeemTransition, deposit_uint256_addressTransition, deposit_uint256Transition, balanceOfTransition, borrowed_tokenTransition, redeem_uint256_addressTransition, redeem_uint256_address_addressTransition, redeem_uint256Transition, set_max_supplyTransition, mint_uint256_addressTransition, mint_uint256Transition, symbolTransition, decreaseAllowanceTransition, transferTransition, lend_aprTransition, previewMintTransition, borrow_aprTransition, factoryTransition, maxMintTransition, convertToSharesTransition, maxWithdrawTransition, maxSupplyTransition, maxRedeemTransition, allowanceTransition, previewDepositTransition, controllerTransition, adminTransition, initializeTransition] := by

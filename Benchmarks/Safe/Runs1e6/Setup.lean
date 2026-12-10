@@ -29,20 +29,20 @@ theorem safeSetupBodyCore
     have hr := safeRuntime_block_1247 (by simp [safeRuntime_block_1239_fallthrough_stack]) h₁
     exact reEquivSelectorRevert hcode hdispatch hr fun _ ↦ bodyReverts_nonPayable hvalue
   have h₁ := safeRuntime_block_1239_taken (by simp) (by rw [hvalue]; decide)
-    (by jump_dest) hentry
-  have hdecode := safeRuntime_block_1250 (by simp) (by jump_dest) h₁
+    hentry
+  have hdecode := safeRuntime_block_1250 (by simp) h₁
   let evm := initState σ σ₀ (.ofUInt256 g) A I
   cases hdec : decodeCalldata setupNames setupTypes I.calldata with
   | none =>
       have hr : RDrev fork safeBytecode (.ofUInt256 g) evm := by
         obtain hr | ⟨n, len, k', C', hb, h₂⟩ :=
-          safeDecodeSetupEvidence hdecode hlong hsize (by simp) (by jump_dest)
+          safeDecodeSetupEvidence hdecode hlong hsize (by simp) (by exact safeJumpdest rfl rfl)
         · exact hr
         by_cases hc : ∀ w ∈ calldataWords I.calldata (setupOwnersStart I.calldata) n,
             w.toNat < EVM.addressModulus
         · rw [decodeSetupBounded hb, if_pos hc] at hdec
           cases hdec
-        have h₃ := safeRuntime_block_1265 (by simp [setupDecodedStack]) (by jump_dest) h₂
+        have h₃ := safeRuntime_block_1265 (by simp [setupDecodedStack]) h₂
         exact safeSetupEventTraceRevert h₃ hb hc (by simp)
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch hdec hr
   | some args =>
@@ -50,9 +50,9 @@ theorem safeSetupBodyCore
       have hdec' : config.externalABI.decodeCalldata?
           (setupTransition.params.map Param.name) (transitionSignature setupTransition).paramTypes
           I.calldata = some (setupCalldataInput I.calldata n len).args := hdec
-      obtain ⟨k', C', h₂⟩ := safeDecodeSetupValid hdecode hb (by simp) (by jump_dest)
-      have h₃ := safeRuntime_block_1265 (by simp [setupDecodedStack]) (by jump_dest) h₂
-      have hbody := safeSetupBodyTrace evm h₃ rfl rfl rfl hb hc hvalue (by simp) (by jump_dest)
+      obtain ⟨k', C', h₂⟩ := safeDecodeSetupValid hdecode hb (by simp) (by exact safeJumpdest rfl rfl)
+      have h₃ := safeRuntime_block_1265 (by simp [setupDecodedStack]) h₂
+      have hbody := safeSetupBodyTrace evm h₃ rfl rfl rfl hb hc hvalue (by simp) (by exact safeJumpdest rfl rfl)
       cases hbody with
       | reverted source trace =>
           exact RDrev.reEquivElim hcode trace fun _ _ hΞ ↦

@@ -63,7 +63,7 @@ theorem safeExecExecutePrepare (p : ExecTransactionInput)
     · have hgt := execGasSubtractUnderflow gasLeft (by omega)
       have h₂ := safeRuntime_block_4653_taken (by
         simp; omega)
-        (by rw [execGasSubtract]; rw [hgt]; decide) (by jump_dest) h₁
+        (by rw [execGasSubtract]; rw [hgt]; decide) h₁
       have hr := safeRuntime_block_5344 (by
         simp; omega) h₂
       exact .inl ⟨hr, hz, gasLeft, by omega⟩
@@ -72,17 +72,17 @@ theorem safeExecExecutePrepare (p : ExecTransactionInput)
       simp; omega)
       (by rw [execGasSubtract]; exact hgt) h₁
     have h₃ := safeRuntime_block_4667 (by simp; omega) h₂
-    have h₄ := safeRuntime_block_4682 (by simp; omega) (by jump_dest) h₃
+    have h₄ := safeRuntime_block_4682 (by simp; omega) h₃
     exact .inr ⟨before, gasLeft, _, _, fun _ ↦ hfit, by
       simpa only [safeRuntime_block_4682_stack, safeRuntime_block_4667_stack,
       safeRuntime_block_4653_fallthrough_stack, safeRuntime_block_4639_fallthrough_stack,
       hprice, execCallSaved, execCallGas, if_pos hz, u256_add_comm
         (UInt256.lnot (UInt256.ofNat 2499)), execGasSubtract, before, gasLeft] using h₄⟩
   · have h₁ := safeRuntime_block_4639_taken (by simp; omega)
-      (by rw [hprice, isZero_eq_zero_of_ne hz]; decide) (by jump_dest) h
+      (by rw [hprice, isZero_eq_zero_of_ne hz]; decide) h
     have h₂ := safeRuntime_block_5364 (by
-      simp; omega) (by jump_dest) h₁
-    have h₃ := safeRuntime_block_4682 (by simp; omega) (by jump_dest) h₂
+      simp; omega) h₁
+    have h₃ := safeRuntime_block_4682 (by simp; omega) h₂
     exact .inr ⟨before, ⟨0⟩, _, _, fun he ↦ (hz he).elim, by
       simpa only [safeRuntime_block_4682_stack, safeRuntime_block_5364_stack,
       safeRuntime_block_4639_taken_stack, hprice,

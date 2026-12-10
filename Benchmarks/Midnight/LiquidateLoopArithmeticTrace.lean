@@ -61,7 +61,7 @@ theorem midnightLiquidateLoopArithmetic {I : ExecutionEnv} {g : Sat256} {s0 : St
     ⟨hbad, hrev⟩ | ⟨hs4, k4, C4, hc4, rd4⟩
   · exact Or.inl ⟨fun h ↦ hbad h.2.2.2, hrev⟩
   have hb4 := hb2.mono (show C2 ≤ C4 by omega)
-  have rd5 := midnightBlocks.midnight_block_8165 (by omega) hfork (by jump_dest) rd4
+  have rd5 := midnightBlocks.midnight_block_8165 (by omega) hfork rd4
   have hb5 := transferBudgetAt (root := budgetRoot) (credit := credit) rd5 (by
     unfold midnightBlocks.midnight_block_8165_memory
     transfer_budget hb4)

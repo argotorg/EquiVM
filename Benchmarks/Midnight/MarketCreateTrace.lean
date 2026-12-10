@@ -42,7 +42,7 @@ theorem midnightMarketCreate {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   | false =>
     simp only [Bool.false_eq_true, if_false] at rd'
     have rd1 := midnightBlocks.midnight_block_21668_taken hstack
-      (by decide +kernel) (by jump_dest) rd'
+      (by decide +kernel) rd'
     have rev := midnightBlocks.midnight_block_21745
       (by simp only [midnightBlocks.midnight_block_21668_taken_stack]; omega) rd1
     exact Or.inr (Or.inl ⟨rev, marketStoreCodeFailureSource hm hp hnew⟩)
@@ -51,7 +51,7 @@ theorem midnightMarketCreate {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     by_cases ha : addr = 0
     · subst addr
       have rd1 := midnightBlocks.midnight_block_21668_taken hstack
-        (by decide +kernel) (by jump_dest) rd'
+        (by decide +kernel) rd'
       have rev := midnightBlocks.midnight_block_21745
         (by simp only [midnightBlocks.midnight_block_21668_taken_stack]; omega) rd1
       exact Or.inr (Or.inl ⟨rev, marketStoreCodeZeroSource hm hp hnew⟩)

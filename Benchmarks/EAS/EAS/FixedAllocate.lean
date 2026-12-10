@@ -92,18 +92,18 @@ theorem easFixedAllocate_revert {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   simp only [hm] at hc
   have hfirst : ∃ a j D, RD fork (deployedRuntime v) ee g s0 ⟨4723⟩
       ((heap+UInt256.ofNat site.size)::R) mem a rdata σ j D := by
-    have hdest : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 4723) = true := by rw [easPatchedValidJumps v]; jump_dest
+    have hdest : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 4723) = true := by exact easJumpdest v rfl rfl
     cases site with
     | bytes64 =>
-      exact easBlocks.eas_block_4798_taken_packed (immWords := wordsOf (immStore v)) hstack hc hdest rd
+      exact easBlocks.eas_block_4798_taken_packed (immWords := wordsOf (immStore v)) hstack hc rd
     | bytes96 =>
-      exact easBlocks.eas_block_4826_taken_packed (immWords := wordsOf (immStore v)) hstack hc hdest rd
+      exact easBlocks.eas_block_4826_taken_packed (immWords := wordsOf (immStore v)) hstack hc rd
     | bytes128 =>
-      exact easBlocks.eas_block_4695_taken_packed (immWords := wordsOf (immStore v)) hstack hc hdest rd
+      exact easBlocks.eas_block_4695_taken_packed (immWords := wordsOf (immStore v)) hstack hc rd
     | bytes192 =>
-      exact easBlocks.eas_block_4770_taken_packed (immWords := wordsOf (immStore v)) hstack hc hdest rd
+      exact easBlocks.eas_block_4770_taken_packed (immWords := wordsOf (immStore v)) hstack hc rd
     | bytes320 =>
-      exact easBlocks.eas_block_4854_taken_packed (immWords := wordsOf (immStore v)) hstack hc hdest rd
+      exact easBlocks.eas_block_4854_taken_packed (immWords := wordsOf (immStore v)) hstack hc rd
   obtain ⟨a1,j1,D1,r1⟩ := hfirst
   exact easBlocks.eas_block_4723 (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) r1
 

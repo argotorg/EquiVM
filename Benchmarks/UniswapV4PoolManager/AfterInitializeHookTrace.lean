@@ -52,7 +52,7 @@ theorem afterInitializeHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     exact initializeReturnTrace v (by simp only [List.length_cons]; omega) rd1
   · have rd1 := poolManagerBlocks.poolManager_block_4555_taken
       (by simp only [List.length_cons]; omega) (fun hh => he (hcond.mp hh))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_4555_taken_stack, hclean'] at rd1
     have hcomm : UInt256.land (UInt256.ofNat 4096) (accountWord hook) =
         UInt256.land (accountWord hook) ⟨4096⟩ := u256_land_comm _ _
@@ -62,14 +62,14 @@ theorem afterInitializeHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
         (by simp only [List.length_cons]; omega) (hcomm.trans hz) rd1
       have rd3 := poolManagerBlocks.poolManager_block_4605
         (by change R.length+5+3 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       refine ⟨evm, false, .empty, (fun hh => (hn hh).elim), hI, hσ0, by decide, ?_⟩
       simp only [afterInitializeTraceResult, if_neg hn]
       exact initializeReturnTrace v (by simp only [List.length_cons]; omega) rd3
     · have hen : hookEnabled I.source hook ⟨4096⟩ := ⟨he, hz⟩
       have rd2 := poolManagerBlocks.poolManager_block_4596_taken
         (by simp only [List.length_cons]; omega) (fun hh => hz (hcomm.symm.trans hh))
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       obtain ⟨evm', z, out, hcall, henv, hworld, ho, hr⟩ :=
         afterInitializeActiveTrace v hstack hI hσ0 hv hc hb hf hfree rd2
       refine ⟨evm', z, out, (fun _ => hcall), henv, hworld, ho, ?_⟩

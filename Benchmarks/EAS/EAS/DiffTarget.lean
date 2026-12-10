@@ -1,6 +1,7 @@
 import Stele.DiffTest.Harness
 import Benchmarks.EAS.EAS.Spec
 import Benchmarks.EAS.EAS.Bytecode
+import Benchmarks.EAS.EAS.CreationBytecode
 import Benchmarks.EAS.EAS.ImmutableCode
 
 /-!

@@ -28,7 +28,7 @@ theorem beforeSwapParseTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   by_cases hp : beforeSwapParse hook
   · rw [if_pos hp]
     have hb := poolManager_block_15491_taken (by simp only [List.length_cons]; omega)
-      (by rw [u256_land_comm]; exact hp) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [u256_land_comm]; exact hp) h
     simp only [poolManager_block_15491_taken_stack] at hb
     have hd : blockResultTrace fork (deployedRuntime v) g s0 (fun _ post => post = evm ∧ ∃ aw' k' C',
         (C+20)+Cₘ aw' ≤ C'+Cₘ aw ∧ RD fork (deployedRuntime v) I g s0 ret

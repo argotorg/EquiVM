@@ -33,7 +33,7 @@ theorem bitmapNextPrefixRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     exact hn ((wordOfInt_zero_iff_signed spacing (by omega) (by omega)).mp he)
   have r0 := uniswapV3Pool_block_11307_taken (immWords := wordsOf (immStore v))
     (by evm_ov) (by rw [hs]; exact hsn)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have hq : UInt256.sdiv (UInt256.signextend (UInt256.ofNat 2) tickRaw)
       (UInt256.signextend (UInt256.ofNat 2) spacingRaw) = EVM.wordOfInt (tick.tdiv spacing) := by
     rw [ht, hs]
@@ -51,7 +51,7 @@ theorem bitmapNextPrefixRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by evm_ov) (by rw [hlt, if_pos htneg]; decide) r0
       have r2 := uniswapV3Pool_block_11344_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hs]; exact hsn)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have r3 := uniswapV3Pool_block_11359 (immWords := wordsOf (immStore v))
         (by simp only [uniswapV3Pool_block_11344_taken_stack]; evm_ov) r2
       simp only [uniswapV3Pool_block_11344_taken_stack, ht, hs,
@@ -87,7 +87,7 @@ theorem bitmapNextPrefixRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       simpa only [uniswapV3Pool_block_11361_stack, hflag] using RD.pack r5
     · have r1 := uniswapV3Pool_block_11327_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hlt, if_neg htneg]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+        r0
       have ha : ¬bitmapNextAdjust tick spacing := fun h ↦ htneg h.1
       simpa only [uniswapV3Pool_block_11327_taken_stack, uniswapV3Pool_block_11307_taken_stack,
         hq, hlt, if_neg htneg, if_neg ha] using RD.pack r1

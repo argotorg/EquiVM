@@ -32,22 +32,22 @@ theorem safeDecodeMemoryBytesValid {I g s0 σ k C aw rdata off len} {ret : UInt2
   have h₁ := safeRuntime_block_7262_fallthrough (by simp; omega) (by
     rw [hadd off 31 (by omega), slt_ofNat_lit_one_low hs (by omega)]
     rfl) h
-  have h₂ := safeRuntime_block_7275 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_7275 (by simp; omega) h₁
   change RD fork safeBytecode I g s0 ⟨7208⟩
     ((UInt256.ofNat off + UInt256.ofNat 32) ::
       calldataWord I.calldata (UInt256.ofNat off).toNat :: UInt256.ofNat I.calldata.size ::
       ⟨7289⟩ :: ret :: R) solcFreePtrMem aw rdata σ _ _ at h₂
   rw [ho, hword] at h₂
-  have h₃ := safeRuntime_block_7208 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_7208 (by simp; omega) h₂
   have hmax : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have hmaxNat : (UInt256.ofNat (2 ^ 64 - 1)).toNat = 2 ^ 64 - 1 := by decide +kernel
   have h₄ := safeRuntime_block_7181_fallthrough (by simp; omega) (by
     rw [hmax, ugt_zero (by rw [hlen, hmaxNat]; omega)]
     rfl) h₃
-  have h₅ := safeRuntime_block_7196 (by simp; omega) (by jump_dest) h₄
+  have h₅ := safeRuntime_block_7196 (by simp; omega) (by exact safeJumpdest rfl rfl) h₄
   obtain ⟨aw₆, k₆, C₆, h₆⟩ := safeRuntime_block_7220_packed (by simp; omega)
-    (by jump_dest) h₅
+    h₅
   simp only [safeRuntime_block_7220_stack] at h₆
   have he := (memoryBytesEnd_ir solcFreePtrMem (UInt256.ofNat len)).trans
     (memoryBytesEnd_initial (by omega))
@@ -65,7 +65,7 @@ theorem safeDecodeMemoryBytesValid {I g s0 σ k C aw rdata off len} {ret : UInt2
   simp only [safeRuntime_block_7128_fallthrough_stack] at h₇
   rw [he, hf] at h₇
   obtain ⟨aw₈, k₈, C₈, h₈⟩ := safeRuntime_block_7157_packed (by simp; omega)
-    (by jump_dest) h₇
+    (by exact safeJumpdest rfl rfl) h₇
   have hcopyEnd : (UInt256.ofNat off + UInt256.ofNat 32) + UInt256.ofNat len =
       UInt256.ofNat (off + 32 + len) := by
     rw [hadd off 32 (by omega), hadd (off + 32) len (by omega)]
@@ -79,7 +79,7 @@ theorem safeDecodeMemoryBytesValid {I g s0 σ k C aw rdata off len} {ret : UInt2
     (UInt256.ofNat len :: (UInt256.ofNat off + UInt256.ofNat 32) :: ⟨128⟩ ::
       ⟨7289⟩ :: ⟨128⟩ :: ret :: R) (memoryBytesInitialHeader len) aw₉ rdata σ k₉ C₉ at h₉
   obtain ⟨aw₁₀, k₁₀, C₁₀, h₁₀⟩ := safeRuntime_block_7248_packed (by simp; omega)
-    (by jump_dest) h₉
+    (by exact safeJumpdest rfl rfl) h₉
   have h₁₁ := safeRuntime_block_7289 (by simp; omega) hret h₁₀
   have hz : ((⟨128⟩ : UInt256) + UInt256.ofNat len + UInt256.ofNat 32).toNat =
       160 + len := by

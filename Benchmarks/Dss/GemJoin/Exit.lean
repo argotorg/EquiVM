@@ -73,7 +73,7 @@ theorem gemJoinExitX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-    (by native_decide)
+    (by jump_dest)
     (by
       apply ult_zero
       rw [usub_ofNat_word_toNat (by omega : 4 ≤ I.calldata.size) hsize]

@@ -117,7 +117,7 @@ theorem midnightTakeBody {σ σ₀ A I} {g : UInt256}
         · exact hr.reEquivExecutionGen hcode hd hdec (ExecFuncBody.execBlockRet
             (takeAfterAuthSource hv.1 hwv hlimit hauth hx)) rfl
             (returnEquiv.returned rfl (takeReturnEncoding bought sold))
-  · have rd1 := midnightBlocks.midnight_block_10407_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_10407_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (takeTransition.params.map Param.name)
         (transitionSignature takeTransition).paramTypes I.calldata with

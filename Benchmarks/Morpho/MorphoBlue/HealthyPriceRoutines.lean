@@ -27,21 +27,21 @@ theorem morphoHealthyPriceRoutines {v : MorphoImmutables} {ee : ExecutionEnv} {g
   · exact .inl ⟨fun hh ↦ hf1 hh.1,
       morphoAssetsUpReverts (v := v) (by change R.length + 13 + 14 ≤ 1024; omega) hf1 rd1⟩
   obtain ⟨k2, C2, rd2⟩ := morphoAssetsUpOk (v := v) (by change R.length + 13 + 14 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf1 rd1
+    (morphoJumpdest v rfl rfl) hf1 rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoHealthyPriceReachCollateral (v := v) (by omega) rd2
   by_cases hf2 : (positionFieldWord σ ee p.id account 2).toNat * price.toNat < UInt256.size
   swap
   · exact .inl ⟨fun hh ↦ hf2 hh.2.1,
       morphoCheckedMulReverts (v := v) (by change R.length + 7 + 6 ≤ 1024; omega) (Nat.le_of_not_gt hf2) rd3⟩
   obtain ⟨k4, C4, rd4⟩ := morphoCheckedMulOk (v := v) (by change R.length + 7 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf2 rd3
+    (morphoJumpdest v rfl rfl) hf2 rd3
   have hpref := healthyPriceMem_prefix p.id account mem 288
   have hlltv : memLoad (UInt256.ofNat 256) (healthyPriceMem p.id account mem) = p.lltv := by
     rw [memoryPrefix_memLoad hpref (UInt256.ofNat 256) (by decide) (by decide) hsize]
     exact hparams ⟨4, by decide⟩
   have rd5 := morphoBlocks.morpho_block_14355 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   change RD fork _ _ _ _ _
     ([healthyCollateralValue σ ee p account price, memLoad (UInt256.ofNat 256) (healthyPriceMem p.id account mem),
       UInt256.ofNat 14365, wad, healthyBorrowed σ ee p account, ret] ++ R)
@@ -52,7 +52,7 @@ theorem morphoHealthyPriceRoutines {v : MorphoImmutables} {ee : ExecutionEnv} {g
   · exact .inl ⟨fun hh ↦ hf3 hh.2.2,
       morphoCheckedMulReverts (v := v) (by change R.length + 3 + 6 ≤ 1024; omega) (Nat.le_of_not_gt hf3) rd5⟩
   obtain ⟨k6, C6, rd6⟩ := morphoCheckedMulOk (v := v) (by change R.length + 3 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf3 rd5
+    (morphoJumpdest v rfl rfl) hf3 rd5
   have rd7 := morphoBlocks.morpho_block_14365 (immWords := wordsOf (immStore v)) (by change R.length + 4 ≤ 1024; omega) hvalid rd6
   change RD fork _ _ _ _ _
     (UInt256.isZero (UInt256.lt (healthyMaxBorrow σ ee p account price) (healthyBorrowed σ ee p account)) :: R)

@@ -1,5 +1,6 @@
 import Reasoning.WordArithmetic
 import Benchmarks.Dss.Flipper.Common
+import Benchmarks.Dss.Flipper.CreationBytecode
 import Reasoning.ExternalCall
 import Reasoning.Initcode
 import Reasoning.Memory

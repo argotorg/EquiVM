@@ -33,7 +33,7 @@ theorem cometSafe104 {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_12997_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [ugt_one (by change mask.toNat < n.toNat; rw [hm]; omega)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact Or.inr ⟨hn, cometWithExtendedAssetList_block_13017
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 3 ≤ 1024; omega) r1⟩
 
@@ -67,7 +67,7 @@ theorem cometSigned104 {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
       (by change UInt256.gt (UInt256.land mask n) bound ≠ UInt256.ofNat 0
           rw [hm, ugt_one (by rw [hb]; omega)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact Or.inr ⟨hn, cometWithExtendedAssetList_block_13064
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega) r1⟩
 

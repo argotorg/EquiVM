@@ -26,12 +26,12 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
           (p.len :: p.offset :: UInt256.ofNat src :: p.hash :: owner :: ret :: R)
           mem aw' rdata σ k' C' := by
   have hlen := hm.length
-  have h₁ := safeRuntime_block_6749 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_6749 (by simp; omega) h
   simp only [safeRuntime_block_6749_stack, hlen] at h₁
   by_cases hsfit : p.start < UInt256.size
   swap
   · exact Or.inl ⟨safeAddOverflow h₁ (Nat.le_of_not_gt hsfit) (by simp; omega), by omega⟩
-  obtain ⟨_, _, h₂⟩ := safeAddTrace h₁ hsfit (by simp; omega) (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeAddTrace h₁ hsfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hstart : (p.offset + UInt256.ofNat 32).toNat = p.start :=
     addWord_toNat _ _ hsfit
   have hn : (UInt256.ofNat p.signatures.size).toNat = p.signatures.size :=
@@ -44,14 +44,14 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
       (by rw [hcond]; decide) h₂
     have h₄ := safeRuntime_block_6769 (by
       simp only [safeRuntime_block_6762_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact Or.inl ⟨safeRuntime_block_6712 (by
       simp only [safeRuntime_block_6769_stack, safeRuntime_block_6762_fallthrough_stack,
         List.length_cons]; omega) h₄, by omega⟩
   have hcond : UInt256.gt (p.offset + UInt256.ofNat 32)
       (UInt256.ofNat p.signatures.size) = ⟨0⟩ := ugt_zero (by rw [hstart, hn]; exact hs)
   have h₃ := safeRuntime_block_6762_taken (by simp; omega)
-    (by rw [hcond]; decide) (by jump_dest) h₂
+    (by rw [hcond]; decide) h₂
   have hread : memLoad ((UInt256.ofNat src + p.offset) + UInt256.ofNat 32) mem = p.len := by
     have haddr : (UInt256.ofNat src + p.offset) + UInt256.ofNat 32 =
         UInt256.ofNat (src + 32 + p.offset.toNat) := by
@@ -65,17 +65,17 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
       omega
     rw [haddr]
     exact hm.word hs (by have hs' : p.offset.toNat + 32 ≤ p.signatures.size := hs; omega)
-  have h₄ := safeRuntime_block_6785 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_6785 (by simp; omega) (by exact safeJumpdest rfl rfl) h₃
   change RD fork safeBytecode I g s0 ⟨8512⟩ _ _ _ _ _ _ _ at h₄
   simp only [safeRuntime_block_6785_stack, hread, hlen] at h₄
-  obtain ⟨_, _, h₅⟩ := safeAddTrace h₄ hsfit (by simp; omega) (by jump_dest)
-  have h₆ := safeRuntime_block_6821 (by simp; omega) (by jump_dest) h₅
+  obtain ⟨_, _, h₅⟩ := safeAddTrace h₄ hsfit (by simp; omega) (by exact safeJumpdest rfl rfl)
+  have h₆ := safeRuntime_block_6821 (by simp; omega) h₅
   by_cases hefit : p.finish < UInt256.size
   swap
   · exact Or.inl ⟨safeAddOverflow h₆ (by rw [hstart]; exact Nat.le_of_not_gt hefit)
       (by simp; omega), by omega⟩
   obtain ⟨_, _, h₇⟩ := safeAddTrace h₆ (by rw [hstart]; exact hefit)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hend : (p.offset + UInt256.ofNat 32 + p.len).toNat = p.finish := by
     have he := addWord_toNat (p.offset + UInt256.ofNat 32) p.len
       (by rw [hstart]; exact hefit)
@@ -84,7 +84,7 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
   · have hcond : UInt256.gt (p.offset + UInt256.ofNat 32 + p.len)
         (UInt256.ofNat p.signatures.size) = ⟨0⟩ := ugt_zero (by rw [hend, hn]; exact he)
     have h₈ := safeRuntime_block_6827_taken (by simp; omega)
-      (by rw [hcond]; decide) (by jump_dest) h₇
+      (by rw [hcond]; decide) h₇
     exact Or.inr ⟨_, _, _, hs, he, h₈⟩
   · have hcond : UInt256.gt (p.offset + UInt256.ofNat 32 + p.len)
         (UInt256.ofNat p.signatures.size) = ⟨1⟩ := ugt_one (by rw [hend, hn]; omega)
@@ -92,7 +92,7 @@ theorem safeCheckContractBounds (p : ContractSignatureInput)
       (by rw [hcond]; decide) h₇
     have h₉ := safeRuntime_block_6834 (by
       simp only [safeRuntime_block_6827_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₈
+      h₈
     exact Or.inl ⟨safeRuntime_block_6712 (by
       simp only [safeRuntime_block_6834_stack, safeRuntime_block_6827_fallthrough_stack,
         List.length_cons]; omega) h₉, by omega⟩

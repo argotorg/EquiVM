@@ -124,7 +124,7 @@ theorem midnightMaxSettlementFee {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork midnightBytecode I g s0 ⟨23967⟩ (UInt256.ofNat i.val :: ret :: R) mem aw rdata σ k C) :
     ∃ aw' k' C', RD fork midnightBytecode I g s0 ret (UInt256.ofNat (maxSettlementFeeValue i) :: R)
       (maxFeeMemory mem) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_23967 (by simp; omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_23967 (by simp; omega) rd
   simp only [midnightBlocks.midnight_block_23967_stack, hmem] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := midnightAllocate224 (by simp; omega) (by native_decide)
     (by jump_dest) rd1

@@ -884,7 +884,7 @@ theorem dogReachDigsBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h43 (dogHighSplitWellFormed hpatch) hhigh
         (by
           rw [hhighTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by jump_dest))
         (by simp)
   have h114 := h113.jumpdest
     (by
@@ -965,7 +965,7 @@ theorem dogReachDigsBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hdigs
-        (dogPatchedDJumpPrefix1405 ⟨550⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨550⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h550⟩
 
@@ -1042,10 +1042,10 @@ theorem RD.dogDigsToSwitch {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨572⟩ hpatch (by native_decide)) hsz68 hsize
+    (dogPatchedDJumpPrefix1405 ⟨572⟩ hpatch (by jump_dest)) hsz68 hsize
   obtain ⟨_, _, hroutine⟩ := RD.dogDigsDecodeToRoutine
     (v := v) (code := code) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hdecoded (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hpatch hdecoded (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   obtain ⟨_, _, hafterAuth⟩ := RD.solcAuthCheckOk
     (code := code) (pc := ⟨1936⟩) (okPc := ⟨2025⟩)
     (key := digsRad I) (ret := digsIlkWord I) (R := [⟨313⟩, sel])
@@ -1056,7 +1056,7 @@ theorem RD.dogDigsToSwitch {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
-    hauth (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hauth (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   exact ⟨_, _, hafterAuth⟩
 
 theorem RD.dogDigsAuthRevert {v : DogImmutables} {code : ByteArray}
@@ -1084,10 +1084,10 @@ theorem RD.dogDigsAuthRevert {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨572⟩ hpatch (by native_decide)) hsz68 hsize
+    (dogPatchedDJumpPrefix1405 ⟨572⟩ hpatch (by jump_dest)) hsz68 hsize
   obtain ⟨_, _, hroutine⟩ := RD.dogDigsDecodeToRoutine
     (v := v) (code := code) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hdecoded (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hpatch hdecoded (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   exact RD.dogAuthCheckRevert
     (code := code) (pc := ⟨1936⟩) (okPc := ⟨2025⟩)
     (key := digsRad I) (ret := digsIlkWord I) (R := [⟨313⟩, sel])
@@ -1208,7 +1208,7 @@ theorem RD.dogDigsFirstSubUnderflow {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by evm_ov)
   exact RD.solcCheckedSubEmptyRevertAnyWords
     (code := code) (pc := ⟨4542⟩) (okPc := ⟨4558⟩)
@@ -1281,7 +1281,7 @@ theorem RD.dogDigsToSecondSubRoutineSplit {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by evm_ov)
   obtain ⟨_, _, rd2037⟩ := RD.solcCheckedSubSuccess
     (code := code) (pc := ⟨4542⟩) (okPc := ⟨4558⟩)
@@ -1295,8 +1295,8 @@ theorem RD.dogDigsToSecondSubRoutineSplit {v : DogImmutables} {code : ByteArray}
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
     (by simpa [dirt0, solcSlotWordAt] using hle)
-    (dogPatchedJumpDest hpatch (by native_decide))
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_cons]; omega)
   have rd2038 := rd2037.jumpdest
     (by
@@ -1425,7 +1425,7 @@ theorem RD.dogDigsToSecondSubRoutineSplit {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by evm_ov)⟩
 
 theorem RD.dogDigsSecondSubUnderflowSplit {v : DogImmutables} {code : ByteArray}
@@ -1500,8 +1500,8 @@ theorem RD.dogDigsSecondSubSuccessStoreLog {v : DogImmutables} {code : ByteArray
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
     hle
-    (dogPatchedJumpDest hpatch (by native_decide))
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by simp only [List.length_cons]; omega)
   have rd2069 := rd2068.jumpdest
     (by
@@ -1869,7 +1869,7 @@ theorem RD.dogDigsSuccessSplit {v : DogImmutables} {code : ByteArray}
     (ret := ⟨313⟩) (sel := sel) (ilkDirt0 := ilkDirt0) (R := [])
     hpatch
     (by simpa [dirt0, dirtNew, σ1, slot, ilkDirt0] using hsecond)
-    (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by jump_dest))
     hperm hmemSecond hread64Second
     (by simpa [dirt0, dirtNew, σ1, slot, ilkDirt0] using hIlkLe)
     (by simp)

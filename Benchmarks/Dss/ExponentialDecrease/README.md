@@ -34,7 +34,9 @@ Generated artifacts and scaffold files:
 - `creation.hex`: optimized creation bytecode.
 - `runtime.hex`: optimized deployed runtime bytecode/template.
 - `ExponentialDecrease.abi.json`: ABI emitted by solc.
-- `Bytecode.lean`: creation/runtime bytecode as Lean `ByteArray`s plus verified `JUMPDEST` sets.
+- `Bytecode.lean`, `CreationBytecode.lean`: runtime / creation bytecode with kernel-checked
+  disassembly (`scripts/gen_bytecode.py`), each with its `JUMPDEST` set (`@[valid_jumps]`, for
+  `jump_dest`).
 - `Spec.lean`: Stele benchmark spec entrypoint.
 - `SpecSyntax.lean`: Stele notation companion wired to the AST spec.
 - `Constructor.lean`: top-level constructor-equivalence theorem target.

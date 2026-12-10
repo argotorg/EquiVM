@@ -76,7 +76,7 @@ theorem morphoLiquidateSeizedRefine {v : MorphoImmutables} {ee : ExecutionEnv} {
       (morphoSharesUpCallReverts _ _ _ evm l2 imms _ _ _ "__c9" hequote heassets heshares hf3)))))
       (morphoSharesUpReverts (v := v) (by change R.length + 6 + 14 ≤ 1024; omega) hf3 rd3)
   obtain ⟨k4, C4, rd4⟩ := morphoSharesUpOk (v := v) (by change R.length + 6 + 14 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf3 rd3
+    (morphoJumpdest v rfl rfl) hf3 rd3
   have rd5 := morphoBlocks.morpho_block_2055 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 5 ≤ 1024; omega) rd4
   let value := sharesUpWord quote (marketFieldWord σ ee p.id 2) (marketFieldWord σ ee p.id 3)

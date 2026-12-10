@@ -29,10 +29,10 @@ theorem liquidationLockedTraceReturn {σ σ₀ A I} {g : Sat256} {k C : Nat} {us
     RDret fork midnightBytecode g (initState σ σ₀ g A I) σ
       (UInt256.isZero (UInt256.isZero (codeOwnerTransientWord I σ
         (lockSlot liquidationLockBase (calldataWord I.calldata 4) user)))).toByteArray := by
-  have rd1 := midnightBlocks.midnight_block_18224 (by simp) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_18224 (by simp) rd
   simp only [midnightBlocks.midnight_block_18224_stack] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := midnightBlocks.midnight_block_23150_packed
-    (by simp) (by jump_dest) rd1
+    (by simp) rd1
   have hfp : memLoad (UInt256.ofNat 64) midnightEntryMemory = ⟨832⟩ := midnightEntryMemory_freePtr
   simp only [midnightBlocks.midnight_block_23150_stack,
     midnightBlocks.midnight_block_23150_memory, hfp, addressMask_computed,
@@ -75,7 +75,7 @@ theorem midnightLiquidationLockedBody {σ σ₀ A I} {g : UInt256}
     · by_cases h68 : 68 ≤ I.calldata.size
       · have rd2 := midnightBlocks.midnight_block_18200_fallthrough (by simp)
           (entrySizeCheck_ok (bytes := 64) h68 hhi hsize) rd1
-        have rd3 := midnightBlocks.midnight_block_18212 (by simp) (by jump_dest) rd2
+        have rd3 := midnightBlocks.midnight_block_18212 (by simp) rd2
         simp only [midnightBlocks.midnight_block_18212_stack] at rd3
         by_cases hcanon : (calldataWord I.calldata 36).toNat < EVM.addressModulus
         · obtain ⟨k4, C4, rd4⟩ := midnightAddress36_ok (by simp) (by jump_dest) hcanon rd3
@@ -104,7 +104,7 @@ theorem midnightLiquidationLockedBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.ofNat 64) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h68) (by decide) hsize
             rw [hc]
-            decide) (by jump_dest) rd1
+            decide) rd1
         have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodePair_none_short "id" "user" (.bytes abiBytes32Width) .address
@@ -116,12 +116,12 @@ theorem midnightLiquidationLockedBody {σ σ₀ A I} {g : UInt256}
               (UInt256.ofNat 64) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
           rw [hc]
-          decide) (by jump_dest) rd1
+          decide) rd1
       have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodePair_none_huge "id" "user" (.bytes abiBytes32Width) .address
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_18194_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_18194_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (liquidationLockedTransition.params.map Param.name)
         (transitionSignature liquidationLockedTransition).paramTypes I.calldata with

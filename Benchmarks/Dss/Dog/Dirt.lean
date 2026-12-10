@@ -185,7 +185,7 @@ theorem dogReachDirtBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hdirt
-        (dogPatchedDJumpPrefix1405 ⟨837⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨837⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h837⟩
 
@@ -230,8 +230,8 @@ theorem dogDirtBodyCore {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway _hpatch (by native_decide) (by native_decide)]
           native_decide)
-    (dogPatchedJumpDest _hpatch (by native_decide))
-    (dogPatchedDJumpPrefix1405 ⟨448⟩ _hpatch (by native_decide))
+    (dogPatchedJumpDest _hpatch (by jump_dest))
+    (dogPatchedDJumpPrefix1405 ⟨448⟩ _hpatch (by jump_dest))
     (by
       unfold solcReturnWordFromMemWf
       repeat' first

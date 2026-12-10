@@ -1,4 +1,5 @@
 import Benchmarks.Dss.Cat.Bytecode
+import Benchmarks.Dss.Cat.Spec
 import Stele.Semantics
 
 /-!

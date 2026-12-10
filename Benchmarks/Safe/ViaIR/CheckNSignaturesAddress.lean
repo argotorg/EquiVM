@@ -29,7 +29,7 @@ theorem safeChecknsignaturesAddressBytes32BytesUint256BodyCore
     (g := Sat256.ofUInt256 g) ⟨0x1fcac7f3⟩ 2 ⟨6508⟩ hcode hsize hlong hword (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   swap
-  · have h₁ := safeRuntime_block_6508_taken (by simp) hvalue (by jump_dest) hentry
+  · have h₁ := safeRuntime_block_6508_taken (by simp) hvalue hentry
     have hr := safeRuntime_block_111 (by simp) h₁
     exact reEquivSelectorRevert hcode hdispatch hr fun _ ↦ bodyReverts_nonPayable hvalue
   have hdecode := safeRuntime_block_6508_fallthrough (by simp) hvalue hentry
@@ -75,7 +75,7 @@ theorem safeChecknsignaturesAddressBytes32BytesUint256BodyCore
           (memoryBytesDecoded_free payload) (memoryBytesDecoded_zero payload) (by decide)
           (memoryBytesInitialEnd_contains payload.size)
           (lt_trans (memoryBytesInitialEnd_bound hsmall) (by decide)) (by omega)
-          (by simp) (by jump_dest)
+          (by simp) (by exact safeJumpdest rfl rfl)
       · have hsource := ExecFuncBody.execBlockRevert
           (safeCheckNSignaturesAddressSource (p := p) (evm := evm) hvalue hsmall hbody)
         exact RDrev.reEquivElim hcode hr fun _ _ hΞ ↦

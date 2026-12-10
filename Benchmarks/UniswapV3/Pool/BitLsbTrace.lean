@@ -21,7 +21,7 @@ theorem bitLsbX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hx : 0 < x.toNat
   · have r0 := uniswapV3Pool_block_17768_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [ugt_one (a := x) (b := UInt256.ofNat 0) hx]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨k1, C1, r1⟩ := bitLsbFirstX (v := v) x r0 (by evm_ov)
     have hb := bitLsbStep_bounds (255, x) 128
     obtain ⟨k2, C2, r2⟩ := bitLsbFoldX (v := v) (bitLsbStep (255, x) 128) 0 6 (by decide)

@@ -78,7 +78,7 @@ theorem swapFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   rw [hfirst, hsecond] at r1
   obtain ⟨k2, C2, r2⟩ := uniswapV3Pool_block_5213 (immWords := wordsOf (immStore v))
     (by change R.length + 19 ≤ 1024; omega) hperm
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+    (by exact uniswapV3PoolJumpdest v rfl rfl) r1
   have hmap := storeSlot0Unlocked_accountMap evm true
   rw [slot0UnlockedWord_true, ← hs.accounts, hs.env] at hmap
   change (storeSlot0Unlocked evm true).accountMap =

@@ -41,7 +41,7 @@ theorem collectStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       mem aw rdata (collectPaymentMap σ ee key second (if second then amount1 else amount0)) k' C' := by
   cases second
   · obtain ⟨_, _, rdCall⟩ := uniswapV3Pool_block_7780 (immWords := wordsOf (immStore v)) hov hperm
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hc : UInt256.land amount0 (UInt256.ofNat (2 ^ 128 - 1)) = amount0 := by
       rw [u256_land_comm]; exact uint128Word_clean hfit
     have hf := positionOwedWord_evm0 key σ ee
@@ -57,7 +57,7 @@ theorem collectStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     rw [hmap] at rdCall
     exact ⟨_, _, rdCall⟩
   · obtain ⟨_, _, rdCall⟩ := uniswapV3Pool_block_7879 (immWords := wordsOf (immStore v)) hov hperm
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hc : UInt256.land amount1 (UInt256.ofNat (2 ^ 128 - 1)) = amount1 := by
       rw [u256_land_comm]; exact uint128Word_clean hfit
     have hf := positionOwedWord_evm1 key σ ee
@@ -104,7 +104,7 @@ theorem collectTransferX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hsCall := SourceState.collectPaymentState hs key second (if second then amount1 else amount0)
   rcases safeTransferX (v := v) (immStore v) (poolToken v second) recipient rdCall hsCall hperm
     hm hmem hzero hb (by cases second <;> simp only [Bool.false_eq_true, ↓reduceIte] <;>
-      rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest)
+      exact uniswapV3PoolJumpdest v rfl rfl)
     (by evm_ov) with hbad | ⟨evm', σ', out, mem', aw', next, k', C', hs', hbody, rdDone, hm', hpref, hnext⟩
   · exact Or.inl hbad
   · refine Or.inr ⟨evm', σ', out, mem', aw', next, k', C', hs', hbody, rdDone, hm',
@@ -156,11 +156,11 @@ theorem collectPaymentX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       cases second <;> simp only [Bool.false_eq_true, ↓reduceIte] at hc hz
       · have hr := uniswapV3Pool_block_7762_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by rw [solcMask128, hc, hz]; decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         exact ⟨_, _, hr⟩
       · have hr := uniswapV3Pool_block_7863_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by rw [solcMask128, hc, hz]; decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         exact ⟨_, _, hr⟩
     obtain ⟨k', C', rdSkip⟩ := hskip
     have hget0 : locals.get? (poolAmountName second) = some (.int 0) := by

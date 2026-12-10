@@ -39,7 +39,7 @@ theorem safeBoolDecoderShort {I g s0 σ k C aw mem rdata} {start ret : UInt256}
     rw [ulit_toNat' len (by change len < 2 ^ 256; omega)]
     exact hl
   have hr := safeRuntime_block_9234_taken (by simp; omega)
-    (by rw [word_add_sub_left, hlt]; decide) (by jump_dest) h
+    (by rw [word_add_sub_left, hlt]; decide) h
   exact safeRuntime_block_111 (by simp [safeRuntime_block_9234_taken_stack]; omega) hr
 
 theorem safeBoolDecoderValid {I g s0 σ k C aw mem rdata} {start ret word : UInt256}
@@ -68,7 +68,7 @@ theorem safeBoolDecoderNoncanon {I g s0 σ k C aw mem rdata} {start ret word : U
   have hr := safeRuntime_block_9246_taken (by simp; omega)
     (by rw [hm, isZero_eq_zero_of_ne hz]
         change UInt256.sub word ⟨1⟩ ≠ ⟨0⟩
-        exact u256_sub_ne_zero_of_ne ho) (by jump_dest) hd
+        exact u256_sub_ne_zero_of_ne ho) hd
   exact safeRuntime_block_111 (by simp [safeRuntime_block_9246_taken_stack]; omega) hr
 
 end Benchmarks.Safe.ViaIR

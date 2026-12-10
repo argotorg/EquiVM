@@ -66,9 +66,9 @@ theorem cometPauseAuthorize {v : CometWithExtendedAssetListImmutables}
   · have ho : boolWord (decide (ee.source ≠ v.governor)) = ⟨1⟩ := by simp [boolWord, hg]
     have rd1 := cometWithExtendedAssetList_block_3431_taken
       (immWords := wordsOf (immStore v)) hstack (by rw [hgov, ho]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := cometWithExtendedAssetList_block_3699 (immWords := wordsOf (immStore v))
-      (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by omega) rd1
     by_cases hp : ee.source = v.pauseGuardian
     · have hz : boolWord (decide (ee.source ≠ v.pauseGuardian)) = ⟨0⟩ := by simp [boolWord, hp]
       have rd3 := cometWithExtendedAssetList_block_3483_fallthrough
@@ -80,7 +80,7 @@ theorem cometPauseAuthorize {v : CometWithExtendedAssetListImmutables}
       have rd3 := cometWithExtendedAssetList_block_3483_taken
         (immWords := wordsOf (immStore v)) (by omega)
         (by change UInt256.isZero _ ≠ ⟨0⟩; rw [hguard, ho']; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       rw [if_neg (show ¬ PauseAuthorized v ee from by simp [PauseAuthorized, hg, hp])]
       exact cometWithExtendedAssetList_block_3682 (immWords := wordsOf (immStore v))
         (by change R.length + 3 ≤ 1024; omega) rd3

@@ -47,7 +47,7 @@ theorem multiAttestCallUpdateRun {L : Store} {evm : EVM.State} {ee : ExecutionEn
   have hr := attestCallRun (retVar := "res$allocation") (ret := ⟨3131⟩)
     (R := multiAttestSaved n i base table available (UInt256.ofNat groups.flatten.length) R) v .many he
     (by simp only [multiAttestSaved,List.length_cons]; omega) hstate hd hh hfree hm.zero (by intro h; cases h)
-    hsize (by rw [easPatchedValidJumps v]; jump_dest)
+    hsize (by exact easJumpdest v rfl rfl)
     (by simpa only [attestEntryStack,AttestCallKind.entryPC,multiAttestLastWord_eq hi hn] using rd)
   rcases hr with ⟨e1,σ1,m1,out,a1,j1,D1,next,words,used,hs1,hlo,hb,_,hu,hp,hv,hfree1,hcall,r1⟩ |
     ⟨hcall,hrev⟩ | ⟨hcall,hstatic⟩

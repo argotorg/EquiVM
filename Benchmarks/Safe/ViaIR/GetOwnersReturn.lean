@@ -28,7 +28,7 @@ theorem safeGetOwnersReturnTrace {I g s0 σ k C aw mem rdata n words i} {R : Lis
     exact u256_32_add_ofNat fp
   have hfree : memLoad (UInt256.ofNat 64) mem = addressArrayFreePtr n :=
     memLoad_of_wordRead _ _ _ hm.freePtr
-  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_4171_packed (by omega) (by jump_dest) h
+  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_4171_packed (by omega) h
   simp only [safeRuntime_block_4171_stack, safeRuntime_block_4171_memory,
     hfree, hfp, hfpadd] at h₁
   have hcount : memLoad ⟨128⟩ (writeWord mem fp (UInt256.ofNat 32)) = UInt256.ofNat n := by
@@ -56,7 +56,7 @@ theorem safeGetOwnersReturnTrace {I g s0 σ k C aw mem rdata n words i} {R : Lis
     (by simp; omega) hwords hmsize (by rw [hm.length]; dsimp [fp]; omega)
     (by simpa using hm.length) (by change n < 2 ^ 256; omega)
     (by rw [hm.length]; change fp + 64 + 32 * n < 2 ^ 256; dsimp [fp]; omega)
-    hc (by jump_dest)
+    hc (by exact safeJumpdest rfl rfl)
   have hret := safeRuntime_block_585 (by simp; omega) h585
   let encoded := addressArrayHeaderMemory mem fp n ++ wordBytes words
   change RDret fork safeBytecode g s0 σ (encoded.readWithPadding

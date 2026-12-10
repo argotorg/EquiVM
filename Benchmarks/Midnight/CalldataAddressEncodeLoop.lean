@@ -47,7 +47,7 @@ theorem midnightCalldataAddressEncodeLoopFunded {credit : Nat} {I : ExecutionEnv
   | succ n ih =>
     have hc : UInt256.lt index count = ⟨1⟩ := ult_one (by omega)
     have rd1 := midnightBlocks.midnight_block_19561_taken
-      (by simp only [List.length_cons]; omega) (by rw [hc]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hc]; decide) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
     rcases midnightCalldataAddressEncodeStepFunded hstack ha1 rd1 with
       ⟨hn, hr⟩ | ⟨hc, aw2, k2, C2, hC2, ha2, rd2⟩

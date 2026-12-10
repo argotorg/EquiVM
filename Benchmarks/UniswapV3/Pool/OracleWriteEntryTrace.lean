@@ -62,7 +62,7 @@ theorem oracleWriteReadRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have r1 := uniswapV3Pool_block_14801_taken (immWords := wordsOf (immStore v))
     (by evm_ov)
     (by rw [hi, ult_one (show a.index.toNat < (UInt256.ofNat 65535).toNat from hin)]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_14801_taken_stack, hi] at r1
   obtain ⟨_, _, r2⟩ := oracleWriteReadHeadX (v := v) r1 hm hb (by evm_ov)
   exact oracleWriteReadFinishRawX (v := v) a r2 hm hb htime (by evm_ov)
@@ -93,7 +93,7 @@ theorem oracleWriteSameRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (a.cardinality :: a.index :: R) mem aw rdata σ k' C' := by
   simp only [oracleWriteReadWords, List.cons_append, List.nil_append] at rd
   have r1 := uniswapV3Pool_block_14924 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have r2 := uniswapV3Pool_block_13584 (immWords := wordsOf (immStore v)) (by evm_ov) hret r1
   exact ⟨_, _, r2⟩
 

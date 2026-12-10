@@ -30,7 +30,7 @@ theorem bitMsbLastX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       rw [ult_one (by change state.2.toNat < 2; omega)]
       decide
     have r1 := uniswapV3Pool_block_17752_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hc (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) hc rd
     have r2 := uniswapV3Pool_block_11243 (immWords := wordsOf (immStore v))
       (by evm_ov) hret r1
     simpa only [tickLogMsbStep, if_neg h] using RD.pack r2
@@ -46,7 +46,7 @@ theorem bitMsbX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hx : 0 < x.toNat
   · have r0 := uniswapV3Pool_block_17608_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [ugt_one (a := x) (b := UInt256.ofNat 0) hx]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨k1, C1, r1⟩ := bitMsbFoldX (v := v) (R := ret :: R) (0, x) 0 7 (by decide) r0
       (by simpa only [List.length_cons] using hov)
     have rp : RD fork (deployedRuntime v) ee g s0 ⟨17752⟩

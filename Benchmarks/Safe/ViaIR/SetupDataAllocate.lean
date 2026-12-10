@@ -24,7 +24,7 @@ theorem safeSetupModulesAllocate {I g s0 σ k C aw mem rdata n len ptr}
       RD fork safeBytecode I g s0 ret (UInt256.ofNat ptr :: R)
         (calldataBufferMemory I.calldata mem (setupDataStart I.calldata) ptr len len
           (ptr + 32 + ABI.paddedSize len)) aw' rdata σ k' C' := by
-  have h₁ := safeRuntime_block_3401 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_3401 (by simp; omega) h
   simp only [safeRuntime_block_3401_stack] at h₁
   exact safeCalldataBufferAllocateEvidence len h₁ hf hp (by have := hb.dataLength; omega)
     hb.dataEnd (lt_size_of_lt_sign hb.small) hov hret

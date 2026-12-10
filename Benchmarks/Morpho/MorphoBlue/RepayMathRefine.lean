@@ -55,10 +55,10 @@ theorem morphoRepayMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
         (morphoAssetsUpCallReverts _ _ _ evm locals imms _ _ _ "__c4" hes het heq hf))))
         (morphoAssetsUpReverts (v := v) (by change R.length + 11 + 14 ≤ 1024; omega) hf rd1)
     obtain ⟨k2, C2, rd2⟩ := morphoAssetsUpOk (v := v) (by change R.length + 11 + 14 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+      (morphoJumpdest v rfl rfl) hf rd1
     have rd3 := morphoBlocks.morpho_block_11034 (immWords := wordsOf (immStore v))
       (by change R.length + 1 + 12 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     let value := assetsUpWord shares (marketFieldWord σ ee p.id 2) (marketFieldWord σ ee p.id 3)
     have hcall := morphoAssetsUpCallOk (fork := fork) _ _ _ evm locals imms _ _ _ "__c4" hes het heq hf
     have hl1 := hl.insert "__c4" (.int (Int.ofNat value.toNat)) (by decide) (by decide)
@@ -81,7 +81,7 @@ theorem morphoRepayMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
         (morphoSharesDownCallReverts _ _ _ evm locals imms _ _ _ "__c3" hea het heq hf))))
         (morphoSharesDownReverts (v := v) (by change R.length + 11 + 12 ≤ 1024; omega) hf rd1)
     obtain ⟨k2, C2, rd2⟩ := morphoSharesDownOk (v := v) (by change R.length + 11 + 12 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+      (morphoJumpdest v rfl rfl) hf rd1
     have rd3 := morphoBlocks.morpho_block_10607 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 10 ≤ 1024; omega) rd2
     let value := sharesDownWord assets (marketFieldWord σ ee p.id 2) (marketFieldWord σ ee p.id 3)

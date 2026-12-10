@@ -21,9 +21,9 @@ theorem easCopyRevocationArrayInvalid {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
     simp only [decodeRevocationArray,if_pos hv] at hd
     contradiction
   · obtain ⟨a1,j1,D1,r1⟩ := easBlocks.eas_block_5924_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) rd
     have hs := easArrayAllocationSize v (by simp only [easBlocks.eas_block_5924_stack,List.length_cons]; omega)
-      (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by exact easJumpdest v rfl rfl) r1
     simpa only [if_neg hl] using hs
 
 end Benchmarks.EAS.EAS

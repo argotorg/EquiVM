@@ -47,7 +47,7 @@ theorem collectProtocolFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
   simp only [uniswapV3Pool_block_9325_stack, uniswapV3Pool_block_9325_memory, solcMask128,
     hca, hcb, hload, hp32, hfold, hnewload, u256_sub_self, u256_add_zero, hfirst, hsecond, ← hmap] at rdEvent
   have rdReturn := uniswapV3Pool_block_9434 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEvent
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rdEvent
   simp only [uniswapV3Pool_block_9434_stack] at rdReturn
   exact RD.poolReturnUint128Pair_heap (v := v) rdReturn hmEvent hb hfit0 hfit1 (by omega)
 

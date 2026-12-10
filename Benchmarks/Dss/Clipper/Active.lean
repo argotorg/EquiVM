@@ -236,7 +236,7 @@ theorem clipperReachActiveBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutable
         change decode code (selArmJumpiPc (⟨43⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨162⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨162⟩ : UInt256) (by jump_dest))
     (by simp)
   have h222 := RD.selectorSplitTakenPush2 (fork := fork) (pc := (⟨163⟩ : UInt256)) (pivot := clipperSelNat 13)
     (tgt := (⟨222⟩ : UInt256))
@@ -264,7 +264,7 @@ theorem clipperReachActiveBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutable
         change decode code (selArmJumpiPc (⟨163⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨222⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨222⟩ : UInt256) (by jump_dest))
     (by simp)
   have h234 := RD.selectorArmNotTakenPush2 (pc := (⟨223⟩ : UInt256))
     (next := (⟨234⟩ : UInt256)) (sel := clipperSelNat 20)
@@ -316,7 +316,7 @@ theorem clipperReachActiveBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutable
         change decode code (selArmJumpiPc (⟨234⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨883⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨883⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h883⟩
 
@@ -347,30 +347,14 @@ theorem clipperActivePatchesWindowDisjoint32 (v : ClipperImmutables) {lo hi : Na
 theorem clipperJumpDest3497 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
     (D_J code 0).contains (⟨3497⟩ : UInt256) = true := by
-  apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 4000) hpatch
-  unfold patches patchesFrom offsets immValues
-  simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-  cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-  | none =>
-      simp [hIlk]
-      native_decide
-  | some bs =>
-      simp [hIlk]
-      native_decide
+  rw [clipperPatchedValidJumps hpatch]
+  jump_dest
 
 theorem clipperJumpDest3510 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
     (D_J code 0).contains (⟨3510⟩ : UInt256) = true := by
-  apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 4000) hpatch
-  unfold patches patchesFrom offsets immValues
-  simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-  cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-  | none =>
-      simp [hIlk]
-      native_decide
-  | some bs =>
-      simp [hIlk]
-      native_decide
+  rw [clipperPatchedValidJumps hpatch]
+  jump_dest
 
 @[reducible] def clipperActiveArrayGetterWf (code : ByteArray) : Prop :=
   decode code (⟨3497⟩ : UInt256) = some (.JUMPDEST, .none)
@@ -428,7 +412,7 @@ theorem clipperActiveX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (clipperActiveExternalEntryWf v hpatch)
     (by
       simpa [solcOneUintExternalDecodedPc, solcOneAddressExternalDecodedPc] using
-        clipperJumpDestBeforeFirstPatch v hpatch (⟨905⟩ : UInt256) (by native_decide))
+        clipperJumpDestBeforeFirstPatch v hpatch (⟨905⟩ : UInt256) (by jump_dest))
     hsz36 hsize
   obtain ⟨_, _, rd3497⟩ := solcOneUintExternalLoadAndJump
     (entry := (⟨883⟩ : UInt256)) (ret := (⟨476⟩ : UInt256))
@@ -654,7 +638,7 @@ theorem clipperX_active_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   obtain ⟨_, _, rd476⟩ := clipperActiveArrayGetter_ok
     (ret := (⟨476⟩ : UInt256)) (R := [sel]) rd3497
     (clipperActiveArrayGetterWfPatched v hpatch)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by jump_dest))
     (clipperJumpDest3510 v hpatch) hbound (by simp only [List.length_singleton]; omega)
   exact RD.solcReturnWordFromMem
     (val := clipperActiveWord σ I) (ret := ⟨476⟩) (R := [sel])

@@ -59,7 +59,7 @@ theorem swapPoolLiquidityX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         rw [hsl', hcl', solcMask128]
         change UInt256.eq (uint128Word c.liquidityStart) (uint128Word s.liquidity) ≠ _
         rw [hs128, hc128, hl, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [hl, ne_eq, not_true_eq_false, decide_false] at he
     exact ⟨evm, σ, _, _, _, ExecStmt.iteFalse he .nil, hsource, r1, hm2⟩
   · have r1 := uniswapV3Pool_block_4268_fallthrough (immWords := wordsOf (immStore v))

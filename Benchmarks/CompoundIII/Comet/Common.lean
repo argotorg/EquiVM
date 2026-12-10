@@ -30,8 +30,8 @@ namespace Benchmarks.CompoundIII.Comet
 
 set_option maxRecDepth 2000000
 
-@[simp] theorem cometWithExtendedAssetListBytecode_size : cometWithExtendedAssetListBytecode.size = 18599 := by
-  native_decide +revert
+@[simp] theorem cometWithExtendedAssetListBytecode_size : cometWithExtendedAssetListBytecode.size = 18599 :=
+  cometWithExtendedAssetListBlocks.immutableTemplate_size
 
 /-- The transition list as its handles. -/
 theorem transitions_eq : contract.transitions = [isLiquidatableTransition, getReservesTransition, isSupplyPausedTransition, governorTransition, totalSupplyTransition, baseTrackingSupplySpeedTransition, initializeStorageTransition, storeFrontPriceFactorTransition, transferFromTransition, pauseGuardianTransition, withdrawFromTransition, borrowPerSecondInterestRateSlopeHighTransition, userCollateralTransition, borrowPerSecondInterestRateSlopeLowTransition, userNonceTransition, baseBorrowMinTransition, decimalsTransition, targetReservesTransition, borrowBalanceOfTransition, isBorrowCollateralizedTransition, getAssetInfoByAddressTransition, getPriceTransition, supplyToTransition, transferAssetTransition, baseScaleTransition, pauseTransition, extensionDelegateTransition, totalsCollateralTransition, supplyPerSecondInterestRateSlopeLowTransition, isWithdrawPausedTransition, balanceOfTransition, borrowPerSecondInterestRateBaseTransition, quoteCollateralTransition, getUtilizationTransition, supplyPerSecondInterestRateSlopeHighTransition, totalBorrowTransition, isAbsorbPausedTransition, supplyFromTransition, absorbTransition, borrowKinkTransition, baseMinForRewardsTransition, supplyPerSecondInterestRateBaseTransition, baseTrackingBorrowSpeedTransition, getBorrowRateTransition, getCollateralReservesTransition, isAllowedTransition, isTransferPausedTransition, numAssetsTransition, supplyKinkTransition, transferTransition, trackingIndexScaleTransition, approveThisTransition, accrueAccountTransition, transferAssetFromTransition, withdrawToTransition, baseTokenTransition, liquidatorPointsTransition, getAssetInfoTransition, hasPermissionTransition, isBuyPausedTransition, getSupplyRateTransition, userBasicTransition, assetListTransition, withdrawReservesTransition, buyCollateralTransition, baseTokenPriceFeedTransition, supplyTransition, withdrawTransition] := by
@@ -1773,14 +1773,13 @@ theorem restrictImmutables_of_fit {imms : Store} (h : immutablesFit contract imm
     h_assetList,
     immStore, v]
 
-/-- The patched runtime has the template's jump destinations (patch sites are push payloads). -/
-theorem cometWithExtendedAssetListPatchedValidJumps (v : CometWithExtendedAssetListImmutables) :
-    D_J (deployedRuntime v) 0 = D_J cometWithExtendedAssetListBytecode 0 :=
-  Layout.D_J_runtime (by native_decide) (by native_decide)
-
-/-- The same fact in the form the block summaries state the code in. -/
-theorem cometWithExtendedAssetListPatchedValidJumpsRuntime (v : CometWithExtendedAssetListImmutables) :
-    D_J (immutableLayout.runtime cometWithExtendedAssetListBytecode (wordsOf (immStore v))) 0 = D_J cometWithExtendedAssetListBytecode 0 :=
-  cometWithExtendedAssetListPatchedValidJumps v
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+deployed runtime. For a literal offset both hypotheses are `rfl`. -/
+theorem cometJumpdest (v : CometWithExtendedAssetListImmutables) {pc : UInt256} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? pc.toNat = some s) (hjd : EVM.Disassembly.startsJD s = true) :
+    (D_J (deployedRuntime v) 0).contains pc = true := by
+  have hj := Bytecode.jumpdest_code (wordsOf (immStore v)) h hjd pc.val.isLt
+  rw [u256_ofNat_toNat] at hj
+  exact hj
 
 end Benchmarks.CompoundIII.Comet

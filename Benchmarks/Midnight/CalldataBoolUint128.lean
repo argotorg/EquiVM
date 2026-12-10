@@ -37,8 +37,7 @@ theorem midnightCalldataBool_bad {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork midnightBytecode I g s0 ⟨19003⟩ (head :: ret :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_19003_taken hstack
-    (fun he ↦ hcanon ((boolWordClean_iff _).mp (u256_sub_eq_zero_iff_eq.mp he).symm))
-    (by jump_dest) rd
+    (fun he ↦ hcanon ((boolWordClean_iff _).mp (u256_sub_eq_zero_iff_eq.mp he).symm)) rd
   exact midnightBlocks.midnight_block_6350 (by
     simp only [midnightBlocks.midnight_block_19003_taken_stack, List.length_cons]; omega) rd1
 
@@ -80,7 +79,7 @@ theorem midnightCalldataUint128_bad {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork midnightBytecode I g s0 ⟨19113⟩ (head :: ret :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_19113_taken hstack
-    (fun he ↦ hcanon ((uint128Check_eq_zero_iff _).mp he)) (by jump_dest) rd
+    (fun he ↦ hcanon ((uint128Check_eq_zero_iff _).mp he)) rd
   exact midnightBlocks.midnight_block_6350 (by
     simp only [midnightBlocks.midnight_block_19113_taken_stack, List.length_cons]; omega) rd1
 

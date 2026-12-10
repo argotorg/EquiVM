@@ -51,7 +51,7 @@ theorem safeTransactionDomainTrace {I g s0 σ k C aw mem rdata ptr} {R : List UI
       (domainWord I :: x4 :: x5 :: x6 :: x7 :: x8 :: x9 :: x10 :: x1 :: x0 :: x3 :: x2 ::
         ⟨30⟩ :: ⟨66⟩ :: R)
       (domainMemoryAt mem ptr I) aw' rdata σ k' C' := by
-  obtain ⟨aw', k', C', hr⟩ := safeRuntime_block_9040_packed hov (by jump_dest) h
+  obtain ⟨aw', k', C', hr⟩ := safeRuntime_block_9040_packed hov h
   rw [safeTransactionDomainMemory hf hb, safeTransactionDomainStack hf hb] at hr
   exact ⟨aw', k', C', hr⟩
 

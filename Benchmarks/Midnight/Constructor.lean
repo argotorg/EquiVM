@@ -85,7 +85,7 @@ theorem constructorTraceRevert {σ σ₀ A I} {g : Sat256}
   have hc : I.code = midnightCreationBytecode ++ ByteArray.empty := by simpa using hcode
   have rd := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := g) hc
   have rd1 := midnightCreationBlocks.midnightCreation_block_0_taken
-    (by simp) hwv (by native_decide) rd
+    (by simp) hwv rd
   have hr := midnightCreationBlocks.midnightCreation_block_78 (by simp
     [midnightCreationBlocks.midnightCreation_block_0_taken_stack]) rd1
   simpa only [ByteArray.append_empty] using hr

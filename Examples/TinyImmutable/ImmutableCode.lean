@@ -1,4 +1,3 @@
-import Examples.TinyImmutable.Bytecode
 import Examples.TinyImmutable.Immutables
 import Reasoning.Immutables
 

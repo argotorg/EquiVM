@@ -40,7 +40,7 @@ theorem safeStorageAtBodyCost {I g s0 σ k C aw mem rdata}
   have r15 := RD.genMstore r14 (by native_decide) (by evm_ov)
   have r16 := r15.add (by native_decide) (by evm_ov)
   have r17 := r16.push2 (UInt256.ofNat 6165) (by native_decide) (by evm_ov)
-  have hfinal := r17.jump (by native_decide) (by jump_dest) (by evm_ov)
+  have hfinal := r17.jump (by native_decide) (by exact safeJumpdest rfl rfl) (by evm_ov)
   exact ⟨_, _, by omega, hfinal⟩
 
 theorem safeStorageAtStepCost {I g s0 σ k C aw mem rdata}
@@ -54,7 +54,7 @@ theorem safeStorageAtStepCost {I g s0 σ k C aw mem rdata}
   have hlt : UInt256.lt (UInt256.ofNat index) len = ⟨1⟩ :=
     ult_one (by rw [ulit_toNat' index (lt_trans hi len.val.isLt)]; exact hi)
   have hd := safeRuntime_block_6165_taken (by simp; omega)
-    (by rw [hlt]; decide) (by jump_dest) h
+    (by rw [hlt]; decide) h
   obtain ⟨k', C', hcost, hr⟩ := safeStorageAtBodyCost hd hov
   have he : UInt256.ofNat index + UInt256.ofNat 1 = UInt256.ofNat (index + 1) := by
     rw [u256_add_comm]

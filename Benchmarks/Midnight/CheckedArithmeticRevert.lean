@@ -32,7 +32,7 @@ theorem midnightCheckedMulRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork midnightBytecode I g s0 ⟨20413⟩ (a :: b :: ret :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_20413_taken hstack
-    (by rw [checkedMulGuard_overflow hover]; decide) (by jump_dest) rd
+    (by rw [checkedMulGuard_overflow hover]; decide) rd
   exact midnightBlocks.midnight_block_7302 (by
     simp only [midnightBlocks.midnight_block_20413_taken_stack, List.length_cons]; omega) rd1
 
@@ -46,7 +46,7 @@ theorem midnightCheckedAddRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [u256_add_comm a b]
     exact u256_gt_add_right_of_overflow a b hover
   have rd1 := midnightBlocks.midnight_block_19536_taken hstack
-    (by rw [hc]; decide) (by jump_dest) rd
+    (by rw [hc]; decide) rd
   exact midnightBlocks.midnight_block_7302 (by
     simp only [midnightBlocks.midnight_block_19536_taken_stack, List.length_cons]; omega) rd1
 
@@ -57,7 +57,7 @@ theorem midnightCheckedDivRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork midnightBytecode I g s0 ⟨19391⟩ (a :: ⟨0⟩ :: ret :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_19391_taken (by simp only [List.length_cons]; omega)
-    (by decide) (by jump_dest) rd
+    (by decide) rd
   exact midnightBlocks.midnight_block_19401 (by simp only [List.length_cons]; omega) rd1
 
 end Benchmarks.Midnight

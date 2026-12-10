@@ -58,15 +58,15 @@ theorem isAllowedX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListIm
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachIsAllowedBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_988 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_4734_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
     have rd3 := cometWithExtendedAssetList_block_4741 (immWords := wordsOf (immStore v))
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by decide) rd2
     have hdecode := cometDecodeTwoAddresses (v := v) (ret := ⟨4758⟩)
       (by change 12 ≤ 1024; decide) hsz hsize
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd3
+      (by exact cometJumpdest v rfl rfl) rd3
     by_cases hd : TwoAddressCalldataValid I
     · rw [if_pos hd] at hdecode
       simp only [TwoAddressGetterResult, hv, true_and,
@@ -77,7 +77,7 @@ theorem isAllowedX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListIm
       have hc₀ := hd.2.2.1
       have hc₁ := hd.2.2.2
       have rd5 := cometWithExtendedAssetList_block_4758 (immWords := wordsOf (immStore v))
-        (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd4
+        (by decide) rd4
       let w₀ := calldataWord I.calldata 4
       let w₁ := calldataWord I.calldata 36
       have hclean₀ : UInt256.land w₀
@@ -94,7 +94,7 @@ theorem isAllowedX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListIm
         w₁, ⟨4787⟩, ⟨255⟩, ⟨32⟩] mem₀ _ _ _ _ _ at rd5
       rw [hhash₀] at rd5
       have rd6 := cometWithExtendedAssetList_block_2428 (immWords := wordsOf (immStore v))
-        (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd5
+        (by decide) (by exact cometJumpdest v rfl rfl) rd5
       have hclean₁ : UInt256.land
           (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
             (UInt256.ofNat 1)) w₁ = w₁ := solcAddrMask_clean_left hc₁
@@ -130,7 +130,7 @@ theorem isAllowedX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListIm
   · simp only [TwoAddressGetterResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_4734_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 /-- `isAllowed(address,address)`: the theorem `Correct.lean` routes selector 45 to. -/

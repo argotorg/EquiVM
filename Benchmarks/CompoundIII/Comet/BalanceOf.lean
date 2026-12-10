@@ -38,7 +38,7 @@ theorem balanceX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListImmu
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachBalanceOfBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1114 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_3999_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -49,16 +49,16 @@ theorem balanceX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListImmu
           (calldataLength_ok (need := 32) (by decide) hlo hhi hsize) rd2
         have rd4 := cometWithExtendedAssetList_block_4018
           (immWords := wordsOf (immStore v)) (by decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k', C', rd5⟩ := cometValidateAddress_ok (v := v)
             (ret := UInt256.ofNat 4034) (by change 8 ≤ 1024; decide) hc
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+            (by exact cometJumpdest v rfl rfl) rd4
           have rd6 := cometWithExtendedAssetList_block_4034
             (immWords := wordsOf (immStore v)) (by change 4 ≤ 1024; decide)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd5
+            rd5
           have hb := cometBalance (v := v) (by change 35 ≤ 1024; decide) hc
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd6
+            (by exact cometJumpdest v rfl rfl) rd6
           dsimp only at hb
           by_cases hvalid : CurrentIndicesValid v (solcSlotWordAt ⟨0⟩ σ I)
               (solcSlotWordAt ⟨1⟩ σ I) (timestampWord I)
@@ -81,18 +81,18 @@ theorem balanceX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetListImmu
         have rd3 := cometWithExtendedAssetList_block_4006_taken
           (immWords := wordsOf (immStore v)) (by decide)
           (calldataLength_huge (need := 32) (by decide) (by omega) hsize)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         exact cometRevert1410 (by decide) rd3
     · simp only [CheckedAddressGetterResult, hlo, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_4006_taken
         (immWords := wordsOf (immStore v)) (by decide)
         (calldataLength_short (need := 32) (by decide) hsz (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [CheckedAddressGetterResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_3999_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 

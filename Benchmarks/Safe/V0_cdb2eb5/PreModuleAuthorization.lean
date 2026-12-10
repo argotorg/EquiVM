@@ -18,7 +18,7 @@ theorem safePreModuleUnauthorizedTrace {I g s0 σ k C aw mem rdata}
     (hx : x ≠ ⟨0⟩) (hov : R.length + 8 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_7411_fallthrough (by omega) (isZero_eq_zero_of_ne hx) h
   have h₂ := safeRuntime_block_7417 (by
-    simp only [safeRuntime_block_7411_fallthrough_stack]; omega) (by jump_dest) h₁
+    simp only [safeRuntime_block_7411_fallthrough_stack]; omega) h₁
   exact safeRuntime_block_6990 (by
     simp only [safeRuntime_block_7417_stack, safeRuntime_block_7411_fallthrough_stack,
       List.length_cons]; omega) h₂
@@ -34,7 +34,7 @@ theorem safePreModuleAuthorizationTrace {I g s0 σ k C aw mem rdata} {R : List U
         (twoWordHashMem (UInt256.ofNat I.source.val) ⟨1⟩ mem) aw' rdata σ k' C') := by
   by_cases hs : UInt256.ofNat I.source.val = ⟨1⟩
   · obtain ⟨_, _, h₁⟩ := safeRuntime_block_7340_taken (by omega)
-      (by rw [hs]; decide) (by jump_dest) h
+      (by rw [hs]; decide) h
     refine Or.inl ⟨safePreModuleUnauthorizedTrace h₁ ?_ (by
       simp only [List.length_cons]; omega), ?_⟩
     · rw [hs]; decide
@@ -74,7 +74,7 @@ theorem safePreModuleAuthorizationTrace {I g s0 σ k C aw mem rdata} {R : List U
     simp [preModuleAuthorized, hee, hz]
   · refine Or.inr ⟨by simpa only [preModuleAuthorized, hee] using And.intro hs hz, ?_⟩
     have h₃ := safeRuntime_block_7411_taken (by simp; omega)
-      (by rw [isZero_eq_zero_of_ne hz]; decide) (by jump_dest) h₂
+      (by rw [isZero_eq_zero_of_ne hz]; decide) h₂
     exact ⟨_, _, _, h₃⟩
 
 end Benchmarks.Safe.V0_cdb2eb5

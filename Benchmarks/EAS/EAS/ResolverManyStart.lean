@@ -28,14 +28,14 @@ theorem resolverManyStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases rev with
   | false =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14497_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨aw1,k1,C1,?_⟩
     simpa only [easBlocks.eas_block_14497_stack, easBlocks.eas_block_14497_memory, hh,
       resolverPreparePC, resolverManyHeaderMemory, resolverManySelectorWord, Reasoning.Theory.writeWord,
       Bool.false_eq_true, if_false, if_true] using rd1
   | true =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15120_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨aw1,k1,C1,?_⟩
     simpa only [easBlocks.eas_block_15120_stack, easBlocks.eas_block_15120_memory, hh,
       resolverPreparePC, resolverManyHeaderMemory, resolverManySelectorWord, Reasoning.Theory.writeWord, if_true] using rd1

@@ -244,7 +244,7 @@ theorem clipperReachTakeBody {σ σ₀ A I} {g : Sat256}
     (by clipper_decode) (by clipper_decode) (by clipper_decode) (by decide)
     (by clipper_decode) (by clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨162⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨162⟩ : UInt256) (by jump_dest))
     (by simp)
   have h222 := RD.selectorSplitTakenPush2 (pc := (⟨163⟩ : UInt256)) (pivot := clipperSelNat 13)
     (tgt := (⟨222⟩ : UInt256))
@@ -252,7 +252,7 @@ theorem clipperReachTakeBody {σ σ₀ A I} {g : Sat256}
     (by clipper_decode) (by clipper_decode) (by clipper_decode) (by decide)
     (by clipper_decode) (by clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨222⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨222⟩ : UInt256) (by jump_dest))
     (by simp)
   have h234 := RD.selectorArmNotTakenPush2 (pc := (⟨223⟩ : UInt256))
     (next := (⟨234⟩ : UInt256)) (sel := clipperSelNat 20)
@@ -276,7 +276,7 @@ theorem clipperReachTakeBody {σ σ₀ A I} {g : Sat256}
     (by clipper_decode) (by clipper_decode) (by clipper_decode) (by decide)
     (by clipper_decode) (by clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨912⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨912⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h912⟩
 
@@ -370,7 +370,7 @@ theorem clipperTakeX_head_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         some (.Push .PUSH2, some (⟨934⟩, 2))
       clipper_decode)
     (by change decode code (⟨929⟩ : UInt256) = some (.JUMPI, .none); clipper_decode)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨934⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨934⟩ : UInt256) (by jump_dest))
     (by
       exact solcDecodeLenCheckOkUnsigned (by
         change (4 : Nat) + 160 ≤ I.calldata.size
@@ -828,7 +828,7 @@ theorem clipperTakeX_offset_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     rw [clipperDecodeBeforeFirstPatch v hpatch (⟨989⟩ : UInt256) (by native_decide)]
     native_decide
   exact ⟨_, _, rd989.jumpiT hd989 (by native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨994⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨994⟩ : UInt256) (by jump_dest))
     (by evm_ov)⟩
 
 theorem clipperTakeX_length_short {σ σ₀ A I} {g : Sat256} {sel : UInt256}
@@ -963,7 +963,7 @@ theorem clipperTakeX_length_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   have rd1012 := rd1007.jumpiT
     (by rw [clipperDecodeBeforeFirstPatch v hpatch _ (by native_decide)]; native_decide)
     (by rw [hgt']; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1012⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1012⟩ : UInt256) (by jump_dest))
     (by evm_ov)
   exact ⟨_, _, by simpa using rd1012⟩
 

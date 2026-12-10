@@ -23,9 +23,9 @@ theorem initializeDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (calldataWord I.calldata 164 :: ⟨160⟩ :: calldataWord I.calldata 164 :: R)
         (poolKeyMemory (poolKeyOfCalldata I.calldata)) aw' rdata σ k' C') := by
   have rd1 := poolManagerBlocks.poolManager_block_4038 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases decodePoolKeyTraceWords v hstack (by omega) hhi hsize
-      (by rw [deployedRuntime_jumps]; jump_dest) rd1 with ⟨hbad, hr⟩ | ⟨hc, aw1, k1, C1, haw1, rd2⟩
+      (by exact poolManagerJumpdest _ rfl rfl) rd1 with ⟨hbad, hr⟩ | ⟨hc, aw1, k1, C1, haw1, rd2⟩
   · exact .inl ⟨fun hh => hbad hh.1, hr⟩
   · by_cases hp : (calldataWord I.calldata 164).toNat < 2^160
     · obtain ⟨k2, C2, rd3⟩ := RD.pack (poolManagerBlocks.poolManager_block_4046_fallthrough
@@ -38,7 +38,7 @@ theorem initializeDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [hclean] at rd3
       exact .inr ⟨hc, hp, aw1, k2, C2, haw1, rd3⟩
     · have rd3 := poolManagerBlocks.poolManager_block_4046_taken (by omega)
-        (addressSubMask_nonzero hp) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (addressSubMask_nonzero hp) rd2
       exact .inl ⟨fun hh => hp hh.2, emptyRevert v (by change R.length+5 ≤ 1024; omega) rd3⟩
 
 end Benchmarks.UniswapV4PoolManager

@@ -31,7 +31,7 @@ theorem safeSignedMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases hv : safeSignedMathValid false x y
     · have rb := uniswapV3Pool_block_12995_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hc, if_pos hv]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       have rout := uniswapV3Pool_block_12989 (immWords := wordsOf (immStore v))
         (by evm_ov) hret rb
       simp only [uniswapV3Pool_block_12989_stack] at rout
@@ -46,7 +46,7 @@ theorem safeSignedMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases hv : safeSignedMathValid true x y
     · have rb := uniswapV3Pool_block_12967_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hc, if_pos hv]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       have rout := uniswapV3Pool_block_12989 (immWords := wordsOf (immStore v))
         (by evm_ov) hret rb
       simp only [uniswapV3Pool_block_12989_stack] at rout

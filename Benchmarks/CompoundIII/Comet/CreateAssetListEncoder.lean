@@ -91,7 +91,7 @@ theorem cometCreateAssetListEncodeAsset {tail : ByteArray} {ee : ExecutionEnv} {
   have hw6 := hload 6 6 (by decide)
   simp only [constructorAssetFieldMemory, Nat.reduceMul, Nat.add_zero] at hw5 hw6
   obtain ⟨aw2, k2, C2, r2⟩ := cometWithExtendedAssetListCreation_block_2150_packed
-    (by omega) (by native_decide) r1
+    (by omega) r1
   simp (disch := decide) only [cometWithExtendedAssetListCreation_block_2150_stack,
     cometWithExtendedAssetListCreation_block_2150_memory,
     constructorAssetFieldMemory, Nat.reduceMul, Nat.add_zero, hwrite, hadd,

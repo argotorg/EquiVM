@@ -46,7 +46,7 @@ theorem midnightTakeEncodeOffer {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
       (writeWord mem (root.toNat + 32) (UInt256.ofNat 32)) = ⟨832⟩ := by
     rw [memLoad_writeWord_preserved mem (root.toNat + 32) (UInt256.ofNat 384)
       (UInt256.ofNat 32) hmem (Or.inl (by change 416 ≤ root.toNat + 32; omega)), hoffer]
-  have rd1 := midnightBlocks.midnight_block_12792 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_12792 (by omega) rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_12792_memory
     memory_fund ha)

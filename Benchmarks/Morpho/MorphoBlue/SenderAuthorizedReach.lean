@@ -41,7 +41,7 @@ theorem morphoSenderAuthorized {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
       uInt256_eq_zero_of_ne (fun he => heq (uInt256_eq_one_eq he))
     obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13096_taken_packed
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
-      (by rw [hm, he]; decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hm, he]; decide) h
     dsimp only [morphoBlocks.morpho_block_13096_taken_stack] at rd1
     rw [hm, he] at rd1
     obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_13132_packed

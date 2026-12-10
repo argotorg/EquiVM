@@ -24,30 +24,30 @@ theorem cometBaseReward {v : CometWithExtendedAssetListImmutables}
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨k1, C1, r1⟩ := cometCheckedMul (v := v)
     (by simp only [List.length_cons]; omega) (baseRewardProduct_lt hp hd)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+    (by exact cometJumpdest v rfl rfl) h
   have r2 := cometWithExtendedAssetList_block_11822 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [cometWithExtendedAssetList_block_11822_stack,
     wordsOf_immStore_trackingIndexScale, wordOfInt_ofNat_toNat] at r2
   have hdiv1 := cometCheckedDiv (v := v) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   by_cases hscale : v.trackingIndexScale ≠ ⟨0⟩
   · rw [if_pos hscale] at hdiv1
     obtain ⟨k3, C3, r3⟩ := hdiv1
     have r4 := cometWithExtendedAssetList_block_11861 (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     simp only [cometWithExtendedAssetList_block_11861_stack,
       wordsOf_immStore_accrualDescaleFactor, wordOfInt_ofNat_toNat] at r4
     have hdiv2 := cometCheckedDiv (v := v) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+      (by exact cometJumpdest v rfl rfl) r4
     by_cases hfactor : v.accrualDescaleFactor ≠ ⟨0⟩
     · rw [if_pos hfactor] at hdiv2
       obtain ⟨k5, C5, r5⟩ := hdiv2
       have r6 := cometWithExtendedAssetList_block_8229 (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+        r5
       by_cases hfit : (baseRewardWord v principal delta).toNat < 2^64
       · rw [if_pos (show BaseRewardValid v principal delta from ⟨hscale, hfactor, hfit⟩)]
         exact cometSafe64 (v := v) (by omega) hfit hvalid r6

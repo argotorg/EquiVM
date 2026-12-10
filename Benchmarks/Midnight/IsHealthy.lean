@@ -40,7 +40,7 @@ theorem midnightIsHealthyBody {σ σ₀ A I} {g : UInt256}
     rw [midnightEntryMemory_size]
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_15446_fallthrough (by simp) hwv rd
-    have rd2 := midnightBlocks.midnight_block_15452 (by simp) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_15452 (by simp) rd1
     have ha2 := memoryAccountingAt rd2 (by memory_account ha)
     have hselector : ¬ 0xac9650d8 = (bytesToWord (I.calldata.toList.take 4)).toNat := by
       rw [calldataSelector_of_selIs hsel]
@@ -57,7 +57,7 @@ theorem midnightIsHealthyBody {σ σ₀ A I} {g : UInt256}
           change I.calldata.size < 2^255 + 4
           omega
         have rd4 := midnightBlocks.midnight_block_15465
-          (by simp only [List.length_cons, List.length_nil]; omega) (by jump_dest) rd3
+          (by simp only [List.length_cons, List.length_nil]; omega) rd3
         rcases midnightHealthInternal (imms := ∅) (g := Sat256.ofUInt256 g)
             (by simp only [List.length_cons, List.length_nil]; omega) hfork hu (by omega)
             (by omega) hfree hm SourceState.init (by jump_dest) rd4 with
@@ -80,7 +80,7 @@ theorem midnightIsHealthyBody {σ σ₀ A I} {g : UInt256}
           | true =>
             exact hr.reEquivExecutionGen hcode hd hdec hsource hs.accounts
               (returnEquiv_of_encode boolTrueReturnEncoding)
-  · have rd1 := midnightBlocks.midnight_block_15446_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_15446_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (isHealthyTransition.params.map Param.name)
         (transitionSignature isHealthyTransition).paramTypes I.calldata with

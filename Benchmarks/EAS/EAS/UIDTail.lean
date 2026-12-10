@@ -44,7 +44,7 @@ theorem easUIDCopy {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have hd : (heap+UInt256.ofNat 153).toNat = heap.toNat+153 := uadd_word_ofNat_toNat heap 153 (by change heap.toNat+153 < 2^256; omega)
   obtain ⟨aw',k',C',rd'⟩ := easCopy v (by simp only [List.length_cons]; omega)
     (by rw [hl]; change a.data.size+31 < 2^256; omega)
-    (by cases site <;> rw [easPatchedValidJumps v] <;> simp only [uidCopyReturnPC] <;> jump_dest) rd
+    (by cases site <;> simp only [uidCopyReturnPC] <;> exact easJumpdest v rfl rfl) rd
   have he : (UInt256.ofNat a.data.size+(heap+UInt256.ofNat 153)).toNat = heap.toNat+153+a.data.size := by
     rw [u256_add_comm,uadd_word_ofNat_toNat _ _ (by rw [hd]; change heap.toNat+153+a.data.size < 2^256; omega),hd]
   refine ⟨aw',k',C',?_⟩
@@ -68,13 +68,13 @@ theorem easUIDTail {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     obtain ⟨aw',k',C',rd'⟩ := easBlocks.eas_block_8374_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨aw',k',C',?_⟩
     simpa only [easBlocks.eas_block_8374_stack,easBlocks.eas_block_8374_memory,word_add_sub_left,
       uidLengthWord _ hl,uidAllocateWord,uidMask224,he,← writeWord_as_write,uidHashPC,uidMemory] using rd'
   | many s1 s2 s3 s4 s5 s6 =>
     obtain ⟨aw',k',C',rd'⟩ := easBlocks.eas_block_10590_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨aw',k',C',?_⟩
     simpa only [easBlocks.eas_block_10590_stack,easBlocks.eas_block_10590_memory,word_add_sub_left,
       uidLengthWord _ hl,uidAllocateWord,uidMask224,he,← writeWord_as_write,uidHashPC,uidMemory] using rd'

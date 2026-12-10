@@ -42,17 +42,17 @@ theorem easDefaultArrayFill {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have hi : (UInt256.ofNat (32*i)).toNat = 32*i := ulit_toNat' _ (by change 32*i < 2^256; omega)
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_7615_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [ult_one (by rw [hi,hn]; omega)]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_7627_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by simp only [List.length_cons]; omega) r1
     have hf : (UInt256.ofNat free).toNat = free := ulit_toNat' _ (by change free < 2^256; omega)
     have hnext : allocateNext free 320 = free+320 := fixedAllocation_next .bytes320 hh
     by_cases hg : free+320 ≤ 2^64-1
     · obtain ⟨a3,k3,C3,r3⟩ := easDefaultAttestation_ok (heap := UInt256.ofNat free) v
         (by simp only [List.length_cons]; omega) hheap
-        (by rw [hf,hnext]; exact ⟨hg,by omega⟩) (by rw [easPatchedValidJumps v]; jump_dest) r2
+        (by rw [hf,hnext]; exact ⟨hg,by omega⟩) (by exact easJumpdest v rfl rfl) r2
       obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_7638_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+        (by simp only [List.length_cons]; omega) r3
       have hslot : ((base+UInt256.ofNat (32*i))+UInt256.ofNat 32).toNat = base.toNat+32+32*i := by
         have hadd := uadd_word_ofNat_toNat base (32*i) (by change base.toNat+32*i < 2^256; omega)
         rw [uadd_word_ofNat_toNat _ 32 (by rw [hadd]; change base.toNat+32*i+32 < 2^256; omega),hadd]

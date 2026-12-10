@@ -57,9 +57,9 @@ theorem safeByteBufferCopyLoopAfter (words : List UInt256)
       have hlt : UInt256.lt (UInt256.ofNat i) (UInt256.ofNat len) = ⟨1⟩ :=
         ult_one (by rw [ulit_toNat' i (by omega), ulit_toNat' len (by omega)]; exact hi')
       have h₁ := safeRuntime_block_7384_taken (by omega)
-        (by rw [hlt]; decide) (by jump_dest) h
+        (by rw [hlt]; decide) h
       obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_7416_packed (by simp; omega)
-        (by jump_dest) h₁
+        h₁
       have hinc : UInt256.ofNat i + UInt256.ofNat 32 = UInt256.ofNat (i + 32) := by
         rw [u256_add_comm]
         exact u256_32_add_ofNat i

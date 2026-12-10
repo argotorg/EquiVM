@@ -69,7 +69,7 @@ theorem midnightTakeMarketTotal {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
     obtain ⟨k1, C1, hc1, rd1⟩ := midnightCheckedAdd_mono
       (by simp only [List.length_cons]; omega) hadd (by jump_dest) rd
     have rd2 := midnightBlocks.midnight_block_12561
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     by_cases hsub : decrease.toNat ≤ (marketBalanceWord evm id 0 + increase).toNat
     · have he : evalExpr? config frame evm takeMarketTotalExpr =
           .ok (.int (takeMarketTotalValue evm id increase decrease).toNat) :=
@@ -80,7 +80,7 @@ theorem midnightTakeMarketTotal {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
       obtain ⟨k3, C3, hc3, rd3⟩ := midnightCheckedSub_mono
         (by simp only [List.length_cons]; omega) hsub (by jump_dest) rd2
       have rd4 := midnightBlocks.midnight_block_4204
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       by_cases h128 : (takeMarketTotalValue evm id increase decrease).toNat < 2^128
       · obtain ⟨k5, C5, hc5, rd5⟩ := midnightToUint128_mono
           (by simp only [List.length_cons]; omega) h128 (by jump_dest) rd4

@@ -156,7 +156,7 @@ theorem flopperTickX_toLotStoreStart
   obtain ⟨_, _, rd4558⟩ := RD.flopperCheckedMulReturns
     (R := [tickOneWord, id, ⟨334⟩, sel])
     (hRlen := by simp)
-    (hret := by native_decide)
+    (hret := by jump_dest)
     (hfit := by simpa [id] using hmulFit)
     rd4674
   exact ⟨_, _, rd4558⟩

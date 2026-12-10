@@ -55,7 +55,7 @@ theorem midnightTakeTradeGuards {credit : Nat} {I : ExecutionEnv} {g : Sat256}
         (by simpa only [hs.env] using hm) hreduce, _, _, _, ha3, rd3⟩
     · rw [if_neg hreduce] at rd2
       have rd3 := midnightBlocks.midnight_block_12228_taken
-        (by simp only [List.length_cons]; omega) (by decide) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) (by decide) rd2
       simp only [midnightBlocks.midnight_block_12228_taken_stack] at rd3
       exact Or.inl ⟨takeTradeGuardsSourceRevert hf.offerValue hi hd (fun h ↦ hreduce h.2),
         midnightBlocks.midnight_block_14387 (by simp only [List.length_cons]; omega) rd3⟩

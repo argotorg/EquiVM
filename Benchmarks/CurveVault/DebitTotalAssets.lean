@@ -41,7 +41,7 @@ theorem vaultDebitTotalAssets (isWithdraw : Bool) {I : ExecutionEnv} {g : Sat256
   have hbody : (vaultDebitFunction isWithdraw).body.drop (if isWithdraw then 0 else 1) =
       .internalCall "_total_assets" [] "total_assets" ::
         (vaultDebitFunction isWithdraw).body.drop (if isWithdraw then 1 else 2) := by cases isWithdraw <;> rfl
-  rcases vaultTotalAssetsRoutine hs (by omega) (by cases isWithdraw <;> native_decide) h with
+  rcases vaultTotalAssetsRoutine hs (by omega) (by cases isWithdraw <;> exact vaultJumpdest rfl rfl) h with
     ⟨evm1, σ1, calleeLocals, a, b, c, aw1, out, k1, C1, hcallee, hs1, rdNext⟩ | ⟨hcallee, hrev⟩
   swap
   · refine Or.inr ⟨?_, hrev⟩

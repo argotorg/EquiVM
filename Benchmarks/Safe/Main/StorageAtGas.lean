@@ -38,7 +38,7 @@ theorem safeStorageAtBodyCost {I g s0 σ k C aw mem rdata}
   have h13 := h12.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
   have h14 := h13.add (by native_decide) (by evm_ov)
   have h15 := h14.push2 (UInt256.ofNat 3131) (by native_decide) (by evm_ov)
-  have h16 := h15.jump (by native_decide) (by jump_dest) (by evm_ov)
+  have h16 := h15.jump (by native_decide) (by exact safeJumpdest rfl rfl) (by evm_ov)
   exact ⟨_, _, by omega, h16⟩
 
 theorem safeStorageAtStepCost {I g s0 σ k C aw mem rdata}

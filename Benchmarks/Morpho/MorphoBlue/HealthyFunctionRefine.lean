@@ -78,7 +78,7 @@ theorem morphoHealthyFunctionRefine {v : MorphoImmutables} {ee : ExecutionEnv} {
       have hsize3 : 288 ≤ (accrueCallMem (writeWord (supplyPositionMem p.id account mem) fp.toNat oraclePriceSelectorWord) out' fp).size :=
         le_trans hsize hp3.size
       have href := morphoHealthyPriceRefine (v := v) p imms (by change R.length + 1 + 32 ≤ 1024; omega)
-        hc hs' hparams3 hsize3 (by rw [morphoPatchedValidJumps v]; jump_dest) rd3
+        hc hs' hparams3 hsize3 (morphoJumpdest v rfl rfl) rd3
       cases href with
       | reverted he hr =>
         exact .reverted (ExecFuncBody.execBlockRevert (pref.run (ExecBlock.consNormal hecall

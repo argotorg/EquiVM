@@ -66,7 +66,7 @@ theorem poolSwapIterationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} 
     obtain ⟨k3, C3, hC3, rd3⟩ := hnormal
     have rd4 := poolManagerBlocks.poolManager_block_19964
       (by change R.length+7+6 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     simp only [poolManagerBlocks.poolManager_block_19964_stack] at rd4
     have hmFinal := hmComputed.accounting evm id fee protocol
     refine ⟨_, _, _, _, by omega, rd4, hmFinal,

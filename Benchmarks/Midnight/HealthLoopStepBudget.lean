@@ -50,7 +50,7 @@ theorem midnightHealthLoopStep_budget {I : ExecutionEnv} {g : Sat256} {s0 evm : 
     (by simp only [List.length_cons]; omega)
     (by rw [uint128Mask_computed, hclean]; exact isZero_eq_zero_of_ne hnonzero) rd
   have rd2 := midnightBlocks.midnight_block_19863
-    (by omega) hfork (by jump_dest) rd1
+    (by omega) hfork rd1
   simp only [midnightBlocks.midnight_block_19863_stack, hm.arrayPtr] at rd2
   have hb2 := transferBudgetAt (root := budgetRoot) (credit := credit) rd2
     (by transfer_budget hb)
@@ -122,7 +122,7 @@ theorem midnightHealthLoopStep_budget {I : ExecutionEnv} {g : Sat256} {s0 evm : 
       rw [ult_zero (by rw [hm.length, hcount]; omega)]
       decide
     have rd3 := midnightBlocks.midnight_block_19460_taken
-      (by simp only [List.length_cons]; omega) hcond (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) hcond rd2
     have hrev := midnightBlocks.midnight_block_19161
       (by simp only [List.length_cons]; omega) rd3
     exact Or.inl ⟨ExecBlock.consNormal hs1 (ExecBlock.consRevert

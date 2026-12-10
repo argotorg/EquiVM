@@ -41,8 +41,7 @@ theorem midnightPositionUpdateDecrease_budget {I : ExecutionEnv} {g : Sat256} {s
   by_cases hcredit : credit.toNat ≤ oldCredit.toNat
   · obtain ⟨k2, C2, hc2, rd2⟩ := midnightCheckedSub128_mono (by simp only [List.length_cons]; omega)
       (low128_lt _) hc hcredit (by jump_dest) rd1
-    have rd3 := midnightBlocks.midnight_block_23714 (by simp only [List.length_cons]; omega)
-      (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_23714 (by simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_23714_stack] at rd3
     by_cases hpending : pending.toNat ≤ oldPending.toNat
     · obtain ⟨k4, C4, hc4, rd4⟩ := midnightCheckedSub128_mono (by simp only [List.length_cons]; omega)

@@ -22,13 +22,13 @@ theorem safeExectransactionBodyCore
     hdispatch exectransactionSelectorBytes (by decide)
   obtain ⟨k, C, hentry⟩ := safeReachEntry (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
     (g := Sat256.ofUInt256 g) ⟨0x6a761202⟩ 0 ⟨1050⟩ hcode hsize hlong hword (by native_decide)
-  have hdecode := safeRuntime_block_1050 (by simp) (by jump_dest) hentry
+  have hdecode := safeRuntime_block_1050 (by simp) hentry
   let evm := initState σ σ₀ (.ofUInt256 g) A I
   cases hdec : decodeCalldata execTransactionNames execTransactionTypes I.calldata with
   | none =>
     have hr : RDrev fork safeBytecode (.ofUInt256 g) evm := by
       obtain hr | ⟨dataLen, sigLen, _, _, _, hb, _, _, _⟩ :=
-        safeDecodeExecTransactionEvidence hdecode hlong hsize (by simp) (by jump_dest)
+        safeDecodeExecTransactionEvidence hdecode hlong hsize (by simp) (by exact safeJumpdest rfl rfl)
       · exact hr
       rw [decodeExecTransactionValid hb] at hdec
       cases hdec
@@ -43,9 +43,9 @@ theorem safeExectransactionBodyCore
       hdec
     by_cases hvalid : sigLen ≤ 2 ^ 64 - 192 ∧ (calldataWord I.calldata 100).toNat < 2
     · obtain ⟨aw', k', C', h₁⟩ := safeDecodeExecTransactionValid hdecode hb hvalid.2 hvalid.1
-        (by simp) (by jump_dest)
+        (by simp) (by exact safeJumpdest rfl rfl)
       have h₂ := safeRuntime_block_1064 (by simp [execTransactionDecodedStack])
-        (by jump_dest) h₁
+        h₁
       obtain ⟨hr, hs⟩ | ⟨hr, hs⟩ | ⟨frame', evm', σ', z, hs, he', ha', hw', hr⟩ :=
         safeExecTransactionBodyTrace evm h₂ rfl rfl rfl hb hvalid.2 hvalid.1 (by simp)
       · exact RDrev.reEquivElim hcode hr fun _ _ hΞ ↦
@@ -57,7 +57,7 @@ theorem safeExectransactionBodyCore
             (.success hΞ rfl ha'.symm (.abi (returnEquiv_of_encode (boolReturnEncoding z))))
     · have hr : RDrev fork safeBytecode (.ofUInt256 g) evm := by
         obtain hr | ⟨dataLen', sigLen', _, _, _, hb', ho', hn', _⟩ :=
-          safeDecodeExecTransactionEvidence hdecode hlong hsize (by simp) (by jump_dest)
+          safeDecodeExecTransactionEvidence hdecode hlong hsize (by simp) (by exact safeJumpdest rfl rfl)
         · exact hr
         have heq : sigLen = sigLen' := by
           have ht := congrArg UInt256.toNat (hb.sigWord.symm.trans hb'.sigWord)

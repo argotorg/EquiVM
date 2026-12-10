@@ -39,7 +39,7 @@ theorem swapWrapperBodyCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State} 
   rcases poolSwapCallCorrect (f := f1) v (by change R.length+13+36 ≤ 1024; omega) hI hσ0 hf
       (evalLocalValue (store_get_self _ _ _)) (evalLocalValue hparams1)
       hm hparams hb hfit hfree hspacing hlimit hoverride hpaid
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) "__c0" h with hog | ⟨result, hcall, htrace⟩
+      (by exact poolManagerJumpdest v rfl rfl) "__c0" h with hog | ⟨result, hcall, htrace⟩
   · exact .inl hog
   cases result with
   | returned cf post values =>

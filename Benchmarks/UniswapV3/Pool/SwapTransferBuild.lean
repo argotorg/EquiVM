@@ -34,7 +34,7 @@ theorem swapPaymentGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have rr := uniswapV3Pool_block_4526_taken (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 13 ≤ 1024; omega)
       (by change UInt256.isZero a.zeroForOne.toUInt256 ≠ _; rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     refine ⟨k + 10, C + 33, ?_⟩
     simpa only [uniswapV3Pool_block_4526_taken_stack, swapPaymentWords, swapLoopWords,
       swapWords, List.cons_append, List.nil_append, swapTransferEntry, hz,
@@ -75,12 +75,12 @@ theorem swapTransferBuildX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by change R.length + 7 + 8 ≤ 1024; omega) (by rw [hcmp, if_pos hneg]; rfl) rd
       have r2 := uniswapV3Pool_block_4849 (immWords := wordsOf (immStore v))
         (by change R.length + 1 + 17 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+        r1
       simp only [uniswapV3Pool_block_4849_stack, wordsOf_immStore_token0] at r2
       exact Or.inr ⟨hneg, _, _, r2⟩
     · have r1 := uniswapV3Pool_block_4839_taken (immWords := wordsOf (immStore v))
         (by change R.length + 7 + 8 ≤ 1024; omega) (by rw [hcmp, if_neg hneg]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       exact Or.inl ⟨hneg, _, _, r1⟩
   · simp only [if_true] at hcmp ⊢
     by_cases hneg : amount1 < 0
@@ -88,12 +88,12 @@ theorem swapTransferBuildX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by change R.length + 8 + 7 ≤ 1024; omega) (by rw [hcmp, if_pos hneg]; rfl) rd
       have r2 := uniswapV3Pool_block_4547 (immWords := wordsOf (immStore v))
         (by change R.length + 1 + 17 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+        r1
       simp only [uniswapV3Pool_block_4547_stack, wordsOf_immStore_token1] at r2
       exact Or.inr ⟨hneg, _, _, r2⟩
     · have r1 := uniswapV3Pool_block_4538_taken (immWords := wordsOf (immStore v))
         (by change R.length + 8 + 7 ≤ 1024; omega) (by rw [hcmp, if_neg hneg]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       exact Or.inl ⟨hneg, _, _, r1⟩
 
 end Benchmarks.UniswapV3.Pool

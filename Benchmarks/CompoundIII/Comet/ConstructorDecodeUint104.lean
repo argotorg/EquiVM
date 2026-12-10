@@ -24,7 +24,7 @@ theorem cometConstructorDecodeUint104 {σ σ₀ A I} {g : Sat256} {c : Construct
       UInt256.ofNat (constructorRecordBase c)]
       (constructorScalarMemory c 19) aw' ByteArray.empty σ k' C' := by
   have s17 := cometWithExtendedAssetListCreation_block_462 (by change 8 ≤ 1024; decide)
-    (by native_decide) h
+    h
   have hm17 : cometWithExtendedAssetListCreation_block_462_memory
       (mem := constructorScalarMemory c 16) (x0 := constructorRecordWord c 16)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 17 := by
@@ -41,9 +41,9 @@ theorem cometConstructorDecodeUint104 {σ σ₀ A I} {g : Sat256} {c : Construct
     (constructorScalarMemory_loadScalar c 17 17 (by decide) hsize)
     (show (constructorRecordWord c 17).toNat < 2^104 from
       constructorUintScalar_canonical ⟨104, by decide⟩ c.baseMinForRewards)
-    (by native_decide) s17
+    (by exact cometCreationJumpdest rfl rfl) s17
   have s18 := cometWithExtendedAssetListCreation_block_485 (by change 8 ≤ 1024; decide)
-    (by native_decide) r17
+    r17
   have hm18 : cometWithExtendedAssetListCreation_block_485_memory
       (mem := constructorScalarMemory c 17) (x0 := constructorRecordWord c 17)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 18 := by
@@ -60,9 +60,9 @@ theorem cometConstructorDecodeUint104 {σ σ₀ A I} {g : Sat256} {c : Construct
     (constructorScalarMemory_loadScalar c 18 18 (by decide) hsize)
     (show (constructorRecordWord c 18).toNat < 2^104 from
       constructorUintScalar_canonical ⟨104, by decide⟩ c.baseBorrowMin)
-    (by native_decide) s18
+    (by exact cometCreationJumpdest rfl rfl) s18
   have s19 := cometWithExtendedAssetListCreation_block_508 (by change 8 ≤ 1024; decide)
-    (by native_decide) r18
+    r18
   have hm19 : cometWithExtendedAssetListCreation_block_508_memory
       (mem := constructorScalarMemory c 18) (x0 := constructorRecordWord c 18)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 19 := by
@@ -79,7 +79,7 @@ theorem cometConstructorDecodeUint104 {σ σ₀ A I} {g : Sat256} {c : Construct
     (constructorScalarMemory_loadScalar c 19 19 (by decide) hsize)
     (show (constructorRecordWord c 19).toNat < 2^104 from
       constructorUintScalar_canonical ⟨104, by decide⟩ c.targetReserves)
-    (by native_decide) s19
+    (by exact cometCreationJumpdest rfl rfl) s19
   exact ⟨_, _, _, r19⟩
 
 end Benchmarks.CompoundIII.Comet

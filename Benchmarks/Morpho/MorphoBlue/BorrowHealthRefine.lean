@@ -49,7 +49,7 @@ theorem morphoBorrowHealthRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
   have heargs := marketTransferHealthy_args hl1 imms evm
   have hf := morphoHealthyFunctionRefine (v := v) p imms
     (by change R.length + 13 + 33 ≤ 1024; omega) ha hc hs hm (by decide) hparams hsize hbefore
-    (by rw [morphoPatchedValidJumps v]; jump_dest) h
+    (morphoJumpdest v rfl rfl) h
   cases hf with
   | reverted he hr =>
     exact .reverted (ab.reverts (internalCallFunctionRevert (callee := healthyFunction) heargs rfl rfl he)) hr

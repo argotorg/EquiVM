@@ -37,7 +37,7 @@ theorem safeByteBufferCopyLoopAfter (words : List UInt256)
         (by
           rw [ult_zero (by
             rw [ulit_toNat' i (by omega), ulit_toNat' len (by omega)]; omega)]
-          decide) (by jump_dest) h
+          decide) h
       simpa only [List.length_nil, Nat.mul_zero, Nat.add_zero, writeWords] using
         (show ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨9648⟩ _ mem aw' rdata σ k' C' from
           ⟨_, _, _, h₁⟩)
@@ -63,7 +63,7 @@ theorem safeByteBufferCopyLoopAfter (words : List UInt256)
         ult_one (by rw [ulit_toNat' i (by omega), ulit_toNat' len (by omega)]; exact hi')
       have h₁ := safeRuntime_block_9620_fallthrough (by simp only [List.length_cons]; omega) (by rw [hlt]; decide) h
       obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_9629_packed (by simp; omega)
-        (by jump_dest) h₁
+        h₁
       have hinc : UInt256.ofNat 32 + UInt256.ofNat i = UInt256.ofNat (i + 32) :=
         u256_32_add_ofNat i
       simp only [safeRuntime_block_9629_stack, safeRuntime_block_9629_memory,

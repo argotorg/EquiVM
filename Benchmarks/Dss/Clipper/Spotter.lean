@@ -147,7 +147,7 @@ theorem clipperReachSpotterBody {σ σ₀ A I} {g : Sat256}
         change decode code (selArmJumpiPc (⟨32⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256) (by jump_dest))
     (by simp)
   have h272 := RD.selectorSplitNotTakenPush2 (fork := fork) (pc := (⟨261⟩ : UInt256))
     (next := (⟨272⟩ : UInt256)) (pivot := clipperSelNat 9)
@@ -199,7 +199,7 @@ theorem clipperReachSpotterBody {σ σ₀ A I} {g : Sat256}
         change decode code (selArmJumpiPc (⟨272⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨331⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨331⟩ : UInt256) (by jump_dest))
     (by simp)
   have h343 := RD.selectorArmNotTakenPush2 (pc := (⟨332⟩ : UInt256))
     (next := (⟨343⟩ : UInt256)) (sel := clipperSelNat 9)
@@ -251,7 +251,7 @@ theorem clipperReachSpotterBody {σ σ₀ A I} {g : Sat256}
         change decode code (selArmJumpiPc (⟨343⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨708⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨708⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h708⟩
 
@@ -295,16 +295,8 @@ theorem clipperSpotterSlotGetterWf (v : ClipperImmutables) {code : ByteArray}
 theorem clipperJumpDest3128 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
     (D_J code 0).contains (⟨3128⟩ : UInt256) = true := by
-  apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 4000) hpatch
-  unfold patches patchesFrom offsets immValues
-  simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-  cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-  | none =>
-      simp [hIlk]
-      native_decide
-  | some bs =>
-      simp [hIlk]
-      native_decide
+  rw [clipperPatchedValidJumps hpatch]
+  jump_dest
 
 theorem clipperSpotterBody (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code)
@@ -338,7 +330,7 @@ theorem clipperSpotterBody (v : ClipperImmutables) {code : ByteArray}
     (slot := (⟨3⟩ : UInt256)) (returnPc := (⟨716⟩ : UInt256))
     hcode (clipperDispatch_spotter hsel) (clipperDecode_spotter hsz) hreach
     (clipperSpotterGetterEntryWf v hpatch) (clipperSpotterSlotGetterWf v hpatch) hroutine
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨716⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨716⟩ : UInt256) (by jump_dest))
     (clipperReturnAddress716Wf v hpatch) (by rfl) hbody
 
 end Benchmarks.Dss.Clipper

@@ -36,10 +36,10 @@ theorem morphoExtSloadsReadStep {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
       UInt256.toNat_ofNat_of_lt hnf]; exact hi)
   have rd0 := morphoBlocks.morpho_block_6955_taken (immWords := wordsOf (immStore v))
     (by simp only [extSloadsReadStack, List.append, List.length_cons, List.length_append, List.length_nil, Nat.zero_add]; omega)
-    (by rw [hlt]; decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by rw [hlt]; decide) h
   have rd1 := morphoBlocks.morpho_block_7029 (immWords := wordsOf (immStore v))
     (by change R.length + 12 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+    rd0
   have hne : UInt256.eq (UInt256.ofNat i)
       (UInt256.ofNat 115792089237316195423570985008687907853269984665640564039457584007913129639935) =
       UInt256.ofNat 0 := by
@@ -54,13 +54,13 @@ theorem morphoExtSloadsReadStep {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
     (by change R.length + 13 ≤ 1024; omega) hne rd1
   have rd3 := morphoBlocks.morpho_block_13091 (immWords := wordsOf (immStore v))
     (by change R.length + 12 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (morphoJumpdest v rfl rfl) rd2
   have rd4 := morphoBlocks.morpho_block_7043_fallthrough (immWords := wordsOf (immStore v))
     (by change R.length + 12 ≤ 1024; omega) (by rw [hlt]; rfl) rd3
   obtain ⟨aw', k', C', rd5⟩ := morphoBlocks.morpho_block_7053_packed
     (immWords := wordsOf (immStore v))
     (by change R.length + 12 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   have hinc : UInt256.ofNat 1 + UInt256.ofNat i = UInt256.ofNat (i + 1) := by
     rw [ofNat_add_words, Nat.add_comm]
   have hsh : UInt256.shiftLeft (UInt256.ofNat (i + 1)) (UInt256.ofNat 5) =

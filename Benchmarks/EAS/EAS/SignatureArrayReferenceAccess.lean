@@ -44,17 +44,17 @@ theorem easSignatureArrayReferenceAccess {ee : ExecutionEnv} {g : Sat256} {s0 : 
           easBlocks.eas_block_6153_fallthrough_stack,easBlocks.eas_block_6105_fallthrough_stack,
           delegatedBatchArray,u256_add_comm (UInt256.ofNat 32)] using r4
       · obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_6172_taken_packed (immWords := wordsOf (immStore v))
-          (by omega) he (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+          (by omega) he r2
         exact ⟨fun h => (he h.2.2).elim,fun _ => easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
           (by simp only [easBlocks.eas_block_6172_taken_stack,List.length_cons]; omega) r3⟩
     · obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_6153_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (by rw [ugt_one (by change 18446744073709551615 < (calldataWord ee.calldata (delegatedBatchArray ee.calldata root 64).toNat).toNat; omega)]; decide)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact ⟨fun h => (hlen h.2.1).elim,fun _ => easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_6153_taken_stack,List.length_cons]; omega) r2⟩
   · obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_6105_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [hneg]; exact href)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨fun h => (href h.1).elim,fun _ => easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_6105_taken_stack,List.length_cons]; omega) r1⟩
 

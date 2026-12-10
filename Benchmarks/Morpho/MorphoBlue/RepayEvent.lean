@@ -56,7 +56,7 @@ theorem morphoRepayStoreEvent {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
   · rw [if_neg hz]
     obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_10767_taken_packed
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 15 ≤ 1024; omega) hperm hz
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [morphoBlocks.morpho_block_10767_taken_memory] at rd1
     change RD fork _ _ _ _ _ _
       (twoWordEventMem (twoWordHashMem id (UInt256.ofNat 3) mem)

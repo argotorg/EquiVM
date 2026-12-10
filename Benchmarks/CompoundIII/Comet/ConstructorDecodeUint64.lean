@@ -24,7 +24,7 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
       UInt256.ofNat (constructorRecordBase c)]
       (constructorScalarMemory c 16) aw' ByteArray.empty σ k' C' := by
   have s5 := cometWithExtendedAssetListCreation_block_193 (by change 8 ≤ 1024; decide)
-    (by native_decide) h
+    h
   have hm5 : cometWithExtendedAssetListCreation_block_193_memory
       (mem := constructorScalarMemory c 4) (x0 := constructorRecordWord c 4)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 5 := by
@@ -41,9 +41,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 5 5 (by decide) hsize)
     (show (constructorRecordWord c 5).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.supplyKink)
-    (by native_decide) s5
+    (by exact cometCreationJumpdest rfl rfl) s5
   have s6 := cometWithExtendedAssetListCreation_block_214 (by change 8 ≤ 1024; decide)
-    (by native_decide) r5
+    r5
   have hm6 : cometWithExtendedAssetListCreation_block_214_memory
       (mem := constructorScalarMemory c 5) (x0 := constructorRecordWord c 5)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 6 := by
@@ -60,9 +60,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 6 6 (by decide) hsize)
     (show (constructorRecordWord c 6).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.supplyPerYearInterestRateSlopeLow)
-    (by native_decide) s6
+    (by exact cometCreationJumpdest rfl rfl) s6
   have s7 := cometWithExtendedAssetListCreation_block_235 (by change 8 ≤ 1024; decide)
-    (by native_decide) r6
+    r6
   have hm7 : cometWithExtendedAssetListCreation_block_235_memory
       (mem := constructorScalarMemory c 6) (x0 := constructorRecordWord c 6)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 7 := by
@@ -79,9 +79,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 7 7 (by decide) hsize)
     (show (constructorRecordWord c 7).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.supplyPerYearInterestRateSlopeHigh)
-    (by native_decide) s7
+    (by exact cometCreationJumpdest rfl rfl) s7
   have s8 := cometWithExtendedAssetListCreation_block_256 (by change 8 ≤ 1024; decide)
-    (by native_decide) r7
+    r7
   have hm8 : cometWithExtendedAssetListCreation_block_256_memory
       (mem := constructorScalarMemory c 7) (x0 := constructorRecordWord c 7)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 8 := by
@@ -98,9 +98,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 8 8 (by decide) hsize)
     (show (constructorRecordWord c 8).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.supplyPerYearInterestRateBase)
-    (by native_decide) s8
+    (by exact cometCreationJumpdest rfl rfl) s8
   have s9 := cometWithExtendedAssetListCreation_block_278 (by change 8 ≤ 1024; decide)
-    (by native_decide) r8
+    r8
   have hm9 : cometWithExtendedAssetListCreation_block_278_memory
       (mem := constructorScalarMemory c 8) (x0 := constructorRecordWord c 8)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 9 := by
@@ -117,9 +117,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 9 9 (by decide) hsize)
     (show (constructorRecordWord c 9).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.borrowKink)
-    (by native_decide) s9
+    (by exact cometCreationJumpdest rfl rfl) s9
   have s10 := cometWithExtendedAssetListCreation_block_301 (by change 8 ≤ 1024; decide)
-    (by native_decide) r9
+    r9
   have hm10 : cometWithExtendedAssetListCreation_block_301_memory
       (mem := constructorScalarMemory c 9) (x0 := constructorRecordWord c 9)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 10 := by
@@ -136,9 +136,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 10 10 (by decide) hsize)
     (show (constructorRecordWord c 10).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.borrowPerYearInterestRateSlopeLow)
-    (by native_decide) s10
+    (by exact cometCreationJumpdest rfl rfl) s10
   have s11 := cometWithExtendedAssetListCreation_block_324 (by change 8 ≤ 1024; decide)
-    (by native_decide) r10
+    r10
   have hm11 : cometWithExtendedAssetListCreation_block_324_memory
       (mem := constructorScalarMemory c 10) (x0 := constructorRecordWord c 10)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 11 := by
@@ -155,9 +155,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 11 11 (by decide) hsize)
     (show (constructorRecordWord c 11).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.borrowPerYearInterestRateSlopeHigh)
-    (by native_decide) s11
+    (by exact cometCreationJumpdest rfl rfl) s11
   have s12 := cometWithExtendedAssetListCreation_block_347 (by change 8 ≤ 1024; decide)
-    (by native_decide) r11
+    r11
   have hm12 : cometWithExtendedAssetListCreation_block_347_memory
       (mem := constructorScalarMemory c 11) (x0 := constructorRecordWord c 11)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 12 := by
@@ -174,9 +174,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 12 12 (by decide) hsize)
     (show (constructorRecordWord c 12).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.borrowPerYearInterestRateBase)
-    (by native_decide) s12
+    (by exact cometCreationJumpdest rfl rfl) s12
   have s13 := cometWithExtendedAssetListCreation_block_370 (by change 8 ≤ 1024; decide)
-    (by native_decide) r12
+    r12
   have hm13 : cometWithExtendedAssetListCreation_block_370_memory
       (mem := constructorScalarMemory c 12) (x0 := constructorRecordWord c 12)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 13 := by
@@ -193,9 +193,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 13 13 (by decide) hsize)
     (show (constructorRecordWord c 13).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.storeFrontPriceFactor)
-    (by native_decide) s13
+    (by exact cometCreationJumpdest rfl rfl) s13
   have s14 := cometWithExtendedAssetListCreation_block_393 (by change 8 ≤ 1024; decide)
-    (by native_decide) r13
+    r13
   have hm14 : cometWithExtendedAssetListCreation_block_393_memory
       (mem := constructorScalarMemory c 13) (x0 := constructorRecordWord c 13)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 14 := by
@@ -212,9 +212,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 14 14 (by decide) hsize)
     (show (constructorRecordWord c 14).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.trackingIndexScale)
-    (by native_decide) s14
+    (by exact cometCreationJumpdest rfl rfl) s14
   have s15 := cometWithExtendedAssetListCreation_block_416 (by change 8 ≤ 1024; decide)
-    (by native_decide) r14
+    r14
   have hm15 : cometWithExtendedAssetListCreation_block_416_memory
       (mem := constructorScalarMemory c 14) (x0 := constructorRecordWord c 14)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 15 := by
@@ -231,9 +231,9 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 15 15 (by decide) hsize)
     (show (constructorRecordWord c 15).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.baseTrackingSupplySpeed)
-    (by native_decide) s15
+    (by exact cometCreationJumpdest rfl rfl) s15
   have s16 := cometWithExtendedAssetListCreation_block_439 (by change 8 ≤ 1024; decide)
-    (by native_decide) r15
+    r15
   have hm16 : cometWithExtendedAssetListCreation_block_439_memory
       (mem := constructorScalarMemory c 15) (x0 := constructorRecordWord c 15)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 16 := by
@@ -250,7 +250,7 @@ theorem cometConstructorDecodeUint64 {σ σ₀ A I} {g : Sat256} {c : Constructo
     (constructorScalarMemory_loadScalar c 16 16 (by decide) hsize)
     (show (constructorRecordWord c 16).toNat < 2^64 from
       constructorUintScalar_canonical ⟨64, by decide⟩ c.baseTrackingBorrowSpeed)
-    (by native_decide) s16
+    (by exact cometCreationJumpdest rfl rfl) s16
   exact ⟨_, _, _, r16⟩
 
 end Benchmarks.CompoundIII.Comet

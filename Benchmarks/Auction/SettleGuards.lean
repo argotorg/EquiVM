@@ -57,7 +57,7 @@ theorem settleNotStartedError {I g s0 R mem aw rdata acc k C}
     (word := ⟨0x20bab1ba34b7b7103430b9b713ba103132b3bab7⟩) (shift := ⟨97⟩)
     (op := .PUSH20) (width := 20) h (by
       unfold shortErrorWf errorHeaderWf errorWordTailWf
-      native_decide) (by decide) hov
+      jump_dest) (by decide) hov
   exact auctionErrorRevert hr (by omega)
 
 theorem settleAlreadySettledError {I g s0 R mem aw rdata acc k C}
@@ -85,7 +85,7 @@ theorem settleNotEndedError {I g s0 R mem aw rdata acc k C}
   obtain ⟨_, _, _, _, _, hr⟩ := literalError (ret := ⟨994⟩) (len := ⟨24⟩)
     (word := ⟨0x41756374696f6e206861736e277420636f6d706c657465640000000000000000⟩) h (by
       unfold literalErrorWf errorHeaderWf errorWordTailWf
-      native_decide) hov
+      jump_dest) hov
   exact auctionErrorRevert hr (by omega)
 
 theorem settleNotStarted {I g s0 s ptr ret R mem aw rdata acc k C}

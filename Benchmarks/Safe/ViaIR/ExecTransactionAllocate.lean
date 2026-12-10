@@ -46,13 +46,13 @@ theorem safeCalldataBufferAllocateEvidence (len : Nat)
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have hround : ABI.paddedSize (32 + ABI.paddedSize len) =
       32 + ABI.paddedSize len := by unfold ABI.paddedSize; omega
-  have h₁ := safeRuntime_block_7208 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_7208 (by simp; omega) h
   have h₂ := safeRuntime_block_7181_fallthrough (by simp; omega) (by
     rw [hmax, ugt_zero (by rw [ht len (by omega), ht _ (by decide)]; omega)]
     rfl) h₁
-  have h₃ := safeRuntime_block_7196 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_7196 (by simp; omega) (by exact safeJumpdest rfl rfl) h₂
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
-  have h₄ := safeRuntime_block_7220 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_7220 (by simp; omega) h₃
   simp only [safeRuntime_block_7220_stack,
     u256_add_comm (UInt256.ofNat 31), u256_land_comm (UInt256.lnot (UInt256.ofNat 31)),
     roundedCalldataLengthMask len (by omega), hf,
@@ -61,13 +61,13 @@ theorem safeCalldataBufferAllocateEvidence (len : Nat)
   swap
   · obtain hr | ⟨_, _, _, hc, _⟩ := safeIRAllocateTrace h₄
       (by change 32 + ABI.paddedSize len + 31 < 2 ^ 256; omega)
-      (by rw [hround]; omega) (by simp; omega) (by jump_dest)
+      (by rw [hround]; omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
     · exact .inl ⟨hcap, hr⟩
     · rw [hround, ← Nat.add_assoc] at hc
       exact False.elim (hcap hc)
   obtain ⟨aw₅, k₅, C₅, h₅⟩ := safeIRAllocateValidTrace h₄
     (by change 32 + ABI.paddedSize len + 31 < 2 ^ 256; omega)
-    (by rw [hround, ← Nat.add_assoc]; exact hcap) (by simp; omega) (by jump_dest)
+    (by rw [hround, ← Nat.add_assoc]; exact hcap) (by simp; omega) (by exact safeJumpdest rfl rfl)
   rw [hround, ← Nat.add_assoc] at h₅
   obtain ⟨aw₆, k₆, C₆, h₆⟩ := safeRuntime_block_7234_fallthrough_packed (by simp; omega)
     (by rw [hadd src len (by omega),

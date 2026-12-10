@@ -29,7 +29,7 @@ theorem morphoLiquidateQuotedReachMul (hstack : R.length + 24 ≤ 1024) (hn : se
   have rd1 := morphoBlocks.morpho_block_1743_fallthrough (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 10 ≤ 1024; omega) (isZero_eq_zero_of_ne hn) h
   exact ⟨_, _, morphoBlocks.morpho_block_1749 (immWords := wordsOf (immStore v))
-    (by change R.length + 1 + 10 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+    (by change R.length + 1 + 10 ≤ 1024; omega) rd1⟩
 
 theorem morphoLiquidateQuotedOk (hstack : R.length + 24 ≤ 1024) (hn : seized ≠ ⟨0⟩)
     (hf : MulDivUpFits seized price oraclePriceScale)
@@ -40,7 +40,7 @@ theorem morphoLiquidateQuotedOk (hstack : R.length + 24 ≤ 1024) (hn : seized �
       mem aw out σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := morphoLiquidateQuotedReachMul (v := v) hstack hn h
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedMulOk (v := v) (by change R.length + 7 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf.1 rd1
+    (morphoJumpdest v rfl rfl) hf.1 rd1
   have hc := checkedAddNoOverflowGt (UInt256.mul seized price) (UInt256.sub oraclePriceScale (UInt256.ofNat 1)) hf.2.2
   rw [u256_add_comm] at hc
   exact ⟨_, _, morphoBlocks.morpho_block_1759_fallthrough (immWords := wordsOf (immStore v))
@@ -56,14 +56,14 @@ theorem morphoLiquidateQuotedReverts (hstack : R.length + 24 ≤ 1024) (hn : sei
   swap
   · exact morphoCheckedMulReverts (v := v) (by change R.length + 7 + 6 ≤ 1024; omega) (Nat.le_of_not_gt hp) rd1
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedMulOk (v := v) (by change R.length + 7 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hp rd1
+    (morphoJumpdest v rfl rfl) hp rd1
   have ha : UInt256.size ≤ (UInt256.mul seized price).toNat + (UInt256.sub oraclePriceScale (UInt256.ofNat 1)).toNat :=
     Nat.le_of_not_gt (fun hh ↦ hf ⟨hp, by decide, hh⟩)
   have hc := checkedAddOverflowGt (UInt256.mul seized price) (UInt256.sub oraclePriceScale (UInt256.ofNat 1)) ha
   rw [u256_add_comm] at hc
   have rd3 := morphoBlocks.morpho_block_1759_taken (immWords := wordsOf (immStore v))
     (by change R.length + 7 + 3 ≤ 1024; omega) (by change UInt256.gt (UInt256.mul seized price) (liquidateQuotedSum seized price) ≠ _; rw [liquidateQuotedSum, hc]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
     (by change R.length + 8 + 2 ≤ 1024; omega) rd3
 

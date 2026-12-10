@@ -76,7 +76,7 @@ theorem flashReadLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     exact Or.inl ⟨uniswapV3Pool_block_6458 (immWords := wordsOf (immStore v)) hov rdFail, hlocked⟩
   · exact Or.inr ⟨hlocked, uniswapV3Pool_block_6440_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hfield]; exact hlocked)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 theorem flashLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 evm : EVM.State} {k C : Nat} {aw : UInt256} {mem rdata : ByteArray}
@@ -96,7 +96,7 @@ theorem flashLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   refine ⟨⟨(storeSlot0Unlocked_originalAccounts evm false).trans hs.world,
     (storeSlot0Unlocked_executionEnv evm false).trans hs.env, rfl⟩, ?_⟩
   obtain ⟨k', C', rd'⟩ := uniswapV3Pool_block_6508 (immWords := wordsOf (immStore v)) hov hperm
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   rw [← hmap] at rd'
   exact ⟨k', C', rd'⟩
 
@@ -123,7 +123,7 @@ theorem flashReadLiquidityX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       congrArg UInt256.toNat hz⟩
   · obtain ⟨k', C', rd'⟩ := uniswapV3Pool_block_6529_taken
       (immWords := wordsOf (immStore v)) (by omega) (by rw [hfield]; exact hz)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine Or.inr ⟨Nat.pos_of_ne_zero (fun h ↦ hz (uint256_toNat_eq_zero h)), k', C', ?_⟩
     simpa only [uniswapV3Pool_block_6529_taken_stack, hfield] using rd'
 

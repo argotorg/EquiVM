@@ -41,21 +41,21 @@ theorem cometConstructorPriceFeedResponse {ee : ExecutionEnv} {g : Sat256} {s0 :
   | false =>
     rw [if_neg (by simp)]
     have r1 := cometWithExtendedAssetListCreation_block_872_taken
-      (by change 15 ≤ 1024; decide) (by decide) (by native_decide) h
+      (by change 15 ≤ 1024; decide) (by decide) h
     exact cometWithExtendedAssetListCreation_block_2063 (by change 17 ≤ 1024; decide)
       (by rw [hfeed]; change 0 + feed.size ≤ feed.size; omega) r1
   | true =>
     have r1 := cometWithExtendedAssetListCreation_block_872_fallthrough
       (by change 15 ≤ 1024; decide) (by decide) h
     have r2 := cometWithExtendedAssetListCreation_block_880_taken
-      (by change 15 ≤ 1024; decide) (by decide) (by native_decide) r1
+      (by change 15 ≤ 1024; decide) (by decide) r1
     by_cases hlo : 32 ≤ feed.size
     · have r3 := cometWithExtendedAssetListCreation_block_2303_fallthrough
         (by change 17 ≤ 1024; decide) (by apply ugt_zero; rw [hfeed]; exact hlo) r2
       have r4 := cometWithExtendedAssetListCreation_block_2317
-        (by change 20 ≤ 1024; decide) (by native_decide) r3
+        (by change 20 ≤ 1024; decide) r3
       obtain ⟨_, _, _, r5⟩ := cometCreationAllocateSmall
-        (by change 22 ≤ 1024; decide) (by decide) hfit (by native_decide) r4
+        (by change 22 ≤ 1024; decide) (by decide) hfit (by exact cometCreationJumpdest rfl rfl) r4
       have hend : allocationEnd (constructorPriceFeedPtr c) (UInt256.ofNat 32) =
           UInt256.ofNat (constructorAssetFree c c.assetConfigs.length + 64) := by
         apply u256_inj
@@ -72,7 +72,7 @@ theorem cometConstructorPriceFeedResponse {ee : ExecutionEnv} {g : Sat256} {s0 :
           rw [hsub 32 (by omega)]
           exact slt_ofNat_lit_zero (by decide) (by decide) (by decide)) r5
       have r7 := cometWithExtendedAssetListCreation_block_2342
-        (by change 16 ≤ 1024; decide) (by native_decide) r6
+        (by change 16 ≤ 1024; decide) r6
       have hread := constructorPriceFeedReturnMemory_word hfree hout hsize hlo
       change RD fork (cometWithExtendedAssetListCreationBytecode ++ c.encodedArgs.toByteArray) ee g s0
         ⟨2810⟩ (constructorPriceFeedPtr c :: ⟨2357⟩ :: ⟨255⟩ :: ⟨8⟩ :: calldataWord out 0 ::
@@ -82,9 +82,9 @@ theorem cometConstructorPriceFeedResponse {ee : ExecutionEnv} {g : Sat256} {s0 :
       by_cases hcanon : (calldataWord feed 0).toNat < 2^8
       · rw [if_pos ⟨rfl, hlo, hcanon⟩]
         obtain ⟨_, _, _, r8⟩ := cometCreationReadUint8
-          (by change 17 ≤ 1024; decide) hread hcanon (by native_decide) r7
+          (by change 17 ≤ 1024; decide) hread hcanon (by exact cometCreationJumpdest rfl rfl) r7
         have r9 := cometWithExtendedAssetListCreation_block_2357
-          (by change 14 ≤ 1024; decide) (by native_decide) r8
+          (by change 14 ≤ 1024; decide) r8
         exact ⟨_, _, _, r9⟩
       · rw [if_neg (fun hh ↦ hcanon hh.2.2)]
         have r8 := cometWithExtendedAssetListCreation_block_2810_taken
@@ -92,23 +92,23 @@ theorem cometConstructorPriceFeedResponse {ee : ExecutionEnv} {g : Sat256} {s0 :
             rw [hread]
             apply u256_sub_ne_zero_of_ne
             intro he
-            exact hcanon ((lowByteClean_iff _).mp he.symm)) (by native_decide) r7
+            exact hcanon ((lowByteClean_iff _).mp he.symm)) r7
         exact cometWithExtendedAssetListCreation_block_2684 (by change 17 ≤ 1024; decide) r8
     · rw [if_neg (fun hh ↦ hlo hh.2.1)]
       have r3 := cometWithExtendedAssetListCreation_block_2303_taken
         (by change 17 ≤ 1024; decide) (by
           rw [ugt_one (by rw [hfeed]; change feed.size < 32; omega)]; decide)
-        (by native_decide) r2
+        r2
       have r4 := cometWithExtendedAssetListCreation_block_2365
-        (by change 16 ≤ 1024; decide) (by native_decide) r3
+        (by change 16 ≤ 1024; decide) r3
       have r5 := cometWithExtendedAssetListCreation_block_2317
-        (by change 20 ≤ 1024; decide) (by native_decide) r4
+        (by change 20 ≤ 1024; decide) r4
       obtain ⟨_, _, _, r6⟩ := cometCreationAllocateSmall
-        (by change 22 ≤ 1024; decide) (by rw [hfeed]; omega) hfit (by native_decide) r5
+        (by change 22 ≤ 1024; decide) (by rw [hfeed]; omega) hfit (by exact cometCreationJumpdest rfl rfl) r5
       have r7 := cometWithExtendedAssetListCreation_block_2332_taken
         (by change 17 ≤ 1024; decide) (by
           rw [hsub feed.size (by omega), slt_ofNat_lit_one_low (by decide) (by omega)]; decide)
-        (by native_decide) r6
+        r6
       exact cometWithExtendedAssetListCreation_block_2273 (by change 14 ≤ 1024; decide) r7
 
 end Benchmarks.CompoundIII.Comet

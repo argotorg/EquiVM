@@ -27,11 +27,11 @@ theorem modifyLiquidityCallerCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : S
       abiResultTrace fork modifyLiquidityTransition.returnType (deployedRuntime v) g s0 result := by
   have rd := poolManagerBlocks.poolManager_block_6231 (R := [UInt256.ofNat 64, junk] ++ R)
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have ht := accountPoolCallTrace (ret := ⟨6240⟩) (target := I.source)
     (R := [fees, caller, UInt256.ofNat 64, junk] ++ R) f "__c9" v
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hI hkey (by omega)
-    (by rw [deployedRuntime_jumps]; jump_dest) rd
+    (by exact poolManagerJumpdest _ rfl rfl) rd
   have hs := accountPoolCall (fork := fork) hf (evalLocalValue (evm := evm) hk) (evalLocalValue hc)
     (show evalExpr? config f evm (.env .caller) = .ok (.address I.source) by
       simp only [evalExpr?, envValue, hI, pure]) "__c9"

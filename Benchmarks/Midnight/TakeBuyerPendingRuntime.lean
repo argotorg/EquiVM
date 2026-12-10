@@ -32,13 +32,13 @@ theorem midnightTakeBuyerPendingRuntime {I : ExecutionEnv} {g : Sat256} {s0 : St
   by_cases hfit : rate.toNat * time.toNat < UInt256.size
   · obtain ⟨k1, C1, hC1, rd1⟩ := midnightCheckedMul_mono
       (by simp only [List.length_cons]; omega) hfit (by jump_dest) rd
-    have rd2 := midnightBlocks.midnight_block_12138 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_12138 (by omega) rd1
     simp only [midnightBlocks.midnight_block_12138_stack] at rd2
     by_cases hprod : increase.toNat * (UInt256.mul rate time).toNat < UInt256.size
     · obtain ⟨k3, C3, hC3, rd3⟩ := midnightCheckedMul_mono
         (by simp only [List.length_cons]; omega) hprod (by jump_dest) rd2
       have rd4 := midnightBlocks.midnight_block_12144
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       simp only [midnightBlocks.midnight_block_12144_stack] at rd4
       by_cases hsmall : (takeBuyerPendingValue rate time increase).toNat < 2^128
       · obtain ⟨k5, C5, hC5, rd5⟩ := midnightToUint128_mono

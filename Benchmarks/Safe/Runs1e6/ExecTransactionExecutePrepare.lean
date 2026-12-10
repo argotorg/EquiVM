@@ -26,9 +26,9 @@ theorem safeExecExecutePrepare (p : ExecTransactionInput)
           execGuardSaved p src sigPtr guard hash R) mem aw rdata σ k' C' := by
   by_cases hz : p.tx.gasPrice = ⟨0⟩
   · have h₁ := safeRuntime_block_4587_taken (by simp [execAllocatedStack, execGuardSaved]; omega)
-      (by rw [hz]; decide) (by jump_dest) h
+      (by rw [hz]; decide) h
     have h₂ := safeRuntime_block_4604 (by
-      simp [safeRuntime_block_4587_taken_stack, execGuardSaved]; omega) (by jump_dest) h₁
+      simp [safeRuntime_block_4587_taken_stack, execGuardSaved]; omega) h₁
     let gasLeft := (g.subNat (C + 32 + 4 + 2)).toUInt256
     change RD fork safeBytecode I g s0 _
       (gasLeft :: ⟨2500⟩ :: ⟨4618⟩ :: p.tx.operation :: UInt256.ofNat ptr :: p.tx.value ::
@@ -39,8 +39,8 @@ theorem safeExecExecutePrepare (p : ExecTransactionInput)
     · exact .inl ⟨safeSubtractUnderflow h₂ (by simp [execGuardSaved]; omega)
         (by change gasLeft.toNat < 2500; omega), hz, gasLeft, by omega⟩
     obtain ⟨k₃, C₃, h₃⟩ := safeSubtractTrace h₂ (by simp [execGuardSaved]; omega)
-      hfit (by jump_dest)
-    have h₄ := safeRuntime_block_4618 (by simp [execGuardSaved]; omega) (by jump_dest) h₃
+      hfit (by exact safeJumpdest rfl rfl)
+    have h₄ := safeRuntime_block_4618 (by simp [execGuardSaved]; omega) h₃
     refine .inr ⟨gasLeft, k₃ + 3, C₃ + 12, fun _ ↦ hfit, ?_⟩
     simpa only [execCallGas, if_pos hz] using h₄
   · have heq : UInt256.eq ⟨0⟩ p.tx.gasPrice = ⟨0⟩ := by
@@ -49,7 +49,7 @@ theorem safeExecExecutePrepare (p : ExecTransactionInput)
     have h₁ := safeRuntime_block_4587_fallthrough
       (by simp [execAllocatedStack, execGuardSaved]; omega) heq h
     have h₂ := safeRuntime_block_4599 (by
-      simp [safeRuntime_block_4587_fallthrough_stack, execGuardSaved]; omega) (by jump_dest) h₁
+      simp [safeRuntime_block_4587_fallthrough_stack, execGuardSaved]; omega) h₁
     refine .inr ⟨⟨0⟩, k + 10 + 3, C + 32 + 14, fun he ↦ (hz he).elim, ?_⟩
     simpa only [execCallGas, if_neg hz] using h₂
 

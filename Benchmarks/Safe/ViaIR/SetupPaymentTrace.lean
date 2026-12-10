@@ -37,8 +37,8 @@ theorem safeSetupPaymentTrace (p : SetupInput) (evm : EVM.State)
     exact .success ha (execBlock_singleton (safeSetupPaymentSkip p evm hl hpay))
       (by simpa only [show (⟨0⟩ : UInt256).toNat = 0 from rfl,
         byteArray_readWithPadding_zero, hacc] using h₂)
-  have h₁ := safeRuntime_block_3475_taken (by simp; omega) hpay (by jump_dest) h
-  have h₂ := safeRuntime_block_3486 (by simp; omega) (by jump_dest) h₁
+  have h₁ := safeRuntime_block_3475_taken (by simp; omega) hpay h
+  have h₂ := safeRuntime_block_3486 (by simp; omega) h₁
   have ht : UInt256.ofNat p.paymentInput.gasToken.val = p.paymentToken :=
     ((canonicalAddress_eq_address_iff _ _ htoken).mp rfl).symm
   have hr : UInt256.ofNat p.paymentInput.refundReceiver.val = p.paymentReceiver :=
@@ -71,7 +71,7 @@ theorem safeSetupPaymentTrace (p : SetupInput) (evm : EVM.State)
       simpa only [SetupInput.allocationLimit, hz, ne_self_iff_false, and_false,
         ite_false] using hdata
     · exact safeSetupPaymentNativeTrace p.paymentInput evm h₃ hee hacc hworld hs hm hz
-        hf hcap hperm (by simp; omega) (by jump_dest)
+        hf hcap hperm (by simp; omega) (by exact safeJumpdest rfl rfl)
   · simp only [setupPaymentAfterArithmeticPC, setupPaymentArithmeticSaved, paymentPrice,
       hz, ite_false, List.cons_append, List.nil_append] at h₃ hm
     by_cases hfit : ptr + 128 < 2 ^ 64
@@ -81,7 +81,7 @@ theorem safeSetupPaymentTrace (p : SetupInput) (evm : EVM.State)
         unfold ABI.paddedSize at hfit
         omega
       · exact safeSetupPaymentTokenTrace p.paymentInput evm h₃ hee hacc hworld hs hm hz
-          hf hp hfit (by simp; omega) (by jump_dest)
+          hf hp hfit (by simp; omega) (by exact safeJumpdest rfl rfl)
     · refine .allocationRevert ?_
         (safeSetupTokenTransferAllocationRevert h₃ hf hcap hfit (by simp; omega))
       rw [safeSetupAllocationLimit_token p hpay hz]

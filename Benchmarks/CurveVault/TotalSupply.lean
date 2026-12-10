@@ -34,7 +34,7 @@ theorem vaultTotalSupplyBodyCore {σ σ₀ A I} {g : UInt256}
     (pc := UInt256.ofNat 6756)
     hcode hsize hsz hd rfl rfl heval
     (returnEquiv_of_encode (uint256ReturnEncoding (codeOwnerStorageWord I σ ⟨14⟩)))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by native_decide)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (vaultReachTotalSupplyBody hcode hsz hsize hsel)
   intro k C rdBody
   have hret := vaultBlocks.vault_block_6756 (by simp) rdBody

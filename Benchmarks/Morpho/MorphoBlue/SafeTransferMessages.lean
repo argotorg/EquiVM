@@ -35,9 +35,9 @@ theorem morphoTransferStatusPrepare {v : MorphoImmutables} {ee : ExecutionEnv} {
         memLoad (UInt256.ofNat 64) mem :: next :: data :: R) mem aw' out σ k' C' := by
   cases isFrom
   · exact morphoBlocks.morpho_block_14869_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
   · exact morphoBlocks.morpho_block_15174_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
 
 theorem morphoTransferResultPrepare {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {mem out : ByteArray} {aw a b status : UInt256} {σ : AccountMap}
@@ -49,9 +49,9 @@ theorem morphoTransferResultPrepare {v : MorphoImmutables} {ee : ExecutionEnv} {
         memLoad (UInt256.ofNat 64) mem :: R) mem aw' out σ k' C' := by
   cases isFrom
   · exact morphoBlocks.morpho_block_14943_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
   · exact morphoBlocks.morpho_block_15248_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
 
 theorem morphoTransferMessageWrite {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {mem out : ByteArray} {aw ptr status : UInt256} {σ : AccountMap}
@@ -64,13 +64,13 @@ theorem morphoTransferMessageWrite {v : MorphoImmutables} {ee : ExecutionEnv} {g
         (ptr + UInt256.ofNat 32).toNat (safeTransferErrorPayload isFrom decoded)) aw' out σ k' C' := by
   cases isFrom <;> cases decoded
   · exact morphoBlocks.morpho_block_14883_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
   · exact morphoBlocks.morpho_block_14958_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
   · exact morphoBlocks.morpho_block_15188_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
   · exact morphoBlocks.morpho_block_15263_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
 
 theorem morphoTransferMessage {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {mem out : ByteArray} {aw ptr status : UInt256} {σ : AccountMap}
@@ -87,7 +87,7 @@ theorem morphoTransferMessage {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
     rfl
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAlloc64
     (by change R.length + 2 + 5 ≤ 1024; omega)
-    (by cases isFrom <;> cases decoded <;> rw [morphoPatchedValidJumps v] <;> jump_dest) hg h
+    (by cases isFrom <;> cases decoded <;> exact morphoJumpdest v rfl rfl) hg h
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoTransferMessageWrite isFrom decoded (by omega) rd1
   refine ⟨aw2, k2, C2, ?_⟩
   dsimp only [safeTransferMessageMem, morphoErrorMem]
@@ -105,7 +105,7 @@ theorem morphoAlloc64Overflow {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
     (immWords := wordsOf (immStore v)) hstack
     (by rw [ugt_one (by rw [ha]; change 18446744073709551615 < _; omega)]
         exact u256_lor_one_left_ne_zero _)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_6709 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 2 ≤ 1024; omega) rd1
 

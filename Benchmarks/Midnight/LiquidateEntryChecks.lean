@@ -42,7 +42,7 @@ theorem midnightLiquidateEntryChecks {I : ExecutionEnv} {g : Sat256} {s0 : State
     refine ⟨midnightDecodeLiquidate_none_check h4 (solcSLT_sub4_of_check (bit := true) hc), ?_⟩
     have rr := midnightBlocks.midnight_block_4983_taken (by omega)
       (by change UInt256.slt (UInt256.lnot ⟨3⟩ + _) ⟨288⟩ ≠ ⟨0⟩
-          rw [hc]; decide) (by jump_dest) rd
+          rw [hc]; decide) rd
     exact midnightBlocks.midnight_block_712 (by omega) rr
   by_cases hshort : I.calldata.size < 292
   · exact Or.inl (reject (entrySizeCheck_short h4 hshort (by decide) hsize))
@@ -71,7 +71,7 @@ theorem midnightLiquidateEntryChecks {I : ExecutionEnv} {g : Sat256} {s0 : State
         · exact Or.inl ⟨hdecode.trans (decodeLiquidateArguments_none_data hbad), hrev⟩
         · exact Or.inr ⟨h292, ho, hv, hdata, hdecode, aw4, k5, C5,
             ⟨ha4.paid.mono hc5, ha4.covered⟩, rd5⟩
-    · have rr := midnightBlocks.midnight_block_5012_taken (by omega) hh (by jump_dest) rd2
+    · have rr := midnightBlocks.midnight_block_5012_taken (by omega) hh rd2
       refine Or.inl ⟨hdecode.trans ?_, midnightBlocks.midnight_block_712 (by omega) rr⟩
       have hn : decodeCalldataMarket I.calldata 4 = none := by
         cases hd : decodeCalldataMarket I.calldata 4 with
@@ -83,7 +83,7 @@ theorem midnightLiquidateEntryChecks {I : ExecutionEnv} {g : Sat256} {s0 : State
           (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
       rw [ugt_one (by change 2^64 - 1 < _; omega)]
       decide
-    have rr := midnightBlocks.midnight_block_4996_taken (by omega) hc (by jump_dest) rd1
+    have rr := midnightBlocks.midnight_block_4996_taken (by omega) hc rd1
     refine Or.inl ⟨hdecode.trans ?_, midnightBlocks.midnight_block_712 (by omega) rr⟩
     have hcap : solcMaxU64 < (calldataWord I.calldata 4).toNat := by
       change 2^64 - 1 < _

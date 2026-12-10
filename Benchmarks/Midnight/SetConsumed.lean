@@ -250,7 +250,7 @@ theorem setConsumedTraceBoundRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
       hm1.hashValue group (solcMappingSlot (UInt256.ofNat 2) user), uint128Mask_computed]
     change UInt256.lt amount
       (UInt256.land (solcSlotWordAt (consumedSlot group user) σ I) uint128Mask) ≠ ⟨0⟩
-    rw [ult_one (Nat.lt_of_not_ge hbound)]; decide) (by jump_dest) rd
+    rw [ult_one (Nat.lt_of_not_ge hbound)]; decide) rd
   exact midnightBlocks.midnight_block_1922 (by simp; omega) rd1
 
 theorem setConsumedTraceReturn {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -347,7 +347,7 @@ theorem midnightSetConsumedBody {σ σ₀ A I} {g : UInt256}
           change RD fork _ _ _ _ _ [calldataWord I.calldata 4,
             UInt256.land (calldataWord I.calldata 36) uint128Mask, solcSelectorWord I] _ _ _ _ _ _ at rd3
           rw [uint128Mask_clean hamount] at rd3
-          have rd4 := midnightBlocks.midnight_block_1739 (by simp) (by jump_dest) rd3
+          have rd4 := midnightBlocks.midnight_block_1739 (by simp) rd3
           simp only [midnightBlocks.midnight_block_1739_stack, addressMask_computed] at rd4
           by_cases hc : (calldataWord I.calldata 68).toNat < EVM.addressModulus
           · obtain ⟨k5, C5, rd5⟩ := midnightAddress68_ok (by simp) (by jump_dest) hc rd4
@@ -395,7 +395,7 @@ theorem midnightSetConsumedBody {σ σ₀ A I} {g : UInt256}
                 by_contra hn
                 exact hauth (hcheck.mp hn)
               have rd7 := midnightBlocks.midnight_block_1766_taken (by simp)
-                (by rw [hz]; decide) (by jump_dest) rd6
+                (by rw [hz]; decide) rd6
               have hr := midnightBlocks.midnight_block_1943
                 (by simp [midnightBlocks.midnight_block_1766_taken_stack]) rd7
               exact hr.reEquivExecutionRevert hcode hd hdec
@@ -418,7 +418,7 @@ theorem midnightSetConsumedBody {σ σ₀ A I} {g : UInt256}
               have hm := u256LandMaskToNatLtOfToNat (calldataWord I.calldata 36) uint128Mask
                 (by decide : uint128Mask.toNat = 2 ^ 128 - 1)
               rw [← hclean] at hm
-              exact hm) (by jump_dest) rd2
+              exact hm) rd2
           have hr := midnightBlocks.midnight_block_712
             (by simp [midnightBlocks.midnight_block_1714_taken_stack]) rd3
           exact hr.reEquivDecodingFailed hcode hd
@@ -431,7 +431,7 @@ theorem midnightSetConsumedBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 96) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h100) (by decide) hsize
-            rw [hc]; decide) (by jump_dest) rd1
+            rw [hc]; decide) rd1
         have hr := midnightBlocks.midnight_block_712 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeTriple_none_short "group" "amount" "onBehalf"
@@ -442,12 +442,12 @@ theorem midnightSetConsumedBody {σ σ₀ A I} {g : UInt256}
               (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 96) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide) (by jump_dest) rd1
+          rw [hc]; decide) rd1
       have hr := midnightBlocks.midnight_block_712 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeTriple_none_huge "group" "amount" "onBehalf"
           (.bytes abiBytes32Width) (.int packedUInt128Int) .address (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_1696_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_1696_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (setConsumedTransition.params.map Param.name)
         (transitionSignature setConsumedTransition).paramTypes I.calldata with

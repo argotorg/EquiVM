@@ -17,7 +17,7 @@ theorem easMergeUIDDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ret (out::R) mem aw' rdata σ k' C' := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_11990_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [hl,ult_zero (le_refl _)]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   exact easBlocks.eas_block_12078_packed (immWords := wordsOf (immStore v)) (by omega) hret r1
 
 theorem easMergeUIDOuterEnter {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -37,9 +37,9 @@ theorem easMergeUIDOuterEnter {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (by simp only [List.length_cons]; omega)
     (by rw [hm.length,ult_one (by rw [ulit_toNat' _ (by omega),ulit_toNat' _ hlen]; exact hi)]; decide) rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_12000_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   obtain ⟨a3,k3,C3,r3⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hi hlen (by omega) hm.length
-    (by rw [easPatchedValidJumps v]; jump_dest) r2
+    (by exact easJumpdest v rfl rfl) r2
   obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_12012_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) r3
   refine ⟨ptr,a4,k4,C4,hview,?_⟩
@@ -55,9 +55,9 @@ theorem easMergeUIDInnerDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (out::current::UInt256.ofNat (i+1)::lists::ret::R) mem aw' rdata σ k' C' := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_12017_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [hl,ult_zero (le_refl _)]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_12061_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   refine ⟨a2,k2,C2,?_⟩
   simpa only [easBlocks.eas_block_12061_stack,show UInt256.ofNat 1 = (⟨1⟩ : UInt256) from rfl,
     u256_add_comm (UInt256.ofNat i),u256_one_add_ofNat] using r2
@@ -82,16 +82,16 @@ theorem easMergeUIDInnerStep {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (by simp only [List.length_cons]; omega)
     (by rw [hs.length,ult_one (by rw [ulit_toNat' _ (by omega),ulit_toNat' _ hvlen]; exact hj)]; decide) rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_12027_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by simp only [List.length_cons]; omega) r1
   obtain ⟨a3,k3,C3,r3⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hj hvlen (by omega) hs.length
-    (by rw [easPatchedValidJumps v]; jump_dest) r2
+    (by exact easJumpdest v rfl rfl) r2
   obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_12040_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+    (by omega) r3
   simp only [easBlocks.eas_block_12040_stack,hs.get j hj] at r4
   obtain ⟨a5,k5,C5,r5⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hc hlen'
-    (by change _ < 2^256; omega) hd (by rw [easPatchedValidJumps v]; jump_dest) r4
+    (by change _ < 2^256; omega) hd (by exact easJumpdest v rfl rfl) r4
   obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_12051_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r5
+    (by omega) r5
   refine ⟨a6,k6,C6,?_⟩
   simpa only [easBlocks.eas_block_12051_stack,easBlocks.eas_block_12051_memory,Reasoning.Theory.writeWord,
     show UInt256.ofNat 1 = (⟨1⟩ : UInt256) from rfl,

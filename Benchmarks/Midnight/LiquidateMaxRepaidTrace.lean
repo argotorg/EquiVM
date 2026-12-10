@@ -35,7 +35,7 @@ theorem midnightLiquidateMaxRepaid {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · obtain ⟨k2, C2, hc2, rd2⟩ := midnightCheckedSub_mono
       (by simp only [List.length_cons]; omega) hd (by jump_dest) rd1
     have rd3 := midnightBlocks.midnight_block_7040
-      (R := price :: pos :: R) (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (R := price :: pos :: R) (by simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_7040_stack] at rd3
     by_cases hm : lif.toNat * lltv.toNat < UInt256.size
     · obtain ⟨k4, C4, hc4, rd4⟩ := midnightCheckedMul_mono

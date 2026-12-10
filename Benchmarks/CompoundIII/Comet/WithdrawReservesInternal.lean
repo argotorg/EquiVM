@@ -32,11 +32,11 @@ theorem cometWithdrawReservesAfter {v : CometWithExtendedAssetListImmutables}
   rcases cometWithdrawReservesChecks (by omega) h with ⟨hv, k1, C1, r1⟩ | ⟨hv, r1⟩
   · have r2 := cometWithExtendedAssetList_block_6226
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [cometWithExtendedAssetList_block_6226_stack, wordsOf_immStore_baseToken] at r2
     obtain ⟨result, ht, hr⟩ := cometTransferOutInternal (v := v)
       (by change R.length + 4 + 17 ≤ 1024; omega) hfree hlo hb
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r2
+      (by exact cometJumpdest v rfl rfl) hs r2
     refine ⟨result, .transfer hv ht, ?_⟩
     cases result with
     | none => exact hr
@@ -66,10 +66,10 @@ theorem cometWithdrawReservesQuery {v : CometWithExtendedAssetListImmutables}
       WithdrawReservesRun fork v g s0 result := by
   have r1 := cometWithExtendedAssetList_block_6201
     (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨result, ht, hr⟩ := cometReservesTrace (v := v)
     (by change R.length + 3 + 35 ≤ 1024; omega) hfree hlo (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   cases result with
   | none => exact ⟨none, .reservesFailed ha ht, hr⟩
   | some result =>

@@ -29,7 +29,7 @@ theorem poolSwapModeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hg : 1000000 ≤ fee.toNat
   · have hlt : UInt256.lt fee (UInt256.ofNat 1000000) = ⟨0⟩ := ult_zero hg
     have rd1 := poolManagerBlocks.poolManager_block_18951_taken hstack
-      (by rw [hclean, hlt]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hclean, hlt]; decide) h
     simp only [poolManagerBlocks.poolManager_block_18951_taken_stack] at rd1
     by_cases hs : UInt256.sgt specified ⟨0⟩ = ⟨0⟩
     · have hv : poolSwapModeValid fee specified := by
@@ -39,7 +39,7 @@ theorem poolSwapModeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [if_pos hv, poolSwapModeAW, if_pos hg]
       have rd2 := poolManagerBlocks.poolManager_block_22170_taken
         (by change R.length+3+7 ≤ 1024; omega) (by rw [hm, hs]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact ⟨_, _, by omega, rd2⟩
     · have hv : ¬poolSwapModeValid fee specified := by
         intro hh

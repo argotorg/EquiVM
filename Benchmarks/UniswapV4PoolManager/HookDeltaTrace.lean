@@ -27,11 +27,11 @@ theorem hookDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
             (solcReturnDataMem mem free out) aw' out post.accountMap k' C')
         (hookDeltaResult f evm' z data out parse) := by
   have rd0 := poolManagerBlocks.poolManager_block_17823 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨evm', z, out, hcall, henv, hworld, ho, hr⟩ := hookCallTrace
     (R := UInt256.fromBool parse :: ret :: R) (ret := ⟨17833⟩) v
     (by simp only [List.length_cons]; omega) hI hσ0 hmem hdata hd hsmall hlo hbefore
-    (by omega) hfree (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd0
+    (by omega) hfree (by exact poolManagerJumpdest v rfl rfl) rd0
   refine ⟨evm', z, out, hcall, henv, hworld, ho, ?_⟩
   by_cases hv : z = true ∧ hookReplyValid data out
   · rw [if_pos hv] at hr

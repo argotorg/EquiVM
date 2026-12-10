@@ -27,13 +27,13 @@ theorem cometWithdrawCollateralMember {v : CometWithExtendedAssetListImmutables}
       internalDynamicRun fork (deployedRuntime v) ee g s0 ret R result := by
   have r1 := cometWithExtendedAssetList_block_16430
     (immWords := wordsOf (immStore v)) (by change R.length + 8 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hword : memLoad ptr mem = calldataWord out 0 := by
     simpa only [Nat.mul_zero, show UInt256.ofNat 0 = (⟨0⟩ : UInt256) from rfl,
       uint256_add_zero_right] using hm.words 0 (by decide)
   obtain ⟨mem', hshape, hr⟩ := cometUpdateAssetsIn (v := v) src
     (by change R.length + 9 + 14 ≤ 1024; omega) hword hv.2.1 hbalance hnext
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   obtain ⟨hm', hsize⟩ := hm.scratchOrSame _ _ hshape
   have hfree := hm'.freeWord
   cases he : assetMembershipResult evm src (calldataWord out 0) balance next with

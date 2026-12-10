@@ -57,7 +57,7 @@ theorem midnightToMarketArrayHeader {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have hn : memLoad target mem = calldataWord bytes (start + relative.toNat) :=
       hbytes.load_word hh (by rw [ht]; omega)
     have rd2 := midnightBlocks.midnight_block_1040
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     change RD fork midnightBytecode I g s0 ⟨18477⟩
       (memLoad target mem :: ⟨1051⟩ :: x :: finish :: memLoad target mem :: target :: ptr :: anchor :: R)
       mem (M aw target ⟨32⟩) rdata σ _ _ at rd2
@@ -94,8 +94,7 @@ theorem midnightToMarketArrayHeader {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (by rw [ht31]; change relative.toNat < 2^64 at hoff; omega)
         simpa only [u256_ofNat_toNat] using he
       have rd1 := midnightBlocks.midnight_block_1022_taken (by omega)
-        (by change UInt256.isZero (UInt256.slt (target + UInt256.ofNat 31) finish) ≠ _; rw [hs]; decide)
-        (by jump_dest) rd
+        (by change UInt256.isZero (UInt256.slt (target + UInt256.ofNat 31) finish) ≠ _; rw [hs]; decide) rd
       exact midnightBlocks.midnight_block_712 (by
         simp only [midnightBlocks.midnight_block_1022_taken_stack, List.length_cons]; omega) rd1
 

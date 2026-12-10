@@ -66,12 +66,11 @@ theorem safeTransferPrepareCall (isFrom : Bool) {I : ExecutionEnv} {g : Sat256} 
       safeTransferAllocationEnd false ptr
     obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_23236_fallthrough
       (by simpa using (show R.length + 5 ≤ 1024 by omega)) (isZero_eq_zero_of_ne hcode) rd
-    have rd2 := midnightBlocks.midnight_block_23247 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_23247 (by omega) rd1
     simp only [midnightBlocks.midnight_block_23247_stack, hfree] at rd2
     have hd : UInt256.sub (ptr + UInt256.ofNat 100) ptr = UInt256.ofNat 100 := by
       exact word_add_sub_left ptr (UInt256.ofNat 100)
-    have rd3 := midnightBlocks.midnight_block_12824 (by simp only [List.length_cons]; omega)
-      (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_12824 (by simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_12824_stack, hd] at rd3
     obtain ⟨aw4, k4, C4, rd4⟩ := midnightAllocate (by simp only [List.length_cons]; omega)
       (safeTransferAllocationCheck false ptr hfit) (by jump_dest) rd3
@@ -102,7 +101,7 @@ theorem safeTransferPrepareCall (isFrom : Bool) {I : ExecutionEnv} {g : Sat256} 
       safeTransferAllocationEnd true ptr
     obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_23444_fallthrough
       (by simp only [List.length_cons]; omega) (isZero_eq_zero_of_ne hcode) rd
-    have rd2 := midnightBlocks.midnight_block_23453 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_23453 (by omega) rd1
     simp only [midnightBlocks.midnight_block_23453_stack, hfree] at rd2
     obtain ⟨aw3, k3, C3, rd3⟩ := midnightAllocate (by simp only [List.length_cons]; omega)
       (safeTransferAllocationCheck true ptr hfit) (by jump_dest) rd2
@@ -135,7 +134,7 @@ theorem safeTransferRevertNoCode (isFrom : Bool) {I : ExecutionEnv} {g : Sat256}
     change RD fork _ _ _ _ ⟨23236⟩
       (UInt256.ofNat token.val :: UInt256.ofNat recipient.val :: value :: R) _ _ _ _ _ _ at rd
     obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_23236_taken
-      (by omega) (by rw [hcode]; decide) (by jump_dest) rd
+      (by omega) (by rw [hcode]; decide) rd
     exact midnightBlocks.midnight_block_23388
       (by simp only [midnightBlocks.midnight_block_23236_taken_stack, List.length_cons]; omega) rd1
   | true =>
@@ -143,7 +142,7 @@ theorem safeTransferRevertNoCode (isFrom : Bool) {I : ExecutionEnv} {g : Sat256}
       (UInt256.ofNat token.val :: UInt256.ofNat sender.val :: UInt256.ofNat recipient.val ::
         value :: R) _ _ _ _ _ _ at rd
     obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_23444_taken
-      (by simp only [List.length_cons]; omega) (by rw [hcode]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hcode]; decide) rd
     exact midnightBlocks.midnight_block_23388
       (by simp only [midnightBlocks.midnight_block_23444_taken_stack, List.length_cons]; omega) rd1
 

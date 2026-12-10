@@ -43,9 +43,9 @@ theorem midnightTakeHealth {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 ev
   rw [takeHealth_shape]
   by_cases hz : locked = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_13359_taken (by omega)
-      (by rw [hz]; decide) (by jump_dest) rd
+      (by rw [hz]; decide) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (ha.mono (by omega))
-    have rd2 := midnightBlocks.midnight_block_13407 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_13407 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
     simp only [midnightBlocks.midnight_block_13407_stack, hmarket, hid, hseller] at rd2
     have hargs := takeHealthArgs_eval (evm := evm) hfOffer hfId hfSeller
@@ -66,12 +66,11 @@ theorem midnightTakeHealth {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 ev
           (locals := healthArguments offer.market id seller) (value := some [.bool value])
           hargs hlookup rfl
         simpa only [healthCallFrame, hc] using hx
-      have rd4 := midnightBlocks.midnight_block_13429 (by simp only [List.length_cons]; omega)
-        (by jump_dest) rd3
+      have rd4 := midnightBlocks.midnight_block_13429 (by simp only [List.length_cons]; omega) rd3
       cases value with
       | false =>
         have rd5 := midnightBlocks.midnight_block_13366_taken (by omega)
-          (by decide) (by jump_dest) rd4
+          (by decide) rd4
         have hr := midnightBlocks.midnight_block_13392 (R := R) (by omega) rd5
         exact Or.inl ⟨ExecBlock.consRevert (ExecStmt.iteTrue hcond
           (ExecBlock.consNormal hcall (ExecBlock.consRevert

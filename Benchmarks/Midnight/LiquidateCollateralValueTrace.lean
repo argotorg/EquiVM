@@ -65,7 +65,7 @@ theorem midnightLiquidateCollateralValue {I : ExecutionEnv} {g : Sat256} {s0 : S
   dsimp only
   let index := bitmapMsb bitmap
   let collateral := healthCollateralWord (fun slot ↦ solcSlotWordAt slot σ I) (pos + ⟨3⟩) index
-  have rd1 := midnight_block_7967 (by omega) hfork (by jump_dest) rd
+  have rd1 := midnight_block_7967 (by omega) hfork rd
   simp only [midnight_block_7967_stack, hbitmap] at rd1
   have hb1 := transferBudgetAt (root := budgetRoot) (credit := credit) rd1
     (by transfer_budget hb)
@@ -84,7 +84,7 @@ theorem midnightLiquidateCollateralValue {I : ExecutionEnv} {g : Sat256} {s0 : S
   · obtain ⟨k4, C4, hc4, rd4⟩ := midnightCheckedMul_mono
       (by simp only [List.length_cons]; omega) hm (by jump_dest) rd3
     have rd5 := midnight_block_8015
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+      (by simp only [List.length_cons]; omega) rd4
     simp only [midnight_block_8015_stack, hlltv] at rd5
     have hb4 := hb3.mono hc4
     have hb5 := transferBudgetAt (root := budgetRoot) (credit := credit) rd5
@@ -93,7 +93,7 @@ theorem midnightLiquidateCollateralValue {I : ExecutionEnv} {g : Sat256} {s0 : S
     · obtain ⟨k6, C6, hc6, rd6⟩ := midnightCheckedMul_mono
         (by simp only [List.length_cons]; omega) hm2 (by jump_dest) rd5
       have rd7 := midnight_block_8047
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd6
+        (by simp only [List.length_cons]; omega) rd6
       simp only [midnight_block_8047_stack] at rd7
       by_cases ha : maxDebt.toNat + (healthCollateralCapacity collateral price lltv).toNat <
           UInt256.size

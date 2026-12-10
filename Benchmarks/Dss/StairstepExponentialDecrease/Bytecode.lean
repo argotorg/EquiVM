@@ -1,12 +1,11 @@
-import Benchmarks.Dss.StairstepExponentialDecrease.Spec
-import Ethereum.Semantics
-import Reasoning.JumpDest
+import Reasoning.Disassembly.Facts
 
-open Stele Ethereum Ethereum.EVM
+/-! `StairstepExponentialDecrease`'s runtime bytecode and its disassembly, see
+`Reasoning/Disassembly/Facts.lean`. The bytes are those of `runtime.hex`.
 
-namespace Benchmarks.Dss.StairstepExponentialDecrease
+Notes from the previous, hand-written `Bytecode.lean`:
 
-/-! ## MakerDAO/Sky DSS StairstepExponentialDecrease bytecode
+## MakerDAO/Sky DSS StairstepExponentialDecrease bytecode
 
 Produced from `Benchmarks/Dss/StairstepExponentialDecrease/contracts/abaci.sol` with:
 
@@ -18,306 +17,137 @@ Produced from `Benchmarks/Dss/StairstepExponentialDecrease/contracts/abaci.sol` 
 ```
 
 Compiler: `0.6.12+commit.27d51765.Darwin.appleclang`. Optimizer enabled, runs = 200.
-The deployed runtime bytecode below is 1433 bytes. The creation bytecode is 1522 bytes.
-Large byte arrays are split into chunks to keep Lean elaboration predictable.
--/
+The deployed runtime bytecode below is 1433 bytes. The creation bytecode is 1522 bytes. -/
 
-set_option maxRecDepth 50000000
-set_option maxHeartbeats 0
+set_option maxRecDepth 100000 in
+/-- The runtime bytecode. -/
+def Benchmarks.Dss.StairstepExponentialDecrease.stairstepExponentialDecreaseBytecode : ByteArray := ⟨#[
+  0x60, 0x80, 0x60, 0x40, 0x52, 0x34, 0x80, 0x15, 0x61, 0x00, 0x10, 0x57, 0x60, 0x00, 0x80, 0xfd,
+  0x5b, 0x50, 0x60, 0x04, 0x36, 0x10, 0x61, 0x00, 0x7d, 0x57, 0x60, 0x00, 0x35, 0x60, 0xe0, 0x1c,
+  0x80, 0x63, 0x9c, 0x52, 0xa7, 0xf1, 0x11, 0x61, 0x00, 0x5b, 0x57, 0x80, 0x63, 0x9c, 0x52, 0xa7,
+  0xf1, 0x14, 0x61, 0x01, 0x02, 0x57, 0x80, 0x63, 0xbf, 0x35, 0x3d, 0xbb, 0x14, 0x61, 0x01, 0x28,
+  0x57, 0x80, 0x63, 0xe2, 0x5f, 0xe1, 0x75, 0x14, 0x61, 0x01, 0x4e, 0x57, 0x80, 0x63, 0xe6, 0xfd,
+  0x60, 0x4c, 0x14, 0x61, 0x01, 0x56, 0x57, 0x61, 0x00, 0x7d, 0x56, 0x5b, 0x80, 0x63, 0x29, 0xae,
+  0x81, 0x14, 0x14, 0x61, 0x00, 0x82, 0x57, 0x80, 0x63, 0x48, 0x7a, 0x23, 0x95, 0x14, 0x61, 0x00,
+  0xa7, 0x57, 0x80, 0x63, 0x65, 0xfa, 0xe3, 0x5e, 0x14, 0x61, 0x00, 0xdc, 0x57, 0x5b, 0x60, 0x00,
+  0x80, 0xfd, 0x5b, 0x61, 0x00, 0xa5, 0x60, 0x04, 0x80, 0x36, 0x03, 0x60, 0x40, 0x81, 0x10, 0x15,
+  0x61, 0x00, 0x98, 0x57, 0x60, 0x00, 0x80, 0xfd, 0x5b, 0x50, 0x80, 0x35, 0x90, 0x60, 0x20, 0x01,
+  0x35, 0x61, 0x01, 0x5e, 0x56, 0x5b, 0x00, 0x5b, 0x61, 0x00, 0xca, 0x60, 0x04, 0x80, 0x36, 0x03,
+  0x60, 0x40, 0x81, 0x10, 0x15, 0x61, 0x00, 0xbd, 0x57, 0x60, 0x00, 0x80, 0xfd, 0x5b, 0x50, 0x80,
+  0x35, 0x90, 0x60, 0x20, 0x01, 0x35, 0x61, 0x02, 0x99, 0x56, 0x5b, 0x60, 0x40, 0x80, 0x51, 0x91,
+  0x82, 0x52, 0x51, 0x90, 0x81, 0x90, 0x03, 0x60, 0x20, 0x01, 0x90, 0xf3, 0x5b, 0x61, 0x00, 0xa5,
+  0x60, 0x04, 0x80, 0x36, 0x03, 0x60, 0x20, 0x81, 0x10, 0x15, 0x61, 0x00, 0xf2, 0x57, 0x60, 0x00,
+  0x80, 0xfd, 0x5b, 0x50, 0x35, 0x60, 0x01, 0x60, 0x01, 0x60, 0xa0, 0x1b, 0x03, 0x16, 0x61, 0x02,
+  0xcf, 0x56, 0x5b, 0x61, 0x00, 0xa5, 0x60, 0x04, 0x80, 0x36, 0x03, 0x60, 0x20, 0x81, 0x10, 0x15,
+  0x61, 0x01, 0x18, 0x57, 0x60, 0x00, 0x80, 0xfd, 0x5b, 0x50, 0x35, 0x60, 0x01, 0x60, 0x01, 0x60,
+  0xa0, 0x1b, 0x03, 0x16, 0x61, 0x03, 0x62, 0x56, 0x5b, 0x61, 0x00, 0xca, 0x60, 0x04, 0x80, 0x36,
+  0x03, 0x60, 0x20, 0x81, 0x10, 0x15, 0x61, 0x01, 0x3e, 0x57, 0x60, 0x00, 0x80, 0xfd, 0x5b, 0x50,
+  0x35, 0x60, 0x01, 0x60, 0x01, 0x60, 0xa0, 0x1b, 0x03, 0x16, 0x61, 0x03, 0xf4, 0x56, 0x5b, 0x61,
+  0x00, 0xca, 0x61, 0x04, 0x06, 0x56, 0x5b, 0x61, 0x00, 0xca, 0x61, 0x04, 0x0c, 0x56, 0x5b, 0x33,
+  0x60, 0x00, 0x90, 0x81, 0x52, 0x60, 0x20, 0x81, 0x90, 0x52, 0x60, 0x40, 0x90, 0x20, 0x54, 0x60,
+  0x01, 0x14, 0x61, 0x01, 0xac, 0x57, 0x60, 0x40, 0x51, 0x62, 0x46, 0x1b, 0xcd, 0x60, 0xe5, 0x1b,
+  0x81, 0x52, 0x60, 0x04, 0x01, 0x80, 0x80, 0x60, 0x20, 0x01, 0x82, 0x81, 0x03, 0x82, 0x52, 0x60,
+  0x2b, 0x81, 0x52, 0x60, 0x20, 0x01, 0x80, 0x61, 0x05, 0x07, 0x60, 0x2b, 0x91, 0x39, 0x60, 0x40,
+  0x01, 0x91, 0x50, 0x50, 0x60, 0x40, 0x51, 0x80, 0x91, 0x03, 0x90, 0xfd, 0x5b, 0x81, 0x62, 0x18,
+  0xdd, 0x5d, 0x60, 0xea, 0x1b, 0x14, 0x15, 0x61, 0x02, 0x0f, 0x57, 0x6b, 0x03, 0x3b, 0x2e, 0x3c,
+  0x9f, 0xd0, 0x80, 0x3c, 0xe8, 0x00, 0x00, 0x00, 0x81, 0x60, 0x02, 0x81, 0x90, 0x55, 0x11, 0x15,
+  0x61, 0x02, 0x0a, 0x57, 0x60, 0x40, 0x51, 0x62, 0x46, 0x1b, 0xcd, 0x60, 0xe5, 0x1b, 0x81, 0x52,
+  0x60, 0x04, 0x01, 0x80, 0x80, 0x60, 0x20, 0x01, 0x82, 0x81, 0x03, 0x82, 0x52, 0x60, 0x27, 0x81,
+  0x52, 0x60, 0x20, 0x01, 0x80, 0x61, 0x05, 0x32, 0x60, 0x27, 0x91, 0x39, 0x60, 0x40, 0x01, 0x91,
+  0x50, 0x50, 0x60, 0x40, 0x51, 0x80, 0x91, 0x03, 0x90, 0xfd, 0x5b, 0x61, 0x02, 0x5f, 0x56, 0x5b,
+  0x81, 0x63, 0x07, 0x37, 0x46, 0x57, 0x60, 0xe4, 0x1b, 0x14, 0x15, 0x61, 0x02, 0x28, 0x57, 0x60,
+  0x01, 0x81, 0x90, 0x55, 0x61, 0x02, 0x5f, 0x56, 0x5b, 0x60, 0x40, 0x51, 0x62, 0x46, 0x1b, 0xcd,
+  0x60, 0xe5, 0x1b, 0x81, 0x52, 0x60, 0x04, 0x01, 0x80, 0x80, 0x60, 0x20, 0x01, 0x82, 0x81, 0x03,
+  0x82, 0x52, 0x60, 0x34, 0x81, 0x52, 0x60, 0x20, 0x01, 0x80, 0x61, 0x05, 0x59, 0x60, 0x34, 0x91,
+  0x39, 0x60, 0x40, 0x01, 0x91, 0x50, 0x50, 0x60, 0x40, 0x51, 0x80, 0x91, 0x03, 0x90, 0xfd, 0x5b,
+  0x60, 0x40, 0x80, 0x51, 0x82, 0x81, 0x52, 0x90, 0x51, 0x83, 0x91, 0x7f, 0xe9, 0x86, 0xe4, 0x0c,
+  0xc8, 0xc1, 0x51, 0x83, 0x0d, 0x4f, 0x61, 0x05, 0x0f, 0x4f, 0xb2, 0xe4, 0xad, 0xd8, 0x56, 0x7c,
+  0xaa, 0xd2, 0xd5, 0xf5, 0x49, 0x6f, 0x91, 0x58, 0xe9, 0x1f, 0xe4, 0xc7, 0x91, 0x90, 0x81, 0x90,
+  0x03, 0x60, 0x20, 0x01, 0x90, 0xa2, 0x50, 0x50, 0x56, 0x5b, 0x60, 0x00, 0x61, 0x02, 0xc8, 0x83,
+  0x61, 0x02, 0xc3, 0x60, 0x02, 0x54, 0x60, 0x01, 0x54, 0x86, 0x81, 0x61, 0x02, 0xb0, 0x57, 0xfe,
+  0x5b, 0x04, 0x6b, 0x03, 0x3b, 0x2e, 0x3c, 0x9f, 0xd0, 0x80, 0x3c, 0xe8, 0x00, 0x00, 0x00, 0x61,
+  0x04, 0x12, 0x56, 0x5b, 0x61, 0x04, 0xd0, 0x56, 0x5b, 0x93, 0x92, 0x50, 0x50, 0x50, 0x56, 0x5b,
+  0x33, 0x60, 0x00, 0x90, 0x81, 0x52, 0x60, 0x20, 0x81, 0x90, 0x52, 0x60, 0x40, 0x90, 0x20, 0x54,
+  0x60, 0x01, 0x14, 0x61, 0x03, 0x1d, 0x57, 0x60, 0x40, 0x51, 0x62, 0x46, 0x1b, 0xcd, 0x60, 0xe5,
+  0x1b, 0x81, 0x52, 0x60, 0x04, 0x01, 0x80, 0x80, 0x60, 0x20, 0x01, 0x82, 0x81, 0x03, 0x82, 0x52,
+  0x60, 0x2b, 0x81, 0x52, 0x60, 0x20, 0x01, 0x80, 0x61, 0x05, 0x07, 0x60, 0x2b, 0x91, 0x39, 0x60,
+  0x40, 0x01, 0x91, 0x50, 0x50, 0x60, 0x40, 0x51, 0x80, 0x91, 0x03, 0x90, 0xfd, 0x5b, 0x60, 0x01,
+  0x60, 0x01, 0x60, 0xa0, 0x1b, 0x03, 0x81, 0x16, 0x60, 0x00, 0x81, 0x81, 0x52, 0x60, 0x20, 0x81,
+  0x90, 0x52, 0x60, 0x40, 0x80, 0x82, 0x20, 0x60, 0x01, 0x90, 0x55, 0x51, 0x7f, 0xdd, 0x0e, 0x34,
+  0x03, 0x8a, 0xc3, 0x8b, 0x2a, 0x1c, 0xe9, 0x60, 0x22, 0x97, 0x78, 0xac, 0x48, 0xa8, 0x71, 0x9b,
+  0xc9, 0x00, 0xb6, 0xc4, 0xf8, 0xd0, 0x47, 0x5c, 0x6e, 0x8b, 0x38, 0x5a, 0x60, 0x91, 0x90, 0xa2,
+  0x50, 0x56, 0x5b, 0x33, 0x60, 0x00, 0x90, 0x81, 0x52, 0x60, 0x20, 0x81, 0x90, 0x52, 0x60, 0x40,
+  0x90, 0x20, 0x54, 0x60, 0x01, 0x14, 0x61, 0x03, 0xb0, 0x57, 0x60, 0x40, 0x51, 0x62, 0x46, 0x1b,
+  0xcd, 0x60, 0xe5, 0x1b, 0x81, 0x52, 0x60, 0x04, 0x01, 0x80, 0x80, 0x60, 0x20, 0x01, 0x82, 0x81,
+  0x03, 0x82, 0x52, 0x60, 0x2b, 0x81, 0x52, 0x60, 0x20, 0x01, 0x80, 0x61, 0x05, 0x07, 0x60, 0x2b,
+  0x91, 0x39, 0x60, 0x40, 0x01, 0x91, 0x50, 0x50, 0x60, 0x40, 0x51, 0x80, 0x91, 0x03, 0x90, 0xfd,
+  0x5b, 0x60, 0x01, 0x60, 0x01, 0x60, 0xa0, 0x1b, 0x03, 0x81, 0x16, 0x60, 0x00, 0x81, 0x81, 0x52,
+  0x60, 0x20, 0x81, 0x90, 0x52, 0x60, 0x40, 0x80, 0x82, 0x20, 0x82, 0x90, 0x55, 0x51, 0x7f, 0x18,
+  0x44, 0x50, 0xdf, 0x2e, 0x32, 0x3a, 0xce, 0xc0, 0xed, 0x3b, 0x5c, 0x75, 0x31, 0xb8, 0x1f, 0x9b,
+  0x4c, 0xde, 0xf7, 0x91, 0x4d, 0xfd, 0x4c, 0x0a, 0x43, 0x17, 0x41, 0x6b, 0xb5, 0x25, 0x1b, 0x91,
+  0x90, 0xa2, 0x50, 0x56, 0x5b, 0x60, 0x00, 0x60, 0x20, 0x81, 0x90, 0x52, 0x90, 0x81, 0x52, 0x60,
+  0x40, 0x90, 0x20, 0x54, 0x81, 0x56, 0x5b, 0x60, 0x01, 0x54, 0x81, 0x56, 0x5b, 0x60, 0x02, 0x54,
+  0x81, 0x56, 0x5b, 0x60, 0x00, 0x82, 0x80, 0x15, 0x61, 0x04, 0xc4, 0x57, 0x84, 0x80, 0x15, 0x61,
+  0x04, 0xb9, 0x57, 0x60, 0x01, 0x85, 0x16, 0x80, 0x15, 0x61, 0x04, 0x34, 0x57, 0x86, 0x93, 0x50,
+  0x61, 0x04, 0x38, 0x56, 0x5b, 0x84, 0x93, 0x50, 0x5b, 0x50, 0x60, 0x02, 0x84, 0x04, 0x60, 0x02,
+  0x86, 0x04, 0x95, 0x50, 0x5b, 0x85, 0x15, 0x61, 0x04, 0xb3, 0x57, 0x86, 0x87, 0x02, 0x87, 0x60,
+  0x80, 0x1c, 0x15, 0x61, 0x04, 0x5b, 0x57, 0x60, 0x00, 0x80, 0xfd, 0x5b, 0x81, 0x81, 0x01, 0x81,
+  0x81, 0x10, 0x15, 0x61, 0x04, 0x6b, 0x57, 0x60, 0x00, 0x80, 0xfd, 0x5b, 0x86, 0x90, 0x04, 0x97,
+  0x50, 0x50, 0x60, 0x01, 0x86, 0x16, 0x15, 0x61, 0x04, 0xa8, 0x57, 0x86, 0x84, 0x02, 0x84, 0x88,
+  0x82, 0x04, 0x14, 0x15, 0x88, 0x15, 0x15, 0x16, 0x15, 0x61, 0x04, 0x91, 0x57, 0x60, 0x00, 0x80,
+  0xfd, 0x5b, 0x81, 0x81, 0x01, 0x81, 0x81, 0x10, 0x15, 0x61, 0x04, 0xa1, 0x57, 0x60, 0x00, 0x80,
+  0xfd, 0x5b, 0x86, 0x90, 0x04, 0x94, 0x50, 0x50, 0x5b, 0x60, 0x02, 0x86, 0x04, 0x95, 0x50, 0x61,
+  0x04, 0x44, 0x56, 0x5b, 0x50, 0x61, 0x04, 0xbe, 0x56, 0x5b, 0x60, 0x00, 0x92, 0x50, 0x5b, 0x50,
+  0x61, 0x04, 0xc8, 0x56, 0x5b, 0x82, 0x91, 0x50, 0x5b, 0x50, 0x93, 0x92, 0x50, 0x50, 0x50, 0x56,
+  0x5b, 0x81, 0x81, 0x02, 0x81, 0x15, 0x80, 0x61, 0x04, 0xe8, 0x57, 0x50, 0x82, 0x82, 0x82, 0x81,
+  0x61, 0x04, 0xe5, 0x57, 0xfe, 0x5b, 0x04, 0x14, 0x5b, 0x61, 0x04, 0xf1, 0x57, 0x60, 0x00, 0x80,
+  0xfd, 0x5b, 0x6b, 0x03, 0x3b, 0x2e, 0x3c, 0x9f, 0xd0, 0x80, 0x3c, 0xe8, 0x00, 0x00, 0x00, 0x90,
+  0x04, 0x92, 0x91, 0x50, 0x50, 0x56, 0xfe, 0x53, 0x74, 0x61, 0x69, 0x72, 0x73, 0x74, 0x65, 0x70,
+  0x45, 0x78, 0x70, 0x6f, 0x6e, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x44, 0x65, 0x63, 0x72, 0x65,
+  0x61, 0x73, 0x65, 0x2f, 0x6e, 0x6f, 0x74, 0x2d, 0x61, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a,
+  0x65, 0x64, 0x53, 0x74, 0x61, 0x69, 0x72, 0x73, 0x74, 0x65, 0x70, 0x45, 0x78, 0x70, 0x6f, 0x6e,
+  0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x44, 0x65, 0x63, 0x72, 0x65, 0x61, 0x73, 0x65, 0x2f, 0x63,
+  0x75, 0x74, 0x2d, 0x67, 0x74, 0x2d, 0x52, 0x41, 0x59, 0x53, 0x74, 0x61, 0x69, 0x72, 0x73, 0x74,
+  0x65, 0x70, 0x45, 0x78, 0x70, 0x6f, 0x6e, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x44, 0x65, 0x63,
+  0x72, 0x65, 0x61, 0x73, 0x65, 0x2f, 0x66, 0x69, 0x6c, 0x65, 0x2d, 0x75, 0x6e, 0x72, 0x65, 0x63,
+  0x6f, 0x67, 0x6e, 0x69, 0x7a, 0x65, 0x64, 0x2d, 0x70, 0x61, 0x72, 0x61, 0x6d, 0xa1, 0x64, 0x73,
+  0x6f, 0x6c, 0x63, 0x43, 0x00, 0x06, 0x0c, 0x00, 0x0a]⟩
 
-private def stairstepExponentialDecreaseRuntimeChunk0 : ByteArray :=
-  ⟨#[
-    96, 128, 96, 64, 82, 52, 128, 21, 97, 0, 16, 87, 96, 0, 128, 253, 91, 80, 96, 4, 54, 16, 97, 0,
-    125, 87, 96, 0, 53, 96, 224, 28, 128, 99, 156, 82, 167, 241, 17, 97, 0, 91, 87, 128, 99, 156, 82, 167,
-    241, 20, 97, 1, 2, 87, 128, 99, 191, 53, 61, 187, 20, 97, 1, 40, 87, 128, 99, 226, 95, 225, 117, 20,
-    97, 1, 78, 87, 128, 99, 230, 253, 96, 76, 20, 97, 1, 86, 87, 97, 0, 125, 86, 91, 128, 99, 41, 174,
-    129, 20, 20, 97, 0, 130, 87, 128, 99, 72, 122, 35, 149, 20, 97, 0, 167, 87, 128, 99, 101, 250, 227, 94,
-    20, 97, 0, 220, 87, 91, 96, 0
-  ]⟩
+namespace Benchmarks.Dss.StairstepExponentialDecrease.Bytecode
 
-private def stairstepExponentialDecreaseRuntimeChunk1 : ByteArray :=
-  ⟨#[
-    128, 253, 91, 97, 0, 165, 96, 4, 128, 54, 3, 96, 64, 129, 16, 21, 97, 0, 152, 87, 96, 0, 128, 253,
-    91, 80, 128, 53, 144, 96, 32, 1, 53, 97, 1, 94, 86, 91, 0, 91, 97, 0, 202, 96, 4, 128, 54, 3,
-    96, 64, 129, 16, 21, 97, 0, 189, 87, 96, 0, 128, 253, 91, 80, 128, 53, 144, 96, 32, 1, 53, 97, 2,
-    153, 86, 91, 96, 64, 128, 81, 145, 130, 82, 81, 144, 129, 144, 3, 96, 32, 1, 144, 243, 91, 97, 0, 165,
-    96, 4, 128, 54, 3, 96, 32, 129, 16, 21, 97, 0, 242, 87, 96, 0, 128, 253, 91, 80, 53, 96, 1, 96,
-    1, 96, 160, 27, 3, 22, 97, 2
-  ]⟩
+open Ethereum Ethereum.EVM EVM.Disassembly Reasoning.Disassembly Reasoning.Immutables
 
-private def stairstepExponentialDecreaseRuntimeChunk2 : ByteArray :=
-  ⟨#[
-    207, 86, 91, 97, 0, 165, 96, 4, 128, 54, 3, 96, 32, 129, 16, 21, 97, 1, 24, 87, 96, 0, 128, 253,
-    91, 80, 53, 96, 1, 96, 1, 96, 160, 27, 3, 22, 97, 3, 98, 86, 91, 97, 0, 202, 96, 4, 128, 54,
-    3, 96, 32, 129, 16, 21, 97, 1, 62, 87, 96, 0, 128, 253, 91, 80, 53, 96, 1, 96, 1, 96, 160, 27,
-    3, 22, 97, 3, 244, 86, 91, 97, 0, 202, 97, 4, 6, 86, 91, 97, 0, 202, 97, 4, 12, 86, 91, 51,
-    96, 0, 144, 129, 82, 96, 32, 129, 144, 82, 96, 64, 144, 32, 84, 96, 1, 20, 97, 1, 172, 87, 96, 64,
-    81, 98, 70, 27, 205, 96, 229, 27
-  ]⟩
+/-- The sections as a search tree, computed when this file is elaborated. -/
+noncomputable def tree : EVM.Disassembly.Tree :=
+  eval% EVM.Disassembly.Tree.ofSections (sectionsOf stairstepExponentialDecreaseBytecode [])
 
-private def stairstepExponentialDecreaseRuntimeChunk3 : ByteArray :=
-  ⟨#[
-    129, 82, 96, 4, 1, 128, 128, 96, 32, 1, 130, 129, 3, 130, 82, 96, 43, 129, 82, 96, 32, 1, 128, 97,
-    5, 7, 96, 43, 145, 57, 96, 64, 1, 145, 80, 80, 96, 64, 81, 128, 145, 3, 144, 253, 91, 129, 98, 24,
-    221, 93, 96, 234, 27, 20, 21, 97, 2, 15, 87, 107, 3, 59, 46, 60, 159, 208, 128, 60, 232, 0, 0, 0,
-    129, 96, 2, 129, 144, 85, 17, 21, 97, 2, 10, 87, 96, 64, 81, 98, 70, 27, 205, 96, 229, 27, 129, 82,
-    96, 4, 1, 128, 128, 96, 32, 1, 130, 129, 3, 130, 82, 96, 39, 129, 82, 96, 32, 1, 128, 97, 5, 50,
-    96, 39, 145, 57, 96, 64, 1, 145
-  ]⟩
+def bytes : List UInt8 := stairstepExponentialDecreaseBytecode.data.toList
 
-private def stairstepExponentialDecreaseRuntimeChunk4 : ByteArray :=
-  ⟨#[
-    80, 80, 96, 64, 81, 128, 145, 3, 144, 253, 91, 97, 2, 95, 86, 91, 129, 99, 7, 55, 70, 87, 96, 228,
-    27, 20, 21, 97, 2, 40, 87, 96, 1, 129, 144, 85, 97, 2, 95, 86, 91, 96, 64, 81, 98, 70, 27, 205,
-    96, 229, 27, 129, 82, 96, 4, 1, 128, 128, 96, 32, 1, 130, 129, 3, 130, 82, 96, 52, 129, 82, 96, 32,
-    1, 128, 97, 5, 89, 96, 52, 145, 57, 96, 64, 1, 145, 80, 80, 96, 64, 81, 128, 145, 3, 144, 253, 91,
-    96, 64, 128, 81, 130, 129, 82, 144, 81, 131, 145, 127, 233, 134, 228, 12, 200, 193, 81, 131, 13, 79, 97, 5,
-    15, 79, 178, 228, 173, 216, 86, 124
-  ]⟩
+/-- The sections with their offsets. -/
+noncomputable def sections : List (Nat × List Instr) := tree.flat []
 
-private def stairstepExponentialDecreaseRuntimeChunk5 : ByteArray :=
-  ⟨#[
-    170, 210, 213, 245, 73, 111, 145, 88, 233, 31, 228, 199, 145, 144, 129, 144, 3, 96, 32, 1, 144, 162, 80, 80,
-    86, 91, 96, 0, 97, 2, 200, 131, 97, 2, 195, 96, 2, 84, 96, 1, 84, 134, 129, 97, 2, 176, 87, 254,
-    91, 4, 107, 3, 59, 46, 60, 159, 208, 128, 60, 232, 0, 0, 0, 97, 4, 18, 86, 91, 97, 4, 208, 86,
-    91, 147, 146, 80, 80, 80, 86, 91, 51, 96, 0, 144, 129, 82, 96, 32, 129, 144, 82, 96, 64, 144, 32, 84,
-    96, 1, 20, 97, 3, 29, 87, 96, 64, 81, 98, 70, 27, 205, 96, 229, 27, 129, 82, 96, 4, 1, 128, 128,
-    96, 32, 1, 130, 129, 3, 130, 82
-  ]⟩
+/-- The sections are the disassembly of the bytes. -/
+theorem check : Checked bytes sections := by decide +kernel
 
-private def stairstepExponentialDecreaseRuntimeChunk6 : ByteArray :=
-  ⟨#[
-    96, 43, 129, 82, 96, 32, 1, 128, 97, 5, 7, 96, 43, 145, 57, 96, 64, 1, 145, 80, 80, 96, 64, 81,
-    128, 145, 3, 144, 253, 91, 96, 1, 96, 1, 96, 160, 27, 3, 129, 22, 96, 0, 129, 129, 82, 96, 32, 129,
-    144, 82, 96, 64, 128, 130, 32, 96, 1, 144, 85, 81, 127, 221, 14, 52, 3, 138, 195, 139, 42, 28, 233, 96,
-    34, 151, 120, 172, 72, 168, 113, 155, 201, 0, 182, 196, 248, 208, 71, 92, 110, 139, 56, 90, 96, 145, 144, 162,
-    80, 86, 91, 51, 96, 0, 144, 129, 82, 96, 32, 129, 144, 82, 96, 64, 144, 32, 84, 96, 1, 20, 97, 3,
-    176, 87, 96, 64, 81, 98, 70, 27
-  ]⟩
+/-- Membership in `D_J` as a lookup in `tree`, for the `jump_dest` tactic. -/
+@[valid_jumps] theorem _root_.Benchmarks.Dss.StairstepExponentialDecrease.validJumps (t : UInt256) :
+    (D_J stairstepExponentialDecreaseBytecode 0).contains t =
+      ((tree.get? t.toNat).map startsJD).getD false :=
+  contains_eq_tree check t
 
-private def stairstepExponentialDecreaseRuntimeChunk7 : ByteArray :=
-  ⟨#[
-    205, 96, 229, 27, 129, 82, 96, 4, 1, 128, 128, 96, 32, 1, 130, 129, 3, 130, 82, 96, 43, 129, 82, 96,
-    32, 1, 128, 97, 5, 7, 96, 43, 145, 57, 96, 64, 1, 145, 80, 80, 96, 64, 81, 128, 145, 3, 144, 253,
-    91, 96, 1, 96, 1, 96, 160, 27, 3, 129, 22, 96, 0, 129, 129, 82, 96, 32, 129, 144, 82, 96, 64, 128,
-    130, 32, 130, 144, 85, 81, 127, 24, 68, 80, 223, 46, 50, 58, 206, 192, 237, 59, 92, 117, 49, 184, 31, 155,
-    76, 222, 247, 145, 77, 253, 76, 10, 67, 23, 65, 107, 181, 37, 27, 145, 144, 162, 80, 86, 91, 96, 0, 96,
-    32, 129, 144, 82, 144, 129, 82, 96
-  ]⟩
+/-- The bytecode has no immutables to fill in. -/
+theorem code_eq : stairstepExponentialDecreaseBytecode = filled bytes (fun _ => ⟨0⟩) sections :=
+  eq_filled (by decide +kernel) _
 
-private def stairstepExponentialDecreaseRuntimeChunk8 : ByteArray :=
-  ⟨#[
-    64, 144, 32, 84, 129, 86, 91, 96, 1, 84, 129, 86, 91, 96, 2, 84, 129, 86, 91, 96, 0, 130, 128, 21,
-    97, 4, 196, 87, 132, 128, 21, 97, 4, 185, 87, 96, 1, 133, 22, 128, 21, 97, 4, 52, 87, 134, 147, 80,
-    97, 4, 56, 86, 91, 132, 147, 80, 91, 80, 96, 2, 132, 4, 96, 2, 134, 4, 149, 80, 91, 133, 21, 97,
-    4, 179, 87, 134, 135, 2, 135, 96, 128, 28, 21, 97, 4, 91, 87, 96, 0, 128, 253, 91, 129, 129, 1, 129,
-    129, 16, 21, 97, 4, 107, 87, 96, 0, 128, 253, 91, 134, 144, 4, 151, 80, 80, 96, 1, 134, 22, 21, 97,
-    4, 168, 87, 134, 132, 2, 132, 136
-  ]⟩
+/-- A section found in the tree decodes at its offset. -/
+theorem decodes_code {t : Nat} {s : List Instr} (h : tree.get? t = some s) :
+    Decodes stairstepExponentialDecreaseBytecode (fun _ => ⟨0⟩) (UInt256.ofNat t) s :=
+  decodes_tree check code_eq h
 
-private def stairstepExponentialDecreaseRuntimeChunk9 : ByteArray :=
-  ⟨#[
-    130, 4, 20, 21, 136, 21, 21, 22, 21, 97, 4, 145, 87, 96, 0, 128, 253, 91, 129, 129, 1, 129, 129, 16,
-    21, 97, 4, 161, 87, 96, 0, 128, 253, 91, 134, 144, 4, 148, 80, 80, 91, 96, 2, 134, 4, 149, 80, 97,
-    4, 68, 86, 91, 80, 97, 4, 190, 86, 91, 96, 0, 146, 80, 91, 80, 97, 4, 200, 86, 91, 130, 145, 80,
-    91, 80, 147, 146, 80, 80, 80, 86, 91, 129, 129, 2, 129, 21, 128, 97, 4, 232, 87, 80, 130, 130, 130, 129,
-    97, 4, 229, 87, 254, 91, 4, 20, 91, 97, 4, 241, 87, 96, 0, 128, 253, 91, 107, 3, 59, 46, 60, 159,
-    208, 128, 60, 232, 0, 0, 0, 144
-  ]⟩
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination. -/
+theorem jumpdest_code {t : Nat} {s : List Instr} (h : tree.get? t = some s)
+    (hjd : startsJD s = true) (ht : t < 2 ^ 256 := by decide) :
+    (D_J stairstepExponentialDecreaseBytecode 0).contains (UInt256.ofNat t) = true :=
+  jumpdest_tree check code_eq h hjd ht
 
-private def stairstepExponentialDecreaseRuntimeChunk10 : ByteArray :=
-  ⟨#[
-    4, 146, 145, 80, 80, 86, 254, 83, 116, 97, 105, 114, 115, 116, 101, 112, 69, 120, 112, 111, 110, 101, 110, 116,
-    105, 97, 108, 68, 101, 99, 114, 101, 97, 115, 101, 47, 110, 111, 116, 45, 97, 117, 116, 104, 111, 114, 105, 122,
-    101, 100, 83, 116, 97, 105, 114, 115, 116, 101, 112, 69, 120, 112, 111, 110, 101, 110, 116, 105, 97, 108, 68, 101,
-    99, 114, 101, 97, 115, 101, 47, 99, 117, 116, 45, 103, 116, 45, 82, 65, 89, 83, 116, 97, 105, 114, 115, 116,
-    101, 112, 69, 120, 112, 111, 110, 101, 110, 116, 105, 97, 108, 68, 101, 99, 114, 101, 97, 115, 101, 47, 102, 105,
-    108, 101, 45, 117, 110, 114, 101, 99
-  ]⟩
-
-private def stairstepExponentialDecreaseRuntimeChunk11 : ByteArray :=
-  ⟨#[
-    111, 103, 110, 105, 122, 101, 100, 45, 112, 97, 114, 97, 109, 161, 100, 115, 111, 108, 99, 67, 0, 6, 12, 0,
-    10
-  ]⟩
-
-/-- Optimized deployed runtime bytecode of MakerDAO/Sky DSS `StairstepExponentialDecrease`. -/
-def stairstepExponentialDecreaseBytecode : ByteArray :=
-  stairstepExponentialDecreaseRuntimeChunk0 ++
-  stairstepExponentialDecreaseRuntimeChunk1 ++
-  stairstepExponentialDecreaseRuntimeChunk2 ++
-  stairstepExponentialDecreaseRuntimeChunk3 ++
-  stairstepExponentialDecreaseRuntimeChunk4 ++
-  stairstepExponentialDecreaseRuntimeChunk5 ++
-  stairstepExponentialDecreaseRuntimeChunk6 ++
-  stairstepExponentialDecreaseRuntimeChunk7 ++
-  stairstepExponentialDecreaseRuntimeChunk8 ++
-  stairstepExponentialDecreaseRuntimeChunk9 ++
-  stairstepExponentialDecreaseRuntimeChunk10 ++
-  stairstepExponentialDecreaseRuntimeChunk11
-
-
-/-- The `JUMPDEST` set of `stairstepExponentialDecreaseBytecode`, computed from bytecode. -/
-@[valid_jumps] theorem validJumps :
-    Ethereum.EVM.D_J stairstepExponentialDecreaseBytecode 0
-      = #[
-      ⟨16⟩, ⟨91⟩, ⟨125⟩, ⟨130⟩, ⟨152⟩, ⟨165⟩, ⟨167⟩, ⟨189⟩, ⟨202⟩, ⟨220⟩,
-      ⟨242⟩, ⟨258⟩, ⟨280⟩, ⟨296⟩, ⟨318⟩, ⟨334⟩, ⟨342⟩, ⟨350⟩, ⟨428⟩, ⟨522⟩,
-      ⟨527⟩, ⟨552⟩, ⟨607⟩, ⟨665⟩, ⟨688⟩, ⟨707⟩, ⟨712⟩, ⟨719⟩, ⟨797⟩, ⟨866⟩,
-      ⟨944⟩, ⟨1012⟩, ⟨1030⟩, ⟨1036⟩, ⟨1042⟩, ⟨1076⟩, ⟨1080⟩, ⟨1092⟩, ⟨1115⟩, ⟨1131⟩,
-      ⟨1169⟩, ⟨1185⟩, ⟨1192⟩, ⟨1203⟩, ⟨1209⟩, ⟨1214⟩, ⟨1220⟩, ⟨1224⟩, ⟨1232⟩, ⟨1253⟩,
-      ⟨1256⟩, ⟨1265⟩
-      ] := by
-  native_decide
-
-
-private def stairstepExponentialDecreaseCreationChunk0 : ByteArray :=
-  ⟨#[
-    96, 128, 96, 64, 82, 52, 128, 21, 97, 0, 16, 87, 96, 0, 128, 253, 91, 80, 51, 96, 0, 129, 129, 82,
-    96, 32, 129, 144, 82, 96, 64, 128, 130, 32, 96, 1, 144, 85, 81, 127, 221, 14, 52, 3, 138, 195, 139, 42,
-    28, 233, 96, 34, 151, 120, 172, 72, 168, 113, 155, 201, 0, 182, 196, 248, 208, 71, 92, 110, 139, 56, 90, 96,
-    145, 144, 162, 97, 5, 153, 128, 97, 0, 89, 96, 0, 57, 96, 0, 243, 254, 96, 128, 96, 64, 82, 52, 128,
-    21, 97, 0, 16, 87, 96, 0, 128, 253, 91, 80, 96, 4, 54, 16, 97, 0, 125, 87, 96, 0, 53, 96, 224,
-    28, 128, 99, 156, 82, 167, 241, 17
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk1 : ByteArray :=
-  ⟨#[
-    97, 0, 91, 87, 128, 99, 156, 82, 167, 241, 20, 97, 1, 2, 87, 128, 99, 191, 53, 61, 187, 20, 97, 1,
-    40, 87, 128, 99, 226, 95, 225, 117, 20, 97, 1, 78, 87, 128, 99, 230, 253, 96, 76, 20, 97, 1, 86, 87,
-    97, 0, 125, 86, 91, 128, 99, 41, 174, 129, 20, 20, 97, 0, 130, 87, 128, 99, 72, 122, 35, 149, 20, 97,
-    0, 167, 87, 128, 99, 101, 250, 227, 94, 20, 97, 0, 220, 87, 91, 96, 0, 128, 253, 91, 97, 0, 165, 96,
-    4, 128, 54, 3, 96, 64, 129, 16, 21, 97, 0, 152, 87, 96, 0, 128, 253, 91, 80, 128, 53, 144, 96, 32,
-    1, 53, 97, 1, 94, 86, 91, 0
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk2 : ByteArray :=
-  ⟨#[
-    91, 97, 0, 202, 96, 4, 128, 54, 3, 96, 64, 129, 16, 21, 97, 0, 189, 87, 96, 0, 128, 253, 91, 80,
-    128, 53, 144, 96, 32, 1, 53, 97, 2, 153, 86, 91, 96, 64, 128, 81, 145, 130, 82, 81, 144, 129, 144, 3,
-    96, 32, 1, 144, 243, 91, 97, 0, 165, 96, 4, 128, 54, 3, 96, 32, 129, 16, 21, 97, 0, 242, 87, 96,
-    0, 128, 253, 91, 80, 53, 96, 1, 96, 1, 96, 160, 27, 3, 22, 97, 2, 207, 86, 91, 97, 0, 165, 96,
-    4, 128, 54, 3, 96, 32, 129, 16, 21, 97, 1, 24, 87, 96, 0, 128, 253, 91, 80, 53, 96, 1, 96, 1,
-    96, 160, 27, 3, 22, 97, 3, 98
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk3 : ByteArray :=
-  ⟨#[
-    86, 91, 97, 0, 202, 96, 4, 128, 54, 3, 96, 32, 129, 16, 21, 97, 1, 62, 87, 96, 0, 128, 253, 91,
-    80, 53, 96, 1, 96, 1, 96, 160, 27, 3, 22, 97, 3, 244, 86, 91, 97, 0, 202, 97, 4, 6, 86, 91,
-    97, 0, 202, 97, 4, 12, 86, 91, 51, 96, 0, 144, 129, 82, 96, 32, 129, 144, 82, 96, 64, 144, 32, 84,
-    96, 1, 20, 97, 1, 172, 87, 96, 64, 81, 98, 70, 27, 205, 96, 229, 27, 129, 82, 96, 4, 1, 128, 128,
-    96, 32, 1, 130, 129, 3, 130, 82, 96, 43, 129, 82, 96, 32, 1, 128, 97, 5, 7, 96, 43, 145, 57, 96,
-    64, 1, 145, 80, 80, 96, 64, 81
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk4 : ByteArray :=
-  ⟨#[
-    128, 145, 3, 144, 253, 91, 129, 98, 24, 221, 93, 96, 234, 27, 20, 21, 97, 2, 15, 87, 107, 3, 59, 46,
-    60, 159, 208, 128, 60, 232, 0, 0, 0, 129, 96, 2, 129, 144, 85, 17, 21, 97, 2, 10, 87, 96, 64, 81,
-    98, 70, 27, 205, 96, 229, 27, 129, 82, 96, 4, 1, 128, 128, 96, 32, 1, 130, 129, 3, 130, 82, 96, 39,
-    129, 82, 96, 32, 1, 128, 97, 5, 50, 96, 39, 145, 57, 96, 64, 1, 145, 80, 80, 96, 64, 81, 128, 145,
-    3, 144, 253, 91, 97, 2, 95, 86, 91, 129, 99, 7, 55, 70, 87, 96, 228, 27, 20, 21, 97, 2, 40, 87,
-    96, 1, 129, 144, 85, 97, 2, 95
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk5 : ByteArray :=
-  ⟨#[
-    86, 91, 96, 64, 81, 98, 70, 27, 205, 96, 229, 27, 129, 82, 96, 4, 1, 128, 128, 96, 32, 1, 130, 129,
-    3, 130, 82, 96, 52, 129, 82, 96, 32, 1, 128, 97, 5, 89, 96, 52, 145, 57, 96, 64, 1, 145, 80, 80,
-    96, 64, 81, 128, 145, 3, 144, 253, 91, 96, 64, 128, 81, 130, 129, 82, 144, 81, 131, 145, 127, 233, 134, 228,
-    12, 200, 193, 81, 131, 13, 79, 97, 5, 15, 79, 178, 228, 173, 216, 86, 124, 170, 210, 213, 245, 73, 111, 145,
-    88, 233, 31, 228, 199, 145, 144, 129, 144, 3, 96, 32, 1, 144, 162, 80, 80, 86, 91, 96, 0, 97, 2, 200,
-    131, 97, 2, 195, 96, 2, 84, 96
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk6 : ByteArray :=
-  ⟨#[
-    1, 84, 134, 129, 97, 2, 176, 87, 254, 91, 4, 107, 3, 59, 46, 60, 159, 208, 128, 60, 232, 0, 0, 0,
-    97, 4, 18, 86, 91, 97, 4, 208, 86, 91, 147, 146, 80, 80, 80, 86, 91, 51, 96, 0, 144, 129, 82, 96,
-    32, 129, 144, 82, 96, 64, 144, 32, 84, 96, 1, 20, 97, 3, 29, 87, 96, 64, 81, 98, 70, 27, 205, 96,
-    229, 27, 129, 82, 96, 4, 1, 128, 128, 96, 32, 1, 130, 129, 3, 130, 82, 96, 43, 129, 82, 96, 32, 1,
-    128, 97, 5, 7, 96, 43, 145, 57, 96, 64, 1, 145, 80, 80, 96, 64, 81, 128, 145, 3, 144, 253, 91, 96,
-    1, 96, 1, 96, 160, 27, 3, 129
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk7 : ByteArray :=
-  ⟨#[
-    22, 96, 0, 129, 129, 82, 96, 32, 129, 144, 82, 96, 64, 128, 130, 32, 96, 1, 144, 85, 81, 127, 221, 14,
-    52, 3, 138, 195, 139, 42, 28, 233, 96, 34, 151, 120, 172, 72, 168, 113, 155, 201, 0, 182, 196, 248, 208, 71,
-    92, 110, 139, 56, 90, 96, 145, 144, 162, 80, 86, 91, 51, 96, 0, 144, 129, 82, 96, 32, 129, 144, 82, 96,
-    64, 144, 32, 84, 96, 1, 20, 97, 3, 176, 87, 96, 64, 81, 98, 70, 27, 205, 96, 229, 27, 129, 82, 96,
-    4, 1, 128, 128, 96, 32, 1, 130, 129, 3, 130, 82, 96, 43, 129, 82, 96, 32, 1, 128, 97, 5, 7, 96,
-    43, 145, 57, 96, 64, 1, 145, 80
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk8 : ByteArray :=
-  ⟨#[
-    80, 96, 64, 81, 128, 145, 3, 144, 253, 91, 96, 1, 96, 1, 96, 160, 27, 3, 129, 22, 96, 0, 129, 129,
-    82, 96, 32, 129, 144, 82, 96, 64, 128, 130, 32, 130, 144, 85, 81, 127, 24, 68, 80, 223, 46, 50, 58, 206,
-    192, 237, 59, 92, 117, 49, 184, 31, 155, 76, 222, 247, 145, 77, 253, 76, 10, 67, 23, 65, 107, 181, 37, 27,
-    145, 144, 162, 80, 86, 91, 96, 0, 96, 32, 129, 144, 82, 144, 129, 82, 96, 64, 144, 32, 84, 129, 86, 91,
-    96, 1, 84, 129, 86, 91, 96, 2, 84, 129, 86, 91, 96, 0, 130, 128, 21, 97, 4, 196, 87, 132, 128, 21,
-    97, 4, 185, 87, 96, 1, 133, 22
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk9 : ByteArray :=
-  ⟨#[
-    128, 21, 97, 4, 52, 87, 134, 147, 80, 97, 4, 56, 86, 91, 132, 147, 80, 91, 80, 96, 2, 132, 4, 96,
-    2, 134, 4, 149, 80, 91, 133, 21, 97, 4, 179, 87, 134, 135, 2, 135, 96, 128, 28, 21, 97, 4, 91, 87,
-    96, 0, 128, 253, 91, 129, 129, 1, 129, 129, 16, 21, 97, 4, 107, 87, 96, 0, 128, 253, 91, 134, 144, 4,
-    151, 80, 80, 96, 1, 134, 22, 21, 97, 4, 168, 87, 134, 132, 2, 132, 136, 130, 4, 20, 21, 136, 21, 21,
-    22, 21, 97, 4, 145, 87, 96, 0, 128, 253, 91, 129, 129, 1, 129, 129, 16, 21, 97, 4, 161, 87, 96, 0,
-    128, 253, 91, 134, 144, 4, 148, 80
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk10 : ByteArray :=
-  ⟨#[
-    80, 91, 96, 2, 134, 4, 149, 80, 97, 4, 68, 86, 91, 80, 97, 4, 190, 86, 91, 96, 0, 146, 80, 91,
-    80, 97, 4, 200, 86, 91, 130, 145, 80, 91, 80, 147, 146, 80, 80, 80, 86, 91, 129, 129, 2, 129, 21, 128,
-    97, 4, 232, 87, 80, 130, 130, 130, 129, 97, 4, 229, 87, 254, 91, 4, 20, 91, 97, 4, 241, 87, 96, 0,
-    128, 253, 91, 107, 3, 59, 46, 60, 159, 208, 128, 60, 232, 0, 0, 0, 144, 4, 146, 145, 80, 80, 86, 254,
-    83, 116, 97, 105, 114, 115, 116, 101, 112, 69, 120, 112, 111, 110, 101, 110, 116, 105, 97, 108, 68, 101, 99, 114,
-    101, 97, 115, 101, 47, 110, 111, 116
-  ]⟩
-
-private def stairstepExponentialDecreaseCreationChunk11 : ByteArray :=
-  ⟨#[
-    45, 97, 117, 116, 104, 111, 114, 105, 122, 101, 100, 83, 116, 97, 105, 114, 115, 116, 101, 112, 69, 120, 112, 111,
-    110, 101, 110, 116, 105, 97, 108, 68, 101, 99, 114, 101, 97, 115, 101, 47, 99, 117, 116, 45, 103, 116, 45, 82,
-    65, 89, 83, 116, 97, 105, 114, 115, 116, 101, 112, 69, 120, 112, 111, 110, 101, 110, 116, 105, 97, 108, 68, 101,
-    99, 114, 101, 97, 115, 101, 47, 102, 105, 108, 101, 45, 117, 110, 114, 101, 99, 111, 103, 110, 105, 122, 101, 100,
-    45, 112, 97, 114, 97, 109, 161, 100, 115, 111, 108, 99, 67, 0, 6, 12, 0, 10
-  ]⟩
-
-/-- Optimized creation bytecode of MakerDAO/Sky DSS `StairstepExponentialDecrease`. -/
-def stairstepExponentialDecreaseCreationBytecode : ByteArray :=
-  stairstepExponentialDecreaseCreationChunk0 ++
-  stairstepExponentialDecreaseCreationChunk1 ++
-  stairstepExponentialDecreaseCreationChunk2 ++
-  stairstepExponentialDecreaseCreationChunk3 ++
-  stairstepExponentialDecreaseCreationChunk4 ++
-  stairstepExponentialDecreaseCreationChunk5 ++
-  stairstepExponentialDecreaseCreationChunk6 ++
-  stairstepExponentialDecreaseCreationChunk7 ++
-  stairstepExponentialDecreaseCreationChunk8 ++
-  stairstepExponentialDecreaseCreationChunk9 ++
-  stairstepExponentialDecreaseCreationChunk10 ++
-  stairstepExponentialDecreaseCreationChunk11
-
-
-/-- The `JUMPDEST` set of `stairstepExponentialDecreaseCreationBytecode`, computed from bytecode. -/
-@[valid_jumps] theorem creationValidJumps :
-    Ethereum.EVM.D_J stairstepExponentialDecreaseCreationBytecode 0
-      = #[
-      ⟨16⟩, ⟨105⟩, ⟨180⟩, ⟨214⟩, ⟨219⟩, ⟨241⟩, ⟨254⟩, ⟨256⟩, ⟨278⟩, ⟨291⟩,
-      ⟨309⟩, ⟨331⟩, ⟨347⟩, ⟨369⟩, ⟨385⟩, ⟨407⟩, ⟨423⟩, ⟨431⟩, ⟨439⟩, ⟨517⟩,
-      ⟨611⟩, ⟨616⟩, ⟨641⟩, ⟨696⟩, ⟨754⟩, ⟨777⟩, ⟨796⟩, ⟨801⟩, ⟨808⟩, ⟨886⟩,
-      ⟨955⟩, ⟨1033⟩, ⟨1101⟩, ⟨1119⟩, ⟨1125⟩, ⟨1131⟩, ⟨1165⟩, ⟨1169⟩, ⟨1181⟩, ⟨1204⟩,
-      ⟨1220⟩, ⟨1258⟩, ⟨1274⟩, ⟨1281⟩, ⟨1292⟩, ⟨1298⟩, ⟨1303⟩, ⟨1309⟩, ⟨1313⟩, ⟨1321⟩,
-      ⟨1342⟩, ⟨1345⟩, ⟨1354⟩
-      ] := by
-  native_decide
-
-
-end Benchmarks.Dss.StairstepExponentialDecrease
+end Benchmarks.Dss.StairstepExponentialDecrease.Bytecode

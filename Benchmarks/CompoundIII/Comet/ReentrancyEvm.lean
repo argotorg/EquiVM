@@ -61,7 +61,7 @@ theorem cometReentrancyBefore {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
       (by rw [hcopy]; change UInt256.eq (solcSlotWordAt reentrancySlot σ ee) _ ≠ _
           rw [hcond, decide_eq_true hl]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [reentrancyOutcome, hl, decide_true, Bool.and_self, if_true, internalMemoryRun]
     exact cometWithExtendedAssetList_block_12275 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 3 ≤ 1024; omega) r1

@@ -53,8 +53,8 @@ theorem vaultMaxRedeemRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       RDrev fork vaultBytecode g s0) := by
   have hgap (d : Nat) (hd : d < 1024) (m : ByteArray) : d - m.size < USize.size :=
     lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize d (by omega))
-  have rd7819 := vaultBlocks.vault_block_4808 (by omega) (by native_decide) h
-  rcases vaultAvailableBalanceRoutine hs (by omega) (by native_decide) rd7819 with
+  have rd7819 := vaultBlocks.vault_block_4808 (by omega) h
+  rcases vaultAvailableBalanceRoutine hs (by omega) (by exact vaultJumpdest rfl rfl) rd7819 with
     ⟨evm0, σ0, calleeLocals0, scratch0, available, aw0, out0, k0, C0, havailable, hs0, hframe0, rd4818⟩ | ⟨havailable, hrev⟩
   swap
   · refine Or.inr ⟨ExecFuncBody.execBlockRevert ?_, hrev⟩
@@ -70,7 +70,7 @@ theorem vaultMaxRedeemRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   have howner0 : memLoad (UInt256.ofNat 576) mem0 = owner := by
     rw [memLoad_below_write _ _ 608 576 (le_trans hsize hframe0.size) (by omega) (hgap _ (by omega) _) (by decide +kernel),
       hframe0.load 576 (by omega) (by decide +kernel) hsize (by decide +kernel), howner]
-  have rd7108 := vaultBlocks.vault_block_4818 (by omega) (by native_decide) rd4818
+  have rd7108 := vaultBlocks.vault_block_4818 (by omega) rd4818
   change RD fork vaultBytecode I g s0 (UInt256.ofNat 7108) (UInt256.ofNat 640 :: UInt256.ofNat 4888 :: R)
     (vaultMaxRedeemArgsMemory mem0 (memLoad (UInt256.ofNat 608) mem0)) _ out0 σ0 _ _ at rd7108
   rw [hword0] at rd7108
@@ -86,7 +86,7 @@ theorem vaultMaxRedeemRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       EvalResult.ofOption, bind, pure, EvalResult.bind]
     rfl
   rcases vaultConvertSharesRoutine (isFloor := false) hs0 hm.1 hm.2.1 hm.2.2.1 hm.2.2.2.1
-    hstack (by native_decide) rd7108 with
+    hstack (by exact vaultJumpdest rfl rfl) rd7108 with
     ⟨evm1, σ1, calleeLocals1, scratch1, shares, aw1, out1, k1, C1, hconvert, hs1, hframe1, rd4888⟩ | ⟨hconvert, hrev⟩
   swap
   · refine Or.inr ⟨ExecFuncBody.execBlockRevert ?_, hrev⟩

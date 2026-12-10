@@ -29,10 +29,10 @@ theorem cometTransferCollateralCheck {v : CometWithExtendedAssetListImmutables}
       internalDynamicRun fork (deployedRuntime v) ee g s0 ret R result := by
   have r1 := cometWithExtendedAssetList_block_15532
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨result, ht, hr⟩ := cometCollateralCheck (v := v) true src
     (by change R.length + 6 + 35 ≤ 1024; omega) hfree hlo hmem hgap hbound
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   cases result with
   | none => exact ⟨.reverted, .failed ht, hr⟩
   | some pair =>
@@ -41,7 +41,7 @@ theorem cometTransferCollateralCheck {v : CometWithExtendedAssetListImmutables}
     cases value
     · have r3 := cometWithExtendedAssetList_block_15541_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 6 + 2 ≤ 1024; omega)
-        (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        (by decide) r2
       exact ⟨.reverted, .rejected ht,
         cometWithExtendedAssetList_block_15192 (immWords := wordsOf (immStore v))
           (by change R.length + 6 + 3 ≤ 1024; omega) r3⟩
@@ -50,10 +50,10 @@ theorem cometTransferCollateralCheck {v : CometWithExtendedAssetListImmutables}
         (by decide) r2
       have r4 := cometWithExtendedAssetList_block_15547
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 10 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       have r5 := cometWithExtendedAssetList_block_13801
         (immWords := wordsOf (immStore v)) (by change R.length + 7 + 6 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        (by exact cometJumpdest v rfl rfl) r4
       exact ⟨_, .accepted ht, (cometCollateralLog (by change R.length + 8 ≤ 1024; omega)
         hret hs' r5).dynamic⟩
 

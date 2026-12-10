@@ -71,7 +71,7 @@ theorem midnightMarketCollateralIndex {I : ExecutionEnv} {g : Sat256} {s0 : Stat
   obtain ⟨k1, C1, hc1, rd1⟩ := midnightMarketCollateralReference
     (by simp only [List.length_cons]; omega) hd (by jump_dest) rd
   have rd2 := midnightBlocks.midnight_block_5534 (R := ret :: R)
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+    (by simp only [List.length_cons]; omega) rd1
   simp only [midnightBlocks.midnight_block_5534_stack] at rd2
   by_cases hi : (calldataWord I.calldata 36).toNat < m.collaterals.length
   · obtain ⟨k3, C3, hc3, rd3⟩ := midnightCalldataCollateralIndex (R := R) (by omega)
@@ -79,7 +79,7 @@ theorem midnightMarketCollateralIndex {I : ExecutionEnv} {g : Sat256} {s0 : Stat
     exact Or.inr ⟨hi, k3, C3, by omega, rd3⟩
   · have rd3 := midnightBlocks.midnight_block_20541_taken (R := ret :: R)
       (by simp only [List.length_cons]; omega)
-      (by rw [ult_zero (by rw [hcount]; exact Nat.le_of_not_gt hi)]; decide) (by jump_dest) rd2
+      (by rw [ult_zero (by rw [hcount]; exact Nat.le_of_not_gt hi)]; decide) rd2
     exact Or.inl ⟨hi, midnightBlocks.midnight_block_19161 (by
       simp only [midnightBlocks.midnight_block_20541_taken_stack, List.length_cons]; omega) rd3⟩
 

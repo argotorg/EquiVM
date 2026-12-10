@@ -35,10 +35,10 @@ theorem cometCheckedSub104 {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_12353_taken
       (immWords := wordsOf (immStore v)) (by simpa only [List.length_cons] using hstack)
       (by rw [mask104Clean x hx, mask104Clean y hy, ult_one (Nat.lt_of_not_ge hle)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_7775
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨hle, cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega) r2⟩
 
@@ -72,10 +72,10 @@ theorem cometCheckedAdd104 {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by simpa only [List.length_cons] using hstack)
       (by rw [mask104Clean x hx, mask104Clean y hy]; change UInt256.gt x (UInt256.sub mask y) ≠ _
           rw [hg]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_7859
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨hf, cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega) r2⟩
 

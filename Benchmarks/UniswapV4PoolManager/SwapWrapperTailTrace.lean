@@ -44,7 +44,7 @@ theorem swapWrapperTailTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f
       have hh' : amount.toNat = 0 := congrArg UInt256.toNat hh
       omega
     have rd1 := poolManagerBlocks.poolManager_block_1755_taken (by change R.length+9+10 ≤ 1024; omega) hn
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     change RD fork _ _ _ _ ⟨2003⟩
       ([accountWord currency, amount, fee, UInt256.ofNat 16777215, id, state, params, delta,
         x8, x9, x10, x11, x12, x13, hookPtr, UInt256.ofNat 32, junk]++R) mem aw rdata evm.accountMap _ _ at rd1

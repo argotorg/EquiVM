@@ -39,14 +39,14 @@ theorem tickLogMsbFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           ratio :: ⟨0⟩ :: price :: R) mem aw rdata σ (k + 30) (C + 97) := by
       simpa only [uniswapV3Pool_block_14216_fallthrough_stack, h6, hr6, h7, hm] using r1
     have r2 := uniswapV3Pool_block_14250 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rmsb
+      rmsb
     refine ⟨k + 30 + 10, C + 97 + 34, ?_⟩
     simpa only [uniswapV3Pool_block_14250_stack, tickLogNormalized, if_pos h] using r2
   · have hlt : UInt256.lt (UInt256.ofNat (tickLogMsbCount ratio)) (UInt256.ofNat 128) = ⟨1⟩ :=
       ult_one (by rw [hmword]; exact Nat.lt_of_not_ge h)
     have r1 := uniswapV3Pool_block_14216_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [h6, hr6, h7, hm, hlt]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have rmsb : RD fork (deployedRuntime v) ee g s0 ⟨14263⟩
         (UInt256.ofNat (tickLogMsbCount ratio) :: tickLogMsbScan ratio 7 ::
           ratio :: ⟨0⟩ :: price :: R) mem aw rdata σ (k + 30) (C + 97) := by

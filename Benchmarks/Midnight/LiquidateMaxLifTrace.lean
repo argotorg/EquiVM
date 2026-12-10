@@ -27,14 +27,14 @@ theorem midnightLiquidateMaxLif {I : ExecutionEnv} {g : Sat256} {s0 : State}
       MaxLifSafe c.lltv c.liquidationCursor ∧ ∃ k' C', C ≤ C' ∧
         RD fork midnightBytecode I g s0 ⟨6540⟩
           (maxLif c.lltv c.liquidationCursor :: c.lltv :: R) mem aw rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_6477 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_6477 (R := R) (by omega) rd
   simp only [midnightBlocks.midnight_block_6477_stack] at rd1
   rcases midnightMarketCollateralIndex (R := ⟨32⟩ :: R)
     (by simp only [List.length_cons]; omega) hd (by jump_dest) rd1 with
     ⟨hbad, hrev⟩ | ⟨hi, k2, C2, hc2, rd2⟩
   · exact Or.inl ⟨fun h ↦ hbad h.1, hrev⟩
   · have hf := marketCollateralPointer_fields hd hi
-    have rd3 := midnightBlocks.midnight_block_6502 (R := R) (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_6502 (R := R) (by omega) rd2
     simp only [midnightBlocks.midnight_block_6502_stack] at rd3
     change RD fork midnightBytecode I g s0 ⟨20488⟩
       ((⟨4⟩ + calldataWord I.calldata 4) :: (calldataWord I.calldata 4 + ⟨100⟩) ::
@@ -48,7 +48,7 @@ theorem midnightLiquidateMaxLif {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by simp only [List.length_cons]; omega) hd (by jump_dest) rd3 with
       ⟨hbad, _⟩ | ⟨_, k4, C4, hc4, rd4⟩
     · exact (hbad hi).elim
-    · have rd5 := midnightBlocks.midnight_block_6532 (R := R) (by omega) (by jump_dest) rd4
+    · have rd5 := midnightBlocks.midnight_block_6532 (R := R) (by omega) rd4
       simp only [midnightBlocks.midnight_block_6532_stack] at rd5
       have hcursor := hf.2
       rw [show UInt256.ofNat 64 = (⟨64⟩ : UInt256) from rfl] at hcursor

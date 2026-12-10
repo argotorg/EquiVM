@@ -52,7 +52,7 @@ theorem withdrawAfterHealth {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
     cases value with
     | false =>
       have rd2 := midnightBlocks.midnight_block_4643_taken
-        (by simp only [List.length_cons]; omega) (by decide) (by jump_dest) rd1
+        (by simp only [List.length_cons]; omega) (by decide) rd1
       have hr := midnightBlocks.midnight_block_4721
         (by simp only [midnightBlocks.midnight_block_4643_taken_stack, List.length_cons]; omega) rd2
       exact Or.inr (Or.inl ⟨hr, ExecBlock.consNormal hcall

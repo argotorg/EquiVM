@@ -96,7 +96,7 @@ theorem safeSignedmessagesBodyCore
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckShort_4_32 hlong (by omega) hsize]
             decide)
-          (by jump_dest) h6054
+          h6054
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_bytes32_none_short hlong (by omega))
           (safeRuntime_block_111 (by simp) h111)
@@ -106,10 +106,10 @@ theorem safeSignedmessagesBodyCore
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
           rw [solcDecodeLenCheckHuge_4_32 (by omega) hsize]
           decide)
-        (by jump_dest) h6054
+        h6054
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_bytes32_none_huge (by omega)) (safeRuntime_block_111 (by simp) h111)
-  · have h111 := safeRuntime_block_6048_taken (by simp) hvalue (by jump_dest) h6048
+  · have h111 := safeRuntime_block_6048_taken (by simp) hvalue h6048
     exact reEquivSelectorRevert hcode hdispatch (safeRuntime_block_111 (by simp) h111)
       fun _ ↦ bodyReverts_nonPayable hvalue
 

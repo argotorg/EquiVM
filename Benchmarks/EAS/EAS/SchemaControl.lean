@@ -36,7 +36,7 @@ def schemaDoneStack (v : EASImmutables) (site : SchemaCallSite) (record : UInt25
 
 theorem schemaDecodeReturn_valid (v : EASImmutables) (site : SchemaCallSite) :
     (D_J (deployedRuntime v) 0).contains (schemaDecodeReturnPC site) = true := by
-  cases site <;> rw [easPatchedValidJumps v] <;> unfold schemaDecodeReturnPC <;> jump_dest
+  cases site <;> unfold schemaDecodeReturnPC <;> exact easJumpdest v rfl rfl
 
 theorem schemaCallResultPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem out : ByteArray} {aw ptr : UInt256} {σ : AccountMap} {k C : Nat} {R : List UInt256}
@@ -56,16 +56,16 @@ theorem schemaCallResultPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases success with
     | false =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_7796_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd
       exact easBlocks.eas_block_9844 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_7796_taken_stack,List.length_cons]; omega) hcopy rd1
     | true =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_7796_fallthrough_packed (immWords := wordsOf (immStore v))
         (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_7803_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd1
       obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_9807_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) hcopy (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) hcopy rd2
       refine ⟨aw3,k3,C3,?_⟩
       simpa only [easBlocks.eas_block_9807_stack,easBlocks.eas_block_9807_memory,ho,
         show (UInt256.ofNat 0).toNat = 0 from rfl] using rd3
@@ -73,16 +73,16 @@ theorem schemaCallResultPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases success with
     | false =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_10017_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd
       exact easBlocks.eas_block_9844 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_10017_taken_stack,List.length_cons]; omega) hcopy rd1
     | true =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_10017_fallthrough_packed (immWords := wordsOf (immStore v))
         (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_10024_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd1
       obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_11946_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) hcopy (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) hcopy rd2
       refine ⟨aw3,k3,C3,?_⟩
       simpa only [easBlocks.eas_block_11946_stack,easBlocks.eas_block_11946_memory,ho,
         show (UInt256.ofNat 0).toNat = 0 from rfl] using rd3
@@ -90,16 +90,16 @@ theorem schemaCallResultPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases success with
     | false =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12197_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd
       exact easBlocks.eas_block_9844 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_12197_taken_stack,List.length_cons]; omega) hcopy rd1
     | true =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12197_fallthrough_packed (immWords := wordsOf (immStore v))
         (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_12204_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd1
       obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_12716_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) hcopy (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) hcopy rd2
       refine ⟨aw3,k3,C3,?_⟩
       simpa only [easBlocks.eas_block_12716_stack,easBlocks.eas_block_12716_memory,ho,
         show (UInt256.ofNat 0).toNat = 0 from rfl] using rd3
@@ -107,16 +107,16 @@ theorem schemaCallResultPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases success with
     | false =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12856_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd
       exact easBlocks.eas_block_9844 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_12856_taken_stack,List.length_cons]; omega) hcopy rd1
     | true =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12856_fallthrough_packed (immWords := wordsOf (immStore v))
         (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd
       obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_12863_taken_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by decide) rd1
       obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_13288_packed (immWords := wordsOf (immStore v))
-        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) hcopy (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) hcopy rd2
       refine ⟨aw3,k3,C3,?_⟩
       simpa only [easBlocks.eas_block_13288_stack,easBlocks.eas_block_13288_memory,ho,
         show (UInt256.ofNat 0).toNat = 0 from rfl] using rd3
@@ -131,19 +131,19 @@ theorem schemaCallResultFinish {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | at7795 a b =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_9837_packed (immWords := wordsOf (immStore v))
-      (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) rd
     exact ⟨aw1,k1,C1,rd1⟩
   | at10016 a b c d e =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_11968_packed (immWords := wordsOf (immStore v))
-      (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) rd
     exact ⟨aw1,k1,C1,rd1⟩
   | at12196 =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12737_packed (immWords := wordsOf (immStore v))
-      (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) rd
     exact ⟨aw1,k1,C1,rd1⟩
   | at12855 =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_13309_packed (immWords := wordsOf (immStore v))
-      (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by first | omega | (simp only [schemaDecodeSaved,List.length_cons]; omega)) rd
     exact ⟨aw1,k1,C1,rd1⟩
 
 end Benchmarks.EAS.EAS

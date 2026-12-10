@@ -60,7 +60,7 @@ theorem morphoAuthorizationSignatureDecodeRevert {v : MorphoImmutables} {ee : Ex
     intro he; exact hv (he.symm ▸ hm)
   have r := morphoBlocks.morpho_block_6347_taken (immWords := wordsOf (immStore v))
     (by change R.length + 14 ≤ 1024; omega) (u256_sub_ne_zero_of_ne hn)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_6705 (immWords := wordsOf (immStore v))
     (by change R.length + 8 + 6 ≤ 1024; omega) r
 

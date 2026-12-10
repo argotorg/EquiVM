@@ -25,7 +25,7 @@ theorem nextAmount0AddCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (x0 := UInt256.div (nextAmount0Product price amount) amount) (x1 := price)
       (by change R.length+8 ≤ 1024; omega)
       (by rw [hprod, uInt256_eq_self]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     by_cases hb : (amount0Numerator1 liquidity).toNat ≤
         (amount0Numerator1 liquidity+nextAmount0Product price amount).toNat
     · have hd : nextAmount0Direct price liquidity amount := ⟨hprod, hb⟩
@@ -33,7 +33,7 @@ theorem nextAmount0AddCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have rd2 := poolManagerBlocks.poolManager_block_23933_fallthrough
         (by change R.length+8 ≤ 1024; omega) (ult_zero hb) rd1
       have rd3 := poolManagerBlocks.poolManager_block_23943 (by change R.length+7 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       have hr := nextAmount0RoundTrace v false hstack hret rd3
       by_cases hf : nextAmount0RoundFits (amount0Numerator1 liquidity) price
           (amount0Numerator1 liquidity+nextAmount0Product price amount) false
@@ -49,7 +49,7 @@ theorem nextAmount0AddCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         rw [ult_one (Nat.lt_of_not_ge hb)]
         decide
       have rd2 := poolManagerBlocks.poolManager_block_23933_taken (by change R.length+8 ≤ 1024; omega) hlt
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := nextAmount0FallbackTrace v (by omega) hp hret rd2
       by_cases hf : nextAmount0FallbackFits price liquidity amount
       · rw [if_pos hf] at hr ⊢

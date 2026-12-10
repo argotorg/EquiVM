@@ -119,7 +119,7 @@ theorem observeInputX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : E
   rw [haw] at r1
   have r2 := uniswapV3Pool_block_9538 (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [uniswapV3Pool_block_9538_stack, (observeStorageArgs σ ee).1,
     (observeStorageArgs σ ee).2, ← slot0TickWord σ ee,
     ← slot0FieldShift 23 2 (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 184))

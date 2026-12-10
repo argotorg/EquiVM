@@ -42,7 +42,7 @@ theorem modifyLiquidityValidationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     have hr := poolManagerBlocks.poolManager_block_5394_taken (by change R.length+7 ≤ 1024; omega)
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) ≠ ⟨0⟩
           rw [hlock, hl]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_1239 (by change R.length+7 ≤ 1024; omega) hr
   rw [if_neg hl]
   have rd1 := poolManagerBlocks.poolManager_block_5394_fallthrough
@@ -50,9 +50,9 @@ theorem modifyLiquidityValidationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) = ⟨0⟩
         rw [hlock]; exact isZero_eq_zero_of_ne hl) h
   have rd2 := poolManagerBlocks.poolManager_block_5436 (by change R.length+7 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hdelegate := noDelegateCallTrace v (by change R.length+8 ≤ 1024; omega)
-    (by rw [deployedRuntime_jumps]; jump_dest) rd2
+    (by exact poolManagerJumpdest _ rfl rfl) rd2
   by_cases hd : I.codeOwner = v.original
   swap
   · rw [if_neg hd] at hdelegate ⊢
@@ -79,7 +79,7 @@ theorem modifyLiquidityValidationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     rfl
   obtain ⟨k4, C4, rd4⟩ := RD.pack (poolManagerBlocks.poolManager_block_5443
     (by change R.length+9 ≤ 1024; exact hstack)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3)
+    rd3)
   rw [hs, hm] at rd4
   have haw4 : (M (M (M (M (M (M aw keyPtr (UInt256.ofNat 160)) ⟨0⟩ ⟨32⟩)
       (UInt256.ofNat 32) ⟨32⟩) ⟨0⟩ (UInt256.ofNat 64)) (UInt256.ofNat 128) ⟨32⟩)
@@ -93,7 +93,7 @@ theorem modifyLiquidityValidationTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     unfold poolSqrtPriceWord poolSlot0Word
     rw [storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])]
   have hcheck := poolCheckTrace v (by change R.length+9 ≤ 1024; exact hstack)
-    (by rw [deployedRuntime_jumps]; jump_dest) rd4
+    (by exact poolManagerJumpdest _ rfl rfl) rd4
   rw [hword] at hcheck
   rcases hcheck with ⟨hp, hr⟩ | ⟨hp, k5, C5, rd5⟩
   · rw [if_pos hp]; exact hr

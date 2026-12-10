@@ -114,8 +114,8 @@ theorem vaultAdjustPrepare (increase : Bool) {I : ExecutionEnv} {g : Sat256} {s0
     have rdFinish : ∃ aw' k' C', RD fork vaultBytecode I g s0 (vaultAdjustFinishPc increase) R scratch aw' rdata
         (tstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨1⟩) k' C' := by
       cases increase
-      · exact vaultBlocks.vault_block_6209_taken_packed (by omega) hperm hc1 (by native_decide) h
-      · exact vaultBlocks.vault_block_6036_taken_packed (by omega) hperm hc1 (by native_decide) h
+      · exact vaultBlocks.vault_block_6209_taken_packed (by omega) hperm hc1 h
+      · exact vaultBlocks.vault_block_6036_taken_packed (by omega) hperm hc1 h
     obtain ⟨aw2, k2, C2, rd⟩ := rdFinish
     refine ⟨scratch, aw2, k2, C2, hsize', hms, hmc, ?_, rd⟩
     simpa only [vaultAdjustValue, show vaultAdjustOverflow increase old (vaultAdjustWrapped increase old (calldataWord I.calldata 36)) = false from hover', Bool.false_eq_true, if_false] using hmv

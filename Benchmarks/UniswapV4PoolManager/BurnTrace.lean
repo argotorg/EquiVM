@@ -32,7 +32,7 @@ theorem burnAccountTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM
   have hlo : -(2^127 : Int) ≤ Int.ofNat amount.toNat := by simp only [Int.ofNat_eq_natCast]; omega
   have hhi : Int.ofNat amount.toNat < (2^127 : Int) := by simp only [Int.ofNat_eq_natCast]; omega
   have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 955) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
+    exact poolManagerJumpdest _ rfl rfl
   have haccount := accountDeltaTrace v (by change R.length + 1 + 7 + 9 ≤ 1024; omega) hI hlo hhi hj h
   rw [accountDeltaTraceResult] at haccount
   rw [burnAccountTraceResult]
@@ -71,21 +71,17 @@ theorem burnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State}
   rw [burnTraceResult]
   by_cases hl : transientWord evm lockSlot = ⟨0⟩
   · rw [if_pos hl]
-    have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 1239) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
     have hrev := poolManagerBlocks.poolManager_block_834_taken
       (by simp only [List.length_cons]; omega)
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) ≠ ⟨0⟩
-          rw [← transientWord_accountMap hI, hl]; decide) hj h
+          rw [← transientWord_accountMap hI, hl]; decide) h
     exact poolManagerBlocks.poolManager_block_1239 (by change R.length + 4 + 2 ≤ 1024; omega) hrev
   · rw [if_neg hl]
     have hunlocked := poolManagerBlocks.poolManager_block_834_fallthrough
       (by simp only [List.length_cons]; omega)
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) = ⟨0⟩
           rw [← transientWord_accountMap hI]; exact isZero_eq_zero_of_ne hl) h
-    have hjCast : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12458) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
-    have hcast := poolManagerBlocks.poolManager_block_874 (by simp only [List.length_cons]; omega) hjCast hunlocked
+    have hcast := poolManagerBlocks.poolManager_block_874 (by simp only [List.length_cons]; omega) hunlocked
     change RD fork (deployedRuntime v) I g s0 ⟨12458⟩
       (amount :: ⟨947⟩ :: ⟨955⟩ :: burnFromStack sender (UInt256.land id solcAddrMask) amount (extra :: R))
       mem aw rdata evm.accountMap _ _ at hcast
@@ -93,13 +89,11 @@ theorem burnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State}
     by_cases hfit : amount.toNat < 2^127
     · rw [if_pos hfit]
       have hjReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 947) = true := by
-        rw [deployedRuntime_jumps]; jump_dest
+        exact poolManagerJumpdest _ rfl rfl
       obtain ⟨k', C', hprepare⟩ := uintToInt128Trace v
         (by change R.length + 1 + 7 + 1 + 4 ≤ 1024; omega) hfit hjReturn hcast
-      have hjAccount : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12528) = true := by
-        rw [deployedRuntime_jumps]; jump_dest
       have haccount := poolManagerBlocks.poolManager_block_947
-        (by change R.length + 1 + 12 ≤ 1024; omega) hjAccount hprepare
+        (by change R.length + 1 + 12 ≤ 1024; omega) hprepare
       change RD fork (deployedRuntime v) I g s0 ⟨12528⟩
         (accountWord (AccountAddress.ofNat id.toNat) :: amount :: accountWord I.source :: ⟨955⟩ ::
           burnFromStack sender (accountWord (AccountAddress.ofNat id.toNat)) amount (extra :: R))

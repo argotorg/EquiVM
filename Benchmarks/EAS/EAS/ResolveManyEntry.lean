@@ -27,11 +27,11 @@ theorem resolveManyStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases rev with
     | false =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14435_taken_packed (immWords := wordsOf (immStore v)) hstack hg
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨aw1,k1,C1,by simpa only [easBlocks.eas_block_14435_taken_stack,hl] using rd1⟩
     | true =>
       obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15058_taken_packed (immWords := wordsOf (immStore v)) (by omega) hg
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨aw1,k1,C1,by simpa only [easBlocks.eas_block_15058_taken_stack,hl] using rd1⟩
   · rw [if_neg ho]
     have hg : UInt256.eq (memLoad array mem) (UInt256.ofNat 1) = ⟨0⟩ := by
@@ -64,22 +64,22 @@ theorem resolveManySingleEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases rev with
     | false =>
       exact easBlocks.eas_block_15021_packed (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
     | true =>
       exact easBlocks.eas_block_15622_packed (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
   obtain ⟨aw1,k1,C1,rd1⟩ := hfirst
   obtain ⟨aw2,k2,C2,rd2⟩ := easMemoryArrayFirst v
     (by simp only [List.length_cons]; omega) (by rw [hl]; decide)
-    (by rw [easPatchedValidJumps]; jump_dest) rd1
+    (by exact easJumpdest _ rfl rfl) rd1
   obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_15044_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   simp only [easBlocks.eas_block_15044_stack,hs] at rd3
   obtain ⟨aw4,k4,C4,rd4⟩ := easMemoryArrayFirst v
     (by simp only [List.length_cons]; omega) (by rw [hv]; decide)
-    (by rw [easPatchedValidJumps]; jump_dest) rd3
+    (by exact easJumpdest _ rfl rfl) rd3
   obtain ⟨aw5,k5,C5,rd5⟩ := easBlocks.eas_block_15051_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd4
+    (by simp only [List.length_cons]; omega) rd4
   exact ⟨aw5,k5,C5,by simpa only [easBlocks.eas_block_15051_stack,hw] using rd5⟩
 
 end Benchmarks.EAS.EAS

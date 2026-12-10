@@ -61,7 +61,7 @@ theorem vaultTransferFromPrepare {I : ExecutionEnv} {g : Sat256} {s0 : State}
     by_cases hmax : old = UInt256.ofNat (UInt256.size - 1)
     · rw [if_pos hmax]
       exact vaultBlocks.vault_block_5726_taken_packed hstack hperm
-        (ne_of_eq_of_ne hc (by rw [hmax, u256_eq_refl]; decide +kernel)) (by native_decide) h
+        (ne_of_eq_of_ne hc (by rw [hmax, u256_eq_refl]; decide +kernel)) h
     · rw [if_neg hmax]
       exact vaultBlocks.vault_block_5726_fallthrough_packed hstack hperm (hc.trans (u256_eq_of_ne hmax)) h
   obtain ⟨aw', k', C', hrd⟩ := rd

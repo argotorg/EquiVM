@@ -38,7 +38,7 @@ theorem morphoSetAuthorizationWithSigBody {σ σ₀ A I} {g : UInt256} (v : Morp
   by_cases hcv : I.weiValue = ⟨0⟩
   swap
   · have rd0 := morphoBlocks.morpho_block_5759_taken (immWords := wordsOf (immStore v))
-      (by decide) hcv (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by decide) hcv rd
     have hr := morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rd0
     exact reEquivRawFallbackRevert hcode hr hd hreceive rfl rfl rfl (bodyReverts_nonPayable hcv)
   have rd0 := morphoBlocks.morpho_block_5759_fallthrough (immWords := wordsOf (immStore v))

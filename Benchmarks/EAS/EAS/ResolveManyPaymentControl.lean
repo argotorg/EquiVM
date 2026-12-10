@@ -34,11 +34,11 @@ theorem resolveManyRead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   | false =>
     simp only [resolveManyLoopPC,resolveManyLoopStack,Bool.false_eq_true,if_false] at rd
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_14489_taken_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) hg rd
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_14704_packed (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨a3,k3,C3,r3⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega)
-      hi hlen hprod hv.length (by rw [easPatchedValidJumps]; jump_dest) r2
+      hi hlen hprod hv.length (by exact easJumpdest _ rfl rfl) r2
     by_cases hz : words[i] = ⟨0⟩
     · rw [if_pos hz]
       obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_14717_fallthrough_packed (immWords := wordsOf (immStore v))
@@ -51,16 +51,16 @@ theorem resolveManyRead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         rw [hw,isZero_eq_zero_of_ne hz]; rfl
       obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_14717_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (by rw [hn]; decide)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       exact ⟨a4,k4,C4,by simpa only [easBlocks.eas_block_14717_taken_stack,hw,isZero_eq_zero_of_ne hz] using r4⟩
   | true =>
     simp only [resolveManyLoopPC,resolveManyLoopStack,if_true] at rd
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_15112_taken_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) hg rd
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_15316_packed (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨a3,k3,C3,r3⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega)
-      hi hlen hprod hv.length (by rw [easPatchedValidJumps]; jump_dest) r2
+      hi hlen hprod hv.length (by exact easJumpdest _ rfl rfl) r2
     by_cases hz : words[i] = ⟨0⟩
     · rw [if_pos hz]
       obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_15329_fallthrough_packed (immWords := wordsOf (immStore v))
@@ -73,7 +73,7 @@ theorem resolveManyRead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         rw [hw,isZero_eq_zero_of_ne hz]; rfl
       obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_15329_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (by rw [hn]; decide)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       exact ⟨a4,k4,C4,by simpa only [easBlocks.eas_block_15329_taken_stack,hw,isZero_eq_zero_of_ne hz] using r4⟩
 
 theorem resolveManyAmount {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -97,14 +97,14 @@ theorem resolveManyAmount {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_14733_fallthrough_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (ugt_zero hb) rd
       obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_14740_packed (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact ⟨a2,k2,C2,by simpa only [easBlocks.eas_block_14740_stack,hi] using r2⟩
     | true =>
       simp only [payableCheckedPC,resolveManyPayableSite,resolveManyCheckedStack,if_true] at rd
       obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_15344_fallthrough_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (ugt_zero hb) rd
       obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_15351_packed (immWords := wordsOf (immStore v)) (by omega)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact ⟨a2,k2,C2,by simpa only [easBlocks.eas_block_15351_stack,hi,u256_add_comm value total] using r2⟩
   · rw [if_neg hb]
     have hg : UInt256.gt value available ≠ ⟨0⟩ := by rw [ugt_one (by omega : available.toNat < value.toNat)]; decide
@@ -112,13 +112,13 @@ theorem resolveManyAmount {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     | false =>
       simp only [payableCheckedPC,resolveManyPayableSite,resolveManyCheckedStack,Bool.false_eq_true,if_false] at rd
       obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_14733_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hg rd
       exact easBlocks.eas_block_14755 (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) r1
     | true =>
       simp only [payableCheckedPC,resolveManyPayableSite,resolveManyCheckedStack,if_true] at rd
       obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_15344_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hg rd
       exact easBlocks.eas_block_15365 (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) r1
 

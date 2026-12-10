@@ -45,7 +45,7 @@ theorem easCopyStored {evm : EVM.State} {g : Sat256} {s0 : State}
       (storageLoad_eq_solcSlotWord evm evm.executionEnv _).symm
     simp only [hd] at rd1
     have rdl := easStoredLength v (by simp only [List.length_cons]; omega)
-      (by rw [easPatchedValidJumps v]; jump_dest) rd1
+      (by exact easJumpdest v rfl rfl) rd1
     by_cases hv : storedBytesValid (attestationHeader evm word)
     · rw [if_pos hv] at rdl
       obtain ⟨k2, C2, rd2⟩ := rdl
@@ -71,7 +71,7 @@ theorem easCopyStored {evm : EVM.State} {g : Sat256} {s0 : State}
       · have hc : copyStoredValid evm word heap.toNat := ⟨hg, hv, hb⟩
         rw [if_pos hc]
         obtain ⟨aw4, k4, C4, rd4⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
-          (by simpa only [copyStoredBytePtr, copyStoredNext, attestationPayload_size, hbn, has] using hb) (by rw [easPatchedValidJumps v]; jump_dest) rd3
+          (by simpa only [copyStoredBytePtr, copyStoredNext, attestationPayload_size, hbn, has] using hb) (by exact easJumpdest v rfl rfl) rd3
         obtain ⟨aw5, k5, C5, rd5⟩ := easBlocks.eas_block_6727_packed (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) hvalid rd4
         have hm : (heap + (⟨288⟩ : UInt256)).toNat = heap.toNat + 288 :=

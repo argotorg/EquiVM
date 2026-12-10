@@ -86,41 +86,41 @@ theorem vaultSaveRateCall (flow : VaultFlow) {I : ExecutionEnv} {g : Sat256} {s0
     | deposit =>
       change memLoad (UInt256.ofNat 608) mem = target at hload
       obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_2771_taken_packed
-        (by omega) (by rw [hload, hcode]; decide +kernel) (by native_decide) h
+        (by omega) (by rw [hload, hcode]; decide +kernel) h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_2771_taken_stack, List.length_cons]; omega) rdFail
     | mint =>
       change memLoad (UInt256.ofNat 608) mem = target at hload
       obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_3775_taken_packed
-        (by omega) (by rw [hload, hcode]; decide +kernel) (by native_decide) h
+        (by omega) (by rw [hload, hcode]; decide +kernel) h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_3775_taken_stack, List.length_cons]; omega) rdFail
     | withdraw =>
       change memLoad (UInt256.ofNat 704) mem = target at hload
       obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_4664_taken_packed
-        (by omega) (by rw [hload, hcode]; decide +kernel) (by native_decide) h
+        (by omega) (by rw [hload, hcode]; decide +kernel) h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_4664_taken_stack, List.length_cons]; omega) rdFail
     | redeem =>
       change memLoad (UInt256.ofNat 704) mem = target at hload
       obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_5569_taken_packed
-        (by omega) (by rw [hload, hcode]; decide +kernel) (by native_decide) h
+        (by omega) (by rw [hload, hcode]; decide +kernel) h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_5569_taken_stack, List.length_cons]; omega) rdFail
   · intro aw' out σ' k' C' rdPost
     cases flow with
     | deposit =>
       exact vaultBlocks.vault_block_2805_taken_packed
-        (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdPost
+        (by simp only [List.length_cons]; omega) (by decide +kernel) rdPost
     | mint =>
       exact vaultBlocks.vault_block_3809_taken_packed
-        (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdPost
+        (by simp only [List.length_cons]; omega) (by decide +kernel) rdPost
     | withdraw =>
       exact vaultBlocks.vault_block_4698_taken_packed
-        (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdPost
+        (by simp only [List.length_cons]; omega) (by decide +kernel) rdPost
     | redeem =>
       exact vaultBlocks.vault_block_5603_taken_packed
-        (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdPost
+        (by simp only [List.length_cons]; omega) (by decide +kernel) rdPost
   · intro aw' out σ' k' C' rdPost
     cases flow with
     | deposit =>

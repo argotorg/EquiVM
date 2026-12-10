@@ -63,7 +63,7 @@ theorem multiDelegatedAttestIterationRun {L : Store} {evm : EVM.State} {ee : Exe
           omega
         obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_3125_packed (immWords := wordsOf (immStore v))
           (by simp only [multiDelegatedAttestCopySaved,multiDelegatedAttestSaved,List.length_cons,List.length_append,List.length_nil];omega)
-          (by rw [easPatchedValidJumpsRuntime v];jump_dest) r3
+          r3
         have hcall := multiDelegatedAttestCallUpdateRun v (by omega) hstate2
           (by rw [hn3];exact hf3.outer) hm3 (by rw [hn3];exact hh3) hi hn hg hf3.request hdata3 (hgood2 0 hbatch.nonempty).2 hf3.last
           hd3' (by change ee.calldata.size<2^256;omega) r4

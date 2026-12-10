@@ -38,18 +38,18 @@ theorem cometAccountSupplyReward {v : CometWithExtendedAssetListImmutables}
     rfl
   obtain ⟨_, _, r1⟩ := cometWithExtendedAssetList_block_11746
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 16 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [cometWithExtendedAssetList_block_11746_stack] at r1
   rw [hcurrent] at r1
   have hd := cometAccountDelta (v := v) (by change R.length + 12 + 8 ≤ 1024; omega)
     hm (accountRewardIndex_lt evm false)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   by_cases hle : basic.index.toNat ≤ (accountRewardIndex evm false).toNat
   · rw [if_pos hle] at hd
     obtain ⟨_, _, _, r2⟩ := hd
     have r3 := cometWithExtendedAssetList_block_11807 (immWords := wordsOf (immStore v))
       (by change R.length + 11 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     have hmag : UInt256.land
         (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 104)) (UInt256.ofNat 1))
         (UInt256.signextend (UInt256.ofNat 12) principal) = positivePrincipal principal := by
@@ -60,7 +60,7 @@ theorem cometAccountSupplyReward {v : CometWithExtendedAssetListImmutables}
     simp only [cometWithExtendedAssetList_block_11807_stack, hmag] at r3
     have hf := cometAccountRewardFinish (v := v) (by omega) hm
       (accountMagnitude_lt false hmin) (accountRewardDelta_lt hle)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     by_cases hv : AccountRewardValid v evm basic principal false
     · rw [if_pos hv, if_pos ⟨hv.2.2.1, hv.2.2.2⟩] at *
       exact hf

@@ -48,12 +48,12 @@ theorem beforeSwapFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [hkey, hmask, show key.fee = ⟨8388608⟩ from hd]
       decide
     have hbranch := poolManager_block_15473_taken (by simp only [List.length_cons]; omega) he
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hload : memLoad (ptr+UInt256.ofNat 96) mem = calldataWord out 64 := by
       apply hr.loadWord hsize
       rw [uadd_word_ofNat_toNat ptr 96 hfit]
     have hfee := poolManager_block_15609 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hbranch
+      hbranch
     simp only [poolManager_block_15609_stack, poolManager_block_15473_taken_stack, hload] at hfee
     refine ⟨_, _, _, ?_, by simpa only [beforeSwapRawFee, if_pos hd] using hfee⟩
     dsimp only [memExpansionCost]

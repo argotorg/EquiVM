@@ -46,7 +46,7 @@ theorem verifyDigestRun {L : Store} {field : Ident} {req : Value} {a : AccountAd
     (retVar := "digest$allocation") v
     (by simp only [evalExprs?,evalExpr?,hhash,hf,EvalResult.ofOption,EvalResult.bind,bind,pure])
     (by simp only [List.length_cons]; omega) hs hh hlo hheap
-    (by rw [easPatchedValidJumps v]; jump_dest) rd
+    (by exact easJumpdest v rfl rfl) rd
   unfold verifyDigestBody
   rw [List.append_assoc]
   rcases ht with ⟨evm1,σ1,mem1,out1,aw1,k1,C1,heap1,hs1,hge1,hbound1,hprefix1,hfree1,hcall1,r1⟩ | ⟨hcall1,hrev⟩
@@ -72,7 +72,7 @@ theorem verifyDigestRun {L : Store} {field : Ident} {req : Value} {a : AccountAd
     obtain ⟨b,hr⟩ := recoverSignatureCallRun (heap := UInt256.ofNat heap1) (retVar := "__c0$allocation") v
       (by simpa only [hn1] using he1) hv1 (by simp only [List.length_cons]; omega)
       hs1 hfree1 (by rw [hn1]; omega) (by rw [hn1]; exact hbound1)
-      (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by exact easJumpdest v rfl rfl) r1
     simp only [hn1] at hr
     rcases hr.forget with ⟨evm2,σ2,mem2,out2,aw2,k2,C2,heap2,hs2,hge2,hbound2,hprefix2,hfree2,hcall2,r2⟩ | ⟨hcall2,hrev⟩
     · let L2 := heapResultLocals L1 "__c0$allocation" "__c0" "$EAS.freeMemory" (.address b) heap2

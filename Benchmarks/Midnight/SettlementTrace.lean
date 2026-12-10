@@ -54,7 +54,7 @@ theorem settlementInternalTraceRevert {I : ExecutionEnv} {g : Sat256} {s0 : Stat
         hh]
       change UInt256.isZero (marketTickSpacing
         (solcSlotWordAt (solcMappingSlot ⟨1⟩ id + ⟨2⟩) σ I)) ≠ ⟨0⟩
-      rw [hspace]; decide) (by native_decide) rd
+      rw [hspace]; decide) rd
   exact midnightBlocks.midnight_block_16904 (by
     simp only [midnightBlocks.midnight_block_21835_taken_stack, List.length_cons]
     omega) rd1

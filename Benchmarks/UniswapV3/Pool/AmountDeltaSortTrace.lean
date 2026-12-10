@@ -105,9 +105,9 @@ theorem amountDeltaRawSortX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         mem aw rdata σ (k + 20) (C + 65) := by
       cases second
       · exact uniswapV3Pool_block_18125_taken (immWords := wordsOf (immStore v))
-          (by evm_ov) hc (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          (by evm_ov) hc rd
       · exact uniswapV3Pool_block_18002_taken (immWords := wordsOf (immStore v))
-          (by evm_ov) hc (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          (by evm_ov) hc rd
     simp only [amountDeltaRawSortedWords, amountDeltaRawUpper, amountDeltaRawLower, if_neg hs,
       List.cons_append, List.nil_append]
     exact ⟨_, _, r1⟩

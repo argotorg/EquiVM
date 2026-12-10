@@ -1,6 +1,6 @@
 import Reasoning.Reach
 import Reasoning.Initcode
-import Benchmarks.CompoundIII.Comet.Bytecode
+import Benchmarks.CompoundIII.Comet.CreationBytecode
 
 variable {fork : Ethereum.Fork}
 
@@ -9,7 +9,8 @@ open Reasoning.Theory Reasoning.Reach
 
 namespace cometWithExtendedAssetListCreationBlocks
 
-private abbrev d := Reasoning.Theory.decode_append_left_of_decode Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode
+set_option maxRecDepth 10000
+
 private abbrev j := Reasoning.Theory.D_J_contains_append_left Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_1402_fallthrough`. -/
@@ -23,13 +24,15 @@ theorem cometWithExtendedAssetListCreation_block_1402_fallthrough {tail : ByteAr
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1402) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1410) (cometWithExtendedAssetListCreation_block_1402_fallthrough_stack (x0 := x0) (R := R)) mem aw rdata σ (k + 4) (C + ((19))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.push1 (UInt256.ofNat 0) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.pushConst (UInt256.ofNat 1994) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1410)) r4 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1358) rfl).drop 33 1402 rfl
+  have r1 := r0.push1 (UInt256.ofNat 0) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.swap2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.pushConst (UInt256.ofNat 1994) (width := 3) (op := .PUSH3) (by decide) d2.head (by evm_ov)
+  have d3 := d2.next (Nat.succ 3) rfl
+  have r4 := r3.jumpiNT d3.head hcond (by evm_ov)
+  exact RD.normalizeCounters r4 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1402_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -54,73 +57,135 @@ theorem cometWithExtendedAssetListCreation_block_1410 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1410) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1505) (cometWithExtendedAssetListCreation_block_1410_stack (tail := tail) (mem := mem) (x1 := x1) (R := R)) (cometWithExtendedAssetListCreation_block_1410_memory (tail := tail) (mem := mem) (x1 := x1)) (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2168) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3703) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 192) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2078) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5008) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5625) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((186) + (memExpansionCost aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) + (3 + 3 * (((UInt256.ofNat 18599).toNat + 31) / 32)) + (memExpansionCost (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2168) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2168) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3703) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2168) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3703) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 192) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2168) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3703) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 192) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2078) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2168) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3703) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 192) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2078) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5008) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 896) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32)) (UInt256.ofNat 18599)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1592) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3441) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5137) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6161) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2168) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3703) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) (UInt256.ofNat 192) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2078) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5008) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5625) + (memLoad (UInt256.ofNat 64) (x1.toByteArray.write 0 mem (UInt256.ofNat 896).toNat 32))) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 896) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := RD.genMstore r3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := RD.genMload r5 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.push2 (UInt256.ofNat 18599) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.pushConst (UInt256.ofNat 2826) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := RD.genCodecopy r9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.push1 (UInt256.ofNat 128) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := RD.genMload r11 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.push2 (UInt256.ofNat 1592) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := RD.genMstore r17 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.push2 (UInt256.ofNat 3441) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := r21.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := RD.genMstore r22 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := r23.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := r24.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := r25.push2 (UInt256.ofNat 5137) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := r26.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := RD.genMstore r27 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := r28.push2 (UInt256.ofNat 6161) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := r29.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := RD.genMstore r30 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := r31.push1 (UInt256.ofNat 160) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := RD.genMload r32 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := r33.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := r34.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := r35.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := r36.push2 (UInt256.ofNat 2168) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := r37.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := RD.genMstore r38 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := r39.push2 (UInt256.ofNat 3703) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := r40.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := RD.genMstore r41 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := r42.push1 (UInt256.ofNat 192) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := RD.genMload r43 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := r44.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := r46.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := r47.push2 (UInt256.ofNat 2078) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := r48.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := RD.genMstore r49 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := r50.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r52 := r51.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r53 := r52.push2 (UInt256.ofNat 5008) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r54 := r53.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r55 := RD.genMstore r54 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r56 := r55.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r57 := r56.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r58 := r57.push2 (UInt256.ofNat 5625) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r59 := r58.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r60 := RD.genMstore r59 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r61 := r60.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r62 := r61.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r63 := r62.push2 (UInt256.ofNat 6266) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r64 := r63.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1505)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1410) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push2 (UInt256.ofNat 896) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := RD.genMstore r3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 64) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := RD.genMload r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push2 (UInt256.ofNat 18599) d6.head (by evm_ov)
+  have d7 := d6.next 3 rfl
+  have r8 := r7.pushConst (UInt256.ofNat 2826) (width := 3) (op := .PUSH3) (by decide) d7.head (by evm_ov)
+  have d8 := d7.next (Nat.succ 3) rfl
+  have r9 := r8.dup3 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := RD.genCodecopy r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.push1 (UInt256.ofNat 128) d10.head (by evm_ov)
+  have d11 := d10.next 2 rfl
+  have r12 := RD.genMload r11 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.dup2 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.dup2 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup2 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.push2 (UInt256.ofNat 1592) d15.head (by evm_ov)
+  have d16 := d15.next 3 rfl
+  have r17 := r16.add d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := RD.genMstore r17 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.dup2 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.dup2 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.push2 (UInt256.ofNat 3441) d20.head (by evm_ov)
+  have d21 := d20.next 3 rfl
+  have r22 := r21.add d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := RD.genMstore r22 d22.head (by evm_ov)
+  have d23 := d22.next 1 rfl
+  have r24 := r23.dup2 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.dup2 d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := r25.push2 (UInt256.ofNat 5137) d25.head (by evm_ov)
+  have d26 := d25.next 3 rfl
+  have r27 := r26.add d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := RD.genMstore r27 d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.push2 (UInt256.ofNat 6161) d28.head (by evm_ov)
+  have d29 := d28.next 3 rfl
+  have r30 := r29.add d29.head (by evm_ov)
+  have d30 := d29.next 1 rfl
+  have r31 := RD.genMstore r30 d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.push1 (UInt256.ofNat 160) d31.head (by evm_ov)
+  have d32 := d31.next 2 rfl
+  have r33 := RD.genMload r32 d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := r33.dup2 d33.head (by evm_ov)
+  have d34 := d33.next 1 rfl
+  have r35 := r34.dup2 d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := r35.dup2 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.push2 (UInt256.ofNat 2168) d36.head (by evm_ov)
+  have d37 := d36.next 3 rfl
+  have r38 := r37.add d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := RD.genMstore r38 d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := r39.push2 (UInt256.ofNat 3703) d39.head (by evm_ov)
+  have d40 := d39.next 3 rfl
+  have r41 := r40.add d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := RD.genMstore r41 d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.push1 (UInt256.ofNat 192) d42.head (by evm_ov)
+  have d43 := d42.next 2 rfl
+  have r44 := RD.genMload r43 d43.head (by evm_ov)
+  have d44 := d43.next 1 rfl
+  have r45 := r44.dup2 d44.head (by evm_ov)
+  have d45 := d44.next 1 rfl
+  have r46 := r45.dup2 d45.head (by evm_ov)
+  have d46 := d45.next 1 rfl
+  have r47 := r46.dup2 d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := r47.push2 (UInt256.ofNat 2078) d47.head (by evm_ov)
+  have d48 := d47.next 3 rfl
+  have r49 := r48.add d48.head (by evm_ov)
+  have d49 := d48.next 1 rfl
+  have r50 := RD.genMstore r49 d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := r50.dup2 d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := r51.dup2 d51.head (by evm_ov)
+  have d52 := d51.next 1 rfl
+  have r53 := r52.push2 (UInt256.ofNat 5008) d52.head (by evm_ov)
+  have d53 := d52.next 3 rfl
+  have r54 := r53.add d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := RD.genMstore r54 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.dup2 d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.dup2 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := r57.push2 (UInt256.ofNat 5625) d57.head (by evm_ov)
+  have d58 := d57.next 3 rfl
+  have r59 := r58.add d58.head (by evm_ov)
+  have d59 := d58.next 1 rfl
+  have r60 := RD.genMstore r59 d59.head (by evm_ov)
+  have d60 := d59.next 1 rfl
+  have r61 := r60.dup2 d60.head (by evm_ov)
+  have d61 := d60.next 1 rfl
+  have r62 := r61.dup2 d61.head (by evm_ov)
+  have d62 := d61.next 1 rfl
+  have r63 := r62.push2 (UInt256.ofNat 6266) d62.head (by evm_ov)
+  have d63 := d62.next 3 rfl
+  have r64 := r63.add d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1410_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -144,73 +209,135 @@ theorem cometWithExtendedAssetListCreation_block_1505 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1505) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1598) (cometWithExtendedAssetListCreation_block_1505_stack (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) (cometWithExtendedAssetListCreation_block_1505_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4)) (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 224) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6768) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10264) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17068) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18119) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 256) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3767) + x4) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((192) + (memExpansionCost aw x0 (⟨32⟩ : UInt256)) + (memExpansionCost (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 224) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 224) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6768) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 224) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6768) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10264) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 224) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6768) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10264) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17068) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 224) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6768) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10264) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17068) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18119) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 224) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6768) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10264) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17068) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18119) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 256) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 6450) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9907) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12117) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 12429) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 14552) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15644) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 15869) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 224) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6768) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10264) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17068) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18119) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 256) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3767) + x4) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := RD.genMstore r0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push2 (UInt256.ofNat 6450) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := RD.genMstore r5 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push2 (UInt256.ofNat 9907) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := RD.genMstore r10 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.push2 (UInt256.ofNat 12117) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := RD.genMstore r15 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.push2 (UInt256.ofNat 12429) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := RD.genMstore r20 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := r21.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := r22.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := r23.push2 (UInt256.ofNat 14552) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := r24.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := RD.genMstore r25 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := r26.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := r27.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := r28.push2 (UInt256.ofNat 15644) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := r29.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := RD.genMstore r30 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := r31.push2 (UInt256.ofNat 15869) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := r32.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := RD.genMstore r33 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := r34.push1 (UInt256.ofNat 224) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := RD.genMload r35 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := r36.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := r37.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := r38.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := r39.push2 (UInt256.ofNat 6768) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := r40.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := RD.genMstore r41 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := r42.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := r43.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := r44.push2 (UInt256.ofNat 10264) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := RD.genMstore r46 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := r47.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := r48.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := r49.push2 (UInt256.ofNat 17068) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := r50.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r52 := RD.genMstore r51 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r53 := r52.push2 (UInt256.ofNat 18119) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r54 := r53.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r55 := RD.genMstore r54 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r56 := r55.push2 (UInt256.ofNat 256) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r57 := RD.genMload r56 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r58 := r57.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r59 := r58.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r60 := r59.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r61 := r60.push2 (UInt256.ofNat 3767) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r62 := r61.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r63 := RD.genMstore r62 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r64 := r63.push2 (UInt256.ofNat 18431) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1598)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1410) rfl).drop 64 1505 rfl
+  have r1 := RD.genMstore r0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push2 (UInt256.ofNat 6450) d3.head (by evm_ov)
+  have d4 := d3.next 3 rfl
+  have r5 := r4.add d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := RD.genMstore r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.dup2 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.dup2 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.push2 (UInt256.ofNat 9907) d8.head (by evm_ov)
+  have d9 := d8.next 3 rfl
+  have r10 := r9.add d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := RD.genMstore r10 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup2 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.dup2 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.push2 (UInt256.ofNat 12117) d13.head (by evm_ov)
+  have d14 := d13.next 3 rfl
+  have r15 := r14.add d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := RD.genMstore r15 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.dup2 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.dup2 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.push2 (UInt256.ofNat 12429) d18.head (by evm_ov)
+  have d19 := d18.next 3 rfl
+  have r20 := r19.add d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := RD.genMstore r20 d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := r21.dup2 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.dup2 d22.head (by evm_ov)
+  have d23 := d22.next 1 rfl
+  have r24 := r23.push2 (UInt256.ofNat 14552) d23.head (by evm_ov)
+  have d24 := d23.next 3 rfl
+  have r25 := r24.add d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := RD.genMstore r25 d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.dup2 d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := r27.dup2 d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.push2 (UInt256.ofNat 15644) d28.head (by evm_ov)
+  have d29 := d28.next 3 rfl
+  have r30 := r29.add d29.head (by evm_ov)
+  have d30 := d29.next 1 rfl
+  have r31 := RD.genMstore r30 d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.push2 (UInt256.ofNat 15869) d31.head (by evm_ov)
+  have d32 := d31.next 3 rfl
+  have r33 := r32.add d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := RD.genMstore r33 d33.head (by evm_ov)
+  have d34 := d33.next 1 rfl
+  have r35 := r34.push1 (UInt256.ofNat 224) d34.head (by evm_ov)
+  have d35 := d34.next 2 rfl
+  have r36 := RD.genMload r35 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.dup2 d36.head (by evm_ov)
+  have d37 := d36.next 1 rfl
+  have r38 := r37.dup2 d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := r38.dup2 d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := r39.push2 (UInt256.ofNat 6768) d39.head (by evm_ov)
+  have d40 := d39.next 3 rfl
+  have r41 := r40.add d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := RD.genMstore r41 d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.dup2 d42.head (by evm_ov)
+  have d43 := d42.next 1 rfl
+  have r44 := r43.dup2 d43.head (by evm_ov)
+  have d44 := d43.next 1 rfl
+  have r45 := r44.push2 (UInt256.ofNat 10264) d44.head (by evm_ov)
+  have d45 := d44.next 3 rfl
+  have r46 := r45.add d45.head (by evm_ov)
+  have d46 := d45.next 1 rfl
+  have r47 := RD.genMstore r46 d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := r47.dup2 d47.head (by evm_ov)
+  have d48 := d47.next 1 rfl
+  have r49 := r48.dup2 d48.head (by evm_ov)
+  have d49 := d48.next 1 rfl
+  have r50 := r49.push2 (UInt256.ofNat 17068) d49.head (by evm_ov)
+  have d50 := d49.next 3 rfl
+  have r51 := r50.add d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := RD.genMstore r51 d51.head (by evm_ov)
+  have d52 := d51.next 1 rfl
+  have r53 := r52.push2 (UInt256.ofNat 18119) d52.head (by evm_ov)
+  have d53 := d52.next 3 rfl
+  have r54 := r53.add d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := RD.genMstore r54 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.push2 (UInt256.ofNat 256) d55.head (by evm_ov)
+  have d56 := d55.next 3 rfl
+  have r57 := RD.genMload r56 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := r57.dup2 d57.head (by evm_ov)
+  have d58 := d57.next 1 rfl
+  have r59 := r58.dup2 d58.head (by evm_ov)
+  have d59 := d58.next 1 rfl
+  have r60 := r59.dup2 d59.head (by evm_ov)
+  have d60 := d59.next 1 rfl
+  have r61 := r60.push2 (UInt256.ofNat 3767) d60.head (by evm_ov)
+  have d61 := d60.next 3 rfl
+  have r62 := r61.add d61.head (by evm_ov)
+  have d62 := d61.next 1 rfl
+  have r63 := RD.genMstore r62 d62.head (by evm_ov)
+  have d63 := d62.next 1 rfl
+  have r64 := r63.push2 (UInt256.ofNat 18431) d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1505_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 : UInt256} {R : List UInt256}
@@ -234,73 +361,135 @@ theorem cometWithExtendedAssetListCreation_block_1598 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1598) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1696) (cometWithExtendedAssetListCreation_block_1598_stack (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (R := R)) (cometWithExtendedAssetListCreation_block_1598_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3)) (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 384) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4550) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8715) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 416) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4430) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8888) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 448) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((192) + (memExpansionCost aw (x0 + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 384) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 384) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4550) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 384) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4550) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8715) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 384) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4550) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8715) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 416) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 384) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4550) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8715) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 416) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4430) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 384) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4550) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8715) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 416) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4430) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8888) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 288) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4926) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8616) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 320) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3925) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8676) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8782) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 352) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4196) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8830) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 384) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4550) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8715) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 416) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4430) + x3) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8888) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 448) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := RD.genMstore r1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 288) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := RD.genMload r3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push2 (UInt256.ofNat 4926) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := RD.genMstore r9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.push2 (UInt256.ofNat 8616) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := RD.genMstore r12 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.push2 (UInt256.ofNat 320) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := RD.genMload r14 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.push2 (UInt256.ofNat 3925) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := RD.genMstore r20 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := r21.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := r22.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := r23.push2 (UInt256.ofNat 8676) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := r24.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := RD.genMstore r25 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := r26.push2 (UInt256.ofNat 8782) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := r27.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := RD.genMstore r28 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := r29.push2 (UInt256.ofNat 352) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := RD.genMload r30 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := r31.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := r32.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := r33.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := r34.push2 (UInt256.ofNat 4196) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := r35.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := RD.genMstore r36 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := r37.push2 (UInt256.ofNat 8830) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := r38.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := RD.genMstore r39 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := r40.push2 (UInt256.ofNat 384) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := RD.genMload r41 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := r42.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := r43.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := r44.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.push2 (UInt256.ofNat 4550) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := r46.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := RD.genMstore r47 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := r48.push2 (UInt256.ofNat 8715) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := r49.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := RD.genMstore r50 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r52 := r51.push2 (UInt256.ofNat 416) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r53 := RD.genMload r52 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r54 := r53.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r55 := r54.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r56 := r55.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r57 := r56.push2 (UInt256.ofNat 4430) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r58 := r57.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r59 := RD.genMstore r58 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r60 := r59.push2 (UInt256.ofNat 8888) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r61 := r60.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r62 := RD.genMstore r61 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r63 := r62.push2 (UInt256.ofNat 448) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r64 := RD.genMload r63 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1696)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1410) rfl).drop 128 1598 rfl
+  have r1 := r0.add d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := RD.genMstore r1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push2 (UInt256.ofNat 288) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := RD.genMload r3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.dup2 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.dup2 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push2 (UInt256.ofNat 4926) d7.head (by evm_ov)
+  have d8 := d7.next 3 rfl
+  have r9 := r8.add d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := RD.genMstore r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.push2 (UInt256.ofNat 8616) d10.head (by evm_ov)
+  have d11 := d10.next 3 rfl
+  have r12 := r11.add d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := RD.genMstore r12 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.push2 (UInt256.ofNat 320) d13.head (by evm_ov)
+  have d14 := d13.next 3 rfl
+  have r15 := RD.genMload r14 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup2 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.dup2 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.dup2 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.push2 (UInt256.ofNat 3925) d18.head (by evm_ov)
+  have d19 := d18.next 3 rfl
+  have r20 := r19.add d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := RD.genMstore r20 d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := r21.dup2 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.dup2 d22.head (by evm_ov)
+  have d23 := d22.next 1 rfl
+  have r24 := r23.push2 (UInt256.ofNat 8676) d23.head (by evm_ov)
+  have d24 := d23.next 3 rfl
+  have r25 := r24.add d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := RD.genMstore r25 d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.push2 (UInt256.ofNat 8782) d26.head (by evm_ov)
+  have d27 := d26.next 3 rfl
+  have r28 := r27.add d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := RD.genMstore r28 d28.head (by evm_ov)
+  have d29 := d28.next 1 rfl
+  have r30 := r29.push2 (UInt256.ofNat 352) d29.head (by evm_ov)
+  have d30 := d29.next 3 rfl
+  have r31 := RD.genMload r30 d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.dup2 d31.head (by evm_ov)
+  have d32 := d31.next 1 rfl
+  have r33 := r32.dup2 d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := r33.dup2 d33.head (by evm_ov)
+  have d34 := d33.next 1 rfl
+  have r35 := r34.push2 (UInt256.ofNat 4196) d34.head (by evm_ov)
+  have d35 := d34.next 3 rfl
+  have r36 := r35.add d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := RD.genMstore r36 d36.head (by evm_ov)
+  have d37 := d36.next 1 rfl
+  have r38 := r37.push2 (UInt256.ofNat 8830) d37.head (by evm_ov)
+  have d38 := d37.next 3 rfl
+  have r39 := r38.add d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := RD.genMstore r39 d39.head (by evm_ov)
+  have d40 := d39.next 1 rfl
+  have r41 := r40.push2 (UInt256.ofNat 384) d40.head (by evm_ov)
+  have d41 := d40.next 3 rfl
+  have r42 := RD.genMload r41 d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.dup2 d42.head (by evm_ov)
+  have d43 := d42.next 1 rfl
+  have r44 := r43.dup2 d43.head (by evm_ov)
+  have d44 := d43.next 1 rfl
+  have r45 := r44.dup2 d44.head (by evm_ov)
+  have d45 := d44.next 1 rfl
+  have r46 := r45.push2 (UInt256.ofNat 4550) d45.head (by evm_ov)
+  have d46 := d45.next 3 rfl
+  have r47 := r46.add d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := RD.genMstore r47 d47.head (by evm_ov)
+  have d48 := d47.next 1 rfl
+  have r49 := r48.push2 (UInt256.ofNat 8715) d48.head (by evm_ov)
+  have d49 := d48.next 3 rfl
+  have r50 := r49.add d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := RD.genMstore r50 d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := r51.push2 (UInt256.ofNat 416) d51.head (by evm_ov)
+  have d52 := d51.next 3 rfl
+  have r53 := RD.genMload r52 d52.head (by evm_ov)
+  have d53 := d52.next 1 rfl
+  have r54 := r53.dup2 d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := r54.dup2 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.dup2 d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.push2 (UInt256.ofNat 4430) d56.head (by evm_ov)
+  have d57 := d56.next 3 rfl
+  have r58 := r57.add d57.head (by evm_ov)
+  have d58 := d57.next 1 rfl
+  have r59 := RD.genMstore r58 d58.head (by evm_ov)
+  have d59 := d58.next 1 rfl
+  have r60 := r59.push2 (UInt256.ofNat 8888) d59.head (by evm_ov)
+  have d60 := d59.next 3 rfl
+  have r61 := r60.add d60.head (by evm_ov)
+  have d61 := d60.next 1 rfl
+  have r62 := RD.genMstore r61 d61.head (by evm_ov)
+  have d62 := d61.next 1 rfl
+  have r63 := r62.push2 (UInt256.ofNat 448) d62.head (by evm_ov)
+  have d63 := d62.next 3 rfl
+  have r64 := RD.genMload r63 d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1598_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
@@ -324,73 +513,135 @@ theorem cometWithExtendedAssetListCreation_block_1696 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1696) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1792) (cometWithExtendedAssetListCreation_block_1696_stack (mem := mem) (x0 := x0) (x1 := x1) (R := R)) (cometWithExtendedAssetListCreation_block_1696_memory (mem := mem) (x0 := x0) (x1 := x1)) (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8987) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 544) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1966) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18059) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 576) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3313) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10302) + x1) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((192) + (memExpansionCost aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8987) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8987) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 544) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8987) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 544) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1966) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8987) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 544) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1966) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18059) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8987) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 544) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1966) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18059) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 576) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8987) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 544) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1966) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18059) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 576) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3313) + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw ((UInt256.ofNat 2599) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8948) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9054) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 480) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2353) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 9102) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 512) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4064) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8987) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 544) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1966) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18059) + x1) (⟨32⟩ : UInt256)) (UInt256.ofNat 576) (⟨32⟩ : UInt256)) ((UInt256.ofNat 3313) + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10302) + x1) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push2 (UInt256.ofNat 2599) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := RD.genMstore r5 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push2 (UInt256.ofNat 8948) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := RD.genMstore r10 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.push2 (UInt256.ofNat 9054) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := RD.genMstore r13 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.push2 (UInt256.ofNat 480) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := RD.genMload r15 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.push2 (UInt256.ofNat 2353) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := RD.genMstore r21 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := r22.push2 (UInt256.ofNat 9102) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := r23.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := RD.genMstore r24 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := r25.push2 (UInt256.ofNat 512) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := RD.genMload r26 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := r27.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := r28.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := r29.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := r30.push2 (UInt256.ofNat 4064) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := r31.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := RD.genMstore r32 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := r33.push2 (UInt256.ofNat 8987) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := r34.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := RD.genMstore r35 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := r36.push2 (UInt256.ofNat 544) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := RD.genMload r37 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := r38.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := r39.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := r40.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := r41.push2 (UInt256.ofNat 1966) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := r42.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := RD.genMstore r43 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := r44.push2 (UInt256.ofNat 18059) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := RD.genMstore r46 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := r47.push2 (UInt256.ofNat 576) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := RD.genMload r48 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := r49.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := r50.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r52 := r51.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r53 := r52.push2 (UInt256.ofNat 3313) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r54 := r53.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r55 := RD.genMstore r54 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r56 := r55.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r57 := r56.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r58 := r57.push2 (UInt256.ofNat 10302) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r59 := r58.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r60 := RD.genMstore r59 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r61 := r60.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r62 := r61.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r63 := r62.push2 (UInt256.ofNat 11157) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r64 := r63.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1792)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1410) rfl).drop 192 1696 rfl
+  have r1 := r0.dup2 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push2 (UInt256.ofNat 2599) d3.head (by evm_ov)
+  have d4 := d3.next 3 rfl
+  have r5 := r4.add d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := RD.genMstore r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.dup2 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.dup2 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.push2 (UInt256.ofNat 8948) d8.head (by evm_ov)
+  have d9 := d8.next 3 rfl
+  have r10 := r9.add d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := RD.genMstore r10 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push2 (UInt256.ofNat 9054) d11.head (by evm_ov)
+  have d12 := d11.next 3 rfl
+  have r13 := r12.add d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := RD.genMstore r13 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.push2 (UInt256.ofNat 480) d14.head (by evm_ov)
+  have d15 := d14.next 3 rfl
+  have r16 := RD.genMload r15 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.dup2 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.dup2 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.dup2 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.push2 (UInt256.ofNat 2353) d19.head (by evm_ov)
+  have d20 := d19.next 3 rfl
+  have r21 := r20.add d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := RD.genMstore r21 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.push2 (UInt256.ofNat 9102) d22.head (by evm_ov)
+  have d23 := d22.next 3 rfl
+  have r24 := r23.add d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := RD.genMstore r24 d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := r25.push2 (UInt256.ofNat 512) d25.head (by evm_ov)
+  have d26 := d25.next 3 rfl
+  have r27 := RD.genMload r26 d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := r27.dup2 d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.dup2 d28.head (by evm_ov)
+  have d29 := d28.next 1 rfl
+  have r30 := r29.dup2 d29.head (by evm_ov)
+  have d30 := d29.next 1 rfl
+  have r31 := r30.push2 (UInt256.ofNat 4064) d30.head (by evm_ov)
+  have d31 := d30.next 3 rfl
+  have r32 := r31.add d31.head (by evm_ov)
+  have d32 := d31.next 1 rfl
+  have r33 := RD.genMstore r32 d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := r33.push2 (UInt256.ofNat 8987) d33.head (by evm_ov)
+  have d34 := d33.next 3 rfl
+  have r35 := r34.add d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := RD.genMstore r35 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.push2 (UInt256.ofNat 544) d36.head (by evm_ov)
+  have d37 := d36.next 3 rfl
+  have r38 := RD.genMload r37 d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := r38.dup2 d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := r39.dup2 d39.head (by evm_ov)
+  have d40 := d39.next 1 rfl
+  have r41 := r40.dup2 d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := r41.push2 (UInt256.ofNat 1966) d41.head (by evm_ov)
+  have d42 := d41.next 3 rfl
+  have r43 := r42.add d42.head (by evm_ov)
+  have d43 := d42.next 1 rfl
+  have r44 := RD.genMstore r43 d43.head (by evm_ov)
+  have d44 := d43.next 1 rfl
+  have r45 := r44.push2 (UInt256.ofNat 18059) d44.head (by evm_ov)
+  have d45 := d44.next 3 rfl
+  have r46 := r45.add d45.head (by evm_ov)
+  have d46 := d45.next 1 rfl
+  have r47 := RD.genMstore r46 d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := r47.push2 (UInt256.ofNat 576) d47.head (by evm_ov)
+  have d48 := d47.next 3 rfl
+  have r49 := RD.genMload r48 d48.head (by evm_ov)
+  have d49 := d48.next 1 rfl
+  have r50 := r49.dup2 d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := r50.dup2 d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := r51.dup2 d51.head (by evm_ov)
+  have d52 := d51.next 1 rfl
+  have r53 := r52.push2 (UInt256.ofNat 3313) d52.head (by evm_ov)
+  have d53 := d52.next 3 rfl
+  have r54 := r53.add d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := RD.genMstore r54 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.dup2 d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.dup2 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := r57.push2 (UInt256.ofNat 10302) d57.head (by evm_ov)
+  have d58 := d57.next 3 rfl
+  have r59 := r58.add d58.head (by evm_ov)
+  have d59 := d58.next 1 rfl
+  have r60 := RD.genMstore r59 d59.head (by evm_ov)
+  have d60 := d59.next 1 rfl
+  have r61 := r60.dup2 d60.head (by evm_ov)
+  have d61 := d60.next 1 rfl
+  have r62 := r61.dup2 d61.head (by evm_ov)
+  have d62 := d61.next 1 rfl
+  have r63 := r62.push2 (UInt256.ofNat 11157) d62.head (by evm_ov)
+  have d63 := d62.next 3 rfl
+  have r64 := r63.add d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1696_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -414,73 +665,135 @@ theorem cometWithExtendedAssetListCreation_block_1792 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1792) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1890) (cometWithExtendedAssetListCreation_block_1792_stack (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) (cometWithExtendedAssetListCreation_block_1792_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4)) (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4610) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8188) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 704) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4490) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8046) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 736) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2721) + x4) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((192) + (memExpansionCost aw x0 (⟨32⟩ : UInt256)) + (memExpansionCost (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4610) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4610) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8188) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4610) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8188) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 704) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4610) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8188) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 704) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4490) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4610) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8188) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 704) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4490) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8046) + x4) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4610) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8188) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 704) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4490) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8046) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 736) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw x0 (⟨32⟩ : UInt256)) ((UInt256.ofNat 17180) + x2) (⟨32⟩ : UInt256)) ((UInt256.ofNat 18175) + x2) (⟨32⟩ : UInt256)) (UInt256.ofNat 608) (⟨32⟩ : UInt256)) ((UInt256.ofNat 5072) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11824) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 640) (⟨32⟩ : UInt256)) ((UInt256.ofNat 1772) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8308) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 672) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4610) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8188) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 704) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4490) + x4) (⟨32⟩ : UInt256)) ((UInt256.ofNat 8046) + x4) (⟨32⟩ : UInt256)) (UInt256.ofNat 736) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2721) + x4) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := RD.genMstore r0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push2 (UInt256.ofNat 17180) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := RD.genMstore r5 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.push2 (UInt256.ofNat 18175) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := RD.genMstore r8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.push2 (UInt256.ofNat 608) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := RD.genMload r10 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.push2 (UInt256.ofNat 5072) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := RD.genMstore r16 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 11824) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := RD.genMstore r19 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.push2 (UInt256.ofNat 640) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := RD.genMload r21 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := r22.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := r23.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := r24.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := r25.push2 (UInt256.ofNat 1772) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := r26.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := RD.genMstore r27 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := r28.push2 (UInt256.ofNat 8308) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := r29.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := RD.genMstore r30 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := r31.push2 (UInt256.ofNat 672) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := RD.genMload r32 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := r33.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := r34.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := r35.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := r36.push2 (UInt256.ofNat 4610) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := r37.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := RD.genMstore r38 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := r39.push2 (UInt256.ofNat 8188) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := r40.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := RD.genMstore r41 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := r42.push2 (UInt256.ofNat 704) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := RD.genMload r43 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := r44.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := r46.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := r47.push2 (UInt256.ofNat 4490) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := r48.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := RD.genMstore r49 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := r50.push2 (UInt256.ofNat 8046) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r52 := r51.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r53 := RD.genMstore r52 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r54 := r53.push2 (UInt256.ofNat 736) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r55 := RD.genMload r54 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r56 := r55.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r57 := r56.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r58 := r57.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r59 := r58.push2 (UInt256.ofNat 2721) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r60 := r59.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r61 := RD.genMstore r60 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r62 := r61.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r63 := r62.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r64 := r63.push2 (UInt256.ofNat 15134) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1890)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1410) rfl).drop 256 1792 rfl
+  have r1 := RD.genMstore r0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push2 (UInt256.ofNat 17180) d3.head (by evm_ov)
+  have d4 := d3.next 3 rfl
+  have r5 := r4.add d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := RD.genMstore r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push2 (UInt256.ofNat 18175) d6.head (by evm_ov)
+  have d7 := d6.next 3 rfl
+  have r8 := r7.add d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := RD.genMstore r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push2 (UInt256.ofNat 608) d9.head (by evm_ov)
+  have d10 := d9.next 3 rfl
+  have r11 := RD.genMload r10 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup2 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.dup2 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.dup2 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.push2 (UInt256.ofNat 5072) d14.head (by evm_ov)
+  have d15 := d14.next 3 rfl
+  have r16 := r15.add d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := RD.genMstore r16 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 11824) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.add d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := RD.genMstore r19 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.push2 (UInt256.ofNat 640) d20.head (by evm_ov)
+  have d21 := d20.next 3 rfl
+  have r22 := RD.genMload r21 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.dup2 d22.head (by evm_ov)
+  have d23 := d22.next 1 rfl
+  have r24 := r23.dup2 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.dup2 d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := r25.push2 (UInt256.ofNat 1772) d25.head (by evm_ov)
+  have d26 := d25.next 3 rfl
+  have r27 := r26.add d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := RD.genMstore r27 d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.push2 (UInt256.ofNat 8308) d28.head (by evm_ov)
+  have d29 := d28.next 3 rfl
+  have r30 := r29.add d29.head (by evm_ov)
+  have d30 := d29.next 1 rfl
+  have r31 := RD.genMstore r30 d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.push2 (UInt256.ofNat 672) d31.head (by evm_ov)
+  have d32 := d31.next 3 rfl
+  have r33 := RD.genMload r32 d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := r33.dup2 d33.head (by evm_ov)
+  have d34 := d33.next 1 rfl
+  have r35 := r34.dup2 d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := r35.dup2 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.push2 (UInt256.ofNat 4610) d36.head (by evm_ov)
+  have d37 := d36.next 3 rfl
+  have r38 := r37.add d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := RD.genMstore r38 d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := r39.push2 (UInt256.ofNat 8188) d39.head (by evm_ov)
+  have d40 := d39.next 3 rfl
+  have r41 := r40.add d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := RD.genMstore r41 d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.push2 (UInt256.ofNat 704) d42.head (by evm_ov)
+  have d43 := d42.next 3 rfl
+  have r44 := RD.genMload r43 d43.head (by evm_ov)
+  have d44 := d43.next 1 rfl
+  have r45 := r44.dup2 d44.head (by evm_ov)
+  have d45 := d44.next 1 rfl
+  have r46 := r45.dup2 d45.head (by evm_ov)
+  have d46 := d45.next 1 rfl
+  have r47 := r46.dup2 d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := r47.push2 (UInt256.ofNat 4490) d47.head (by evm_ov)
+  have d48 := d47.next 3 rfl
+  have r49 := r48.add d48.head (by evm_ov)
+  have d49 := d48.next 1 rfl
+  have r50 := RD.genMstore r49 d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := r50.push2 (UInt256.ofNat 8046) d50.head (by evm_ov)
+  have d51 := d50.next 3 rfl
+  have r52 := r51.add d51.head (by evm_ov)
+  have d52 := d51.next 1 rfl
+  have r53 := RD.genMstore r52 d52.head (by evm_ov)
+  have d53 := d52.next 1 rfl
+  have r54 := r53.push2 (UInt256.ofNat 736) d53.head (by evm_ov)
+  have d54 := d53.next 3 rfl
+  have r55 := RD.genMload r54 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.dup2 d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.dup2 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := r57.dup2 d57.head (by evm_ov)
+  have d58 := d57.next 1 rfl
+  have r59 := r58.push2 (UInt256.ofNat 2721) d58.head (by evm_ov)
+  have d59 := d58.next 3 rfl
+  have r60 := r59.add d59.head (by evm_ov)
+  have d60 := d59.next 1 rfl
+  have r61 := RD.genMstore r60 d60.head (by evm_ov)
+  have d61 := d60.next 1 rfl
+  have r62 := r61.dup2 d61.head (by evm_ov)
+  have d62 := d61.next 1 rfl
+  have r63 := r62.dup2 d62.head (by evm_ov)
+  have d63 := d62.next 1 rfl
+  have r64 := r63.push2 (UInt256.ofNat 15134) d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1792_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 : UInt256} {R : List UInt256}
@@ -504,73 +817,135 @@ theorem cometWithExtendedAssetListCreation_block_1890 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1890) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1988) (cometWithExtendedAssetListCreation_block_1890_stack (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (R := R)) (cometWithExtendedAssetListCreation_block_1890_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5)) (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10357) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10878) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17114) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 864) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11863) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 896) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6070) + x5) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((192) + (memExpansionCost aw (x0 + x1) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10357) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10357) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10878) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10357) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10878) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17114) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10357) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10878) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17114) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 864) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10357) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10878) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17114) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 864) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11863) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10357) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10878) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17114) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 864) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11863) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 896) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M (M aw (x0 + x1) (⟨32⟩ : UInt256)) ((UInt256.ofNat 16028) + x3) (⟨32⟩ : UInt256)) (UInt256.ofNat 768) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2844) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6688) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 800) (⟨32⟩ : UInt256)) ((UInt256.ofNat 2783) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 832) (⟨32⟩ : UInt256)) ((UInt256.ofNat 4865) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 7501) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10357) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 10878) + x5) (⟨32⟩ : UInt256)) ((UInt256.ofNat 17114) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 864) (⟨32⟩ : UInt256)) ((UInt256.ofNat 11863) + x5) (⟨32⟩ : UInt256)) (UInt256.ofNat 896) (⟨32⟩ : UInt256)) ((UInt256.ofNat 6070) + x5) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := RD.genMstore r1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push2 (UInt256.ofNat 16028) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := RD.genMstore r4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 768) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := RD.genMload r6 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.push2 (UInt256.ofNat 2844) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := RD.genMstore r12 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.push2 (UInt256.ofNat 6688) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := RD.genMstore r15 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.push2 (UInt256.ofNat 800) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := RD.genMload r17 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.push2 (UInt256.ofNat 2783) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := RD.genMstore r21 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := r22.push2 (UInt256.ofNat 832) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := RD.genMload r23 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := r24.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := r25.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := r26.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := r27.push2 (UInt256.ofNat 4865) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := r28.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := RD.genMstore r29 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := r30.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := r31.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := r32.push2 (UInt256.ofNat 7501) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := r33.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := RD.genMstore r34 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := r35.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := r36.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := r37.push2 (UInt256.ofNat 10357) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := r38.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := RD.genMstore r39 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := r40.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := r41.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := r42.push2 (UInt256.ofNat 10878) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := r43.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := RD.genMstore r44 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.push2 (UInt256.ofNat 17114) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := r46.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := RD.genMstore r47 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := r48.push2 (UInt256.ofNat 864) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := RD.genMload r49 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := r50.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r52 := r51.push2 (UInt256.ofNat 11863) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r53 := r52.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r54 := RD.genMstore r53 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r55 := r54.push2 (UInt256.ofNat 896) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r56 := RD.genMload r55 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r57 := r56.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r58 := r57.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r59 := r58.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r60 := r59.push2 (UInt256.ofNat 6070) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r61 := r60.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r62 := RD.genMstore r61 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r63 := r62.push2 (UInt256.ofNat 7222) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r64 := r63.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1988)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1410) rfl).drop 320 1890 rfl
+  have r1 := r0.add d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := RD.genMstore r1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push2 (UInt256.ofNat 16028) d2.head (by evm_ov)
+  have d3 := d2.next 3 rfl
+  have r4 := r3.add d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := RD.genMstore r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 768) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := RD.genMload r6 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.dup2 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.dup2 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.dup2 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.push2 (UInt256.ofNat 2844) d10.head (by evm_ov)
+  have d11 := d10.next 3 rfl
+  have r12 := r11.add d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := RD.genMstore r12 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.push2 (UInt256.ofNat 6688) d13.head (by evm_ov)
+  have d14 := d13.next 3 rfl
+  have r15 := r14.add d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := RD.genMstore r15 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.push2 (UInt256.ofNat 800) d16.head (by evm_ov)
+  have d17 := d16.next 3 rfl
+  have r18 := RD.genMload r17 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.dup2 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.push2 (UInt256.ofNat 2783) d19.head (by evm_ov)
+  have d20 := d19.next 3 rfl
+  have r21 := r20.add d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := RD.genMstore r21 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.push2 (UInt256.ofNat 832) d22.head (by evm_ov)
+  have d23 := d22.next 3 rfl
+  have r24 := RD.genMload r23 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.dup2 d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := r25.dup2 d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.dup2 d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := r27.push2 (UInt256.ofNat 4865) d27.head (by evm_ov)
+  have d28 := d27.next 3 rfl
+  have r29 := r28.add d28.head (by evm_ov)
+  have d29 := d28.next 1 rfl
+  have r30 := RD.genMstore r29 d29.head (by evm_ov)
+  have d30 := d29.next 1 rfl
+  have r31 := r30.dup2 d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.dup2 d31.head (by evm_ov)
+  have d32 := d31.next 1 rfl
+  have r33 := r32.push2 (UInt256.ofNat 7501) d32.head (by evm_ov)
+  have d33 := d32.next 3 rfl
+  have r34 := r33.add d33.head (by evm_ov)
+  have d34 := d33.next 1 rfl
+  have r35 := RD.genMstore r34 d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := r35.dup2 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.dup2 d36.head (by evm_ov)
+  have d37 := d36.next 1 rfl
+  have r38 := r37.push2 (UInt256.ofNat 10357) d37.head (by evm_ov)
+  have d38 := d37.next 3 rfl
+  have r39 := r38.add d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := RD.genMstore r39 d39.head (by evm_ov)
+  have d40 := d39.next 1 rfl
+  have r41 := r40.dup2 d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := r41.dup2 d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.push2 (UInt256.ofNat 10878) d42.head (by evm_ov)
+  have d43 := d42.next 3 rfl
+  have r44 := r43.add d43.head (by evm_ov)
+  have d44 := d43.next 1 rfl
+  have r45 := RD.genMstore r44 d44.head (by evm_ov)
+  have d45 := d44.next 1 rfl
+  have r46 := r45.push2 (UInt256.ofNat 17114) d45.head (by evm_ov)
+  have d46 := d45.next 3 rfl
+  have r47 := r46.add d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := RD.genMstore r47 d47.head (by evm_ov)
+  have d48 := d47.next 1 rfl
+  have r49 := r48.push2 (UInt256.ofNat 864) d48.head (by evm_ov)
+  have d49 := d48.next 3 rfl
+  have r50 := RD.genMload r49 d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := r50.dup2 d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := r51.push2 (UInt256.ofNat 11863) d51.head (by evm_ov)
+  have d52 := d51.next 3 rfl
+  have r53 := r52.add d52.head (by evm_ov)
+  have d53 := d52.next 1 rfl
+  have r54 := RD.genMstore r53 d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := r54.push2 (UInt256.ofNat 896) d54.head (by evm_ov)
+  have d55 := d54.next 3 rfl
+  have r56 := RD.genMload r55 d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.dup2 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := r57.dup2 d57.head (by evm_ov)
+  have d58 := d57.next 1 rfl
+  have r59 := r58.dup2 d58.head (by evm_ov)
+  have d59 := d58.next 1 rfl
+  have r60 := r59.push2 (UInt256.ofNat 6070) d59.head (by evm_ov)
+  have d60 := d59.next 3 rfl
+  have r61 := r60.add d60.head (by evm_ov)
+  have d61 := d60.next 1 rfl
+  have r62 := RD.genMstore r61 d61.head (by evm_ov)
+  have d62 := d61.next 1 rfl
+  have r63 := r62.push2 (UInt256.ofNat 7222) d62.head (by evm_ov)
+  have d63 := d62.next 3 rfl
+  have r64 := r63.add d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1890_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 : UInt256} {R : List UInt256}
@@ -586,11 +961,14 @@ theorem cometWithExtendedAssetListCreation_block_1988 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1988) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RDret fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) g s0 σ ((x1.toByteArray.write 0 mem x0.toNat 32).readWithPadding x2.toNat (UInt256.ofNat 18599).toNat) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := RD.genMstore r0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 18599) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  exact RD.genRet r3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1410) rfl).drop 384 1988 rfl
+  have r1 := RD.genMstore r0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 18599) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.swap1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  exact RD.genRet r3 d3.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_1994_taken`. -/
 def cometWithExtendedAssetListCreation_block_1994_taken_stack {x0 : UInt256} {R : List UInt256} : List UInt256 :=
@@ -600,30 +978,34 @@ def cometWithExtendedAssetListCreation_block_1994_taken_stack {x0 : UInt256} {R 
 theorem cometWithExtendedAssetListCreation_block_1994_taken {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hcond : (UInt256.gt (UInt256.ofNat 32) (UInt256.ofNat rdata.size)) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2054) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1994) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2054) (cometWithExtendedAssetListCreation_block_1994_taken_stack (x0 := x0) (R := R)) mem aw rdata σ (k + 8) (C + ((28))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.returndatasize (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.gt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.pushConst (UInt256.ofNat 2054) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 2054) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2054)) r8 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1994) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 32) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.returndatasize d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 32) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.gt d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.pushConst (UInt256.ofNat 2054) (width := 3) (op := .PUSH3) (by decide) d6.head (by evm_ov)
+  have d7 := d6.next (Nat.succ 3) rfl
+  have r8 := r7.jumpiT d7.head hcond (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2054) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r8 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1994_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hcond : (UInt256.gt (UInt256.ofNat 32) (UInt256.ofNat rdata.size)) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2054) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1994) (x0 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2054) (cometWithExtendedAssetListCreation_block_1994_taken_stack (x0 := x0) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_1994_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_1994_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_1994_fallthrough`. -/
@@ -637,17 +1019,23 @@ theorem cometWithExtendedAssetListCreation_block_1994_fallthrough {tail : ByteAr
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1994) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2007) (cometWithExtendedAssetListCreation_block_1994_fallthrough_stack (x0 := x0) (R := R)) mem aw rdata σ (k + 8) (C + ((28))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.returndatasize (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.gt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.pushConst (UInt256.ofNat 2054) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2007)) r8 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 1994) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 32) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.returndatasize d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 32) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.gt d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.pushConst (UInt256.ofNat 2054) (width := 3) (op := .PUSH3) (by decide) d6.head (by evm_ov)
+  have d7 := d6.next (Nat.succ 3) rfl
+  have r8 := r7.jumpiNT d7.head hcond (by evm_ov)
+  exact RD.normalizeCounters r8 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_1994_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -665,29 +1053,33 @@ def cometWithExtendedAssetListCreation_block_2007_stack {x0 : UInt256} {x1 : UIn
 /-- Automatically generated RD summary for bytecode block at pc 2007. -/
 theorem cometWithExtendedAssetListCreation_block_2007 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 7 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2711) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2007) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2711) (cometWithExtendedAssetListCreation_block_2007_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 8) (C + ((27))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.pushConst (UInt256.ofNat 2022) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.swap4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.pushConst (UInt256.ofNat 2711) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2711) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2711)) r8 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2007) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.pushConst (UInt256.ofNat 2022) (width := 3) (op := .PUSH3) (by decide) d2.head (by evm_ov)
+  have d3 := d2.next (Nat.succ 3) rfl
+  have r4 := r3.push1 (UInt256.ofNat 32) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.swap4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.dup4 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.pushConst (UInt256.ofNat 2711) (width := 3) (op := .PUSH3) (by decide) d6.head (by evm_ov)
+  have d7 := d6.next (Nat.succ 3) rfl
+  have r8 := r7.jump d7.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2711) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r8 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_2007_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 7 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2711) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2007) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2711) (cometWithExtendedAssetListCreation_block_2007_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2007 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2007 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_2022_taken`. -/
@@ -698,29 +1090,32 @@ def cometWithExtendedAssetListCreation_block_2022_taken_stack {R : List UInt256}
 theorem cometWithExtendedAssetListCreation_block_2022_taken {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hcond : (UInt256.slt (UInt256.sub (x1 + x0) x1) x2) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2050) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2022) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2050) (cometWithExtendedAssetListCreation_block_2022_taken_stack (R := R)) mem aw rdata σ (k + 7) (C + ((26))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.slt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.pushConst (UInt256.ofNat 2050) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 2050) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2050)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2022) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.add d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.sub d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.slt d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.pushConst (UInt256.ofNat 2050) (width := 3) (op := .PUSH3) (by decide) d5.head (by evm_ov)
+  have d6 := d5.next (Nat.succ 3) rfl
+  have r7 := r6.jumpiT d6.head hcond (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2050) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_2022_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hcond : (UInt256.slt (UInt256.sub (x1 + x0) x1) x2) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2050) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2022) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2050) (cometWithExtendedAssetListCreation_block_2022_taken_stack (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2022_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2022_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_2022_fallthrough`. -/
@@ -734,16 +1129,21 @@ theorem cometWithExtendedAssetListCreation_block_2022_fallthrough {tail : ByteAr
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2022) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2032) (cometWithExtendedAssetListCreation_block_2022_fallthrough_stack (R := R)) mem aw rdata σ (k + 7) (C + ((26))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.slt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.pushConst (UInt256.ofNat 2050) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2032)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2022) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.add d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.sub d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.slt d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.pushConst (UInt256.ofNat 2050) (width := 3) (op := .PUSH3) (by decide) d5.head (by evm_ov)
+  have d6 := d5.next (Nat.succ 3) rfl
+  have r7 := r6.jumpiNT d6.head hcond (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_2022_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
@@ -761,26 +1161,27 @@ def cometWithExtendedAssetListCreation_block_2032_stack {x0 : UInt256} {R : List
 /-- Automatically generated RD summary for bytecode block at pc 2032. -/
 theorem cometWithExtendedAssetListCreation_block_2032 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2747) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2032) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2747) (cometWithExtendedAssetListCreation_block_2032_stack (x0 := x0) (R := R)) mem aw rdata σ (k + 5) (C + ((19))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.pushConst (UInt256.ofNat 2043) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.pushConst (UInt256.ofNat 2747) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2747) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2747)) r5 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2022) rfl).drop 7 2032 rfl
+  have r1 := r0.pushConst (UInt256.ofNat 2043) (width := 3) (op := .PUSH3) (by decide) d0.head (by evm_ov)
+  have d1 := d0.next (Nat.succ 3) rfl
+  have r2 := r1.swap2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.pop d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pushConst (UInt256.ofNat 2747) (width := 3) (op := .PUSH3) (by decide) d3.head (by evm_ov)
+  have d4 := d3.next (Nat.succ 3) rfl
+  have r5 := r4.jump d4.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2747) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r5 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_2032_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2747) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2032) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2747) (cometWithExtendedAssetListCreation_block_2032_stack (x0 := x0) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2032 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2032 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_2043`. -/
@@ -790,25 +1191,25 @@ def cometWithExtendedAssetListCreation_block_2043_stack {x0 : UInt256} {x1 : UIn
 /-- Automatically generated RD summary for bytecode block at pc 2043. -/
 theorem cometWithExtendedAssetListCreation_block_2043 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 1410) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2043) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1410) (cometWithExtendedAssetListCreation_block_2043_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 4) (C + ((15))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.pushConst (UInt256.ofNat 1410) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 1410) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1410)) r4 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2043) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.pushConst (UInt256.ofNat 1410) (width := 3) (op := .PUSH3) (by decide) d2.head (by evm_ov)
+  have d3 := d2.next (Nat.succ 3) rfl
+  have r4 := r3.jump d3.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 1410) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r4 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_2043_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 1410) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2043) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1410) (cometWithExtendedAssetListCreation_block_2043_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2043 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2043 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 2050. -/
@@ -817,11 +1218,14 @@ theorem cometWithExtendedAssetListCreation_block_2050 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2050) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RDrev fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) g s0 := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  exact RD.genRev r3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2050) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  exact RD.genRev r3 d3.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_2054`. -/
 def cometWithExtendedAssetListCreation_block_2054_stack {rdata : ByteArray} {x0 : UInt256} {R : List UInt256} : List UInt256 :=
@@ -830,27 +1234,29 @@ def cometWithExtendedAssetListCreation_block_2054_stack {rdata : ByteArray} {x0 
 /-- Automatically generated RD summary for bytecode block at pc 2054. -/
 theorem cometWithExtendedAssetListCreation_block_2054 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2007) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2054) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2007) (cometWithExtendedAssetListCreation_block_2054_stack (rdata := rdata) (x0 := x0) (R := R)) mem aw rdata σ (k + 6) (C + ((19))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.returndatasize (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.pushConst (UInt256.ofNat 2007) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 2007) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2007)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2054) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.returndatasize d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.swap2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pop d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.pushConst (UInt256.ofNat 2007) (width := 3) (op := .PUSH3) (by decide) d4.head (by evm_ov)
+  have d5 := d4.next (Nat.succ 3) rfl
+  have r6 := r5.jump d5.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 2007) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_2054_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 2007) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2054) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2007) (cometWithExtendedAssetListCreation_block_2054_stack (rdata := rdata) (x0 := x0) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2054 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2054 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 2063. -/
@@ -860,17 +1266,26 @@ theorem cometWithExtendedAssetListCreation_block_2063 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2063) R mem aw rdata σ k C)
     : RDrev fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) g s0 := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := RD.genMload r2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.returndatasize (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 0) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := RD.genReturndatacopy r6 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hguard0 (by evm_ov)
-  have r8 := r7.returndatasize (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  exact RD.genRev r9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2063) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 64) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := RD.genMload r2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.returndatasize d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 0) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.dup3 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := RD.genReturndatacopy r6 d6.head hguard0 (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.returndatasize d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.swap1 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  exact RD.genRev r9 d9.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `cometWithExtendedAssetListCreation_block_2075`. -/
 def cometWithExtendedAssetListCreation_block_2075_stack {mem : ByteArray} {x0 : UInt256} {x1 : UInt256} {x2 : UInt256} {x3 : UInt256} {R : List UInt256} : List UInt256 :=
@@ -886,73 +1301,135 @@ theorem cometWithExtendedAssetListCreation_block_2075 {tail : ByteArray} {ee : E
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2075) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2150) (cometWithExtendedAssetListCreation_block_2075_stack (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (R := R)) (cometWithExtendedAssetListCreation_block_2075_memory (mem := mem) (x2 := x2) (x3 := x3)) (M (M (M (M (M (M (M (M (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) ((UInt256.ofNat 32) + (memLoad x2 mem)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 96)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 96)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 128)) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((190) + (memExpansionCost aw x2 (⟨32⟩ : UInt256)) + (memExpansionCost (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) ((UInt256.ofNat 32) + (memLoad x2 mem)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) ((UInt256.ofNat 32) + (memLoad x2 mem)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) ((UInt256.ofNat 32) + (memLoad x2 mem)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) ((UInt256.ofNat 32) + (memLoad x2 mem)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) ((UInt256.ofNat 32) + (memLoad x2 mem)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 96)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) ((UInt256.ofNat 32) + (memLoad x2 mem)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 96)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 96)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw x2 (⟨32⟩ : UInt256)) (memLoad x2 mem) (⟨32⟩ : UInt256)) x3 (⟨32⟩ : UInt256)) ((UInt256.ofNat 32) + (memLoad x2 mem)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 64)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 96)) (⟨32⟩ : UInt256)) (x3 + (UInt256.ofNat 96)) (⟨32⟩ : UInt256)) ((memLoad x2 mem) + (UInt256.ofNat 128)) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := RD.genMload r2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := RD.genMload r4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 160) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.shl (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.dup7 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := RD.genMstore r14 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := RD.genMload r19 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := r21.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := r22.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := r23.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := r24.dup8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := r25.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := RD.genMstore r26 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := r27.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := r28.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := r29.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := r30.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := RD.genMload r31 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := r32.push1 (UInt256.ofNat 255) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := r33.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := r34.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := r35.dup8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := r36.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := RD.genMstore r37 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := r38.push1 (UInt256.ofNat 96) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := r39.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := r40.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := r41.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := RD.genMload r42 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := r43.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := r44.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := r46.shl (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := r47.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := r48.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := r49.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := r50.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r52 := r51.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r53 := r52.dup9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r54 := r53.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r55 := r54.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r56 := r55.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r57 := r56.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r58 := RD.genMstore r57 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r59 := r58.push1 (UInt256.ofNat 128) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r60 := r59.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r61 := r60.dup5 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r62 := r61.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r63 := RD.genMload r62 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r64 := r63.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 2150)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2075) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup3 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := RD.genMload r2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.dup1 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := RD.genMload r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push1 (UInt256.ofNat 1) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.push1 (UInt256.ofNat 1) d6.head (by evm_ov)
+  have d7 := d6.next 2 rfl
+  have r8 := r7.push1 (UInt256.ofNat 160) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.shl d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.sub d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.swap1 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup2 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.and d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.dup7 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := RD.genMstore r14 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.push1 (UInt256.ofNat 32) d15.head (by evm_ov)
+  have d16 := d15.next 2 rfl
+  have r17 := r16.dup3 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.dup2 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.add d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := RD.genMload r19 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.swap1 d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := r21.swap2 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.and d22.head (by evm_ov)
+  have d23 := d22.next 1 rfl
+  have r24 := r23.dup2 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.dup8 d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := r25.add d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := RD.genMstore r26 d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := r27.push1 (UInt256.ofNat 64) d27.head (by evm_ov)
+  have d28 := d27.next 2 rfl
+  have r29 := r28.dup1 d28.head (by evm_ov)
+  have d29 := d28.next 1 rfl
+  have r30 := r29.dup4 d29.head (by evm_ov)
+  have d30 := d29.next 1 rfl
+  have r31 := r30.add d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := RD.genMload r31 d31.head (by evm_ov)
+  have d32 := d31.next 1 rfl
+  have r33 := r32.push1 (UInt256.ofNat 255) d32.head (by evm_ov)
+  have d33 := d32.next 2 rfl
+  have r34 := r33.and d33.head (by evm_ov)
+  have d34 := d33.next 1 rfl
+  have r35 := r34.swap1 d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := r35.dup8 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.add d36.head (by evm_ov)
+  have d37 := d36.next 1 rfl
+  have r38 := RD.genMstore r37 d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := r38.push1 (UInt256.ofNat 96) d38.head (by evm_ov)
+  have d39 := d38.next 2 rfl
+  have r40 := r39.dup1 d39.head (by evm_ov)
+  have d40 := d39.next 1 rfl
+  have r41 := r40.dup4 d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := r41.add d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := RD.genMload r42 d42.head (by evm_ov)
+  have d43 := d42.next 1 rfl
+  have r44 := r43.push1 (UInt256.ofNat 1) d43.head (by evm_ov)
+  have d44 := d43.next 2 rfl
+  have r45 := r44.push1 (UInt256.ofNat 1) d44.head (by evm_ov)
+  have d45 := d44.next 2 rfl
+  have r46 := r45.push1 (UInt256.ofNat 64) d45.head (by evm_ov)
+  have d46 := d45.next 2 rfl
+  have r47 := r46.shl d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := r47.sub d47.head (by evm_ov)
+  have d48 := d47.next 1 rfl
+  have r49 := r48.swap1 d48.head (by evm_ov)
+  have d49 := d48.next 1 rfl
+  have r50 := r49.dup2 d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := r50.and d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := r51.swap2 d51.head (by evm_ov)
+  have d52 := d51.next 1 rfl
+  have r53 := r52.dup9 d52.head (by evm_ov)
+  have d53 := d52.next 1 rfl
+  have r54 := r53.add d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := r54.swap2 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.swap1 d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.swap2 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := RD.genMstore r57 d57.head (by evm_ov)
+  have d58 := d57.next 1 rfl
+  have r59 := r58.push1 (UInt256.ofNat 128) d58.head (by evm_ov)
+  have d59 := d58.next 2 rfl
+  have r60 := r59.dup1 d59.head (by evm_ov)
+  have d60 := d59.next 1 rfl
+  have r61 := r60.dup5 d60.head (by evm_ov)
+  have d61 := d60.next 1 rfl
+  have r62 := r61.add d61.head (by evm_ov)
+  have d62 := d61.next 1 rfl
+  have r63 := RD.genMload r62 d62.head (by evm_ov)
+  have d63 := d62.next 1 rfl
+  have r64 := r63.dup3 d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_2075_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
@@ -973,72 +1450,119 @@ def cometWithExtendedAssetListCreation_block_2150_memory {mem : ByteArray} {x0 :
 /-- Automatically generated RD summary for bytecode block at pc 2150. -/
 theorem cometWithExtendedAssetListCreation_block_2150 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 : UInt256} {R : List UInt256}
     (hstack : R.length + 13 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 1358) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2150) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: x6 :: x7 :: x8 :: x9 :: x10 :: x11 :: x12 :: R) mem aw rdata σ k C)
     : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1358) (cometWithExtendedAssetListCreation_block_2150_stack (x4 := x4) (x6 := x6) (x7 := x7) (x8 := x8) (x9 := x9) (x11 := x11) (x12 := x12) (R := R)) (cometWithExtendedAssetListCreation_block_2150_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x5 := x5) (x9 := x9)) (M (M (M (M (M aw (x9 + x2) (⟨32⟩ : UInt256)) (x5 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) (x9 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + x5) (⟨32⟩ : UInt256)) (x9 + (UInt256.ofNat 192)) (⟨32⟩ : UInt256)) rdata σ (k + 51) (C + ((157) + (memExpansionCost aw (x9 + x2) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (x9 + x2) (⟨32⟩ : UInt256)) (x5 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw (x9 + x2) (⟨32⟩ : UInt256)) (x5 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) (x9 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw (x9 + x2) (⟨32⟩ : UInt256)) (x5 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) (x9 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + x5) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw (x9 + x2) (⟨32⟩ : UInt256)) (x5 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) (x9 + (UInt256.ofNat 160)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + x5) (⟨32⟩ : UInt256)) (x9 + (UInt256.ofNat 192)) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode.size = 21425 := by native_decide
-  have r1 := r0.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := RD.genMstore r4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 160) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.dup5 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := RD.genMload r9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.dup8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := RD.genMstore r16 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.push1 (UInt256.ofNat 192) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := RD.genMload r21 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := r22.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := r23.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := r24.push1 (UInt256.ofNat 128) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := r25.shl (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := r26.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := r27.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := r28.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := r29.dup7 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := r30.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := r31.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := r32.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := r33.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := RD.genMstore r34 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := r35.dup8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := r36.swap6 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := r37.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := r38.push1 (UInt256.ofNat 224) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := r39.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := r40.swap5 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := r41.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := r42.swap4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := r43.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := r44.swap3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := r46.swap2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := r47.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := r48.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := r49.pushConst (UInt256.ofNat 1358) (width := 3) (op := .PUSH3) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := r50.jump (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (j tail (UInt256.ofNat 1358) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1358)) r51 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.CompoundIII.Comet.CreationBytecode.decodes_code tail (t := 2075) rfl).drop 64 2150 rfl
+  have r1 := r0.and d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.swap1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup9 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.add d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := RD.genMstore r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push1 (UInt256.ofNat 160) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.dup1 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.dup5 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.add d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := RD.genMload r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.swap1 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.swap2 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.and d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.swap1 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup8 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.add d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := RD.genMstore r16 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push1 (UInt256.ofNat 192) d17.head (by evm_ov)
+  have d18 := d17.next 2 rfl
+  have r19 := r18.swap2 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.dup3 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.add d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := RD.genMload r21 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.push1 (UInt256.ofNat 1) d22.head (by evm_ov)
+  have d23 := d22.next 2 rfl
+  have r24 := r23.push1 (UInt256.ofNat 1) d23.head (by evm_ov)
+  have d24 := d23.next 2 rfl
+  have r25 := r24.push1 (UInt256.ofNat 128) d24.head (by evm_ov)
+  have d25 := d24.next 2 rfl
+  have r26 := r25.shl d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.sub d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := r27.and d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.swap2 d28.head (by evm_ov)
+  have d29 := d28.next 1 rfl
+  have r30 := r29.dup7 d29.head (by evm_ov)
+  have d30 := d29.next 1 rfl
+  have r31 := r30.add d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.swap2 d31.head (by evm_ov)
+  have d32 := d31.next 1 rfl
+  have r33 := r32.swap1 d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := r33.swap2 d33.head (by evm_ov)
+  have d34 := d33.next 1 rfl
+  have r35 := RD.genMstore r34 d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := r35.dup8 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.swap6 d36.head (by evm_ov)
+  have d37 := d36.next 1 rfl
+  have r38 := r37.pop d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := r38.push1 (UInt256.ofNat 224) d38.head (by evm_ov)
+  have d39 := d38.next 2 rfl
+  have r40 := r39.swap1 d39.head (by evm_ov)
+  have d40 := d39.next 1 rfl
+  have r41 := r40.swap5 d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := r41.add d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.swap4 d42.head (by evm_ov)
+  have d43 := d42.next 1 rfl
+  have r44 := r43.swap1 d43.head (by evm_ov)
+  have d44 := d43.next 1 rfl
+  have r45 := r44.swap3 d44.head (by evm_ov)
+  have d45 := d44.next 1 rfl
+  have r46 := r45.add d45.head (by evm_ov)
+  have d46 := d45.next 1 rfl
+  have r47 := r46.swap2 d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := r47.push1 (UInt256.ofNat 1) d47.head (by evm_ov)
+  have d48 := d47.next 2 rfl
+  have r49 := r48.add d48.head (by evm_ov)
+  have d49 := d48.next 1 rfl
+  have r50 := r49.pushConst (UInt256.ofNat 1358) (width := 3) (op := .PUSH3) (by decide) d49.head (by evm_ov)
+  have d50 := d49.next (Nat.succ 3) rfl
+  have r51 := r50.jump d50.head (Benchmarks.CompoundIII.Comet.CreationBytecode.jumpdest_code tail (t := 1358) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r51 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem cometWithExtendedAssetListCreation_block_2150_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 : UInt256} {R : List UInt256}
     (hstack : R.length + 13 ≤ 1024)
-    (hvalid : (D_J Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode 0).contains (UInt256.ofNat 1358) = true)
     (h : RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2150) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: x6 :: x7 :: x8 :: x9 :: x10 :: x11 :: x12 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Benchmarks.CompoundIII.Comet.cometWithExtendedAssetListCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1358) (cometWithExtendedAssetListCreation_block_2150_stack (x4 := x4) (x6 := x6) (x7 := x7) (x8 := x8) (x9 := x9) (x11 := x11) (x12 := x12) (R := R)) (cometWithExtendedAssetListCreation_block_2150_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x5 := x5) (x9 := x9)) aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2150 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (cometWithExtendedAssetListCreation_block_2150 hstack h)
   exact ⟨_, k', C', h'⟩
 
 end cometWithExtendedAssetListCreationBlocks

@@ -44,7 +44,7 @@ theorem swapIterationStepLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
   have hmno2 := expandedWords_mono (off := p) (size := ⟨32⟩) hm1.active hb0
   have rr := uniswapV3Pool_block_3302 (immWords := wordsOf (immStore v))
     (by change R.length + 12 + 9 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+    rd
   simp only [uniswapV3Pool_block_3302_stack, hl, hr] at rr
   refine ⟨_, k + 10, C + (33 + memExpansionCost aw (p + UInt256.ofNat 192) ⟨32⟩ +
     memExpansionCost (M aw (p + UInt256.ofNat 192) ⟨32⟩) p ⟨32⟩),

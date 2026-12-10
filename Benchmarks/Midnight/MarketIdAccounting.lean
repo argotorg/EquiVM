@@ -58,7 +58,7 @@ theorem midnightMarketIdTrace_accounted {I : ExecutionEnv} {g : Sat256} {s0 : St
     omega
   have hmid : memLoad (ptr + UInt256.ofNat 32) mem = UInt256.ofNat m.midnight.val :=
     hm.words.load_offset ⟨1, by simp [MarketData.words]⟩ rfl
-  have rd1 := midnightBlocks.midnight_block_20557 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_20557 (by omega) rd
   simp only [midnightBlocks.midnight_block_20557_stack, hmid] at rd1
   have ha1 := memoryAccountingAt rd1 (by memory_account ha0)
   obtain ⟨aw2, k2, C2, ha2, rd2⟩ := midnightSstore2Prefix_accounted
@@ -67,8 +67,7 @@ theorem midnightMarketIdTrace_accounted {I : ExecutionEnv} {g : Sat256} {s0 : St
   change MemoryAccounting mem1 _ _ at ha2
   have hf1 : memLoad (UInt256.ofNat 64) mem1 = ep := sstore2PrefixMemory_free mem hlo
   have hm1 := hm.preserve (sstore2PrefixMemory_prefix mem root)
-  have rd3 := midnightBlocks.midnight_block_20572 (by simp only [List.length_cons]; omega)
-    (by jump_dest) rd2
+  have rd3 := midnightBlocks.midnight_block_20572 (by simp only [List.length_cons]; omega) rd2
   have he32 : (ep + UInt256.ofNat 32).toNat = ep.toNat + 32 :=
     uadd_word_ofNat_toNat _ _ (by rw [he]; change _ < 2^256; omega)
   have ha3 := memoryAccountingAt rd3 (by

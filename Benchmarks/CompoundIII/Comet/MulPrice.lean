@@ -117,10 +117,10 @@ theorem cometMulPrice {v : CometWithExtendedAssetListImmutables}
     else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_11194 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   by_cases hm : n.toNat * p.toNat < UInt256.size
   · obtain ⟨k2, C2, r2⟩ := cometCheckedMul (v := v) (by simpa using hstack) hm
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     have hc : UInt256.land scale (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1)
         (UInt256.ofNat 64)) (UInt256.ofNat 1)) = scale :=
       u256LandMaskCleanOfToNat _ _ (bits := 64) rfl hs
@@ -138,10 +138,10 @@ theorem cometMulPrice {v : CometWithExtendedAssetListImmutables}
       have r3 := cometWithExtendedAssetList_block_11204_taken
         (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
         (by rw [hc, hz']; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       have r4 := cometWithExtendedAssetList_block_9184
         (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       exact cometWithExtendedAssetList_block_9151 (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 2 ≤ 1024; omega) r4
   · rw [if_neg (fun hv : MulPriceValid n p scale ↦ hm hv.1)]

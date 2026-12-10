@@ -115,7 +115,7 @@ theorem midnightClaimContinuousFeeBody {σ σ₀ A I} {g : UInt256}
             (touchMarketHashMemory_free mem' root m) hz hm'.loanToken
             (Or.inr ⟨by rw [hn]; omega, hfund⟩)
             (by change 4 * ((free.toNat + 128 + 31) / 32) ≤ _; rw [hn]; omega) rd3
-  · have rd1 := midnightBlocks.midnight_block_15481_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_15481_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (claimContinuousFeeTransition.params.map Param.name)
         (transitionSignature claimContinuousFeeTransition).paramTypes I.calldata with

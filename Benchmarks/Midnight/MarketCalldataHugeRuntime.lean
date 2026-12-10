@@ -39,10 +39,10 @@ theorem midnightMarketCalldataHuge {I : ExecutionEnv} {g : Sat256} {s0 : State}
         · rw [UInt256.toNat_ofNat_of_lt hsize]
           exact hhuge
       have rd3 := midnightBlocks.midnight_block_18661_taken
-        (by simp only [List.length_cons]; omega) (by rw [hs]; decide) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) (by rw [hs]; decide) rd2
       exact midnightBlocks.midnight_block_6350 (by
         simp only [midnightBlocks.midnight_block_18661_taken_stack, List.length_cons]; omega) rd3
-  · have rd1 := midnightBlocks.midnight_block_18574_taken (by omega) hcheck (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_18574_taken (by omega) hcheck rd
     exact midnightBlocks.midnight_block_6350 (by
       simp only [midnightBlocks.midnight_block_18574_taken_stack, List.length_cons]; omega) rd1
 

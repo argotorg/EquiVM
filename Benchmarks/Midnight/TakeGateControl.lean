@@ -49,13 +49,13 @@ theorem midnightTakeGateHead {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 
           (R := [buyerSlot, debt, buyerDebt, sellerSlot, marketSlot, decrease, ratifierPtr,
             increase] ++ R)
           (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-          (by decide) (by jump_dest) rd1
+          (by decide) rd1
       | debt =>
         exact midnight_block_12302_taken
           (R := [buyerSlot, debt, buyerDebt, sellerSlot, marketSlot, decrease, ratifierPtr,
             increase] ++ R)
           (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-          (by decide) (by jump_dest) rd1
+          (by decide) rd1
     exact Or.inr ⟨hn, _, _, _, ha1.mono (by omega), rd2⟩
   · rw [if_neg hn] at rd1
     have rd3 : RD fork midnightBytecode I g s0 kind.finishPC
@@ -87,10 +87,10 @@ theorem midnightTakeGateRequire {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
     subst word
     cases kind with
     | credit =>
-      have rd1 := midnight_block_12268_taken (by omega) (by decide) (by jump_dest) rd
+      have rd1 := midnight_block_12268_taken (by omega) (by decide) rd
       exact midnight_block_14266 (R := R) (by omega) rd1
     | debt =>
-      have rd1 := midnight_block_12309_taken (by omega) (by decide) (by jump_dest) rd
+      have rd1 := midnight_block_12309_taken (by omega) (by decide) rd
       exact midnight_block_14145 (R := R) (by omega) rd1
   · refine Or.inr ⟨hone, k + 5, C + 19, ha.mono (by omega), ?_⟩
     subst word
@@ -115,11 +115,11 @@ theorem midnightTakeGateTail {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 
       mem aw rdata σ (k + 4 + 5) (C + 15 + 17) := by
     cases kind with
     | credit =>
-      have rd1 := midnight_block_14372 (by omega) (by jump_dest) rd
-      exact midnight_block_14340 (R := R) (by omega) (by jump_dest) rd1
+      have rd1 := midnight_block_14372 (by omega) rd
+      exact midnight_block_14340 (R := R) (by omega) rd1
     | debt =>
-      have rd1 := midnight_block_14251 (by omega) (by jump_dest) rd
-      exact midnight_block_14219 (R := R) (by omega) (by jump_dest) rd1
+      have rd1 := midnight_block_14251 (by omega) rd
+      exact midnight_block_14219 (R := R) (by omega) rd1
   exact midnightTakeGateRequire kind
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
     hc (ha.mono (by omega)) rd2

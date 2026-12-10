@@ -114,7 +114,7 @@ private theorem exactNonceHuge {I : ExecutionEnv}
       .ok ((irCursor I 9 161 958 [] true), .none) := by
     rw [jumpi_t_xstep (s := (irCursor I 8 13 968 [⟨161⟩, ⟨1⟩] true)) (code := safeBytecode) (pcv :=
       ⟨13⟩)
-      hcode rfl (by native_decide) rfl (by decide +kernel) (by jump_dest)
+      hcode rfl (by native_decide) rfl (by decide +kernel) (by exact safeJumpdest rfl rfl)
         (by dsimp [irCursor]; decide +kernel)]
     rw [if_neg (by
       dsimp [irCursor, memoryExpansionCost, memoryExpansionCost.μᵢ']
@@ -950,7 +950,7 @@ private theorem exactNonceHuge {I : ExecutionEnv}
       .ok ((irCursor I 95 4018 592 [⟨0xaffed0e0⟩, ⟨0⟩] true), .none) := by
     rw [jumpi_t_xstep (s := (irCursor I 94 343 602 [⟨4018⟩, ⟨1⟩, ⟨0xaffed0e0⟩, ⟨0⟩] true)) (code :=
       safeBytecode) (pcv := ⟨343⟩)
-      hcode rfl (by native_decide) rfl (by decide +kernel) (by jump_dest)
+      hcode rfl (by native_decide) rfl (by decide +kernel) (by exact safeJumpdest rfl rfl)
         (by dsimp [irCursor]; decide +kernel)]
     rw [if_neg (by
       dsimp [irCursor, memoryExpansionCost, memoryExpansionCost.μᵢ']
@@ -1074,7 +1074,7 @@ private theorem exactNonceHuge {I : ExecutionEnv}
       .ok ((irCursor I 108 589 544 [⟨0⟩] true), .none) := by
     rw [jumpi_t_xstep (s := (irCursor I 107 4035 554 [⟨589⟩, ⟨1⟩, ⟨0⟩] true)) (code := safeBytecode)
       (pcv := ⟨4035⟩)
-      hcode rfl (by native_decide) rfl (by decide +kernel) (by jump_dest)
+      hcode rfl (by native_decide) rfl (by decide +kernel) (by exact safeJumpdest rfl rfl)
         (by dsimp [irCursor]; decide +kernel)]
     rw [if_neg (by
       dsimp [irCursor, memoryExpansionCost, memoryExpansionCost.μᵢ']

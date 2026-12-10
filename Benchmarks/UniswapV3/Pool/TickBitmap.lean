@@ -51,10 +51,10 @@ theorem uniswapV3PoolTickBitmapX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolI
     (A := A) v hcode hwv hsz hsize hsel
   have rdDecode := uniswapV3Pool_block_1446_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   simp only [uniswapV3Pool_block_1446_taken_stack] at rdDecode
   have rdRead := uniswapV3Pool_block_1468 (immWords := wordsOf (immStore v))
-    (by simp) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+    (by simp) rdDecode
   simp only [uniswapV3Pool_block_1468_stack] at rdRead
   have hkey : UInt256.signextend (UInt256.ofNat 1) (calldataWord I.calldata 4) =
       EVM.wordOfInt (tickBitmapKey I) :=
@@ -63,7 +63,7 @@ theorem uniswapV3PoolTickBitmapX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolI
   change RD fork _ _ _ _ _ (UInt256.signextend (UInt256.ofNat 1) (calldataWord I.calldata 4) :: _) _ _ _ _ _ _ at rdRead
   rw [hkey] at rdRead
   obtain ⟨k', C', rdReturn⟩ := uniswapV3Pool_block_8154 (immWords := wordsOf (immStore v))
-    (by simp) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRead
+    (by simp) (by exact uniswapV3PoolJumpdest v rfl rfl) rdRead
   have hhash : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
       (solcMappingHashMem (UInt256.ofNat 6) (EVM.wordOfInt (tickBitmapKey I))) =
       solcMappingSlot ⟨6⟩ (EVM.wordOfInt (tickBitmapKey I)) := solcMappingKeccakSlot _ _

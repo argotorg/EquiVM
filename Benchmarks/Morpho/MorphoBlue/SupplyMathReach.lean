@@ -40,7 +40,7 @@ theorem morphoSupplyReachShares (p : MarketParamsWords) (hstack : R.length + 28 
     (by change R.length + 12 + 2 ≤ 1024; omega) (isZero_eq_zero_of_ne hn) h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_3953_packed (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 14 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hh := marketSupplySlot_hash p.id mem
   simp only [morphoBlocks.morpho_block_3953_stack, morphoBlocks.morpho_block_3953_memory] at rd2
   change RD fork _ _ _ _ _
@@ -64,10 +64,10 @@ theorem morphoSupplyReachAssets (p : MarketParamsWords) (hstack : R.length + 28 
       (twoWordHashMem p.id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_3948_taken (immWords := wordsOf (immStore v))
     (by change R.length + 12 + 2 ≤ 1024; omega) (by rw [hz]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_4327_packed (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 15 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hh := marketSupplySlot_hash p.id mem
   simp only [morphoBlocks.morpho_block_4327_stack, morphoBlocks.morpho_block_4327_memory] at rd2
   change RD fork _ _ _ _ _

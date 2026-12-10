@@ -21,9 +21,9 @@ theorem cometAbsorbRepay {v : CometWithExtendedAssetListImmutables}
     internalRun fork (deployedRuntime v) ee g s0 mem aw rdata ⟨17381⟩ R
       (absorbRepayOutcome evm old next) := by
   have r1 := cometWithExtendedAssetList_block_17306 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   rcases cometRepayAmounts (v := v) hstack
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1 with
+      (by exact cometJumpdest v rfl rfl) r1 with
     ⟨hf, k2, C2, r2⟩ | ⟨hf, hr⟩
   · rw [absorbRepayOutcome, if_pos hf]
     exact cometAbsorbTotals (v := v) (by omega)

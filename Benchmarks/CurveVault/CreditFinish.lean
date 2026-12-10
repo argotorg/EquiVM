@@ -39,7 +39,7 @@ theorem vaultCreditFinish (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} {s0
       .ok [.address (AccountAddress.ofNat receiver.toNat), .int (Int.ofNat shares.toNat)] := by
     simp only [evalExprs?, evalExpr?, hr, hv, EvalResult.ofOption, EvalResult.bind, bind, pure]
   rcases vaultSupplyForward true (retVar := "__c2") hs hargsSize howner hshares hcanon hargs
-    hperm (by omega) (by cases isDeposit <;> native_decide) rdMint with
+    hperm (by omega) (by cases isDeposit <;> exact vaultJumpdest rfl rfl) rdMint with
       ⟨evm1, σ1, aw1, k1, C1, hmint, hs1, rdSave⟩ | ⟨hmint, hrev⟩
   swap
   · exact Or.inr ⟨ExecBlock.consRevert hmint, hrev⟩

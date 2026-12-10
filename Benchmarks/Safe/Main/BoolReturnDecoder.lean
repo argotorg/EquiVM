@@ -28,7 +28,7 @@ theorem safeBoolDecoderHead {I g s0 σ k C aw mem rdata} {start ret : UInt256}
     · rw [ulit_toNat' len (by change len < 2 ^ 256; omega)]
       exact hb
   exact ⟨_, _, safeRuntime_block_11632_taken (by simp; omega)
-    (by rw [word_add_sub_left, hlt]; decide) (by jump_dest) h⟩
+    (by rw [word_add_sub_left, hlt]; decide) h⟩
 
 theorem safeBoolDecoderShort {I g s0 σ k C aw mem rdata} {start ret : UInt256}
     {len : Nat} {R : List UInt256}
@@ -53,7 +53,7 @@ theorem safeBoolDecoderValid {I g s0 σ k C aw mem rdata} {start ret word : UInt
     ∃ aw' k' C', RD fork safeBytecode I g s0 ret (word :: R) mem aw' rdata σ k' C' := by
   obtain ⟨_, _, hd⟩ := safeBoolDecoderHead h hov hl hb
   have hr := safeRuntime_block_11648_taken (by simp; omega)
-    (by rw [hm]; rcases hw with rfl | rfl <;> decide) (by jump_dest) hd
+    (by rw [hm]; rcases hw with rfl | rfl <;> decide) hd
   have he := safeRuntime_block_6891 (by omega) hret hr
   exact ⟨_, _, _, by simpa only [safeRuntime_block_6891_stack,
     safeRuntime_block_11648_taken_stack, hm] using he⟩

@@ -1,4 +1,6 @@
 import Benchmarks.Scaffolds.TimelockController.Bytecode
+import Benchmarks.Scaffolds.TimelockController.Spec
+import Benchmarks.Scaffolds.TimelockController.CreationBytecode
 import Stele.Refine
 
 /-!

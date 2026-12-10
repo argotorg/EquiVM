@@ -312,70 +312,70 @@ theorem registryBucket0 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 0) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1533)
       [solcSelectorWord I] (registryDispatchMem 0) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 0 (UInt256.ofNat 1533) hcode hm (by native_decide) (by native_decide)
+  registryBucket 0 (UInt256.ofNat 1533) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 1 enters at pc 1123. -/
 theorem registryBucket1 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 1) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1123)
       [solcSelectorWord I] (registryDispatchMem 1) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 1 (UInt256.ofNat 1123) hcode hm (by native_decide) (by native_decide)
+  registryBucket 1 (UInt256.ofNat 1123) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 2 enters at pc 704. -/
 theorem registryBucket2 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 2) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 704)
       [solcSelectorWord I] (registryDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 2 (UInt256.ofNat 704) hcode hm (by native_decide) (by native_decide)
+  registryBucket 2 (UInt256.ofNat 704) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 3 enters at pc 1367. -/
 theorem registryBucket3 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 3) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1367)
       [solcSelectorWord I] (registryDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 3 (UInt256.ofNat 1367) hcode hm (by native_decide) (by native_decide)
+  registryBucket 3 (UInt256.ofNat 1367) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 4 enters at pc 24. -/
 theorem registryBucket4 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 4) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 24)
       [solcSelectorWord I] (registryDispatchMem 4) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 4 (UInt256.ofNat 24) hcode hm (by native_decide) (by native_decide)
+  registryBucket 4 (UInt256.ofNat 24) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 5 enters at pc 391. -/
 theorem registryBucket5 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 5) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 391)
       [solcSelectorWord I] (registryDispatchMem 5) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 5 (UInt256.ofNat 391) hcode hm (by native_decide) (by native_decide)
+  registryBucket 5 (UInt256.ofNat 391) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 6 enters at pc 1423. -/
 theorem registryBucket6 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 6) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1423)
       [solcSelectorWord I] (registryDispatchMem 6) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 6 (UInt256.ofNat 1423) hcode hm (by native_decide) (by native_decide)
+  registryBucket 6 (UInt256.ofNat 1423) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 7 enters at pc 764. -/
 theorem registryBucket7 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 7) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 764)
       [solcSelectorWord I] (registryDispatchMem 7) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 7 (UInt256.ofNat 764) hcode hm (by native_decide) (by native_decide)
+  registryBucket 7 (UInt256.ofNat 764) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 8 enters at pc 1486. -/
 theorem registryBucket8 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 8) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1486)
       [solcSelectorWord I] (registryDispatchMem 8) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 8 (UInt256.ofNat 1486) hcode hm (by native_decide) (by native_decide)
+  registryBucket 8 (UInt256.ofNat 1486) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 9 enters at pc 1533. -/
 theorem registryBucket9 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 9) :
     ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1533)
       [solcSelectorWord I] (registryDispatchMem 9) (UInt256.ofNat 1) ByteArray.empty σ k C :=
-  registryBucket 9 (UInt256.ofNat 1533) hcode hm (by native_decide) (by native_decide)
+  registryBucket 9 (UInt256.ofNat 1533) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-! ## Runtime dispatcher paths -/
 
@@ -404,7 +404,7 @@ theorem registryReachActive_weightBody {σ σ₀ A I} {g : Sat256}
       (by simpa [registrySelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 10 = 4 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := registryBucket4 hcode hm
-  have rd1 := registryBlocks.registry_block_24_taken (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨4030008324⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by jump_dest) rd0
+  have rd1 := registryBlocks.registry_block_24_taken (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨4030008324⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := registryBlocks.registry_block_256_fallthrough (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨665025254⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -447,7 +447,7 @@ theorem registryReachNextIdBody {σ σ₀ A I} {g : Sat256}
       (by simpa [registrySelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 10 = 2 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := registryBucket2 hcode hm
-  have rd1 := registryBlocks.registry_block_704_taken (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨1143006342⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by jump_dest) rd0
+  have rd1 := registryBlocks.registry_block_704_taken (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨1143006342⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := registryBlocks.registry_block_736_fallthrough (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨1639501452⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -490,7 +490,7 @@ theorem registryReachTotalWeightBody {σ σ₀ A I} {g : Sat256}
       (by simpa [registrySelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 10 = 3 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := registryBucket3 hcode hm
-  have rd1 := registryBlocks.registry_block_1367_taken (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨107354813⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by jump_dest) rd0
+  have rd1 := registryBlocks.registry_block_1367_taken (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨107354813⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := registryBlocks.registry_block_1395_fallthrough (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨2529701463⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -519,7 +519,7 @@ theorem registryReachPop_lastBody {σ σ₀ A I} {g : Sat256}
       (by simpa [registrySelBytes] using hsel)
   have hm : (solcSelectorWord I).toNat % 10 = 5 := by rw [hword]; native_decide
   obtain ⟨_, _, rd0⟩ := registryBucket5 hcode hm
-  have rd1 := registryBlocks.registry_block_391_taken (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨2376452955⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) (by jump_dest) rd0
+  have rd1 := registryBlocks.registry_block_391_taken (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨2376452955⟩) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd0
   have rd2 := registryBlocks.registry_block_418_fallthrough (by simp) (by simpa [solcSelectorWord] using (show (UInt256.xor (solcSelectorWord I) ⟨4026400085⟩) = ⟨0⟩ by rw [hword]; native_decide)) rd1
   exact ⟨_, _, rd2⟩
 
@@ -563,39 +563,39 @@ theorem registryX_short {σ σ₀ A I} {g : Sat256}
     have rd1 := registryBlocks.registry_block_1533 (by simp) rd0
     exact rd1
   · obtain ⟨_, _, rd0⟩ := registryBucket1 hcode hm
-    have rd1 := registryBlocks.registry_block_1123_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2439748591⟩) hshort (by native_decide))) (by jump_dest) rd0
+    have rd1 := registryBlocks.registry_block_1123_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2439748591⟩) hshort (by native_decide))) rd0
     have rd2 := registryBlocks.registry_block_1533 (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := registryBucket2 hcode hm
-    have rd1 := registryBlocks.registry_block_704_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1143006342⟩) hshort (by native_decide))) (by jump_dest) rd0
-    have rd2 := registryBlocks.registry_block_736_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1639501452⟩) hshort (by native_decide))) (by jump_dest) rd1
+    have rd1 := registryBlocks.registry_block_704_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1143006342⟩) hshort (by native_decide))) rd0
+    have rd2 := registryBlocks.registry_block_736_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1639501452⟩) hshort (by native_decide))) rd1
     have rd3 := registryBlocks.registry_block_1533 (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := registryBucket3 hcode hm
-    have rd1 := registryBlocks.registry_block_1367_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨107354813⟩) hshort (by native_decide))) (by jump_dest) rd0
-    have rd2 := registryBlocks.registry_block_1395_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2529701463⟩) hshort (by native_decide))) (by jump_dest) rd1
+    have rd1 := registryBlocks.registry_block_1367_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨107354813⟩) hshort (by native_decide))) rd0
+    have rd2 := registryBlocks.registry_block_1395_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2529701463⟩) hshort (by native_decide))) rd1
     have rd3 := registryBlocks.registry_block_1533 (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := registryBucket4 hcode hm
-    have rd1 := registryBlocks.registry_block_24_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4030008324⟩) hshort (by native_decide))) (by jump_dest) rd0
-    have rd2 := registryBlocks.registry_block_256_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨665025254⟩) hshort (by native_decide))) (by jump_dest) rd1
+    have rd1 := registryBlocks.registry_block_24_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4030008324⟩) hshort (by native_decide))) rd0
+    have rd2 := registryBlocks.registry_block_256_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨665025254⟩) hshort (by native_decide))) rd1
     have rd3 := registryBlocks.registry_block_1533 (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := registryBucket5 hcode hm
-    have rd1 := registryBlocks.registry_block_391_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2376452955⟩) hshort (by native_decide))) (by jump_dest) rd0
-    have rd2 := registryBlocks.registry_block_418_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4026400085⟩) hshort (by native_decide))) (by jump_dest) rd1
+    have rd1 := registryBlocks.registry_block_391_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨2376452955⟩) hshort (by native_decide))) rd0
+    have rd2 := registryBlocks.registry_block_418_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4026400085⟩) hshort (by native_decide))) rd1
     have rd3 := registryBlocks.registry_block_1533 (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := registryBucket6 hcode hm
-    have rd1 := registryBlocks.registry_block_1423_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3003713236⟩) hshort (by native_decide))) (by jump_dest) rd0
+    have rd1 := registryBlocks.registry_block_1423_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨3003713236⟩) hshort (by native_decide))) rd0
     have rd2 := registryBlocks.registry_block_1533 (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := registryBucket7 hcode hm
-    have rd1 := registryBlocks.registry_block_764_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1836080827⟩) hshort (by native_decide))) (by jump_dest) rd0
+    have rd1 := registryBlocks.registry_block_764_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨1836080827⟩) hshort (by native_decide))) rd0
     have rd2 := registryBlocks.registry_block_1533 (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := registryBucket8 hcode hm
-    have rd1 := registryBlocks.registry_block_1486_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4207096748⟩) hshort (by native_decide))) (by jump_dest) rd0
+    have rd1 := registryBlocks.registry_block_1486_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_short (sel := ⟨4207096748⟩) hshort (by native_decide))) rd0
     have rd2 := registryBlocks.registry_block_1533 (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := registryBucket9 hcode hm
@@ -615,39 +615,39 @@ theorem registryX_noMatch {σ σ₀ A I} {g : Sat256}
     have rd1 := registryBlocks.registry_block_1533 (by simp) rd0
     exact rd1
   · obtain ⟨_, _, rd0⟩ := registryBucket1 hcode hm
-    have rd1 := registryBlocks.registry_block_1123_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2439748591⟩) hsz (by native_decide) (hnm 6 (by omega)))) (by jump_dest) rd0
+    have rd1 := registryBlocks.registry_block_1123_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2439748591⟩) hsz (by native_decide) (hnm 6 (by omega)))) rd0
     have rd2 := registryBlocks.registry_block_1533 (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := registryBucket2 hcode hm
-    have rd1 := registryBlocks.registry_block_704_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1143006342⟩) hsz (by native_decide) (hnm 2 (by omega)))) (by jump_dest) rd0
-    have rd2 := registryBlocks.registry_block_736_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1639501452⟩) hsz (by native_decide) (hnm 4 (by omega)))) (by jump_dest) rd1
+    have rd1 := registryBlocks.registry_block_704_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1143006342⟩) hsz (by native_decide) (hnm 2 (by omega)))) rd0
+    have rd2 := registryBlocks.registry_block_736_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1639501452⟩) hsz (by native_decide) (hnm 4 (by omega)))) rd1
     have rd3 := registryBlocks.registry_block_1533 (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := registryBucket3 hcode hm
-    have rd1 := registryBlocks.registry_block_1367_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨107354813⟩) hsz (by native_decide) (hnm 0 (by omega)))) (by jump_dest) rd0
-    have rd2 := registryBlocks.registry_block_1395_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2529701463⟩) hsz (by native_decide) (hnm 7 (by omega)))) (by jump_dest) rd1
+    have rd1 := registryBlocks.registry_block_1367_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨107354813⟩) hsz (by native_decide) (hnm 0 (by omega)))) rd0
+    have rd2 := registryBlocks.registry_block_1395_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2529701463⟩) hsz (by native_decide) (hnm 7 (by omega)))) rd1
     have rd3 := registryBlocks.registry_block_1533 (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := registryBucket4 hcode hm
-    have rd1 := registryBlocks.registry_block_24_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4030008324⟩) hsz (by native_decide) (hnm 10 (by omega)))) (by jump_dest) rd0
-    have rd2 := registryBlocks.registry_block_256_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨665025254⟩) hsz (by native_decide) (hnm 1 (by omega)))) (by jump_dest) rd1
+    have rd1 := registryBlocks.registry_block_24_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4030008324⟩) hsz (by native_decide) (hnm 10 (by omega)))) rd0
+    have rd2 := registryBlocks.registry_block_256_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨665025254⟩) hsz (by native_decide) (hnm 1 (by omega)))) rd1
     have rd3 := registryBlocks.registry_block_1533 (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := registryBucket5 hcode hm
-    have rd1 := registryBlocks.registry_block_391_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2376452955⟩) hsz (by native_decide) (hnm 5 (by omega)))) (by jump_dest) rd0
-    have rd2 := registryBlocks.registry_block_418_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4026400085⟩) hsz (by native_decide) (hnm 9 (by omega)))) (by jump_dest) rd1
+    have rd1 := registryBlocks.registry_block_391_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨2376452955⟩) hsz (by native_decide) (hnm 5 (by omega)))) rd0
+    have rd2 := registryBlocks.registry_block_418_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4026400085⟩) hsz (by native_decide) (hnm 9 (by omega)))) rd1
     have rd3 := registryBlocks.registry_block_1533 (by simp) rd2
     exact rd3
   · obtain ⟨_, _, rd0⟩ := registryBucket6 hcode hm
-    have rd1 := registryBlocks.registry_block_1423_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3003713236⟩) hsz (by native_decide) (hnm 8 (by omega)))) (by jump_dest) rd0
+    have rd1 := registryBlocks.registry_block_1423_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨3003713236⟩) hsz (by native_decide) (hnm 8 (by omega)))) rd0
     have rd2 := registryBlocks.registry_block_1533 (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := registryBucket7 hcode hm
-    have rd1 := registryBlocks.registry_block_764_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1836080827⟩) hsz (by native_decide) (hnm 3 (by omega)))) (by jump_dest) rd0
+    have rd1 := registryBlocks.registry_block_764_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨1836080827⟩) hsz (by native_decide) (hnm 3 (by omega)))) rd0
     have rd2 := registryBlocks.registry_block_1533 (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := registryBucket8 hcode hm
-    have rd1 := registryBlocks.registry_block_1486_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4207096748⟩) hsz (by native_decide) (hnm 11 (by omega)))) (by jump_dest) rd0
+    have rd1 := registryBlocks.registry_block_1486_taken (by simp) (by simpa [solcSelectorWord] using u256_xor_ne_zero_of_ne (selectorWord_ne_of_selector_false (sel := ⟨4207096748⟩) hsz (by native_decide) (hnm 11 (by omega)))) rd0
     have rd2 := registryBlocks.registry_block_1533 (by simp) rd1
     exact rd2
   · obtain ⟨_, _, rd0⟩ := registryBucket9 hcode hm

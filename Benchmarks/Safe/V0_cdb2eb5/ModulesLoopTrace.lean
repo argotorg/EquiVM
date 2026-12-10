@@ -26,7 +26,7 @@ theorem safeModulesLoopTest {I g s0 σ k C aw mem rdata index current ptr pageSi
         index :: current :: ptr :: pageSize :: R) mem aw rdata σ k' C' := by
     by_cases hz : current = ⟨0⟩
     · have h₁ := safeRuntime_block_4901_taken (by simp; omega)
-        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) (by jump_dest) h
+        (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) h
       refine ⟨k + 14, C + 47, ?_⟩
       simpa [safeRuntime_block_4901_taken_stack, safeAddressMask,
         solcAddrMask_clean hc, hz, UInt256.isZero] using h₁
@@ -60,7 +60,7 @@ theorem safeModulesLoopTest {I g s0 σ k C aw mem rdata index current ptr pageSi
   · have hf : (decide (current ≠ ⟨0⟩ ∧ current ≠ ⟨1⟩)).toUInt256 = ⟨0⟩ := by
       simp only [ha, decide_false]; rfl
     rw [hf] at h₁
-    have h₂ := safeRuntime_block_4935_taken (by simp; omega) (by decide) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_4935_taken (by simp; omega) (by decide) h₁
     have hall : ¬(current ≠ ⟨0⟩ ∧ current ≠ ⟨1⟩ ∧ index.toNat < pageSize.toNat) :=
       fun hx ↦ ha ⟨hx.1, hx.2.1⟩
     simpa only [hall, decide_false] using ⟨_, _, h₂⟩
@@ -88,10 +88,10 @@ theorem safeModulesLoopStep {I g s0 σ k C aw mem rdata n words index current}
   have hlt := ult_one (a := UInt256.ofNat index) (b := UInt256.ofNat n)
     (by simpa only [hiword, hnword] using hi)
   have h₃ := safeRuntime_block_4952_taken (by simp; omega)
-    (by rw [hcount, hlt]; decide) (by jump_dest) h₂
+    (by rw [hcount, hlt]; decide) h₂
   obtain ⟨aw₄, k₄, C₄, h₄⟩ := safeRuntime_block_4970_packed
     (by simp only [safeRuntime_block_4952_taken_stack, List.length_cons]; omega)
-    (by jump_dest) h₃
+    h₃
   simp only [safeRuntime_block_4952_taken_stack, safeRuntime_block_4970_stack,
     safeRuntime_block_4970_memory, safeAddressMask, solcAddrMask_clean_left hc] at h₄
   have hp := safeAddressArrayIndexAddress index (by omega)
@@ -111,12 +111,12 @@ theorem safeModulesLoopStep {I g s0 σ k C aw mem rdata n words index current}
     (modulesStepMemory mem index current) aw₄ rdata σ k₄ C₄ at h₄
   rw [hh] at h₄
   obtain ⟨k₅, C₅, h₅⟩ := safeIncrementTrace h₄ (by simp; omega)
-    (by rw [hiword]; change index + 1 < 2 ^ 256; omega) (by jump_dest)
+    (by rw [hiword]; change index + 1 < 2 ^ 256; omega) (by exact safeJumpdest rfl rfl)
   have hinc : UInt256.ofNat index + (⟨1⟩ : UInt256) = UInt256.ofNat (index + 1) := by
     apply u256_inj
     rw [uadd_toNat, hiword]
     rfl
-  have h₆ := safeRuntime_block_5027 (by simp; omega) (by jump_dest) h₅
+  have h₆ := safeRuntime_block_5027 (by simp; omega) h₅
   refine ⟨aw₄, k₅ + 5, C₅ + 17, ?_⟩
   simpa only [safeRuntime_block_5027_stack, hinc, moduleLinkAt] using h₆
 
@@ -135,6 +135,6 @@ theorem safeModulesLoopExit {I g s0 σ k C aw mem rdata index current ptr pageSi
     · simp [hs]
     · omega
   simp only [hf, decide_false] at h₁
-  exact ⟨_, _, safeRuntime_block_4946_taken (by simp; omega) (by decide) (by jump_dest) h₁⟩
+  exact ⟨_, _, safeRuntime_block_4946_taken (by simp; omega) (by decide) h₁⟩
 
 end Benchmarks.Safe.V0_cdb2eb5

@@ -26,17 +26,17 @@ theorem safeExectransactionfrommodulereturndataBodyCore
     (g := Sat256.ofUInt256 g) ⟨0x5229073f⟩ 6 ⟨6217⟩ hcode hsize hlong hword (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   swap
-  · have h₁ := safeRuntime_block_6217_taken (by simp) hvalue (by jump_dest) hentry
+  · have h₁ := safeRuntime_block_6217_taken (by simp) hvalue hentry
     have hr := safeRuntime_block_111 (by simp) h₁
     exact reEquivSelectorRevert hcode hdispatch hr fun _ ↦ bodyReverts_nonPayable hvalue
   have h₁ := safeRuntime_block_6217_fallthrough (by simp) hvalue hentry
-  have hdecode := safeRuntime_block_6223 (by simp) (by jump_dest) h₁
+  have hdecode := safeRuntime_block_6223 (by simp) h₁
   let evm := initState σ σ₀ (.ofUInt256 g) A I
   cases hdec : decodeCalldata ["to", "value", "data", "operation"] moduleCalldataTypes
       I.calldata with
   | none =>
     have hr : RDrev fork safeBytecode (.ofUInt256 g) evm := by
-      rcases safeDecodeModuleArgsEvidence hdecode hlong hsize (by simp) (by jump_dest) with
+      rcases safeDecodeModuleArgsEvidence hdecode hlong hsize (by simp) (by exact safeJumpdest rfl rfl) with
         hr | ⟨len, aw', k', C', hh, hs, hc, hoff, hw, hn, hin, ho, hr⟩
       · exact hr
       have hd := decodeModuleCalldataValid hh hs hc hoff hw (by omega) hin (by omega)
@@ -59,7 +59,7 @@ theorem safeExectransactionfrommodulereturndataBodyCore
       simpa only [accountAddress_ofUInt256_eq_ofNat_toNat] using hdec
     by_cases hvalid : len ≤ 2 ^ 64 - 192 ∧ (calldataWord I.calldata 100).toNat < 2
     · obtain ⟨aw', k', C', h₂⟩ := safeDecodeModuleArgsValid hdecode hh hs hc hoff hw
-        hvalid.1 hin hvalid.2 (by simp) (by jump_dest)
+        hvalid.1 hin hvalid.2 (by simp) (by exact safeJumpdest rfl rfl)
       rcases safeModuleReturnDataTrace evm payload h₂ rfl rfl rfl hvalue
         (by rw [hlen]; exact hvalid.1) hvalid.2 (by simp) with
         ⟨hr, hbody⟩ | ⟨hr, hbody⟩ | ⟨frame, evm', σ', z, out, hbody, he, ha, hw', hr⟩
@@ -71,7 +71,7 @@ theorem safeExectransactionfrommodulereturndataBodyCore
           reEquivSelectorExecution hdispatch hdec' hbody
             (.success hΞ rfl ha.symm (.abi (.returned rfl (boolBytesReturnEncoding z out))))
     · have hr : RDrev fork safeBytecode (.ofUInt256 g) evm := by
-        rcases safeDecodeModuleArgsEvidence hdecode hlong hsize (by simp) (by jump_dest) with
+        rcases safeDecodeModuleArgsEvidence hdecode hlong hsize (by simp) (by exact safeJumpdest rfl rfl) with
           hr | ⟨len', aw', k', C', hh', hs', hc', hoff', hw', hn', hin', ho', hr⟩
         · exact hr
         have hsame : len = len' := by

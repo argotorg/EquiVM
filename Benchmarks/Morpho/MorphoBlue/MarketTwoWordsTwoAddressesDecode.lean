@@ -31,7 +31,7 @@ theorem morphoMarketTwoWordsTwoAddressesDecode {v : MorphoImmutables} {ee : Exec
     have rd := morphoBlocks.morpho_block_11928_taken (immWords := wordsOf (immStore v))
       (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [wordAddNegFour, hc]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v)) (by simp; omega) rd
   by_cases hl : 292 ≤ ee.calldata.size
   swap
@@ -44,7 +44,7 @@ theorem morphoMarketTwoWordsTwoAddressesDecode {v : MorphoImmutables} {ee : Exec
   have rd1 := morphoBlocks.morpho_block_11928_fallthrough (immWords := wordsOf (immStore v))
     (by simp; omega) (by rw [wordAddNegFour]; exact solcCalldataStaticLenCheckOk (words := 9) hl hh hsize) h
   have rd2 := morphoBlocks.morpho_block_11972 (immWords := wordsOf (immStore v))
-    (by simp; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by simp; omega) rd1
   have hfree : memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 := solcFreePtrMem_mload64
   obtain ⟨a3, k3, C3, rd3⟩ := morphoDecodeMarketParamsPrefix (v := v) (by simp; omega)
     hsize (by omega) hh (by rw [hfree]; decide) rd2
@@ -53,13 +53,13 @@ theorem morphoMarketTwoWordsTwoAddressesDecode {v : MorphoImmutables} {ee : Exec
   · exact .inl ⟨fun hb => hp hb.2.2.1,
       morphoDecodeMarketParamsNoncanonical (v := v) (by simp; omega) hp rd3⟩
   obtain ⟨a4, k4, C4, rd4⟩ := morphoDecodeMarketParamsOk (v := v) (by simp; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hp rd3
+    (morphoJumpdest v rfl rfl) hp rd3
   rw [hfree] at rd4
   by_cases ha : (calldataWord ee.calldata 228).toNat < EVM.addressModulus
   swap
   · have rd := morphoBlocks.morpho_block_11980_taken (immWords := wordsOf (immStore v))
       (by simp; omega) (addressMaskSub_nonzero ha)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+      rd4
     exact .inl ⟨fun hb ↦ ha hb.2.2.2.1,
       morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v)) (by change R.length + 6 + 2 ≤ 1024; omega) rd⟩
   have rd5 := morphoBlocks.morpho_block_11980_fallthrough (immWords := wordsOf (immStore v))
@@ -71,7 +71,7 @@ theorem morphoMarketTwoWordsTwoAddressesDecode {v : MorphoImmutables} {ee : Exec
   swap
   · have rd := morphoBlocks.morpho_block_12024_taken (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 5 ≤ 1024; omega) (addressMaskSub_nonzero hr)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd5
+      rd5
     exact .inl ⟨fun hb ↦ hr hb.2.2.2.2,
       morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v)) (by change R.length + 6 + 2 ≤ 1024; omega) rd⟩
   have rd6 := morphoBlocks.morpho_block_12024_fallthrough (immWords := wordsOf (immStore v))

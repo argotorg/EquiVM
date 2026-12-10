@@ -23,13 +23,13 @@ theorem cometApproveCall {v : CometWithExtendedAssetListImmutables}
       if z then RDret fork (deployedRuntime v) g s0 evm'.accountMap ByteArray.empty
         else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_5186 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   have hf : memLoad (UInt256.ofNat 64) mem = ptr := hfree
   simp only [cometWithExtendedAssetList_block_5186_stack,
     cometWithExtendedAssetList_block_5186_memory, hf] at r1
   have r2 := cometWithExtendedAssetList_block_16086 (immWords := wordsOf (immStore v))
     (by change R.length + 7 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have hmanager : UInt256.land (EVM.word manager.val)
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
         (UInt256.ofNat 1)) = EVM.word manager.val := addressWord_val_clean manager

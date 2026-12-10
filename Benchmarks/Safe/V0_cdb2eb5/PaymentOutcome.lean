@@ -48,8 +48,8 @@ theorem safePaymentArithmetic (p : PaymentInput) (evm : EVM.State)
   swap
   · exact .inl ⟨safeAddOverflow h₁ (Nat.le_of_not_gt hs) (by simp; omega),
       safePaymentAddOverflow p evm (Nat.le_of_not_gt hs)⟩
-  obtain ⟨k₂, C₂, h₂⟩ := safeAddTrace h₁ hs (by simp; omega) (by jump_dest)
-  have h₃ := safeRuntime_block_7967 (by simp; omega) (by jump_dest) h₂
+  obtain ⟨k₂, C₂, h₂⟩ := safeAddTrace h₁ hs (by simp; omega) (by exact safeJumpdest rfl rfl)
+  have h₃ := safeRuntime_block_7967 (by simp; omega) h₂
   simp only [safeRuntime_block_7967_stack] at h₃
   by_cases hm : p.gasTotal.toNat * (paymentPrice p I).toNat < UInt256.size
   swap
@@ -58,7 +58,7 @@ theorem safePaymentArithmetic (p : PaymentInput) (evm : EVM.State)
     simpa only [hee, paymentPrice] using Nat.le_of_not_gt hm
   have hret : (D_J safeBytecode 0).contains (paymentAfterArithmeticPC p) = true := by
     unfold paymentAfterArithmeticPC
-    split <;> jump_dest
+    split <;> exact safeJumpdest rfl rfl
   obtain ⟨k₄, C₄, h₄⟩ := safeMulTrace h₃ hm (by simp; omega) hret
   exact .inr ⟨k₄, C₄, hs, hm, h₄⟩
 

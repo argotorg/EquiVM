@@ -28,12 +28,10 @@ theorem swapDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
           UInt256.ofNat (swapDataStart I.calldata+32), ⟨160⟩, ⟨384⟩, ⟨352⟩, ⟨320⟩] ++ R)
         (swapDecodeMemory (poolKeyOfCalldata I.calldata) (swapParamsOfCalldata I.calldata))
         aw' rdata σ k' C') := by
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have rd1 := poolManagerBlocks.poolManager_block_1328 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases decodePoolKeyTraceWords v (by omega) (by omega) hhi hsize
-      (by rw [deployedRuntime_jumps]; jump_dest) rd1 with
+      (by exact poolManagerJumpdest _ rfl rfl) rd1 with
     ⟨hbad, hr⟩ | ⟨hk, aw1, k1, C1, haw1, rd2⟩
   · exact .inl ⟨fun hb => hbad hb.2.2.1, hr⟩
   have hparams : UInt256.slt (UInt256.ofNat I.calldata.size+
@@ -48,12 +46,12 @@ theorem swapDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨k3, C3, rd3⟩ := RD.pack (poolManagerBlocks.poolManager_block_1336_fallthrough
     (by simp only [List.length_cons]; omega) hparams rd2)
   obtain ⟨k4, C4, rd4⟩ := RD.pack (poolManagerBlocks.poolManager_block_1379 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3)
+    rd3)
   simp only [poolManagerBlocks.poolManager_block_1379_stack] at rd4
   rw [show memLoad (UInt256.ofNat 64) (poolKeyMemory (poolKeyOfCalldata I.calldata)) = ⟨320⟩
     from poolKeyMemory_load64 _] at rd4
   have rd5 := allocate96CostTrace v (by simp only [List.length_cons]; omega) (by decide)
-    (by rw [deployedRuntime_jumps]; jump_dest) rd4
+    (by exact poolManagerJumpdest _ rfl rfl) rd4
   have haw5 : (M (M aw1 (UInt256.ofNat 64) ⟨32⟩) (UInt256.ofNat 64) ⟨32⟩).toNat ≤ 10 := by
     iterate 2 apply memoryWords_le
     · omega
@@ -61,7 +59,7 @@ theorem swapDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hz : calldataWord I.calldata 164 = ⟨0⟩ ∨ calldataWord I.calldata 164 = ⟨1⟩
   swap
   · have hr := poolManagerBlocks.poolManager_block_1391_taken
-      (by simp only [List.length_cons]; omega) (boolSubNormalize_nonzero hz) hjump rd5
+      (by simp only [List.length_cons]; omega) (boolSubNormalize_nonzero hz) rd5
     exact .inl ⟨fun hb => hz hb.2.2.2.1.1,
       emptyRevert v (by change R.length+5 ≤ 1024; omega) hr⟩
   obtain ⟨k6, C6, rd6⟩ := RD.pack (poolManagerBlocks.poolManager_block_1391_fallthrough
@@ -69,7 +67,7 @@ theorem swapDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hp : (calldataWord I.calldata 228).toNat < 2^160
   swap
   · have hr := poolManagerBlocks.poolManager_block_1404_taken (by omega)
-      (addressSubMask_nonzero hp) hjump rd6
+      (addressSubMask_nonzero hp) rd6
     exact .inl ⟨fun hb => hp hb.2.2.2.1.2,
       emptyRevert v (by change R.length+6 ≤ 1024; omega) hr⟩
   obtain ⟨k7, C7, rd7⟩ := RD.pack (poolManagerBlocks.poolManager_block_1404_fallthrough
@@ -80,7 +78,7 @@ theorem swapDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [ugt_one (show (UInt256.ofNat solcMaxU64).toNat < (calldataWord I.calldata 260).toNat
         from Nat.lt_of_not_ge ho)]
       decide
-    have hr := poolManagerBlocks.poolManager_block_1449_taken (by omega) hc hjump rd7
+    have hr := poolManagerBlocks.poolManager_block_1449_taken (by omega) hc rd7
     exact .inl ⟨fun hb => ho hb.2.2.2.2.1,
       emptyRevert v (by change R.length+7 ≤ 1024; omega) hr⟩
   obtain ⟨k8, C8, rd8⟩ := RD.pack (poolManagerBlocks.poolManager_block_1449_fallthrough
@@ -98,7 +96,7 @@ theorem swapDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     · omega
     all_goals decide
   have rd9 := poolManagerBlocks.poolManager_block_1475 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd8
+    rd8
   simp only [poolManagerBlocks.poolManager_block_1475_stack] at rd9
   have hs : (UInt256.ofNat 4+calldataWord I.calldata 260).toNat = swapDataStart I.calldata := by
     rw [uadd_toNat]
@@ -112,7 +110,7 @@ theorem swapDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   rcases decodeBytesSlice (ret := UInt256.ofNat 1488)
       (R := [UInt256.ofNat 160, UInt256.ofNat 384, UInt256.ofNat 352, UInt256.ofNat 320]++R) v
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hsize hstart
-      (by rw [deployedRuntime_jumps]; jump_dest) rd9 with ⟨hbad, hr⟩ | ⟨hb, k10, C10, hcost, rd10⟩
+      (by exact poolManagerJumpdest _ rfl rfl) rd9 with ⟨hbad, hr⟩ | ⟨hb, k10, C10, hcost, rd10⟩
   · exact .inl ⟨fun hh => hbad (hs ▸ hh.2.2.2.2.2), hr⟩
   rw [hs] at hb rd10
   have hsrc : (UInt256.ofNat 4+calldataWord I.calldata 260)+⟨32⟩ =

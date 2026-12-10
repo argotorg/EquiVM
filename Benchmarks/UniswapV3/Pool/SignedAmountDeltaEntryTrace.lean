@@ -54,18 +54,18 @@ theorem signedAmountDeltaEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
         mem aw rdata σ (k + 9) (C + 34) := by
       cases second
       · exact uniswapV3Pool_block_19588_taken (immWords := wordsOf (immStore v))
-          (by evm_ov) hc (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          (by evm_ov) hc rd
       · exact uniswapV3Pool_block_19656_taken (immWords := wordsOf (immStore v))
-          (by evm_ov) hc (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          (by evm_ov) hc rd
     have r2 : RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat (amountDeltaEntry second))
         (⟨0⟩ :: UInt256.sub (UInt256.ofNat 0) (EVM.wordOfInt a.liquidity) :: a.sqrtB :: a.sqrtA ::
           UInt256.ofNat 19616 :: UInt256.ofNat 19645 :: ⟨0⟩ :: EVM.wordOfInt a.liquidity ::
             a.sqrtB :: a.sqrtA :: ret :: R) mem aw rdata σ (k + 9 + 11) (C + 34 + 36) := by
       cases second
       · exact uniswapV3Pool_block_19626 (immWords := wordsOf (immStore v)) (by evm_ov)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+          r1
       · exact uniswapV3Pool_block_19684 (immWords := wordsOf (immStore v)) (by evm_ov)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+          r1
     change EVM.wordOfInt (signedAmountDeltaMagnitude a) = _ at hm
     simp only [amountDeltaEntryWords, hm, signedAmountDeltaSavedWords, signedAmountDeltaReturnPC,
       if_pos hn, signedAmountDeltaUnsigned, decide_eq_false hp, Bool.toUInt256_false,
@@ -90,9 +90,9 @@ theorem signedAmountDeltaEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
         mem aw rdata σ (k + 9 + 8) (C + 34 + 29) := by
       cases second
       · exact uniswapV3Pool_block_19601 (immWords := wordsOf (immStore v)) (by evm_ov)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+          r1
       · exact uniswapV3Pool_block_19669 (immWords := wordsOf (immStore v)) (by evm_ov)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+          r1
     change EVM.wordOfInt (signedAmountDeltaMagnitude a) = _ at hm
     simp only [amountDeltaEntryWords, hm, signedAmountDeltaSavedWords, signedAmountDeltaReturnPC,
       if_neg hn, signedAmountDeltaUnsigned, decide_eq_true hp, Bool.toUInt256_true,

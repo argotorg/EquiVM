@@ -74,7 +74,7 @@ theorem morphoLiquidateBadMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} 
       (hl2.evalBadShares imms evm) heassets heshares hf)))
       (morphoAssetsUpReverts (v := v) (by change R.length + 11 + 14 ≤ 1024; omega) hf rd1)
   obtain ⟨k2, C2, rd2⟩ := morphoAssetsUpOk (v := v) (by change R.length + 11 + 14 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+    (morphoJumpdest v rfl rfl) hf rd1
   let quote := assetsUpWord bds (marketFieldWord σ ee p.id 2) (marketFieldWord σ ee p.id 3)
   let l3 := l2.insert "__c16" (.int (Int.ofNat quote.toNat))
   have hl3 : LiquidateEventLocals p account seized shares data assets (UInt256.ofNat 0) bds l3 :=
@@ -104,12 +104,12 @@ theorem morphoLiquidateBadMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} 
     lt_of_le_of_lt (minWord_le_left _ _) (halfWord_bound _ _)
   have hbds : bds.toNat < 2 ^ 128 := by change (halfWord false _).toNat < 2 ^ 128; exact halfWord_bound _ _
   have rd3 := morphoBlocks.morpho_block_2996 (immWords := wordsOf (immStore v))
-    (by change R.length + 9 + 5 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (by change R.length + 9 + 5 ≤ 1024; omega) rd2
   dsimp only [morphoBlocks.morpho_block_2996_stack] at rd3
   rw [minWord_evm_alt] at rd3
   have hm1 := ((hm.hash p.id (UInt256.ofNat 2)).hash account (solcMappingSlot ⟨2⟩ p.id)).hash p.id (UInt256.ofNat 3)
   obtain ⟨a4, k4, C4, rd4⟩ := morphoToUint128Ok (v := v) (by change R.length + 11 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm1.alloc64Guard (by decide)) hbda rd3
+    (morphoJumpdest v rfl rfl) (hm1.alloc64Guard (by decide)) hbda rd3
   have had := (((heapAdvance_hash mem fp p.id (UInt256.ofNat 2)).trans
     (heapAdvance_hash _ fp account (solcMappingSlot ⟨2⟩ p.id))).trans
     (heapAdvance_hash _ fp p.id (UInt256.ofNat 3))).trans hm1.narrowAdvance

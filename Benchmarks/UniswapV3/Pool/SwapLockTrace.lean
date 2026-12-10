@@ -66,7 +66,7 @@ theorem swapLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       Reasoning.Theory.writeWord] using rr
   · obtain ⟨kr, Cr, rr⟩ := uniswapV3Pool_block_2723_taken
       (immWords := wordsOf (immStore v)) hov hperm (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨kr, Cr, ?_⟩
     simpa only [uniswapV3Pool_block_2723_taken_stack,
       uniswapV3Pool_block_2723_taken_memory, hload, h64, hmap,

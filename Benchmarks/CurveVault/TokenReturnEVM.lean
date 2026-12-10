@@ -54,14 +54,14 @@ theorem vaultTokenReturnEVM {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by simp only [List.length_cons]; omega) (by rw [hempty]) h
     by_cases hcode : extCodeSizeWord σ token = ⟨0⟩
     · obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_7612_taken_packed
-        (by simp only [List.length_cons]; omega) (by rw [hcode]; decide +kernel) (by native_decide) rd7612
+        (by simp only [List.length_cons]; omega) (by rw [hcode]; decide +kernel) rd7612
       refine Or.inr ⟨?_, vaultBlocks.vault_block_8284 (by simp only [List.length_cons]; omega) rdFail⟩
       simp only [vaultTokenReturnAccepted, hempty, hcode, ne_self_iff_false, and_false, false_or]
       omega
     · obtain ⟨aw1, k1, C1, rd7619⟩ := vaultBlocks.vault_block_7612_fallthrough_packed
         (by simp only [List.length_cons]; omega) (isZero_eq_zero_of_ne hcode) rd7612
       have rd7668 := vaultBlocks.vault_block_7619
-        (by simp only [List.length_cons]; omega) (by native_decide) rd7619
+        (by simp only [List.length_cons]; omega) rd7619
       refine Or.inl ⟨Or.inl ⟨hempty, hcode⟩, ?_⟩
       exact vaultTokenReturnFinish (by omega) hvalid honeLoad rd7668
   · have hnz : UInt256.ofNat out.size ≠ UInt256.ofNat 0 := by
@@ -70,13 +70,13 @@ theorem vaultTokenReturnEVM {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [ulit_toNat' _ hwide] at hn
       exact hempty hn
     have rd7629 := vaultBlocks.vault_block_7606_taken
-      (by simp only [List.length_cons]; omega) hnz (by native_decide) h
+      (by simp only [List.length_cons]; omega) hnz h
     by_cases h32 : 32 ≤ out.size
     swap
     · have hshort : out.size < 32 := by omega
       have rdFail := vaultBlocks.vault_block_7629_taken
         (by simp only [List.length_cons]; omega)
-        (rdsCheck_short 192 224 out.size rfl (by decide +kernel) hshort) (by native_decide) rd7629
+        (rdsCheck_short 192 224 out.size rfl (by decide +kernel) hshort) rd7629
       refine Or.inr ⟨?_, vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_7629_taken_stack, List.length_cons]; omega) rdFail⟩
       simp only [vaultTokenReturnAccepted, hempty, h32, false_and, or_self, not_false_eq_true]
@@ -90,7 +90,7 @@ theorem vaultTokenReturnEVM {I : ExecutionEnv} {g : Sat256} {s0 : State}
     · have hbad : UInt256.shiftRight (retWord out) (UInt256.ofNat 1) ≠ ⟨0⟩ :=
         fun heq => hcanon ((u256_shr1_zero_iff _).mp heq)
       have rdFail := vaultBlocks.vault_block_7652_taken
-        (by simp only [List.length_cons]; omega) (by rw [hload h32]; exact hbad) (by native_decide) rd7652
+        (by simp only [List.length_cons]; omega) (by rw [hload h32]; exact hbad) rd7652
       refine Or.inr ⟨?_, vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_7652_taken_stack, List.length_cons]; omega) rdFail⟩
       rintro (⟨hz, _⟩ | ⟨_, ho⟩)
@@ -110,7 +110,7 @@ theorem vaultTokenReturnEVM {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have hzLoad : memLoad (UInt256.ofNat 320) ((⟨0⟩ : UInt256).toByteArray.write 0 mem 320 32) = ⟨0⟩ :=
         memLoad_write_back _ _ _ (by decide +kernel) hgap
       have rdFail := vaultBlocks.vault_block_7668_taken
-        (by simp only [List.length_cons]; omega) (by rw [hzLoad]; decide +kernel) (by native_decide) rd7668
+        (by simp only [List.length_cons]; omega) (by rw [hzLoad]; decide +kernel) rd7668
       refine Or.inr ⟨?_, vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_7668_taken_stack, List.length_cons]; omega) rdFail⟩
       rintro (⟨he, _⟩ | ⟨_, hone⟩)

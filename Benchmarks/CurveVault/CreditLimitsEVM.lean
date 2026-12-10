@@ -52,7 +52,7 @@ theorem vaultCreditLimitsEVM (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} 
           (by
             change UInt256.lt (memLoad (UInt256.ofNat 640) prepared + memLoad (UInt256.ofNat 672) prepared)
               (memLoad (UInt256.ofNat 640) prepared) ≠ _
-            rw [hmt, hma]; exact hcond) (by native_decide) h
+            rw [hmt, hma]; exact hcond) h
         exact vaultBlocks.vault_block_8284
           (by simp only [vaultBlocks.vault_block_3359_taken_stack, List.length_cons]; omega) rdFail
       | true =>
@@ -63,7 +63,7 @@ theorem vaultCreditLimitsEVM (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} 
             change UInt256.lt (memLoad (UInt256.ofNat 640) prepared + calldataWord I.calldata 4)
               (memLoad (UInt256.ofNat 640) prepared) ≠ _
             rw [hmt, hma]; exact hcond)
-          (by native_decide) h
+          h
         exact vaultBlocks.vault_block_8284
           (by simp only [vaultBlocks.vault_block_2190_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr (Or.inl ⟨hover, hrev⟩)
@@ -119,8 +119,8 @@ theorem vaultCreditLimitsEVM (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} 
   have rdCapacity : ∃ aw' k' C', RD fork vaultBytecode I g s0 (UInt256.ofNat (vaultCreditCapacityPc isDeposit))
       R prepared aw' rdata σ k' C' := by
     cases isDeposit
-    · exact vaultBlocks.vault_block_3389_taken_packed (by omega) hminCond (by native_decide) rdMinimum
-    · exact vaultBlocks.vault_block_2219_taken_packed (by omega) hminCond (by native_decide) rdMinimum
+    · exact vaultBlocks.vault_block_3389_taken_packed (by omega) hminCond rdMinimum
+    · exact vaultBlocks.vault_block_2219_taken_packed (by omega) hminCond rdMinimum
   obtain ⟨aw1, k1, C1, rdCapacity⟩ := rdCapacity
   have rdMaximum : ∃ aw' k' C', RD fork vaultBytecode I g s0 (UInt256.ofNat (vaultCreditMaximumPc isDeposit))
       ((total + assets) :: assets :: total :: limit :: R) prepared aw' rdata σ k' C' := by
@@ -155,8 +155,8 @@ theorem vaultCreditLimitsEVM (isDeposit : Bool) {I : ExecutionEnv} {g : Sat256} 
       rw [ugt_zero hmax]; decide +kernel
     refine Or.inl ⟨hfit, hmin, hmax, ?_⟩
     cases isDeposit
-    · exact vaultBlocks.vault_block_3540_taken_packed (by omega) hcond (by native_decide) rdMaximum
-    · exact vaultBlocks.vault_block_2369_taken_packed (by omega) hcond (by native_decide) rdMaximum
+    · exact vaultBlocks.vault_block_3540_taken_packed (by omega) hcond rdMaximum
+    · exact vaultBlocks.vault_block_2369_taken_packed (by omega) hcond rdMaximum
   · have hlt : limit.toNat < (total + assets).toNat := by omega
     have hcond : UInt256.isZero (UInt256.gt (total + assets) limit) = ⟨0⟩ := by
       rw [ugt_one hlt]; decide +kernel

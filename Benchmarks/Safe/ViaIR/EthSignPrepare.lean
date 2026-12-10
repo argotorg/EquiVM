@@ -56,7 +56,7 @@ theorem safeEthSignPrepare {I g s0 σ k C aw mem rdata ptr}
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have hl : UInt256.lt (UInt256.ofNat (ptr + 96)) (UInt256.ofNat ptr) = ⟨0⟩ :=
     ult_zero (by rw [ulit_toNat' _ hb, ulit_toNat' _ (by omega)]; omega)
-  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_8539_packed (by omega) (by jump_dest) h
+  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_8539_packed (by omega) h
   rw [safeEthSignMemory hf (by omega)] at h₁
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
   simp only [safeRuntime_block_8539_stack, hf, hadd 32 (by decide)] at h₁
@@ -66,7 +66,7 @@ theorem safeEthSignPrepare {I g s0 σ k C aw mem rdata ptr}
         ⟨1⟩ := ugt_one (by
           rw [ulit_toNat' _ hb, ulit_toNat' _ (by change _ < 2 ^ 256; omega)]; omega)
     have h₂ := safeRuntime_block_7128_taken (by simp; omega)
-      (by rw [hr, hadd 96 (by decide), hmax, hg, hl]; decide) (by jump_dest) h₁
+      (by rw [hr, hadd 96 (by decide), hmax, hg, hl]; decide) h₁
     exact .inl (safeRuntime_block_7161 (by
       simp [safeRuntime_block_7128_taken_stack]; omega) h₂)
   have hg : UInt256.gt (UInt256.ofNat (ptr + 96)) (UInt256.ofNat (2 ^ 64 - 1)) =
@@ -75,7 +75,7 @@ theorem safeEthSignPrepare {I g s0 σ k C aw mem rdata ptr}
   have h₂ := safeRuntime_block_7128_fallthrough (by simp; omega)
     (by rw [hr, hadd 96 (by decide), hmax, hg, hl]; rfl) h₁
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_7157_packed (by simp; omega)
-    (by jump_dest) h₂
+    (by exact safeJumpdest rfl rfl) h₂
   simp only [safeRuntime_block_7157_memory, safeRuntime_block_7157_stack] at h₃
   rw [hr, hadd 96 (by decide)] at h₃
   change RD fork safeBytecode I g s0 ⟨8602⟩

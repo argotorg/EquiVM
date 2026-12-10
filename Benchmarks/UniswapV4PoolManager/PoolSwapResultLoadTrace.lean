@@ -47,7 +47,7 @@ theorem poolSwapResultLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   cases he : lpFeeIsOverride p.lpFeeOverride
   · obtain ⟨k', C', rd⟩ := poolManagerBlocks.poolManager_block_18842_taken
       (by change R.length+1+15 ≤ 1024; omega)
-      (by rw [hliq, hprice, hoRaw, htest, he]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hin
+      (by rw [hliq, hprice, hoRaw, htest, he]; decide) hin
     simp only [poolManagerBlocks.poolManager_block_18842_taken_stack, hoRaw, hs, hprice,
       poolManagerBlocks.poolManager_block_18842_taken_memory, hliq] at rd
     exact ⟨k', C', rd⟩

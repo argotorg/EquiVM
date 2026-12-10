@@ -60,13 +60,13 @@ theorem easGetRevokeTypeHashBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables
       · exact returnEquiv_of_encode (bytes32ReturnEncoding revokeTypeHashWord)
     · have rd2 := easBlocks.eas_block_2337_taken (immWords := wordsOf (immStore v)) (by simp)
         (easCalldataSizeCheck_revert hsz hsize hs)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       refine RDrev.reEquivExecutionRevert hcode hr hd hdec ?_
       rw [getRevokeTypeHash_body]
       exact easEntryBody_size_revert hv hsz hsize hs
   · have rd1 := easBlocks.eas_block_2331_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     refine RDrev.reEquivExecutionRevert hcode hr hd hdec ?_
     rw [getRevokeTypeHash_body]

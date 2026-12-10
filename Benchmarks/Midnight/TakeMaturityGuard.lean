@@ -42,10 +42,10 @@ theorem midnightTakeMaturityGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256}
       rw [hread]
       exact ugt_one (Nat.lt_of_not_ge htime)
     have rd1 := midnightBlocks.midnight_block_12187_taken
-      (by simp only [List.length_cons]; omega) (by rw [hc]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hc]; decide) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_12187_taken_stack] at rd1
-    have rd2 := midnightBlocks.midnight_block_14445 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_14445 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
     simp only [midnightBlocks.midnight_block_14445_stack] at rd2
     by_cases hz : debt = ⟨0⟩
@@ -55,7 +55,7 @@ theorem midnightTakeMaturityGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256}
       exact Or.inr ⟨Or.inr hz, _, _, _, ha3, rd3⟩
     · have rd3 := midnightBlocks.midnight_block_12206_taken
         (by simp only [List.length_cons]; omega)
-        (by rw [isZero_eq_zero_of_ne hz]; decide) (by jump_dest) rd2
+        (by rw [isZero_eq_zero_of_ne hz]; decide) rd2
       simp only [midnightBlocks.midnight_block_12206_taken_stack] at rd3
       exact Or.inl ⟨fun h ↦ h.elim htime hz,
         midnightBlocks.midnight_block_14430 (by simp only [List.length_cons]; omega) rd3⟩

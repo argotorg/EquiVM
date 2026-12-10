@@ -127,7 +127,7 @@ theorem vaultRevertMismatch {σ σ₀ A I} {g : Sat256}
     RDrev vaultBytecode g (initState σ σ₀ g A I) := by
   have rd0 := RD.initState (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (R := []) (mem := ByteArray.empty)
-    (aw := UInt256.ofNat 0) (by simp) hcond (by native_decide) rd0
+    (aw := UInt256.ofNat 0) (by simp) hcond rd0
   exact vaultBlocks.vault_block_6768 (by simp [vaultBlocks.vault_block_0_taken_stack]) rd1
 ''']
 out += p.stele_dispatch_facts(c, False, True)

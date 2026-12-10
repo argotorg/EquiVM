@@ -35,10 +35,10 @@ theorem cometUpdateBaseFinish {v : CometWithExtendedAssetListImmutables}
     (by change R.length + 2 + 8 ≤ 1024; omega) hm hs h
   have r2 := cometWithExtendedAssetList_block_11973 (immWords := wordsOf (immStore v))
     (by change R.length + 5 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   have r3 := cometWithExtendedAssetList_block_2428 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   dsimp only [cometWithExtendedAssetList_block_2428_stack,
     cometWithExtendedAssetList_block_2428_memory] at r3
   have haddr : UInt256.land
@@ -56,7 +56,7 @@ theorem cometUpdateBaseFinish {v : CometWithExtendedAssetListImmutables}
   rw [hhash] at r3
   have r4 := cometWithExtendedAssetList_block_11980 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    r3
   have hm2 := hm1.scratch hptr (EVM.word addr.val) ⟨5⟩
   cases hperm : ee.perm
   · simp only [Bool.false_eq_true, if_false, internalMemoryRun]
@@ -64,7 +64,7 @@ theorem cometUpdateBaseFinish {v : CometWithExtendedAssetListImmutables}
   · simp only [if_true, internalMemoryRun]
     obtain ⟨_, _, _, _, hs5, r5⟩ := cometStoreUserBasic (v := v) addr
       (basicSetIndex evm basic principal) (by change R.length + 1 + 12 ≤ 1024; omega)
-      hperm hm2 hs (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+      hperm hm2 hs (by exact cometJumpdest v rfl rfl) r4
     have r6 := cometWithExtendedAssetList_block_3121 (immWords := wordsOf (immStore v))
       (by omega) hret r5
     exact ⟨_, _, _, _, hs5, r6⟩

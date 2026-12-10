@@ -96,7 +96,7 @@ theorem defaultSettlementFeeTraceReturn {σ σ₀ A I} {g : Sat256} {k C : Nat} 
   simp only [show (UInt256.ofNat 32).toNat = 32 from rfl,
     show (⟨0⟩ : UInt256).toNat = 0 from rfl, wordAt0_fold, twoWordHash_fold,
     mappingMemory_fold, mappingMemory_zero, mappingMemory_hash] at rd1
-  have rd2 := midnightBlocks.midnight_block_2989 (by simp) (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_2989 (by simp) rd1
   simp only [midnightBlocks.midnight_block_2989_stack] at rd2
   obtain ⟨k3, C3, rd3⟩ := midnightUint16ArrayLocation (by simp) hi (by jump_dest) rd2
   have hr := midnightBlocks.midnight_block_2101 (by simp) rd3
@@ -115,7 +115,7 @@ theorem defaultSettlementFeeTraceRevert {σ σ₀ A I} {g : Sat256} {k C : Nat} 
       Nat.le_of_not_lt hi)]
     decide
   obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_2948_taken_packed
-    (by simp) hc (by jump_dest) rd
+    (by simp) hc rd
   exact midnightBlocks.midnight_block_712 (by simp [midnightBlocks.midnight_block_2948_taken_stack]) rd1
 
 /-- `defaultSettlementFeeCbp(address,uint256)`: the theorem `Correct.lean` routes selector 42 to. -/
@@ -137,7 +137,7 @@ theorem midnightDefaultSettlementFeeCbpBody {σ σ₀ A I} {g : UInt256}
     · by_cases h68 : 68 ≤ I.calldata.size
       · have rd2 := midnightBlocks.midnight_block_2929_fallthrough (by simp)
           (entrySizeCheck_ok (bytes := 64) h68 hhi hsize) rd1
-        have rd3 := midnightBlocks.midnight_block_2941 (by simp) (by jump_dest) rd2
+        have rd3 := midnightBlocks.midnight_block_2941 (by simp) rd2
         simp only [midnightBlocks.midnight_block_2941_stack] at rd3
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k4, C4, rd4⟩ := midnightAddress4_ok (by simp) (by jump_dest) hcanon rd3
@@ -166,7 +166,7 @@ theorem midnightDefaultSettlementFeeCbpBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.ofNat 64) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h68) (by decide) hsize
             rw [hc]
-            decide) (by jump_dest) rd1
+            decide) rd1
         have hr := midnightBlocks.midnight_block_712 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodePair_none_short "arg0" "arg1" .address (.int (.uint ⟨256, by decide⟩))
@@ -178,12 +178,12 @@ theorem midnightDefaultSettlementFeeCbpBody {σ σ₀ A I} {g : UInt256}
               (UInt256.ofNat 64) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
           rw [hc]
-          decide) (by jump_dest) rd1
+          decide) rd1
       have hr := midnightBlocks.midnight_block_712 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodePair_none_huge "arg0" "arg1" .address (.int (.uint ⟨256, by decide⟩))
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_2923_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_2923_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (defaultSettlementFeeCbpTransition.params.map Param.name)
         (transitionSignature defaultSettlementFeeCbpTransition).paramTypes I.calldata with

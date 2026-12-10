@@ -25,7 +25,7 @@ theorem safeRawBytesEncode {I g s0 σ k C aw mem rdata src dst n}
       (rawBytesCopyMemory mem src dst n) aw' rdata σ k' C' := by
   have hs32 : UInt256.ofNat src + UInt256.ofNat 32 = UInt256.ofNat (src + 32) := by
     rw [u256_add_comm]; exact u256_32_add_ofNat src
-  have h₁ := safeRuntime_block_11834 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_11834 (by simp; omega) h
   simp only [safeRuntime_block_11834_stack, hl, hs32] at h₁
   have h₂ := safeRuntime_block_9733 (by simp; omega) h₁
   simp only [safeRuntime_block_9733_stack] at h₂
@@ -39,7 +39,7 @@ theorem safeRawBytesEncode {I g s0 σ k C aw mem rdata src dst n}
     ult_one (by rw [ulit_toNat' _ (by omega), ulit_toNat' _ (by omega)]; omega)
   have h₄ := safeRuntime_block_9735_fallthrough (by simp; omega)
     (by rw [hlt]; decide) h₃
-  have h₅ := safeRuntime_block_9744 (by simp; omega) (by jump_dest) h₄
+  have h₅ := safeRuntime_block_9744 (by simp; omega) h₄
   have hs : UInt256.ofNat (32 * n) + UInt256.ofNat (src + 32) =
       UInt256.ofNat (src + 32 + 32 * n) := by
     apply u256_inj
@@ -62,8 +62,8 @@ theorem safeRawBytesEncode {I g s0 σ k C aw mem rdata src dst n}
   have hge : UInt256.lt (UInt256.ofNat (32 * n + 32)) (UInt256.ofNat (32 * n + 4)) = ⟨0⟩ :=
     ult_zero (by rw [ulit_toNat' _ (by omega), ulit_toNat' _ (by omega)]; omega)
   have h₆ := safeRuntime_block_9735_taken (by simp; omega)
-    (by rw [hge]; decide) (by jump_dest) h₅
-  have h₇ := safeRuntime_block_9759 (by simp; omega) (by jump_dest) h₆
+    (by rw [hge]; decide) h₅
+  have h₇ := safeRuntime_block_9759 (by simp; omega) (by exact safeJumpdest rfl rfl) h₆
   have he : (UInt256.ofNat (32 * n + 4) + UInt256.ofNat dst).toNat = dst + 32 * n + 4 :=
     (uadd_ofNat_toNat (a := 32 * n + 4) (b := dst)
       (by omega) (by omega) (by omega)).trans (by omega)

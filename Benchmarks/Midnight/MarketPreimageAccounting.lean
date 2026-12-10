@@ -36,7 +36,7 @@ theorem midnightMarketIdPreimage_accounted {I : ExecutionEnv} {g : Sat256} {s0 :
   have he : allocationEnd root (UInt256.ofNat 117) = root + UInt256.ofNat 128 := rfl
   have hc : allocationCheck root (allocationEnd root (UInt256.ofNat 117)) = ⟨0⟩ :=
     allocationCheck_bounded (by decide) (by simpa using hbound)
-  have rd1 := midnightBlocks.midnight_block_20659 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_20659 (by omega) rd
   have ha1 := memoryAccountingAt rd1 (by
     unfold midnightBlocks.midnight_block_20659_memory
     memory_account ha0)

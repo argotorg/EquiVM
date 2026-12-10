@@ -83,20 +83,20 @@ theorem safeChangethresholdBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1030 := safeRuntime_block_1019_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1019
-    have h9894 := safeRuntime_block_1030 (by simp) (by jump_dest) h1030
+      (by rw [hvalue]; decide) h1019
+    have h9894 := safeRuntime_block_1030 (by simp) h1030
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 36 ≤ I.calldata.size
       · obtain ⟨_, _, h1045⟩ := safeDecodeWord h9894 (by simp)
-          (solcDecodeLenCheckOk_4_32 hlen hbig hsize) (by jump_dest)
-        have h3415 := safeRuntime_block_1045 (by simp) (by jump_dest) h1045
-        have h6757 := safeRuntime_block_3415 (by simp) (by jump_dest) h3415
+          (solcDecodeLenCheckOk_4_32 hlen hbig hsize) (by exact safeJumpdest rfl rfl)
+        have h3415 := safeRuntime_block_1045 (by simp) h1045
+        have h6757 := safeRuntime_block_3415 (by simp) h3415
         have hdec : config.externalABI.decodeCalldata?
             (changethresholdTransition.params.map Param.name)
             (transitionSignature changethresholdTransition).paramTypes I.calldata =
             some (thresholdArgs (calldataWord I.calldata 4)) := decodeCalldata_uint256_ok hlen hbig
         by_cases hauth : I.source = I.codeOwner
-        · obtain ⟨_, _, h3423⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by jump_dest)
+        · obtain ⟨_, _, h3423⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by exact safeJumpdest rfl rfl)
           change RD fork safeBytecode I (.ofUInt256 g) (initState σ σ₀ (.ofUInt256 g) A I) ⟨3423⟩
             [calldataWord I.calldata 4, ⟨664⟩, selWord I] _ _ _ σ _ _ at h3423
           by_cases hle : (calldataWord I.calldata 4).toNat ≤ (solcSlotWordAt ⟨3⟩ σ I).toNat
@@ -116,7 +116,7 @@ theorem safeChangethresholdBodyCore
                     reEquivSelectorExecution hdispatch hdec hbody (.staticHalt hΞ rfl)
               | true =>
                   obtain ⟨_, _, _, _, h664⟩ := safeThresholdTrace h3474 (by simp) hperm (by
-                    jump_dest)
+                    exact safeJumpdest rfl rfl)
                   have hret := safeRuntime_block_664 (by simp) h664
                   have hbody := safeChangeThresholdSource (fork := fork) (hperm := by assumption) (initState σ σ₀ (.ofUInt256 g) A I)
                     (calldataWord I.calldata 4) hvalue hauth hle hz

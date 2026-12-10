@@ -82,7 +82,7 @@ theorem vaultMutationTransfer (flow : VaultFlow) {I : ExecutionEnv} {g : Sat256}
     (codeOwnerStorageWord I σ1 ⟨0⟩) (vaultTokenFlowSender flow I controller)
     (vaultTokenFlowRecipient flow controller receiver) amount
   rcases vaultTokenForward (retVar := "__ignored_transfer") hs1 hargsSize htoken hsender hrecipient hamount
-    hargs hperm hstack (by cases flow <;> native_decide) rdToken with
+    hargs hperm hstack (by cases flow <;> exact vaultJumpdest rfl rfl) rdToken with
     ⟨evm2, σ2, mem2, out2, aw3, k3, C3, htokenCall, hs2, htokenFrame, rdNext⟩ | ⟨htokenCall, hrev⟩
   swap
   · exact Or.inr ⟨execBlock_append hhook (ExecBlock.consRevert htokenCall), hrev⟩

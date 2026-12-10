@@ -34,10 +34,10 @@ theorem safeStorageAtReturnTrace {I g s0 σ k C aw mem rdata n words} {R : List 
     simpa only [Nat.add_assoc] using u256_32_add_ofNat (fp + 32)
   have hfree : memLoad (UInt256.ofNat 64) mem = addressArrayFreePtr n :=
     memLoad_of_wordRead _ _ _ hm.freePtr
-  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_918_packed (by omega) (by jump_dest) h
+  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_918_packed (by omega) h
   simp only [safeRuntime_block_918_stack, hfree] at h₁
   obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_12484_packed (by simp; omega)
-    (by jump_dest) h₁
+    h₁
   simp only [safeRuntime_block_12484_stack, safeRuntime_block_12484_memory, hfp, hfpadd] at h₂
   have hcount : memLoad ⟨128⟩ (writeWord mem fp ⟨32⟩) = UInt256.ofNat (32 * n) := by
     apply memLoad_of_wordRead
@@ -45,7 +45,7 @@ theorem safeStorageAtReturnTrace {I g s0 σ k C aw mem rdata n words} {R : List 
     rw [writeWord_sparse_read_preserved _ _ _ _ (.inl ⟨by dsimp [fp]; omega, hm.lower⟩)]
     exact hm.count
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_12345_packed (by simp; omega)
-    (by jump_dest) h₂
+    h₂
   change RD fork safeBytecode I g s0 ⟨12311⟩
     (⟨160⟩ :: (UInt256.ofNat (fp + 32) + UInt256.ofNat 32) ::
       memLoad ⟨128⟩ (writeWord mem fp ⟨32⟩) :: ⟨12368⟩ ::
@@ -74,12 +74,12 @@ theorem safeStorageAtReturnTrace {I g s0 σ k C aw mem rdata n words} {R : List 
         (by change fp + 64 < 2 ^ 256; dsimp [fp]; omega)
         (by change 32 * n + (fp + 64) < 2 ^ 256; dsimp [fp]; omega))
   obtain ⟨aw₆, k₆, C₆, h₆⟩ := safeRuntime_block_12337_packed (by simp; omega)
-    (by jump_dest) h₅
+    (by exact safeJumpdest rfl rfl) h₅
   simp only [safeRuntime_block_12337_stack, safeRuntime_block_12337_memory, he] at h₆
   change RD fork safeBytecode I g s0 ⟨12368⟩ _
     ((⟨0⟩ : UInt256).toByteArray.write 0 encoded encoded.size 32) aw₆ rdata σ k₆ C₆ at h₆
   rw [writeWordAtEnd encoded (⟨0⟩ : UInt256) rfl] at h₆
-  have h₇ := safeRuntime_block_12368 (by simp; omega) (by jump_dest) h₆
+  have h₇ := safeRuntime_block_12368 (by simp; omega) (by exact safeJumpdest rfl rfl) h₆
   have hround := wordAlignedRoundUp (32 * n)
     (by change 32 * n + 31 < 2 ^ 256; omega) (by omega)
   simp only [safeRuntime_block_12368_stack, safeRoundMaskLiteral, hround] at h₇
@@ -92,7 +92,7 @@ theorem safeStorageAtReturnTrace {I g s0 σ k C aw mem rdata n words} {R : List 
       omega
     all_goals change _ < 2 ^ 256; dsimp [fp]; omega
   rw [hendword] at h₇
-  have h₈ := safeRuntime_block_8414 (by omega) (by jump_dest) h₇
+  have h₈ := safeRuntime_block_8414 (by omega) (by exact safeJumpdest rfl rfl) h₇
   have hret := safeRuntime_block_771 (by omega) h₈
   have he64 : (encoded ++ (⟨0⟩ : UInt256).toByteArray).readWithPadding 64 32 =
       (addressArrayFreePtr n).toByteArray := by

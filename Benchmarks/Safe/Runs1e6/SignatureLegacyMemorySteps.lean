@@ -64,8 +64,8 @@ theorem safeSignatureLegacyToBytes (counted : Bool)
   | false =>
     simp only [signatureLegacyDataPC, signatureLegacyDataSaved, Bool.false_eq_true, if_false,
       List.cons_append, List.nil_append] at h
-    have h₁ := safeRuntime_block_12795_taken (by simp; omega) (by exact hcond) (by jump_dest) h
-    have h₂ := safeRuntime_block_12826 (by simp; omega) (by jump_dest) h₁
+    have h₁ := safeRuntime_block_12795_taken (by simp; omega) (by exact hcond) h
+    have h₂ := safeRuntime_block_12826 (by simp; omega) h₁
     simp only [safeRuntime_block_12826_stack, safeRuntime_block_12795_taken_stack,
       show ((⟨4⟩ : UInt256) + UInt256.ofNat 64).toNat = 68 by decide +kernel] at h₂
     rw [hadd] at h₂
@@ -73,8 +73,8 @@ theorem safeSignatureLegacyToBytes (counted : Bool)
   | true =>
     simp only [signatureLegacyDataPC, signatureLegacyDataSaved, if_true,
       List.cons_append, List.nil_append] at h
-    have h₁ := safeRuntime_block_12014_taken (by simp; omega) (by exact hcond) (by jump_dest) h
-    have h₂ := safeRuntime_block_12045 (by simp; omega) (by jump_dest) h₁
+    have h₁ := safeRuntime_block_12014_taken (by simp; omega) (by exact hcond) h
+    have h₂ := safeRuntime_block_12045 (by simp; omega) h₁
     simp only [safeRuntime_block_12045_stack, safeRuntime_block_12014_taken_stack,
       show ((⟨4⟩ : UInt256) + UInt256.ofNat 64).toNat = 68 by decide +kernel] at h₂
     rw [hadd] at h₂

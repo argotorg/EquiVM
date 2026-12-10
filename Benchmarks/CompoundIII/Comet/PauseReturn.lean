@@ -24,10 +24,10 @@ theorem cometPauseReturn {v : CometWithExtendedAssetListImmutables}
   · rw [if_pos hp]
     obtain ⟨k2, C2, rd2⟩ := cometWithExtendedAssetList_block_11083
       (immWords := wordsOf (immStore v)) (by change R.length + 7 + 7 ≤ 1024; omega) hp
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by exact cometJumpdest v rfl rfl) rd1
     have rd3 := cometWithExtendedAssetList_block_3624
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 12 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by exact cometJumpdest v rfl rfl) rd2
     exact cometWithExtendedAssetList_block_3677 (immWords := wordsOf (immStore v))
       (by omega) hp rd3
   · rw [if_neg hp]

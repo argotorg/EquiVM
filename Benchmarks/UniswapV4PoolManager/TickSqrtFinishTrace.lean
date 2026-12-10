@@ -38,9 +38,9 @@ theorem tickSqrtFinishTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have rd1 := poolManagerBlocks.poolManager_block_16976_taken
         (by simp only [List.length_cons]; omega)
         (by rw [u256_land_comm]; exact hn)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       have rd2 := poolManagerBlocks.poolManager_block_17039 (by simp only [List.length_cons]; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact ⟨_, _, rd2⟩
   obtain ⟨k1, C1, rd1⟩ := hlast
   by_cases ht : 0 < EVM.signed tick
@@ -48,9 +48,9 @@ theorem tickSqrtFinishTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd2 := poolManagerBlocks.poolManager_block_16986_taken (by simp only [List.length_cons]; omega)
       (by rw [slt_signed]; change UInt256.fromBool (decide (0 < EVM.signed tick)) ≠ UInt256.ofNat 0
           rw [decide_eq_true ht]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have rd3 := poolManagerBlocks.poolManager_block_17000 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have rd4 := poolManagerBlocks.poolManager_block_16993 (by omega) hret rd3
     exact ⟨_, _, rd4⟩
   · rw [if_neg ht]

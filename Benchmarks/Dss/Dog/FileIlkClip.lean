@@ -1512,7 +1512,7 @@ theorem dogReachFileIlkClipBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hfileIlkClip
-        (dogPatchedDJumpPrefix1405 ⟨735⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨735⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h735⟩
 
@@ -1628,14 +1628,14 @@ theorem RD.dogFileIlkClipToSwitch {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨757⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨757⟩ hpatch (by jump_dest))
     (by
       exact solcDecodeLenCheckOkUnsigned
         (sz := I.calldata.size) (head := ⟨4⟩) (need := ⟨96⟩)
         (by change 100 ≤ I.calldata.size; exact hsz100) hsize)
   obtain ⟨_, _, hroutine⟩ := RD.dogFileIlkClipDecodeToRoutine
     (v := v) (code := code) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hdecoded (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hpatch hdecoded (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   obtain ⟨_, _, hafterAuth⟩ := RD.solcAuthCheckOk
     (code := code) (pc := ⟨2417⟩) (okPc := ⟨2506⟩)
     (key := fileIlkClipClipKey I) (ret := fileIlkClipWhatWord I)
@@ -1647,7 +1647,7 @@ theorem RD.dogFileIlkClipToSwitch {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
-    hauth (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hauth (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   exact ⟨_, _, hafterAuth⟩
 
 theorem RD.dogFileIlkClipAuthRevert {v : DogImmutables} {code : ByteArray}
@@ -1675,14 +1675,14 @@ theorem RD.dogFileIlkClipAuthRevert {v : DogImmutables} {code : ByteArray}
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨757⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨757⟩ hpatch (by jump_dest))
     (by
       exact solcDecodeLenCheckOkUnsigned
         (sz := I.calldata.size) (head := ⟨4⟩) (need := ⟨96⟩)
         (by change 100 ≤ I.calldata.size; exact hsz100) hsize)
   obtain ⟨_, _, hroutine⟩ := RD.dogFileIlkClipDecodeToRoutine
     (v := v) (code := code) (ret := ⟨313⟩) (sel := sel) (R := [])
-    hpatch hdecoded (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hpatch hdecoded (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   exact RD.dogAuthCheckRevert
     (code := code) (pc := ⟨2417⟩) (okPc := ⟨2506⟩)
     (key := fileIlkClipClipKey I) (ret := fileIlkClipWhatWord I)
@@ -1767,7 +1767,7 @@ theorem RD.dogFileIlkClipUnrecognizedRevert {v : DogImmutables} {code : ByteArra
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1099⟩ hpatch (by native_decide))
+    one_ne_zero_uint (dogPatchedDJumpPrefix1405 ⟨1099⟩ hpatch (by jump_dest))
     (by evm_ov)
   have rd1100 := rd1099.jumpdest
     (by
@@ -2216,7 +2216,7 @@ theorem RD.dogFileIlkClipToStaticcall {v : DogImmutables} {code : ByteArray}
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
-      (dogPatchedJumpDest hpatch (by native_decide))
+      (dogPatchedJumpDest hpatch (by jump_dest))
       (by
         rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
         native_decide)
@@ -2437,7 +2437,7 @@ theorem RD.dogFileIlkClipCallSuccessToDecode {v : DogImmutables} {code : ByteArr
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
@@ -2567,7 +2567,7 @@ theorem RD.dogFileIlkClipReturnDecodeOk {v : DogImmutables} {code : ByteArray}
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
@@ -2974,7 +2974,7 @@ theorem RD.dogFileIlkClipSuccessToRetSplit {v : DogImmutables} {code : ByteArray
     (by
       rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
       native_decide)
-    one_ne_zero_uint (dogPatchedJumpDest hpatch (by native_decide))
+    one_ne_zero_uint (dogPatchedJumpDest hpatch (by jump_dest))
     (by evm_ov)
   exact RD.dogFileIlkClipStoreLogSplit hpatch rd2705pre hret hmem hread64 hov
 
@@ -2997,7 +2997,7 @@ theorem RD.dogFileIlkClipSuccessStopSplit {v : DogImmutables} {code : ByteArray}
         ByteArray.empty) ∨
       (ee.perm = false ∧ RDstatic fork code g s0) := by
   refine permSplit_bind (RD.dogFileIlkClipSuccessToRetSplit hpatch rd hmatch
-    (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by jump_dest))
     hmem hread64 (by simp)) fun _hperm hretReach ↦ ?_
   obtain ⟨_, _, hretPc⟩ := hretReach
   have hretPc' := hretPc.jumpdest

@@ -126,7 +126,7 @@ theorem safeApproveHashTrace {I g s0 σ k C aw mem rdata} {key : UInt256} {R : L
     (hov : R.length + 9 ≤ 1024) (hmem : mem.size = 96) (hperm : I.perm = true) :
     RDret fork safeBytecode g s0 (sstoreAccountMap I.codeOwner σ (approveHashSlot I key) ⟨1⟩)
       ByteArray.empty := by
-  obtain ⟨_, _, h664⟩ := safeRuntime_block_5146 hov hperm (by jump_dest) h
+  obtain ⟨_, _, h664⟩ := safeRuntime_block_5146 hov hperm (by exact safeJumpdest rfl rfl) h
   have hret := safeRuntime_block_664 (by simp [safeRuntime_block_5146_stack]; omega) h664
   change RDret fork safeBytecode g s0 (sstoreAccountMap I.codeOwner σ
     (keccakWord ⟨0⟩ (UInt256.ofNat 64)
@@ -149,7 +149,7 @@ theorem safeApproveHashTraceStatic {I g s0 σ k C aw mem rdata} {key : UInt256} 
 theorem safeApproveHashTraceRevert {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨5130⟩ R mem aw rdata σ k C)
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have h6898 := safeRuntime_block_5130 (by omega) (by jump_dest) h
+  have h6898 := safeRuntime_block_5130 (by omega) h
   exact safeRuntime_block_6990 (by simp; omega) h6898
 
 theorem safeApproveHashCheck (σ : AccountMap) (I : ExecutionEnv) :
@@ -175,13 +175,13 @@ theorem safeApprovehashBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1326 := safeRuntime_block_1315_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1315
-    have h9894 := safeRuntime_block_1326 (by simp) (by jump_dest) h1326
+      (by rw [hvalue]; decide) h1315
+    have h9894 := safeRuntime_block_1326 (by simp) h1326
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 36 ≤ I.calldata.size
       · obtain ⟨_, _, h1341⟩ := safeDecodeWord h9894 (by simp)
-          (solcDecodeLenCheckOk_4_32 hlen hbig hsize) (by jump_dest)
-        have h5195 := safeRuntime_block_1341 (by simp) (by jump_dest) h1341
+          (solcDecodeLenCheckOk_4_32 hlen hbig hsize) (by exact safeJumpdest rfl rfl)
+        have h5195 := safeRuntime_block_1341 (by simp) h1341
         have hdec : config.externalABI.decodeCalldata?
             (approvehashTransition.params.map Param.name)
             (transitionSignature approvehashTransition).paramTypes I.calldata =
@@ -196,7 +196,7 @@ theorem safeApprovehashBodyCore
           exact RDrev.reEquivElim hcode hrev fun _ _ hΞ ↦
             reEquivSelectorExecution hdispatch hdec hbody (.revert hΞ rfl)
         · obtain ⟨_, _, h5240⟩ := safeRuntime_block_5101_taken (by simp)
-            (fun he ↦ howner ((safeApproveHashCheck σ I).symm.trans he)) (by jump_dest) h5195
+            (fun he ↦ howner ((safeApproveHashCheck σ I).symm.trans he)) h5195
           cases hperm : I.perm with
           | false =>
               have hstatic := safeApproveHashTraceStatic h5240 (by simp) hperm

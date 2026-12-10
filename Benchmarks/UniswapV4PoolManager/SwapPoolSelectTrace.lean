@@ -48,12 +48,12 @@ theorem swapPoolSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {σ : A
       decide
     have rd1 := poolManagerBlocks.poolManager_block_1669_taken (R := junk::R)
       (by simp only [List.length_cons]; omega) hcond
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     rw [hm] at rd1
     simp only [poolManagerBlocks.poolManager_block_1669_taken_stack] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_2048 (R := junk::R)
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_2048_stack, hk1] at rd2
     have hc := memoryAccessCost_covers aw
       [(free, ⟨32⟩), (free+UInt256.ofNat 32, ⟨32⟩), (free+UInt256.ofNat 64, ⟨32⟩),
@@ -84,7 +84,7 @@ theorem swapPoolSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {σ : A
     have rd2 := poolManagerBlocks.poolManager_block_1726
       (R := [UInt256.ofNat 1954, keyPtr+UInt256.ofNat 128, UInt256.ofNat 32, junk]++R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_1726_stack, hk0] at rd2
     have hc := memoryAccessCost_covers aw
       [(free, ⟨32⟩), (free+UInt256.ofNat 32, ⟨32⟩), (free+UInt256.ofNat 64, ⟨32⟩),

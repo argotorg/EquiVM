@@ -36,7 +36,7 @@ theorem morphoBorrowMarketSharesReachAdd (hstack : R.length + 36 ≤ 1024)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_8645_packed (immWords := wordsOf (immStore v))
     (by change R.length + 9 + 11 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hh : UInt256.ofNat 1 + keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
       (twoWordHashMem id (UInt256.ofNat 3) mem) = marketFieldSlot id 2 := by
     rw [u256_add_comm]
@@ -56,7 +56,7 @@ theorem morphoBorrowMarketSharesStore (hstack : R.length + 36 ≤ 1024) (hperm :
       mem aw' out (storeMarketFieldAccounts σ ee id ⟨3, by decide⟩ value) k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_8673_packed (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 18 ≤ 1024; omega) hperm
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _ _ _ _ _
     (sstoreAccountMap ee.codeOwner σ (marketFieldSlot id 2)
       (UInt256.lor (UInt256.land (UInt256.lnot uint128Mask) (UInt256.shiftLeft value (UInt256.ofNat 128)))
@@ -73,7 +73,7 @@ theorem morphoBorrowMarketAssetsReachAdd (hstack : R.length + 36 ≤ 1024)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_8747_packed (immWords := wordsOf (immStore v))
     (by change R.length + 9 + 13 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hh : UInt256.ofNat 1 + keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
       (twoWordHashMem id (UInt256.ofNat 3) mem) = marketFieldSlot id 2 := by
     rw [u256_add_comm]
@@ -93,7 +93,7 @@ theorem morphoBorrowStoreHealth (hstack : R.length + 36 ≤ 1024) (hperm : ee.pe
       mem aw' out (storeMarketFieldAccounts σ ee id ⟨2, by decide⟩ value) k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_8777_packed (immWords := wordsOf (immStore v))
     (by change R.length + 6 + 13 ≤ 1024; omega) hperm
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _ _ _ _ _
     (sstoreAccountMap ee.codeOwner σ (marketFieldSlot id 2)
       (UInt256.lor (UInt256.land (solcSlotWordAt (marketFieldSlot id 2) σ ee) (UInt256.lnot uint128Mask))

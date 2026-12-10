@@ -29,8 +29,8 @@ theorem safePreModuleReturn {I g s0 σ k C aw mem out}
       (preModuleReturnMemory mem out ptr) aw' out σ k' C' ∧
       config.externalABI.decode? "checkModuleTransaction" out =
         some [.fixedBytes bytes32Width (EVM.Word.toBytesBE (calldataWord out 0))] := by
-  have h₁ := safeRuntime_block_7181_taken (by simp; omega) (by decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_7195 (by simp; omega) (by jump_dest) h₁
+  have h₁ := safeRuntime_block_7181_taken (by simp; omega) (by decide) h
+  have h₂ := safeRuntime_block_7195 (by simp; omega) h₁
   have hfree : memLoad (UInt256.ofNat 64) (preModuleOutputMemory mem out ptr) = ptr :=
     preModuleOutputFree hf (by omega) hp
   simp only [safeRuntime_block_7195_stack, safeRuntime_block_7195_memory, hfree] at h₂
@@ -38,7 +38,7 @@ theorem safePreModuleReturn {I g s0 σ k C aw mem out}
     UInt256.ofNat 7231 :: oldHash :: R) (preModuleReturnMemory mem out ptr) _ out σ _ _ at h₂
   by_cases hl : 32 ≤ out.size
   · obtain ⟨aw', k', C', h₃⟩ := safeBytes32DecoderValid h₂ (by simp; omega) hl hb
-      (by jump_dest)
+      (by exact safeJumpdest rfl rfl)
     rw [preModuleReturnWord hm hp hl] at h₃
     have h₄ := safeRuntime_block_7231 (by simp; omega) h₃
     refine Or.inr ⟨_, _, _, h₄, ?_⟩

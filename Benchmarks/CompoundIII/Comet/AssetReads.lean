@@ -47,7 +47,7 @@ theorem cometRead64_bad {v : CometWithExtendedAssetListImmutables}
     exact hc hb
   have r1 := cometWithExtendedAssetList_block_7126_taken
     (immWords := wordsOf (immStore v)) hstack (u256_sub_ne_zero_of_ne hm)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometRevert1410 (by change R.length + 2 + 2 ≤ 1024; omega) r1
 
 def assetMask128 : UInt256 := UInt256.sub (UInt256.shiftLeft ⟨1⟩ ⟨128⟩) ⟨1⟩
@@ -84,7 +84,7 @@ theorem cometRead128_bad {v : CometWithExtendedAssetListImmutables}
     exact hc hb
   have r1 := cometWithExtendedAssetList_block_7146_taken
     (immWords := wordsOf (immStore v)) hstack (u256_sub_ne_zero_of_ne hm)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometRevert1410 (by change R.length + 2 + 2 ≤ 1024; omega) r1
 
 theorem cometValidate8_ok {v : CometWithExtendedAssetListImmutables}
@@ -111,7 +111,7 @@ theorem cometValidate8_bad {v : CometWithExtendedAssetListImmutables}
   have hn : UInt256.land w ⟨255⟩ ≠ w := fun h ↦ hc ((lowByteClean_iff w).mp h)
   have r1 := cometWithExtendedAssetList_block_5782_taken
     (immWords := wordsOf (immStore v)) hstack (u256_sub_ne_zero_of_ne hn)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometRevert1410 (by change R.length + 2 ≤ 1024; omega) r1
 
 theorem cometRead8_ok {v : CometWithExtendedAssetListImmutables}
@@ -124,10 +124,10 @@ theorem cometRead8_ok {v : CometWithExtendedAssetListImmutables}
       mem aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_7104
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨k2, C2, r2⟩ := cometValidate8_ok (v := v)
     (by change R.length + 2 + 4 ≤ 1024; omega) hc
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_3121
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 1 ≤ 1024; omega) hret r2
   exact ⟨_, _, _, r3⟩
@@ -140,7 +140,7 @@ theorem cometRead8_bad {v : CometWithExtendedAssetListImmutables}
     RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_7104
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometValidate8_bad (v := v) (by change R.length + 3 + 3 ≤ 1024; omega) hc r1
 
 theorem cometReadAddress_ok {v : CometWithExtendedAssetListImmutables}
@@ -153,10 +153,10 @@ theorem cometReadAddress_ok {v : CometWithExtendedAssetListImmutables}
       mem aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_7115
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨k2, C2, r2⟩ := cometValidateAddress_ok (v := v)
     (by change R.length + 2 + 5 ≤ 1024; omega) hc
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_3121
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 1 ≤ 1024; omega) hret r2
   exact ⟨_, _, _, r3⟩
@@ -169,7 +169,7 @@ theorem cometReadAddress_bad {v : CometWithExtendedAssetListImmutables}
     RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_7115
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometValidateAddress_bad (v := v) (by change R.length + 3 + 4 ≤ 1024; omega) hc r1
 
 end Benchmarks.CompoundIII.Comet

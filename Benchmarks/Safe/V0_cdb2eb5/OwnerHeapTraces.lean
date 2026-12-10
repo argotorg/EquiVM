@@ -39,7 +39,7 @@ theorem safeCanAddOwnerHeapTrace {I g s0 σ k C aw mem rdata} {key top : UInt256
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_1797_taken_packed (by omega)
     (by
       have hz := congrArg UInt256.isZero (hword.trans he)
-      exact fun hn ↦ (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hz.symm.trans hn)) (by jump_dest) h₂
+      exact fun hn ↦ (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hz.symm.trans hn)) h₂
   simp only [safeRuntime_block_1797_taken_memory, safeAddressMask,
     solcAddrMask_clean_left hc] at h₃
   refine ⟨twoWordHashMem key ⟨2⟩ mem, aw₃, k₃, C₃, ?_, ?_, h₃⟩
@@ -58,7 +58,7 @@ theorem safeCanAddOwnerHeapTraceExisting {I g s0 σ k C aw mem rdata} {key top :
   simp only [safeRuntime_block_1797_taken_memory] at hword
   obtain ⟨_, _, h₃⟩ := safeRuntime_block_1797_fallthrough (by omega)
     (isZero_eq_zero_of_ne (fun hz ↦ he (hword.symm.trans hz))) h₂
-  have h₄ := safeRuntime_block_1829 (by simp; omega) (by jump_dest) h₃
+  have h₄ := safeRuntime_block_1829 (by simp; omega) h₃
   exact safeRuntime_block_6990 (by simp; omega) h₄
 
 end Benchmarks.Safe.V0_cdb2eb5

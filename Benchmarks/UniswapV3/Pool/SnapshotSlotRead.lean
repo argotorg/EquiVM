@@ -72,7 +72,7 @@ theorem snapshotSlotReadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       hheap, hregion⟩
   · have hr := uniswapV3Pool_block_10229_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hc, if_neg hbelow]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRead
+      rdRead
     simp only [uniswapV3Pool_block_10229_taken_stack, hmem] at hr
     exact ⟨_, _, _, by simpa only [if_neg hbelow, snapshotReadyStack, List.cons_append, List.nil_append] using hr,
       hheap, hregion⟩

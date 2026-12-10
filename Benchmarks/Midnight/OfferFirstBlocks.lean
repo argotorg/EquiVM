@@ -40,7 +40,7 @@ theorem midnightOfferStoreMarket {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
       RD fork midnightBytecode I g s0 ⟨19003⟩
         ((rel + UInt256.ofNat 36) :: ⟨10547⟩ :: rel :: R)
         (writeWord mem 832 market) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_10530 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10530 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_10530_memory
     memory_fund ha)
@@ -58,7 +58,7 @@ theorem midnightOfferStoreBuy {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
       RD fork midnightBytecode I g s0 ⟨18342⟩
         ((rel + UInt256.ofNat 68) :: ⟨10567⟩ :: rel :: R)
         (writeWord mem 864 buy) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_10547 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10547 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_10547_memory
     memory_fund ha)
@@ -82,7 +82,7 @@ theorem midnightOfferStoreMiddle {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
   have hadd (off : Nat) (ho : off ≤ 228) :
       (rel + UInt256.ofNat off).toNat = rel.toNat + off :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)
-  have rd1 := midnightBlocks.midnight_block_10567 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10567 hstack rd
   simp (disch := first | assumption | decide +kernel |
     (simp only [writeWord_fold, writeWord_sparse_size]; omega)) only
     [midnightBlocks.midnight_block_10567_stack, midnightBlocks.midnight_block_10567_memory,

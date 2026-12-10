@@ -67,9 +67,9 @@ theorem easStoredWords_loop {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := easBlocks.eas_block_6744_taken (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
       (by rw [ult_one (by rw [ulit_toNat' _ hi]; exact hlt)]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨aw1, k1, C1, rd2⟩ := easBlocks.eas_block_6767_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hn : ((bytesPtr + UInt256.ofNat i) + UInt256.ofNat 32).toNat = bytesPtr.toNat + i + 32 := by
       have hb := uadd_word_ofNat_toNat bytesPtr i (by omega)
       rw [uadd_word_ofNat_toNat _ 32 (by rw [hb]; omega), hb]

@@ -20,7 +20,7 @@ theorem safeGetOwnersLoopExit {I g s0 σ k C aw mem rdata i} {R : List UInt256}
     (hov : R.length + 7 ≤ 1024) :
     ∃ k' C', RD fork safeBytecode I g s0 ⟨4171⟩
       (⟨1⟩ :: ⟨0⟩ :: UInt256.ofNat i :: ⟨128⟩ :: R) mem aw rdata σ k' C' := by
-  have hout := safeRuntime_block_4105_taken (by simp; omega) (by decide) (by jump_dest) h
+  have hout := safeRuntime_block_4105_taken (by simp; omega) (by decide) h
   exact ⟨_, _, hout⟩
 
 set_option maxHeartbeats 800000 in
@@ -43,16 +43,16 @@ theorem safeGetOwnersLoopNext {I g s0 σ k C aw mem rdata n words i current}
     (by simpa only [safeAddressMask, solcAddrMask_clean_left hc] using u256_eq_of_ne hs) h
   simp only [safeRuntime_block_4105_fallthrough_stack, safeAddressMask,
     solcAddrMask_clean_left hc] at h4123
-  have h9000 := safeRuntime_block_4123 (by omega) (by jump_dest) h4123
+  have h9000 := safeRuntime_block_4123 (by omega) h4123
   simp only [safeRuntime_block_4123_stack] at h9000
   have hlt := ult_one (a := UInt256.ofNat i) (b := UInt256.ofNat n)
     (by simpa only [hiword, hnword] using hi)
   have h9010 := safeRuntime_block_9000_fallthrough (by simp; omega)
     (by rw [hcount, hlt]; decide) h9000
-  have h4133 := safeRuntime_block_9010 (by simp; omega) (by jump_dest) h9010
+  have h4133 := safeRuntime_block_9010 (by simp; omega) (by exact safeJumpdest rfl rfl) h9010
   simp only [safeRuntime_block_9010_stack] at h4133
   obtain ⟨aw', k', C', h7497⟩ := safeRuntime_block_4133_packed
-    (by simp; omega) (by jump_dest) h4133
+    (by simp; omega) h4133
   have hp : ((UInt256.shiftLeft (UInt256.ofNat i) (UInt256.ofNat 5) + (⟨128⟩ : UInt256)) +
       UInt256.ofNat 32).toNat = 160 + 32 * i := by
     change ((UInt256.shiftLeft (UInt256.ofNat i) (UInt256.ofNat 5) + UInt256.ofNat 128) +
@@ -75,12 +75,12 @@ theorem safeGetOwnersLoopNext {I g s0 σ k C aw mem rdata n words i current}
     (getOwnersStepMemory mem i current) aw' rdata σ k' C' at h7497
   rw [hh, u256_land_comm solcAddrMask _] at h7497
   obtain ⟨_, _, h4165⟩ := safeIncrementTrace h7497 (by simp; omega)
-    (by rw [hiword]; change i + 1 < 2 ^ 256; omega) (by jump_dest)
+    (by rw [hiword]; change i + 1 < 2 ^ 256; omega) (by exact safeJumpdest rfl rfl)
   have hinc : UInt256.ofNat i + (⟨1⟩ : UInt256) = UInt256.ofNat (i + 1) := by
     apply u256_inj
     rw [uadd_toNat, hiword]
     rfl
-  have hout := safeRuntime_block_4165 (by simp; omega) (by jump_dest) h4165
+  have hout := safeRuntime_block_4165 (by simp; omega) h4165
   simp only [safeRuntime_block_4165_stack, hinc] at hout
   exact ⟨_, _, _, hout⟩
 
@@ -98,10 +98,10 @@ theorem safeGetOwnersLoopOutOfBounds {I g s0 σ k C aw mem rdata n words i curre
     (by simpa only [safeAddressMask, solcAddrMask_clean_left hc] using u256_eq_of_ne hs) h
   simp only [safeRuntime_block_4105_fallthrough_stack, safeAddressMask,
     solcAddrMask_clean_left hc] at h4123
-  have h9000 := safeRuntime_block_4123 (by omega) (by jump_dest) h4123
+  have h9000 := safeRuntime_block_4123 (by omega) h4123
   simp only [safeRuntime_block_4123_stack] at h9000
   have h9020 := safeRuntime_block_9000_taken (by simp; omega)
-    (by rw [hcount, hi, ult_zero (by omega)]; decide) (by jump_dest) h9000
+    (by rw [hcount, hi, ult_zero (by omega)]; decide) h9000
   exact safeRuntime_block_9020 (by simp; omega) h9020
 
 end Benchmarks.Safe.ViaIR

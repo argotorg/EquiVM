@@ -380,8 +380,8 @@ macro "vyper_erc20_ctor_decode" : tactic =>
 macro "vyper_erc20_ctor_jd" : tactic =>
   `(tactic|
     (first
-      | (apply Reasoning.Theory.D_J_contains_append_left; native_decide)
-      | (unfold erc20CtorCode; apply Reasoning.Theory.D_J_contains_append_left; native_decide)))
+      | (apply Reasoning.Theory.D_J_contains_append_left; unfold vyperERC20Initcode; apply Reasoning.Theory.D_J_contains_append_left; decide +kernel)
+      | (unfold erc20CtorCode; apply Reasoning.Theory.D_J_contains_append_left; unfold vyperERC20Initcode; apply Reasoning.Theory.D_J_contains_append_left; decide +kernel)))
 
 open Lean in
 macro "vyper_erc20_ctor_run " base:term " with " "[" steps:evmStep,* "]" : term => do
@@ -864,7 +864,7 @@ theorem erc20X_balanceOfReach_of_mod0 {σ σ₀ A I} {g : Sat256}
       mem_cost
       balanceOfDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_balance_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_balance_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20X_approveReach_of_mod1 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
@@ -894,7 +894,7 @@ theorem erc20X_approveReach_of_mod1 {σ σ₀ A I} {g : Sat256}
       mem_cost
       approveDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_approve_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_approve_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20X_transferFromReach_of_mod2 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
@@ -924,7 +924,7 @@ theorem erc20X_transferFromReach_of_mod2 {σ σ₀ A I} {g : Sat256}
       mem_cost
       transferFromDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by native_decide) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by native_decide) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20X_transferReach_of_mod3 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
@@ -954,7 +954,7 @@ theorem erc20X_transferReach_of_mod3 {σ σ₀ A I} {g : Sat256}
       mem_cost
       transferDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_transfer_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_transfer_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20X_selectorMissReach_of_mod4 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
@@ -984,7 +984,7 @@ theorem erc20X_selectorMissReach_of_mod4 {σ σ₀ A I} {g : Sat256}
       mem_cost
       selectorMissDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_runtime_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_runtime_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20X_totalSupplyReach_of_mod5 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
@@ -1014,7 +1014,7 @@ theorem erc20X_totalSupplyReach_of_mod5 {σ σ₀ A I} {g : Sat256}
       mem_cost
       runtimeDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_runtime_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_runtime_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20X_allowanceReach_of_mod6 {σ σ₀ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
@@ -1044,7 +1044,7 @@ theorem erc20X_allowanceReach_of_mod6 {σ σ₀ A I} {g : Sat256}
       mem_cost
       allowanceDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_allowance_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_allowance_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20BalanceOfSelectorMiss {σ σ₀ A I} {g : Sat256}
     (hneq : vyperRuntimeSelectorWord I ≠ balanceOfSelectorWord)
@@ -1057,7 +1057,7 @@ theorem erc20BalanceOfSelectorMiss {σ σ₀ A I} {g : Sat256}
     jumpdest,
     raw push4 balanceOfSelectorWord (by vyper_erc20_balance_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩,
-    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by vyper_erc20_balance_decode)]
+    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by jump_dest)]
   exact vyperRuntimeRevert797 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd797 rfl (by norm_num)
 
@@ -1072,7 +1072,7 @@ theorem erc20ApproveSelectorMiss {σ σ₀ A I} {g : Sat256}
     jumpdest,
     raw push4 approveSelectorWord (by vyper_erc20_approve_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩,
-    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by vyper_erc20_approve_decode)]
+    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by jump_dest)]
   exact vyperRuntimeRevert797 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd797 rfl (by norm_num)
 
@@ -1087,7 +1087,7 @@ theorem erc20TransferFromSelectorMiss {σ σ₀ A I} {g : Sat256}
     jumpdest,
     raw push4 transferFromSelectorWord (by native_decide) (by evm_ov),
     dup2, xor, push2 ⟨797⟩,
-    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by native_decide)]
+    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by jump_dest)]
   exact vyperRuntimeRevert797 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd797 rfl (by norm_num)
 
@@ -1102,7 +1102,7 @@ theorem erc20TransferSelectorMiss {σ σ₀ A I} {g : Sat256}
     jumpdest,
     raw push4 transferSelectorWord (by vyper_erc20_transfer_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩,
-    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by vyper_erc20_transfer_decode)]
+    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by jump_dest)]
   exact vyperRuntimeRevert797 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd797 rfl (by norm_num)
 
@@ -1117,7 +1117,7 @@ theorem erc20TotalSupplySelectorMiss {σ σ₀ A I} {g : Sat256}
     jumpdest,
     raw push4 totalSupplySelectorWord (by vyper_erc20_runtime_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩,
-    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by vyper_erc20_runtime_decode)]
+    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by jump_dest)]
   exact vyperRuntimeRevert797 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd797 rfl (by norm_num)
 
@@ -1132,7 +1132,7 @@ theorem erc20AllowanceSelectorMiss {σ σ₀ A I} {g : Sat256}
     jumpdest,
     raw push4 allowanceSelectorWord (by vyper_erc20_allowance_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩,
-    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by vyper_erc20_allowance_decode)]
+    jumpiT (by simpa using u256_xor_ne_zero_of_ne hneq) (by jump_dest)]
   exact vyperRuntimeRevert797 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd797 rfl (by norm_num)
 
@@ -1333,7 +1333,7 @@ theorem erc20ApproveNonPayableRuntime
         (u256_lor_ne_zero_right
           (a := UInt256.lt (UInt256.ofNat I.calldata.size) ⟨68⟩)
           (b := I.weiValue) hwv))
-      (by vyper_erc20_approve_decode)]
+      (by jump_dest)]
   exact erc20RuntimeNonPayableOfDispatch hcode (erc20Dispatch_approve hsel)
     (fun _ => bodyReverts_nonPayable (cfg := config) (contract := erc20Contract)
       (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv)
@@ -1353,7 +1353,7 @@ theorem erc20TotalSupplyNonPayableRuntime
     raw push4 totalSupplySelectorWord (by vyper_erc20_runtime_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩, jumpiNT (by native_decide),
     callvalue, push2 ⟨801⟩,
-    jumpiT hwv (by vyper_erc20_runtime_decode)]
+    jumpiT hwv (by jump_dest)]
   exact erc20RuntimeNonPayableOfDispatch hcode (erc20Dispatch_totalSupply hsel)
     (fun _ => bodyReverts_nonPayable (cfg := config) (contract := erc20Contract)
       (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv)
@@ -1393,7 +1393,7 @@ theorem erc20TransferFromNonPayableRuntime
         (u256_lor_ne_zero_right
           (a := UInt256.lt (UInt256.ofNat I.calldata.size) ⟨100⟩)
           (b := I.weiValue) hwv))
-      (by native_decide)]
+      (by jump_dest)]
   exact erc20RuntimeNonPayableOfDispatch hcode (erc20Dispatch_transferFrom hsel)
     (fun _ => bodyReverts_nonPayable (cfg := config) (contract := erc20Contract)
       (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv)
@@ -1418,7 +1418,7 @@ theorem erc20BalanceOfNonPayableRuntime
         (u256_lor_ne_zero_right
           (a := UInt256.lt (UInt256.ofNat I.calldata.size) ⟨36⟩)
           (b := I.weiValue) hwv))
-      (by vyper_erc20_balance_decode)]
+      (by jump_dest)]
   exact erc20RuntimeNonPayableOfDispatch hcode (erc20Dispatch_balanceOf hsel)
     (fun _ => bodyReverts_nonPayable (cfg := config) (contract := erc20Contract)
       (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv)
@@ -1443,7 +1443,7 @@ theorem erc20TransferNonPayableRuntime
         (u256_lor_ne_zero_right
           (a := UInt256.lt (UInt256.ofNat I.calldata.size) ⟨68⟩)
           (b := I.weiValue) hwv))
-      (by vyper_erc20_transfer_decode)]
+      (by jump_dest)]
   exact erc20RuntimeNonPayableOfDispatch hcode (erc20Dispatch_transfer hsel)
     (fun _ => bodyReverts_nonPayable (cfg := config) (contract := erc20Contract)
       (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv)
@@ -1468,7 +1468,7 @@ theorem erc20AllowanceNonPayableRuntime
         (u256_lor_ne_zero_right
           (a := UInt256.lt (UInt256.ofNat I.calldata.size) ⟨68⟩)
           (b := I.weiValue) hwv))
-      (by vyper_erc20_allowance_decode)]
+      (by jump_dest)]
   exact erc20RuntimeNonPayableOfDispatch hcode (erc20Dispatch_allowance hsel)
     (fun _ => bodyReverts_nonPayable (cfg := config) (contract := erc20Contract)
       (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I) hwv)

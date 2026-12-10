@@ -94,7 +94,7 @@ theorem cometConstructorArrayAllocate {σ σ₀ A I} {g : Sat256} {c : Construct
         (constructorArrayMemory c) aw' ByteArray.empty σ k' C'
     else RDrev fork (cometWithExtendedAssetListCreationBytecode ++ c.encodedArgs.toByteArray) g
       (initState σ σ₀ g A I) := by
-  have hr := cometCreationAllocate (by change 13 ≤ 1024; decide) (by native_decide) h
+  have hr := cometCreationAllocate (by change 13 ≤ 1024; decide) (by exact cometCreationJumpdest rfl rfl) h
   simpa only [constructorArrayAllocationGuard hrecord, constructorArrayAllocationEnd hrecord,
     constructorArrayMemory] using hr
 

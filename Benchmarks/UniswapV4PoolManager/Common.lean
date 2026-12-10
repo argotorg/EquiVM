@@ -29,8 +29,8 @@ namespace Benchmarks.UniswapV4PoolManager
 
 set_option maxRecDepth 2000000
 
-@[simp] theorem poolManagerBytecode_size : poolManagerBytecode.size = 24009 := by
-  native_decide +revert
+@[simp] theorem poolManagerBytecode_size : poolManagerBytecode.size = 24009 :=
+  poolManagerBlocks.immutableTemplate_size
 
 /-- The transition list as its handles. -/
 theorem transitions_eq : contract.transitions = [balanceOfTransition, supportsInterfaceTransition, transferTransition, settleTransition, initializeTransition, mintTransition, extsload_bytes32Transition, extsload_bytes32_uint256Transition, extsload_bytes32_arrayTransition, takeTransition, setProtocolFeeControllerTransition, collectProtocolFeesTransition, settleForTransition, approveTransition, unlockTransition, donateTransition, setOperatorTransition, allowanceTransition, modifyLiquidityTransition, syncTransition, ownerTransition, updateDynamicLPFeeTransition, exttload_bytes32_arrayTransition, exttload_bytes32Transition, swapTransition, isOperatorTransition, clearTransition, setProtocolFeeTransition, protocolFeeControllerTransition, transferOwnershipTransition, burnTransition, protocolFeesAccruedTransition, transferFromTransition] := by
@@ -640,14 +640,13 @@ theorem restrictImmutables_of_fit {imms : Store} (h : immutablesFit contract imm
   rename_i original
   exact ⟨⟨original⟩, by simp only [restrictImmutables, hdecl, List.foldl, hget, immStore]⟩
 
-/-- The patched runtime has the template's jump destinations (patch sites are push payloads). -/
-theorem poolManagerPatchedValidJumps (v : PoolManagerImmutables) :
-    D_J (deployedRuntime v) 0 = D_J poolManagerBytecode 0 :=
-  Layout.D_J_runtime (by native_decide) (by native_decide)
-
-/-- The same fact in the form the block summaries state the code in. -/
-theorem poolManagerPatchedValidJumpsRuntime (v : PoolManagerImmutables) :
-    D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0 = D_J poolManagerBytecode 0 :=
-  poolManagerPatchedValidJumps v
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+deployed runtime. For a literal offset both hypotheses are `rfl`. -/
+theorem poolManagerJumpdest (v : PoolManagerImmutables) {pc : UInt256} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? pc.toNat = some s) (hjd : EVM.Disassembly.startsJD s = true) :
+    (D_J (deployedRuntime v) 0).contains pc = true := by
+  have hj := Bytecode.jumpdest_code (wordsOf (immStore v)) h hjd pc.val.isLt
+  rw [u256_ofNat_toNat] at hj
+  exact hj
 
 end Benchmarks.UniswapV4PoolManager

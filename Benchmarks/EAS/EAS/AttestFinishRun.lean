@@ -59,7 +59,7 @@ theorem attestFinishRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g : S
     (by cases site <;> simp only [attestFinishSaved,List.length_cons] <;> omega) hpv hs
     (hm.regions.arrayView hm.records (by omega)) hvalues hlen hh
     (by simpa only [u256_ofNat_toNat] using hm.heapRead)
-    (by cases site <;> simp only [attestFinishPC] <;> rw [easPatchedValidJumps v] <;> jump_dest) r1
+    (by cases site <;> simp only [attestFinishPC] <;> exact easJumpdest v rfl rfl) r1
   rcases hrun with (⟨hbudget,⟨e1,σ1,m1,out,a2,k2,C2,next,hs1,hlo,hhi,hpre,hfree,hcall,r2⟩ | ⟨hcall,hrev⟩⟩ | ⟨hcall,hrev⟩) | ⟨hcall,hstatic⟩
   · have hresultEq := recordResultPtr_preserve site hpre (by omega) (by omega)
     have hcovered : (recordResultPtr site m1).toNat+32 ≤ m1.size := by rw [hresultEq]; have := hpre.size; omega

@@ -70,7 +70,7 @@ theorem midnightUpdatePositionBody {σ σ₀ A I} {g : UInt256}
         have hmaturity : memLoad ((⟨832⟩ : UInt256) + UInt256.ofNat 128) mem'' =
             m.maturity := hm'.words.load_offset ⟨4, by change 4 < 8; decide⟩ rfl
         have hlo : 96 ≤ free.toNat := by omega
-        have rd4 := midnightBlocks.midnight_block_15919 (by simp) (by jump_dest) rd3
+        have rd4 := midnightBlocks.midnight_block_15919 (by simp) rd3
         have hrun := midnightPositionUpdateInternal (evm := evm') (s0 := evm)
           (g := Sat256.ofUInt256 g) (imms := ∅) (m := m) (ptr := ⟨832⟩)
           (id := m.id) (user := user) (root := free) (ret := ⟨2594⟩)
@@ -90,7 +90,7 @@ theorem midnightUpdatePositionBody {σ σ₀ A I} {g : UInt256}
           exact hr.reEquivExecutionGen hcode hd hdec
             (updatePositionBodyReturns hwv hlimit htouch hbody) rfl
             (returnEquiv.returned rfl (threeUint128ReturnEncoding _ _ _ hc hpending hf))
-  · have rd1 := midnightBlocks.midnight_block_15847_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_15847_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (updatePositionTransition.params.map Param.name)
         (transitionSignature updatePositionTransition).paramTypes I.calldata with

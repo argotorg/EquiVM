@@ -1,12 +1,13 @@
-import Examples.TinyImmutable.Spec
-import Ethereum.Semantics
-import Reasoning.JumpDest
+import Examples.TinyImmutable.ImmutableCode
+import Reasoning.Disassembly.Facts
 
-open Stele Ethereum Ethereum.EVM
+/-! `TinyImmutable`'s runtime bytecode and its disassembly, see
+`Reasoning/Disassembly/Facts.lean`. The bytes are those of `runtime.hex` with the immutable
+sites zeroed.
 
-namespace TinyImmutable
+Notes from the previous, hand-written `Bytecode.lean`:
 
-/-! ## TinyImmutable bytecode
+## TinyImmutable bytecode
 
 Produced from `Examples/TinyImmutable/TinyImmutable.sol` with:
 
@@ -17,69 +18,104 @@ solc --standard-json
 Settings: Solidity 0.8.35, optimizer enabled, optimizer runs = 800, EVM version = Shanghai,
 metadata bytecode hash disabled. The deployed runtime bytecode below is 432 bytes. The
 creation bytecode is 634 bytes. The runtime is solc's immutable template, with zero words at
-the offsets in `TinyImmutable.Immutables.immutableReferences`.
--/
+the offsets in `TinyImmutable.Immutables.immutableReferences`. -/
 
-def tinyImmutableBytecode : ByteArray :=
-  ⟨#[    96, 128, 96, 64, 82, 52, 128, 21, 97, 0, 15, 87, 95, 95, 253, 91, 80, 96, 4, 54, 16, 97, 0, 63,
-    87, 95, 53, 96, 224, 28, 128, 99, 141, 165, 203, 91, 20, 97, 0, 67, 87, 128, 99, 237, 27, 215,
-    108, 20, 97, 0, 148, 87, 128, 99, 245, 30, 24, 26, 20, 97, 0, 181, 87, 91, 95, 95, 253, 91, 97,
-    0, 106, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 129, 86, 91, 96, 64, 81, 115, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-    255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 144, 145, 22, 129, 82, 96, 32, 1, 91, 96, 64,
-    81, 128, 145, 3, 144, 243, 91, 97, 0, 167, 97, 0, 162, 54, 96, 4, 97, 1, 140, 86, 91, 97, 0,
-    220, 86, 91, 96, 64, 81, 144, 129, 82, 96, 32, 1, 97, 0, 139, 86, 91, 97, 0, 167, 127, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 129, 86,
-    91, 95, 51, 115, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-    255, 255, 255, 255, 255, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 20, 97, 1, 102, 87, 96, 64, 81, 98, 70, 27, 205, 96, 229, 27,
-    129, 82, 96, 32, 96, 4, 130, 1, 82, 96, 5, 96, 36, 130, 1, 82, 127, 111, 119, 110, 101, 114, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 96, 68, 130, 1,
-    82, 96, 100, 1, 96, 64, 81, 128, 145, 3, 144, 253, 91, 80, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 144, 86, 91, 95, 96, 32,
-    130, 132, 3, 18, 21, 97, 1, 156, 87, 95, 95, 253, 91, 80, 53, 145, 144, 80, 86, 254, 161, 100,
-    115, 111, 108, 99, 67, 0, 8, 35, 0, 10]⟩
+set_option maxRecDepth 100000 in
+/-- The runtime bytecode. Immutable sites are zero. -/
+def TinyImmutable.tinyImmutableBytecode : ByteArray := ⟨#[
+  0x60, 0x80, 0x60, 0x40, 0x52, 0x34, 0x80, 0x15, 0x61, 0x00, 0x0f, 0x57, 0x5f, 0x5f, 0xfd, 0x5b,
+  0x50, 0x60, 0x04, 0x36, 0x10, 0x61, 0x00, 0x3f, 0x57, 0x5f, 0x35, 0x60, 0xe0, 0x1c, 0x80, 0x63,
+  0x8d, 0xa5, 0xcb, 0x5b, 0x14, 0x61, 0x00, 0x43, 0x57, 0x80, 0x63, 0xed, 0x1b, 0xd7, 0x6c, 0x14,
+  0x61, 0x00, 0x94, 0x57, 0x80, 0x63, 0xf5, 0x1e, 0x18, 0x1a, 0x14, 0x61, 0x00, 0xb5, 0x57, 0x5b,
+  0x5f, 0x5f, 0xfd, 0x5b, 0x61, 0x00, 0x6a, 0x7f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x81, 0x56, 0x5b, 0x60, 0x40, 0x51, 0x73, 0xff,
+  0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+  0xff, 0xff, 0xff, 0x90, 0x91, 0x16, 0x81, 0x52, 0x60, 0x20, 0x01, 0x5b, 0x60, 0x40, 0x51, 0x80,
+  0x91, 0x03, 0x90, 0xf3, 0x5b, 0x61, 0x00, 0xa7, 0x61, 0x00, 0xa2, 0x36, 0x60, 0x04, 0x61, 0x01,
+  0x8c, 0x56, 0x5b, 0x61, 0x00, 0xdc, 0x56, 0x5b, 0x60, 0x40, 0x51, 0x90, 0x81, 0x52, 0x60, 0x20,
+  0x01, 0x61, 0x00, 0x8b, 0x56, 0x5b, 0x61, 0x00, 0xa7, 0x7f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x81, 0x56, 0x5b, 0x5f, 0x33, 0x73,
+  0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+  0xff, 0xff, 0xff, 0xff, 0x7f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x14, 0x61, 0x01, 0x66, 0x57, 0x60, 0x40, 0x51, 0x62, 0x46,
+  0x1b, 0xcd, 0x60, 0xe5, 0x1b, 0x81, 0x52, 0x60, 0x20, 0x60, 0x04, 0x82, 0x01, 0x52, 0x60, 0x05,
+  0x60, 0x24, 0x82, 0x01, 0x52, 0x7f, 0x6f, 0x77, 0x6e, 0x65, 0x72, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60, 0x44, 0x82, 0x01, 0x52, 0x60, 0x64, 0x01, 0x60, 0x40,
+  0x51, 0x80, 0x91, 0x03, 0x90, 0xfd, 0x5b, 0x50, 0x7f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x90, 0x56, 0x5b, 0x5f, 0x60, 0x20,
+  0x82, 0x84, 0x03, 0x12, 0x15, 0x61, 0x01, 0x9c, 0x57, 0x5f, 0x5f, 0xfd, 0x5b, 0x50, 0x35, 0x91,
+  0x90, 0x50, 0x56, 0xfe, 0xa1, 0x64, 0x73, 0x6f, 0x6c, 0x63, 0x43, 0x00, 0x08, 0x23, 0x00, 0x0a]⟩
 
-def tinyImmutableCreationBytecode : ByteArray :=
-  ⟨#[    96, 192, 96, 64, 82, 52, 128, 21, 97, 0, 15, 87, 95, 95, 253, 91, 80, 96, 64, 81, 97, 2, 122,
-    56, 3, 128, 97, 2, 122, 131, 57, 129, 1, 96, 64, 129, 144, 82, 97, 0, 46, 145, 97, 0, 79, 86,
-    91, 96, 1, 96, 1, 96, 160, 27, 3, 131, 22, 96, 128, 82, 128, 21, 97, 0, 71, 87, 96, 160, 130,
-    144, 82, 91, 80, 80, 80, 97, 0, 158, 86, 91, 95, 95, 95, 96, 96, 132, 134, 3, 18, 21, 97, 0,
-    97, 87, 95, 95, 253, 91, 131, 81, 96, 1, 96, 1, 96, 160, 27, 3, 129, 22, 129, 20, 97, 0, 119,
-    87, 95, 95, 253, 91, 96, 32, 133, 1, 81, 96, 64, 134, 1, 81, 145, 148, 80, 146, 80, 128, 21,
-    21, 129, 20, 97, 0, 147, 87, 95, 95, 253, 91, 128, 145, 80, 80, 146, 80, 146, 80, 146, 86, 91,
-    96, 128, 81, 96, 160, 81, 97, 1, 176, 97, 0, 202, 95, 57, 95, 129, 129, 96, 186, 1, 82, 97, 1,
-    105, 1, 82, 95, 129, 129, 96, 72, 1, 82, 96, 245, 1, 82, 97, 1, 176, 95, 243, 254, 96, 128, 96,
-    64, 82, 52, 128, 21, 97, 0, 15, 87, 95, 95, 253, 91, 80, 96, 4, 54, 16, 97, 0, 63, 87, 95, 53,
-    96, 224, 28, 128, 99, 141, 165, 203, 91, 20, 97, 0, 67, 87, 128, 99, 237, 27, 215, 108, 20, 97,
-    0, 148, 87, 128, 99, 245, 30, 24, 26, 20, 97, 0, 181, 87, 91, 95, 95, 253, 91, 97, 0, 106, 127,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    129, 86, 91, 96, 64, 81, 115, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-    255, 255, 255, 255, 255, 255, 255, 144, 145, 22, 129, 82, 96, 32, 1, 91, 96, 64, 81, 128, 145,
-    3, 144, 243, 91, 97, 0, 167, 97, 0, 162, 54, 96, 4, 97, 1, 140, 86, 91, 97, 0, 220, 86, 91, 96,
-    64, 81, 144, 129, 82, 96, 32, 1, 97, 0, 139, 86, 91, 97, 0, 167, 127, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 129, 86, 91, 95, 51,
-    115, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-    255, 255, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 22, 20, 97, 1, 102, 87, 96, 64, 81, 98, 70, 27, 205, 96, 229, 27, 129, 82, 96,
-    32, 96, 4, 130, 1, 82, 96, 5, 96, 36, 130, 1, 82, 127, 111, 119, 110, 101, 114, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 96, 68, 130, 1, 82, 96, 100,
-    1, 96, 64, 81, 128, 145, 3, 144, 253, 91, 80, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 144, 86, 91, 95, 96, 32, 130, 132, 3, 18,
-    21, 97, 1, 156, 87, 95, 95, 253, 91, 80, 53, 145, 144, 80, 86, 254, 161, 100, 115, 111, 108,
-    99, 67, 0, 8, 35, 0, 10]⟩
+namespace Examples.TinyImmutable.Bytecode
 
-/-- The `JUMPDEST` set of `tinyImmutableBytecode`, computed from the deployed runtime template. -/
-@[valid_jumps] theorem tinyImmutableValidJumps :
-    Ethereum.EVM.D_J tinyImmutableBytecode 0
-      = #[      ⟨15⟩, ⟨63⟩, ⟨67⟩, ⟨106⟩, ⟨139⟩, ⟨148⟩, ⟨162⟩, ⟨167⟩, ⟨181⟩, ⟨220⟩, ⟨358⟩, ⟨396⟩, ⟨412⟩]
-  := by native_decide
+open Ethereum Ethereum.EVM EVM.Disassembly Reasoning.Disassembly Reasoning.Immutables
 
-/-- The `JUMPDEST` set of `tinyImmutableCreationBytecode`. -/
-@[valid_jumps] theorem tinyImmutableCreationValidJumps :
-    Ethereum.EVM.D_J tinyImmutableCreationBytecode 0
-      = #[      ⟨15⟩, ⟨46⟩, ⟨71⟩, ⟨79⟩, ⟨97⟩, ⟨119⟩, ⟨147⟩, ⟨158⟩, ⟨217⟩, ⟨265⟩, ⟨269⟩, ⟨308⟩, ⟨341⟩, ⟨350⟩,
-      ⟨364⟩, ⟨369⟩, ⟨383⟩, ⟨422⟩, ⟨560⟩, ⟨598⟩, ⟨614⟩]
-  := by native_decide
+/-- The layout key of each immutable. -/
+def names : List String := eval% keyOrder TinyImmutable.immutableLayout.sites
 
-end TinyImmutable
+/-- The sections as a search tree, computed when this file is elaborated. -/
+noncomputable def tree : EVM.Disassembly.Tree :=
+  eval% EVM.Disassembly.Tree.ofSections
+    (sectionsOf TinyImmutable.tinyImmutableBytecode (siteNumbers TinyImmutable.immutableLayout.sites names))
+
+def bytes : List UInt8 := TinyImmutable.tinyImmutableBytecode.data.toList
+
+/-- The sections with their offsets. -/
+noncomputable def sections : List (Nat × List Instr) := tree.flat []
+
+/-- The sections are the disassembly of the bytes. -/
+theorem check : Checked bytes sections := by decide +kernel
+
+/-- Membership in `D_J` as a lookup in `tree`, for the `jump_dest` tactic. -/
+@[valid_jumps] theorem _root_.TinyImmutable.tinyImmutableValidJumps (t : UInt256) :
+    (D_J TinyImmutable.tinyImmutableBytecode 0).contains t =
+      ((tree.get? t.toNat).map startsJD).getD false :=
+  contains_eq_tree check t
+
+/-- The sites of the layout are the immutables of the sections. -/
+theorem code_check :
+    codeCheck TinyImmutable.immutableLayout.sites sections names = true := by decide +kernel
+
+/-- The runtime code is the template with its immutables filled in. -/
+theorem code_eq (immWords : String → UInt256) :
+    (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) = filled bytes (immσ names immWords) sections :=
+  runtime_eq_filled check code_check immWords
+
+/-- A section found in the tree decodes at its offset. -/
+theorem decodes_code (immWords : String → UInt256) {t : Nat} {s : List Instr} (h : tree.get? t = some s) :
+    Decodes (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) (immσ names immWords) (UInt256.ofNat t) s :=
+  decodes_tree check (code_eq immWords) h
+
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination. -/
+theorem jumpdest_code (immWords : String → UInt256) {t : Nat} {s : List Instr} (h : tree.get? t = some s)
+    (hjd : startsJD s = true) (ht : t < 2 ^ 256 := by decide) :
+    (D_J (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) 0).contains (UInt256.ofNat t) = true :=
+  jumpdest_tree check (code_eq immWords) h hjd ht
+
+/-- The size of the template. -/
+theorem _root_.Examples.TinyImmutable.Bytecode.immutableTemplate_size :
+    TinyImmutable.tinyImmutableBytecode.size = eval% TinyImmutable.tinyImmutableBytecode.size := by
+  decide +kernel
+
+theorem _root_.Examples.TinyImmutable.Bytecode.immutableLayout_sites :
+    TinyImmutable.immutableLayout.sites = eval% TinyImmutable.immutableLayout.sites := by decide
+
+theorem _root_.Examples.TinyImmutable.Bytecode.immutableLayout_inBounds :
+    TinyImmutable.immutableLayout.inBounds TinyImmutable.tinyImmutableBytecode = true := by
+  simp only [Layout.inBounds, Examples.TinyImmutable.Bytecode.immutableTemplate_size, Examples.TinyImmutable.Bytecode.immutableLayout_sites]
+  decide
+
+theorem _root_.Examples.TinyImmutable.Bytecode.immutableTemplate_size64 :
+    TinyImmutable.tinyImmutableBytecode.size < 2 ^ 64 := by
+  rw [Examples.TinyImmutable.Bytecode.immutableTemplate_size]; decide
+
+theorem _root_.Examples.TinyImmutable.Bytecode.immutableRuntime_size (immWords : String → Ethereum.UInt256) :
+    (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords).size = TinyImmutable.tinyImmutableBytecode.size :=
+  Layout.runtime_size_of_bounds Examples.TinyImmutable.Bytecode.immutableLayout_inBounds
+
+end Examples.TinyImmutable.Bytecode

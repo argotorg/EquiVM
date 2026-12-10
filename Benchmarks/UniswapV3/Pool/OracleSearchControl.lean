@@ -27,7 +27,7 @@ theorem oracleSearchFoundX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (by rw [if_pos hf]; decide) rd
   have r2 := uniswapV3Pool_block_20748 (immWords := wordsOf (immStore v))
     (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega))
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   have r3 := uniswapV3Pool_block_20782 (immWords := wordsOf (immStore v))
     (by evm_ov) hret r2
   refine ⟨k + 4 + 3 + 13, C + 17 + 13 + 34, by omega, ?_⟩
@@ -49,17 +49,17 @@ theorem oracleSearchAdvanceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         beforePtr afterPtr cardRaw indexRaw targetRaw timeRaw ret R) mem aw rdata σ k' C' := by
   have r1 := uniswapV3Pool_block_20742_taken (immWords := wordsOf (immStore v))
     (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega)) (by rw [hf]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   cases first with
   | true =>
       have r2 := uniswapV3Pool_block_20753_taken (immWords := wordsOf (immStore v))
         (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega)) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have r3 := uniswapV3Pool_block_20769 (immWords := wordsOf (immStore v))
         (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega)) r2
       have r4 := uniswapV3Pool_block_20776 (immWords := wordsOf (immStore v))
         (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega))
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       refine ⟨k + 4 + 4 + 6 + 4, C + 17 + 17 + 15 + 14, by omega, ?_⟩
       simpa only [uniswapV3Pool_block_20776_stack, uniswapV3Pool_block_20769_stack,
         uniswapV3Pool_block_20742_taken_stack, oracleSearchStack, ↓reduceIte,
@@ -69,10 +69,10 @@ theorem oracleSearchAdvanceX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega)) (by decide) r1
       have r3 := uniswapV3Pool_block_20759 (immWords := wordsOf (immStore v))
         (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega))
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       have r4 := uniswapV3Pool_block_20776 (immWords := wordsOf (immStore v))
         (by first | omega | (dsimp only [oracleSearchStack, List.length]; omega))
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       refine ⟨k + 4 + 4 + 7 + 4, C + 17 + 17 + 25 + 14, by omega, ?_⟩
       exact r4
 

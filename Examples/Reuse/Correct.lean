@@ -1,6 +1,8 @@
 import Reasoning.Storage
 import Reasoning.WordArithmetic
 import Examples.Reuse.Bytecode
+import Examples.Reuse.Selectors
+import Examples.Reuse.Initcode
 import Examples.Reuse.Spec
 import Reasoning.ABI
 import Reasoning.Dispatch

@@ -42,7 +42,7 @@ theorem attestPublicRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g : S
   have hs := copyRequestCall_branches (fork := fork) (retVar := "allocation$allocation") he
   have hr := easCopyRequest_branches (heap := UInt256.ofNat 480) v
     (by simp only [List.length_cons]; omega) (by decide) (by decide) attestPublicArrayMemory_facts.2.2.1
-    (by rw [easPatchedValidJumps v]; jump_dest) rd
+    (by exact easJumpdest v rfl rfl) rd
   have hg := requestCopyRunValid_iff (heap := UInt256.ofNat 480) hd
   by_cases hv : copyRequestValid 480 r.data.size
   · have hc := hs.1 hv
@@ -87,7 +87,7 @@ theorem attestPublicRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g : S
     have hrun := attestCallRun (retVar := "__c0$allocation") v .single heCall
       (by simp only [List.length_cons]; omega) hstate
       (by rw [hn]; exact hm.1) (by rw [hn]; exact hv.2.2.1) hm.2.1 hm.2.2 (fun _ => rfl)
-      (by change ee.calldata.size < 2^256; omega) (by rw [easPatchedValidJumps v]; jump_dest) r2
+      (by change ee.calldata.size < 2^256; omega) (by exact easJumpdest v rfl rfl) r2
     rcases hrun with ⟨evm',σ',mem',out,a3,k3,C3,heap',uids,used,hstate',_,_,hlen',_,_,hview,_,hcall,r3⟩ |
       ⟨hcall,hrev⟩ | ⟨hcall,hstatic⟩
     · obtain ⟨uid,rfl⟩ := List.length_eq_one_iff.mp hlen'

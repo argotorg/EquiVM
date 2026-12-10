@@ -39,21 +39,21 @@ theorem cometCollateralDebtRead {v : CometWithExtendedAssetListImmutables}
           (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega) hcond h
         exact ⟨_, _, cometWithExtendedAssetList_block_10835
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 7 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1⟩
+          r1⟩
     | true =>
         have r1 := cometWithExtendedAssetList_block_10185_fallthrough
           (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega) hcond h
         exact ⟨_, _, cometWithExtendedAssetList_block_10201
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 7 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1⟩
+          r1⟩
   obtain ⟨k1, C1, r1⟩ := hstart
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 5 + 6 ≤ 1024; omega) (word_val_addr_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   obtain ⟨k3, C3, r3⟩ := cometWithExtendedAssetList_block_10214
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 3 ≤ 1024; omega)
     (by cases borrow <;>
-      rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v] <;> jump_dest) r2
+      exact cometJumpdest v rfl rfl) r2
   dsimp only [cometWithExtendedAssetList_block_10214_stack] at r3
   change RD fork _ _ _ _ _ (UInt256.land (UInt256.ofNat 65535)
     (UInt256.shiftRight (solcSlotWord σ ee (userBasicSlot account)) (UInt256.ofNat 232)) :: _)
@@ -74,17 +74,17 @@ theorem cometCollateralDebtRead {v : CometWithExtendedAssetListImmutables}
     cases borrow
     · exact ⟨_, _, cometWithExtendedAssetList_block_10848
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 10 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3⟩
+        r3⟩
     · exact ⟨_, _, cometWithExtendedAssetList_block_10225
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 10 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3⟩
+        r3⟩
   obtain ⟨k4, C4, r4⟩ := hreservedStart
   obtain ⟨aw5, k5, C5, r5⟩ := cometMappingHash (v := v)
     (by change R.length + 8 + 6 ≤ 1024; omega) (word_val_addr_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+    (by exact cometJumpdest v rfl rfl) r4
   obtain ⟨k6, C6, r6⟩ := cometWithExtendedAssetList_block_10246
     (immWords := wordsOf (immStore v)) (by change R.length + 7 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+    (by exact cometJumpdest v rfl rfl) r5
   dsimp only [cometWithExtendedAssetList_block_10246_stack] at r6
   change RD fork _ _ _ _ _
     (UInt256.shiftRight (solcSlotWord σ ee (userBasicSlot account)) (UInt256.ofNat 248) :: _)
@@ -96,7 +96,7 @@ theorem cometCollateralDebtRead {v : CometWithExtendedAssetListImmutables}
   rw [hreserved] at r6
   have r7 := cometWithExtendedAssetList_block_10253 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+    r6
   exact ⟨_, _, _, r7⟩
 
 end Benchmarks.CompoundIII.Comet

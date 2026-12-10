@@ -31,10 +31,10 @@ theorem safeGetOwnersReturnTrace {I g s0 σ k C aw mem rdata n words} {R : List 
   have hfree : memLoad (UInt256.ofNat 64) mem = addressArrayFreePtr n :=
     mloadWordValue_of_readWithPadding (by change 64 < mem.size; have := hm.lower; omega)
       hm.freePtr
-  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_1174_packed (by omega) (by jump_dest) h
+  obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_1174_packed (by omega) h
   simp only [safeRuntime_block_1174_stack, hfree] at h₁
   obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_10305_packed (by simp; omega)
-    (by jump_dest) h₁
+    h₁
   simp only [safeRuntime_block_10305_stack, safeRuntime_block_10305_memory, hfp, hfpadd] at h₂
   have hcount : memLoad ⟨128⟩ (writeWord mem fp ⟨32⟩) = UInt256.ofNat n := by
     apply mloadWordValue_of_readWithPadding
@@ -62,8 +62,8 @@ theorem safeGetOwnersReturnTrace {I g s0 σ k C aw mem rdata n words} {R : List 
     (by simp; omega) hwords hmsize (by rw [hm.length]; dsimp [fp]; omega)
     (by simpa using hm.length) (by change n < 2 ^ 256; omega)
     (by rw [hm.length]; change fp + 64 + 32 * n < 2 ^ 256; dsimp [fp]; omega)
-    hc (by jump_dest)
-  have h₅ := safeRuntime_block_6891 (by omega) (by jump_dest) h₄
+    hc (by exact safeJumpdest rfl rfl)
+  have h₅ := safeRuntime_block_6891 (by omega) (by exact safeJumpdest rfl rfl) h₄
   have hret := safeRuntime_block_771 (by omega) h₅
   let encoded := addressArrayHeaderMemory mem fp n ++ wordBytes words
   have he64 : encoded.readWithPadding 64 32 = (addressArrayFreePtr n).toByteArray := by

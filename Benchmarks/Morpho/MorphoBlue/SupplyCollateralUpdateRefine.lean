@@ -91,7 +91,7 @@ theorem morphoSupplyCollateralUpdateRefine {v : MorphoImmutables} {ee : Executio
       (supplyCollateralTransition.body.drop 7) { contract := contract, locals := l1, immutables := imms } evm
       (supplyCollateralTransition.body.drop 8) := StateBlock.start.step hn
   obtain ⟨a2, k2, C2, rd2⟩ := morphoToUint128Ok (v := v) (by change R.length + 9 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by decide)) hc rd1
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by decide)) hc rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoSupplyCollateralReachAdd p hstack rd2
   by_cases hf : (positionFieldWord σ ee p.id account 2).toNat + assets.toNat < 2 ^ 128
   swap
@@ -104,7 +104,7 @@ theorem morphoSupplyCollateralUpdateRefine {v : MorphoImmutables} {ee : Executio
   have hass := morphoSupplyCollateralAssign (fork := fork) p assets account data l1 imms evm hl1 ha (store_get_self _ _ _)
     (by simpa only [hs.env, ← hs.accounts] using hf)
   obtain ⟨k4, C4, rd4⟩ := morphoCheckedAdd128Ok (v := v) (a := positionFieldWord σ ee p.id account 2) (by change R.length + 10 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by change (halfWord true _).toNat < 2 ^ 128; exact halfWord_bound _ _) hc hf rd3
+    (morphoJumpdest v rfl rfl) (by change (halfWord true _).toNat < 2 ^ 128; exact halfWord_bound _ _) hc hf rd3
   by_cases hp : ee.perm = true
   swap
   · have hpf : ee.perm = false := Bool.eq_false_iff.mpr hp
@@ -114,7 +114,7 @@ theorem morphoSupplyCollateralUpdateRefine {v : MorphoImmutables} {ee : Executio
     rw [uadd_toNat, Nat.mod_eq_of_lt (show (positionFieldWord σ ee p.id account 2).toNat + assets.toNat < UInt256.size by
       change _ < 2 ^ 256; omega)]; exact hf
   obtain ⟨k5, C5, rd5⟩ := morphoStoreUint128High (v := v) (by change R.length + 8 + 7 ≤ 1024; omega) hp
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hsum rd4
+    (morphoJumpdest v rfl rfl) hsum rd4
   apply SupplyCollateralUpdateRefines.ok (ab1.step (by simpa only [hs.env, hp, if_true] using hass)) _ hp rd5
   simpa only [hs.env, ← hs.accounts] using
     storePositionPacked_bridge hs p.id account true (positionFieldWord σ ee p.id account 2 + assets)

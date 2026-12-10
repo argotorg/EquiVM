@@ -25,7 +25,7 @@ theorem safeDecodeTransactionArgsStart {I g s0 σ k C aw mem rdata} {R : List UI
   have h₁ := safeRuntime_block_2253_fallthrough (by simp; omega) (by
     rw [safeIRArgumentSizeSub hlong hsize]
     exact hc) h
-  have h₂ := safeRuntime_block_2266 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_2266 (by simp; omega) h₁
   exact ⟨_, _, h₂⟩
 
 set_option maxHeartbeats 1000000 in
@@ -45,7 +45,7 @@ theorem safeDecodeTransactionArgsToBytes {I g s0 σ k C aw mem rdata} {R : List 
     rw [hm, ugt_zero (by simpa only [show
       (UInt256.ofNat (2 ^ 64 - 1)).toNat = 2 ^ 64 - 1 by decide +kernel] using hoff)]
     rfl) h
-  have h₂ := safeRuntime_block_2291 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_2291 (by simp; omega) h₁
   change RD fork safeBytecode I g s0 ⟨7083⟩
     ((UInt256.ofNat 4 + calldataWord I.calldata 68) :: UInt256.ofNat I.calldata.size ::
       ⟨2304⟩ :: calldataWord I.calldata 4 :: ⟨0⟩ :: R) mem aw rdata σ _ _ at h₂
@@ -70,7 +70,7 @@ theorem safeDecodeTransactionArgsToToken {I g s0 σ k C aw mem rdata}
     change UInt256.isZero (UInt256.lt (calldataWord I.calldata 100) ⟨2⟩) = _
     rw [ult_one (by exact ho)]
     rfl) h
-  have h₂ := safeRuntime_block_2318 (by omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_2318 (by omega) h₁
   exact ⟨_, _, h₂⟩
 
 def transactionArgsStack (I : ExecutionEnv) (len : Nat) (R : List UInt256) : List UInt256 :=
@@ -102,10 +102,10 @@ theorem safeDecodeTransactionArgsValid {I g s0 σ k C aw mem rdata len} {R : Lis
   obtain ⟨_, _, h₁⟩ := safeDecodeTransactionArgsStart h
     (solcDecodeLenCheckOk hh (by omega) (lt_size_of_lt_sign hs) (by decide))
     (by omega) (lt_size_of_lt_sign hs) (by omega)
-  obtain ⟨_, _, h₂⟩ := safeDecodeAddress h₁ (by simp; omega) hc (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeDecodeAddress h₁ (by simp; omega) hc (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₃⟩ := safeDecodeTransactionArgsToBytes h₂ hoff (by omega)
   obtain ⟨_, _, h₄⟩ := safeDecodeCalldataBytesValid h₃ hw hin hs hn (by simp; omega)
-    (by jump_dest)
+    (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₅⟩ := safeDecodeTransactionArgsToToken h₄ ho (by omega)
   have h₆ := safeRuntime_block_6974_fallthrough (by simp; omega) (by
     rw [safeAddressMask]
@@ -113,16 +113,16 @@ theorem safeDecodeTransactionArgsValid {I g s0 σ k C aw mem rdata len} {R : Lis
       (UInt256.land (calldataWord I.calldata 228) solcAddrMask) = ⟨0⟩
     rw [solcAddrMask_clean hgas]
     exact u256_sub_self _) h₅
-  have h₇ := safeRuntime_block_6995 (by simp; omega) (by jump_dest) h₆
-  have h₈ := safeRuntime_block_2334 (by simp; omega) (by jump_dest) h₇
+  have h₇ := safeRuntime_block_6995 (by simp; omega) (by exact safeJumpdest rfl rfl) h₆
+  have h₈ := safeRuntime_block_2334 (by simp; omega) h₇
   have h₉ := safeRuntime_block_7018_fallthrough (by simp; omega) (by
     rw [safeAddressMask]
     change UInt256.sub (calldataWord I.calldata 260)
       (UInt256.land (calldataWord I.calldata 260) solcAddrMask) = ⟨0⟩
     rw [solcAddrMask_clean href]
     exact u256_sub_self _) h₈
-  have h₁₀ := safeRuntime_block_7040 (by simp; omega) (by jump_dest) h₉
-  have h₁₁ := safeRuntime_block_2343 (by simp; omega) (by jump_dest) h₁₀
+  have h₁₀ := safeRuntime_block_7040 (by simp; omega) (by exact safeJumpdest rfl rfl) h₉
+  have h₁₁ := safeRuntime_block_2343 (by simp; omega) h₁₀
   exact ⟨_, _, h₁₁⟩
 
 set_option maxHeartbeats 1000000 in
@@ -150,7 +150,7 @@ theorem safeDecodeTransactionArgsEvidence {I g s0 σ k C aw mem rdata} {R : List
       change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
         (UInt256.ofNat 320) ≠ ⟨0⟩
       rw [hc]
-      decide) (by jump_dest) h
+      decide) h
     exact safeRuntime_block_589 (by simp; omega) h₁
   by_cases hh : 324 ≤ I.calldata.size
   swap
@@ -165,7 +165,7 @@ theorem safeDecodeTransactionArgsEvidence {I g s0 σ k C aw mem rdata} {R : List
   by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
   swap
   · exact Or.inl (safeDecodeAddressNoncanon h₁ (by simp; omega) hc)
-  obtain ⟨_, _, h₂⟩ := safeDecodeAddress h₁ (by simp; omega) hc (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeDecodeAddress h₁ (by simp; omega) hc (by exact safeJumpdest rfl rfl)
   by_cases hoff : (calldataWord I.calldata 68).toNat ≤ 2 ^ 64 - 1
   swap
   · have hm : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
@@ -174,18 +174,18 @@ theorem safeDecodeTransactionArgsEvidence {I g s0 σ k C aw mem rdata} {R : List
       change UInt256.gt (calldataWord I.calldata 68) _ ≠ UInt256.ofNat 0
       rw [hm, ugt_one (by
         change 2 ^ 64 - 1 < (calldataWord I.calldata 68).toNat; omega)]
-      decide) (by jump_dest) h₂
+      decide) h₂
     exact Or.inl (safeRuntime_block_973 (by simp; omega) h₃)
   obtain ⟨_, _, h₃⟩ := safeDecodeTransactionArgsToBytes h₂ hoff (by omega)
   rcases safeDecodeCalldataBytesEvidence h₃ (by omega) hsize (by simp; omega)
-    (by jump_dest) with hr | ⟨len, k', C', hw, hn, hs, hin, h₄⟩
+    (by exact safeJumpdest rfl rfl) with hr | ⟨len, k', C', hw, hn, hs, hin, h₄⟩
   · exact Or.inl hr
   by_cases ho : (calldataWord I.calldata 100).toNat < 2
   swap
   · have h₅ := safeRuntime_block_2304_taken (by omega) (by
       change UInt256.isZero (UInt256.lt (calldataWord I.calldata 100) ⟨2⟩) ≠ _
       rw [ult_zero (by change 2 ≤ (calldataWord I.calldata 100).toNat; omega)]
-      decide) (by jump_dest) h₄
+      decide) h₄
     exact Or.inl (safeRuntime_block_589 (by simp; omega) h₅)
   obtain ⟨_, _, h₅⟩ := safeDecodeTransactionArgsToToken h₄ ho (by omega)
   by_cases hgas : (calldataWord I.calldata 228).toNat < EVM.addressModulus
@@ -196,7 +196,7 @@ theorem safeDecodeTransactionArgsEvidence {I g s0 σ k C aw mem rdata} {R : List
         (UInt256.land (calldataWord I.calldata 228) solcAddrMask) ≠ ⟨0⟩
       intro heq
       exact hgas ((u256_sub_eq_zero_iff_eq.mp heq) ▸ solcAddrMask_result_canonical _))
-      (by jump_dest) h₅
+      h₅
     exact Or.inl (safeRuntime_block_111 (by
       simp [safeRuntime_block_6974_taken_stack]; omega) h₆)
   have h₆ := safeRuntime_block_6974_fallthrough (by simp; omega) (by
@@ -205,8 +205,8 @@ theorem safeDecodeTransactionArgsEvidence {I g s0 σ k C aw mem rdata} {R : List
       (UInt256.land (calldataWord I.calldata 228) solcAddrMask) = ⟨0⟩
     rw [solcAddrMask_clean hgas]
     exact u256_sub_self _) h₅
-  have h₇ := safeRuntime_block_6995 (by simp; omega) (by jump_dest) h₆
-  have h₈ := safeRuntime_block_2334 (by simp; omega) (by jump_dest) h₇
+  have h₇ := safeRuntime_block_6995 (by simp; omega) (by exact safeJumpdest rfl rfl) h₆
+  have h₈ := safeRuntime_block_2334 (by simp; omega) h₇
   by_cases href : (calldataWord I.calldata 260).toNat < EVM.addressModulus
   swap
   · have h₉ := safeRuntime_block_7018_taken (by simp; omega) (by
@@ -215,7 +215,7 @@ theorem safeDecodeTransactionArgsEvidence {I g s0 σ k C aw mem rdata} {R : List
         (UInt256.land (calldataWord I.calldata 260) solcAddrMask) ≠ ⟨0⟩
       intro heq
       exact href ((u256_sub_eq_zero_iff_eq.mp heq) ▸ solcAddrMask_result_canonical _))
-      (by jump_dest) h₈
+      h₈
     exact Or.inl (safeRuntime_block_111 (by
       simp [safeRuntime_block_7018_taken_stack]; omega) h₉)
   obtain ⟨k'', C'', hdone⟩ := safeDecodeTransactionArgsValid h hh hs hc hoff hw hn hin ho

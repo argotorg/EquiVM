@@ -45,11 +45,11 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
   have hlt : UInt256.lt (UInt256.ofNat i) (memLoad (UInt256.ofNat ptr) mem) = ⟨1⟩ := by
     rw [hm.lengthWord (by omega)]
     exact ult_one (by rw [ulit_toNat' i (by omega), ulit_toNat' _ hn]; exact hi)
-  have h₀ := safeRuntime_block_3686 (by simp; omega) (by jump_dest) h
+  have h₀ := safeRuntime_block_3686 (by simp; omega) h
   simp only [safeRuntime_block_3686_stack, safeAddressMask] at h₀
   have ha := safeRuntime_block_9000_fallthrough (by simp; omega)
     (by rw [hlt]; decide) h₀
-  have h₁ := safeRuntime_block_9010 (by simp; omega) (by jump_dest) ha
+  have h₁ := safeRuntime_block_9010 (by simp; omega) (by exact safeJumpdest rfl rfl) ha
   simp only [safeRuntime_block_9010_stack] at h₁
   have hidx : ((UInt256.shiftLeft (UInt256.ofNat i) (UInt256.ofNat 5) +
       UInt256.ofNat ptr) + UInt256.ofNat 32).toNat = ptr + 32 + 32 * i := by
@@ -63,9 +63,9 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
   by_cases he : p.owners[i] = current
   · have h₂ := safeRuntime_block_3704_taken (by simp; omega)
       (by rw [hword, safeAddressMask, solcAddrMask_clean_left hc, solcAddrMask_clean ho, he]
-          simp [UInt256.eq]; decide) (by jump_dest) h₁
+          simp [UInt256.eq]; decide) h₁
     simp only [safeRuntime_block_3704_taken_stack] at h₂
-    have h₃ := safeRuntime_block_3785 (by simp; omega) (by jump_dest) h₂
+    have h₃ := safeRuntime_block_3785 (by simp; omega) h₂
     exact .inl ⟨safeRuntime_block_9637 (by simp; omega) h₃,
       safeSetupOwnersRepeated evm hl hi hc he⟩
   have h₂ := safeRuntime_block_3704_fallthrough (by simp; omega)
@@ -73,13 +73,13 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
         exact u256_eq_of_ne he) h₁
   simp only [safeRuntime_block_3704_fallthrough_stack, hword, safeAddressMask,
     solcAddrMask_clean_left hc, solcAddrMask_clean ho] at h₂
-  have h₃ := safeRuntime_block_3724 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_3724 (by simp; omega) h₂
   simp only [safeRuntime_block_3724_stack] at h₃
   have hsize : 96 ≤ mem.size := by have := hm.size; omega
   by_cases hv : validOwner σ I p.owners[i]
   · by_cases he0 : ownerLinkAt σ I p.owners[i] = ⟨0⟩
     · obtain ⟨mem₄, aw₄, k₄, C₄, hm₄, hr₄, h₄⟩ := safeCanAddOwnerHeapTrace h₃
-        (by simp; omega) ho hsize hv he0 (by jump_dest)
+        (by simp; omega) ho hsize hv he0 (by exact safeJumpdest rfl rfl)
       obtain ⟨aw₅, k₅, C₅, h₅⟩ := safeSetupOwnersStore evm h₄ hee hacc
         (by omega) hperm (by simp; omega)
       refine .inr ⟨twoWordHashMem current ⟨2⟩ mem₄, aw₅, k₅, C₅,

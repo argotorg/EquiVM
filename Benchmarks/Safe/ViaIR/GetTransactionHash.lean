@@ -30,7 +30,7 @@ theorem safeGetTransactionHashTrace (tx : SafeTransaction)
     (hov : R.length + 21 ≤ 1024) :
     RDret fork safeBytecode g s0 σ (transactionWord I tx).toByteArray := by
   obtain ⟨_, _, _, hr⟩ := safeTransactionHashTrace tx h solcFreePtrMem_mload64
-    (by rw [solcFreePtrMem_size]) (by decide) (by decide) hn hi hd (by simp; omega) (by jump_dest)
+    (by rw [solcFreePtrMem_size]) (by decide) (by decide) hn hi hd (by simp; omega) (by exact safeJumpdest rfl rfl)
   let mem := transactionHashMemory solcFreePtrMem 128 I off tx
   have hm : 128 ≤ mem.size := by
     dsimp only [mem, transactionHashMemory]
@@ -53,7 +53,7 @@ theorem safeGettransactionhashBodyCore
     (g := Sat256.ofUInt256 g) ⟨0xd8d11f78⟩ 20 ⟨2246⟩ hcode hsize hlong hword (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   swap
-  · have h₁ := safeRuntime_block_2246_taken (by simp) hvalue (by jump_dest) hentry
+  · have h₁ := safeRuntime_block_2246_taken (by simp) hvalue hentry
     have hr := safeRuntime_block_589 (by simp) h₁
     exact reEquivSelectorRevert hcode hdispatch hr fun _ ↦ bodyReverts_nonPayable hvalue
   have hdecode := safeRuntime_block_2246_fallthrough (by simp) hvalue hentry

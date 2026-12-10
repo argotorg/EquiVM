@@ -18,7 +18,7 @@ theorem vaultPricePerShare_BodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := pricePerShare_Transition) (pc := UInt256.ofNat 1506)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (fun h => False.elim (by omega)) (vaultReachPricePerShare_Body hcode hsz hsize hsel)
   intro hvalue _ k C rdBody
   have hdec : config.externalABI.decodeCalldata? (pricePerShare_Transition.params.map Param.name)
@@ -33,11 +33,11 @@ theorem vaultPricePerShare_BodyCore {σ σ₀ A I} {g : UInt256}
     simp [locals, evalExprs?, evalExpr?, EvalResult.ofOption, bind, pure, EvalResult.bind]
   have hload : Stele.EVM.transientLoad evm evm.executionEnv.codeOwner ⟨0⟩ = codeOwnerTransientWord I σ ⟨0⟩ :=
     codeOwnerTransientWord_initState _
-  have rd1533 := vaultBlocks.vault_block_1506 (by simp) (by native_decide) rdBody
+  have rd1533 := vaultBlocks.vault_block_1506 (by simp) rdBody
   by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
   · have rdRevert := vaultBlocks.vault_block_1533_taken (by simp)
       (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _
-          rw [hlocked]; decide +kernel) (by native_decide) rd1533
+          rw [hlocked]; decide +kernel) rd1533
     have hrev := vaultBlocks.vault_block_8284 (by simp) rdRevert
     have hsource : ExecTransitionBody fork config contract evm ∅ pricePerShare_Transition.body .reverted :=
       ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hvalue))

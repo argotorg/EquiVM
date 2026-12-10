@@ -52,7 +52,7 @@ theorem modifyLiquidityEventTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rfl
     have rd := poolManagerBlocks.poolManager_block_6084 (R := junk :: R)
       (x11 := UInt256.ofNat 64) (by simp only [List.length_cons]; omega)
-      hperm (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      hperm h
     rw [hs, hm, hfree] at rd
     have hcost := memoryAccessCost_covers aw
       [(paramsPtr, ⟨32⟩), (paramsPtr+UInt256.ofNat 32, ⟨32⟩), (paramsPtr+UInt256.ofNat 64, ⟨32⟩),

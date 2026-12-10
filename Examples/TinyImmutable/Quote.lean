@@ -116,11 +116,8 @@ theorem tinyQuoteX_toDecoder {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨162⟩, ⟨167⟩, solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd148⟩ := hreach
-  have hvalid : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 396) = true := by
-    exact tinyContains396 v
   have h := tinyImmutableBlocks.tinyImmutable_block_148 (immWords := wordsOf (immStore v))
-    (by simp) hvalid rd148
+    (by simp) rd148
   exact ⟨k + 7, C + 23, by
     simpa [tinyImmutableBlocks.tinyImmutable_block_148_stack,
       deployedRuntime] using h⟩
@@ -139,28 +136,22 @@ theorem tinyQuoteX_decoded {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
       ⟨0⟩ :=
     solcDecodeLenCheckOk_4_32 hsz36 hszhi hsize
   obtain ⟨_, _, rd396⟩ := tinyQuoteX_toDecoder (v := v) hreach
-  have hvalid412 : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 412) = true := by
-    exact tinyContains412 v
   have hvalid162 : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
       (UInt256.ofNat 162) = true := by
     exact tinyContains162 v
-  have hvalid220 : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 220) = true := by
-    exact tinyContains220 v
   have rd412 := tinyImmutableBlocks.tinyImmutable_block_396_taken
     (immWords := wordsOf (immStore v)) (by simp) (by
       change UInt256.isZero (UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size)
         ⟨4⟩) ⟨32⟩) ≠ ⟨0⟩
       rw [hslt]
-      decide) hvalid412 rd396
+      decide) rd396
   have rd162 := tinyImmutableBlocks.tinyImmutable_block_412
     (immWords := wordsOf (immStore v))
     (by simp [tinyImmutableBlocks.tinyImmutable_block_396_taken_stack])
     hvalid162 rd412
   have rd220 := tinyImmutableBlocks.tinyImmutable_block_162
     (immWords := wordsOf (immStore v))
-    (by simp [tinyImmutableBlocks.tinyImmutable_block_412_stack]) hvalid220 rd162
+    (by simp [tinyImmutableBlocks.tinyImmutable_block_412_stack]) rd162
   exact ⟨_, _, by
     simpa [tinyImmutableBlocks.tinyImmutable_block_396_taken_stack,
       tinyImmutableBlocks.tinyImmutable_block_412_stack, calldataWord,
@@ -224,16 +215,13 @@ theorem tinyQuoteX_success {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
       (solcSourceWord I) = ⟨1⟩ := by
     rw [tinyOwnerWord_eq_source_of_caller hcaller]
     exact u256_eq_refl (solcSourceWord I)
-  have hvalid358 : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 358) = true := by
-    exact tinyContains358 v
   have rd358 := tinyImmutableBlocks.tinyImmutable_block_220_taken
     (immWords := wordsOf (immStore v)) (by simp) (by
       rw [wordsOf_immStore_owner]
       change UInt256.eq (UInt256.land (EVM.Word.ofNat (↑v.owner : Nat)) solcAddrMask)
         (solcSourceWord I) ≠ ⟨0⟩
       rw [heq]
-      decide) hvalid358 rd220
+      decide) rd220
   have hvalid167 : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
       (UInt256.ofNat 167) = true := by
     exact tinyContains167 v

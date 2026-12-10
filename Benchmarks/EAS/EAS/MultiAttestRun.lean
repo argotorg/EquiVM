@@ -57,7 +57,7 @@ theorem multiAttestFinishRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {
   obtain ⟨a1,j1,D1,r1⟩ := easMultiAttestDone v (by omega) rd
   have hmerge := mergeUIDCallRun (retVar := "__c1$allocation") v
     (by simp only [multiAttestLoopStack,List.length_cons]; omega) hh hlo he hv hfree hsize
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   rcases hmerge with ⟨m2,a2,j2,D2,words,_,hcap,hpre,hwords,hfree2,hcall,r2⟩ | ⟨hcall,hrev⟩
   · let next := allocateNext heap.toNat (32+32*groups.flatten.length)
     let L2 := heapResultLocals L "__c1$allocation" "__c1" "$EAS.freeMemory" (wordListValue words) next

@@ -43,22 +43,22 @@ theorem morphoTransferBoolPrepare {v : MorphoImmutables} {ee : ExecutionEnv} {g 
     cases isFrom
     · obtain ⟨a, k, C, rd⟩ := morphoBlocks.morpho_block_14930_taken_packed
         (immWords := wordsOf (immStore v)) (by omega) hcond
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       dsimp only [morphoBlocks.morpho_block_14930_taken_stack] at rd
       rw [hlen] at rd
       exact ⟨a, k, C, rd⟩
     · obtain ⟨a, k, C, rd⟩ := morphoBlocks.morpho_block_15235_taken_packed
         (immWords := wordsOf (immStore v)) (by omega) hcond
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       dsimp only [morphoBlocks.morpho_block_15235_taken_stack] at rd
       rw [hlen] at rd
       exact ⟨a, k, C, rd⟩
   obtain ⟨a, k, C, rd⟩ := hprep
   cases isFrom
   · exact morphoBlocks.morpho_block_15007_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
   · exact morphoBlocks.morpho_block_15310_packed (immWords := wordsOf (immStore v)) hstack
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
 
 theorem morphoTransferBoolRouteRevert {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {mem out rdata : ByteArray} {aw data : UInt256} {σ : AccountMap}
@@ -102,17 +102,17 @@ theorem morphoTransferBoolRouteOk {v : MorphoImmutables} {ee : ExecutionEnv} {g 
     have hv := hv.resolve_left hn
     obtain ⟨_, a1, k1, C1, rd1⟩ := morphoReturnBoolDecodeOk (by omega) hv
       (returnData_span _ _) (hword hv.1) (by omega)
-      (by cases isFrom <;> rw [morphoPatchedValidJumps v] <;> jump_dest) rd
+      (by cases isFrom <;> exact morphoJumpdest v rfl rfl) rd
     have hout : safeTransferBoolStatus out = calldataWord out 0 := if_neg hn
     rw [← hout] at rd1
     cases isFrom
     · obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_15026_packed
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact ⟨_, _, a2, k2, C2, rd2⟩
     · obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_15329_packed
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact ⟨_, _, a2, k2, C2, rd2⟩
 
 end Benchmarks.Morpho.MorphoBlue

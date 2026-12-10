@@ -26,8 +26,8 @@ theorem safeNonceBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1198 := safeRuntime_block_1187_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1187
-    obtain ⟨_, _, h974⟩ := safeRuntime_block_1198 (by simp) (by jump_dest) h1198
+      (by rw [hvalue]; decide) h1187
+    obtain ⟨_, _, h974⟩ := safeRuntime_block_1198 (by simp) h1198
     have hret := safeReturnWord h974 (by simp)
     have hbody : ExecTransitionBody fork config contract
         (initState σ σ₀ (.ofUInt256 g) A I) ∅ nonceTransition.body

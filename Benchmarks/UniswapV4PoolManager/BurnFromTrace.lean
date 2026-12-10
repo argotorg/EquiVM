@@ -52,22 +52,18 @@ theorem burnFromTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.St
     rw [← hread] at hcheck
     have hmemA : (transferFromAllowanceMemory I sender id (transferFromOperatorMemory I sender mem)).size = 96 :=
       tripleMappingMemory_size _ _ _ _ hmemO
-    have hj972 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 972) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
     by_cases hmax : allowed = maxAllowanceWord
     · rw [if_pos hmax] at hcheck ⊢
       have hbalance := poolManagerBlocks.poolManager_block_1106
-        (by change R.length + 1 + 6 + 2 ≤ 1024; omega) hj972 hcheck
+        (by change R.length + 1 + 6 + 2 ≤ 1024; omega) hcheck
       exact balanceBurnTrace v (by simp only [List.length_cons]; omega) hmemA hI hbalance
     · rw [if_neg hmax] at hcheck ⊢
-      have hjSub : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12269) = true := by
-        rw [deployedRuntime_jumps]; jump_dest
       have hsub := poolManagerBlocks.poolManager_block_1113
-        (by change R.length + 1 + 6 + 4 ≤ 1024; omega) hjSub hcheck
+        (by change R.length + 1 + 6 + 4 ≤ 1024; omega) hcheck
       by_cases hfit : amount.toNat ≤ allowed.toNat
       · rw [if_pos hfit]
         have hjStore : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 1122) = true := by
-          rw [deployedRuntime_jumps]; jump_dest
+          exact poolManagerJumpdest _ rfl rfl
         obtain ⟨ks, Cs, hstore⟩ := checkedSubPass v
           (by simp only [balanceBurnStack, List.length_cons]; omega) hfit hjStore hsub
         by_cases hp : I.perm = false

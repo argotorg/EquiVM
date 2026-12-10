@@ -25,7 +25,7 @@ theorem easRecordPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_7948_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     change AttestationRequestMemoryView mem t3 dataPtr r at hv
     have he : UInt256.land (UInt256.ofNat 18446744073709551615) (memLoad (t3+UInt256.ofNat 32) mem) = r.expirationTime := hv.expiration
     have ha : UInt256.land (UInt256.ofNat 1461501637330902918203684832716283019655932542975) (memLoad t3 mem) =
@@ -36,7 +36,7 @@ theorem easRecordPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨aw',k',C',hr⟩
   | many s1 s2 s3 s4 s5 s6 =>
     obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_10165_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     change AttestationRequestMemoryView mem s6 dataPtr r at hv
     have he : UInt256.land (memLoad (s6+UInt256.ofNat 32) mem) (UInt256.ofNat 18446744073709551615) = r.expirationTime :=
       (u256_land_comm _ _).trans hv.expiration

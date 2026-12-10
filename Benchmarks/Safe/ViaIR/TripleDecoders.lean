@@ -38,7 +38,7 @@ theorem safeDecodeThirdAddressNoncanon {I g s0 σ k C aw mem rdata} {ret : UInt2
     intro heq
     have hclean := u256_sub_eq_zero_iff_eq.mp heq
     exact hcanon (hclean ▸ solcAddrMask_result_canonical _))
-    (by jump_dest) h
+    h
   exact safeRuntime_block_111 (by simp [safeRuntime_block_6996_taken_stack]; omega) h111
 
 
@@ -47,7 +47,7 @@ theorem safeDecodeAddressTripleStart {I g s0 σ k C aw mem rdata} {R : List UInt
     (h : RD fork safeBytecode I g s0 ⟨1203⟩ R mem aw rdata σ k C)
     (hov : R.length + 5 ≤ 1024) :
     ∃ k' C', RD fork safeBytecode I g s0 ⟨6952⟩ (⟨1210⟩ :: R) mem aw rdata σ k' C' := by
-  exact ⟨_, _, safeRuntime_block_1203 (by omega) (by jump_dest) h⟩
+  exact ⟨_, _, safeRuntime_block_1203 (by omega) h⟩
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddressTripleSecond {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -57,8 +57,8 @@ theorem safeDecodeAddressTripleSecond {I g s0 σ k C aw mem rdata} {R : List UIn
     ∃ k' C', RD fork safeBytecode I g s0 ⟨7041⟩
       (⟨1218⟩ :: calldataWord I.calldata 4 :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h6952⟩ := safeDecodeAddressTripleStart h (by omega)
-  obtain ⟨_, _, h1210⟩ := safeDecodeAddress h6952 (by omega) hc (by jump_dest)
-  exact ⟨_, _, safeRuntime_block_1210 (by simp; omega) (by jump_dest) h1210⟩
+  obtain ⟨_, _, h1210⟩ := safeDecodeAddress h6952 (by omega) hc (by exact safeJumpdest rfl rfl)
+  exact ⟨_, _, safeRuntime_block_1210 (by simp; omega) h1210⟩
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddressTripleThird {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -70,8 +70,8 @@ theorem safeDecodeAddressTripleThird {I g s0 σ k C aw mem rdata} {R : List UInt
       (⟨1227⟩ :: calldataWord I.calldata 4 :: calldataWord I.calldata 36 :: R)
       mem aw rdata σ k' C' := by
   obtain ⟨_, _, h7041⟩ := safeDecodeAddressTripleSecond h (by omega) hc0
-  obtain ⟨_, _, h1218⟩ := safeDecodeSecondAddress h7041 (by simp; omega) hc1 (by jump_dest)
-  exact ⟨_, _, safeRuntime_block_1218 (by simp; omega) (by jump_dest) h1218⟩
+  obtain ⟨_, _, h1218⟩ := safeDecodeSecondAddress h7041 (by simp; omega) hc1 (by exact safeJumpdest rfl rfl)
+  exact ⟨_, _, safeRuntime_block_1218 (by simp; omega) h1218⟩
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddressTriple {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -84,7 +84,7 @@ theorem safeDecodeAddressTriple {I g s0 σ k C aw mem rdata} {R : List UInt256}
       (calldataWord I.calldata 68 :: calldataWord I.calldata 4 :: calldataWord I.calldata 36 :: R)
       mem aw rdata σ k' C' := by
   obtain ⟨_, _, h6996⟩ := safeDecodeAddressTripleThird h hov hc0 hc1
-  exact safeDecodeThirdAddress h6996 (by simp; omega) hc2 (by jump_dest)
+  exact safeDecodeThirdAddress h6996 (by simp; omega) hc2 (by exact safeJumpdest rfl rfl)
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddressTripleNoncanon0 {I g s0 σ k C aw mem rdata} {R : List UInt256}

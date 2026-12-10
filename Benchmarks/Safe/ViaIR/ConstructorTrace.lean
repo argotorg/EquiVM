@@ -63,7 +63,7 @@ theorem safeConstructorTraceRevert {σ σ₀ A I} {g : Sat256}
       ⟨0⟩ [] ByteArray.empty ⟨0⟩ ByteArray.empty σ 0 0 := by
     simpa only [ByteArray.append_empty] using RD.initState (σ := σ) (σ₀ := σ₀)
       (g := g) (A := A) hcode
-  have h₁ := safeCreation_block_0_taken (by simp) hv (by jump_dest) h₀
+  have h₁ := safeCreation_block_0_taken (by simp) hv h₀
   have h₂ := safeCreation_block_26 (by simp [safeCreation_block_0_taken_stack]) h₁
   simpa only [ByteArray.append_empty] using h₂
 

@@ -40,7 +40,7 @@ theorem midnightCollateralValidationLoop_funded {credit : Nat} {evm : EVM.State}
     have hc : UInt256.lt (UInt256.ofNat i) (UInt256.ofNat m.collaterals.length) = ⟨0⟩ :=
       ult_zero (by rw [he])
     have rd1 := midnightBlocks.midnight_block_20840_taken (by omega) (by
-      rw [hm.arrayPtr, hm.length, hc]; decide) (by jump_dest) rd
+      rw [hm.arrayPtr, hm.length, hc]; decide) rd
     have hf1 := memoryFundingAt (credit := credit) rd1 (by memory_fund hfund)
     simp only [midnightBlocks.midnight_block_20840_taken_stack, hm.arrayPtr, he] at rd1 hf1
     right

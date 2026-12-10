@@ -680,7 +680,7 @@ theorem clipperReachSalesBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables
       change decode code (selArmJumpiPc (⟨43⟩ : UInt256) 2) = some (.JUMPI, .none)
       clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨162⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨162⟩ : UInt256) (by jump_dest))
     (by simp)
   have h163 := h162.jumpdest
     (by
@@ -784,7 +784,7 @@ theorem clipperReachSalesBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables
       change decode code (selArmJumpiPc (⟨207⟩ : UInt256) 2) = some (.JUMPI, .none)
       clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1161⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1161⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h1161⟩
 
@@ -974,16 +974,8 @@ theorem clipperSalesStructGetterWfPatched (v : ClipperImmutables) {code : ByteAr
 theorem clipperJumpDest6668 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
     (D_J code 0).contains (⟨6668⟩ : UInt256) = true := by
-  apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 7000) hpatch
-  unfold patches patchesFrom offsets immValues
-  simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-  cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-  | none =>
-      simp [hIlk]
-      native_decide
-  | some bs =>
-      simp [hIlk]
-      native_decide
+  rw [clipperPatchedValidJumps hpatch]
+  jump_dest
 
 theorem clipperSalesX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (v : ClipperImmutables) {code : ByteArray}
@@ -1025,7 +1017,7 @@ theorem clipperSalesX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         some (.Push .PUSH2, some (⟨1183⟩, 2))
       clipper_decode)
     (by change decode code (⟨1178⟩ : UInt256) = some (.JUMPI, .none); clipper_decode)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1183⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1183⟩ : UInt256) (by jump_dest))
     (by exact solcDecodeLenCheckOkUnsigned (by simpa using hsz36) hsize)
   have rd1184 := hdecoded.jumpdest
     (by
@@ -1343,7 +1335,7 @@ theorem clipperSalesBody (v : ClipperImmutables) {code : ByteArray}
     obtain ⟨_, _, rd1190⟩ := RD.clipperSalesStructGetter
       (key := key) (ret := (⟨1190⟩ : UInt256)) (R := [clipperSelWord I])
       rd6668 (clipperSalesStructGetterWfPatched v hpatch)
-      (clipperJumpDestBeforeFirstPatch v hpatch (⟨1190⟩ : UInt256) (by native_decide))
+      (clipperJumpDestBeforeFirstPatch v hpatch (⟨1190⟩ : UInt256) (by jump_dest))
       (by simp)
     have hretRaw :
         RDret fork code (Sat256.ofUInt256 g)

@@ -32,7 +32,7 @@ theorem cometTransferInCall {v : CometWithExtendedAssetListImmutables}
   · obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_13340_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
       (by rw [hc]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨none, .codeMissing (by simpa only [hs.accounts] using hc),
       cometRevert1410 (by change R.length + 4 + 2 ≤ 1024; omega) r1⟩
   · obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_13340_fallthrough

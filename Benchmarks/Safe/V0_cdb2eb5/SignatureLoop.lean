@@ -51,7 +51,7 @@ theorem safeSignatureLoop (fuel : Nat) (p : SignatureInput) (evm : EVM.State)
       have hlt : UInt256.lt (UInt256.ofNat i) p.required = ⟨0⟩ :=
         ult_zero (by rw [ulit_toNat' i hib, hcount]; omega)
       have h₁ := safeRuntime_block_2094_taken (by simp; omega)
-        (by rw [hlt]; decide) (by jump_dest) h
+        (by rw [hlt]; decide) h
       obtain ⟨aw', k', C', h₂⟩ := safeRuntime_block_2696_packed (by omega) hret h₁
       refine .inr ⟨f, evm, σ, mem, ptr, aw', rdata, k', C', .whileFalse ?_, hee, hacc, hworld,
         h₂, hm, hf, hz, Nat.le_refl _, by omega, by omega, MemoryPreserves.refl _ _ _⟩

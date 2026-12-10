@@ -126,7 +126,7 @@ theorem easEncodeAttestationHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have hs : (src+UInt256.ofNat n).toNat = src.toNat+n := uadd_word_ofNat_toNat src n (by omega)
     exact memLoad_of_prefix hp _ (by rw [hs]; omega) (by rw [hs]; omega) (by rw [hs]; omega)
   obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_4628_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by simp only [List.length_cons]; omega) rd1
   change RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat 4435)
     (easBlocks.eas_block_4628_stack (mem := m) (x0 := dst) (x1 := UInt256.ofNat 192)
       (x2 := UInt256.land (memLoad (src+UInt256.ofNat 192) mem) (UInt256.ofNat (2^160-1)))

@@ -31,7 +31,7 @@ theorem currencyBalanceWordTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
   have hnword : accountWord currency ≠ ⟨0⟩ := fun he => hn ((accountWord_eq_iff currency ⟨0⟩ (by decide)).2 he)
   have rd1 := poolManagerBlocks.poolManager_block_14994_taken (by simp; omega)
     (by change UInt256.land solcAddrMask currencyWord ≠ ⟨0⟩; rw [hclean]; exact hnword)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _ (UInt256.land solcAddrMask currencyWord :: ret :: R) _ _ _ _ _ _ at rd1
   rw [hclean] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := poolManagerBlocks.poolManager_block_15026_packed (by simp; omega) rd1

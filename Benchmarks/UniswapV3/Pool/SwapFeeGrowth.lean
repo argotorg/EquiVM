@@ -60,7 +60,7 @@ theorem swapFeeGrowthX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       rw [u256_add_comm]
       exact SwapIterationMemory.load_fee hd (by change _ < 2 ^ 256; omega)
     have r2 := uniswapV3Pool_block_3594 (immWords := wordsOf (immStore v))
-      (by omega) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+      (by omega) r1
     simp only [uniswapV3Pool_block_3594_stack, hl', hfee, solcMask128, hc] at r2
     simp only [solcShift128] at r2
     have hm2 := hm1.expand32 (UInt256.ofNat 192 + q) hbq
@@ -72,7 +72,7 @@ theorem swapFeeGrowthX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     simp only [hpos, decide_true] at he
     rcases fullMathInternalX (v := v) d.feeAmount (UInt256.ofNat (2 ^ 128)) s.liquidity
         frame evm swapFeeGrowthArgs "__c11" hf (evalSwapFeeGrowthArgs s d hstate hstep) r2
-        (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+        (by exact uniswapV3PoolJumpdest v rfl rfl)
         (by change R.length + 2 + 16 ≤ 1024; omega) with
       ⟨hex, hr⟩ | ⟨hex, k3, C3, hC3, r3⟩
     · exact Or.inl ⟨ExecStmt.iteTrue he (ExecBlock.consRevert hex), hr⟩
@@ -90,7 +90,7 @@ theorem swapFeeGrowthX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have hz : s.liquidity = ⟨0⟩ := u256_inj (by change s.liquidity.toNat = 0; omega)
     have r1 := uniswapV3Pool_block_3574_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hl, solcMask128, hc, hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     refine Or.inr ⟨?_, mem, _, k + 14,
       C + (47 + memExpansionCost aw (p + UInt256.ofNat 192) ⟨32⟩),
       ?_, r1, hm1, ?_, hd, MemoryPrefix.refl _ _, hmono1⟩

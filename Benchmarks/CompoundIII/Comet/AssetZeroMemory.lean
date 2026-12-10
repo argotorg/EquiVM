@@ -66,12 +66,12 @@ theorem cometAllocateAssetZero {v : CometWithExtendedAssetListImmutables}
       (assetZeroMemory mem ptr) aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_7039
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_7039_stack,
     show memLoad (UInt256.ofNat 64) mem = ptr from hfree] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometAllocateBounded (v := v) (bound := 8)
     (by change R.length + 2 + 6 ≤ 1024; omega) (by decide) hptr
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   rw [show allocationEnd ptr (UInt256.ofNat 256) = ptr + ⟨256⟩ from allocationEnd_256 ptr] at r2
   have r3 := cometWithExtendedAssetList_block_7055
     (immWords := wordsOf (immStore v)) hstack hret r2

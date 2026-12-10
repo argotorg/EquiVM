@@ -131,7 +131,7 @@ theorem midnightSlashCredit {I : ExecutionEnv} {g : Sat256} {s0 : State}
           show (⟨0⟩ : UInt256).toNat = 0 from rfl,
           show (UInt256.ofNat 32).toNat = 32 from rfl,
           wordAt0_fold, twoWordHash_fold, hh0, hh1]
-        exact hc) (by jump_dest) rd
+        exact hc) rd
     simp only [midnightBlocks.midnight_block_22775_taken_stack,
       midnightBlocks.midnight_block_22775_taken_memory,
       addressMask_computed, solcAddrMask_clean hcanon, uint128Mask_computed,
@@ -139,7 +139,7 @@ theorem midnightSlashCredit {I : ExecutionEnv} {g : Sat256} {s0 : State}
       show (UInt256.ofNat 32).toNat = 32 from rfl,
       wordAt0_fold, twoWordHash_fold, hh0, hh1] at rd1
     have rd2 := midnightBlocks.midnight_block_23108 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd1
+      simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_23108_stack, uint128Mask_computed] at rd2
     dsimp only [w1] at hlast
     simp only [slashCredit, positionSlashMemory, hlast, if_false]

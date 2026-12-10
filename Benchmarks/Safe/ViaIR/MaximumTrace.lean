@@ -22,8 +22,8 @@ theorem safeMaximumTrace {I g s0 σ k C aw mem rdata} {a b saved : UInt256} {R :
   by_cases hlt : a.toNat < b.toNat
   · have he : UInt256.lt a b = ⟨1⟩ := ult_one hlt
     have h₁ := safeRuntime_block_4612_taken (by simp; omega)
-      (by rw [he]; decide) (by jump_dest) h
-    have h₂ := safeRuntime_block_5446 (by simp; omega) (by jump_dest) h₁
+      (by rw [he]; decide) h
+    have h₂ := safeRuntime_block_5446 (by simp; omega) h₁
     have hw : maximumWord a b = b := by
       rw [maximumWord, max_eq_right (le_of_lt hlt), u256_ofNat_toNat]
     exact ⟨_, _, by simpa only [safeRuntime_block_5446_stack, hw] using h₂⟩

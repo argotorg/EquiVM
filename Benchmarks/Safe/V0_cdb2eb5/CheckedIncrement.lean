@@ -22,7 +22,7 @@ theorem safeIncrementTrace {I g s0 σ k C aw mem rdata} {value ret : UInt256}
     rw [uadd_word_ofNat_toNat value 1 hno] at hv
     change value.toNat + 1 = 0 at hv
     omega
-  have h₁ := safeRuntime_block_11030_taken (by simp; omega) hn (by jump_dest) h
+  have h₁ := safeRuntime_block_11030_taken (by simp; omega) hn h
   have h₂ := safeRuntime_block_11047 (by omega) hret h₁
   simp only [safeRuntime_block_11047_stack] at h₂
   have he : UInt256.ofNat 1 + value = value + (⟨1⟩ : UInt256) := by
@@ -46,7 +46,7 @@ theorem safeIncrementOverflow {I g s0 σ k C aw mem rdata} {value : UInt256}
   have h₁ := safeRuntime_block_11030_fallthrough (by omega) hn h
   have h₂ := safeRuntime_block_11040
     (by simp only [safeRuntime_block_11030_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) h₁
+    h₁
   exact safeRuntime_block_11010
     (by simp only [safeRuntime_block_11040_stack, safeRuntime_block_11030_fallthrough_stack,
       List.length_cons]; omega) h₂

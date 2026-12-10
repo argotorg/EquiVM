@@ -32,11 +32,11 @@ theorem hookBaseValidTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [hookBaseValid, if_pos hz]
     exact ⟨_, _, rd2⟩
   · have rd1 := poolManagerBlocks.poolManager_block_14838_taken (by simp only [List.length_cons]; omega)
-      (fun he => hz (hhclean.symm.trans he)) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (fun he => hz (hhclean.symm.trans he)) h
     have hcomm := u256_land_comm (UInt256.ofNat 16383) hook
     by_cases hn : UInt256.land hook (UInt256.ofNat 16383) = ⟨0⟩
     · have rd2 := poolManagerBlocks.poolManager_block_14879_taken (by simp only [List.length_cons]; omega)
-        (by rw [hcomm, hn]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        (by rw [hcomm, hn]; decide) rd1
       have rd3 := poolManagerBlocks.poolManager_block_14896 (by omega) hret rd2
       simp only [poolManagerBlocks.poolManager_block_14896_stack, hfclean, wordEqualBool] at rd3
       simp only [hookBaseValid, if_neg hz, hn, ne_eq, not_true_eq_false, decide_false, Bool.false_or]

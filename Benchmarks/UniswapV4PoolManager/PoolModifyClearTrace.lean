@@ -40,7 +40,7 @@ theorem poolModifyClearLowerExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     exact ⟨hI, rfl, _, _, rd1⟩
   | true =>
     have rd1 := poolManagerBlocks.poolManager_block_6620_taken (by omega) (by rw [hfl]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_6620_taken_stack] at rd1
     have hc := tickClearLowerExactResultTrace (poolModifyClearAliasFrame f id false) v
       (by simp only [List.length_cons]; omega) hI hm hl rd1
@@ -51,7 +51,7 @@ theorem poolModifyClearLowerExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     | none =>
       obtain ⟨hIpost, hσpost, k2, C2, rd2⟩ := ht
       have rd3 := poolManagerBlocks.poolManager_block_6725 (by simp only [List.length_cons]; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact ⟨hIpost, hσpost, _, _, rd3⟩
 
 theorem poolModifyClearLowerTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
@@ -94,7 +94,7 @@ theorem poolModifyClearUpperExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     have rd1 := poolManagerBlocks.poolManager_block_6629_taken
       (by simp only [poolModifyClearMiddleStack, poolModifyFeesOutputStack, List.tail_cons, List.length_cons]; omega)
       (by change memLoad (ptr+UInt256.ofNat 64) mem ≠ UInt256.ofNat 0; rw [hfu]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_6629_taken_stack] at rd1
     have hc := tickClearUpperExactResultTrace (poolModifyClearAliasFrame f id true) v
       (by simp only [List.length_cons]; omega) hI hm hu rd1
@@ -105,7 +105,7 @@ theorem poolModifyClearUpperExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm :
     | none =>
       obtain ⟨hIpost, hσpost, k2, C2, rd2⟩ := ht
       have rd3 := poolManagerBlocks.poolManager_block_6681 (by simp only [List.length_cons]; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact ⟨hIpost, hσpost, _, _, rd3⟩
 
 theorem poolModifyClearUpperTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}

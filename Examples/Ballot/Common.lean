@@ -2,6 +2,7 @@ import Reasoning.ABIViews
 import Reasoning.WordArithmetic
 import Reasoning.EVMWord
 import Examples.Ballot.Bytecode
+import Examples.Ballot.Selectors
 import Reasoning.ABI
 import Reasoning.Dispatch
 import Reasoning.Memory

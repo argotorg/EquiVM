@@ -18,7 +18,7 @@ theorem safeReturnWordFromMem {I g s0 σ k C aw rdata} {v : UInt256}
     (hptr' : memLoad (UInt256.ofNat 64) (v.toByteArray.write 0 mem 128 32) = ⟨128⟩)
     (hread : (v.toByteArray.write 0 mem 128 32).readWithPadding 128 32 = v.toByteArray) :
     RDret fork safeBytecode g s0 σ v.toByteArray := by
-  have h771 := safeRuntime_block_974 hov (by jump_dest) h
+  have h771 := safeRuntime_block_974 hov h
   simp only [safeRuntime_block_974_stack, safeRuntime_block_974_memory, hptr,
     show (⟨128⟩ : UInt256).toNat = 128 by rfl] at h771
   have hret := safeRuntime_block_771 hov h771

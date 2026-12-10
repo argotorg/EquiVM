@@ -37,11 +37,11 @@ theorem cometAllocateTotalsCollateral {v : CometWithExtendedAssetListImmutables}
         (totalsCollateralAllocatedMemory mem ptr (solcSlotWordAt slot σ ee)) aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_13650
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_13650_stack, hfree] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometAllocateBounded (v := v) (bound := 2)
     (by change R.length + 3 + 6 ≤ 1024; omega) (by decide) hb
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   obtain ⟨k3, C3, r3⟩ := cometWithExtendedAssetList_block_13665
     (immWords := wordsOf (immStore v)) (by omega) hret r2
   rw [totalsCollateralLoad_memory] at r3

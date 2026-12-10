@@ -49,7 +49,7 @@ theorem midnightLiquidateLoanTransfer {I : ExecutionEnv} {g : UInt256} {s0 evm :
       RDret fork midnightBytecode (Sat256.ofUInt256 g) s0 evm'.accountMap
         (wordArrayBytes [seized, repaid]) := by
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_5773 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_5773 (by omega) rd
   simp only [midnightBlocks.midnight_block_5773_stack] at rd1
   obtain ⟨k2, C2, hc2, rd2⟩ := midnightCalldataAddressDirectRead
     (R := [UInt256.ofNat payer.val, ⟨5803⟩, x0, x1, x2, x3, x4,
@@ -59,8 +59,7 @@ theorem midnightLiquidateLoanTransfer {I : ExecutionEnv} {g : UInt256} {s0 evm :
   have hf2 := hh.funding.mono (show C ≤ C2 by omega)
   have rd3 := midnightBlocks.midnight_block_5791
     (R := [⟨5803⟩, x0, x1, x2, x3, x4, UInt256.ofNat payer.val] ++ R)
-    (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    (by jump_dest) rd2
+    (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) rd2
   have hf3 := memoryFundingAt (credit := transferHeapCredit root) rd3 (by memory_fund hf2)
   have hh3 : TransferHeap mem (M aw ⟨608⟩ ⟨32⟩) root _ :=
     { hh with

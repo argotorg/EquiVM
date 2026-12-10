@@ -49,7 +49,7 @@ theorem morphoLiquidateEvent {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat
       (liquidateEventMem mem fp assets shares seized badAssets badShares) aw' out σ k' C' := by
   intro h
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2574_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 13 ≤ 1024; omega) hperm (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 13 ≤ 1024; omega) hperm h
   dsimp only [morphoBlocks.morpho_block_2574_stack, morphoBlocks.morpho_block_2574_memory] at rd1
   rw [hm.free] at rd1
   have hadd (n : Nat) (hn : n ≤ 128) : (fp + UInt256.ofNat n).toNat = fp.toNat + n :=

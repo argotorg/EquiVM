@@ -29,9 +29,9 @@ theorem midnightCollateralCalldataLoopStep {I : ExecutionEnv} {g : Sat256} {s0 :
         aw' rdata σ k' C') := by
   have hc : UInt256.lt head finish = ⟨1⟩ := ult_one (by omega)
   have rd1 := midnightBlocks.midnight_block_18726_taken (by omega)
-    (by rw [hc]; decide) (by jump_dest) rd
+    (by rw [hc]; decide) rd
   have rd2 := midnightBlocks.midnight_block_18793 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd1
+    simp only [List.length_cons]; omega) rd1
   simp only [midnightBlocks.midnight_block_18793_stack] at rd2
   rcases midnightCollateralCalldata (by simp only [List.length_cons]; omega)
       hhead hsize hfree hptr (by jump_dest) rd2 with
@@ -41,7 +41,7 @@ theorem midnightCollateralCalldataLoopStep {I : ExecutionEnv} {g : Sat256} {s0 :
   · right; right
     refine ⟨hfit, hcanon, ?_⟩
     have rd4 := midnightBlocks.midnight_block_18808 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd3
+      simp only [List.length_cons]; omega) rd3
     exact ⟨_, _, _, rd4⟩
 
 end Benchmarks.Midnight

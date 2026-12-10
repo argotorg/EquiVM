@@ -37,7 +37,7 @@ theorem flashStartX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases hp : ee.perm = true
     · obtain ⟨hsLocked, kDelegate, CDelegate, rdDelegate⟩ := flashLockX (v := v) rdLock hs hp (by omega)
       rcases noDelegateCallX (v := v) rdDelegate
-          (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by omega) with
+          (by exact uniswapV3PoolJumpdest v rfl rfl) (by omega) with
         ⟨rdBad, hdelegate⟩ | ⟨hself, kLiq, CLiq, rdLiq⟩
       · exact Or.inl ⟨rdBad, flashRevertsDelegate (hperm := (congrArg ExecutionEnv.perm hs.env).trans hp) v evm a hwv hunlockedSource
           (by rw [hs.env]; exact hdelegate)⟩

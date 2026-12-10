@@ -36,14 +36,14 @@ theorem midnightSlashCreditArithmetic_mono {I : ExecutionEnv} {g : Sat256} {s0 :
   simp only [midnightBlocks.midnight_block_22893_fallthrough_stack,
     uint128Mask_computed] at rd1
   have rd2 := midnightBlocks.midnight_block_22917 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd1
+    simp only [List.length_cons]; omega) rd1
   simp only [midnightBlocks.midnight_block_22917_stack, uint128Mask_computed,
     uint128Mask_clean hloss, show UInt256.land (UInt256.sub uint128Mask lastLoss) uint128Mask =
       UInt256.sub uint128Mask lastLoss from uint128Mask_clean (complement128_lt (by omega))] at rd2
   obtain ⟨k3, C3, hc3, rd3⟩ := midnightCheckedMul_mono (by simp only [List.length_cons]; omega)
     (uint128_product_bound hcredit hloss) (by jump_dest) rd2
   have rd4 := midnightBlocks.midnight_block_6721 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd3
+    simp only [List.length_cons]; omega) rd3
   have hnz : complement128 lastLoss ≠ ⟨0⟩ := by
     intro hz
     have hp := complement128_pos hlast

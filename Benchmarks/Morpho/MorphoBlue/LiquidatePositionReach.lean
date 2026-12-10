@@ -32,7 +32,7 @@ theorem morphoLiquidatePositionReachCast (hstack : R.length + 30 ≤ 1024)
     ∃ k' C', RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat 15480)
       ([shares, UInt256.ofNat 2115] ++ liquidateUpdateTail id assets seized shares srcOff len R) mem aw out σ k' C' := by
   exact ⟨_, _, morphoBlocks.morpho_block_2105 (immWords := wordsOf (immStore v))
-    (by change R.length + 2 + 9 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h⟩
+    (by change R.length + 2 + 9 ≤ 1024; omega) h⟩
 
 theorem morphoLiquidatePositionReachSub (hstack : R.length + 30 ≤ 1024)
     (ha : account.toNat < EVM.addressModulus) (haccount : calldataWord ee.calldata 164 = account)
@@ -43,7 +43,7 @@ theorem morphoLiquidatePositionReachSub (hstack : R.length + 30 ≤ 1024)
         liquidatePositionStoreTail σ ee id assets seized shares account srcOff len R)
       (supplyPositionMem id account mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2115_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 3 + 12 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 3 + 12 ≤ 1024; omega) h
   have haddr : UInt256.land (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 164).toNat 32))
       (UInt256.ofNat 1461501637330902918203684832716283019655932542975) = account := by
     change UInt256.land (calldataWord ee.calldata 164) solcAddrMask = account
@@ -74,7 +74,7 @@ theorem morphoLiquidatePositionStore (hstack : R.length + 30 ≤ 1024) (hperm : 
       ([shares, UInt256.ofNat 2249, UInt256.ofNat 2342] ++ liquidateMarketTail id assets seized shares srcOff len R)
       mem aw' out (storePositionPackedAccounts σ ee id account false value) k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2197_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 7 + 6 ≤ 1024; omega) hperm (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 7 + 6 ≤ 1024; omega) hperm h
   change RD fork _ _ _ _ _ _ _ _ _
     (sstoreAccountMap ee.codeOwner σ (positionSlot id account + UInt256.ofNat 1)
       (UInt256.lor (UInt256.land (solcSlotWordAt (positionSlot id account + UInt256.ofNat 1) σ ee)

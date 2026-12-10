@@ -550,7 +550,7 @@ theorem erc20ApproveX_shortarg {σ σ₀ A I} {g : Sat256}
     raw push4 approveSelectorWord (by vyper_erc20_approve_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩, jumpiNT (by native_decide),
     push1 ⟨68⟩, calldatasize, lt, callvalue, or, push2 ⟨801⟩,
-    jumpiT (by rw [hwv, hsizeGuard68]; decide) (by vyper_erc20_approve_decode)]
+    jumpiT (by rw [hwv, hsizeGuard68]; decide) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by norm_num)
 
@@ -576,7 +576,7 @@ theorem erc20ApproveX_noncanon_spender {σ σ₀ A I} {g : Sat256}
     push1 ⟨4⟩, calldataload, dup1, push1 ⟨160⟩, shr, push2 ⟨801⟩,
     jumpiT (by
       simp [approveSpenderWord, calldataWord]
-      exact hcanonSpenderGuard) (by vyper_erc20_approve_decode)]
+      exact hcanonSpenderGuard) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
@@ -628,7 +628,7 @@ theorem erc20X_approveReach {σ σ₀ A I} {g : Sat256}
       mem_cost
       approveDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_approve_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_approve_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20Dispatch_approve {cd : ByteArray}
     (hsel : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == cd.extract 0 4) = true) :

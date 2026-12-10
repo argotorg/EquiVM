@@ -18,7 +18,7 @@ theorem vaultLend_aprBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := lend_aprTransition) (pc := UInt256.ofNat 1107)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (fun h => False.elim (by omega)) (vaultReachLend_aprBody hcode hsz hsize hsel)
   intro hvalue _ k C rdBody
   have hdec : config.externalABI.decodeCalldata? (lend_aprTransition.params.map Param.name)
@@ -31,7 +31,7 @@ theorem vaultLend_aprBodyCore {σ σ₀ A I} {g : UInt256}
   by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
   · have rdRevert := vaultBlocks.vault_block_1107_taken (by simp)
       (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _
-          rw [hlocked]; decide +kernel) (by native_decide) rdBody
+          rw [hlocked]; decide +kernel) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp) rdRevert
     have hsource (locals : Store) := vaultLockedBodyReverts (fork := fork) (initState σ σ₀ (Sat256.ofUInt256 g) A I) locals
       [.internalCall "lend_apr_body" [] "__r", .return [.var "__r"]] hvalue

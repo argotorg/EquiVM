@@ -32,7 +32,7 @@ theorem safeCheckedAddOverflow {I g s0 σ k C aw mem rdata} {a b ret : UInt256}
     rw [u256_add_comm a b]
     exact checkedAddOverflowGt a b hover
   have h₁ := safeRuntime_block_8914_taken (by simp; omega)
-    (by rw [hcond]; decide) (by jump_dest) h
+    (by rw [hcond]; decide) h
   exact safeRuntime_block_7511 (by
     simp only [safeRuntime_block_8914_taken_stack, List.length_cons]; omega) h₁
 
@@ -73,7 +73,7 @@ theorem safeAdd32Overflow {I g s0 σ k C aw mem rdata} {a ret : UInt256}
     rw [u256_add_comm a]
     exact checkedAddOverflowGt a (UInt256.ofNat 32) hover
   have h₁ := safeRuntime_block_8900_taken (by simp; omega)
-    (by rw [hcond]; decide) (by jump_dest) h
+    (by rw [hcond]; decide) h
   exact safeRuntime_block_7511 (by
     simp only [safeRuntime_block_8900_taken_stack, List.length_cons]; omega) h₁
 

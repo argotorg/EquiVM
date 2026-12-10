@@ -62,7 +62,7 @@ theorem uniswapBurnAfterUpdateRuntimeReturns {g : Sat256} {s0 : State} {I : Exec
     cases fee <;> simp only [uniswapKLastIfFeeState, Bool.false_eq_true, ↓reduceIte,
       mintKLastUpdatedState, storageStore_executionEnv, henv]
   obtain ⟨_, _, rd5006⟩ := RD.uniswapBurnEmitEvent rd4933 hin hlo hgap hfit haw hcover hread hperm (by omega)
-  obtain ⟨_, _, rd1201⟩ := RD.uniswapBurnUnlockAndJump rd5006 hperm (by native_decide) (by omega)
+  obtain ⟨_, _, rd1201⟩ := RD.uniswapBurnUnlockAndJump rd5006 hperm (by jump_dest) (by omega)
   have hsLog := (pairDynamicMem_sizes ptr amount0 amount1 hgap (by omega)).2
   have hgLog : ptr.toNat - (pairDynamicMem mem ptr amount0 amount1).size < USize.size := by
     rw [hsLog]

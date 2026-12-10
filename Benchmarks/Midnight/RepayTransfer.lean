@@ -49,7 +49,7 @@ theorem midnightRepayTransfer {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
       ExecBlock fork config frame evm (repayTransition.body.drop 12) (.ok frame' evm') ∧
       RDret fork midnightBytecode (Sat256.ofUInt256 g) s0 evm'.accountMap ByteArray.empty := by
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_10100 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10100 (by omega) rd
   have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (by transfer_budget hb)
   have hclean : UInt256.land (UInt256.ofNat m.loanToken.val) solcAddrMask =
       UInt256.ofNat m.loanToken.val := addressWord_val_clean m.loanToken

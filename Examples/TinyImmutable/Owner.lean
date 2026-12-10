@@ -44,11 +44,8 @@ theorem tinyOwnerX {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
   have rd106 : RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨106⟩
       [EVM.Word.ofNat (↑v.owner : Nat), ⟨106⟩, solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ (k + 5) (C + 18) := by
-    have hvalid : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-        (UInt256.ofNat 106) = true := by
-      exact tinyContains106 v
     have h := tinyImmutableBlocks.tinyImmutable_block_67 (immWords := wordsOf (immStore v))
-      (by simp) hvalid rd67
+      (by simp) rd67
     simpa [tinyImmutableBlocks.tinyImmutable_block_67_stack, wordsOf_immStore_owner, wordsOf_immStore_scale,
       deployedRuntime] using h
   have hret := RD.tinyBlocksReturnAddress106 (v := v) (R := [solcSelectorWord I]) rd106

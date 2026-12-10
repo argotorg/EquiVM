@@ -53,10 +53,6 @@ theorem poolManagerProtocolFeeControllerBodyCore {σ σ₀ A I} {g : UInt256} (v
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2350⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 816) = true := by
-    rw [poolManagerPatchedValidJumpsRuntime v]
-    jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_2350_fallthrough (by simp) hwv rdEntry
     by_cases hhi : I.calldata.size < calldataLimit
@@ -74,10 +70,10 @@ theorem poolManagerProtocolFeeControllerBodyCore {σ σ₀ A I} {g : UInt256} (v
         (returnEquiv_of_encode (solcAddressReturnEncoding (addrTy := .elem .address) rfl _))
     · have hguard := viaIRStaticLenCheckHuge (words := 0) (Nat.le_of_not_gt hhi) hsize (by decide)
       have rdRevert := poolManagerBlocks.poolManager_block_2356_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
       exact (emptyRevert v (by simp) rdRevert).reEquivExecutionRevert hcode hd hdec
         (calldataSizeBodyReverts (rest := [.return [.storage {base := "protocolFeeController"}]]) hwv hhi)
-  · have rdRevert := poolManagerBlocks.poolManager_block_2350_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_2350_taken (by simp) hwv rdEntry
     exact (emptyRevert v (by simp) rdRevert).reEquivExecutionRevert hcode hd hdec
       (bodyReverts_nonPayable hwv)
 

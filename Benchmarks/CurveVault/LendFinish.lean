@@ -40,7 +40,7 @@ theorem vaultLendFinish {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have rdFail := vaultBlocks.vault_block_1369_taken (by omega)
       (by rw [hmp]; change UInt256.gt (UInt256.sub vaultLendScale (memLoad (UInt256.ofNat 320) mem1)) vaultLendScale ≠ _
           rw [hp1, u256_sub_underflow_gt _ _ hlt]
-          decide +kernel) (by native_decide) h
+          decide +kernel) h
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1369_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨ExecStmt.returnRevert ?_, hrev⟩
@@ -68,7 +68,7 @@ theorem vaultLendFinish {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     exact Or.inl ⟨ExecStmt.return (evalExprs?_singleton (evalExpr_div_uint256_ok
       (evalExpr_mul256_ok hgEval hsubEval rfl hmul) hscale (by decide +kernel) rfl)), hret⟩
   · have hover : UInt256.size ≤ gross.toNat * (UInt256.sub vaultLendScale pct).toNat := by omega
-    have rdFail := vaultBlocks.vault_block_1413_taken hstack (mulCheck_overflow _ _ hover) (by native_decide) rd1413
+    have rdFail := vaultBlocks.vault_block_1413_taken hstack (mulCheck_overflow _ _ hover) rd1413
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1413_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨ExecStmt.returnRevert ?_, hrev⟩

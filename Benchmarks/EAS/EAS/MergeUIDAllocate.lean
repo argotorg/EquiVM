@@ -20,9 +20,9 @@ theorem easMergeUIDAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (¬ (len.toNat ≤ 2^64-1 ∧ (allocateNext heap.toNat (32+32*len.toNat) ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat (32+32*len.toNat))) →
       RDrev fork (deployedRuntime v) g s0) := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_11975_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   have hr := easWordArrayAllocate v (by simp only [List.length_cons]; omega) hh hfree hcd
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   constructor
   · intro hv
     rw [if_pos hv.1,if_pos hv.2] at hr

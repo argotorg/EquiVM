@@ -35,7 +35,7 @@ theorem morphoReturnDataEmpty {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
       (UInt256.ofNat 96 :: R) mem aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_14548_taken
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 2 ≤ 1024; omega)
-    (by rw [hout]; decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by rw [hout]; decide) h
   exact morphoBlocks.morpho_block_14637_packed
     (immWords := wordsOf (immStore v)) (by omega) hvalid rd1
 
@@ -57,7 +57,7 @@ theorem morphoReturnDataOversize {v : MorphoImmutables} {ee : ExecutionEnv} {g :
   have rd2 := morphoBlocks.morpho_block_14555_taken
     (immWords := wordsOf (immStore v)) hstack
     (by rw [ugt_one (by rw [UInt256.toNat_ofNat_of_lt hb]; change 18446744073709551615 < out.size; omega)]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact morphoBlocks.morpho_block_6709 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 2 ≤ 1024; omega) rd2
 
@@ -84,7 +84,7 @@ theorem morphoReturnDataPrepare {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
     (ugt_zero (by rw [UInt256.toNat_ofNat_of_lt hsize]; change out.size ≤ 18446744073709551615; omega)) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_14572_packed
     (immWords := wordsOf (immStore v)) hstack
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   dsimp only [morphoBlocks.morpho_block_14572_stack,
     morphoBlocks.morpho_block_14555_fallthrough_stack] at rd3
   rw [hfree, returnReserveSize_solc,
@@ -116,7 +116,7 @@ theorem morphoReturnDataCopy {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoReturnDataPrepare hb hn hfree hstack h
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoAllocDynamicExact _
     (by change R.length + 3 + 5 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by omega) (by omega) rd1
+    (morphoJumpdest v rfl rfl) (by omega) (by omega) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_14625_packed
     (immWords := wordsOf (immStore v)) (by omega)
     (by change 0 + out.size % UInt256.size ≤ out.size; simpa only [Nat.zero_add] using Nat.mod_le out.size UInt256.size)

@@ -11,7 +11,7 @@
  auctionConstructorBodyCore._native.native_decide.ax_1_17,
  auctionConstructorBodyCore._native.native_decide.ax_1_18,
  auctionConstructorBodyCore._native.native_decide.ax_1_19,
- auctionConstructorBodyCore._native.native_decide.ax_1_20,
+ auctionConstructorBodyCore._native.native_decide.ax_1_21,
  auctionConstructorBodyCore._native.native_decide.ax_1_22,
  auctionConstructorBodyCore._native.native_decide.ax_1_23,
  auctionConstructorBodyCore._native.native_decide.ax_1_24,
@@ -22,8 +22,6 @@
  auctionConstructorBodyCore._native.native_decide.ax_1_29,
  auctionConstructorBodyCore._native.native_decide.ax_1_3,
  auctionConstructorBodyCore._native.native_decide.ax_1_30,
- auctionConstructorBodyCore._native.native_decide.ax_1_31,
  auctionConstructorBodyCore._native.native_decide.ax_1_5,
  auctionConstructorBodyCore._native.native_decide.ax_1_7,
- auctionConstructorBodyCore._native.native_decide.ax_1_8,
- auctionCreationValidJumps._native.native_decide.ax_1_1]
+ auctionConstructorBodyCore._native.native_decide.ax_1_8]

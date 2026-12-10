@@ -34,7 +34,7 @@ theorem safePaymentReceiverTrace (p : PaymentInput) {I g s0 σ k C aw mem rdata}
   by_cases hz : p.refundReceiver = EVM.address 0
   · have hw : UInt256.ofNat p.refundReceiver.val = ⟨0⟩ := by rw [hz]; rfl
     have h₁ := safeRuntime_block_7898_taken (by omega)
-      (by rw [hw]; decide) (by jump_dest) h
+      (by rw [hw]; decide) h
     simp only [safeRuntime_block_7898_taken_stack] at h₁
     have h₂ := safeRuntime_block_7921 (by simp; omega) h₁
     have h₃ := transactionEnvRead .origin h₂ (by native_decide) (by simp; omega)
@@ -48,7 +48,7 @@ theorem safePaymentReceiverTrace (p : PaymentInput) {I g s0 σ k C aw mem rdata}
     have h₁ := safeRuntime_block_7898_fallthrough (by omega)
       (by rw [safeAddressMask, solcAddrMask_clean hc]; exact isZero_eq_zero_of_ne hw) h
     simp only [safeRuntime_block_7898_fallthrough_stack] at h₁
-    have h₂ := safeRuntime_block_7916 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_7916 (by simp; omega) h₁
     exact ⟨_, _, by simpa only [safeRuntime_block_7916_stack, PaymentInput.receiver, hz,
       ite_false] using h₂⟩
 
@@ -69,7 +69,7 @@ theorem safePaymentNativePriceTrace (p : PaymentInput) {I g s0 σ k C aw mem rda
   simp only [TransactionEnvField.word] at h₂
   by_cases hp : p.gasPrice.toNat < (UInt256.ofNat I.gasPrice).toNat
   · have h₃ := safeRuntime_block_7944_taken (by simp; omega)
-      (by rw [ult_one hp]; decide) (by jump_dest) h₂
+      (by rw [ult_one hp]; decide) h₂
     simp only [safeRuntime_block_7944_taken_stack] at h₃
     have h₄ := safeRuntime_block_7955 (by simp; omega) h₃
     exact ⟨_, _, by simpa only [safeRuntime_block_7955_stack, PaymentInput.nativePrice,
@@ -78,7 +78,7 @@ theorem safePaymentNativePriceTrace (p : PaymentInput) {I g s0 σ k C aw mem rda
       (by exact ult_zero (by omega)) h₂
     simp only [safeRuntime_block_7944_fallthrough_stack] at h₃
     have h₄ := transactionEnvRead .gasPrice h₃ (by native_decide) (by simp; omega)
-    have h₅ := safeRuntime_block_7951 (by simp; omega) (by jump_dest) h₄
+    have h₅ := safeRuntime_block_7951 (by simp; omega) h₄
     exact ⟨_, _, by simpa only [TransactionEnvField.word, PaymentInput.nativePrice,
       hp, ite_false] using h₅⟩
 
@@ -103,7 +103,7 @@ theorem safePaymentPrepare (p : PaymentInput) {I g s0 σ k C aw mem rdata}
       (by rw [hw]; decide) h₁
     simp only [safeRuntime_block_7923_fallthrough_stack] at h₂
     obtain ⟨k₃, C₃, h₃⟩ := safePaymentNativePriceTrace p h₂ (by omega)
-    have h₄ := safeRuntime_block_7957 (by simp; omega) (by jump_dest) h₃
+    have h₄ := safeRuntime_block_7957 (by simp; omega) h₃
     exact ⟨_, _, by simpa only [safeRuntime_block_7957_stack, paymentPrice,
       paymentAfterArithmeticPC, hz, ite_true] using h₄⟩
   · have hw : UInt256.ofNat p.gasToken.val ≠ ⟨0⟩ := by
@@ -112,9 +112,9 @@ theorem safePaymentPrepare (p : PaymentInput) {I g s0 σ k C aw mem rdata}
       rw [accountAddress_roundtrip] at he'
       exact hz he'
     have h₂ := safeRuntime_block_7923_taken (by simp; omega)
-      (by rw [safeAddressMask, solcAddrMask_clean hc]; exact hw) (by jump_dest) h₁
+      (by rw [safeAddressMask, solcAddrMask_clean hc]; exact hw) h₁
     simp only [safeRuntime_block_7923_taken_stack] at h₂
-    have h₃ := safeRuntime_block_8085 (by simp; omega) (by jump_dest) h₂
+    have h₃ := safeRuntime_block_8085 (by simp; omega) h₂
     exact ⟨_, _, by simpa only [safeRuntime_block_8085_stack, paymentPrice,
       paymentAfterArithmeticPC, hz, ite_false] using h₃⟩
 

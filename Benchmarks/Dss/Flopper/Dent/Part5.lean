@@ -656,7 +656,7 @@ theorem flopperDentX_lotOneOk {σ σ₀ A I}
   obtain ⟨_, _, rd2310⟩ := RD.flopperCheckedMulReturns
     (R := [dentBidWord I, dentLotWord I, id, ⟨334⟩, sel])
     (hRlen := by simp)
-    (hret := by native_decide)
+    (hret := by jump_dest)
     (hfit := by simpa [id, dentOneWord] using hfit)
     rd4674
   exact ⟨_, _, by
@@ -727,7 +727,7 @@ theorem flopperDentX_begLotOk {σ σ₀ A I}
     (R := [dentLotOneWord (initState σ σ₀ g A I) I,
       dentBidWord I, dentLotWord I, dentIdWord I, ⟨334⟩, sel])
     (hRlen := by simp)
-    (hret := by native_decide)
+    (hret := by jump_dest)
     (hfit := by simpa using hfit)
     rd4674
   exact ⟨_, _, by

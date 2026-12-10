@@ -35,7 +35,7 @@ theorem safeRemoveownerBodyCore
         by_cases hp : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · by_cases hc : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · obtain ⟨_, _, h626⟩ := safeDecodeAddressAddressWord h611 (by simp) hp hc
-            have h9325 := safeRuntime_block_626 (by simp) (by jump_dest) h626
+            have h9325 := safeRuntime_block_626 (by simp) h626
             have hdec : config.externalABI.decodeCalldata?
                 (removeownerTransition.params.map Param.name)
                 (transitionSignature removeownerTransition).paramTypes I.calldata =
@@ -43,7 +43,7 @@ theorem safeRemoveownerBodyCore
                   (calldataWord I.calldata 68)) :=
               decodeCalldata_address_address_uint256_ok hlen hbig hp hc
             by_cases hauth : I.source = I.codeOwner
-            · obtain ⟨_, _, h639⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by jump_dest)
+            · obtain ⟨_, _, h639⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by exact safeJumpdest rfl rfl)
               let evm := initState σ σ₀ (.ofUInt256 g) A I
               let prev := calldataWord I.calldata 4
               let key := calldataWord I.calldata 36
@@ -77,13 +77,13 @@ theorem safeRemoveownerBodyCore
                     by_cases hle : threshold.toNat ≤ (ownerCount counted).toNat
                     · obtain ⟨_, _, h663⟩ := safeRemoveOwnerCountReach h649 (by simp) hperm
                         (by rwa [hcounted] at hle)
-                      have h10772 := safeRuntime_block_663 (by simp) (by jump_dest) h663
+                      have h10772 := safeRuntime_block_663 (by simp) h663
                       by_cases hv : validOwner counted.accountMap counted.executionEnv key
                       · by_cases hl : ownerLink counted prev = key
                         · obtain ⟨mem₁, aw₁, k₁, C₁, hm₁, _, h672⟩ :=
                             safeCanRemoveOwnerTrace h10772 (by simp) hp hc solcFreePtrMem_size
                               solcFreePtrMem_read64 (by rwa [hcacc, hcenv] at hv)
-                              (by rwa [ownerLink_eq_at, hcacc, hcenv] at hl) (by jump_dest)
+                              (by rwa [ownerLink_eq_at, hcacc, hcenv] at hl) (by exact safeJumpdest rfl rfl)
                           obtain ⟨_, _, _, _, h748⟩ := safeRemoveOwnerLinksTrace h672
                             (by simp) hm₁ hp hc hperm
                           let linked := removeOwnerLinks counted prev key
@@ -116,9 +116,9 @@ theorem safeRemoveownerBodyCore
                                 (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
                           · obtain ⟨_, _, _, h796⟩ := safeRemoveOwnerThresholdChanged h748
                               (by simp) hperm (by rwa [hlthreshold] at ht)
-                            have h9325' := safeRuntime_block_796 (by simp) (by jump_dest) h796
+                            have h9325' := safeRuntime_block_796 (by simp) h796
                             obtain ⟨_, _, h804⟩ := safeAuthorizedTrace h9325' (by simp) hauth
-                              (by jump_dest)
+                              (by exact safeJumpdest rfl rfl)
                             by_cases hle' : threshold.toNat ≤ (ownerCount linked).toNat
                             · by_cases htz : threshold = ⟨0⟩
                               · have hrev := safeRemoveOwnerThresholdZero (htz ▸ h804) (by simp)
@@ -189,7 +189,7 @@ theorem safeRemoveownerBodyCore
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
             (UInt256.ofNat (32 * 3)) ≠ ⟨0⟩
           rw [solcCalldataStaticLenCheckShort (words := 3) hlong (by omega) hsize (by decide)]
-          decide) (by jump_dest) h599
+          decide) h599
         have hrev := safeRuntime_block_589 (by simp) h589
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_address_address_uint256_none_short hlong (by omega)) hrev
@@ -198,11 +198,11 @@ theorem safeRemoveownerBodyCore
         change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
           (UInt256.ofNat (32 * 3)) ≠ ⟨0⟩
         rw [solcCalldataStaticLenCheckHuge (words := 3) (by omega) hsize (by decide)]
-        decide) (by jump_dest) h599
+        decide) h599
       have hrev := safeRuntime_block_589 (by simp) h589
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_address_address_uint256_none_huge (by omega)) hrev
-  · have h589 := safeRuntime_block_592_taken (by simp) hvalue (by jump_dest) h592
+  · have h589 := safeRuntime_block_592_taken (by simp) hvalue h592
     have hrev := safeRuntime_block_589 (by simp [safeRuntime_block_592_taken_stack]) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

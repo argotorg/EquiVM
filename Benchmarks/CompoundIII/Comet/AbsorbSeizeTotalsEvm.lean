@@ -23,26 +23,26 @@ theorem cometAbsorbSeizeTotals {v : CometWithExtendedAssetListImmutables}
       (absorbSeizeTotalOutcome evm asset seized) := by
   obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_17682
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_2451 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   change RD fork _ _ _ _ _
     (UInt256.land (UInt256.ofNat (2^128-1)) (solcSlotWord σ ee (totalsCollateralSlot asset)) ::
       seized :: totalsCollateralSlot asset :: delta :: seized :: R) _ _ _ _ _ _ at r2
   rw [u256_land_comm (UInt256.ofNat (2^128-1)), ← hs.storageRead] at r2
   have r3 := cometWithExtendedAssetList_block_17694 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   rcases cometCheckedSub128 (v := v) (x := withdrawCollateralTotal evm asset) (y := seized)
       (by change R.length + 3 + 6 ≤ 1024; omega) (low128_lt _) hseized
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3 with
+      (by exact cometJumpdest v rfl rfl) r3 with
     ⟨hle, k4, C4, r4⟩ | ⟨hle, hr⟩
   · have r5 := cometWithExtendedAssetList_block_17704 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      r4
     have hr := cometStoreLow128 (v := v) (by change R.length + 2 + 7 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r5
+      (by exact cometJumpdest v rfl rfl) hs r5
     rw [hs.env, hperm] at hr
     rw [absorbSeizeTotalOutcome, if_pos hle]
     exact hr

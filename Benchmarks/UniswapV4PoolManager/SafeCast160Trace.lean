@@ -35,7 +35,7 @@ theorem uintToUint160CostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       fun he => hfit ((landMask_eq_iff w solcAddrMask (bits := 160) rfl).mp
         (u256_sub_eq_zero_iff_eq.mp he))
     have rd1 := poolManagerBlocks.poolManager_block_23963_taken hstack hm
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_12488 (by change R.length+4 ≤ 1024; exact hstack) rd1
 
 end Benchmarks.UniswapV4PoolManager

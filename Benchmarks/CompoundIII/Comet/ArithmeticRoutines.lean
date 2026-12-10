@@ -79,10 +79,10 @@ theorem cometCheckedMul_revert {v : CometWithExtendedAssetListImmutables}
     RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_7799_taken
     (immWords := wordsOf (immStore v)) hstack (checkedMulGuard_nonzero hover)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_7818
     (immWords := wordsOf (immStore v)) (by simpa using hstack)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   exact cometWithExtendedAssetList_block_7730
     (immWords := wordsOf (immStore v)) (by simpa using hstack) r2
 
@@ -127,10 +127,10 @@ theorem cometCheckedAdd_revert {v : CometWithExtendedAssetListImmutables}
     RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_8591_taken
     (immWords := wordsOf (immStore v)) hstack (checkedAddGuard_nonzero hover)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_7859
     (immWords := wordsOf (immStore v)) (by simpa using hstack)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   exact cometWithExtendedAssetList_block_7730
     (immWords := wordsOf (immStore v)) (by simpa using hstack) r2
 
@@ -168,7 +168,7 @@ theorem cometSafe64_revert {v : CometWithExtendedAssetListImmutables}
     decide
   have r1 := cometWithExtendedAssetList_block_8407_taken
     (immWords := wordsOf (immStore v)) (by omega) hg
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometWithExtendedAssetList_block_8427
     (immWords := wordsOf (immStore v))
     (by simpa [cometWithExtendedAssetList_block_8407_taken_stack] using hstack) r1

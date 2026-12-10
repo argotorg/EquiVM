@@ -32,16 +32,16 @@ theorem poolSwapLoopConditionTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [poolManagerBlocks.poolManager_block_19155_fallthrough_stack, hzero] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_19164_taken
       (by change R.length+12+2 ≤ 1024; omega) (by decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_19164_taken_stack] at rd2
     exact ⟨_, _, by omega, rd2⟩
   · have hzero : UInt256.isZero q.remaining = ⟨0⟩ := isZero_eq_zero_of_ne hz
     have rd1 := poolManagerBlocks.poolManager_block_19155_taken
       (by change R.length+11+4 ≤ 1024; omega) (by rw [hzero]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_19155_taken_stack] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_21882 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hcp := solcAddrMask_clean hprice
     have hcl := solcAddrMask_clean hlimit
     change UInt256.land q.result.price (UInt256.ofNat 1461501637330902918203684832716283019655932542975) = q.result.price at hcp
@@ -54,7 +54,7 @@ theorem poolSwapLoopConditionTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [heq] at rd2
       have rd3 := poolManagerBlocks.poolManager_block_19164_taken
         (by change R.length+12+2 ≤ 1024; omega) (by decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       simp only [poolManagerBlocks.poolManager_block_19164_taken_stack] at rd3
       exact ⟨_, _, by omega, rd3⟩
     · have hgo : poolSwapLoopContinues p q := ⟨hz, hp⟩

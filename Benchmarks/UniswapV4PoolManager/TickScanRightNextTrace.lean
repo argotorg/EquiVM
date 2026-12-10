@@ -26,11 +26,11 @@ theorem tickScanRightNextTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hz : masked = ⟨0⟩
   · rw [if_pos hz] at h
     have rd1 := poolManagerBlocks.poolManager_block_21441 (by simp; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_21441_stack] at rd1
     rw [u256_land_comm (UInt256.ofNat 255) compressed] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_21435 (by simp; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_21435_stack] at rd2
     refine ⟨k+37+4, C+122+15, by omega, ?_⟩
     simpa only [tickScanResultWord, if_pos hz, tickScanNextWord, tickScanDefaultDistance,
@@ -42,7 +42,7 @@ theorem tickScanRightNextTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd2 := leastSignificantBitNextTrace v hstack hz rd1
     rw [u256_land_comm (⟨255⟩ : UInt256) compressed] at rd2
     have rd3 := poolManagerBlocks.poolManager_block_21435 (by simp; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     simp only [poolManagerBlocks.poolManager_block_21435_stack] at rd3
     refine ⟨k+6+61+4, C+21+196+15, by omega, ?_⟩
     simpa only [tickScanResultWord, if_neg hz, tickScanNextWord, tickScanDistance, tickScanIndex,

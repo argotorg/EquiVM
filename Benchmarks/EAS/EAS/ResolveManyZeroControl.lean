@@ -32,45 +32,45 @@ theorem resolveManyZeroStep {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   | false =>
     simp -failIfUnchanged only [resolveManyZeroPC,resolveManyZeroStack,Bool.false_eq_true,if_false] at rd ⊢
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_14985_taken_packed (immWords := wordsOf (immStore v))
-      (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) hguard (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) hguard rd
     obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_14998_packed (immWords := wordsOf (immStore v))
-      (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) rd1
     obtain ⟨aw3,k3,C3,rd3⟩ := easMemoryArrayIndex v
       (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) hi hlen hprod hv.length
-      (by rw [easPatchedValidJumps]; jump_dest) rd2
+      (by exact easJumpdest _ rfl rfl) rd2
     by_cases hz : words[i] = ⟨0⟩
     · rw [if_pos hz]
       obtain ⟨aw4,k4,C4,rd4⟩ := easBlocks.eas_block_15008_fallthrough_packed (immWords := wordsOf (immStore v))
         (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) (hw.trans hz) rd3
       obtain ⟨aw5,k5,C5,rd5⟩ := easBlocks.eas_block_15014_packed (immWords := wordsOf (immStore v))
-        (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd4
+        (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) rd4
       exact ⟨aw5,k5,C5,by simpa only [easBlocks.eas_block_15014_stack,hinc] using rd5⟩
     · rw [if_neg hz]
       obtain ⟨aw4,k4,C4,rd4⟩ := easBlocks.eas_block_15008_taken_packed (immWords := wordsOf (immStore v))
         (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) (by rw [hw]; exact hz)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       exact easBlocks.eas_block_14795 (immWords := wordsOf (immStore v))
         (by omega) rd4
   | true =>
     simp -failIfUnchanged only [resolveManyZeroPC,resolveManyZeroStack,if_true] at rd ⊢
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_15584_taken_packed (immWords := wordsOf (immStore v))
-      (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) hguard (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) hguard rd
     obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_15599_packed (immWords := wordsOf (immStore v))
-      (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) rd1
     obtain ⟨aw3,k3,C3,rd3⟩ := easMemoryArrayIndex v
       (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) hi hlen hprod hv.length
-      (by rw [easPatchedValidJumps]; jump_dest) rd2
+      (by exact easJumpdest _ rfl rfl) rd2
     by_cases hz : words[i] = ⟨0⟩
     · rw [if_pos hz]
       obtain ⟨aw4,k4,C4,rd4⟩ := easBlocks.eas_block_15609_fallthrough_packed (immWords := wordsOf (immStore v))
         (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) (hw.trans hz) rd3
       obtain ⟨aw5,k5,C5,rd5⟩ := easBlocks.eas_block_15615_packed (immWords := wordsOf (immStore v))
-        (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd4
+        (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) rd4
       exact ⟨aw5,k5,C5,by simpa only [easBlocks.eas_block_15615_stack,hinc] using rd5⟩
     · rw [if_neg hz]
       obtain ⟨aw4,k4,C4,rd4⟩ := easBlocks.eas_block_15609_taken_packed (immWords := wordsOf (immStore v))
         (by simp -failIfUnchanged only [List.length_cons, Bool.false_eq_true, if_false, if_true]; omega) (by rw [hw]; exact hz)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       exact easBlocks.eas_block_15407 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_15609_taken_stack,List.length_cons]; omega) rd4
 

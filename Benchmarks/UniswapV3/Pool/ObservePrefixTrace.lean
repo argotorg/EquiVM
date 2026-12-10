@@ -22,18 +22,18 @@ theorem observePrefixX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : 
       (observeInputMem ee.calldata start n) (observeInputAw n) rdata σ k' C') := by
   have r1 := uniswapV3Pool_block_9436 (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_9436_stack] at r1
   rcases noDelegateCallX (v := v) r1
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by dsimp only [List.length]; omega) with ⟨hr, hs⟩ | ⟨hs, k2, C2, r2⟩
   · exact Or.inl ⟨hs, hr⟩
   · have r3 := uniswapV3Pool_block_9447 (immWords := wordsOf (immStore v))
       (by dsimp only [List.length]; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     simp only [uniswapV3Pool_block_9447_stack] at r3
     obtain ⟨k4, C4, r4⟩ := blockTimestampX (v := v) r3
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by dsimp only [List.length]; omega)
     exact Or.inr ⟨hs, observeInputX (v := v) r4 hn hstart hov⟩
 
@@ -80,7 +80,7 @@ theorem observeOracleX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : 
   · exact le_refl _
   · exact hcover
   · exact hsize
-  · rw [uniswapV3PoolPatchedValidJumps v]; jump_dest
+  · exact uniswapV3PoolJumpdest v rfl rfl
   · dsimp only [List.length]; omega
 
 end Benchmarks.UniswapV3.Pool

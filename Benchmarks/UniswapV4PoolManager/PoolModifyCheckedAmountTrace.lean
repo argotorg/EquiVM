@@ -22,9 +22,9 @@ theorem poolModifyCheckedAmountTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : S
         mem aw rdata post.accountMap k' C') (fun _ _ => False)
       (checkedSignedAmountResult f evm one a b delta amountRet castRet) :=
   checkedSignedAmountTrace f amountRet castRet one v hstack ha hb hd.1 hd.2
-    (by rw [deployedRuntime_jumps]; jump_dest) hcast
+    (by exact poolManagerJumpdest _ rfl rfl) hcast
     (fun hr => ⟨_, _, poolManagerBlocks.poolManager_block_6381
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hr⟩) h
+      hr⟩) h
 
 end Benchmarks.UniswapV4PoolManager

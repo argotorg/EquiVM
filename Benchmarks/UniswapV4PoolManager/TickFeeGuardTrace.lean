@@ -38,7 +38,7 @@ theorem tickLowerFeeGuardExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
       (by simp only [List.length_cons]; omega)
       (by change UInt256.isZero (UInt256.slt _ tick) ≠ UInt256.ofNat 0
           rw [hg, decide_eq_false (by omega)]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hwrites := tickFeeWritesTrace v false hstack hI hm rd1
     by_cases hp : I.perm = false
     · simpa only [if_pos hp] using hwrites
@@ -94,7 +94,7 @@ theorem tickUpperFeeGuardExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_7617_taken (by omega)
       (by change UInt256.sgt tick _ ≠ UInt256.ofNat 0
           rw [hg, decide_eq_true (by omega)]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨k1, C1, rd1⟩
 
 theorem tickLowerFeeGuardTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}

@@ -20,7 +20,7 @@ theorem midnightWExp_nonnegative {I : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ k' C', C ≤ C' ∧
       RD fork midnightBytecode I g s0 ret (wExpPositiveWord x :: R) mem aw rdata σ k' C' := by
   have rd1 := midnightBlocks.midnight_block_24388_taken
-    (by simp only [List.length_cons]; omega) hpos (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) hpos rd
   have rd2 := midnightBlocks.midnight_block_24433 hstack hret rd1
   exact ⟨k + 7 + 31, C + 25 + 108, by omega, by
     simpa only [midnightBlocks.midnight_block_24433_stack, wExpPositiveWord] using rd2⟩
@@ -40,7 +40,7 @@ theorem midnightWExp_negative {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have rd1 := midnightBlocks.midnight_block_24388_fallthrough
     (by simp only [List.length_cons]; omega) hneg rd
   have rd2 := midnightBlocks.midnight_block_24397
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+    (by simp only [List.length_cons]; omega) rd1
   simp only [midnightBlocks.midnight_block_24397_stack] at rd2
   obtain ⟨k3, C3, hC3, rd3⟩ := midnightWExp_nonnegative
     (by simp only [List.length_cons]; omega) hpos (by jump_dest) rd2

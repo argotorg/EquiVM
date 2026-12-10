@@ -49,19 +49,19 @@ theorem safePreModuleEncode (words : List UInt256)
     simpa only [memLoad, hs, if_neg (show ¬ src ≥ mem.size by omega),
       if_neg (show ¬ src ≥ (preModuleHeadMemory mem base target value).size by omega), hr]
       using hl
-  have h₁ := safeRuntime_block_11639 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_11639 (by simp; omega) h
   simp only [safeRuntime_block_11639_stack, hhead, hadd 160 (by omega)] at h₁
   obtain ⟨aw', k', C', h₂⟩ := safeMemoryBytesEncode words h₁ hload
     (preModuleHeadMemory_words _ _ _ _ _ _ hw hin ha) hn
     (by rw [preModuleHeadMemory_size]; omega)
-    (by rw [preModuleHeadMemory_size]; omega) (by omega) (by simp; omega) (by jump_dest)
-  have h₃ := safeRuntime_block_11677 (by simp; omega) (by jump_dest) h₂
+    (by rw [preModuleHeadMemory_size]; omega) (by omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
+  have h₃ := safeRuntime_block_11677 (by simp; omega) h₂
   simp only [safeRuntime_block_11677_stack, hadd 96 (by omega)] at h₃
   have hcond : UInt256.lt operation (UInt256.ofNat 2) ≠ UInt256.ofNat 0 := by
     simp [UInt256.lt, UInt256.fromBool, show operation < UInt256.ofNat 2 from ho]
     decide
-  have h₄ := safeRuntime_block_11093_taken (by simp; omega) hcond (by jump_dest) h₃
-  have h₅ := safeRuntime_block_11121 (by simp; omega) (by jump_dest) h₄
+  have h₄ := safeRuntime_block_11093_taken (by simp; omega) hcond h₃
+  have h₅ := safeRuntime_block_11121 (by simp; omega) (by exact safeJumpdest rfl rfl) h₄
   simp only [safeRuntime_block_11121_stack, safeRuntime_block_11121_memory,
     ht 96 (by omega)] at h₅
   have h₆ := safeRuntime_block_11692 (by simp; omega) hret h₅

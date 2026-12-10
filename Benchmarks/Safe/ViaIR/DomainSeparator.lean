@@ -40,7 +40,7 @@ theorem safeDomainTrace {I g s0 σ k C} {R : List UInt256}
       (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hov : R.length + 7 ≤ 1024) :
     RDret fork safeBytecode g s0 σ (domainWord I).toByteArray := by
-  have h1055 := safeRuntime_block_995 hov (by jump_dest) h
+  have h1055 := safeRuntime_block_995 hov h
   rw [safeDomainMemory, safeDomainStack] at h1055
   apply safeReturnWordFromMem h1055 (by omega)
   · exact mloadFreePtrValue (by rw [domainMemory_size]; decide) (domainMemory_read64 I)
@@ -73,10 +73,10 @@ theorem safeDomainseparatorBodyCore
         (by
           change UInt256.slt (UInt256.ofNat I.calldata.size + UInt256.lnot ⟨3⟩) ⟨0⟩ ≠ ⟨0⟩
           rw [safeIRLengthCheckHuge (by omega) hsize]
-          decide) (by jump_dest) h984
+          decide) h984
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (safeDecodeCalldata_empty_huge (by omega)) (safeRuntime_block_589 (by simp) h589)
-  · have h589 := safeRuntime_block_977_taken (by simp) hvalue (by jump_dest) h977
+  · have h589 := safeRuntime_block_977_taken (by simp) hvalue h977
     exact reEquivSelectorRevert hcode hdispatch (safeRuntime_block_589 (by simp) h589)
       fun _ ↦ bodyReverts_nonPayable hvalue
 

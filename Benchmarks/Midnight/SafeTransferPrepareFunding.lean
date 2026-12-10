@@ -56,15 +56,14 @@ theorem safeTransferPrepareCall_funded (isFrom : Bool) {credit : Nat} {I : Execu
     have r9 := r8.jumpiNT (by native_decide) (isZero_eq_zero_of_ne hcode) (by evm_ov)
     have rd1 := RD.normalizePC (pc' := (UInt256.ofNat 23247)) r9 (by native_decide)
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha0)
-    have rd2 := midnightBlocks.midnight_block_23247 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_23247 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by
       unfold midnightBlocks.midnight_block_23247_memory
       memory_fund ha1)
     simp only [midnightBlocks.midnight_block_23247_stack, hfree] at rd2 ha2
     have hd : UInt256.sub (ptr + UInt256.ofNat 100) ptr = UInt256.ofNat 100 := by
       exact word_add_sub_left ptr (UInt256.ofNat 100)
-    have rd3 := midnightBlocks.midnight_block_12824 (by simp only [List.length_cons]; omega)
-      (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_12824 (by simp only [List.length_cons]; omega) rd2
     have ha3 := memoryFundingAt (credit := credit) rd3 (by
       unfold midnightBlocks.midnight_block_12824_memory
       memory_fund ha2)
@@ -107,7 +106,7 @@ theorem safeTransferPrepareCall_funded (isFrom : Bool) {credit : Nat} {I : Execu
     have r7 := r6.jumpiNT (by native_decide) (isZero_eq_zero_of_ne hcode) (by evm_ov)
     have rd1 := RD.normalizePC (pc' := (UInt256.ofNat 23453)) r7 (by native_decide)
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha0)
-    have rd2 := midnightBlocks.midnight_block_23453 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_23453 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by
       unfold midnightBlocks.midnight_block_23453_memory
       memory_fund ha1)

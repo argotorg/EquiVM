@@ -17,7 +17,7 @@ theorem safeSignatureOwnerReject {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_3077_fallthrough (by omega) (by decide) h
   have h₂ := safeRuntime_block_3083 (by
-    simp only [safeRuntime_block_3077_fallthrough_stack]; omega) (by jump_dest) h₁
+    simp only [safeRuntime_block_3077_fallthrough_stack]; omega) h₁
   exact safeRuntime_block_8421 (by
     simp only [safeRuntime_block_3083_stack, safeRuntime_block_3077_fallthrough_stack,
       List.length_cons]; omega) h₂
@@ -38,9 +38,9 @@ theorem safeSignatureOwnerTrace {I g s0 σ k C aw mem rdata i}
   · have hg : UInt256.gt (UInt256.land solcAddrMask current)
         (UInt256.land solcAddrMask last) = ⟨0⟩ := ugt_zero (by omega)
     have h₁ := safeRuntime_block_2949_taken (by omega)
-      (by rw [safeAddressMaskLiteral, hg]; decide) (by jump_dest) h
+      (by rw [safeAddressMaskLiteral, hg]; decide) h
     simp only [safeRuntime_block_2949_taken_stack, safeAddressMaskLiteral, hg] at h₁
-    have h₂ := safeRuntime_block_3044_taken (by simp; omega) (by decide) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_3044_taken (by simp; omega) (by decide) h₁
     exact .inl ⟨safeSignatureOwnerReject h₂ (by simp; omega), fun hh ↦ hgt hh.1⟩
   have hg : UInt256.gt (UInt256.land solcAddrMask current)
       (UInt256.land solcAddrMask last) = ⟨1⟩ := ugt_one hgt
@@ -63,7 +63,7 @@ theorem safeSignatureOwnerTrace {I g s0 σ k C aw mem rdata i}
     (twoWordHashMem (UInt256.land solcAddrMask current) ⟨2⟩ mem) aw₂ rdata σ k₂ C₂ at h₂
   by_cases howner : ownerLinkAt σ I (UInt256.land solcAddrMask current) = ⟨0⟩
   · rw [howner] at h₂
-    have h₃ := safeRuntime_block_3044_taken (by simp; omega) (by decide) (by jump_dest) h₂
+    have h₃ := safeRuntime_block_3044_taken (by simp; omega) (by decide) h₂
     exact .inl ⟨safeSignatureOwnerReject h₃ (by simp; omega), fun hh ↦ hh.2.1 howner⟩
   rw [isZero_eq_zero_of_ne howner] at h₂
   have h₃ := safeRuntime_block_3044_fallthrough (by simp; omega) rfl h₂
@@ -76,8 +76,8 @@ theorem safeSignatureOwnerTrace {I g s0 σ k C aw mem rdata i}
   have he : UInt256.eq (UInt256.ofNat 1) (UInt256.land solcAddrMask current) = ⟨0⟩ :=
     u256_eq_of_ne (Ne.symm hone)
   rw [he] at h₄
-  have h₅ := safeRuntime_block_3077_taken (by simp; omega) (by decide) (by jump_dest) h₄
-  obtain ⟨aw', k', C', h₆⟩ := safeRuntime_block_3123_packed (by omega) (by jump_dest) h₅
+  have h₅ := safeRuntime_block_3077_taken (by simp; omega) (by decide) h₄
+  obtain ⟨aw', k', C', h₆⟩ := safeRuntime_block_3123_packed (by omega) h₅
   refine .inr ⟨aw', k', C', ⟨hgt, howner, hone⟩, ?_⟩
   have hinc : UInt256.ofNat 1 + UInt256.ofNat i = UInt256.ofNat (i + 1) :=
     u256_one_add_ofNat i

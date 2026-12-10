@@ -44,13 +44,13 @@ theorem morphoBorrowAccrueRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
     BorrowAccrueRefines fork v ee g s0 p assets shares account receiver locals imms evm R := by
   have rd1 := morphoBlocks.morpho_block_8481 (immWords := wordsOf (immStore v))
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hm := (withdrawGuardHeap p ee account).1
   have hf := morphoAccrueFunctionRefineWithMemory (v := v) p imms hc
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) hs
     (createMarketHeap_morpho hm (by decide) 640 (by decide) (lt_usize _ (by decide)))
     (by decide) hm.params (by decide) (by rw [hm.size]; decide) (by decide)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd1
+    (morphoJumpdest v rfl rfl) rd1
   cases hf with
   | reverted he hr =>
     exact .reverted (ExecBlock.consRevert (morphoAccrueInternalRevert p locals imms evm _ _ "__c3"

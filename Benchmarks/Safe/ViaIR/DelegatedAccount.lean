@@ -39,7 +39,7 @@ theorem safeDelegatedAccountTrace {I g s0 σ k C aw mem rdata} {flag : UInt256}
       ((thisCode σ I).write 0 mem 0 3) aw' rdata σ k' C' := by
   have hcopy := safeRuntime_block_10956 (by omega) h
   obtain ⟨k₁, C₁, hcopied⟩ := rdExtcodecopy hcopy (by native_decide) (by omega)
-  obtain ⟨aw', k', C', hdone⟩ := safeRuntime_block_10964_packed (by omega) (by jump_dest) hcopied
+  obtain ⟨aw', k', C', hdone⟩ := safeRuntime_block_10964_packed (by omega) hcopied
   simp only [safeRuntime_block_10964_stack] at hdone
   change RD fork safeBytecode I g s0 ⟨10950⟩
     (UInt256.isZero (UInt256.eq

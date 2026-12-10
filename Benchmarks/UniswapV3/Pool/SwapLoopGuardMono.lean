@@ -30,7 +30,7 @@ theorem swapLoopConditionMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
   · have hword : EVM.wordOfInt s.remaining = UInt256.ofNat 0 := by rw [hz]; rfl
     have r1 := uniswapV3Pool_block_2991_taken (immWords := wordsOf (immStore v))
       (by change R.length + 12 + 4 ≤ 1024; omega) (by rw [hr, hword]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨_, k + 9, C + (32 + memExpansionCost aw p ⟨32⟩), ?_, ?_, hap, hmono1⟩
     · dsimp only [memExpansionCost, expandedWords, M]; omega
     · simpa only [uniswapV3Pool_block_2991_taken_stack, hr, hword,
@@ -88,7 +88,7 @@ theorem swapLoopGuardMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   | false =>
     have rout := uniswapV3Pool_block_3029_taken (immWords := wordsOf (immStore v))
       ho (by rw [he]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+      rr
     exact ⟨aw', k' + 4, C' + 17, by omega, by simpa only [he] using rout, hap, hmono⟩
   | true =>
     have rout := uniswapV3Pool_block_3029_fallthrough (immWords := wordsOf (immStore v))

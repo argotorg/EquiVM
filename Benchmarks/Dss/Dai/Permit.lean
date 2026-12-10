@@ -4781,7 +4781,7 @@ theorem daiPermitX_nonzeroHolderEcrecoverSuccessToRecoveredBranchAfter2758
     RD.solcCallSuccessGuardOk (okPc := ⟨2774⟩) rd2758
       (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩)
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by jump_dest) (by native_decide) (by native_decide)
       (by simp)
   have rd2778 := evm_run rd2776 with [
     raw pop (by native_decide) (by evm_ov),

@@ -1,5 +1,6 @@
 import Tests.Pipeline.VyperRegistry.Spec
 import Tests.Pipeline.VyperRegistry.Bytecode
+import Tests.Pipeline.VyperRegistry.CreationBytecode
 import Tests.Pipeline.VyperRegistry.Selectors
 import Reasoning.ABI
 import Reasoning.Constructor
@@ -29,7 +30,7 @@ namespace Tests.Pipeline.VyperRegistry
 set_option maxRecDepth 2000000
 
 @[simp] theorem registryBytecode_size : registryBytecode.size = 1685 := by
-  native_decide +revert
+  decide +kernel
 
 /-- The transition list as its handles. -/
 theorem transitions_eq : contract.transitions = [countTransition, active_weightTransition, register_addressTransition, register_address_uint256Transition, nextIdTransition, ownerTransition, deactivateTransition, totalWeightTransition, entriesTransition, pop_lastTransition, transfer_ownershipTransition, idsTransition] := by

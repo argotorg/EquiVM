@@ -36,7 +36,7 @@ theorem easDecodeBoolMemory {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       intro he
       exact hb ((boolWordClean_iff _).mp (u256_sub_eq_zero_iff_eq.mp he).symm)
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_7319_taken_packed (immWords := wordsOf (immStore v)) hstack hc
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_7319_taken_stack, List.length_cons]; omega) rd1
 

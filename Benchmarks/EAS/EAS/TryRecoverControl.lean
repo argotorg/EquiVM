@@ -20,7 +20,7 @@ theorem tryRecoverHighEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   dsimp only [ecdsaHalfOrder] at hc
   have r1 := easBlocks.eas_block_16645_taken (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [hc]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   exact RD.pack (easBlocks.eas_block_16774 (immWords := wordsOf (immStore v)) (by omega) hret r1)
 
 theorem tryRecoverStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -61,7 +61,7 @@ theorem tryRecoverFinish {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   | false =>
     have r1 := easBlocks.eas_block_16724_taken (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_9844 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_16724_taken_stack,List.length_cons]; omega)
       (by change 0 + out.size % UInt256.size ≤ out.size; exact (Nat.zero_add _).symm ▸ Nat.mod_le _ _) r1
@@ -74,7 +74,7 @@ theorem tryRecoverFinish {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     by_cases hz : a = 0
     · have r2 := easBlocks.eas_block_16729_taken (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_16724_fallthrough_stack,List.length_cons]; omega)
-        (by rw [hm,hz]; decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by rw [hm,hz]; decide) r1
       have r3 := easBlocks.eas_block_16765 (immWords := wordsOf (immStore v)) (by omega) hret r2
       simp only [recoveryError,hz,if_pos rfl]
       exact ⟨_,_,_,r3⟩

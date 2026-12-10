@@ -28,7 +28,7 @@ theorem bitLsbFirstX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r1 := uniswapV3Pool_block_17782_fallthrough (immWords := wordsOf (immStore v)) hov
       (by rw [solcMask128]; exact hc) rd
     have r2 := uniswapV3Pool_block_17801 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     simpa only [bitLsbStep, if_pos h, uniswapV3Pool_block_17801_stack,
       uniswapV3Pool_block_17782_fallthrough_stack,
       wordLnot_add_nat (n := 255) (bits := 128) (by decide) (by decide) (by decide)] using RD.pack r2
@@ -36,7 +36,7 @@ theorem bitLsbFirstX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have hc : UInt256.isZero (bitLsbLow x 128) ≠ ⟨0⟩ := by rw [hz]; decide
     have r1 := uniswapV3Pool_block_17782_taken (immWords := wordsOf (immStore v)) hov
       (by rw [solcMask128]; exact hc)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r2 := uniswapV3Pool_block_17809 (immWords := wordsOf (immStore v)) (by evm_ov) r1
     simpa only [bitLsbStep, if_neg h, uniswapV3Pool_block_17809_stack,
       uniswapV3Pool_block_17782_taken_stack] using RD.pack r2
@@ -65,7 +65,7 @@ theorem bitLsbLastX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have hz : bitLsbLow state.2 1 = ⟨0⟩ := uint256_toNat_eq_zero (by omega)
     have hc : UInt256.isZero (bitLsbLow state.2 1) ≠ ⟨0⟩ := by rw [hz]; decide
     have r1 := uniswapV3Pool_block_17984_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hc (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) hc rd
     have r2 := uniswapV3Pool_block_11243 (immWords := wordsOf (immStore v))
       (by evm_ov) hret r1
     simpa only [bitLsbStep, if_neg h] using RD.pack r2

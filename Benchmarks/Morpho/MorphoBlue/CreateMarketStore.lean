@@ -170,7 +170,7 @@ theorem morphoCreateMarketStoreRest {v : MorphoImmutables} {ee : ExecutionEnv} {
       solcAddrMask_clean hc.2.2.1, solcAddrMask_clean hc.2.2.2] using rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_5212_packed
     (immWords := wordsOf (immStore v)) (by simp [createMarketLogStack])
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1'
+    (morphoJumpdest v rfl rfl) rd1'
   have hcopy := morphoMarketParamsCopyMemory p (UInt256.ofNat 128) (UInt256.ofNat 480)
     (createMarketStoreMem p) hc hp.params (by decide) (by decide) (by rw [hp.size]; decide)
     (by decide) (by rw [hp.size]; exact lt_usize _ (by decide))

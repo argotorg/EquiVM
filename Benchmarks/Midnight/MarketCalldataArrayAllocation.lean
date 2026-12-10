@@ -31,7 +31,7 @@ theorem midnightMarketCalldataArrayAllocation {I : ExecutionEnv} {g : Sat256} {s
   have hnext : (ptr + UInt256.ofNat (pointerArrayAllocation n.toNat)).toNat =
       ptr.toNat + pointerArrayAllocation n.toNat :=
     uadd_word_ofNat_toNat _ _ (by change _ + (32 + 32 * n.toNat) < 2^256; omega)
-  have rd1 := midnightBlocks.midnight_block_18684 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_18684 (by omega) rd
   simp only [midnightBlocks.midnight_block_18684_stack, hfree] at rd1
   by_cases hfit : ptr.toNat + pointerArrayAllocation n.toNat < 2^64
   · have hc : allocationCheck ptr (allocationEnd ptr (UInt256.ofNat (pointerArrayAllocation n.toNat))) =
@@ -58,7 +58,7 @@ theorem midnightMarketCalldataArrayAllocation {I : ExecutionEnv} {g : Sat256} {s
       have hg : UInt256.gt ((header + UInt256.shiftLeft n (UInt256.ofNat 7)) + UInt256.ofNat 32)
           finish = ⟨1⟩ := ugt_one (by rw [hext]; omega)
       have rd3 := midnightBlocks.midnight_block_18698_taken (by omega)
-        (by rw [hg]; decide) (by jump_dest) rd2
+        (by rw [hg]; decide) rd2
       exact midnightBlocks.midnight_block_6350 (by
         simp only [midnightBlocks.midnight_block_18698_taken_stack, List.length_cons]; omega) rd3
   · left

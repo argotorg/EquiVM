@@ -30,7 +30,7 @@ theorem morphoSupplyCollateralGuards {v : MorphoImmutables} {ee : ExecutionEnv} 
       (by rw [not_not.mp hc]; rfl) (by rw [(accruePublicMemory p).2]; decide)
       (by rw [(accruePublicMemory p).2]; decide) rd1⟩
   obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (by change R.length + 7 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [isZero_eq_zero_of_ne hc]; decide) rd1
+    (morphoJumpdest v rfl rfl) (by rw [isZero_eq_zero_of_ne hc]; decide) rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoSupplyCollateralAssets p hstack rd2
   by_cases hz : assets ≠ ⟨0⟩
   swap
@@ -38,7 +38,7 @@ theorem morphoSupplyCollateralGuards {v : MorphoImmutables} {ee : ExecutionEnv} 
       (by rw [not_not.mp hz]; rfl) (by rw [(supplyCollateralAssetsHeap p).2]; decide)
       (by rw [(supplyCollateralAssetsHeap p).2]; decide) rd3⟩
   obtain ⟨k4, C4, rd4⟩ := morphoRequireTrue (by change R.length + 7 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [isZero_eq_zero_of_ne hz]; decide) rd3
+    (morphoJumpdest v rfl rfl) (by rw [isZero_eq_zero_of_ne hz]; decide) rd3
   obtain ⟨a5, k5, C5, rd5⟩ := morphoSupplyCollateralAddress p hstack ha rd4
   by_cases hn : account ≠ ⟨0⟩
   swap
@@ -46,7 +46,7 @@ theorem morphoSupplyCollateralGuards {v : MorphoImmutables} {ee : ExecutionEnv} 
       (by rw [not_not.mp hn]; rfl) (by rw [(supplyCollateralGuardHeap p).2]; decide)
       (by rw [(supplyCollateralGuardHeap p).2]; decide) rd5⟩
   obtain ⟨k6, C6, rd6⟩ := morphoRequireTrue (by change R.length + 8 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [isZero_eq_zero_of_ne hn]; decide) rd5
+    (morphoJumpdest v rfl rfl) (by rw [isZero_eq_zero_of_ne hn]; decide) rd5
   exact .inr ⟨⟨hc, hz, hn⟩, a5, k6, C6, rd6⟩
 
 end Benchmarks.Morpho.MorphoBlue

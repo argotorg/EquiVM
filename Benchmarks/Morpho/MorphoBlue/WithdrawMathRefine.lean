@@ -41,10 +41,10 @@ theorem morphoWithdrawMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
         (by simpa only [hs.env, ← hs.accounts] using hf)))
         (morphoAssetsDownReverts (v := v) (by change R.length + 12 + 12 ≤ 1024; omega) hf rd1)
     obtain ⟨k2, C2, rd2⟩ := morphoAssetsDownOk (v := v) (by change R.length + 12 + 12 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+      (morphoJumpdest v rfl rfl) hf rd1
     have rd3 := morphoBlocks.morpho_block_8097 (immWords := wordsOf (immStore v))
       (by change R.length + 1 + 14 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     obtain ⟨locals', he, hl', hm⟩ := marketTransferMath_assetsOk (imms := imms) (evm := evm) ⟨0, by decide⟩ ⟨1, by decide⟩ hl hz
       (by simpa only [hs.env, ← hs.accounts] using hf)
     rw [hs.env, ← hs.accounts] at hl'
@@ -56,7 +56,7 @@ theorem morphoWithdrawMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
         (by simpa only [hs.env, ← hs.accounts] using hf)))
         (morphoSharesUpReverts (v := v) (by change R.length + 13 + 14 ≤ 1024; omega) hf rd1)
     obtain ⟨k2, C2, rd2⟩ := morphoSharesUpOk (v := v) (by change R.length + 13 + 14 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+      (morphoJumpdest v rfl rfl) hf rd1
     have rd3 := morphoBlocks.morpho_block_7735 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 12 ≤ 1024; omega) rd2
     obtain ⟨locals', he, hl', hm⟩ := marketTransferMath_sharesOk (imms := imms) (evm := evm) ⟨0, by decide⟩ ⟨1, by decide⟩ hl hz

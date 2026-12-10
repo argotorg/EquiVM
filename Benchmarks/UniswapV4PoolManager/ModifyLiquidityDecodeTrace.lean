@@ -28,12 +28,10 @@ theorem modifyLiquidityDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
           UInt256.ofNat (modifyLiquidityDataStart I.calldata+32), ⟨160⟩, ⟨320⟩] ++ R)
         (modifyLiquidityDecodeMemory (poolKeyOfCalldata I.calldata)
           (modifyLiquidityOfCalldata I.calldata)) aw' rdata σ k' C') := by
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have rd1 := poolManagerBlocks.poolManager_block_5248 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases decodePoolKeyTraceWords v (by omega) (by omega) hhi hsize
-      (by rw [deployedRuntime_jumps]; jump_dest) rd1 with
+      (by exact poolManagerJumpdest _ rfl rfl) rd1 with
     ⟨hbad, hr⟩ | ⟨hk, aw1, k1, C1, haw1, rd2⟩
   · exact .inl ⟨fun hb => hbad hb.2.2.1, hr⟩
   have hparams : UInt256.slt (UInt256.ofNat I.calldata.size +
@@ -48,12 +46,12 @@ theorem modifyLiquidityDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨k3, C3, rd3⟩ := RD.pack (poolManagerBlocks.poolManager_block_5256_fallthrough
     (by simp only [List.length_cons]; omega) hparams rd2)
   obtain ⟨k4, C4, rd4⟩ := RD.pack (poolManagerBlocks.poolManager_block_5299 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3)
+    rd3)
   simp only [poolManagerBlocks.poolManager_block_5299_stack] at rd4
   rw [show memLoad (UInt256.ofNat 64) (poolKeyMemory (poolKeyOfCalldata I.calldata)) = ⟨320⟩
     from poolKeyMemory_load64 _] at rd4
   rcases allocate128CheckedTrace v (by simp only [List.length_cons]; omega)
-      (by rw [deployedRuntime_jumps]; jump_dest) rd4 with ⟨hbad, _⟩ | ⟨_, rd5⟩
+      (by exact poolManagerJumpdest _ rfl rfl) rd4 with ⟨hbad, _⟩ | ⟨_, rd5⟩
   · exact (hbad (by decide +kernel)).elim
   have haw5 : (M (M aw1 (UInt256.ofNat 64) ⟨32⟩) (UInt256.ofNat 64) ⟨32⟩).toNat ≤ 10 := by
     iterate 2 apply memoryWords_le
@@ -66,7 +64,7 @@ theorem modifyLiquidityDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       apply u256_sub_ne_zero_of_ne
       exact fun he => hl ((signextend24_eq_iff _).1 he.symm)
     have hr := poolManagerBlocks.poolManager_block_5311_taken
-      (by simp only [List.length_cons]; omega) hc hjump rd5
+      (by simp only [List.length_cons]; omega) hc rd5
     exact .inl ⟨fun hb => hl hb.2.2.2.1.1,
       emptyRevert v (by change R.length+5 ≤ 1024; omega) hr⟩
   obtain ⟨k6, C6, rd6⟩ := RD.pack (poolManagerBlocks.poolManager_block_5311_fallthrough
@@ -78,7 +76,7 @@ theorem modifyLiquidityDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (UInt256.signextend (UInt256.ofNat 2) (calldataWord I.calldata 196)) ≠ ⟨0⟩ := by
       apply u256_sub_ne_zero_of_ne
       exact fun he => hu ((signextend24_eq_iff _).1 he.symm)
-    have hr := poolManagerBlocks.poolManager_block_5325_taken (by omega) hc hjump rd6
+    have hr := poolManagerBlocks.poolManager_block_5325_taken (by omega) hc rd6
     exact .inl ⟨fun hb => hu hb.2.2.2.1.2,
       emptyRevert v (by change R.length+5 ≤ 1024; omega) hr⟩
   obtain ⟨k7, C7, rd7⟩ := RD.pack (poolManagerBlocks.poolManager_block_5325_fallthrough (by omega)
@@ -89,7 +87,7 @@ theorem modifyLiquidityDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [ugt_one (show (UInt256.ofNat solcMaxU64).toNat < (calldataWord I.calldata 292).toNat
         from Nat.lt_of_not_ge ho)]
       decide
-    have hr := poolManagerBlocks.poolManager_block_5340_taken (by omega) hc hjump rd7
+    have hr := poolManagerBlocks.poolManager_block_5340_taken (by omega) hc rd7
     exact .inl ⟨fun hb => ho hb.2.2.2.2.1,
       emptyRevert v (by change R.length+5 ≤ 1024; omega) hr⟩
   obtain ⟨k8, C8, rd8⟩ := RD.pack (poolManagerBlocks.poolManager_block_5340_fallthrough
@@ -104,7 +102,7 @@ theorem modifyLiquidityDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     · omega
     all_goals decide
   have rd9 := poolManagerBlocks.poolManager_block_5381 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd8
+    rd8
   have hs : (UInt256.ofNat 4+calldataWord I.calldata 292).toNat = modifyLiquidityDataStart I.calldata := by
     rw [uadd_toNat]
     change (4+(calldataWord I.calldata 292).toNat)%UInt256.size = 4+(calldataWord I.calldata 292).toNat
@@ -115,7 +113,7 @@ theorem modifyLiquidityDecodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     change _ ≤ 2^64-1 at ho
     omega
   rcases decodeBytesSlice v (by simp only [List.length_cons]; omega) hsize hstart
-      (by rw [deployedRuntime_jumps]; jump_dest) rd9 with ⟨hbad, hr⟩ | ⟨hb, k10, C10, hcost, rd10⟩
+      (by exact poolManagerJumpdest _ rfl rfl) rd9 with ⟨hbad, hr⟩ | ⟨hb, k10, C10, hcost, rd10⟩
   · exact .inl ⟨fun hh => hbad (hs ▸ hh.2.2.2.2.2), hr⟩
   rw [hs] at hb rd10
   have hsrc : (UInt256.ofNat 4+calldataWord I.calldata 292)+⟨32⟩ =

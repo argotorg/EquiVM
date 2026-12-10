@@ -55,7 +55,7 @@ theorem donateEventTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {σ : Acco
       (by simp only [List.length_cons]; omega) hperm
       (by rw [hload, hclean]; change UInt256.sub (accountWord I.source) (accountWord hook) ≠ ⟨0⟩
           exact fun he => hself (heq.mpr (u256_sub_eq_zero_iff_eq.mp he)))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_10297_taken_stack, hload, hclean, hm] at rd
     refine ⟨_, _, _, ?_, rd⟩
     dsimp only [memExpansionCost]

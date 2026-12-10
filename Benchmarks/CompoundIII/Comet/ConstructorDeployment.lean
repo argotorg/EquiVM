@@ -1,4 +1,5 @@
 import Benchmarks.CompoundIII.Comet.Common
+import Benchmarks.CompoundIII.Comet.CreationBytecode
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -48,6 +49,15 @@ theorem cometConstructorDeployment_shape {args : List Value} {code : ByteArray}
 
 theorem cometCreationBytecode_size : cometWithExtendedAssetListCreationBytecode.size = 21425 := by
   native_decide
+
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+creation code. For a literal offset both hypotheses are `rfl`. -/
+theorem cometCreationJumpdest {pc : UInt256} {s : List EVM.Disassembly.Instr}
+    (h : CreationBytecode.tree.get? pc.toNat = some s) (hjd : EVM.Disassembly.startsJD s = true) :
+    (D_J cometWithExtendedAssetListCreationBytecode 0).contains pc = true := by
+  have hj := CreationBytecode.jumpdest_code ByteArray.empty h hjd pc.val.isLt
+  rw [u256_ofNat_toNat, ByteArray.append_empty] at hj
+  exact hj
 
 /-- Extract the constructor tail and its bound from the bounded refinement premise, without
     imposing any extra condition on `selfDeployment`. -/

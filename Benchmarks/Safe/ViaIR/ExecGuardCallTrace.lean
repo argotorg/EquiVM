@@ -56,7 +56,7 @@ theorem safeExecGuardCallTrace (p : ExecTransactionInput) (evm : EVM.State)
   have hargs := safeExecGuardArguments p evm hl
   by_cases hc : extCodeSizeWord σ (UInt256.land guard solcAddrMask) = ⟨0⟩
   · obtain ⟨_, _, h₁⟩ := safeRuntime_block_5454_taken
-      (by simp; omega) (by rw [hc]; decide) (by jump_dest) h
+      (by simp; omega) (by rw [hc]; decide) h
     have hr := safeRuntime_block_111 (by simp; omega) h₁
     exact .inl ⟨hr, optionalCheckedCallNoCode he hguard ht (by simpa only [hacc] using hc)⟩
   obtain ⟨_, _, h₁⟩ := safeRuntime_block_5454_fallthrough
@@ -82,7 +82,7 @@ theorem safeExecGuardCallTrace (p : ExecTransactionInput) (evm : EVM.State)
           ABI.paddedSize p.signatures.size) (by omega)] using hcall
   cases called
   · have h₄ := safeRuntime_block_5651_taken (by simp [execGuardSaved]; omega)
-      (by decide) (by jump_dest) h₃
+      (by decide) h₃
     have hr := safeRuntime_block_5682 (by simp [execGuardSaved]; omega) (by
       change 0 + out.size % UInt256.size ≤ out.size
       simpa only [Nat.zero_add] using Nat.mod_le out.size UInt256.size) h₄
@@ -92,13 +92,13 @@ theorem safeExecGuardCallTrace (p : ExecTransactionInput) (evm : EVM.State)
       (by decide) h₃
     have h₅ := safeRuntime_block_5657_fallthrough (by simp [execGuardSaved]; omega)
       (by decide) h₄
-    have h₆ := safeRuntime_block_5662 (by simp; omega) (by jump_dest) h₅
+    have h₆ := safeRuntime_block_5662 (by simp; omega) h₅
     simp only [safeRuntime_block_5662_stack] at h₆
     obtain ⟨aw₇, k₇, C₇, h₇⟩ := safeIRAllocateValidTrace (len := 0) h₆ (by decide)
       (by simpa only [show ABI.paddedSize 0 = 0 by decide, Nat.add_zero] using hptr)
-      (by simp; omega) (by jump_dest)
+      (by simp; omega) (by exact safeJumpdest rfl rfl)
     simp only [show ABI.paddedSize 0 = 0 by decide, Nat.add_zero] at h₇
-    have h₈ := safeRuntime_block_5674 (by simp; omega) (by jump_dest) h₇
+    have h₈ := safeRuntime_block_5674 (by simp; omega) h₇
     rw [← hacc'] at h₈
     exact .inr ⟨evm', words, aw₇, out, _, _, optionalCheckedCallSuccess he hguard ht
       (by simpa only [hacc] using hc) hargs htyped rfl, hee', hw', hn, h₈⟩

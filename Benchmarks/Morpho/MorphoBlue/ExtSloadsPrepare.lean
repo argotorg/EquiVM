@@ -61,11 +61,11 @@ theorem morphoExtSloadsPrepare {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
   have hf : 160 + 32 * n + 64 < UInt256.size := by
     norm_num [solcMaxU64, UInt256.size] at hn ⊢; omega
   have rd0 := morphoBlocks.morpho_block_6873 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoArrayByteSize (v := v) (by simp) hn
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd0
+    (morphoJumpdest v rfl rfl) rd0
   have rd2 := morphoBlocks.morpho_block_6885 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   change RD fork _ _ _ _ _
     [memLoad (UInt256.ofNat 64) solcFreePtrMem, UInt256.ofNat (32 * (n + 1)), UInt256.ofNat 6899,
      UInt256.ofNat 36, UInt256.ofNat n, UInt256.ofNat 5, UInt256.ofNat 0, off, UInt256.ofNat 32,
@@ -93,11 +93,11 @@ theorem morphoExtSloadsPrepare {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
             change 18446744073709551615 < _
             change ¬ 128 + 32 * (n + 1) ≤ 18446744073709551615 at ha
             omega)]
-        decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+        decide) rd2
     exact .inl ⟨ha, morphoBlocks.morpho_block_6709 (immWords := wordsOf (immStore v))
       (by simp [morphoBlocks.morpho_block_11535_taken_stack]) rd3⟩
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoAllocDynamic (v := v) (32 * (n + 1)) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (by change 128 + 32 * (n + 1) + 31 ≤ 18446744073709551615
         change 128 + 32 * (n + 1) ≤ 18446744073709551615 at ha; omega) rd2
   have hmem : returnReserveMem solcFreePtrMem (UInt256.ofNat 128) (32 * (n + 1)) =
@@ -106,9 +106,9 @@ theorem morphoExtSloadsPrepare {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
     rw [extSloadsReservePtr hn]
   rw [hmem] at rd3
   have rd4 := morphoBlocks.morpho_block_6899 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd3
+    rd3
   obtain ⟨aw5, k5, C5, rd5⟩ := morphoArrayByteSize (v := v) (by simp) hn
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd4
+    (morphoJumpdest v rfl rfl) rd4
   obtain ⟨aw6, k6, C6, rd6⟩ := morphoBlocks.morpho_block_6911_packed
     (immWords := wordsOf (immStore v)) (by simp) rd5
   have hlen : (UInt256.ofNat (32 * (n + 1)) +

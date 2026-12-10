@@ -44,7 +44,7 @@ theorem safeExecGasCheck (p : ExecTransactionInput) (evm : EVM.State)
   by_cases henough : (execRequiredGas p.tx.safeTxGas).toNat ≤ gas.toNat
   · have hc : UInt256.lt gas (execRequiredGas p.tx.safeTxGas) = ⟨0⟩ := ult_zero henough
     have h₂ := safeRuntime_block_3806_taken (by simp [execGuardSaved]; omega)
-      (by rw [hc]; decide) (by jump_dest) h₁
+      (by rw [hc]; decide) h₁
     have hsource : ExecStmt fork config (execCheckGasFrame locals gas) evm
         (.require (geE (.var "gasForCheck") requiredTransactionGasExpr))
         (.ok (execCheckGasFrame locals gas) evm) :=
@@ -55,7 +55,7 @@ theorem safeExecGasCheck (p : ExecTransactionInput) (evm : EVM.State)
       (by rw [hc]; decide) h₁
     have h₃ := safeRuntime_block_3814
       (by simp [safeRuntime_block_3806_fallthrough_stack, execGuardSaved]; omega)
-      (by jump_dest) h₂
+      h₂
     have hr := safeRuntime_block_6898
       (by simp [safeRuntime_block_3806_fallthrough_stack, execGuardSaved]; omega) h₃
     exact .inl ⟨hr, .consNormal (.letGas gas)

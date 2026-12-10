@@ -31,7 +31,7 @@ theorem easCopyRequestArrayRead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5594_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
     (by rw [ult_one hi]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   constructor
   · intro ho
     have hg : UInt256.gt (calldataWord ee.calldata src.toNat) (UInt256.ofNat (2^64-1)) = ⟨0⟩ := by
@@ -39,13 +39,13 @@ theorem easCopyRequestArrayRead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_5608_fallthrough_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) hg r1
     obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_5626_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by simp only [List.length_cons]; omega) r2
     exact ⟨a3,k3,C3,r3⟩
   · intro ho
     have hg : UInt256.gt (calldataWord ee.calldata src.toNat) (UInt256.ofNat (2^64-1)) ≠ ⟨0⟩ := by
       rw [ugt_one (by change 18446744073709551615 < _; omega)]; decide
     obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_5608_taken_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by simp only [List.length_cons]; omega) hg r1
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_5608_taken_stack,List.length_cons]; omega) r2
 
@@ -56,6 +56,6 @@ theorem easCopyRequestArraySet {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨5594⟩ ((dst+⟨32⟩)::(src+⟨32⟩)::R)
       (Reasoning.Theory.writeWord mem dst.toNat ptr) aw' rdata σ k' C' :=
   easBlocks.eas_block_5641_packed (immWords := wordsOf (immStore v)) hstack
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
 
 end Benchmarks.EAS.EAS

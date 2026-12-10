@@ -59,7 +59,7 @@ theorem easRevokeBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
       · exact solcCalldataStaticLenCheckHuge (words := 3) (by omega) hsize (by decide)
       · exact solcCalldataStaticLenCheckShort (words := 3) hsz (by omega) hsize (by decide)
     have r1 := easBlocks.eas_block_3545_taken (immWords := wordsOf (immStore v)) (by simp)
-      (by rw [easCalldataSub4 hsz hsize]; exact ne_of_eq_of_ne hcheck (by decide)) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by rw [easCalldataSub4 hsz hsize]; exact ne_of_eq_of_ne hcheck (by decide)) rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) r1
     exact RDrev.reEquivDecodingFailed hcode hr hd
       (decodeSolc_none_head ["request"] [revokeRequestABI] easPlanTable 96 rfl (by native_decide) hsz

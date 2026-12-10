@@ -40,7 +40,7 @@ theorem swapStepFeeGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases hi : swapStepExactIn a
   · have r1 := uniswapV3Pool_block_12855_taken (immWords := wordsOf (immStore v))
       (by change R.length + 10 + 5 ≤ 1024; omega) (by simp only [hi]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simpa only [uniswapV3Pool_block_12855_taken_stack, swapStepUnusedFee, hi,
       Bool.false_and, swapStepCalcWords, List.cons_append, List.nil_append] using RD.pack r1
   · have r1 := uniswapV3Pool_block_12855_fallthrough (immWords := wordsOf (immStore v))
@@ -70,16 +70,16 @@ theorem swapStepFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · simp only [hh] at rg
     have r1 := uniswapV3Pool_block_12886_taken (immWords := wordsOf (immStore v))
       (by change R.length + 12 + 2 ≤ 1024; omega) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rg
+      rg
     have r2 := uniswapV3Pool_block_12901 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 13 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hf' : UInt256.land (UInt256.ofNat 16777215) feeRaw = a.fee := by
       rw [u256_land_comm]
       exact hf
     simp only [uniswapV3Pool_block_12901_stack, swapStepComplementRaw a feeRaw hf, hf'] at r2
     rcases fullMathRoundX (v := v) r2
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 12 + 21 ≤ 1024; omega) with
       ⟨hbad, rr⟩ | ⟨hr, kr, Cr, _, rr⟩
     · exact Or.inl ⟨by simpa only [swapStepFeeValid, hh, Bool.false_eq_true, if_false]
@@ -96,7 +96,7 @@ theorem swapStepFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by change R.length + 12 + 2 ≤ 1024; omega) rfl rg
     have r2 := uniswapV3Pool_block_12892 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 11 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     refine Or.inr ⟨by simp only [swapStepFeeValid, hh, if_true], ?_⟩
     simpa only [uniswapV3Pool_block_12892_stack, swapStepFinalWords, swapStepCalcWords,
       swapStepRawWords, swapStepFee, hh, if_true, List.cons_append, List.nil_append]

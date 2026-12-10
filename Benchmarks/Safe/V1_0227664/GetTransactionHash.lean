@@ -29,7 +29,7 @@ theorem safeGetTransactionHashTrace (tx : SafeTransaction)
     (hov : R.length + 20 ≤ 1024) :
     RDret fork safeBytecode g s0 σ (transactionWord I tx).toByteArray := by
   obtain ⟨_, _, _, hr⟩ := safeTransactionHashTrace tx h solcFreePtrMem_mload64
-    (by rw [solcFreePtrMem_size]) (by decide) (by decide) hn hi hd hov (by jump_dest)
+    (by rw [solcFreePtrMem_size]) (by decide) (by decide) hn hi hd hov (by exact safeJumpdest rfl rfl)
   let mem := transactionHashMemory solcFreePtrMem 128 I off tx
   have hm : 128 ≤ mem.size := by
     dsimp only [mem, transactionHashMemory]
@@ -61,13 +61,13 @@ theorem safeGettransactionhashBodyCore
     have hr := safeRuntime_block_1354 (by simp [safeRuntime_block_1346_fallthrough_stack]) h₁
     exact reEquivSelectorRevert hcode hdispatch hr fun _ ↦ bodyReverts_nonPayable hvalue
   have h₁ := safeRuntime_block_1346_taken (by simp) (by rw [hvalue]; decide)
-    (by jump_dest) hentry
-  have hdecode := safeRuntime_block_1357 (by simp) (by jump_dest) h₁
+    hentry
+  have hdecode := safeRuntime_block_1357 (by simp) h₁
   let evm := initState σ σ₀ (.ofUInt256 g) A I
   cases hdec : decodeCalldata transactionCalldataNames transactionCalldataTypes I.calldata with
   | none =>
     have hr : RDrev fork safeBytecode (.ofUInt256 g) evm := by
-      rcases safeDecodeTransactionArgsEvidence hdecode hlong hsize (by simp) (by jump_dest) with
+      rcases safeDecodeTransactionArgsEvidence hdecode hlong hsize (by simp) (by exact safeJumpdest rfl rfl) with
         hr | ⟨len, k', C', hh, hs, hc, hoff, hw, hn, hin, ho, hgas, href, hr⟩
       · exact hr
       have hd := decodeTransactionCalldataValid hh hs hc hoff hw hn hin (by omega) hgas href
@@ -89,8 +89,8 @@ theorem safeGettransactionhashBodyCore
         some (transactionArgs tx) := hdec
     by_cases ho : (calldataWord I.calldata 100).toNat < 2
     · obtain ⟨k₂, C₂, h₂⟩ := safeDecodeTransactionArgsValid hdecode hh hs hc hoff hw hn hin ho
-        hgas href (by simp) (by jump_dest)
-      have h₃ := safeRuntime_block_1372 (by simp) (by jump_dest) h₂
+        hgas href (by simp) (by exact safeJumpdest rfl rfl)
+      have h₃ := safeRuntime_block_1372 (by simp) h₂
       have ht : UInt256.ofNat tx.target.val = calldataWord I.calldata 4 := by
         exact addressWord_eq_ofNat_address hc
       have hg : UInt256.ofNat tx.gasToken.val = calldataWord I.calldata 228 := by
@@ -119,7 +119,7 @@ theorem safeGettransactionhashBodyCore
         reEquivSelectorExecution hdispatch hdec' hbody
           (.success hΞ rfl rfl (.abi (returnEquiv_of_encode (bytes32ReturnEncoding _))))
     · have hr : RDrev fork safeBytecode (.ofUInt256 g) evm := by
-        rcases safeDecodeTransactionArgsEvidence hdecode hlong hsize (by simp) (by jump_dest) with
+        rcases safeDecodeTransactionArgsEvidence hdecode hlong hsize (by simp) (by exact safeJumpdest rfl rfl) with
           hr | ⟨len', k', C', hh', hs', hc', hoff', hw', hn', hin', ho', hgas', href', hr⟩
         · exact hr
         exact (ho ho').elim

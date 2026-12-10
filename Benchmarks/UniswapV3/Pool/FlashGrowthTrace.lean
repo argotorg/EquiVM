@@ -34,11 +34,11 @@ theorem flashGrowthBuildX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     uint128Word_clean hliquidity
   cases second
   · have rdCall := uniswapV3Pool_block_7244 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_7244_stack, solcMask128] at rdCall
     exact ⟨_, _, by simpa only [solcShift128, hclean] using rdCall⟩
   · have rdCall := uniswapV3Pool_block_7383 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_7383_stack, solcMask128] at rdCall
     exact ⟨_, _, by simpa only [solcShift128, hclean] using rdCall⟩
 
@@ -90,7 +90,7 @@ theorem flashGrowthX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         mem aw rdata (addFeeGrowthMap σ ee second amount) k' C' := by
   obtain ⟨_, _, rdCall⟩ := flashGrowthBuildX (v := v) second rd hliquidity (by omega)
   rcases fullMathX (v := v) rdCall
-      (by rw [uniswapV3PoolPatchedValidJumps v]; cases second <;> native_decide)
+      (by cases second <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by simpa only [flashUpdateRest, List.length_cons] using hov) with
     ⟨hbad, rdBad⟩ | ⟨hgood, _, _, _, rdReturn⟩
   · exact Or.inl ⟨rdBad, flashGrowthReverts locals (immStore v) evm second _ fees liquidity

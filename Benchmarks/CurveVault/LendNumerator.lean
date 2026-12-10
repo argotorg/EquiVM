@@ -33,7 +33,7 @@ theorem vaultLendNumerator {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   swap
   · have hover : UInt256.size ≤ rate.toNat * (UInt256.ofNat 31536000).toNat := by omega
     have rdFail := vaultBlocks.vault_block_1240_taken (by omega)
-      (by rw [hmr]; exact u256_xor_ne_zero_of_ne (u256_mul_div_right_overflow_ne _ _ hover)) (by native_decide) h
+      (by rw [hmr]; exact u256_xor_ne_zero_of_ne (u256_mul_div_right_overflow_ne _ _ hover)) h
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1240_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr ⟨ExecStmt.letDeclRevert (evalExpr_checked_binary_left_revert .mul _
@@ -54,7 +54,7 @@ theorem vaultLendNumerator {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     exact Or.inl ⟨_, _, _, ExecStmt.letDecl (evalExpr_mul256_ok hyearEval hdEval rfl hnum), rd1288⟩
   · have hover : UInt256.size ≤ (UInt256.mul rate (UInt256.ofNat 31536000)).toNat * debt.toNat := by omega
     have rdFail := vaultBlocks.vault_block_1266_taken hstack (by rw [hmd]; exact mulCheck_overflow _ _ hover)
-      (by native_decide) rd1266
+      rd1266
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1266_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr ⟨ExecStmt.letDeclRevert (evalExpr_mul256_revert hyearEval hdEval hover), hrev⟩

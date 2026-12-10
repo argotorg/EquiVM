@@ -33,7 +33,7 @@ theorem cometCollateralCheck {v : CometWithExtendedAssetListImmutables}
   · have hneg : signed104 (collateralBasicWord evm account) < 0 := by omega
     obtain ⟨aw2, k2, C2, r2⟩ := cometCollateralDebtRead borrow account (by omega) hneg hs r1
     have hpresent := cometSignedPresentValue (v := v) (by change R.length + 6 + 12 ≤ 1024; omega)
-      hs (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      hs (by exact cometJumpdest v rfl rfl) r2
     rcases hpresent with ⟨hmin, k3, C3, r3⟩ | ⟨hmin, hrev⟩
     · rw [signedPresentValueWord, if_neg hp] at r3
       have hsize2 := collateralBasicMemory_size (mem := collateralBasicMemory mem account)

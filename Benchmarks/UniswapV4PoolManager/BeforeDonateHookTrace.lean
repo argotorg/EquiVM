@@ -70,7 +70,7 @@ theorem beforeDonateHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     omega
   have rd := poolManagerBlocks.poolManager_block_10153_taken
     (by simp only [List.length_cons]; omega) (fun he => hself (hcond.mp he))
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_10153_taken_stack, hload, hclean] at rd
   have hpaid1 : Cₘ (M aw (keyPtr+UInt256.ofNat 128) ⟨32⟩) ≤
       C+(49+memExpansionCost aw (keyPtr+UInt256.ofNat 128) ⟨32⟩) := by
@@ -83,14 +83,14 @@ theorem beforeDonateHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (by simp only [List.length_cons]; omega) (hcomm.trans hz) rd
     have rd2 := poolManagerBlocks.poolManager_block_10571
       (by simp only [poolManagerBlocks.poolManager_block_10563_fallthrough_stack, List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     refine .inr ⟨evm, false, .empty, fun he => (hn he).elim, ?_⟩
     simp only [hookInvocationResult, if_neg hn, functionResultTrace]
     exact ⟨hI, hσ0, rfl, mem, rdata, free, _, _, _, _, _, hm, by omega, rd2⟩
   have hen : hookEnabled I.source hook ⟨32⟩ := ⟨hself, hz⟩
   have rd1 := poolManagerBlocks.poolManager_block_10563_taken
     (by simp only [List.length_cons]; omega) (fun he => hz (hcomm.symm.trans he))
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   rcases donateHookActiveTrace (hookPtr := keyPtr+UInt256.ofNat 128) (delta := ⟨0⟩)
       (R := poolSlot id :: id :: junk :: R) v false
       (by simp only [List.length_cons]; omega) hI hσ0 hk hc hb hlo hf hsrc hgas
@@ -102,10 +102,10 @@ theorem beforeDonateHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · rw [if_pos hv] at hr
     obtain ⟨hm', aw2, k2, C2, hpaid2, rd2⟩ := hr
     have rd3 := poolManagerBlocks.poolManager_block_10644 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have rd4 := poolManagerBlocks.poolManager_block_10571
       (by simp only [poolManagerBlocks.poolManager_block_10644_stack, List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     exact ⟨henv, hworld, rfl, _, out, _, _, _, _, _, _, hm', by omega, rd4⟩
   · rwa [if_neg hv] at hr
 

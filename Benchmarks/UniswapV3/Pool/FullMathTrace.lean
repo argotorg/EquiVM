@@ -92,9 +92,9 @@ theorem fullMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         exact hd
       have r2 := uniswapV3Pool_block_13048_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [ugt_one (a := d) (b := UInt256.ofNat 0) hd]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1'
+        r1'
       have r3 := uniswapV3Pool_block_13060 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       have r3' : RD fork (deployedRuntime v) ee g s0 ⟨13186⟩
           (fullMathResult a b d :: d :: b :: a :: ret :: R)
           mem aw rdata σ (k + 27 + 5 + 9) (C + 91 + 22 + 30) := by
@@ -108,7 +108,7 @@ theorem fullMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       exact Or.inl ⟨hv, uniswapV3Pool_block_13056 (immWords := wordsOf (immStore v)) (by evm_ov) r2⟩
   · have r1 := uniswapV3Pool_block_13017_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hhigh]; exact hz)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r1' : RD fork (deployedRuntime v) ee g s0 ⟨13071⟩
         (productHigh a b :: UInt256.mul a b :: ⟨0⟩ :: d :: b :: a :: ret :: R)
         mem aw rdata σ (k + 27) (C + 91) := by
@@ -116,7 +116,7 @@ theorem fullMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases hv : fullMathValid a b d
     · have r2 := uniswapV3Pool_block_13071_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [ugt_one (by rw [productHigh_toNat]; exact hv)]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1'
+        r1'
       obtain ⟨k', C', hC, r3⟩ := fullMathLongX (v := v) r2 hv hret hov
       exact Or.inr ⟨hv, k', C', by omega, r3⟩
     · have r2 := uniswapV3Pool_block_13071_fallthrough (immWords := wordsOf (immStore v))

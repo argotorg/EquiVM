@@ -38,7 +38,7 @@ theorem midnightCollateralEncodeLoop {I : ExecutionEnv} {g : Sat256} {s0 : State
     rcases hs with ⟨ptr, _, _, _, hptr, _, hplim, hm, ht⟩
     have hlt : UInt256.lt index count = UInt256.ofNat 1 := ult_one (by omega)
     have rd1 := midnightBlocks.midnight_block_19261_taken
-      (by simp only [List.length_cons]; omega) (by rw [hlt]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hlt]; decide) rd
     obtain ⟨aw1, k1, C1, rd2⟩ := midnightCollateralEncodeStep c hstack hptr hm
       (by omega) (by omega) rd1
     have hi : (index + UInt256.ofNat 1).toNat = index.toNat + 1 :=

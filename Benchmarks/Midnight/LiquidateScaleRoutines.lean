@@ -35,7 +35,7 @@ theorem midnightAddPriceScalePred {I : ExecutionEnv} {g : Sat256} {s0 : State}
       change UInt256.gt x (UInt256.sub liquidatePriceScale ⟨1⟩ + x) ≠ ⟨0⟩
       rw [checkedAddOverflowGt _ _ (Nat.le_of_not_gt ha)]
       decide
-    have rr := midnightBlocks.midnight_block_19508_taken hstack hg (by jump_dest) rd
+    have rr := midnightBlocks.midnight_block_19508_taken hstack hg rd
     exact Or.inl ⟨ha, midnightBlocks.midnight_block_7302
       (by simp only [midnightBlocks.midnight_block_19508_taken_stack, List.length_cons]; omega) rr⟩
 
@@ -58,7 +58,7 @@ theorem midnightMulLifScale {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [u256_lor_comm, uInt256_eq_comm lifScale,
         checkedMulGuard_overflow (Nat.le_of_not_gt hm)]
       decide
-    have rr := midnightBlocks.midnight_block_20377_taken hstack hg (by jump_dest) rd
+    have rr := midnightBlocks.midnight_block_20377_taken hstack hg rd
     exact Or.inl ⟨hm, midnightBlocks.midnight_block_7302
       (by simp only [midnightBlocks.midnight_block_20377_taken_stack, List.length_cons]; omega) rr⟩
 

@@ -125,14 +125,14 @@ theorem uniswapV3PoolPositionsX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolIm
     (A := A) v hcode hwv hsz hsize hsel
   have rdDecode := uniswapV3Pool_block_1357_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   simp only [uniswapV3Pool_block_1357_taken_stack] at rdDecode
   have rdRead := uniswapV3Pool_block_1379 (immWords := wordsOf (immStore v))
-    (by simp) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+    (by simp) rdDecode
   simp only [uniswapV3Pool_block_1379_stack] at rdRead
   change RD fork _ _ _ _ _ (calldataWord I.calldata 4 :: _) solcFreePtrMem _ _ _ _ _ at rdRead
   obtain ⟨k', C', rdReturn⟩ := uniswapV3Pool_block_8093 (immWords := wordsOf (immStore v))
-    (by simp) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRead
+    (by simp) (by exact uniswapV3PoolJumpdest v rfl rfl) rdRead
   have hhash : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
       ((calldataWord I.calldata 4).toByteArray.write 0
         ((UInt256.ofNat 7).toByteArray.write 0 solcFreePtrMem (UInt256.ofNat 32).toNat 32)

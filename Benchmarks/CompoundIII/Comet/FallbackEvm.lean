@@ -44,7 +44,7 @@ theorem cometFallbackRun {v : CometWithExtendedAssetListImmutables}
     have r3 := cometWithExtendedAssetList_block_18465_taken
       (immWords := wordsOf (immStore v)) (by simp; omega)
       (by simp only [hz, hol, Nat.zero_add, le_refl]) (by decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     exact cometWithExtendedAssetList_block_18477
       (immWords := wordsOf (immStore v)) (by simp; omega) r3
   | true =>

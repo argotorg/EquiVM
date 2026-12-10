@@ -22,7 +22,7 @@ theorem safeCheckedAddTrace {I g s0 σ k C aw mem rdata} {a b ret : UInt256}
     (hret : (D_J safeBytecode 0).contains ret = true) :
     ∃ k' C', RD fork safeBytecode I g s0 ret ((a + b) :: R) mem aw rdata σ k' C' := by
   have h₁ := safeRuntime_block_14287_taken (by simp; omega)
-    (by rw [checkedAddNoOverflowGt b a (by omega)]; decide) (by jump_dest) h
+    (by rw [checkedAddNoOverflowGt b a (by omega)]; decide) h
   exact ⟨_, _, safeRuntime_block_3225 (by omega) hret h₁⟩
 
 theorem safeCheckedAddOverflow {I g s0 σ k C aw mem rdata} {a b : UInt256}
@@ -34,7 +34,7 @@ theorem safeCheckedAddOverflow {I g s0 σ k C aw mem rdata} {a b : UInt256}
     (by rw [checkedAddOverflowGt b a (by omega)]; decide) h
   have h₂ := safeRuntime_block_14299 (by
     simp only [safeRuntime_block_14287_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) h₁
+    h₁
   exact safeRuntime_block_13786 (by
     simp only [safeRuntime_block_14299_stack, safeRuntime_block_14287_fallthrough_stack,
       List.length_cons]; omega) h₂
@@ -45,15 +45,15 @@ theorem safeAddTrace {I g s0 σ k C aw mem rdata} {a b ret : UInt256}
     (hfit : a.toNat + b.toNat < UInt256.size) (hov : R.length + 11 ≤ 1024)
     (hret : (D_J safeBytecode 0).contains ret = true) :
     ∃ k' C', RD fork safeBytecode I g s0 ret ((a + b) :: R) mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_8703 (by simp; omega) (by jump_dest) h
-  obtain ⟨_, _, h₂⟩ := safeCheckedAddTrace h₁ (by omega) (by simp; omega) (by jump_dest)
+  have h₁ := safeRuntime_block_8703 (by simp; omega) h
+  obtain ⟨_, _, h₂⟩ := safeCheckedAddTrace h₁ (by omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hlt : UInt256.lt (b + a) a = ⟨0⟩ := by
     apply ult_zero
     have hadd : (b + a).toNat = b.toNat + a.toNat := addWord_toNat b a (by omega)
     rw [hadd]
     omega
   have h₃ := safeRuntime_block_8715_taken (by simp; omega)
-    (by rw [hlt]; decide) (by jump_dest) h₂
+    (by rw [hlt]; decide) h₂
   have h₄ := safeRuntime_block_8414 (by omega) hret h₃
   exact ⟨_, _, by simpa only [safeRuntime_block_8414_stack, u256_add_comm b a] using h₄⟩
 
@@ -62,7 +62,7 @@ theorem safeAddOverflow {I g s0 σ k C aw mem rdata} {a b : UInt256}
     (h : RD fork safeBytecode I g s0 ⟨8703⟩ (b :: a :: R) mem aw rdata σ k C)
     (hover : UInt256.size ≤ a.toNat + b.toNat) (hov : R.length + 11 ≤ 1024) :
     RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_8703 (by omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_8703 (by omega) h
   exact safeCheckedAddOverflow h₁ (by omega) (by simp; omega)
 
 end Benchmarks.Safe.Runs1e6

@@ -45,7 +45,7 @@ theorem beforeLiquidityEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (dest := free+UInt256.ofNat 36) (ret := UInt256.ofNat 14199)
     v (by simp only [List.length_cons]; omega) hp1 hl hu
     (by rw [h36]; omega) (by omega) (by rw [h36]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   rw [h36] at rd3
   have hm4 : poolManager_block_14199_memory
       (mem := wordSequenceMemory (wordCallMemory mem (free.toNat+32) selector
@@ -58,11 +58,11 @@ theorem beforeLiquidityEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       poolKeyWordList, modifyLiquidityWords, List.cons_append, List.nil_append,
       wordCallMemory, wordSequenceMemory, Nat.add_assoc]
   have rd4 := poolManager_block_14199 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+    rd3
   simp only [poolManager_block_14199_stack, hm4] at rd4
   obtain ⟨aw5, k5, C5, hspan, hcost, rd5⟩ := encodeBytesValueTrace v
     (by simp only [List.length_cons]; omega) (by rw [h388]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd4
+    (by exact poolManagerJumpdest v rfl rfl) rd4
   have hhead : (liquidityHookHeadWords false sender key p ⟨0⟩ ⟨0⟩).length = 11 := rfl
   have hm5 : bytesValueMemory I.calldata
       (wordCallMemory mem (free.toNat+32) selector (liquidityHookHeadWords false sender key p ⟨0⟩ ⟨0⟩))

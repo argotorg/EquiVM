@@ -27,7 +27,7 @@ theorem midnightFlashLoanTokensRef {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (UInt256.ofNat 1)) = ⟨0⟩ :=
       ugt_zero (by change _ ≤ 2^64 - 1; omega)
     have rd1 := midnightBlocks.midnight_block_16050_fallthrough (by omega) hc rd
-    have rd2 := midnightBlocks.midnight_block_16067 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_16067 (by omega) rd1
     change RD fork midnightBytecode I g s0 ⟨18841⟩
       (calldataArgumentHead I.calldata 4 :: UInt256.ofNat I.calldata.size :: ⟨16080⟩ :: R)
       mem aw rdata σ _ _ at rd2
@@ -41,7 +41,7 @@ theorem midnightFlashLoanTokensRef {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
       rw [ugt_one (by change 2^64 - 1 < _; omega)]
       decide
-    have rr := midnightBlocks.midnight_block_16050_taken (by omega) hc (by jump_dest) rd
+    have rr := midnightBlocks.midnight_block_16050_taken (by omega) hc rd
     exact Or.inl ⟨fun h ↦ ho h.1, midnightBlocks.midnight_block_6350
       (by simp only [midnightBlocks.midnight_block_16050_taken_stack,
         List.length_cons]; omega) rr⟩
@@ -78,9 +78,9 @@ theorem midnightFlashLoanTailRef (isBytes : Bool) {I : ExecutionEnv} {g : Sat256
         mem aw rdata σ (k + 13 + 8) (C + 44 + 28) := by
       cases isBytes
       · exact midnightBlocks.midnight_block_16099
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+          (by simp only [List.length_cons]; omega) rd1
       · exact midnightBlocks.midnight_block_16140
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+          (by simp only [List.length_cons]; omega) rd1
     rcases midnightCalldataSlice isBytes
         (by simp only [List.length_cons]; omega) hsize
         (by rw [calldataArgumentHead_toNat ho]; omega)
@@ -96,11 +96,11 @@ theorem midnightFlashLoanTailRef (isBytes : Bool) {I : ExecutionEnv} {g : Sat256
     left
     refine ⟨fun h ↦ ho h.1, ?_⟩
     cases isBytes
-    · have rr := midnightBlocks.midnight_block_16080_taken (by omega) hc (by jump_dest) rd
+    · have rr := midnightBlocks.midnight_block_16080_taken (by omega) hc rd
       exact midnightBlocks.midnight_block_6350
         (by simp only [midnightBlocks.midnight_block_16080_taken_stack,
           List.length_cons]; omega) rr
-    · have rr := midnightBlocks.midnight_block_16121_taken (by omega) hc (by jump_dest) rd
+    · have rr := midnightBlocks.midnight_block_16121_taken (by omega) hc rd
       exact midnightBlocks.midnight_block_6350
         (by simp only [midnightBlocks.midnight_block_16121_taken_stack,
           List.length_cons]; omega) rr

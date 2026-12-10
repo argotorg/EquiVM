@@ -27,10 +27,10 @@ theorem cometTransferCollateralTail {v : CometWithExtendedAssetListImmutables}
         evm result ∧ internalDynamicRun fork (deployedRuntime v) ee g s0 ret R result := by
   have r1 := cometWithExtendedAssetList_block_15502
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 11 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨result, ht, hr⟩ := cometAssetSearchInternalBounded (v := v)
     (by change R.length + 12 + 18 ≤ 1024; omega) hfree hlo (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   cases result with
   | none => exact ⟨.reverted, .failed ht, hr⟩
   | some pair =>

@@ -33,7 +33,7 @@ theorem nextAmount1SubGuardTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have hg : UInt256.isZero (UInt256.gt (UInt256.land price solcAddrMask) q) ≠ ⟨0⟩ := by
       rw [hclean, hgt]; decide
     have rd1 := poolManagerBlocks.poolManager_block_20808_taken hstack hg
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_20879 (by change R.length+6 ≤ 1024; exact hstack) rd1
 
 end Benchmarks.UniswapV4PoolManager

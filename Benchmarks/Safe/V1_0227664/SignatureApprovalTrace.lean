@@ -21,15 +21,15 @@ theorem safeSignatureApprovalAccept {I g s0 σ k C aw mem rdata} {R : List UInt2
     (h : RD fork safeBytecode I g s0 ⟨2187⟩ (⟨0⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 2 ≤ 1024) :
     ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨2493⟩ R mem aw' rdata σ k' C' := by
-  have h₁ := safeRuntime_block_2187_taken hov (by decide) (by jump_dest) h
-  exact safeRuntime_block_2103_packed (by omega) (by jump_dest) h₁
+  have h₁ := safeRuntime_block_2187_taken hov (by decide) h
+  exact safeRuntime_block_2103_packed (by omega) h₁
 
 theorem safeSignatureApprovalReject {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨2187⟩ (⟨1⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_2187_fallthrough (by omega) (by decide) h
   have h₂ := safeRuntime_block_2193 (by
-    simp only [safeRuntime_block_2187_fallthrough_stack]; omega) (by jump_dest) h₁
+    simp only [safeRuntime_block_2187_fallthrough_stack]; omega) h₁
   exact safeRuntime_block_6712 (by
     simp only [safeRuntime_block_2193_stack, safeRuntime_block_2187_fallthrough_stack,
       List.length_cons]; omega) h₂
@@ -56,7 +56,7 @@ theorem safeSignatureApprovalTrace {I g s0 σ k C aw mem rdata}
   · have heq : UInt256.eq (UInt256.land solcAddrMask executor)
         (UInt256.land solcAddrMask r) = ⟨1⟩ := by rw [he]; exact uInt256_eq_self _
     have h₂ := safeRuntime_block_2117_taken (by omega)
-      (by rw [safeAddressMask, hshift, heq]; decide) (by jump_dest) h₁
+      (by rw [safeAddressMask, hshift, heq]; decide) h₁
     simp only [safeRuntime_block_2117_taken_stack, safeAddressMask, hshift, heq] at h₂
     obtain ⟨aw', k', C', h₃⟩ := safeSignatureApprovalAccept h₂ (by simp; omega)
     exact .inr ⟨mem, aw', k', C', .inl he, h₃, .inl rfl⟩

@@ -44,7 +44,7 @@ theorem midnightHealthLoop_budget {I : ExecutionEnv} {g : Sat256} {s0 : State}
     · have hzero : bitmap = ⟨0⟩ := u256_inj hz
       subst bitmap
       have rd1 := midnightBlocks.midnight_block_19847_taken (R := maxDebt :: R)
-        (by simp only [List.length_cons]; omega) (by decide) (by jump_dest) rd
+        (by simp only [List.length_cons]; omega) (by decide) rd
       refine Or.inr ⟨evm, σ, frame, mem, rdata, root, maxDebt, aw, _, _, ?_, hs, hf,
         hm, hfree, hheap, by omega, le_rfl, by omega, rfl, .refl _ _, hb.mono (by omega), rd1⟩
       exact ExecStmt.whileFalse ((evalHealthLoopCond hf.bitmap).trans (by rfl))

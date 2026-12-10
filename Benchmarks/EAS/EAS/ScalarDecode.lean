@@ -179,7 +179,7 @@ theorem easDecodeAddressEVM_revert {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     exact hcanon (heq ▸ solcAddrMask_result_canonical (calldataWord ee.calldata 4))
   have rd1 := easBlocks.eas_block_4274_taken (immWords := wordsOf (immStore v)) hstack
     (u256_sub_ne_zero_of_ne hmask)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
     (by simp only [easBlocks.eas_block_4274_taken_stack, List.length_cons]; omega) rd1
 

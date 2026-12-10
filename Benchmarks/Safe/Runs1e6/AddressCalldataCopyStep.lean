@@ -28,12 +28,12 @@ theorem safeAddressCalldataCopyStep {I g s0 σ k C aw mem rdata i n src dst}
   have h₁ := safeRuntime_block_14425_fallthrough (by omega) (by
     rw [ult_one (by rw [ulit_toNat' _ (by omega), ulit_toNat' _ hn]; exact hi)]
     decide) h
-  have h₂ := safeRuntime_block_14434 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_14434 (by simp; omega) h₁
   have hs : (UInt256.ofNat src).toNat = src := ulit_toNat' _ (by omega)
   simp only [safeRuntime_block_14434_stack, hs] at h₂
-  obtain ⟨_, _, h₃⟩ := safeValidateAddress h₂ (by simp; omega) hc (by jump_dest)
+  obtain ⟨_, _, h₃⟩ := safeValidateAddress h₂ (by simp; omega) hc (by exact safeJumpdest rfl rfl)
   obtain ⟨aw', k', C', h₄⟩ := safeRuntime_block_14444_packed
-    (by simp; omega) (by jump_dest) h₃
+    (by simp; omega) h₃
   have hip : UInt256.ofNat 1 + UInt256.ofNat i = UInt256.ofNat (i + 1) :=
     u256_one_add_ofNat i
   have hsp : UInt256.ofNat 32 + UInt256.ofNat src = UInt256.ofNat (src + 32) :=
@@ -57,7 +57,7 @@ theorem safeAddressCalldataCopyStepRevert {I g s0 σ k C aw mem rdata i n src ds
   have h₁ := safeRuntime_block_14425_fallthrough (by omega) (by
     rw [ult_one (by rw [ulit_toNat' _ (by omega), ulit_toNat' _ hn]; exact hi)]
     decide) h
-  have h₂ := safeRuntime_block_14434 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_14434 (by simp; omega) h₁
   simp only [safeRuntime_block_14434_stack, ulit_toNat' src hsrc] at h₂
   exact safeValidateAddressRevert h₂ (by simp; omega) hc
 

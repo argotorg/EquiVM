@@ -39,25 +39,25 @@ theorem cometAbsorbAccountsRead {v : CometWithExtendedAssetListImmutables}
     ult_one (by rw [hin, hnn]; exact hi)
   have r1 := cometWithExtendedAssetList_block_16695_taken
     (immWords := wordsOf (immStore v)) (by omega) (by rw [hlt]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_16942
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   have r3 := cometWithExtendedAssetList_block_16519_fallthrough
     (immWords := wordsOf (immStore v))
     (by change R.length + 9 + 4 ≤ 1024; omega) (by rw [hlt]; decide) r2
   have r4 := cometWithExtendedAssetList_block_16529
     (immWords := wordsOf (immStore v))
     (by change R.length + 8 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have r5 := cometWithExtendedAssetList_block_16961
     (immWords := wordsOf (immStore v))
     (by change R.length + 9 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   have r6 := cometWithExtendedAssetList_block_16557
     (immWords := wordsOf (immStore v))
     (by change R.length + 8 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+    r5
   simpa only [Nat.add_assoc] using r6
 
 theorem cometAbsorbAccountsEnter {v : CometWithExtendedAssetListImmutables}
@@ -75,15 +75,15 @@ theorem cometAbsorbAccountsEnter {v : CometWithExtendedAssetListImmutables}
   have r1 := cometAbsorbAccountsRead (v := v) hstack hi hn h
   have r2 := cometValidateAddress_cost (v := v)
     (by change R.length + 9 + 5 ≤ 1024; omega) hc
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_2425
     (immWords := wordsOf (immStore v))
     (by change R.length + 7 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   have r4 := cometWithExtendedAssetList_block_16966
     (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 9 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    r3
   simpa only [Nat.add_assoc] using r4
 
 theorem cometAbsorbAccountsIncrement {v : CometWithExtendedAssetListImmutables}
@@ -97,7 +97,7 @@ theorem cometAbsorbAccountsIncrement {v : CometWithExtendedAssetListImmutables}
       (absorbAccountsStack (i + 1) base absorber n R) mem aw rdata σ (k + 4) (C + 15) := by
   have hr := cometWithExtendedAssetList_block_16972
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simpa only [cometWithExtendedAssetList_block_16972_stack, absorbAccountsStack,
     u256_add_comm (UInt256.ofNat i) ⟨1⟩, u256_one_add_ofNat] using hr
 

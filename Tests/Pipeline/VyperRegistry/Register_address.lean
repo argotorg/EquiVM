@@ -137,7 +137,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     (hprefix : ∀ result, ExecBlock fork config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) registerTailStmts result →
       ExecBlock fork config (frame callargs) (initState σ σ₀ (Sat256.ofUInt256 g) A I) t.body result) :
     runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  have rd1 := registryBlocks.registry_block_805 (by simp) (by jump_dest) rd
+  have rd1 := registryBlocks.registry_block_805 (by simp) rd
   simp only [registryBlocks.registry_block_805_stack, registryBlocks.registry_block_805_memory,
     ulit_toNat' 256 (by decide)] at rd1
   have howner : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -155,8 +155,8 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     exact ExecBlock.consRevert (ExecStmt.internalCallRevert (callee := checkOwnerCallee) rfl checkOwnerCallee_lookup rfl
       (ExecFuncBody.execBlockRevert (ExecBlock.consRevert (ExecStmt.requireFalse (by rw [howner, decide_eq_false hown])))))
   obtain ⟨_, _, rd2⟩ := registryBlocks.registry_block_1537_taken (by simp)
-    (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) (by jump_dest) rd1
-  have rd3 := registryBlocks.registry_block_1659 (by simp) (by jump_dest) rd2
+    (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) rd1
+  have rd3 := registryBlocks.registry_block_1659 (by simp) (by exact Bytecode.jumpdest_code rfl rfl) rd2
   simp only [registryBlocks.registry_block_1659_stack] at rd3
   have hcheck : ExecStmt fork config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.internalCall "ownable__check_owner" [] "__c0")
@@ -177,7 +177,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     refine RDrev.reEquivExecutionRevert hcode rd5 hd hdec (ExecFuncBody.execBlockRevert (hprefix _ ?_))
     exact ExecBlock.consNormal hcheck (ExecBlock.consRevert (ExecStmt.requireFalse
       (by show evalExpr? config (frame L1) _ _ = _; rw [hgt, hwpos]; rfl)))
-  have rd4 := registryBlocks.registry_block_816_taken (by simp) (by rw [rM1_load288 m hm]; exact fun h => hwpos h) (by jump_dest) rd3
+  have rd4 := registryBlocks.registry_block_816_taken (by simp) (by rw [rM1_load288 m hm]; exact fun h => hwpos h) rd3
   have hwpos' : 0 < wgt.toNat := by
     by_contra h; exact hwpos (uint256_toNat_eq_zero (by omega))
   have hgt' : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -212,7 +212,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
         rw [ulit_toNat' 320 (by decide), slotWord_eq]
         rw [show memLoad (UInt256.ofNat 320) (nid.toByteArray.write 0 (rM1 m wgt I) 320 32) = nid from rM2_load320 m hm wgt I nid]
         rw [u256_add_overflow_lt nid (UInt256.ofNat 1) (by rw [ulit_toNat' 1 (by decide)]; omega)]
-        decide) (by jump_dest) rd4
+        decide) rd4
     have rd6 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_944_taken_stack]) rd5
     refine RDrev.reEquivExecutionRevert hcode rd6 hd hdec (ExecFuncBody.execBlockRevert (hprefix _ ?_))
     exact ExecBlock.consNormal hcheck (ExecBlock.consNormal (ExecStmt.requireTrue hgt')
@@ -281,7 +281,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
         simp only [ulit_toNat' 32 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl]
         rw [rM2_load320 m hm, hkec, hm256, hm288, slotWord_eq]
         rw [ugt_one (a := rLen σ I wgt) (by rw [ulit_toNat' 15 (by decide)]; omega)]
-        decide) (by jump_dest) rd5
+        decide) rd5
     have rd7 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_967_taken_stack]) rd6
     refine RDrev.reEquivExecutionRevert hcode rd7 hd hdec (ExecFuncBody.execBlockRevert (hprefix _ ?_))
     exact ExecBlock.consNormal hcheck (ExecBlock.consNormal (ExecStmt.requireTrue hgt')
@@ -334,7 +334,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
   · obtain ⟨_, _, rd7⟩ := registryBlocks.registry_block_1021_taken (by simp) hperm
       (by
         rw [hm320, hm288, slotWord_eq, u256_add_overflow_lt (rTw σ I wgt) wgt (by omega)]
-        decide) (by jump_dest) rd6
+        decide) rd6
     have rd8 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_1021_taken_stack]) rd7
     refine RDrev.reEquivExecutionRevert hcode rd8 hd hdec (ExecFuncBody.execBlockRevert (hprefix _ ?_))
     exact ExecBlock.consNormal hcheck (ExecBlock.consNormal (ExecStmt.requireTrue hgt')
@@ -421,23 +421,23 @@ theorem registryRegister_addressBody {σ σ₀ A I} {g : UInt256} (hwf : storage
   have hd : dispatchMsg contract I.calldata = some register_addressTransition :=
     registryDispatch_register_address (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
-  · have rd1 := registryBlocks.registry_block_716_taken (by simp) (guard_short hsize hshort) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_716_taken (by simp) (guard_short hsize hshort) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode rd2 hd (raDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
-  · have rd1 := registryBlocks.registry_block_716_taken (by simp) (guard_wv hwv) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_716_taken (by simp) (guard_wv hwv) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd
       (fun _ => by rw [register_addressBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
   have rd1 := registryBlocks.registry_block_716_fallthrough (by simp) (guard_ok hwv hsz36 hsize) rd
-  have rd2 := registryBlocks.registry_block_726 (by simp) (by jump_dest) rd1
+  have rd2 := registryBlocks.registry_block_726 (by simp) rd1
   simp only [registryBlocks.registry_block_726_memory, ulit_toNat' 288 (by decide)] at rd2
   by_cases hcanon : (argWord I).toNat < EVM.addressModulus
   swap
   · have rd3 := registryBlocks.registry_block_793_taken (by simp)
-      (by intro h; exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h)) (by jump_dest) rd2
+      (by intro h; exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h)) rd2
     have rd4 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_793_taken_stack]) rd3
     exact RDrev.reEquivDecodingFailed hcode rd4 hd (raDecode_noncanon hsz36 hcanon)
   have rd3 := registryBlocks.registry_block_793_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hcanon) rd2

@@ -67,7 +67,7 @@ theorem vaultSharesArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · have hover : UInt256.size ≤ s.toNat + (UInt256.ofNat 1000).toNat := by omega
     obtain ⟨_, _, rdFail⟩ := vaultBlocks.vault_block_7145_taken (by omega)
       (by change UInt256.lt (s + UInt256.ofNat 1000) s ≠ _
-          rw [u256_add_overflow_lt _ _ hover]; decide +kernel) (by native_decide) h
+          rw [u256_add_overflow_lt _ _ hover]; decide +kernel) h
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_7145_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨?_, hrev⟩
@@ -85,7 +85,7 @@ theorem vaultSharesArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   swap
   · have hover : UInt256.size ≤ (s + UInt256.ofNat 1000).toNat * assets.toNat := by omega
     have rdFail := vaultBlocks.vault_block_7168_taken (by omega)
-      (by rw [hma1]; exact mulCheck_overflow _ _ hover) (by native_decide) rd1
+      (by rw [hma1]; exact mulCheck_overflow _ _ hover) rd1
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_7168_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨?_, hrev⟩
@@ -103,7 +103,7 @@ theorem vaultSharesArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   swap
   · have hover : UInt256.size ≤ (UInt256.mul (s + UInt256.ofNat 1000) assets).toNat * p.toNat := by omega
     have rdFail := vaultBlocks.vault_block_7190_taken (by omega)
-      (by rw [hmp1]; exact mulCheck_overflow _ _ hover) (by native_decide) rd2
+      (by rw [hmp1]; exact mulCheck_overflow _ _ hover) rd2
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_7190_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨?_, hrev⟩
@@ -150,7 +150,7 @@ theorem vaultSharesArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
             (UInt256.div (UInt256.mul (memLoad (UInt256.ofNat 416) mem2) (memLoad (UInt256.ofNat 448) mem2))
               (memLoad (UInt256.ofNat 448) mem2)) (memLoad (UInt256.ofNat 416) mem2))
             (UInt256.isZero (memLoad (UInt256.ofNat 448) mem2))) ≠ _
-          rw [hmt2, hmp2]; exact mulCheck_overflow _ _ hover) (by native_decide) rd3
+          rw [hmt2, hmp2]; exact mulCheck_overflow _ _ hover) rd3
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_7214_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨?_, hrev⟩
@@ -178,7 +178,7 @@ theorem vaultSharesArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     exact ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_add256_ok hprodEval h1 rfl hdenom)) ExecBlock.nil
   · have hover : UInt256.size ≤ (UInt256.mul total p).toNat + (UInt256.ofNat 1).toNat := by omega
     have rdFail := vaultBlocks.vault_block_7246_taken (by omega)
-      (by rw [u256_add_overflow_lt _ _ hover]; decide +kernel) (by native_decide) rd4
+      (by rw [u256_add_overflow_lt _ _ hover]; decide +kernel) rd4
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_7246_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨?_, hrev⟩

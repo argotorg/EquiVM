@@ -38,10 +38,10 @@ theorem morphoExtSloadsCopyLoop {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
           UInt256.toNat_ofNat_of_lt hn]; omega)
       have rd0 := morphoBlocks.morpho_block_6991_taken (immWords := wordsOf (immStore v))
         (by change R.length + 9 ≤ 1024; exact hstack) (by rw [hlt]; decide)
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_7006_packed
         (immWords := wordsOf (immStore v)) (by change R.length + 9 ≤ 1024; exact hstack)
-        (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+        rd0
       have hword : memLoad (UInt256.ofNat src) mem = values i := by
         simpa only [Nat.mul_zero, Nat.add_zero] using hload 0 (by omega)
       change RD fork _ _ _ _ _

@@ -42,7 +42,7 @@ theorem safeDecodeWord {I g s0 σ k C aw mem rdata} {head stop ret : UInt256}
     ∃ k' C', RD fork safeBytecode I g s0 ret
       (uInt256OfByteArray (I.calldata.readBytes head.toNat 32) :: R) mem aw rdata σ k' C' := by
   have h9910 := safeRuntime_block_9757_taken (by simp; omega)
-    (by rw [hlen]; decide) (by jump_dest) h
+    (by rw [hlen]; decide) h
   exact ⟨_, _, safeRuntime_block_9773 (by omega) hret h9910⟩
 
 theorem safeDecodeWordRevert {I g s0 σ k C aw mem rdata} {head stop : UInt256}
@@ -63,7 +63,7 @@ theorem safeValidateAddress {I g s0 σ k C aw mem rdata} {w ret : UInt256}
     (hret : (D_J safeBytecode 0).contains ret = true) :
     ∃ k' C', RD fork safeBytecode I g s0 ret R mem aw rdata σ k' C' := by
   have h6840 := safeRuntime_block_8949_taken (by simp; omega)
-    (by rw [safeAddressMask, solcAddrCanon_eq hcanon]; decide) (by jump_dest) h
+    (by rw [safeAddressMask, solcAddrCanon_eq hcanon]; decide) h
   exact ⟨_, _, safeRuntime_block_6840 (by omega) hret h6840⟩
 
 theorem safeValidateAddressRevert {I g s0 σ k C aw mem rdata} {w : UInt256}
@@ -87,8 +87,8 @@ theorem safeDecodeAddressStart {I g s0 σ k C aw mem rdata} {head stop : UInt256
       (calldataWord I.calldata head.toNat :: ⟨6891⟩ :: calldataWord I.calldata head.toNat ::
         ⟨0⟩ :: head :: stop :: R) mem aw rdata σ k' C' := by
   have h9607 := safeRuntime_block_9464_taken (by omega)
-    (by rw [hlen]; decide) (by jump_dest) h
-  exact ⟨_, _, safeRuntime_block_9480 (by simp; omega) (by jump_dest) h9607⟩
+    (by rw [hlen]; decide) h
+  exact ⟨_, _, safeRuntime_block_9480 (by simp; omega) h9607⟩
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddress {I g s0 σ k C aw mem rdata} {head stop ret : UInt256}
@@ -101,7 +101,7 @@ theorem safeDecodeAddress {I g s0 σ k C aw mem rdata} {head stop ret : UInt256}
     ∃ k' C', RD fork safeBytecode I g s0 ret (calldataWord I.calldata head.toNat :: R)
       mem aw rdata σ k' C' := by
   obtain ⟨_, _, h9076⟩ := safeDecodeAddressStart h (by simp; omega) hlen
-  obtain ⟨_, _, h6891⟩ := safeValidateAddress h9076 (by simp; omega) hcanon (by jump_dest)
+  obtain ⟨_, _, h6891⟩ := safeValidateAddress h9076 (by simp; omega) hcanon (by exact safeJumpdest rfl rfl)
   exact ⟨_, _, safeRuntime_block_6891 (by omega) hret h6891⟩
 
 theorem safeDecodeAddressNoncanon {I g s0 σ k C aw mem rdata} {head stop : UInt256}
@@ -134,8 +134,8 @@ theorem safeDecodeAddressWordStart {I g s0 σ k C aw mem rdata} {head stop : UIn
       (calldataWord I.calldata head.toNat :: ⟨9013⟩ :: calldataWord I.calldata head.toNat ::
         ⟨0⟩ :: ⟨0⟩ :: head :: stop :: R) mem aw rdata σ k' C' := by
   have h9129 := safeRuntime_block_8985_taken (by omega)
-    (by rw [hlen]; decide) (by jump_dest) h
-  exact ⟨_, _, safeRuntime_block_9002 (by simp; omega) (by jump_dest) h9129⟩
+    (by rw [hlen]; decide) h
+  exact ⟨_, _, safeRuntime_block_9002 (by simp; omega) h9129⟩
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddressWord {I g s0 σ k C aw mem rdata} {head stop ret : UInt256}
@@ -149,7 +149,7 @@ theorem safeDecodeAddressWord {I g s0 σ k C aw mem rdata} {head stop ret : UInt
       (calldataWord I.calldata (UInt256.ofNat 32 + head).toNat ::
         calldataWord I.calldata head.toNat :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h9076⟩ := safeDecodeAddressWordStart h (by simp; omega) hlen
-  obtain ⟨_, _, h9140⟩ := safeValidateAddress h9076 (by simp; omega) hcanon (by jump_dest)
+  obtain ⟨_, _, h9140⟩ := safeValidateAddress h9076 (by simp; omega) hcanon (by exact safeJumpdest rfl rfl)
   exact ⟨_, _, safeRuntime_block_9013 (by omega) hret h9140⟩
 
 theorem safeDecodeAddressWordNoncanon {I g s0 σ k C aw mem rdata} {head stop : UInt256}
@@ -182,7 +182,7 @@ theorem safeDecodeOperation {I g s0 σ k C aw mem rdata} {off ret : UInt256}
       mem aw rdata σ k' C' := by
   have h₁ := safeRuntime_block_9491_taken (by simp; omega) (by
     change UInt256.lt (calldataWord I.calldata off.toNat) (UInt256.ofNat 2) ≠ _
-    rw [ult_one ho]; decide) (by jump_dest) h
+    rw [ult_one ho]; decide) h
   exact ⟨_, _, safeRuntime_block_8980 (by simp; omega) hret h₁⟩
 
 theorem safeDecodeOperationRevert {I g s0 σ k C aw mem rdata} {off : UInt256}

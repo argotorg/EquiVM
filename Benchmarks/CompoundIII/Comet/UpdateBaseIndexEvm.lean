@@ -33,10 +33,10 @@ theorem cometUpdateBaseIndex {v : CometWithExtendedAssetListImmutables}
     rw [hb]
     have r1 := cometWithExtendedAssetList_block_11931_taken (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 3 ≤ 1024; omega) (signed104_slt_neg hn)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     obtain ⟨_, _, r2⟩ := cometWithExtendedAssetList_block_11985 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 3 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hcurrent : UInt256.shiftRight
         (σ.get? ee.codeOwner |>.option ⟨0⟩ (fun ac ↦ ac.storage.getD ⟨0⟩ ⟨0⟩))
         (UInt256.ofNat 192) = accountRewardIndex evm true := by
@@ -44,12 +44,12 @@ theorem cometUpdateBaseIndex {v : CometWithExtendedAssetListImmutables}
     dsimp only [cometWithExtendedAssetList_block_11985_stack] at r2
     rw [hcurrent] at r2
     have r3 := cometWithExtendedAssetList_block_11957 (immWords := wordsOf (immStore v)) hstack
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     simp only [cometWithExtendedAssetList_block_11957_memory,
       mask64Clean _ (accountRewardIndex_lt evm true)] at r3
     have r4 := cometWithExtendedAssetList_block_11998 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 1 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     refine ⟨_, _, _, ?_, r4⟩
     simp only [basicSetIndex, hb]
     exact hm.writeIndex _ (accountRewardIndex_lt evm true)
@@ -68,7 +68,7 @@ theorem cometUpdateBaseIndex {v : CometWithExtendedAssetListImmutables}
     dsimp only [cometWithExtendedAssetList_block_11940_stack] at r2
     rw [hcurrent] at r2
     have r3 := cometWithExtendedAssetList_block_11957 (immWords := wordsOf (immStore v)) hstack
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     simp only [cometWithExtendedAssetList_block_11957_memory,
       mask64Clean _ (accountRewardIndex_lt evm false)] at r3
     refine ⟨_, _, _, ?_, r3⟩

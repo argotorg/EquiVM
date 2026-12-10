@@ -33,7 +33,7 @@ theorem morphoWithdrawReachShares (p : MarketParamsWords) (hstack : R.length + 2
     (by change R.length + 10 + 2 ≤ 1024; omega) (isZero_eq_zero_of_ne hn) h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_7656_packed (immWords := wordsOf (immStore v))
     (by change R.length + 18 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hh := marketSupplySlot_hash p.id mem
   dsimp only [morphoBlocks.morpho_block_7656_stack, morphoBlocks.morpho_block_7656_memory] at rd2
   change RD fork _ _ _ _ _
@@ -57,10 +57,10 @@ theorem morphoWithdrawReachAssets (p : MarketParamsWords) (hstack : R.length + 2
       (twoWordHashMem p.id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_7651_taken (immWords := wordsOf (immStore v))
     (by change R.length + 10 + 2 ≤ 1024; omega) (by rw [hz]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_8014_packed (immWords := wordsOf (immStore v))
     (by change R.length + 18 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hh := marketSupplySlot_hash p.id mem
   dsimp only [morphoBlocks.morpho_block_8014_stack, morphoBlocks.morpho_block_8014_memory] at rd2
   change RD fork _ _ _ _ _

@@ -78,10 +78,10 @@ theorem cometAssetInternal {v : CometWithExtendedAssetListImmutables}
       else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_7179
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, r2⟩ := cometAllocateAssetZero (v := v)
     (by change R.length + 2 + 8 ≤ 1024; omega) hfree (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have ha : (ptr + (⟨256⟩ : UInt256)).toNat = ptr.toNat + 256 :=
     uadd_word_ofNat_toNat ptr 256 (by change ptr.toNat + 256 < 2^256; omega)
   exact cometAssetAfterZero (v := v) hstack hi

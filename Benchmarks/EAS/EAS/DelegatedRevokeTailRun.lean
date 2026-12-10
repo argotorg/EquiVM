@@ -60,7 +60,7 @@ theorem delegatedRevokeTailRun {L : Store} {ee : ExecutionEnv} {g : Sat256} {s0 
     obtain ⟨used,hcall⟩ := revokeCallRun (L := L2) (heap := UInt256.ofNat (heap.toNat+192))
       (retVar := "__c1$allocation") v .single hstack hs he (by simpa only [hnext] using hm.1)
       (by rw [hnext]; exact hg) hm.2.1 hm.2.2.1 (fun _ => rfl) hsize
-      (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by exact easJumpdest v rfl rfl) r1
     have hrun : HeapCallOrStatic fork config (deployedRuntime v) ee g s0
         {contract := contract,locals := L2,immutables := immStore v} evm "_revoke" delegatedRevokeCallArgs "__c1$allocation"
         (.int (Int.ofNat used.toNat)) (UInt256.ofNat 1180) (used::R)

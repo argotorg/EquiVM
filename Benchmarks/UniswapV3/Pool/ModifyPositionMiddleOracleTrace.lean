@@ -65,7 +65,7 @@ theorem modifyPositionMiddleOracleX {σ : AccountMap} {ee : ExecutionEnv} {g : S
     modifyPositionMiddleOracleExprs "__c7" (modifyPositionMiddleTimeFrame_eq v a evm)
     (evalModifyPositionMiddleOracleExprs v a evm _) hs r1
     (modifyPositionMiddleOracleArgs_fits v a evm) htime hm1 hb
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hcall, rr⟩ | ⟨hcall, rr⟩ | ⟨hcall, hv, σ', aw', kr, Cr, hs', rr, hm'⟩
   · exact Or.inl ⟨hbody.symm ▸ execBlock_append_ok hprefix (execBlock_singleton hcall), rr⟩
   · exact Or.inr (Or.inl ⟨hbody.symm ▸ execBlock_append_ok hprefix (execBlock_singleton hcall), rr⟩)

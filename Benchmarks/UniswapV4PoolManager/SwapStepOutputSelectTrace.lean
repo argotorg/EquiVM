@@ -39,7 +39,7 @@ theorem swapStepOutputSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have hlt : remaining.toNat < desired.toNat := Nat.lt_of_not_ge ht
     have rd1 := poolManagerBlocks.poolManager_block_20631_taken
       (by change R.length+18 ≤ 1024; omega) (by rw [ult_one hlt]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hr := nextPriceOutputTrace v zeroForOne hstack hp hl rd1
     constructor
     · intro hfit
@@ -48,7 +48,7 @@ theorem swapStepOutputSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       obtain ⟨k2, C2, hC2, rd2⟩ := hr
       have rd3 := poolManagerBlocks.poolManager_block_20872
         (by change R.length+20 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       simp only [poolManagerBlocks.poolManager_block_20872_stack] at rd3
       refine ⟨k2+5, C2+18, by omega, ?_⟩
       simpa only [swapStepSelectedPrice, swapStepSelectedAmount, if_neg ht] using rd3

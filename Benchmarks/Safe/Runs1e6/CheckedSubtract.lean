@@ -21,7 +21,7 @@ theorem safeSubtractTrace {I g s0 σ k C aw mem rdata} {a b ret : UInt256}
   have hgt : UInt256.gt (UInt256.sub a b) a = ⟨0⟩ :=
     ugt_zero (by rw [usub_toNat hle]; omega)
   have h₁ := safeRuntime_block_13886_taken (by simp; omega)
-    (by rw [hgt]; decide) (by jump_dest) h
+    (by rw [hgt]; decide) h
   have h₂ := safeRuntime_block_3225 (by simp; omega) hret h₁
   exact ⟨_, _, h₂⟩
 
@@ -38,7 +38,7 @@ theorem safeSubtractUnderflow {I g s0 σ k C aw mem rdata} {a b : UInt256}
   have h₁ := safeRuntime_block_13886_fallthrough (by omega) (by rw [hgt]; decide) h
   have h₂ := safeRuntime_block_13898
     (by simp only [safeRuntime_block_13886_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) h₁
+    h₁
   exact safeRuntime_block_13786
     (by simp only [safeRuntime_block_13898_stack, safeRuntime_block_13886_fallthrough_stack,
       List.length_cons]; omega) h₂

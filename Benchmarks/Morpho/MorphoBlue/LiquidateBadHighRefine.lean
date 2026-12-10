@@ -57,10 +57,10 @@ theorem morphoLiquidateBadHighRefine {v : MorphoImmutables} {ee : ExecutionEnv} 
     (congrArg ExecutionEnv.perm hs.env).trans hperm, if_true] at hass
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedSub128Ok (v := v) (ret := UInt256.ofNat 2278)
     (R := [marketFieldSlot p.id 3, UInt256.ofNat 3169] ++ liquidateBadTail p.id assets seized shares badAssets badShares srcOff len R) (by change R.length + 13 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hb hbs hf rd1
+    (morphoJumpdest v rfl rfl) hb hbs hf rd1
   obtain ⟨k3, C3, rd3⟩ := morphoStoreUint128High (v := v) (dest := UInt256.ofNat 3169)
     (R := liquidateBadTail p.id assets seized shares badAssets badShares srcOff len R) (by change R.length + 11 + 7 ≤ 1024; omega)
-    hperm (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [usub_toNat hf]; omega) rd2
+    hperm (morphoJumpdest v rfl rfl) (by rw [usub_toNat hf]; omega) rd2
   have hezero : evalExpr? config { contract := contract, locals := locals, immutables := imms } e1
       (.intLit 0) = .ok (.int (Int.ofNat (UInt256.ofNat 0).toNat)) := by simp only [evalExpr?, pure]; rfl
   have hclear : ExecStmt fork config { contract := contract, locals := locals, immutables := imms } e1

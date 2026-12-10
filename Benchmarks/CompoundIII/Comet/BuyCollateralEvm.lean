@@ -29,21 +29,21 @@ theorem cometDecodeBuyCollateral {v : CometWithExtendedAssetListImmutables}
         (immWords := wordsOf (immStore v)) (by omega)
         (calldataLength_ok (by decide) hlo hhi hsize) h
       have r2 := cometWithExtendedAssetList_block_6371 (immWords := wordsOf (immStore v))
-        (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        (by omega) r1
       change RD fork _ _ _ _ _ (calldataWord ee.calldata 4 :: UInt256.ofNat 6382 ::
         calldataWord ee.calldata 4 :: R) _ _ _ _ _ _ at r2
       by_cases ha : (calldataWord ee.calldata 4).toNat < EVM.addressModulus
       · obtain ⟨k3, C3, r3⟩ := cometValidateAddress_ok (v := v)
           (by change R.length + 1 + 5 ≤ 1024; omega) ha
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+          (by exact cometJumpdest v rfl rfl) r2
         have r4 := cometWithExtendedAssetList_block_6382 (immWords := wordsOf (immStore v))
-          (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+          (by omega) r3
         change RD fork _ _ _ _ _ (calldataWord ee.calldata 100 :: UInt256.ofNat 6395 ::
           calldataWord ee.calldata 4 :: calldataWord ee.calldata 100 :: R) _ _ _ _ _ _ at r4
         by_cases hr : (calldataWord ee.calldata 100).toNat < EVM.addressModulus
         · rw [if_pos ⟨hlo, hhi, ha, hr⟩]
           exact cometValidateAddress_ok (v := v) (by change R.length + 2 + 5 ≤ 1024; omega) hr
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+            (by exact cometJumpdest v rfl rfl) r4
         · rw [if_neg (fun hh ↦ hr hh.2.2.2)]
           exact cometValidateAddress_bad (v := v) (by change R.length + 3 + 4 ≤ 1024; omega) hr r4
       · rw [if_neg (fun hh ↦ ha hh.2.2.1)]
@@ -51,12 +51,12 @@ theorem cometDecodeBuyCollateral {v : CometWithExtendedAssetListImmutables}
     · rw [if_neg (fun hh ↦ hhi hh.2.1)]
       have r1 := cometWithExtendedAssetList_block_6359_taken (immWords := wordsOf (immStore v))
         (by omega) (calldataLength_huge (by decide) (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       exact cometRevert1410 (by omega) r1
   · rw [if_neg (fun hh ↦ hlo hh.1)]
     have r1 := cometWithExtendedAssetList_block_6359_taken (immWords := wordsOf (immStore v))
       (by omega) (calldataLength_short (by decide) hsz (by omega) hsize)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact cometRevert1410 (by omega) r1
 
 def BuyCollateralResult (fork : Ethereum.Fork) (v : CometWithExtendedAssetListImmutables) (I : ExecutionEnv)
@@ -77,7 +77,7 @@ theorem buyCollateralX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLi
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachBuyCollateralBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_808 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_6352_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -95,7 +95,7 @@ theorem buyCollateralX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLi
   · simp only [BuyCollateralResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_6352_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

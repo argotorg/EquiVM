@@ -37,7 +37,7 @@ theorem safeConstructorTrace {σ σ₀ A I} {g : Sat256}
       ⟨0⟩ [] ByteArray.empty ⟨0⟩ ByteArray.empty σ 0 0 := by
     simpa only [ByteArray.append_empty] using RD.initState (σ := σ) (σ₀ := σ₀)
       (g := g) (A := A) hcode
-  have h₁ := safeCreation_block_0_taken (by simp) (by rw [hv]; decide) (by jump_dest) h₀
+  have h₁ := safeCreation_block_0_taken (by simp) (by rw [hv]; decide) h₀
   have h₂ := safeCreation_block_14 (by simp) hp h₁
   simp only [ByteArray.append_empty] at h₂
   change RDret fork safeCreationBytecode g (initState σ σ₀ g A I)

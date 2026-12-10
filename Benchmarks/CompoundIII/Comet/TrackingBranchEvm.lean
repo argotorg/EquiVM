@@ -32,10 +32,10 @@ theorem cometTrackingSupplyBranch {v : CometWithExtendedAssetListImmutables}
   dsimp only [mask] at hclean
   obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_8033
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_7787 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   change RD fork _ _ _ _ _ (UInt256.land mask w1 :: ⟨0⟩ :: elapsed :: R) _ _ _ _ _ _ at r2
   rw [hfield] at r2
   by_cases hen : TrackingEnabled v false evm
@@ -45,7 +45,7 @@ theorem cometTrackingSupplyBranch {v : CometWithExtendedAssetListImmutables}
       (by omega)
       (by rw [wordsOf_immStore_baseMinForRewards, wordOfInt_ofNat_toNat, hclean,
         ult_zero hle]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     simp only [cometWithExtendedAssetList_block_8044_taken_stack,
       wordsOf_immStore_baseMinForRewards, wordOfInt_ofNat_toNat, hclean] at r3
     have hu := cometTrackingSupplyUpdate (v := v) (by simpa using hstack) hperm hs r3
@@ -85,19 +85,19 @@ theorem cometTrackingBorrowBranch {v : CometWithExtendedAssetListImmutables}
     exact u256LandMaskCleanOfToNat _ _ (bits := 104) rfl (totalsPrincipalWord_lt _ _)
   obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_8097
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_7871 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   change RD fork _ _ _ _ _ (UInt256.land mask (UInt256.shiftRight w1 ⟨104⟩) :: ⟨8117⟩ ::
     elapsed :: ⟨0⟩ :: v.baseMinForRewards :: R) _ _ _ _ _ _ at r2
   rw [hfield] at r2
   have r3 := cometWithExtendedAssetList_block_8112 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   have r4 := cometWithExtendedAssetList_block_7787 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   change RD fork _ _ _ _ _ (UInt256.land mask total :: elapsed :: ⟨0⟩ :: v.baseMinForRewards :: R)
     _ _ _ _ _ _ at r4
   rw [hclean] at r4
@@ -106,7 +106,7 @@ theorem cometTrackingBorrowBranch {v : CometWithExtendedAssetListImmutables}
       simpa only [TrackingEnabled, hs.storageRead] using hen
     have r5 := cometWithExtendedAssetList_block_8117_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [ult_zero hle]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      r4
     have hu := cometTrackingBorrowUpdate (v := v) hstack hperm hs r5
     simpa only [TrackingBranchValid, trackingBranchState, if_pos hen, hs.storageRead] using hu
   · have hlt : total.toNat < v.baseMinForRewards.toNat := by

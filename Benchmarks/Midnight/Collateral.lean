@@ -75,7 +75,7 @@ theorem collateralTracePrepare {σ σ₀ A I} {g : Sat256} {k C : Nat} {user : U
        UInt256.ofNat 2101, UInt256.ofNat (2^128 - 1), UInt256.ofNat 32, solcSelectorWord I]
       (nestedMappingMemory (calldataWord I.calldata 4) user ⟨0⟩) aw' ByteArray.empty σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_2035_packed
-    (by simp) (by jump_dest) rd
+    (by simp) rd
   simp only [midnightBlocks.midnight_block_2035_stack,
     midnightBlocks.midnight_block_2035_memory, addressMask_computed, uint128Mask_computed,
     solcAddrMask_clean hcanon, midnightEntryMemory_zero] at rd1
@@ -119,7 +119,7 @@ theorem midnightCollateralBody {σ σ₀ A I} {g : UInt256}
     · by_cases h100 : 100 ≤ I.calldata.size
       · have rd2 := midnightBlocks.midnight_block_2016_fallthrough (by simp)
           (entrySizeCheck_ok (bytes := 96) h100 hhi hsize) rd1
-        have rd3 := midnightBlocks.midnight_block_2028 (by simp) (by jump_dest) rd2
+        have rd3 := midnightBlocks.midnight_block_2028 (by simp) rd2
         simp only [midnightBlocks.midnight_block_2028_stack] at rd3
         by_cases hcanon : (calldataWord I.calldata 36).toNat < EVM.addressModulus
         · obtain ⟨k4, C4, rd4⟩ := midnightAddress36_ok (by simp) (by jump_dest) hcanon rd3
@@ -138,7 +138,7 @@ theorem midnightCollateralBody {σ σ₀ A I} {g : UInt256}
               (returnEquiv_of_encode (uintReturnEncoding ⟨128, by decide⟩ _
                 (u256LandMaskToNatLtOfToNat _ _ (by decide))))
           · have rd6 := midnightBlocks.midnight_block_19480_taken (by simp)
-              (by rw [ult_zero (Nat.le_of_not_lt hi)]; decide) (by jump_dest) rd5
+              (by rw [ult_zero (Nat.le_of_not_lt hi)]; decide) rd5
             have hr := midnightBlocks.midnight_block_19161 (by simp
               [midnightBlocks.midnight_block_19480_taken_stack]) rd6
             exact hr.reEquivExecutionRevert hcode hd hdec
@@ -155,7 +155,7 @@ theorem midnightCollateralBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.ofNat 96) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h100) (by decide) hsize
             rw [hc]
-            decide) (by jump_dest) rd1
+            decide) rd1
         have hr := midnightBlocks.midnight_block_712 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeTriple_none_short "id" "user" "index"
@@ -168,13 +168,13 @@ theorem midnightCollateralBody {σ σ₀ A I} {g : UInt256}
               (UInt256.ofNat 96) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
           rw [hc]
-          decide) (by jump_dest) rd1
+          decide) rd1
       have hr := midnightBlocks.midnight_block_712 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeTriple_none_huge "id" "user" "index"
           (.bytes abiBytes32Width) .address (.int (.uint ⟨256, by decide⟩))
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_2010_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_2010_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (collateralTransition.params.map Param.name)
         (transitionSignature collateralTransition).paramTypes I.calldata with

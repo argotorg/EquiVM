@@ -1,4 +1,5 @@
 import Benchmarks.Auction.Bytecode
+import Benchmarks.Auction.CreationBytecode
 import Benchmarks.Auction.Spec
 import Benchmarks.Auction.Common
 import Reasoning.Constructor

@@ -63,9 +63,7 @@ theorem transferLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (solcSlotWordAt (balanceSlot (accountWord I.source) id) σ I :: amount :: ⟨11188⟩ ::
         balanceSlot (accountWord I.source) id :: receiver :: solcAddrMask :: amount :: id :: R)
       (nestedMappingMemory (accountWord I.source) id ⟨4⟩ mem) aw' rdata σ k' C' := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12269) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_11151 hstack hj h
+  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_11151 hstack h
   let nextMem := nestedMappingMemory (accountWord I.source) id ⟨4⟩ mem
   change RD fork (deployedRuntime v) I g s0 ⟨12269⟩
     (solcSlotWordAt (keccakWord ⟨0⟩ ⟨64⟩ nextMem) σ I :: amount :: ⟨11188⟩ ::
@@ -99,9 +97,7 @@ theorem transferCreditLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (solcSlotWordAt (balanceSlot receiver id) (sstoreAccountMap I.codeOwner σ slot value) I ::
         amount :: ⟨11225⟩ :: balanceSlot receiver id :: amount :: receiver :: id :: R)
       (nestedMappingMemory receiver id ⟨4⟩ mem) aw' rdata (sstoreAccountMap I.codeOwner σ slot value) k' C' := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12282) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_11188 hstack hperm hj h
+  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_11188 hstack hperm h
   let masked := UInt256.land receiver solcAddrMask
   let nextMem := nestedMappingMemory masked id ⟨4⟩ mem
   change RD fork (deployedRuntime v) I g s0 ⟨12282⟩
@@ -121,10 +117,8 @@ theorem transferReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (h : RD fork (deployedRuntime v) I g s0 ⟨11225⟩
       (value :: slot :: amount :: receiver :: id :: R) mem aw rdata σ k C) :
     RDret fork (deployedRuntime v) g s0 (sstoreAccountMap I.codeOwner σ slot value) (⟨1⟩ : UInt256).toByteArray := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 633) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_11225
-    (by simp only [List.length_cons]; omega) hperm hj h
+    (by simp only [List.length_cons]; omega) hperm h
   have hret := poolManagerBlocks.poolManager_block_633 (R := R) (by omega) hperm hnext
   let eventMem := Reasoning.Theory.writeWord (Reasoning.Theory.writeWord mem
     (memLoad ⟨64⟩ mem).toNat (accountWord I.source)) (memLoad ⟨64⟩ mem + ⟨32⟩).toNat amount
@@ -149,18 +143,14 @@ theorem poolManagerTransferBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManage
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨11116⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps v]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_11116_fallthrough (by simp) hwv rdEntry
-    have hjumpDec : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11653) = true := by
-      rw [deployedRuntime_jumps v]; jump_dest
-    have rdDecode := poolManagerBlocks.poolManager_block_11122 (by simp) hjumpDec rdSize
+    have rdDecode := poolManagerBlocks.poolManager_block_11122 (by simp) rdSize
     by_cases hlen : 100 ≤ I.calldata.size
     · by_cases hhi : I.calldata.size < calldataLimit
       · by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · have hjumpReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11151) = true := by
-            rw [deployedRuntime_jumps v]; jump_dest
+            exact poolManagerJumpdest v rfl rfl
           obtain ⟨k', C', rdReturn⟩ := decodeAddressUintUint v (by simp) hlen hhi hsize hcanon hjumpReturn rdDecode
           let args := (((∅ : Store).insert "receiver"
             (.address (AccountAddress.ofNat (calldataWord I.calldata 4).toNat))).insert "id"
@@ -191,7 +181,7 @@ theorem poolManagerTransferBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManage
           have hmem1 := nestedMappingMemory_size (accountWord I.source) id ⟨4⟩ entryMemory_size
           by_cases hsub : amount.toNat ≤ (balanceWord evm0 (accountWord I.source) id).toNat
           · have hjumpStore : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11188) = true := by
-              rw [deployedRuntime_jumps v]; jump_dest
+              exact poolManagerJumpdest v rfl rfl
             obtain ⟨kd, Cd, rdStore⟩ := checkedSubPass v (by simp) hsub hjumpStore rdSub
             cases hperm : I.perm with
             | false =>
@@ -221,7 +211,7 @@ theorem poolManagerTransferBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManage
               by_cases hadd : (balanceWord evm1 receiver id).toNat + amount.toNat < UInt256.size
               · rw [if_pos hadd] at hbody
                 have hjumpCredit : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11225) = true := by
-                  rw [deployedRuntime_jumps v]; jump_dest
+                  exact poolManagerJumpdest v rfl rfl
                 obtain ⟨kf, Cf, rdFinal⟩ := checkedAddPass v (by simp) hadd hjumpCredit rdAdd
                 have hmem2 := nestedMappingMemory_size receiver id ⟨4⟩ hmem1
                 have hptr : memLoad ⟨64⟩ (nestedMappingMemory receiver id ⟨4⟩
@@ -258,7 +248,7 @@ theorem poolManagerTransferBodyCore {σ σ₀ A I} {g : UInt256} (v : PoolManage
         (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdDecode
       exact hrev.reEquivDecodingFailed hcode hd
         (decodeCalldata_address_uint256_uint256_none_short hsz (Nat.lt_of_not_ge hlen))
-  · have rdRevert := poolManagerBlocks.poolManager_block_11116_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_11116_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

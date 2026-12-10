@@ -23,16 +23,16 @@ theorem easCopySignatureArrayStep {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (signatureArrayCopyMemory mem dst heap (signatureAt ee.calldata src)) aw' rdata σ k' C') ∧
     (¬ (signatureAtValid ee.calldata src ∧ heap.toNat+96 ≤ 2^64-1) → RDrev fork (deployedRuntime v) g s0) := by
   obtain ⟨a1,j1,D1,r1⟩ := easBlocks.eas_block_1492_taken_packed (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [ult_one hi]; decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by rw [ult_one hi]; decide) rd
   obtain ⟨a2,j2,D2,r2⟩ := easBlocks.eas_block_1780_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by simp only [List.length_cons]; omega) r1
   have hc := easSignatureCalldataCopy v (by simp only [List.length_cons]; omega) hh hfree
-    (by rw [easPatchedValidJumps v]; jump_dest) r2
+    (by exact easJumpdest v rfl rfl) r2
   refine ⟨?_,hc.2⟩
   intro hg
   obtain ⟨a3,j3,D3,r3⟩ := hc.1 hg
   obtain ⟨a4,j4,D4,r4⟩ := easBlocks.eas_block_1795_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+    (by simp only [List.length_cons]; omega) r3
   exact ⟨a4,j4,D4,r4⟩
 
 theorem easCopySignatureArrayDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}

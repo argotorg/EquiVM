@@ -38,7 +38,7 @@ theorem morphoLiquidateLoanTransfer {v : MorphoImmutables} {ee : ExecutionEnv} {
       { contract := contract, locals := locals, immutables := imms } evm
       (liquidateTransition.body.drop 34) liquidateTransition.returnType := by
   obtain ⟨a0, k0, C0, rd0⟩ := morphoBlocks.morpho_block_2710_packed (immWords := wordsOf (immStore v))
-    (by decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by decide) h
   dsimp only [morphoBlocks.morpho_block_2710_stack] at rd0
   change RD fork _ _ _ _ _ [UInt256.land (memLoad (UInt256.ofNat 128) mem) solcAddrMask,
     UInt256.ofNat ee.source.val, UInt256.ofNat ee.codeOwner.val, assets, UInt256.ofNat 2752,
@@ -51,7 +51,7 @@ theorem morphoLiquidateLoanTransfer {v : MorphoImmutables} {ee : ExecutionEnv} {
   rw [hs.env] at he
   have hf := morphoSafeTransferFunctionRefine (v := v) (ret := UInt256.ofNat 2752)
     (R := [assets, seized, UInt256.ofNat 64]) true token ee.source ee.codeOwner imms
-    (by change 24 ≤ 1024; decide) hs hm hsize hptr hzero (by rw [morphoPatchedValidJumps v]; jump_dest) rd0
+    (by change 24 ≤ 1024; decide) hs hm hsize hptr hzero (morphoJumpdest v rfl rfl) rd0
   cases hf with
   | reverted hb hr =>
     exact .reverted (ExecBlock.consRevert (morphoSafeTransferInternalRevert true token ee.source ee.codeOwner

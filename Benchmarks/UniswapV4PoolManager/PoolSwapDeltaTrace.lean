@@ -43,7 +43,7 @@ theorem poolSwapDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_21716_taken
       (by change R.length+5+6 ≤ 1024; omega)
       (by rw [hm, poolSwapDeltaBranchWord, hc]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_21716_taken_stack, hm] at rd1
     have ht := poolSwapDeltaSpecifiedTrace v (by change R.length+4+7 ≤ 1024; omega) rd1
     by_cases hf : poolSwapDeltaFits false specified remaining calculated

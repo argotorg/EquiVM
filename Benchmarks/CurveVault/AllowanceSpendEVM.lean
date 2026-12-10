@@ -44,7 +44,7 @@ theorem vaultAllowanceSpendEVM (flow : VaultAllowanceSpendFlow) {I : ExecutionEn
           change UInt256.gt (UInt256.sub (memLoad (UInt256.ofNat 256) prepared)
             (VaultAllowanceSpendFlow.amount .transferFrom I prepared)) (memLoad (UInt256.ofNat 256) prepared) ≠ _
           rw [ha0, hv0, u256_sub_underflow_gt _ _ hlt]
-          decide +kernel) (by native_decide) h
+          decide +kernel) h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_5804_taken_stack, List.length_cons]; omega) rdFail
     | withdraw =>
@@ -55,7 +55,7 @@ theorem vaultAllowanceSpendEVM (flow : VaultAllowanceSpendFlow) {I : ExecutionEn
           change UInt256.gt (UInt256.sub (memLoad (UInt256.ofNat 704) prepared)
             (VaultAllowanceSpendFlow.amount .withdraw I prepared)) (memLoad (UInt256.ofNat 704) prepared) ≠ _
           rw [ha0, hv0, u256_sub_underflow_gt _ _ hlt]
-          decide +kernel) (by native_decide) h
+          decide +kernel) h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_4506_taken_stack, List.length_cons]; omega) rdFail
     | redeem =>
@@ -66,7 +66,7 @@ theorem vaultAllowanceSpendEVM (flow : VaultAllowanceSpendFlow) {I : ExecutionEn
           change UInt256.gt (UInt256.sub (memLoad (UInt256.ofNat 640) prepared)
             (VaultAllowanceSpendFlow.amount .redeem I prepared)) (memLoad (UInt256.ofNat 640) prepared) ≠ _
           rw [ha0, hv0, u256_sub_underflow_gt _ _ hlt]
-          decide +kernel) (by native_decide) h
+          decide +kernel) h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_5179_taken_stack, List.length_cons]; omega) rdFail
   have hprepared : ∃ aw' k' C', RD fork vaultBytecode I g s0 (UInt256.ofNat flow.prepared)
@@ -129,8 +129,8 @@ theorem vaultAllowanceSpendEVM (flow : VaultAllowanceSpendFlow) {I : ExecutionEn
   obtain ⟨aw', k', C', rdPrepared⟩ := hprepared
   refine Or.inl ⟨hsub, ?_⟩
   cases flow
-  · exact vaultBlocks.vault_block_5831_packed (by omega) (by native_decide) rdPrepared
-  · exact vaultBlocks.vault_block_4535_packed (by omega) (by native_decide) rdPrepared
-  · exact vaultBlocks.vault_block_5207_packed (by omega) (by native_decide) rdPrepared
+  · exact vaultBlocks.vault_block_5831_packed (by omega) rdPrepared
+  · exact vaultBlocks.vault_block_4535_packed (by omega) rdPrepared
+  · exact vaultBlocks.vault_block_5207_packed (by omega) rdPrepared
 
 end Benchmarks.CurveVault

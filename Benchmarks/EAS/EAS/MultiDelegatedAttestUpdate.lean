@@ -26,29 +26,29 @@ theorem easMultiDelegatedAttestUpdate {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
   have hs : (UInt256.ofNat (table.toNat+32+32*i)).toNat = table.toNat+32+32*i := ulit_toNat' _ (by omega)
   have hp32 : (result+⟨32⟩).toNat = result.toNat+32 := uadd_word_ofNat_toNat result 32 (by omega)
   obtain ⟨a1,j1,D1,h1⟩ := easBlocks.eas_block_3131_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [easBlocks.eas_block_3131_stack,hm.usedValue] at h1
   obtain ⟨a2,j2,D2,h2⟩ := easCheckedSub v (by simp only [List.length_cons]; omega) hused
-    (by rw [easPatchedValidJumps v]; jump_dest) h1
+    (by exact easJumpdest v rfl rfl) h1
   obtain ⟨a3,j3,D3,h3⟩ := easBlocks.eas_block_3140_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) h2
+    (by omega) h2
   have hptr : memLoad (result+⟨32⟩) mem = uid := hm.uidPointer
   simp only [easBlocks.eas_block_3140_stack,hptr] at h3
   obtain ⟨a4,j4,D4,h4⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hi hn (by omega) hl
-    (by rw [easPatchedValidJumps v]; jump_dest) h3
+    (by exact easJumpdest v rfl rfl) h3
   obtain ⟨a5,j5,D5,h5⟩ := easBlocks.eas_block_3154_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) h4
+    (by omega) h4
   simp only [easBlocks.eas_block_3154_stack,easBlocks.eas_block_3154_memory,← writeWord_as_write,hs] at h5
   have hl' : memLoad table (Reasoning.Theory.writeWord mem (table.toNat+32+32*i) uid) = UInt256.ofNat n :=
     (memLoad_write_below _ _ _ _ (by omega) (by omega)).trans hl
   obtain ⟨a6,j6,D6,h6⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hi hn (by omega) hl'
-    (by rw [easPatchedValidJumps v]; jump_dest) h5
+    (by exact easJumpdest v rfl rfl) h5
   have hp' : memLoad (result+⟨32⟩) (Reasoning.Theory.writeWord mem (table.toNat+32+32*i) uid) = uid :=
     (memLoad_write_above _ _ _ _ (by rw [hp32]; omega) (by rw [hp32]; omega)).trans hm.uidPointer
   have hu' : memLoad uid (Reasoning.Theory.writeWord mem (table.toNat+32+32*i) uid) = UInt256.ofNat words.length :=
     (memLoad_write_above _ _ _ _ (by omega) (by have := hm.uids.covered; omega)).trans hm.uids.length
   obtain ⟨a7,j7,D7,h7⟩ := easBlocks.eas_block_3165_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) h6
+    (by omega) h6
   have hinc : UInt256.ofNat i+⟨1⟩ = UInt256.ofNat (i+1) :=
     (u256_add_comm _ _).trans (u256_one_add_ofNat i)
   exact ⟨a7,j7,D7,by simpa only [easBlocks.eas_block_3165_stack,hp',hu',multiDelegatedAttestLoopStack,hinc] using h7⟩

@@ -35,7 +35,7 @@ theorem uintToInt256Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_17653_taken
       (by change R.length+4 ≤ 1024; exact hstack)
       (by rw [uintToInt256_guard, decide_eq_true hfit]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_12488 (by change R.length+4 ≤ 1024; omega) rd1
 
 theorem uintToInt256CheckTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -52,7 +52,7 @@ theorem uintToInt256CheckTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hfit]
     have rd1 := poolManagerBlocks.poolManager_block_17691_taken hstack
       (by rw [uintToInt256_guard, decide_eq_true hfit]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_12488 (by change R.length+3 ≤ 1024; omega) rd1
 
 end Benchmarks.UniswapV4PoolManager

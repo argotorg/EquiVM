@@ -19,7 +19,7 @@ def transferReturnData (returnsBool : Bool) : ByteArray :=
 
 theorem transferReturnPC_valid (v : CometWithExtendedAssetListImmutables) (returnsBool : Bool) :
     (D_J (deployedRuntime v) 0).contains (transferReturnPC returnsBool) = true := by
-  cases returnsBool <;> rw [cometWithExtendedAssetListPatchedValidJumps v] <;> jump_dest
+  cases returnsBool <;> exact cometJumpdest v rfl rfl
 
 theorem cometTransferPublicReturn {v : CometWithExtendedAssetListImmutables}
     {ee : ExecutionEnv} {g : Sat256} {s0 evm : State} {mem rdata : ByteArray} {aw : UInt256}

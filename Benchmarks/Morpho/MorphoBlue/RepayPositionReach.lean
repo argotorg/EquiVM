@@ -34,7 +34,7 @@ theorem morphoRepayPositionReachCast (hstack : R.length + 28 ≤ 1024)
       ([shares, UInt256.ofNat 10618] ++ repayUpdateTail id assets shares account srcOff len R) mem aw out σ k' C' := by
   have rd := morphoBlocks.morpho_block_10609 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 13 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact ⟨_, _, rd⟩
 
 theorem morphoRepayPositionReachSub (hstack : R.length + 28 ≤ 1024)
@@ -46,7 +46,7 @@ theorem morphoRepayPositionReachSub (hstack : R.length + 28 ≤ 1024)
       (supplyPositionMem id account mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_10618_packed (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let m1 := twoWordHashMem id (UInt256.ofNat 2) mem
   have hh1 : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) m1 = solcMappingSlot ⟨2⟩ id :=
     twoWordHashMem_solcMappingSlot_any _ _ _
@@ -73,7 +73,7 @@ theorem morphoRepayPositionStore (hstack : R.length + 28 ≤ 1024) (hperm : ee.p
       mem aw' out (storePositionPackedAccounts σ ee id account false value) k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_10657_packed (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 15 ≤ 1024; omega) hperm
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _ _ _ _ _
     (sstoreAccountMap ee.codeOwner σ (positionSlot id account + UInt256.ofNat 1)
       (UInt256.lor (UInt256.land (solcSlotWordAt (positionSlot id account + UInt256.ofNat 1) σ ee)

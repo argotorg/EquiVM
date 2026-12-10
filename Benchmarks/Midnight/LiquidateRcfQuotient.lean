@@ -56,12 +56,12 @@ theorem midnightLiquidateRcfQuotient {I : ExecutionEnv} {g : Sat256} {s0 : State
           omega)
       have rd3 := midnightBlocks.midnight_block_7108_fallthrough
         (by simp only [List.length_cons]; omega) hg3 rd2
-      have rd4 := midnightBlocks.midnight_block_7118 (R := R) (by omega) (by jump_dest) rd3
+      have rd4 := midnightBlocks.midnight_block_7118 (R := R) (by omega) rd3
       simp only [midnightBlocks.midnight_block_7118_stack, u256_add_lnot_zero_eq_sub_one] at rd4
       obtain ⟨k5, C5, hc5, rd5⟩ := midnightCheckedAdd_mono
         (by simp only [List.length_cons]; omega) hs.2.2 (by jump_dest) rd4
       have rd6 := midnightBlocks.midnight_block_6721
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd5
+        (by simp only [List.length_cons]; omega) rd5
       have hnz : UInt256.sub liquidatePriceScale product ≠ ⟨0⟩ := by
         intro hz
         rw [hz] at hp
@@ -71,7 +71,7 @@ theorem midnightLiquidateRcfQuotient {I : ExecutionEnv} {g : Sat256} {s0 : State
     · have he : product = liquidatePriceScale := u256_inj (by omega)
       have hz : UInt256.sub liquidatePriceScale product = ⟨0⟩ := by rw [he, u256_sub_self]
       have rr := midnightBlocks.midnight_block_7108_taken
-        (by simp only [List.length_cons]; omega) (by rw [hz]; decide +kernel) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) (by rw [hz]; decide +kernel) rd2
       exact Or.inl ⟨hlt, midnightBlocks.midnight_block_7276
         (by simp only [List.length_cons]; omega) rr⟩
   · have hg : UInt256.gt (UInt256.sub liquidatePriceScale product) liquidatePriceScale = ⟨1⟩ := by
@@ -83,7 +83,7 @@ theorem midnightLiquidateRcfQuotient {I : ExecutionEnv} {g : Sat256} {s0 : State
     have rr := midnightBlocks.midnight_block_7047_taken
       (R := shortfall :: R) (by simp only [List.length_cons]; omega)
       (by change UInt256.gt (UInt256.sub liquidatePriceScale product) liquidatePriceScale ≠ ⟨0⟩
-          rw [hg]; decide) (by jump_dest) rd
+          rw [hg]; decide) rd
     exact Or.inl ⟨fun h ↦ hle (Nat.le_of_lt h), midnightBlocks.midnight_block_7276
       (by simp only [midnightBlocks.midnight_block_7047_taken_stack, List.length_cons]; omega) rr⟩
 

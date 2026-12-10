@@ -63,7 +63,7 @@ theorem dogReachHoleBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h43 (dogHighSplitWellFormed hpatch) hhigh
         (by
           rw [hhighTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by jump_dest))
         (by simp)
   have h114 := h113.jumpdest
     (by
@@ -94,7 +94,7 @@ theorem dogReachHoleBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hhole
-        (dogPatchedDJumpPrefix1405 ⟨504⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨504⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h504⟩
 
@@ -139,8 +139,8 @@ theorem dogHoleBodyCore {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway _hpatch (by native_decide) (by native_decide)]
           native_decide)
-    (dogPatchedJumpDest _hpatch (by native_decide))
-    (dogPatchedDJumpPrefix1405 ⟨448⟩ _hpatch (by native_decide))
+    (dogPatchedJumpDest _hpatch (by jump_dest))
+    (dogPatchedDJumpPrefix1405 ⟨448⟩ _hpatch (by jump_dest))
     (by
       unfold solcReturnWordFromMemWf
       repeat' first

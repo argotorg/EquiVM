@@ -59,7 +59,7 @@ theorem bitmapNextReadRightX {evm : EVM.State} {g : Sat256} {s0 : EVM.State} {k 
       (immWords := wordsOf (immStore v)) hov
       (by simp only [h32, h64, bitmapNextRightMaskWord, hmem, hread,
         bitmapNextFlag_eq, bitmapNextFlag, if_neg hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simpa only [if_neg hz, h32, h64, uniswapV3Pool_block_11508_taken_stack,
       uniswapV3Pool_block_11508_taken_memory, hread,
       bitmapNextRightMaskWord, bitmapNextFlag_eq, hmem] using RD.pack r'

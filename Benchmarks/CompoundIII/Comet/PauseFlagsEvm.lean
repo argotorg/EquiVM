@@ -28,7 +28,7 @@ theorem cometBoolShift {v : CometWithExtendedAssetListImmutables}
       (UInt256.shiftLeft (boolWord b) (UInt256.ofNat bit.val) :: R) mem aw rdata σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := cometToUInt8 (v := v) b
     (by change R.length + 2 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+    (by exact cometJumpdest v rfl rfl) h
   have rd2 := cometWithExtendedAssetList_block_3543 (immWords := wordsOf (immStore v))
     hstack hret rd1
   unfold cometWithExtendedAssetList_block_3543_stack at rd2
@@ -50,37 +50,37 @@ theorem cometPauseFlags {v : CometWithExtendedAssetListImmutables}
         boolWord a.buy :: ⟨3677⟩ :: boolWord a.supply :: boolWord a.transfer :: pauseTopic :: R)
       mem aw rdata σ k' C' := by
   have rd1 := cometWithExtendedAssetList_block_3489 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   obtain ⟨k2, C2, rd2⟩ := cometBoolShift (v := v) a.supply ⟨0, by decide⟩
     (by change R.length + 8 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd1
+    (by exact cometJumpdest v rfl rfl) rd1
   have rd3 := cometWithExtendedAssetList_block_3557 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 13 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   obtain ⟨k4, C4, rd4⟩ := cometBoolShift (v := v) a.transfer ⟨1, by decide⟩
     (by change R.length + 9 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd3
+    (by exact cometJumpdest v rfl rfl) rd3
   have rd5 := cometWithExtendedAssetList_block_3571 (immWords := wordsOf (immStore v))
     (by change R.length + 6 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   obtain ⟨k6, C6, rd6⟩ := cometBoolShift (v := v) a.withdraw ⟨2, by decide⟩
     (by change R.length + 9 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd5
+    (by exact cometJumpdest v rfl rfl) rd5
   have rd7 := cometWithExtendedAssetList_block_3586 (immWords := wordsOf (immStore v))
     (by change R.length + 5 + 9 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd6
+    rd6
   obtain ⟨k8, C8, rd8⟩ := cometBoolShift (v := v) a.absorb ⟨3, by decide⟩
     (by change R.length + 9 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd7
+    (by exact cometJumpdest v rfl rfl) rd7
   have rd9 := cometWithExtendedAssetList_block_3601 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 10 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd8
+    rd8
   obtain ⟨k10, C10, rd10⟩ := cometBoolShift (v := v) a.buy ⟨4, by decide⟩
     (by change R.length + 9 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd9
+    (by exact cometJumpdest v rfl rfl) rd9
   have rd11 := cometWithExtendedAssetList_block_3616 (immWords := wordsOf (immStore v))
     (by change R.length + 8 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd10
+    rd10
   have hz : UInt256.shiftLeft (boolWord a.supply) (UInt256.ofNat 0) = boolWord a.supply := by
     cases a.supply <;> rfl
   unfold cometWithExtendedAssetList_block_3616_stack at rd11

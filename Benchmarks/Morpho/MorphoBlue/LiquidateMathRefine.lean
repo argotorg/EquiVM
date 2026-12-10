@@ -54,7 +54,7 @@ theorem morphoLiquidateMathRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g 
         (hl'.evalShares imms evm) heassets heshares hf)))
         (morphoAssetsUpReverts (v := v) (by change R.length + 7 + 14 ≤ 1024; omega) hf rd1)
     obtain ⟨k2, C2, rd2⟩ := morphoAssetsUpOk (v := v) (by change R.length + 7 + 14 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+      (morphoJumpdest v rfl rfl) hf rd1
     refine .ok _ (advancePureBlock hab (morphoAssetsUpCallOk _ _ _ evm locals' imms _ _ _ "repaidAssets"
       (hl'.evalShares imms evm) heassets heshares hf)) (hl'.insert _ _ (by decide) (by decide))
       ?_ (store_get_self _ _ _) ((hm.hash p.id (UInt256.ofNat 3)).hash p.id (UInt256.ofNat 3)) ?_ rd2

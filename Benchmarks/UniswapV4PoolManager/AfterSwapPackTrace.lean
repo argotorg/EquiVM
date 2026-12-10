@@ -48,10 +48,10 @@ theorem afterSwapPackTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     dsimp only [memExpansionCost]; omega
   | false =>
     have rd1 := poolManager_block_15832_taken hstack (by rw [hg, hc]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_15832_taken_stack] at rd1
     have rd2 := poolManager_block_15895 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [hc, afterSwapPackWord, Bool.false_eq_true, if_false]
     refine ⟨_, _, _, ?_, rd2⟩
     dsimp only [memExpansionCost]; omega

@@ -34,10 +34,10 @@ theorem swapStepBudgetX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have r0 := uniswapV3Pool_block_12479 (immWords := wordsOf (immStore v))
     (R := [liquidityRaw, targetRaw, currentRaw] ++ R)
     (by change R.length + 3 + 14 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_12479_stack, swapStepComplementRaw a feeRaw hf] at r0
   rcases fullMathX (v := v) r0
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by change R.length + 12 + 16 ≤ 1024; omega)
     with ⟨hb, rr⟩ | ⟨hv, k', C', _, rr⟩
   · exact Or.inl ⟨by simpa only [swapStepBudgetValid, hi, if_true] using hb, rr⟩

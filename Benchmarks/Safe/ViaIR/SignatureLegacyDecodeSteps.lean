@@ -66,14 +66,14 @@ theorem safeSignatureLegacyHeaderRevert (counted : Bool)
       rw [safeIRArgumentSizeSub hlong hsize]
       change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
         (UInt256.ofNat (signatureAddressHead false)) ≠ ⟨0⟩
-      rw [hc]; decide) (by jump_dest) h
+      rw [hc]; decide) h
     exact safeRuntime_block_589 (by simp; omega) h₁
   | true =>
     have h₁ := safeRuntime_block_6587_taken (by simp; omega) (by
       rw [safeIRArgumentSizeSub hlong hsize]
       change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
         (UInt256.ofNat (signatureAddressHead true)) ≠ ⟨0⟩
-      rw [hc]; decide) (by jump_dest) h
+      rw [hc]; decide) h
     exact safeRuntime_block_111 (by simp; omega) h₁
 
 theorem safeSignatureLegacyStart (counted : Bool)
@@ -111,11 +111,11 @@ theorem safeSignatureLegacyDataOffsetRevert (counted : Bool)
   cases counted with
   | false =>
     have h₁ := safeRuntime_block_4212_taken
-      (by simp [signatureLegacyInitialStack]; omega) hcond (by jump_dest) h
+      (by simp [signatureLegacyInitialStack]; omega) hcond h
     exact safeRuntime_block_3913 (by simp; omega) h₁
   | true =>
     have h₁ := safeRuntime_block_6599_taken
-      (by simp [signatureLegacyInitialStack]; omega) hcond (by jump_dest) h
+      (by simp [signatureLegacyInitialStack]; omega) hcond h
     exact safeRuntime_block_111 (by
       simp [safeRuntime_block_6599_taken_stack, signatureLegacyInitialStack]; omega) h₁
 
@@ -142,7 +142,7 @@ theorem safeSignatureLegacyToData (counted : Bool)
     have h₁ := safeRuntime_block_4212_fallthrough
       (by simp [signatureLegacyInitialStack]; omega) hcond h
     have h₂ := safeRuntime_block_4229
-      (by simp [signatureLegacyInitialStack]; omega) (by jump_dest) h₁
+      (by simp [signatureLegacyInitialStack]; omega) h₁
     change RD fork safeBytecode I g s0 ⟨7083⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 36) :: UInt256.ofNat I.calldata.size ::
         signatureLegacyDataPC false :: signatureLegacyDataSaved false scratch R)
@@ -153,7 +153,7 @@ theorem safeSignatureLegacyToData (counted : Bool)
     have h₁ := safeRuntime_block_6599_fallthrough
       (by simp [signatureLegacyInitialStack]; omega) hcond h
     have h₂ := safeRuntime_block_6616
-      (by simp [signatureLegacyInitialStack]; omega) (by jump_dest) h₁
+      (by simp [signatureLegacyInitialStack]; omega) h₁
     change RD fork safeBytecode I g s0 ⟨7083⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 36) :: UInt256.ofNat I.calldata.size ::
         signatureLegacyDataPC true :: signatureLegacyDataSaved true scratch R)

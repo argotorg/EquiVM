@@ -84,7 +84,7 @@ theorem oracleWriteReadFinishRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
       exact heq (uInt256_eq_one_eq h).symm
     have rr := uniswapV3Pool_block_14908_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hmask, hne]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_14908_taken_stack,
       uniswapV3Pool_block_14908_taken_memory, hp96] at rr
     change RD fork _ _ _ _ _ _

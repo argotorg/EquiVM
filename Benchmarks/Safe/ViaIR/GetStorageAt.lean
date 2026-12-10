@@ -44,7 +44,7 @@ theorem safeGetstorageatBodyCore
         have ha := safeStorageAtShiftAligned len
         by_cases hg : (UInt256.shiftLeft len (UInt256.ofNat 5)).toNat ≤ 2 ^ 64 - 161
         · obtain ⟨_, _, h₄⟩ := safeStorageAtLengthCheck h₃ (by simp) (by omega) ha
-            (by jump_dest)
+            (by exact safeJumpdest rfl rfl)
           obtain ⟨aw₅, k₅, C₅, h₅⟩ := safeStorageAtAllocate h₄ (by simp) hsize hg ha
           by_cases hsmall : len.toNat < 2 ^ 251
           · have hs : (UInt256.shiftLeft len (UInt256.ofNat 5)).toNat = 32 * len.toNat := by
@@ -88,7 +88,7 @@ theorem safeGetstorageatBodyCore
         (by rw [hlenWord]; exact solcDecodeLenCheckHuge_4_64 (by omega) hsize)
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeWordPairHuge (by omega)) hrev
-  · have h111 := safeRuntime_block_6090_taken (by simp) hvalue (by jump_dest) hentry
+  · have h111 := safeRuntime_block_6090_taken (by simp) hvalue hentry
     have hrev := safeRuntime_block_111 (by simp) h111
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

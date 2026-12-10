@@ -53,7 +53,7 @@ theorem beforeInitializeActiveTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
     (by rw [beforeInitializePayload_size]; decide) (by omega)
     (by rw [beforeInitializePayload_size, h288]; omega)
     (beforeInitializeMemory_free _ _ _ _ _)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   rcases hr with hog | ⟨evm', z, out, hcall, henv, hworld, ho, hbound, hr⟩
   · exact .inl hog
   apply Or.inr
@@ -62,10 +62,10 @@ theorem beforeInitializeActiveTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
   · rw [if_pos hh] at hr ⊢
     obtain ⟨aw2, k2, C2, rd2⟩ := hr
     have rd3 := poolManagerBlocks.poolManager_block_5008 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have rd4 := poolManagerBlocks.poolManager_block_4841
       (by change R.length+9+3 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     exact ⟨_, _, _, _, _, rd4⟩
   · rw [if_neg hh] at hr ⊢
     exact hr

@@ -113,13 +113,13 @@ theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
-  · have rd1 := registryBlocks.registry_block_1435_taken (by simp) (guard_short hsize hshort) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_1435_taken (by simp) (guard_short hsize hshort) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode rd2 hd (entriesDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
-  · have rd1 := registryBlocks.registry_block_1435_taken (by simp) (guard_wv hwv) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_1435_taken (by simp) (guard_wv hwv) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd
       (fun _ => by rw [entriesBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2

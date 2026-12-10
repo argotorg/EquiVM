@@ -1,4 +1,5 @@
 import Benchmarks.Safe.ViaIR.AuditSupport
+import Benchmarks.Safe.ViaIR.CreationBytecode
 import Benchmarks.Safe.ViaIR.SpecSyntax
 
 /-! Executable regression cases for the pinned Safe bytecode and the actual Stele AST. -/

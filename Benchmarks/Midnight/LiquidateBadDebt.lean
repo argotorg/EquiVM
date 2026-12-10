@@ -57,7 +57,7 @@ theorem midnightLiquidateBadDebt {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     have htrue := hcond.trans (by rw [decide_eq_true hpos])
     have rd1 := midnightBlocks.midnight_block_5463_taken
       (R := receiverWord :: mode :: selector :: R)
-      (by simp only [List.length_cons]; omega) hz (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) hz rd
     have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (hb.mono (by omega))
     rcases midnightLiquidateBadDebtBranch
       (R := receiverWord :: mode :: selector :: R)
@@ -65,7 +65,7 @@ theorem midnightLiquidateBadDebt {I : ExecutionEnv} {g : Sat256} {s0 evm : State
       ⟨hex, hrev⟩ | ⟨hex, hstatic⟩ | ⟨frame2, evm2, σ2, aw2, k2, C2, hs2, hex, hf2, ha2, hb2, rd2⟩
     · exact Or.inl ⟨ExecStmt.iteTrue htrue hex, hrev⟩
     · exact Or.inr (Or.inl ⟨ExecStmt.iteTrue htrue hex, hstatic⟩)
-    · have rd3 := midnightBlocks.midnight_block_7768 (R := R) (by omega) (by jump_dest) rd2
+    · have rd3 := midnightBlocks.midnight_block_7768 (R := R) (by omega) rd2
       simp only [midnightBlocks.midnight_block_7768_stack] at rd3
       have hb3 := transferBudgetAt (root := root) (credit := credit) rd3 (hb2.mono (by omega))
       exact Or.inr (Or.inr ⟨frame2, evm2, σ2, selector, _, _, _, hs2,

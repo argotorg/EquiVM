@@ -39,7 +39,7 @@ theorem morphoSupplyCollateralTransfer {v : MorphoImmutables} {ee : ExecutionEnv
       { contract := contract, locals := locals, immutables := imms } evm (supplyCollateralTransition.body.drop 11) := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_10286_packed
     (immWords := wordsOf (immStore v)) (by decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_10286_stack] at rd1
   rw [show UInt256.ofNat 128 + UInt256.ofNat 32 = UInt256.ofNat 160 from rfl,
     htoken, solcAddrMask_clean hc.2.1] at rd1
@@ -49,7 +49,7 @@ theorem morphoSupplyCollateralTransfer {v : MorphoImmutables} {ee : ExecutionEnv
   have he := supplyCollateralTransfer_args hl imms evm
   rw [hs.env] at he
   have hf := morphoSafeTransferFunctionRefine (v := v) true token ee.source ee.codeOwner imms
-    (by decide) hs hm (by omega) (by decide) hzero (by rw [morphoPatchedValidJumps v]; jump_dest) rd1
+    (by decide) hs hm (by omega) (by decide) hzero (morphoJumpdest v rfl rfl) rd1
   cases hf with
   | reverted hb hr =>
     exact .reverted (ExecBlock.consRevert (morphoSafeTransferInternalRevert true token ee.source ee.codeOwner

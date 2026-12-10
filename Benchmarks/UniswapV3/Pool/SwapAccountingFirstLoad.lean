@@ -50,7 +50,7 @@ theorem swapAccountingFirstLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       rw [u256_add_comm]
       exact SwapIterationMemory.load_amountOut hd hword
     have rr := uniswapV3Pool_block_3445 (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     refine ⟨_, k + 8, C + (27 + memExpansionCost aw (UInt256.ofNat 160 + q) ⟨32⟩), ?_, ?_,
       hm.expand32 (UInt256.ofNat 160 + q) (hbnd 160 (by decide)),
       expandedWords_mono hm.active (hbnd 160 (by decide))⟩
@@ -64,7 +64,7 @@ theorem swapAccountingFirstLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       rw [u256_add_comm]
       exact SwapIterationMemory.load_fee hd hword
     have rr := uniswapV3Pool_block_3383 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     have hm1 := hm.expand32 (UInt256.ofNat 192 + q) (hbnd 192 (by decide))
     have hm2 := hm1.expand32 (UInt256.ofNat 128 + q) (hbnd 128 (by decide))
     refine ⟨_, k + 12, C + (41 + memExpansionCost aw (UInt256.ofNat 192 + q) ⟨32⟩ +

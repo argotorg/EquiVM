@@ -56,7 +56,7 @@ theorem multiDelegatedAttestVerifyIterationRun {L : Store} {evm : EVM.State}
       (retVar := "__c0$allocation") v (by simpa only [hn1] using hargs)
       (by simp only [List.length_cons,multiDelegatedAttestVerifyTail,List.length_append,List.length_nil];omega) hstate
       (by simpa only [hn1] using hv1) hfree1 (by rw [hn1];exact hh1)
-      (by rw [easPatchedValidJumps v];jump_dest) r1
+      (by exact easJumpdest v rfl rfl) r1
     rcases hcall with (⟨e2,σ2,mem2,out2,a2,k2,C2,heap2,hs2,hlo2,hh2,hp2,hfree2,hsol2,r2⟩ | ⟨hbad,hrev⟩) | ⟨hbad,hstatic⟩
     · simp only [hn1] at hlo2 hp2
       let L2 := heapResultLocals L1 "__c0$allocation" "__c0" "$EAS.freeMemory" (.tuple []) heap2
@@ -70,7 +70,7 @@ theorem multiDelegatedAttestVerifyIterationRun {L : Store} {evm : EVM.State}
         (evm := e2) hf2.index hjb
       obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_3025_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons,multiDelegatedAttestVerifyTail,List.length_append,List.length_nil];omega)
-        (by rw [easPatchedValidJumpsRuntime v];jump_dest) r2
+        r2
       have hn2 : (UInt256.ofNat heap2).toNat=heap2 := ulit_toNat' _ (by change heap2<2^256;omega)
       have hinc : UInt256.ofNat j+⟨1⟩=UInt256.ofNat (j+1) := (u256_add_comm _ _).trans (u256_one_add_ofNat j)
       have hp12 : MemoryPrefix mem mem2 heap.toNat := hp1.trans (hp2.mono hlo1)

@@ -26,7 +26,7 @@ theorem cometAbsorbSeizeUser {v : CometWithExtendedAssetListImmutables}
         else .staticViolation) := by
   obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_17630
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _
     (⟨6⟩ :: EVM.word account.val :: ⟨17650⟩ :: EVM.word asset.val :: delta ::
       UInt256.land (UInt256.ofNat (2^128-1))
@@ -35,17 +35,17 @@ theorem cometAbsorbSeizeUser {v : CometWithExtendedAssetListImmutables}
   rw [u256_land_comm (UInt256.ofNat (2^128-1)), ← hs.storageRead] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 4 + 6 ≤ 1024; omega) (addressWord_val_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_17650 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   obtain ⟨aw4, k4, C4, r4⟩ := cometMappingHash (v := v)
     (by change R.length + 3 + 6 ≤ 1024; omega) (addressWord_val_canonical asset)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have r5 := cometWithExtendedAssetList_block_17660 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   exact cometStoreLow128 (v := v) (by change R.length + 3 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r5
+    (by exact cometJumpdest v rfl rfl) hs r5
 
 end Benchmarks.CompoundIII.Comet

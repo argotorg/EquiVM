@@ -66,7 +66,7 @@ theorem cometDecodeBool {v : CometWithExtendedAssetListImmutables}
       exact hc ((boolWordClean_iff _).mp he.symm)
     have rd1 := cometWithExtendedAssetList_block_3348_taken
       (immWords := wordsOf (immStore v)) hstack (u256_sub_ne_zero_of_ne hne)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact cometRevert1410 (by change R.length + 2 + 2 ≤ 1024; omega) rd1
 
 def toUInt8Callable : CallableDecl :=
@@ -124,7 +124,7 @@ theorem cometToUInt8 {v : CometWithExtendedAssetListImmutables}
   | false =>
       have rd1 := cometWithExtendedAssetList_block_11118_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
-        (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        (by decide) h
       have rd2 := cometWithExtendedAssetList_block_2425 (immWords := wordsOf (immStore v))
         (by omega) hret rd1
       exact ⟨_, _, rd2⟩

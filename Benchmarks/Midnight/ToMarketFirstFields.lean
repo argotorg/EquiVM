@@ -45,7 +45,7 @@ theorem midnightToMarketFirstFields {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have hb1 : MemoryBytes m1 base bytes := hbytes.writeWord _ (Or.inl hregion)
   have h32 : memLoad (anchor + UInt256.ofNat 64) m1 = calldataWord bytes (start + 32) :=
     load hb1 32 (by decide)
-  have rd1 := midnightBlocks.midnight_block_961 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_961 (by omega) rd
   simp only [midnightBlocks.midnight_block_961_stack, midnightBlocks.midnight_block_961_memory,
     h0] at rd1
   change RD fork midnightBytecode I g s0 ⟨23130⟩
@@ -60,7 +60,7 @@ theorem midnightToMarketFirstFields {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have hb2 : MemoryBytes m2 base bytes := hb1.writeWord _ (Or.inl (by omega))
     have h64 : memLoad (anchor + UInt256.ofNat 96) m2 = calldataWord bytes (start + 64) :=
       load hb2 64 (by decide)
-    have rd3 := midnightBlocks.midnight_block_980 (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_980 (by omega) rd2
     simp only [midnightBlocks.midnight_block_980_stack, midnightBlocks.midnight_block_980_memory,
       hp32] at rd3
     change RD fork midnightBytecode I g s0 ⟨23130⟩
@@ -117,7 +117,7 @@ theorem midnightToMarketFirstFields {I : ExecutionEnv} {g : Sat256} {s0 : State}
               rw [hp64]
               change UInt256.gt (memLoad (anchor + UInt256.ofNat 128) m3) _ ≠ _
               rw [hg]
-              decide) (by jump_dest) rd4
+              decide) rd4
           exact midnightBlocks.midnight_block_712 (by
             simp only [midnightBlocks.midnight_block_997_taken_stack, List.length_cons]; omega) rd5
     · left

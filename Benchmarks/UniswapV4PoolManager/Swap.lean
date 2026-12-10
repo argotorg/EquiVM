@@ -37,8 +37,6 @@ theorem poolManagerSwapBody {σ σ₀ A I} {g : UInt256} (v : PoolManagerImmutab
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1279⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have hdec : config.externalABI.decodeCalldata? (swapTransition.params.map Param.name)
       (transitionSignature swapTransition).paramTypes I.calldata =
       if SwapCalldataBounds I.calldata then some (swapArgs I.calldata) else none :=
@@ -93,15 +91,15 @@ theorem poolManagerSwapBody {σ σ₀ A I} {g : UInt256} (v : PoolManagerImmutab
             exact abiResultTrace_refinement hcode hd hdec hb htrace rfl rfl
       · have hguard := viaIRStaticLenCheckHuge (words := 9) (Nat.le_of_not_gt hhi) hsize (by decide)
         have rdRevert := poolManagerBlocks.poolManager_block_1285_taken (by simp)
-          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
         rw [if_neg (by intro hv; have hh := hv.2.1; apply hhi; change I.calldata.size < 2^255+4; omega)] at hdec
         exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd hdec
     · have hguard := viaIRStaticLenCheckShort (words := 9) hsz (Nat.lt_of_not_ge hlen) (by decide) hsize
       have rdRevert := poolManagerBlocks.poolManager_block_1285_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
       rw [if_neg (fun hv => hlen hv.1)] at hdec
       exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd hdec
-  · have rdRevert := poolManagerBlocks.poolManager_block_1279_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_1279_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

@@ -56,7 +56,7 @@ theorem vaultBurnRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · have hover : old.toNat < value.toNat := by omega
     obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_8024_taken_packed
       (by simp only [List.length_cons]; omega)
-      (ne_of_eq_of_ne hcondition (by rw [u256_sub_underflow_gt _ _ hover]; decide +kernel)) (by native_decide) h
+      (ne_of_eq_of_ne hcondition (by rw [u256_sub_underflow_gt _ _ hover]; decide +kernel)) h
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_8024_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr ⟨ExecFuncBody.execBlockRevert (ExecBlock.consRevert
@@ -94,7 +94,7 @@ theorem vaultBurnRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · have hover : supply.toNat < value.toNat := by omega
     obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_8054_taken_packed
       (by simp only [List.length_cons]; omega) hperm
-      (ne_of_eq_of_ne hcondition1 (by rw [u256_sub_underflow_gt _ _ hover]; decide +kernel)) (by native_decide) rd8054
+      (ne_of_eq_of_ne hcondition1 (by rw [u256_sub_underflow_gt _ _ hover]; decide +kernel)) rd8054
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_8054_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr ⟨ExecFuncBody.execBlockRevert (ExecBlock.consNormal hdebit (ExecBlock.consRevert

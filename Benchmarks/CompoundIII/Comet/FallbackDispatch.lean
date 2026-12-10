@@ -27,7 +27,7 @@ theorem cometFallbackDispatchLong {σ σ₀ A I} {g : Sat256}
   have r0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
   have r1 := cometWithExtendedAssetList_block_0_taken (immWords := wordsOf (immStore v))
     (by decide) (by rw [lt_four_eq_zero_of_ge hsz hsize]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r0
+    r0
   have hn0 : solcSelectorWord I ≠ UInt256.ofNat 70124239 :=
     selectorWord_ne_of_selector_false hsz
       (c0 := 0x04) (c1 := 0x2e) (c2 := 0x02) (c3 := 0xcf) (by decide +kernel)
@@ -504,7 +504,7 @@ theorem cometFallbackDispatchLong {σ σ₀ A I} {g : Sat256}
   have r69 := cometWithExtendedAssetList_block_768_taken
     (immWords := wordsOf (immStore v)) (by decide)
     (by exact u256_sub_ne_zero_of_ne hn67.symm)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r68
+    r68
   exact ⟨_, _, r69⟩
 
 theorem cometFallbackDispatch {σ σ₀ A I} {g : Sat256}
@@ -525,7 +525,7 @@ theorem cometFallbackDispatch {σ σ₀ A I} {g : Sat256}
       exact ⟨_, _, r1⟩
   obtain ⟨k, C, r1⟩ := h14
   have r2 := cometWithExtendedAssetList_block_14 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by decide) r1
   exact ⟨_, _, r2⟩
 
 end Benchmarks.CompoundIII.Comet

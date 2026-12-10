@@ -35,7 +35,7 @@ theorem cometUnsigned256Revert {v : CometWithExtendedAssetListImmutables}
     RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_17954_taken
     (immWords := wordsOf (immStore v)) (by omega) hn
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometWithExtendedAssetList_block_17936 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 3 ≤ 1024; omega) r1
 

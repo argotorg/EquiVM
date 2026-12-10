@@ -63,20 +63,20 @@ theorem cometTransferBaseRead {v : CometWithExtendedAssetListImmutables}
     uadd_word_ofNat_toNat free 160 (by change _ < 2^256; omega)
   have r1 := cometWithExtendedAssetList_block_14675
     (immWords := wordsOf (immStore v)) (by change R.length + 3 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 4 + 6 ≤ 1024; omega) (word_val_addr_canonical src)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_14686
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   have hf1 : memLoad (UInt256.ofNat 64)
       (twoWordHashMem (EVM.word src.val) (UInt256.ofNat 5) mem) = free := by
     rw [twoWordHashMem_load_ge (mem := mem) (ptr := UInt256.ofNat 64)
       (EVM.word src.val) (UInt256.ofNat 5) (by decide) hmem, hfree]
   obtain ⟨aw4, k4, C4, hm4, r4⟩ := cometAllocateUserBasic (v := v)
     (by change R.length + 4 + 9 ≤ 1024; omega) hf1 (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have hread (a : AccountAddress) :
       solcSlotWordAt (solcMappingSlot (UInt256.ofNat 5) (EVM.word a.val)) σ ee =
         (withdrawBaseBasic evm a).principal := by
@@ -88,13 +88,13 @@ theorem cometTransferBaseRead {v : CometWithExtendedAssetListImmutables}
     (withdrawBaseBasic evm src) at hm4
   have r5 := cometWithExtendedAssetList_block_14695
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   obtain ⟨aw6, k6, C6, r6⟩ := cometMappingHash (v := v)
     (by change R.length + 5 + 6 ≤ 1024; omega) (word_val_addr_canonical dst)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r5
+    (by exact cometJumpdest v rfl rfl) r5
   have r7 := cometWithExtendedAssetList_block_14706
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+    r6
   have hsz : 96 ≤ (withdrawBaseReadMemory mem free evm src).size := by
     have hsize := hm4.size
     change free.toNat + 160 ≤ _ at hsize
@@ -106,7 +106,7 @@ theorem cometTransferBaseRead {v : CometWithExtendedAssetListImmutables}
       withdrawBaseReadMemory_free _ _ _ _ hlo (by change _ < 2^256; omega)]
   obtain ⟨aw8, k8, C8, hm8, r8⟩ := cometAllocateUserBasic (v := v)
     (by change R.length + 5 + 9 ≤ 1024; omega) hf2 (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r7
+    (by exact cometJumpdest v rfl rfl) r7
   rw [hread dst] at hm8 r8
   change UserBasicMemory (transferBaseReadMemory mem free evm src dst) (free + ⟨160⟩)
     (withdrawBaseBasic evm dst) at hm8
@@ -115,7 +115,7 @@ theorem cometTransferBaseRead {v : CometWithExtendedAssetListImmutables}
     transferBaseReadMemory_preserve hm4 hlo (by change _ < 2^256; omega)
   have r9 := cometWithExtendedAssetList_block_14715
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
+    r8
   change RD fork _ _ _ _ _ (UInt256.signextend (UInt256.ofNat 12)
     (memLoad free (transferBaseReadMemory mem free evm src dst)) :: amount :: free ::
     EVM.word src.val :: (free + ⟨160⟩) :: EVM.word dst.val :: ret :: R) _ _ _ _ _ _ at r9
@@ -124,7 +124,7 @@ theorem cometTransferBaseRead {v : CometWithExtendedAssetListImmutables}
   rw [hsp, signextend104_idem] at r9
   have r10 := cometWithExtendedAssetList_block_14728
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r9
+    r9
   change RD fork _ _ _ _ _ (UInt256.signextend (UInt256.ofNat 12)
     (memLoad (free + ⟨160⟩) (transferBaseReadMemory mem free evm src dst)) ::
     (free + ⟨160⟩) :: amount :: free :: EVM.word src.val ::

@@ -32,7 +32,7 @@ theorem delegatedAttestRun {L : Store} {ee : ExecutionEnv} {g : Sat256} {s0 evm 
   have hcall := verifyAttestCallRun (L := L) (r := r) (heap := UInt256.ofNat heap)
     (retVar := "__c0$allocation") v he
     (by simp only [delegatedAttestSavedStack,List.length_cons]; omega) hs (by simpa only [hn] using hv.1) hv.2.1
-    (by rw [hn]; exact hh) (by rw [easPatchedValidJumps v]; jump_dest) rd
+    (by rw [hn]; exact hh) (by exact easJumpdest v rfl rfl) rd
   rcases hcall with (⟨e1,σ1,m1,out,a1,k1,C1,heap1,hs1,hlo,hhi,hprefix,hfree,hcall,r1⟩ | ⟨hcall,hrev⟩) | ⟨hcall,hstatic⟩
   · let L1 := heapResultLocals L "__c0$allocation" "__c0" "$EAS.freeMemory" (.tuple []) heap1
     have hsrc := heapResultBlock_ok (result := "__c0") (cursor := "$EAS.freeMemory") hcall hf (by decide) (by decide) (by decide)

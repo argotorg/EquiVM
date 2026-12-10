@@ -39,7 +39,7 @@ theorem flashProtocolStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · by_cases hz : uint128Word fees = ⟨0⟩
     · have rdSkip := uniswapV3Pool_block_7193_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hmask, hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨_, _, by simpa only [flashProtocolMap, if_pos hz] using rdSkip⟩
     · have rdStore := uniswapV3Pool_block_7193_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hmask]; exact isZero_eq_zero_of_ne hz) rd
@@ -53,7 +53,7 @@ theorem flashProtocolStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · by_cases hz : uint128Word fees = ⟨0⟩
     · have rdSkip := uniswapV3Pool_block_7333_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hmask, hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨_, _, by simpa only [flashProtocolMap, if_pos hz] using rdSkip⟩
     · have rdStore := uniswapV3Pool_block_7333_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hmask]; exact isZero_eq_zero_of_ne hz) rd

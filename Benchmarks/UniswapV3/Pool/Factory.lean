@@ -38,10 +38,10 @@ theorem uniswapV3PoolFactoryX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolImmu
     (A := A) v hcode hwv hsz hsize hsel
   have rd10455 := uniswapV3PoolBlocks.uniswapV3Pool_block_2001
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd2001
+    rd2001
   have rd443 := uniswapV3PoolBlocks.uniswapV3Pool_block_10455
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd10455
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rd10455
   simp only [uniswapV3PoolBlocks.uniswapV3Pool_block_10455_stack,
     wordsOf_immStore_factory] at rd443
   have hret := RD.poolReturnAddress (v := v) rd443 (by simp)

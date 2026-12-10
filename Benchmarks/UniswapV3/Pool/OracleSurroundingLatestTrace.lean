@@ -48,7 +48,7 @@ theorem oracleSurroundingLatestX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       (by evm_ov) (by rw [hzero, hload, hmask, htarget, heq, uInt256_eq_self]; decide) rd
     simp only [hzero, hloadAw] at r1
     have r2 := uniswapV3Pool_block_18806 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have r3 := uniswapV3Pool_block_13584 (immWords := wordsOf (immStore v)) (by evm_ov) hret r2
     exact ⟨{ mem := mem
              aw := aw
@@ -78,16 +78,16 @@ theorem oracleSurroundingLatestX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       exact heq (uInt256_eq_one_eq h)
     have r1 := uniswapV3Pool_block_18782_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hzero, hload, hmask, htarget, hne]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [hzero, hloadAw] at r1
     have r2 := uniswapV3Pool_block_18810 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨aw3, k3, C3, hC3, r3, hm3, ha3, hpre3, hcover3⟩ := oracleTransformMonoX (v := v) (time := target) (tick := tick) (last := last)
       r2 hm hbefore (by omega) hbe hb
       (by rw [u256_land_comm]; exact htarget) htick hliq
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     have r4 := uniswapV3Pool_block_18823 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     have r5 := uniswapV3Pool_block_13584 (immWords := wordsOf (immStore v)) (by evm_ov) hret r4
     simp only [uniswapV3Pool_block_13584_stack] at r5
     have hp128 : (p + (⟨128⟩ : UInt256)).toNat = p.toNat + 128 :=

@@ -56,7 +56,7 @@ theorem allocationAudit_oversizeReverts {v : MorphoImmutables} {ee : ExecutionEn
     (by rw [hout]; decide) h
   have rd2 := morphoBlocks.morpho_block_14555_taken
     (immWords := wordsOf (immStore v)) hstack (by rw [hout]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact morphoBlocks.morpho_block_6709 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 2 ≤ 1024; omega) rd2
 
@@ -79,13 +79,13 @@ theorem allocationAudit_uint64SizeStillReverts {v : MorphoImmutables} {ee : Exec
     (immWords := wordsOf (immStore v)) (by omega) (by rw [hout]; decide) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_14572_packed
     (immWords := wordsOf (immStore v)) hstack
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   dsimp only [morphoBlocks.morpho_block_14572_stack,
     morphoBlocks.morpho_block_14555_fallthrough_stack] at rd3
   rw [hout, hfree] at rd3
   have rd4 := morphoBlocks.morpho_block_11535_taken
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 4 ≤ 1024; omega)
-    (by decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd3
+    (by decide) rd3
   exact morphoBlocks.morpho_block_6709 (immWords := wordsOf (immStore v))
     (by change R.length + 5 + 2 ≤ 1024; omega) rd4
 

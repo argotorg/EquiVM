@@ -127,7 +127,7 @@ theorem clipperReachCountBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables
         change decode code (selArmJumpiPc (⟨32⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256) (by jump_dest))
     (by simp)
   have h369 := RD.selectorSplitTakenPush2 (fork := fork) (pc := (⟨261⟩ : UInt256)) (pivot := clipperSelNat 9)
     (tgt := (⟨369⟩ : UInt256))
@@ -155,7 +155,7 @@ theorem clipperReachCountBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables
         change decode code (selArmJumpiPc (⟨261⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨369⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨369⟩ : UInt256) (by jump_dest))
     (by simp)
   have h429 := RD.selectorSplitTakenPush2 (pc := (⟨370⟩ : UInt256)) (pivot := clipperSelNat 21)
     (tgt := (⟨429⟩ : UInt256))
@@ -183,7 +183,7 @@ theorem clipperReachCountBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables
         change decode code (selArmJumpiPc (⟨370⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨429⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨429⟩ : UInt256) (by jump_dest))
     (by simp)
   have h468 := RD.selectorArmTakenPush2 (pc := (⟨430⟩ : UInt256)) (sel := clipperSelNat 5)
     (tgt := (⟨468⟩ : UInt256))
@@ -211,7 +211,7 @@ theorem clipperReachCountBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables
         change decode code (selArmJumpiPc (⟨430⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨468⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨468⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h468⟩
 
@@ -244,10 +244,10 @@ theorem clipperX_count (v : ClipperImmutables) {code : ByteArray}
       (UInt256.toByteArray (solcSlotWord σ I ⟨11⟩)) := by
   obtain ⟨_, _, h1453⟩ := RD.solcGetterThunk hreach
     (clipperCountGetterEntryWf v hpatch)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1453⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1453⟩ : UInt256) (by jump_dest))
   obtain ⟨_, _, h476⟩ := RD.solcWordSlotGetterSwapJump (slot := (⟨11⟩ : UInt256))
     (R := [sel]) h1453 (clipperCountSlotGetterWf v hpatch)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨476⟩ : UInt256) (by jump_dest))
     (by simp only [List.length_singleton]; omega)
   exact RD.solcReturnWordFromMem h476 (clipperReturnWord476Wf v hpatch)
     solcFreePtrMem_mload64

@@ -56,7 +56,7 @@ theorem vaultPriceArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   swap
   · have hover : UInt256.size ≤ total.toNat * precision.toNat := by omega
     have rdFail := vaultBlocks.vault_block_1597_taken hstack
-      (by rw [hmt, hmp]; exact mulCheck_overflow _ _ hover) (by native_decide) h
+      (by rw [hmt, hmp]; exact mulCheck_overflow _ _ hover) h
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1597_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr ⟨ExecBlock.consRevert (ExecStmt.letDeclRevert
@@ -73,7 +73,7 @@ theorem vaultPriceArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   swap
   · have hover : UInt256.size ≤ (UInt256.mul total precision).toNat + (UInt256.ofNat 1).toNat := by omega
     have rdFail := vaultBlocks.vault_block_1622_taken (by omega)
-      (by rw [u256_add_overflow_lt _ _ hover]; decide +kernel) (by native_decide) rd1622
+      (by rw [u256_add_overflow_lt _ _ hover]; decide +kernel) rd1622
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1622_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr ⟨ExecBlock.consRevert (ExecStmt.letDeclRevert
@@ -88,7 +88,7 @@ theorem vaultPriceArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · have hover : UInt256.size ≤ vaultPriceScale.toNat * (UInt256.mul total precision + UInt256.ofNat 1).toNat := by omega
     have rdFail := vaultBlocks.vault_block_1637_taken (by omega)
       (u256_xor_ne_zero_of_ne (u256_mul_div_right_overflow_ne _ _ (by simpa only [Nat.mul_comm] using hover)))
-      (by native_decide) rd1637
+      rd1637
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1637_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr ⟨ExecBlock.consRevert (ExecStmt.letDeclRevert (evalExpr_mul256_revert hscale hincrEval hover)), hrev⟩
@@ -130,7 +130,7 @@ theorem vaultPriceArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · have hover : UInt256.size ≤ supply.toNat + (UInt256.ofNat 1000).toNat := by omega
     have rdFail := vaultBlocks.vault_block_1667_taken (by omega)
       (by change UInt256.lt (memLoad (UInt256.ofNat 352) mem1 + UInt256.ofNat 1000) (memLoad (UInt256.ofNat 352) mem1) ≠ _
-          rw [hms1, u256_add_overflow_lt _ _ hover]; decide +kernel) (by native_decide) rd1667
+          rw [hms1, u256_add_overflow_lt _ _ hover]; decide +kernel) rd1667
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_1667_taken_stack, List.length_cons]; omega) rdFail
     exact Or.inr ⟨ExecBlock.consNormal (ExecStmt.letDecl hnumEval)

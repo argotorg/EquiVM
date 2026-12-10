@@ -62,7 +62,7 @@ theorem safeSignatureBranchTrace (p : SignatureInput) (evm : EVM.State)
   have hneq : UInt256.eq v (UInt256.ofNat 1) = ⟨0⟩ :=
     uInt256_eq_zero_of_ne (fun hh ↦ hn₁ (uInt256_eq_one_eq hh).symm)
   have h₂ := safeRuntime_block_8128_taken (by simp; omega)
-    (by rw [hneq]; decide) (by jump_dest) h
+    (by rw [hneq]; decide) h
   by_cases htwo : v.toNat = 2
   · have heq : v = ⟨2⟩ := u256_inj htwo
     subst v
@@ -81,7 +81,7 @@ theorem safeSignatureBranchTrace (p : SignatureInput) (evm : EVM.State)
   simp only [if_neg htwo]
   have hn₂ : UInt256.ofNat 2 ≠ v := fun hh ↦ htwo (congrArg UInt256.toNat hh.symm)
   have h₃ := safeRuntime_block_8251_taken (by simp; omega)
-    (u256_sub_ne_zero_of_ne hn₂.symm) (by jump_dest) h₂
+    (u256_sub_ne_zero_of_ne hn₂.symm) h₂
   by_cases hh : 30 < v.toNat
   · simp only [if_pos hh]
     have hgt : UInt256.gt v (UInt256.ofNat 30) = ⟨1⟩ := ugt_one hh
@@ -99,7 +99,7 @@ theorem safeSignatureBranchTrace (p : SignatureInput) (evm : EVM.State)
     have hgt : UInt256.gt v (UInt256.ofNat 30) = ⟨0⟩ :=
       ugt_zero (by change v.toNat ≤ 30; omega)
     have h₄ := safeRuntime_block_8526_taken (by simp; omega) (by rw [hgt]; decide)
-      (by jump_dest) h₃
+      h₃
     obtain ⟨hrev, hbody⟩ | ⟨evm', σ', mem', ptr', aw', out, owner, k', C', hbody,
         hee', hacc', hw', h₅, hm', hf', hz', hpl, hph, hms, hpres, hcap⟩ :=
       safeSignaturePlainTrace p evm h₄ hc.toSignatureCore hr hs hv ho hee hacc hworld hm hf hz

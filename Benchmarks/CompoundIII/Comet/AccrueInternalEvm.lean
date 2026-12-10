@@ -27,30 +27,30 @@ theorem cometAccrueInternal {v : CometWithExtendedAssetListImmutables}
     rfl
   have r1 := cometWithExtendedAssetList_block_7886 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   by_cases ht : time.toNat < 2^40
   · obtain ⟨k2, C2, r2⟩ := cometNow (v := v) (by simp only [List.length_cons]; omega) ht
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     obtain ⟨k3, C3, r3⟩ := cometWithExtendedAssetList_block_7894
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     change RD fork _ _ _ _ _
       (UInt256.land (UInt256.shiftRight w1 ⟨208⟩) ⟨1099511627775⟩ ::
         ⟨7926⟩ :: ⟨7936⟩ :: time :: ret :: R) _ _ _ _ _ _ at r3
     rw [← lastAccrualWord_eq] at r3
     have r4 := cometWithExtendedAssetList_block_7920 (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     by_cases hle : (lastAccrualWord w1).toNat ≤ time.toNat
     · have hv : AccrueTimeValid evm := by
         simpa only [AccrueTimeValid, hs.env, hr1] using And.intro ht hle
       obtain ⟨k5, C5, r5⟩ := cometCheckedSub40 (v := v)
         (by simp only [List.length_cons]; omega) ht (lastAccrualWord_lt _) hle
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+        (by exact cometJumpdest v rfl rfl) r4
       have hdt : elapsed.toNat < 2^40 := currentElapsed_lt ht hle
       have r6 := cometWithExtendedAssetList_block_7926 (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+        (by exact cometJumpdest v rfl rfl) r5
       change RD fork _ _ _ _ _ (UInt256.land (UInt256.ofNat 1099511627775) elapsed :: time :: ret :: R)
         _ _ _ _ _ _ at r6
       rw [mask40Clean elapsed hdt] at r6
@@ -63,7 +63,7 @@ theorem cometAccrueInternal {v : CometWithExtendedAssetListImmutables}
         exact ⟨σ, _, _, hs, r8⟩
       · have r7 := cometWithExtendedAssetList_block_7936_taken
           (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hz
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+          r6
         simp only [accrueOutcome, if_pos hv, he, if_neg hz, hs.env]
         exact cometAccrueThen (v := v) hstack hdt hs hvalid r7
     · have hv : ¬ AccrueTimeValid evm := by

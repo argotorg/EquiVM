@@ -36,22 +36,22 @@ theorem poolSwapRepriceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by rw [hs, hsm]; exact u256_sub_eq_zero_iff_eq.mpr he) h
     have rd2 := poolManagerBlocks.poolManager_block_20193
       (by change R.length+12+1 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_20193_stack] at rd2
     exact ⟨_, _, by omega, rd2⟩
   · rw [if_neg he]
     have rd1 := poolManagerBlocks.poolManager_block_20162_taken
       (by change R.length+2+13 ≤ 1024; omega)
       (by rw [hs, hsm]; exact fun hz => he (u256_sub_eq_zero_iff_eq.mp hz))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_20199
       (by change R.length+12+3 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_20199_stack] at rd2
     cases ht : tickPriceResult price with
     | none =>
       rcases tickPriceTrace v (by change R.length+12+22 ≤ 1024; omega)
-          (by rw [poolManagerPatchedValidJumps v]; jump_dest) hpc rd2 with ⟨_, hr⟩ | ⟨tick, _, _, hsome, _⟩
+          (by exact poolManagerJumpdest v rfl rfl) hpc rd2 with ⟨_, hr⟩ | ⟨tick, _, _, hsome, _⟩
       · exact hr
       · rw [ht] at hsome; contradiction
     | some tick =>
@@ -60,7 +60,7 @@ theorem poolSwapRepriceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
           mem (M aw step ⟨32⟩) rdata σ k' C' := by
         obtain ⟨k', C', hC, rd⟩ := RD_retainCost (fun budget first hrd => by
           rcases tickPriceTrace v (by change R.length+12+22 ≤ 1024; omega)
-              (by rw [poolManagerPatchedValidJumps v]; jump_dest) hpc hrd with
+              (by exact poolManagerJumpdest v rfl rfl) hpc hrd with
             ⟨hnone, _⟩ | ⟨tick', k', C', hsome, hr⟩
           · rw [ht] at hnone; contradiction
           · have hh : tick' = tick := Option.some.inj (hsome.symm.trans ht)
@@ -71,10 +71,10 @@ theorem poolSwapRepriceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have htc : UInt256.signextend (UInt256.ofNat 2) tick = tick :=
         (signextend24_eq_iff _).mpr (tickPriceResult_canonical ht)
       have rd3 := poolManagerBlocks.poolManager_block_20208 (by change R.length+15 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [poolManagerBlocks.poolManager_block_20208_stack, poolManagerBlocks.poolManager_block_20208_memory, htc] at rd3
       have rd4 := poolManagerBlocks.poolManager_block_20193 (by change R.length+12+1 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       simp only [poolManagerBlocks.poolManager_block_20193_stack] at rd4
       exact ⟨_, _, by omega, rd4⟩
 

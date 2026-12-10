@@ -34,7 +34,7 @@ theorem midnightToMarketLoopStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (collateralStepMemory mem ptr writePtr (CollateralData.at bytes start)) aw' rdata σ k' C') := by
   have hlt : UInt256.lt readPtr finish = ⟨1⟩ := ult_one (by omega)
   have rd1 := midnightBlocks.midnight_block_1092_taken (by omega)
-    (by rw [hlt]; decide) (by jump_dest) rd
+    (by rw [hlt]; decide) rd
   have hs : (UInt256.sub x readPtr).toNat = x.toNat - readPtr.toNat := usub_toNat (by omega)
   have hsum : ((UInt256.sub x readPtr) + UInt256.ofNat 32).toNat =
       x.toNat - readPtr.toNat + 32 := by
@@ -43,7 +43,7 @@ theorem midnightToMarketLoopStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
       ⟨0⟩ := slt_lit_zero (by decide) (by rw [hsum]; omega) (by rw [hsum]; omega)
   have rd2 := midnightBlocks.midnight_block_1188_fallthrough (by omega) hc rd1
   have rd3 := midnightBlocks.midnight_block_1202
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   simp only [midnightBlocks.midnight_block_1202_stack, hfree] at rd3
   have hp128 : (ptr + UInt256.ofNat 128).toNat = ptr.toNat + 128 :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)

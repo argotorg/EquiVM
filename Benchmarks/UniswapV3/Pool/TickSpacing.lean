@@ -41,10 +41,10 @@ theorem uniswapV3PoolTickSpacingX {σ σ₀ A I} {g : Sat256} (v : UniswapV3Pool
     (A := A) v hcode hwv hsz hsize hsel
   have rdRoutine := uniswapV3PoolBlocks.uniswapV3Pool_block_2009
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   have rdReturn := uniswapV3PoolBlocks.uniswapV3Pool_block_10491
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRoutine
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rdRoutine
   simp only [uniswapV3PoolBlocks.uniswapV3Pool_block_10491_stack,
     wordsOf_immStore_tickSpacing, wordOfInt_ofNat_toNat_gen, u256_ofNat_toNat] at rdReturn
   have hret := uniswapV3PoolBlocks.uniswapV3Pool_block_2017

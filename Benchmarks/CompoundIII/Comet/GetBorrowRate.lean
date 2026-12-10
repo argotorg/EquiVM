@@ -34,7 +34,7 @@ theorem getBorrowRateX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLi
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachGetBorrowRateBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1006 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_4645_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -45,11 +45,11 @@ theorem getBorrowRateX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLi
           (calldataLength_ok (need := 32) (by decide) hlo hhi hsize) rd2
         have rd4 := cometWithExtendedAssetList_block_4664
           (immWords := wordsOf (immStore v)) (by decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         have hr := cometBorrowRate (v := v) (ret := UInt256.ofNat 4676)
           (u := calldataWord I.calldata 4)
           (by change 17 ≤ 1024; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+          (by exact cometJumpdest v rfl rfl) rd4
         by_cases hvalid : RateValid (rateParams v true) (calldataWord I.calldata 4)
         · simp only [UintFunctionResult, hv, hlo, hhi, hvalid, and_self, if_true]
           rw [if_pos hvalid] at hr
@@ -70,18 +70,18 @@ theorem getBorrowRateX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLi
         have rd3 := cometWithExtendedAssetList_block_4652_taken
           (immWords := wordsOf (immStore v)) (by decide)
           (calldataLength_huge (need := 32) (by decide) (by omega) hsize)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         exact cometRevert1410 (by decide) rd3
     · simp only [UintFunctionResult, hlo, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_4652_taken
         (immWords := wordsOf (immStore v)) (by decide)
         (calldataLength_short (need := 32) (by decide) hsz (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [UintFunctionResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_4645_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 /-- `getBorrowRate(uint256)`: the theorem `Correct.lean` routes selector 43 to. -/

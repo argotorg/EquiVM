@@ -56,7 +56,7 @@ theorem getUtilizationX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetL
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachGetUtilizationBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1087 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_4143_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hvalue rd1
@@ -66,22 +66,22 @@ theorem getUtilizationX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetL
         (immWords := wordsOf (immStore v)) (by decide) (getterLength_ok hsz hhi hsize) rd2
       have rd4 := cometWithExtendedAssetList_block_4162
         (immWords := wordsOf (immStore v)) (by decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       obtain ⟨k', C', rd5⟩ := cometUtilization (v := v) (ret := UInt256.ofNat 1504)
         (by change 14 ≤ 1024; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+        (by exact cometJumpdest v rfl rfl) rd4
       have rd6 := cometWithExtendedAssetList_block_1504
         (immWords := wordsOf (immStore v)) (by decide) rd5
       exact (getterReturnData (utilizationWord (solcSlotWordAt ⟨0⟩ σ I) (solcSlotWordAt ⟨1⟩ σ I))) ▸ rd6
     · simp only [GetterResult, hvalue, hhi, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_4150_taken
         (immWords := wordsOf (immStore v)) (by decide) (getterLength_huge (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [GetterResult, hvalue, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_4143_taken
       (immWords := wordsOf (immStore v)) (by decide) hvalue
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 /-- `getUtilization()`: the theorem `Correct.lean` routes selector 33 to. -/

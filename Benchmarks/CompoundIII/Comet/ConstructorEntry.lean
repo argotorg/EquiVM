@@ -36,7 +36,7 @@ theorem cometConstructorEntry {σ σ₀ A I} {g : Sat256} {c : ConstructorConfig
       constructorArgumentSize_toNat hsize]
   have r0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := g) hcode
   have r1 := cometWithExtendedAssetListCreation_block_0_fallthrough (by decide) hv r0
-  have r2 := cometWithExtendedAssetListCreation_block_13 (by decide) (by native_decide) r1
+  have r2 := cometWithExtendedAssetListCreation_block_13 (by decide) r1
   simp only [cometWithExtendedAssetListCreation_block_13_stack,
     cometWithExtendedAssetListCreation_block_0_fallthrough_memory, hlength] at r2
   exact ⟨_, _, _, r2⟩
@@ -60,7 +60,7 @@ theorem cometConstructorAllocate {σ σ₀ A I} {g : Sat256} {c : ConstructorCon
   have r1 := cometWithExtendedAssetListCreation_block_2711_fallthrough (by change 10 ≤ 1024; decide)
     (constructorAllocationGuard_zero hsize hsmall) h
   have r2 := cometWithExtendedAssetListCreation_block_2743 (by change 7 ≤ 1024; decide)
-    (by native_decide) r1
+    (by exact cometCreationJumpdest rfl rfl) r1
   change ∃ aw' k' C', RD fork _ _ _ _ _ _
     (writeWord constructorEntryMemory 64 (UInt256.ofNat (1664 + 224 * c.assetConfigs.length)))
     aw' ByteArray.empty σ k' C'
@@ -82,7 +82,7 @@ theorem cometConstructorAllocationOverflow {σ σ₀ A I} {g : Sat256} {c : Cons
     RDrev fork (cometWithExtendedAssetListCreationBytecode ++ c.encodedArgs.toByteArray) g
       (initState σ σ₀ g A I) := by
   have r1 := cometWithExtendedAssetListCreation_block_2711_taken (by change 10 ≤ 1024; decide)
-    (constructorAllocationGuard_ne_zero hsize hlarge) (by native_decide) h
+    (constructorAllocationGuard_ne_zero hsize hlarge) h
   exact cometWithExtendedAssetListCreation_block_2689 (by change 8 ≤ 1024; decide) r1
 
 end Benchmarks.CompoundIII.Comet

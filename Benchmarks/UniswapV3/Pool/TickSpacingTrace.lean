@@ -32,11 +32,11 @@ theorem tickSpacingCreationX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     exact Or.inl ⟨uniswapV3PoolCreation_block_292 rbad, Or.inl hspacing⟩
   have hn : UInt256.signextend (UInt256.ofNat 2) word ≠ ⟨0⟩ :=
     fun h ↦ hspacing (hz.mp h)
-  have rmin := uniswapV3PoolCreation_block_271_taken (by evm_ov) hn (by native_decide) rd
+  have rmin := uniswapV3PoolCreation_block_271_taken (by evm_ov) hn rd
   simp only [uniswapV3PoolCreation_block_271_taken_stack] at rmin
-  have rmax := uniswapV3PoolCreation_block_293_taken (by evm_ov) hn (by native_decide) rmin
+  have rmax := uniswapV3PoolCreation_block_293_taken (by evm_ov) hn rmin
   simp only [uniswapV3PoolCreation_block_293_taken_stack] at rmax
-  have rdelta := uniswapV3PoolCreation_block_317_taken (by evm_ov) hn (by native_decide) rmax
+  have rdelta := uniswapV3PoolCreation_block_317_taken (by evm_ov) hn rmax
   change RD fork (uniswapV3PoolCreationBytecode ++ tail) ee g s0 ⟨341⟩
     (spacingDeltaRaw word ::
       UInt256.signextend (UInt256.ofNat 2) word :: ⟨0⟩ ::
@@ -51,7 +51,7 @@ theorem tickSpacingCreationX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     exact Or.inl ⟨uniswapV3PoolCreation_block_370 rbad, Or.inr hcount⟩
   have rdiv := uniswapV3PoolCreation_block_341_taken (by evm_ov)
     (show spacingCountRaw word ≠ ⟨0⟩ from fun h ↦ hcount (hzCount.mp h))
-    (by native_decide) rdelta
+    rdelta
   simp only [uniswapV3PoolCreation_block_341_taken_stack] at rdiv
   have rout := uniswapV3PoolCreation_block_371 (by evm_ov) hret rdiv
   change RD fork (uniswapV3PoolCreationBytecode ++ tail) ee g s0 ret

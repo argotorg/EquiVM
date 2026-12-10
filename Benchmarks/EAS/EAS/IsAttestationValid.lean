@@ -22,7 +22,7 @@ theorem isAttestationValidEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     RDret fork (deployedRuntime v) g s0 σ
       (UInt256.isZero (UInt256.isZero (solcSlotWord σ ee (dbSlot (calldataWord ee.calldata 4))))).toByteArray := by
   obtain ⟨k1, C1, rd1⟩ := easBlocks.eas_block_1854 (immWords := wordsOf (immStore v)) hstack
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have hr := easBlocks.eas_block_1880 (immWords := wordsOf (immStore v)) hstack rd1
   rw [show (UInt256.ofNat 32).toNat = 32 from rfl,
     ← Reasoning.Theory.writeWord, writeWord_sparse_read_back] at hr
@@ -91,19 +91,19 @@ theorem easIsAttestationValidBody {σ σ₀ A I} {g : UInt256} (v : EASImmutable
       · have rd2 := easBlocks.eas_block_1812_taken (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]
               exact ne_of_eq_of_ne (solcDecodeLenCheckHuge_4_32 (by omega) hsize) (by decide))
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
         exact RDrev.reEquivDecodingFailed hcode hr hd
           (easDecodeScalar_none_huge "uid" (.bytes abiBytes32Width) (by omega) hsize)
     · have rd2 := easBlocks.eas_block_1812_taken (immWords := wordsOf (immStore v)) (by simp)
         (by rw [easCalldataSub4 hsz hsize]
             exact ne_of_eq_of_ne (solcDecodeLenCheckShort_4_32 hsz (by omega) hsize) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       exact RDrev.reEquivDecodingFailed hcode hr hd
         (easDecodeScalar_none_short "uid" (.bytes abiBytes32Width) hsz (by omega) hsize)
   · have rd1 := easBlocks.eas_block_1806_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata?
         (isAttestationValidTransition.params.map Param.name)

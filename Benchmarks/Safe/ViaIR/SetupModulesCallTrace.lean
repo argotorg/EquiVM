@@ -55,7 +55,7 @@ theorem safeSetupModulesCallTrace (evm : EVM.State)
   have hfree : memLoad ⟨64⟩ allocated = UInt256.ofNat finish :=
     calldataBufferMemory_free _ _ _ _ _ _ _ (by omega) (by omega) hb.dataEnd
   obtain ⟨hbad, hrev⟩ | ⟨aw₁, k₁, C₁, hcap, h₁⟩ :=
-    safeSetupModulesAllocate h hb hf hword (by simp; omega) (by jump_dest)
+    safeSetupModulesAllocate h hb hf hword (by simp; omega) (by exact safeJumpdest rfl rfl)
   · refine .allocationRevert ?_ hrev
     intro ha
     have hlim := safeSetupAllocationLimit_le p

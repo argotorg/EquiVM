@@ -50,17 +50,17 @@ theorem safeModulesFinish {I g s0 σ k C aw mem rdata capacity words next start 
         UInt256.ofNat capacity :: start :: ret :: R) mem aw' rdata σ k' C' := by
     by_cases hs : next = ⟨1⟩
     · have h₁ := safeRuntime_block_5128_taken (by simp; omega)
-        (by rw [safeAddressMask, solcAddrMask_clean hc, hs]; decide) (by jump_dest) h
+        (by rw [safeAddressMask, solcAddrMask_clean hc, hs]; decide) h
       exact ⟨_, _, _, by simpa [modulesPageNext, hs] using h₁⟩
     · have hi : 0 < words.length := hg.resolve_left hs
       have h₁ := safeRuntime_block_5128_fallthrough (by simp; omega)
         (by rw [safeAddressMask, solcAddrMask_clean hc]; exact u256_eq_of_ne (Ne.symm hs)) h
-      have h₂ := safeRuntime_block_5146 (by simp; omega) (by jump_dest) h₁
+      have h₂ := safeRuntime_block_5146 (by simp; omega) h₁
       have hlword := ulit_toNat' words.length (by change words.length < 2 ^ 256; omega)
       have hnword := ulit_toNat' capacity (by change capacity < 2 ^ 256; omega)
       obtain ⟨k₃, C₃, h₃⟩ := safeSubtractTrace h₂
         (by simp only [safeRuntime_block_5146_stack, List.length_cons]; omega)
-        (by rw [hlword]; exact hi) (by jump_dest)
+        (by rw [hlword]; exact hi) (by exact safeJumpdest rfl rfl)
       have hsub : UInt256.sub (UInt256.ofNat words.length) (UInt256.ofNat 1) =
           UInt256.ofNat (words.length - 1) := by
         apply u256_inj
@@ -72,7 +72,7 @@ theorem safeModulesFinish {I g s0 σ k C aw mem rdata capacity words next start 
       have hlt := ult_one (a := UInt256.ofNat (words.length - 1)) (b := UInt256.ofNat capacity)
         (by rw [hnword, ulit_toNat' _ (by change words.length - 1 < 2 ^ 256; omega)]; omega)
       have h₄ := safeRuntime_block_5157_taken (by simp; omega)
-        (by rw [hcount, hlt]; decide) (by jump_dest) h₃
+        (by rw [hcount, hlt]; decide) h₃
       have h₅ := safeRuntime_block_5173 (by simp; omega) h₄
       simp only [safeRuntime_block_5173_stack, safeModulesLastWord hm hi hn hlen] at h₅
       exact ⟨_, _, _, by simpa only [modulesPageNext, hs, if_false] using h₅⟩
@@ -87,7 +87,7 @@ theorem safeModulesFinishEmpty {I g s0 σ k C aw mem rdata capacity next start r
     (hs : next ≠ ⟨1⟩) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_5128_fallthrough (by simp; omega)
     (by rw [safeAddressMask, solcAddrMask_clean hc]; exact u256_eq_of_ne (Ne.symm hs)) h
-  have h₂ := safeRuntime_block_5146 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_5146 (by simp; omega) h₁
   exact safeSubtractZeroOne h₂
     (by simp only [safeRuntime_block_5146_stack, List.length_cons]; omega)
 

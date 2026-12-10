@@ -102,7 +102,7 @@ theorem safeExecTransactionGuard (initial evm : EVM.State)
       h₂, hf, hz, hm⟩
   obtain ⟨_, _, h₂⟩ := safeRuntime_block_4534_taken
     (by simp; omega)
-    (by rw [safeAddressMask, hslot, hload, u256_land_comm]; exact hzero) (by jump_dest) h
+    (by rw [safeAddressMask, hslot, hload, u256_land_comm]; exact hzero) h
   simp only [safeRuntime_block_4534_taken_stack, safeAddressMask, hslot, hload,
     u256_land_comm solcAddrMask] at h₂
   change RD fork safeBytecode I g s0 ⟨5454⟩

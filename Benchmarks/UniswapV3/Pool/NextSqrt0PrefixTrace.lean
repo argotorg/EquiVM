@@ -32,18 +32,18 @@ theorem nextSqrt0PrefixX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r0 := uniswapV3Pool_block_19939_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) hw rd
     have r1 := uniswapV3Pool_block_19947 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      (by evm_ov) r0
     have r2 := uniswapV3Pool_block_18117 (immWords := wordsOf (immStore v)) (by evm_ov) hret r1
     exact Or.inl ⟨hz, RD.pack r2⟩
   · have hw : a.amount ≠ UInt256.ofNat 0 := fun h ↦ hz (congrArg UInt256.toNat h)
     have r0 := uniswapV3Pool_block_19939_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hw (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) hw rd
     refine Or.inr ⟨hz, ?_⟩
     cases ha : a.add
     · simp only [ha, Bool.false_eq_true, if_false] at r0 ⊢
       have r1 := uniswapV3Pool_block_19953_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+        r0
       simpa only [uniswapV3Pool_block_19953_taken_stack, nextSqrt0NumeratorClean _ a hl]
         using RD.pack r1
     · simp only [ha, if_true] at r0 ⊢
@@ -70,12 +70,12 @@ theorem nextSqrt0ProductX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases ha : a.add
   · simp only [ha, Bool.false_eq_true, if_false] at rd ⊢
     have r0 := uniswapV3Pool_block_20113_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hw (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) hw rd
     simpa only [uniswapV3Pool_block_20113_taken_stack, amountDeltaMask160, hp, hm]
       using RD.pack r0
   · simp only [ha, if_true] at rd ⊢
     have r0 := uniswapV3Pool_block_19995_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hw (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) hw rd
     simpa only [uniswapV3Pool_block_19995_taken_stack, amountDeltaMask160, hp, hm]
       using RD.pack r0
 

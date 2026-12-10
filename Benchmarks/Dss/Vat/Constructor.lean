@@ -1,4 +1,5 @@
 import Benchmarks.Dss.Vat.Common
+import Benchmarks.Dss.Vat.CreationBytecode
 import Reasoning.Constructor
 import Reasoning.Initcode
 import Stele.Refine

@@ -36,7 +36,7 @@ theorem vaultBorrowed_tokenBodyCore {σ σ₀ A I} {g : UInt256}
     hcode hsize hsz hd rfl rfl heval
     (returnEquiv_of_encode (vaultAddressReturnEncoding (codeOwnerStorageWord I σ ⟨0⟩)
       (vaultSlotWord_canonical hwf 0 (by decide +kernel))))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by native_decide)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (vaultReachBorrowed_tokenBody hcode hsz hsize hsel)
   intro k C rdBody
   have hret := vaultBlocks.vault_block_99 (by simp) rdBody

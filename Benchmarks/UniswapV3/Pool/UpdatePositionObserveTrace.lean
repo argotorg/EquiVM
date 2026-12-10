@@ -48,6 +48,6 @@ theorem updatePositionObserveX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
       normalizeSint_eq_self ⟨24, by decide⟩ _ ht.1 ht.2]
   exact oracleObserveSingleZeroBoundedX (v := v) r1 hi rfl ht
     (poolLiquidityWord_lt σ ee) hm hb
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
 
 end Benchmarks.UniswapV3.Pool

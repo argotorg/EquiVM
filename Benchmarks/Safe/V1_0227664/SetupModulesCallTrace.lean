@@ -57,7 +57,7 @@ theorem safeSetupModulesCallTrace (evm : EVM.State)
   obtain ⟨hrev, hs⟩ | ⟨f', evm', out, aw₂, k₂, C₂, hs, hee', hw', h₂⟩ :=
     safeSetupModulesTrace p.modulesInput evm h₁ hee hacc hworld halloc (by omega)
       (by change ptr + 64 + p.payload.size < _; rw [hlen]; exact hword)
-      hb.target hperm (by simp [setupDecodedStack]; omega) (by jump_dest)
+      hb.target hperm (by simp [setupDecodedStack]; omega) (by exact safeJumpdest rfl rfl)
   · exact .reverted (.consRevert (safeSetupModulesCall p evm hl hs)) hrev
   have hpad : ABI.paddedSize len ≤ len + 31 := by unfold ABI.paddedSize; omega
   have hsize₂ : 128 ≤ (setupModulesMemory allocated).size := by

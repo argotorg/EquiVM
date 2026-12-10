@@ -38,7 +38,7 @@ theorem midnightSupplyCollateralRead {I : ExecutionEnv} {g : Sat256} {s0 : State
   change RD fork midnightBytecode I g s0 ⟨17031⟩
     (id :: UInt256.ofNat 96 :: user :: index :: assets :: market :: R) mem aw rdata σ k C at rd
   have rd1 := midnightBlocks.midnight_block_17031 (R := R)
-    (by omega) (by jump_dest) rd
+    (by omega) rd
   have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (by transfer_budget hb)
   simp only [midnightBlocks.midnight_block_17031_stack, hm.arrayPtr, addressMask_computed] at rd1
   have hlen : (memLoad array mem).toNat = m.collaterals.length := by
@@ -53,7 +53,7 @@ theorem midnightSupplyCollateralRead {I : ExecutionEnv} {g : Sat256} {s0 : State
     have htoken : memLoad cp mem = UInt256.ofNat m.collaterals[index.toNat].token.val :=
       hcw.load_word ⟨0, by simp [CollateralData.words]⟩ (by simp)
     have rd3 := midnightBlocks.midnight_block_17053 (R := R)
-      (by omega) (by jump_dest) rd2
+      (by omega) rd2
     have hb3 := transferBudgetAt (root := root) (credit := credit) rd3 (by
       simp only [midnightBlocks.midnight_block_17053_memory]
       transfer_budget hb2)
@@ -92,7 +92,7 @@ theorem midnightSupplyCollateralRead {I : ExecutionEnv} {g : Sat256} {s0 : State
         have hb5 := transferBudgetAt (root := root) (credit := credit) rd5 (hb4.mono hc5)
         simp only [midnightBlocks.midnight_block_17102_taken_stack, ho] at rd5
         have rd6 := midnightBlocks.midnight_block_17536
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd5
+          (by simp only [List.length_cons]; omega) rd5
         have hb6 := transferBudgetAt (root := root) (credit := credit) rd6 (by transfer_budget hb5)
         simp only [midnightBlocks.midnight_block_17536_stack] at rd6
         refine Or.inr ⟨hi, hi128, _, _, _, _, hb6, ?_, rd6⟩

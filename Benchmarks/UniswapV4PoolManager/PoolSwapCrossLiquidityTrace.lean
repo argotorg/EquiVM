@@ -43,12 +43,12 @@ theorem poolSwapCrossLiquidityTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       | false => exact ⟨k, C, Nat.le_refl _, h⟩
       | true =>
         have rd := poolManagerBlocks.poolManager_block_20104 (by change R.length+14+3 ≤ 1024; omega)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+          h
         simp only [poolManagerBlocks.poolManager_block_20104_stack] at rd
         exact ⟨_, _, by omega, rd⟩
     obtain ⟨k', C', hC, rd⟩ := hneg
     have rd' := poolManagerBlocks.poolManager_block_20082 (by change R.length+12+5 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [poolManagerBlocks.poolManager_block_20082_stack, u256_add_comm (UInt256.ofNat 64) state, hl, hm] at rd'
     exact ⟨_, _, by omega, rd'⟩
   obtain ⟨k1, C1, hC1, rd1⟩ := hpre
@@ -65,20 +65,20 @@ theorem poolSwapCrossLiquidityTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       apply RD_retainCost ?_ rd1
       intro budget first rd
       have hr := liquidityAddTrace v (by change R.length+13+5 ≤ 1024; omega) hlc hdf.1 hdf.2
-        (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd
+        (by exact poolManagerJumpdest v rfl rfl) rd
       simpa only [if_pos hfit, liquidityAddResultWord] using hr
     obtain ⟨k2, C2, hC2, rd2⟩ := hpass
     have hclean : UInt256.land (liquidityAddResultWord liquidity (EVM.signed (poolSwapCrossDelta zeroForOne net)))
         (UInt256.ofNat (2^128-1)) = liquidityAddResultWord liquidity (EVM.signed (poolSwapCrossDelta zeroForOne net)) :=
       u256LandMaskCleanOfToNat _ _ rfl (liquidityAddResultWord_bound hfit)
     have rd3 := poolManagerBlocks.poolManager_block_20093 (by change R.length+15 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     simp only [poolManagerBlocks.poolManager_block_20093_stack, poolManagerBlocks.poolManager_block_20093_memory,
       hclean, memoryWords_idem] at rd3
     exact ⟨_, _, by omega, rd3⟩
   · rw [if_neg hfit]
     have hr := liquidityAddTrace v (by change R.length+13+5 ≤ 1024; omega) hlc hdf.1 hdf.2
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+      (by exact poolManagerJumpdest v rfl rfl) rd1
     simpa only [if_neg hfit] using hr
 
 end Benchmarks.UniswapV4PoolManager

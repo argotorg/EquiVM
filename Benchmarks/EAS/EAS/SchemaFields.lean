@@ -53,10 +53,10 @@ theorem easSchemaFields {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (memLoad (src+UInt256.ofNat 32) m1::src::ending::dst::ret::R) m1 aw1 out σ k1 C1 at rd1
     rw [hr1] at rd1
     obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_7424_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     simp only [easBlocks.eas_block_7424_stack,easBlocks.eas_block_7424_memory,hd32] at rd2
     have hr := easDecodeBoolMemory v (by simp only [List.length_cons]; omega)
-      (by rw [easPatchedValidJumps v]; jump_dest) rd2
+      (by exact easJumpdest v rfl rfl) rd2
     change (if memLoad (src+UInt256.ofNat 64) m2 = ⟨0⟩ ∨ memLoad (src+UInt256.ofNat 64) m2 = ⟨1⟩ then
       ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨7440⟩
         (memLoad (src+UInt256.ofNat 64) m2::src::ending::dst::ret::R) m2 aw' out σ k' C'
@@ -86,7 +86,7 @@ theorem easSchemaFields {ee : ExecutionEnv} {g : Sat256} {s0 : State}
           rw [hr3,ugt_one (by change 18446744073709551615 < offset.toNat; change ¬ offset.toNat ≤ 18446744073709551615 at hoff; omega)]; decide
         obtain ⟨aw4,k4,C4,rd4⟩ := easBlocks.eas_block_7440_taken_packed (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) (by simpa only [hd64] using hc1)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         rw [if_neg (by intro h; exact hoff h.2.2)]
         exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
           (by simp only [easBlocks.eas_block_7440_taken_stack,List.length_cons]; omega) rd4
@@ -100,7 +100,7 @@ theorem easSchemaFields {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       intro he
       exact ha (he ▸ solcAddrMask_result_canonical resolver)
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_7385_taken_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) hc rd
     rw [if_neg (by intro h; exact ha h.1)]
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_7385_taken_stack,List.length_cons]; omega) rd1

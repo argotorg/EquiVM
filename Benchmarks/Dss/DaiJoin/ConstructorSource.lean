@@ -1,5 +1,6 @@
 import Reasoning.WordArithmetic
 import Benchmarks.Dss.DaiJoin.Common
+import Benchmarks.Dss.DaiJoin.CreationBytecode
 import Reasoning.Initcode
 import Reasoning.ExternalCall
 import Stele.Refine

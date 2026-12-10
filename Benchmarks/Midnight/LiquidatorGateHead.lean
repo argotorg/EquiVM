@@ -48,7 +48,7 @@ theorem midnightLiquidatorGateHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (calldataWord ee.calldata 4 + UInt256.ofNat 228).toNat).toNat < EVM.addressModulus := by
     rw [hw]
     exact addressWord_val_canonical _
-  have rd1 := midnight_block_5275 (by omega) (by jump_dest) rd
+  have rd1 := midnight_block_5275 (by omega) rd
   have rd2 := midnight_block_19691_fallthrough
     (by simp only [List.length_cons]; omega) (addressCheck_zero hc) rd1
   have rd3 := midnight_block_19709 (by simp only [List.length_cons]; omega) (by jump_dest) rd2
@@ -74,8 +74,8 @@ theorem midnightLiquidatorGateHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [UInt256.toNat_ofNat_of_lt (by change m.liquidatorGate.val < 2^256; omega)] at he
       exact he
     have rd4 := midnight_block_5296_taken (by omega)
-      (by rw [hclean, isZero_eq_zero_of_ne hw0]; decide) (by jump_dest) rd3
-    have rd5 := midnight_block_8288 (by omega) (by jump_dest) rd4
+      (by rw [hclean, isZero_eq_zero_of_ne hw0]; decide) rd3
+    have rd5 := midnight_block_8288 (by omega) rd4
     have rd6 := midnight_block_19691_fallthrough
       (by simp only [List.length_cons]; omega) (addressCheck_zero hc) rd5
     have rd7 := midnight_block_19709 (by simp only [List.length_cons]; omega)

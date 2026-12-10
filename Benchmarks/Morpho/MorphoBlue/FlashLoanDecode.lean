@@ -30,7 +30,7 @@ theorem morphoFlashLoanDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
     have rd := morphoBlocks.morpho_block_927_taken (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
       (by rw [wordAddNegFour, hc]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by simp; omega) rd
   by_cases hl : 100 ≤ ee.calldata.size
   swap
@@ -43,14 +43,14 @@ theorem morphoFlashLoanDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
   have rd0 := morphoBlocks.morpho_block_927_fallthrough (immWords := wordsOf (immStore v))
     (by simp; omega) (by rw [wordAddNegFour]; exact solcCalldataStaticLenCheckOk (words := 3) hl hh hsize) h
   have rd1 := morphoBlocks.morpho_block_969 (immWords := wordsOf (immStore v))
-    (by simp; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+    (by simp; omega) rd0
   by_cases ha : (calldataWord ee.calldata 4).toNat < EVM.addressModulus
   swap
   · exact .inl ⟨fun hb => ha hb.2.2.1, morphoDecodeAddress4Revert (v := v)
       (by change R.length + 1 + 4 ≤ 1024; omega) ha rd1⟩
   obtain ⟨k2, C2, rd2⟩ := morphoDecodeAddress4Ok (v := v)
     (by change R.length + 1 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) ha rd1
+    (morphoJumpdest v rfl rfl) ha rd1
   change RD fork _ _ _ _ (UInt256.ofNat 976) (calldataWord ee.calldata 4 :: UInt256.ofNat 0 :: R)
     _ _ _ _ _ _ at rd2
   let off := calldataWord ee.calldata 68
@@ -60,7 +60,7 @@ theorem morphoFlashLoanDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
       (by omega) (by
         change UInt256.gt off (UInt256.ofNat solcMaxU64) ≠ UInt256.ofNat 0
         rw [ugt_one (by change solcMaxU64 < off.toNat; omega)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     exact .inl ⟨fun hb => ho hb.2.2.2.1,
       morphoBlocks.morpho_block_1249 (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 2 ≤ 1024; omega) rd⟩
@@ -68,12 +68,12 @@ theorem morphoFlashLoanDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
     (by omega) (ugt_zero ho) rd2
   have rd4 := morphoBlocks.morpho_block_999 (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 5 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd3
+    rd3
   have hstart : (UInt256.ofNat 4 + off).toNat = 4 + off.toNat := add4_word_toNat off ho
   rcases morphoDecodeCalldataBytes (v := v) (start := UInt256.ofNat 4 + off)
       (by change R.length + 5 + 8 ≤ 1024; omega)
       (by rw [hstart]; norm_num [solcMaxU64] at ho; omega) hsize
-      (by rw [morphoPatchedValidJumps v]; jump_dest) rd4 with
+      (morphoJumpdest v rfl rfl) rd4 with
     ⟨hb, hr⟩ | ⟨hh', hb, k5, C5, rd5⟩
   · rw [hstart] at hb
     exact .inl ⟨fun h => hb ⟨h.2.1, h.2.2.2.2⟩, hr⟩

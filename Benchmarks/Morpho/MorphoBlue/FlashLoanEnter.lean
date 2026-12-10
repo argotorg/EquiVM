@@ -23,15 +23,15 @@ theorem morphoFlashLoanPrepareGuard {v : MorphoImmutables} {ee : ExecutionEnv} {
         UInt256.ofNat 1055 :: flashLoanGuardStack ee.calldata R) flashLoanGuardMem aw' out σ k' C' := by
   have rd0 := morphoBlocks.morpho_block_1033 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 9 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a1, k1, C1, rd1⟩ := morphoZeroAssetsMessage (v := v)
     (by change R.length + 8 + 8 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (show memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 from solcFreePtrMem_mload64)
     (by decide) rd0
   have rd2 := morphoBlocks.morpho_block_1047 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 9 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact ⟨a1, _, _, rd2⟩
 
 theorem morphoFlashLoanGuardZero {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
@@ -57,7 +57,7 @@ theorem morphoFlashLoanGuardOk {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
       (flashLoanGuardStack ee.calldata R) flashLoanGuardMem aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoFlashLoanPrepareGuard hstack h
   obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (by change R.length + 7 + 4 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (by rw [isZero_eq_zero_of_ne hz]; rfl) rd1
   exact ⟨a1, k2, C2, rd2⟩
 
@@ -77,7 +77,7 @@ theorem morphoFlashLoanEnter {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat
         flashLoanCallTail ee.calldata R) (flashLoanEnterMem (calldataWord ee.calldata 36)) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_1055_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 10 ≤ 1024; omega) hperm
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_1055_stack, morphoBlocks.morpho_block_1055_memory] at rd1
   change RD fork _ _ _ _ _ ([_ , _, _, _, _, _, _, _, _, _] ++ R) _ _ _ _ _ _ at rd1
   rw [solcAddrMask_clean ha, flashLoanGuardMem_facts.2.1] at rd1

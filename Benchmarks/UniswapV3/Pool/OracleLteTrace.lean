@@ -32,7 +32,7 @@ theorem oracleLteAdjustedMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     by_cases h : time.toNat < a.toNat
     · have r1 := uniswapV3Pool_block_20254_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [ha, ht, ugt_one h]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r2 := uniswapV3Pool_block_20294 (immWords := wordsOf (immStore v)) (by evm_ov) r1
       refine ⟨k + 11 + 4, C + 38 + 10, by omega, ?_⟩
       simpa only [uniswapV3Pool_block_20294_stack, uniswapV3Pool_block_20254_taken_stack,
@@ -40,7 +40,7 @@ theorem oracleLteAdjustedMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     · have r1 := uniswapV3Pool_block_20254_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [ha, ht, ugt_zero (by omega)]; rfl) rd
       have r2 := uniswapV3Pool_block_20276 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       refine ⟨k + 11 + 7, C + 38 + 26, by omega, ?_⟩
       simpa only [uniswapV3Pool_block_20276_stack, uniswapV3Pool_block_20254_fallthrough_stack,
         ha, oracleAdjustedWord_eq time a hab, if_neg h] using r2
@@ -52,7 +52,7 @@ theorem oracleLteAdjustedMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     by_cases h : time.toNat < b.toNat
     · have r1 := uniswapV3Pool_block_20302_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hb, ht, ugt_one h]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdA
+        rdA
       have r2 := uniswapV3Pool_block_20351 (immWords := wordsOf (immStore v)) (by evm_ov) r1
       refine ⟨kA + 15 + 4, CA + 49 + 10, by omega, ?_⟩
       simpa only [uniswapV3Pool_block_20351_stack, uniswapV3Pool_block_20302_taken_stack,
@@ -60,7 +60,7 @@ theorem oracleLteAdjustedMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     · have r1 := uniswapV3Pool_block_20302_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hb, ht, ugt_zero (by omega)]; rfl) rdA
       have r2 := uniswapV3Pool_block_20333 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       refine ⟨kA + 15 + 7, CA + 49 + 26, by omega, ?_⟩
       simpa only [uniswapV3Pool_block_20333_stack, uniswapV3Pool_block_20302_fallthrough_stack,
         hb, oracleAdjustedWord_clean time a hab, oracleAdjustedWord_eq time b hbb, if_neg h] using r2
@@ -95,7 +95,7 @@ theorem oracleLteMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         hb, ht, isZero_gt_le_word, h, true_and] using r2
     · have r1 := uniswapV3Pool_block_20184_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [ha, ht, ugt_one (by omega)]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       refine ⟨k + 14, C + 47, by omega, ?_⟩
       simpa only [uniswapV3Pool_block_20184_taken_stack, ha, ht, isZero_gt_le_word,
         if_neg h, h, false_and, ↓reduceIte] using r1
@@ -105,7 +105,7 @@ theorem oracleLteMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r2 := uniswapV3Pool_block_20226_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide) r1
     have r3 := uniswapV3Pool_block_20232 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     have r4 := uniswapV3Pool_block_13186 (immWords := wordsOf (immStore v))
       (by evm_ov) hret r3
     refine ⟨k1 + 4 + 12 + 7, C1 + 17 + 40 + 21, by omega, ?_⟩
@@ -115,7 +115,7 @@ theorem oracleLteMonoX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · rw [if_neg h] at r1
     have r2 := uniswapV3Pool_block_20226_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hab : a.toNat < 2 ^ 32 := by
       rw [← ha, u256_land_comm]
       exact u256LandMaskToNatLtOfToNat _ _ (by decide)

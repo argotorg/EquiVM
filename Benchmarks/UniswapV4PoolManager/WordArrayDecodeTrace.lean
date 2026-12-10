@@ -47,14 +47,12 @@ theorem decodeWordArray {ee : ExecutionEnv} {g : Sat256}
         (calldataWord ee.calldata (4 + (calldataWord ee.calldata 4).toNat) ::
          UInt256.ofNat (36 + (calldataWord ee.calldata 4).toNat) :: R)
         mem aw rdata σ k' C') := by
-  have hjump : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 816) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
   by_cases hshort : ee.calldata.size < 36
   · have hc := viaIRStaticLenCheckShort (words := 1) hs hshort (by decide) hsize
     have rd := poolManagerBlocks.poolManager_block_12155_taken (by omega)
       (by
         change UInt256.slt (UInt256.ofNat ee.calldata.size + UInt256.ofNat (UInt256.size - 4)) (UInt256.ofNat (32 * 1)) ≠ ⟨0⟩
-        rw [hc]; decide) hjump h
+        rw [hc]; decide) h
     exact .inl ⟨by intro hb; exact (Nat.not_lt_of_ge hb.1) hshort,
       emptyRevert v (by change R.length + 2 + 2 ≤ 1024; omega) rd⟩
   by_cases hhuge : 2 ^ 255 + 4 ≤ ee.calldata.size
@@ -62,7 +60,7 @@ theorem decodeWordArray {ee : ExecutionEnv} {g : Sat256}
     have rd := poolManagerBlocks.poolManager_block_12155_taken (by omega)
       (by
         change UInt256.slt (UInt256.ofNat ee.calldata.size + UInt256.ofNat (UInt256.size - 4)) (UInt256.ofNat (32 * 1)) ≠ ⟨0⟩
-        rw [hc]; decide) hjump h
+        rw [hc]; decide) h
     exact .inl ⟨by intro hb; have := hb.2.1; omega,
       emptyRevert v (by change R.length + 2 + 2 ≤ 1024; omega) rd⟩
   have hc := viaIRStaticLenCheckOk (words := 1) (by omega) (by omega) hsize
@@ -75,7 +73,7 @@ theorem decodeWordArray {ee : ExecutionEnv} {g : Sat256}
   · have rd := poolManagerBlocks.poolManager_block_12199_taken (by simp; omega) (by
         change UInt256.gt off (UInt256.ofNat 18446744073709551615) ≠ UInt256.ofNat 0
         rw [ugt_one (show (UInt256.ofNat 18446744073709551615).toNat < off.toNat from Nat.lt_of_not_ge ho)]
-        decide) hjump rd0
+        decide) rd0
     exact .inl ⟨fun hb ↦ ho hb.2.2.1,
       emptyRevert v (by change R.length + 3 + 2 ≤ 1024; omega) rd⟩
   have rd1 := poolManagerBlocks.poolManager_block_12199_fallthrough
@@ -89,14 +87,14 @@ theorem decodeWordArray {ee : ExecutionEnv} {g : Sat256}
   swap
   · have hz := slt_zero_low_high hos (by rw [UInt256.toNat_ofNat_of_lt hsize]; omega)
     have rd := poolManagerBlocks.poolManager_block_12217_taken (by omega)
-      (by rw [hz]; decide) hjump rd1
+      (by rw [hz]; decide) rd1
     exact .inl ⟨fun hb ↦ hh hb.2.1,
       emptyRevert v (by change R.length + 3 + 2 ≤ 1024; omega) rd⟩
   by_cases hlw : 4 + off.toNat + 32 ≤ ee.calldata.size
   swap
   · have hz := slt_lit_zero hh (by rw [hof]; omega) hos
     have rd := poolManagerBlocks.poolManager_block_12217_taken (by omega)
-      (by rw [hz]; decide) hjump rd1
+      (by rw [hz]; decide) rd1
     exact .inl ⟨fun hb ↦ hlw hb.2.2.2.1,
       emptyRevert v (by change R.length + 3 + 2 ≤ 1024; omega) rd⟩
   have hone := slt_lit_one_low hh (by rw [hof]; omega)
@@ -110,7 +108,7 @@ theorem decodeWordArray {ee : ExecutionEnv} {g : Sat256}
   swap
   · have rd := poolManagerBlocks.poolManager_block_12228_taken (by omega) (by
         rw [hload, ugt_one (show (UInt256.ofNat 18446744073709551615).toNat < len.toNat from Nat.lt_of_not_ge hn)]
-        decide) hjump rd2
+        decide) rd2
     exact .inl ⟨fun hb ↦ hn hb.2.2.2.2.1,
       emptyRevert v (by change R.length + 4 + 2 ≤ 1024; omega) rd⟩
   have rd3 := poolManagerBlocks.poolManager_block_12228_fallthrough
@@ -123,7 +121,7 @@ theorem decodeWordArray {ee : ExecutionEnv} {g : Sat256}
   by_cases hp : 4 + off.toNat + 32 + 32 * len.toNat ≤ ee.calldata.size
   swap
   · have rd := poolManagerBlocks.poolManager_block_12249_taken (by omega)
-      (by rw [ugt_one (by rw [hend, UInt256.toNat_ofNat_of_lt hsize]; omega)]; decide) hjump rd3
+      (by rw [ugt_one (by rw [hend, UInt256.toNat_ofNat_of_lt hsize]; omega)]; decide) rd3
     exact .inl ⟨fun hb ↦ hp hb.2.2.2.2.2,
       emptyRevert v (by change R.length + 3 + 2 ≤ 1024; omega) rd⟩
   have rd4 := poolManagerBlocks.poolManager_block_12249_fallthrough (by omega)

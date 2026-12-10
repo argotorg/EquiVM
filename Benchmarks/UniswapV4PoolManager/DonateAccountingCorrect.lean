@@ -32,11 +32,11 @@ theorem donateAccountingCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       abiResultTrace fork donateTransition.returnType (deployedRuntime v) g s0 result := by
   have rd := poolManagerBlocks.poolManager_block_10284
     (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have ht := accountPoolCallCostTrace (ret := ⟨10297⟩) (target := I.source)
     (R := [id, keyPtr+UInt256.ofNat 128, keyPtr, src, amount1, amount0, len, delta, ⟨32⟩, junk]++R)
     f "__c7" v (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    hI hkey (by omega) (by rw [deployedRuntime_jumps]; jump_dest) rd
+    hI hkey (by omega) (by exact poolManagerJumpdest _ rfl rfl) rd
   have hs := accountPoolCall (fork := fork) hf (evalLocalValue (evm := evm) hk) (evalLocalValue hd)
     (show evalExpr? config f evm (.env .caller) = .ok (.address I.source) by
       simp only [evalExpr?, envValue, hI, pure]) "__c7"

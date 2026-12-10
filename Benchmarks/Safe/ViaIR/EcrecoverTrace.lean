@@ -22,7 +22,7 @@ theorem safeEcrecoverFinish (z : Bool) {I g s0 σ k C aw mem out ptr}
     else RDrev fork safeBytecode g s0 := by
   cases z with
   | false =>
-      have h₁ := safeRuntime_block_8679_taken (by simp; omega) (by decide) (by jump_dest) h
+      have h₁ := safeRuntime_block_8679_taken (by simp; omega) (by decide) h
       exact safeRuntime_block_5682 (by
         simp [safeRuntime_block_8679_taken_stack]; omega) (by
         simpa only [show (⟨0⟩ : UInt256).toNat = 0 from rfl, Nat.zero_add] using
@@ -30,7 +30,7 @@ theorem safeEcrecoverFinish (z : Bool) {I g s0 σ k C aw mem out ptr}
   | true =>
       have h₁ := safeRuntime_block_8679_fallthrough (by simp; omega) (by decide) h
       obtain ⟨aw', k', C', h₂⟩ := safeRuntime_block_8684_packed (by simp; omega)
-        (by jump_dest) h₁
+        h₁
       simp only [safeRuntime_block_8684_stack, ecrecoverOutputMemory_word _ _ _ _ ho] at h₂
       exact ⟨aw', k', C', h₂⟩
 

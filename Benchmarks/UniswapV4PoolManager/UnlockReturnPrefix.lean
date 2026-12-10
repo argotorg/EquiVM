@@ -37,11 +37,11 @@ theorem unlockReturnPrefix {I : ExecutionEnv} {g : Sat256} {s0 : State}
     UInt256.toNat_ofNat_of_lt (lt_trans hout (by decide))
   have rd1 := poolManager_block_9242 (by omega)
     (by change 0+(UInt256.ofNat out.size).toNat ≤ out.size; rw [ho]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [poolManager_block_9242_stack, poolManager_block_9242_memory] at rd1
   rw [ho] at rd1
   rcases allocateCheckedTrace v (by simp only [List.length_cons]; omega)
-      (by rw [deployedRuntime_jumps]; jump_dest) rd1 with ⟨hbad, rd⟩ | ⟨hb, rd2⟩
+      (by exact poolManagerJumpdest _ rfl rfl) rd1 with ⟨hbad, rd⟩ | ⟨hb, rd2⟩
   · refine .inl ⟨hbad, _, _, ?_, rd⟩
     dsimp only [memExpansionCost]
     omega
@@ -51,7 +51,7 @@ theorem unlockReturnPrefix {I : ExecutionEnv} {g : Sat256} {s0 : State}
       ⟨hbad, hr⟩ | ⟨hh, aw', k', C', hc, ha, rd3⟩
     · exact .inr (.inl ⟨hbad, hr⟩)
     · have rd4 := poolManager_block_9321 hstack
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       dsimp only [poolManager_block_9321_stack] at rd4
       have hf : memLoad (UInt256.ofNat 64) (copiedReturnMemory out mem (⟨160⟩ : UInt256).toNat (unlockRawEnd out)) =
           unlockRawEnd out := copiedReturnMemory_free _ _ _ _

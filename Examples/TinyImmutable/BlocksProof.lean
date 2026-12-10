@@ -16,11 +16,8 @@ theorem tinyBlocksReachSelector {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
     ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨25⟩ []
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
-  have hvalid15 : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 15) = true := by
-    exact tinyContains15 v
   have rd15 := tinyImmutableBlocks.tinyImmutable_block_0_taken
-    (immWords := wordsOf (immStore v)) (by decide) (by rw [hwv]; decide) hvalid15 rd0
+    (immWords := wordsOf (immStore v)) (by decide) (by rw [hwv]; decide) rd0
   have rd25 := tinyImmutableBlocks.tinyImmutable_block_15_fallthrough
     (immWords := wordsOf (immStore v)) (by decide)
     (lt_four_eq_zero_of_ge hsz hsize) rd15
@@ -37,14 +34,11 @@ theorem tinyBlocksReachOwnerBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables
     ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨67⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd25⟩ := tinyBlocksReachSelector v hcode hwv hsz hsize
-  have hvalid : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 67) = true := by
-    exact tinyContains67 v
   have hcond : UInt256.eq ⟨2376452955⟩ (solcSelectorWord I) ≠ ⟨0⟩ := by
     rw [solcSelectorWord, tinyOwnerEvmSelector hsz, howner]
     decide
   have h := tinyImmutableBlocks.tinyImmutable_block_25_taken (immWords := wordsOf (immStore v))
-    (by decide) (by simpa [solcSelectorWord] using hcond) hvalid rd25
+    (by decide) (by simpa [solcSelectorWord] using hcond) rd25
   exact ⟨_, _, by
     simpa [tinyImmutableBlocks.tinyImmutable_block_25_taken_stack,
       solcSelectorWord, deployedRuntime] using h⟩
@@ -66,11 +60,8 @@ theorem tinyBlocksReachQuoteBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables
   have hquoteCond : UInt256.eq ⟨3978024812⟩ (solcSelectorWord I) ≠ ⟨0⟩ := by
     rw [solcSelectorWord, tinyQuoteEvmSelector hsz, hquote]
     decide
-  have hvalid : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 148) = true := by
-    exact tinyContains148 v
   have h := tinyImmutableBlocks.tinyImmutable_block_41_taken (immWords := wordsOf (immStore v))
-    (by decide) (by simpa [solcSelectorWord] using hquoteCond) hvalid rd41
+    (by decide) (by simpa [solcSelectorWord] using hquoteCond) rd41
   exact ⟨_, _, by
     simpa [tinyImmutableBlocks.tinyImmutable_block_25_fallthrough_stack,
       solcSelectorWord, deployedRuntime] using h⟩
@@ -100,12 +91,9 @@ theorem tinyBlocksReachScaleBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables
   have hscaleCond : UInt256.eq ⟨4112390170⟩ (solcSelectorWord I) ≠ ⟨0⟩ := by
     rw [solcSelectorWord, tinyScaleEvmSelector hsz, hscale]
     decide
-  have hvalid : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 181) = true := by
-    exact tinyContains181 v
   have h := tinyImmutableBlocks.tinyImmutable_block_52_taken (immWords := wordsOf (immStore v))
     (by decide) (by simpa [tinyImmutableBlocks.tinyImmutable_block_25_fallthrough_stack,
-      solcSelectorWord] using hscaleCond) hvalid rd52
+      solcSelectorWord] using hscaleCond) rd52
   exact ⟨_, _, by
     simpa [tinyImmutableBlocks.tinyImmutable_block_25_fallthrough_stack,
       solcSelectorWord, deployedRuntime] using h⟩
@@ -125,16 +113,10 @@ theorem tinyBlocksX_short {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
     (hsz : I.calldata.size < 4) :
     RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
   have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
-  have hvalid15 : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 15) = true := by
-    exact tinyContains15 v
   have rd15 := tinyImmutableBlocks.tinyImmutable_block_0_taken
-    (immWords := wordsOf (immStore v)) (by decide) (by rw [hwv]; decide) hvalid15 rd0
-  have hvalid63 : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 63) = true := by
-    exact tinyContains63 v
+    (immWords := wordsOf (immStore v)) (by decide) (by rw [hwv]; decide) rd0
   have rd63 := tinyImmutableBlocks.tinyImmutable_block_15_taken
-    (immWords := wordsOf (immStore v)) (by decide) (lt_four_ne_zero_of_lt hsz) hvalid63 rd15
+    (immWords := wordsOf (immStore v)) (by decide) (lt_four_ne_zero_of_lt hsz) rd15
   have hrev := tinyImmutableBlocks.tinyImmutable_block_63 (immWords := wordsOf (immStore v))
     (by simp [tinyImmutableBlocks.tinyImmutable_block_15_taken_stack]) rd63
   simpa using hrev
@@ -178,11 +160,8 @@ theorem RD.tinyBlocksReturnWord167 {g : Sat256} {s0 : State} {ee : ExecutionEnv}
       solcFreePtrMem (UInt256.ofNat 3) rdata acc k C)
     (hov : R.length + 5 ≤ 1024) :
     RDret fork (deployedRuntime v) g s0 acc (UInt256.toByteArray val) := by
-  have hvalid : (D_J (immutableLayout.runtime tinyImmutableBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 139) = true := by
-    exact tinyContains139 v
   have rd139 := tinyImmutableBlocks.tinyImmutable_block_167 (immWords := wordsOf (immStore v))
-    (by omega) hvalid h
+    (by omega) h
   have hload : memLoad (UInt256.ofNat 64) solcFreePtrMem = ⟨128⟩ := by
     simpa [memLoad] using solcFreePtrMem_mload64
   have hmem : tinyImmutableBlocks.tinyImmutable_block_167_memory
@@ -216,7 +195,7 @@ theorem RD.tinyBlocksReturnAddress106 {g : Sat256} {s0 : State} {ee : ExecutionE
       (mem := solcFreePtrMem) (x0 := val) =
       solcReturnMem (UInt256.land val solcAddrMask) := by
     have hmask : UInt256.ofNat 1461501637330902918203684832716283019655932542975 =
-        solcAddrMask := by native_decide
+        solcAddrMask := by decide +kernel
     simp [tinyImmutableBlocks.tinyImmutable_block_106_memory, hload,
       solcReturnMem, hmask,
       show (⟨128⟩ : UInt256).toNat = 128 from by decide]

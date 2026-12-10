@@ -779,8 +779,8 @@ macro "tiny_ctor_decode" : tactic =>
 macro "tiny_ctor_jd" : tactic =>
   `(tactic|
     (first
-      | (apply Reasoning.Theory.D_J_contains_append_left; native_decide)
-      | (unfold tinyCtorCode; apply Reasoning.Theory.D_J_contains_append_left; native_decide)))
+      | (apply Reasoning.Theory.D_J_contains_append_left; jump_dest)
+      | (unfold tinyCtorCode; apply Reasoning.Theory.D_J_contains_append_left; jump_dest)))
 
 open Lean in
 macro "tiny_ctor_run " base:term " with " "[" steps:evmStep,* "]" : term => do

@@ -30,9 +30,9 @@ theorem initializeBodyCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     ∃ result, ExecFuncBody fork config f evm (initializeTransition.body.drop 5) result ∧
       signedResultTrace fork ⟨24, by decide⟩ (deployedRuntime v) g s0 result := by
   have rd1 := poolManagerBlocks.poolManager_block_4081 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hdelegate := noDelegateCallTrace v (by simp only [List.length_cons]; omega)
-    (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    (by exact poolManagerJumpdest _ rfl rfl) rd1
   have hcall := noDelegateCallCall (fork := fork) (evm := evm) v hf him "__c0"
   rw [hI] at hcall
   by_cases heq : I.codeOwner = v.original

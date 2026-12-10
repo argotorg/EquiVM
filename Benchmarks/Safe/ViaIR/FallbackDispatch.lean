@@ -157,7 +157,7 @@ theorem safeReachFallbackLong {σ σ₀ A I} {g : Sat256}
   obtain ⟨k, C, h498⟩ := safeReachSelectorEnd (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
     (g := g) hcode hsize hlong (fun j ↦ hm _ (hsel j))
   have h508 := safeRuntime_block_498_fallthrough (by simp) (hm _ (by decide)) h498
-  have h14 := safeRuntime_block_508 (by simp) (by jump_dest) h508
+  have h14 := safeRuntime_block_508 (by simp) h508
   have hn : UInt256.ofNat I.calldata.size ≠ ⟨0⟩ := by
     intro heq
     have he := congrArg UInt256.toNat heq

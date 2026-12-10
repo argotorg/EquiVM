@@ -105,7 +105,7 @@ theorem recoverSignatureCallRun {L imms : Store} {args : List Expr} {retVar : Id
       {contract := contract,locals := L,immutables := imms} evm "ECDSA_recover" args retVar (.address a)
       ret (saved0::saved1::saved2::UInt256.ofNat a.val::R) mem heap.toNat := by
   have r1 := easBlocks.eas_block_13723 (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [easBlocks.eas_block_13723_stack,hview.v,hview.r,hview.s] at r1
   exact recoverCallRun v he hstack hs hh (by have := hview.covered; omega) hview.vBound hlo hheap hret r1
 

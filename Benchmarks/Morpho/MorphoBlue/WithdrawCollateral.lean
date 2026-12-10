@@ -33,7 +33,7 @@ theorem morphoWithdrawCollateralBody {σ σ₀ A I} {g : UInt256} (v : MorphoImm
   by_cases hcv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := morphoBlocks.morpho_block_5391_taken (immWords := wordsOf (immStore v))
-      (by decide) hcv (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+      (by decide) hcv rd0
     have hr := morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rd1
     cases hdec : decodeCalldata ["marketParams", "assets", "onBehalf", "receiver"]
         [marketParamsABIType, abiUInt256, abiAddress, abiAddress] I.calldata with

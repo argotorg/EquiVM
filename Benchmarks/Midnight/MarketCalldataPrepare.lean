@@ -31,7 +31,7 @@ theorem midnightMarketCalldataPrepare {I : ExecutionEnv} {g : Sat256} {s0 : Stat
   have hp : (ptr + UInt256.ofNat 256).toNat = ptr.toNat + 256 :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)
   have rd1 := midnightBlocks.midnight_block_18589 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd
+    simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_18589_stack, hfree] at rd1
   by_cases hfit : ptr.toNat + 256 < 2^64
   · obtain ⟨aw2, k2, C2, rd2⟩ := midnightAllocate256

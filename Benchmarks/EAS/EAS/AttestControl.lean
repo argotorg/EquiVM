@@ -18,12 +18,12 @@ theorem easAttestArraySet {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (calldataWord ee.calldata root.toNat::array::UInt256.ofNat ee.source.val::ee.weiValue::R)
       (Reasoning.Theory.writeWord mem (array.toNat+32) ptr) aw' rdata σ k' C' := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_557_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_557_stack] at r1
   obtain ⟨a2,k2,C2,r2⟩ := easMemoryArrayFirst v (by simp only [List.length_cons]; omega) hn
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_566_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by omega) r2
   have hs : (UInt256.ofNat (array.toNat+32)).toNat = array.toNat+32 := ulit_toNat' _ hfit
   simp only [easBlocks.eas_block_566_stack,easBlocks.eas_block_566_memory,hs] at r3
   change RD fork (deployedRuntime v) ee g s0 ⟨5712⟩ (array::UInt256.ofNat 576::root::array::R)
@@ -32,9 +32,9 @@ theorem easAttestArraySet {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [memLoad_write_below _ _ _ _ (le_refl _) hc]
     exact hn
   obtain ⟨a4,k4,C4,r4⟩ := easMemoryArrayFirst v (by simp only [List.length_cons]; omega) hn'
-    (by rw [easPatchedValidJumps v]; jump_dest) r3
+    (by exact easJumpdest v rfl rfl) r3
   exact easBlocks.eas_block_576_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+    (by omega) r4
 
 theorem easAttestPublicReturn {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat}
@@ -45,11 +45,11 @@ theorem easAttestPublicReturn {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (result::UInt256.ofNat 32::UInt256.ofNat 594::UInt256.ofNat 32::R) mem aw rdata σ k C) :
     RDret fork (deployedRuntime v) g s0 σ uid.toByteArray := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_587_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [easBlocks.eas_block_587_stack,hv.uidPointer] at r1
   have hn : memLoad uidPtr mem ≠ ⟨0⟩ := by rw [hv.uids.length]; change (⟨1⟩ : UInt256) ≠ ⟨0⟩; decide
   obtain ⟨a2,k2,C2,r2⟩ := easMemoryArrayFirst v (by simp only [List.length_cons]; omega) hn
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   have r3 := easBlocks.eas_block_594 (immWords := wordsOf (immStore v)) (by omega) r2
   have hword : memLoad (UInt256.ofNat (uidPtr.toNat+32)) mem = uid := hv.uids.get 0 (by simp)
   simp only [hword,show (UInt256.ofNat 32).toNat = 32 from rfl] at r3

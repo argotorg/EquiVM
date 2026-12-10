@@ -22,7 +22,7 @@ theorem tickScanLeftNextTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hz : masked = ⟨0⟩
   · rw [if_pos hz] at h
     have rd1 := poolManagerBlocks.poolManager_block_21091 (by simp; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_21091_stack] at rd1
     have rd2 := poolManagerBlocks.poolManager_block_19399 (by simp; omega) rd1
     simp only [poolManagerBlocks.poolManager_block_19399_stack] at rd2
@@ -30,10 +30,10 @@ theorem tickScanLeftNextTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simpa only [tickScanResultWord, if_pos hz, tickScanDefaultDistance, if_true, tickScanNextWord] using rd2
   · rw [if_neg hz] at h
     have rd1 := poolManagerBlocks.poolManager_block_19372 (by simp; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_19372_stack] at rd1
     rcases mostSignificantBitTrace v (by simp; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1 with ⟨hzero, _⟩ | ⟨_, rd2⟩
+      (by exact poolManagerJumpdest v rfl rfl) rd1 with ⟨hzero, _⟩ | ⟨_, rd2⟩
     · exact False.elim (hz hzero)
     · have rd3 := poolManagerBlocks.poolManager_block_19383 (by simp; omega) rd2
       simp only [poolManagerBlocks.poolManager_block_19383_stack] at rd3

@@ -59,7 +59,7 @@ theorem midnightInitMarketContinuous {evm : EVM.State} {g : Sat256} {s0 : State}
   have hh : keccakWord ⟨0⟩ (UInt256.ofNat 64)
       (twoWordHashMem (UInt256.ofNat token.val) (UInt256.ofNat 5) mem) =
       solcMappingSlot ⟨5⟩ (UInt256.ofNat token.val) := twoWordHashMem_mapSlot_of_ge64 _ _ hmem
-  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_21514_packed hstack hperm (by jump_dest) rd
+  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_21514_packed hstack hperm rd
   simp only [midnightBlocks.midnight_block_21514_stack, hh, initMarketContinuousWord,
     accountStorageWord_fold] at rd1
   refine ⟨aw1, k1, C1, ?_⟩

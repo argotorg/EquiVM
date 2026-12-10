@@ -8,6 +8,8 @@ open Reasoning.Theory Reasoning.Reach
 
 namespace registryBlocks
 
+set_option maxRecDepth 10000
+
 /-- Final stack for bytecode block summary `registry_block_1681`. -/
 def registry_block_1681_stack {x0 : UInt256} {x1 : UInt256} {R : List UInt256} : List UInt256 :=
   ((UInt256.sdiv x0 x1) :: R)
@@ -18,9 +20,9 @@ theorem registry_block_1681 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem :
     (h : RD fork Tests.Pipeline.VyperRegistry.registryBytecode ee g s0 (UInt256.ofNat 1681) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork Tests.Pipeline.VyperRegistry.registryBytecode ee g s0 (UInt256.ofNat 1682) (registry_block_1681_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 1) (C + ((5))) := by
   let r0 := h
-  have r1 := r0.sdiv (by native_decide) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1682)) r1 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperRegistry.Bytecode.decodes_code (t := 1661) rfl).drop 16 1681 rfl
+  have r1 := r0.sdiv d0.head (by evm_ov)
+  exact RD.normalizeCounters r1 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem registry_block_1681_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -38,7 +40,9 @@ theorem registry_block_1683 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem :
     (h : RD fork Tests.Pipeline.VyperRegistry.registryBytecode ee g s0 (UInt256.ofNat 1683) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : RDrev fork Tests.Pipeline.VyperRegistry.registryBytecode g s0 := by
   let r0 := h
-  have r1 := r0.sdiv (by native_decide) (by evm_ov)
-  exact RD.genRev r1 (by native_decide) (by evm_ov)
+  have d0 := (Tests.Pipeline.VyperRegistry.Bytecode.decodes_code (t := 1661) rfl).drop 18 1683 rfl
+  have r1 := r0.sdiv d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  exact RD.genRev r1 d1.head (by evm_ov)
 
 end registryBlocks

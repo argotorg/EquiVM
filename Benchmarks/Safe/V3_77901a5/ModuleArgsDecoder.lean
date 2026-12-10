@@ -22,8 +22,8 @@ theorem safeDecodeModuleArgsStart {I g s0 σ k C aw mem rdata} {stop ret : UInt2
         ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: ⟨4⟩ :: stop :: ret :: R)
       mem aw rdata σ k' C' := by
   have h₁ := safeRuntime_block_9632_taken (by simp; omega) (by rw [hc]; decide)
-    (by jump_dest) h
-  have h₂ := safeRuntime_block_9651 (by simp; omega) (by jump_dest) h₁
+    h
+  have h₂ := safeRuntime_block_9651 (by simp; omega) h₁
   exact ⟨_, _, h₂⟩
 
 theorem safeDecodeModuleArgsToBytes {I g s0 σ k C aw mem rdata} {stop ret : UInt256}
@@ -43,8 +43,8 @@ theorem safeDecodeModuleArgsToBytes {I g s0 σ k C aw mem rdata} {stop ret : UIn
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata 68) _) ≠ UInt256.ofNat 0
     rw [hm, ugt_zero (by simpa only [show
       (UInt256.ofNat (2 ^ 64 - 1)).toNat = 2 ^ 64 - 1 by decide +kernel] using hoff)]
-    decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_9695 (by simp; omega) (by jump_dest) h₁
+    decide) h
+  have h₂ := safeRuntime_block_9695 (by simp; omega) h₁
   simp only [safeRuntime_block_9695_stack, safeRuntime_block_9662_taken_stack,
     show ((⟨4⟩ : UInt256) + UInt256.ofNat 64).toNat = 68 by decide +kernel,
     show ((⟨4⟩ : UInt256) + UInt256.ofNat 32).toNat = 36 by decide +kernel] at h₂
@@ -69,8 +69,8 @@ theorem safeDecodeModuleArgsFinish {I g s0 σ k C aw mem rdata} {stop ret : UInt
     ∃ k' C', RD fork safeBytecode I g s0 ret
       (calldataWord I.calldata 100 :: ⟨128⟩ :: calldataWord I.calldata 36 ::
         calldataWord I.calldata 4 :: R) mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_9707 (by simp; omega) (by jump_dest) h
-  obtain ⟨_, _, h₃⟩ := safeDecodeOperation h₁ ho (by simp; omega) (by jump_dest)
+  have h₁ := safeRuntime_block_9707 (by simp; omega) h
+  obtain ⟨_, _, h₃⟩ := safeDecodeOperation h₁ ho (by simp; omega) (by exact safeJumpdest rfl rfl)
   have h₄ := safeRuntime_block_9722 (by simp; omega) hret h₃
   exact ⟨_, _, h₄⟩
 
@@ -96,10 +96,10 @@ theorem safeDecodeModuleArgsValid {I g s0 σ k C aw rdata len} {ret : UInt256}
   obtain ⟨_, _, h₁⟩ := safeDecodeModuleArgsStart h
     (solcDecodeLenCheckOk hh (by simpa using (show I.calldata.size < 2 ^ 255 + 4 by omega))
       hsize (by decide)) (by omega)
-  obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by simp; omega) hc (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by simp; omega) hc (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₃⟩ := safeDecodeModuleArgsToBytes h₂ hoff (by omega)
   obtain ⟨_, _, _, h₄⟩ := safeDecodeMemoryBytesValid h₃ hw hin hs hn (by simp; omega)
-    (by jump_dest)
+    (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₅⟩ := safeDecodeModuleArgsFinish h₄ ho (by omega) hret
   exact ⟨_, _, _, h₅⟩
 
@@ -141,7 +141,7 @@ theorem safeDecodeModuleArgsEvidence {I g s0 σ k C aw rdata} {ret : UInt256}
   by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
   swap
   · exact Or.inl (safeValidateAddressRevert h₁ (by simp; omega) hc)
-  obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by simp; omega) hc (by jump_dest)
+  obtain ⟨_, _, h₂⟩ := safeValidateAddress h₁ (by simp; omega) hc (by exact safeJumpdest rfl rfl)
   by_cases hoff : (calldataWord I.calldata 68).toNat ≤ 2 ^ 64 - 1
   swap
   · have hm : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
@@ -155,12 +155,12 @@ theorem safeDecodeModuleArgsEvidence {I g s0 σ k C aw rdata} {ret : UInt256}
       simp only [safeRuntime_block_9662_fallthrough_stack, List.length_cons]; omega) h₃)
   obtain ⟨_, _, h₃⟩ := safeDecodeModuleArgsToBytes h₂ hoff (by omega)
   rcases safeDecodeMemoryBytesEvidence h₃ (by omega) hsize (by simp; omega)
-    (by jump_dest) with hr | ⟨len, aw', k', C', hw, hn, hs, hin, h₄⟩
+    (by exact safeJumpdest rfl rfl) with hr | ⟨len, aw', k', C', hw, hn, hs, hin, h₄⟩
   · exact Or.inl hr
   by_cases ho : (calldataWord I.calldata 100).toNat < 2
   · obtain ⟨_, _, h₅⟩ := safeDecodeModuleArgsFinish h₄ ho (by omega) hret
     exact Or.inr ⟨len, _, _, _, hh, hs, hc, hoff, hw, hn, hin, ho, h₅⟩
-  · have h₅ := safeRuntime_block_9707 (by simp; omega) (by jump_dest) h₄
+  · have h₅ := safeRuntime_block_9707 (by simp; omega) h₄
     exact Or.inl (safeDecodeOperationRevert h₅ ho (by simp; omega))
 
 end Benchmarks.Safe.V3_77901a5

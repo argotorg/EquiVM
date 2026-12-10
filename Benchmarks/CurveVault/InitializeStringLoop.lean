@@ -21,8 +21,8 @@ theorem vaultStringLoopMore (isName : Bool) {I : ExecutionEnv} {g : Sat256} {s0 
       (sstoreAccountMap I.codeOwner σ (vaultStringSlot isName + index)
         (memLoad (UInt256.ofNat 352 + UInt256.shiftLeft index (UInt256.ofNat 5)) mem)) k' C' := by
   cases isName
-  · exact vaultBlocks.vault_block_786_taken_packed hstack hperm hcond (by native_decide) h
-  · exact vaultBlocks.vault_block_628_taken_packed hstack hperm hcond (by native_decide) h
+  · exact vaultBlocks.vault_block_786_taken_packed hstack hperm hcond h
+  · exact vaultBlocks.vault_block_628_taken_packed hstack hperm hcond h
 
 theorem vaultStringLoopLast (isName : Bool) {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem rdata : ByteArray} {aw : UInt256} {σ : AccountMap} {k C : Nat}

@@ -35,7 +35,7 @@ theorem midnightHealthArithmetic_budget {I : ExecutionEnv} {g : Sat256} {s0 : St
   let collateral := healthCollateralWord (fun slot ↦ solcSlotWordAt slot σ I) base index
   have rd1 := midnightBlocks.midnight_block_19940
     (R := base :: market :: index :: R)
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_19940_stack, uint128Mask_computed] at rd1
   obtain ⟨k2, C2, hc2, rd2⟩ := midnightUint128ArrayLocation_mono
     (by simp only [List.length_cons]; omega) hi (by jump_dest) rd1
@@ -53,7 +53,7 @@ theorem midnightHealthArithmetic_budget {I : ExecutionEnv} {g : Sat256} {s0 : St
   · obtain ⟨k4, C4, hc4, rd4⟩ := midnightCheckedMul_mono
       (by simp only [List.length_cons]; omega) hmul (by jump_dest) rd3
     have rd5 := midnightBlocks.midnight_block_20001
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+      (by simp only [List.length_cons]; omega) rd4
     simp only [midnightBlocks.midnight_block_20001_stack, hlltv] at rd5
     have hb4 := hb3.mono hc4
     have hb5 := transferBudgetAt (root := budgetRoot) (credit := credit) rd5
@@ -62,14 +62,14 @@ theorem midnightHealthArithmetic_budget {I : ExecutionEnv} {g : Sat256} {s0 : St
     · obtain ⟨k6, C6, hc6, rd6⟩ := midnightCheckedMul_mono (ret := ⟨20011⟩)
         (by simp only [List.length_cons]; omega) hmul2 (by jump_dest) rd5
       have rd7 := midnightBlocks.midnight_block_20011
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd6
+        (by simp only [List.length_cons]; omega) rd6
       simp only [midnightBlocks.midnight_block_20011_stack] at rd7
       by_cases hadd : maxDebt.toNat +
           (healthCollateralCapacity collateral price lltv).toNat < UInt256.size
       · obtain ⟨k8, C8, hc8, rd8⟩ := midnightCheckedAdd_mono
           (by simp only [List.length_cons]; omega) hadd (by jump_dest) rd7
         have rd9 := midnightBlocks.midnight_block_20018
-          (by omega) (by jump_dest) rd8
+          (by omega) rd8
         simp only [midnightBlocks.midnight_block_20018_stack] at rd9
         have hclear : UInt256.land
             (UInt256.land (UInt256.lnot (UInt256.shiftLeft ⟨1⟩ index)) bitmap)

@@ -1,5 +1,6 @@
 import Reasoning.Storage
 import Examples.CtorStore.Bytecode
+import Examples.CtorStore.Initcode
 import Reasoning.Memory
 import Reasoning.Solc
 import Reasoning.Dispatch

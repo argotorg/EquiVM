@@ -34,30 +34,30 @@ theorem midnightLiquidateLoss {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (by simp only [List.length_cons]; omega) hl (by jump_dest) rd
   have rd2 := midnightBlocks.midnight_block_7523
     (R := ⟨7536⟩ :: ⟨4204⟩ :: ⟨7541⟩ :: R)
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+    (by simp only [List.length_cons]; omega) rd1
   simp only [midnightBlocks.midnight_block_7523_stack] at rd2
   by_cases hle : badDebt.toNat ≤ total.toNat
   · obtain ⟨k3, C3, hc3, rd3⟩ := midnightCheckedSub_mono
       (by simp only [List.length_cons]; omega) hle (by jump_dest) rd2
     have rd4 := midnightBlocks.midnight_block_7530
       (R := ⟨6721⟩ :: total :: ⟨7536⟩ :: ⟨4204⟩ :: ⟨7541⟩ :: R)
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+      (by simp only [List.length_cons]; omega) rd3
     simp only [midnightBlocks.midnight_block_7530_stack] at rd4
     obtain ⟨k5, C5, hc5, rd5⟩ := midnightCheckedMul_mono
       (by simp only [List.length_cons]; omega)
       (liquidateLossProduct_lt ht hl hle) (by jump_dest) rd4
     have rd6 := midnightBlocks.midnight_block_6721
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd5
+      (by simp only [List.length_cons]; omega) rd5
     by_cases hnz : total ≠ ⟨0⟩
     · obtain ⟨k7, C7, hc7, rd7⟩ := midnightCheckedDiv_mono
         (by simp only [List.length_cons]; omega) hnz (by jump_dest) rd6
       have rd8 := midnightBlocks.midnight_block_7536
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd7
+        (by simp only [List.length_cons]; omega) rd7
       obtain ⟨k9, C9, hc9, rd9⟩ := midnightComplement128
         (by simp only [List.length_cons]; omega)
         (liquidateLossQuotient_lt ht hl hle) (by jump_dest) rd8
       have rd10 := midnightBlocks.midnight_block_4204
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd9
+        (by simp only [List.length_cons]; omega) rd9
       obtain ⟨k11, C11, hc11, rd11⟩ := midnightToUint128_mono (R := R)
         (by omega)
         (liquidateNextLoss_lt ht hl hle) (by jump_dest) rd10

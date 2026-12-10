@@ -41,7 +41,7 @@ theorem easDelegatedRevocationPrepareValid {ee : ExecutionEnv} {g : Sat256} {s0 
       omega
     have hcopy := copyRevocationArrayRunStrong (heap := dp) v (by simp only [List.length_cons]; omega)
       hcData hsize hlenData (by rw [hdp]; omega) (by rw [hdp]; exact hr) hf0 hm0
-      (by rw [easPatchedValidJumps v]; jump_dest) r2
+      (by exact easJumpdest v rfl rfl) r2
     rw [hdp,show heap.toNat+128+32+96*r.data.length = heap.toNat+160+96*r.data.length by omega] at hcopy
     by_cases hdcap : heap.toNat+160+96*r.data.length ≤ 2^64-1
     · rw [if_pos hdcap] at hcopy

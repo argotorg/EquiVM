@@ -33,9 +33,9 @@ theorem updateFeeAuthorizationTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have heq : key.fee = UInt256.ofNat 8388608 := u256_inj hd
     have rd1 := poolManagerBlocks.poolManager_block_8594_taken hstack
       (by rw [hfee, heq, uInt256_eq_self]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_8774 (by simp; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     change RD fork _ _ _ _ ⟨8618⟩
       (UInt256.isZero (UInt256.eq (accountWord I.source)
         (UInt256.land (memLoad ((⟨160⟩ : UInt256)+UInt256.ofNat 128) (poolKeyMemory key))
@@ -51,7 +51,7 @@ theorem updateFeeAuthorizationTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have hz : UInt256.eq (accountWord I.source) key.hooks = ⟨0⟩ :=
         uInt256_eq_zero_of_ne (fun h => he (uInt256_eq_one_eq h))
       have rd3 := poolManagerBlocks.poolManager_block_8618_taken (by simp; omega)
-        (by rw [hz]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by rw [hz]; decide) rd2
       exact .inl ⟨fun ha => hh ha.2, poolManagerBlocks.poolManager_block_8734 (by change R.length+4 ≤ 1024; omega) rd3⟩
   · have heq : key.fee ≠ UInt256.ofNat 8388608 := fun he => hd (congrArg UInt256.toNat he)
     have hz : UInt256.eq key.fee (UInt256.ofNat 8388608) = ⟨0⟩ :=
@@ -59,7 +59,7 @@ theorem updateFeeAuthorizationTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_8594_fallthrough hstack (by rw [hfee]; exact hz) h
     have rd2 := poolManagerBlocks.poolManager_block_8618_taken (by simp; omega)
       (by change UInt256.isZero (UInt256.eq _ _) ≠ ⟨0⟩; rw [hfee, hz]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact .inl ⟨fun ha => hd ha.1, poolManagerBlocks.poolManager_block_8734 (by change R.length+4 ≤ 1024; omega) rd2⟩
 
 theorem updateFeePoolHashTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -70,7 +70,7 @@ theorem updateFeePoolHashTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (poolSlot (poolKeyId key) :: ⟨8656⟩ :: fee :: poolSlot (poolKeyId key) :: R)
       (twoWordHashMem (poolKeyId key) ⟨6⟩ (poolKeyMemory key)) aw' rdata σ k' C' := by
   obtain ⟨aw', k', C', rd⟩ := poolManagerBlocks.poolManager_block_8634_packed hstack
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let mem := twoWordHashMem (keccakWord ⟨160⟩ ⟨160⟩ (poolKeyMemory key)) ⟨6⟩ (poolKeyMemory key)
   change RD fork _ _ _ _ ⟨13686⟩
     (keccakWord ⟨0⟩ ⟨64⟩ mem :: ⟨8656⟩ :: fee :: keccakWord ⟨0⟩ ⟨64⟩ mem :: R)
@@ -97,9 +97,9 @@ theorem updateFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.S
   · rw [if_neg ha]; exact hr
   · rw [if_pos ha]
     have rd2 := poolManagerBlocks.poolManager_block_8623 (by simp; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hval := lpFeeValidateTrace v (by change R.length+7 ≤ 1024; exact hstack) hfee
-      (by rw [deployedRuntime_jumps]; jump_dest) rd2
+      (by exact poolManagerJumpdest _ rfl rfl) rd2
     by_cases hv : fee.toNat ≤ 1000000
     · rw [if_pos hv] at hval ⊢
       obtain ⟨k3, C3, rd3⟩ := hval

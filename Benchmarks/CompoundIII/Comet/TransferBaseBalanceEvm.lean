@@ -31,44 +31,44 @@ theorem cometTransferBaseBalances {v : CometWithExtendedAssetListImmutables}
       RDrev fork (deployedRuntime v) g s0) := by
   have r1 := cometWithExtendedAssetList_block_14741 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 9 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases cometSignedPresentValue (v := v) (by change R.length + 8 + 12 ≤ 1024; omega) hs
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1 with
+      (by exact cometJumpdest v rfl rfl) r1 with
     ⟨hsp, k2, C2, r2⟩ | ⟨hsp, hr⟩
   · have r3 := cometWithExtendedAssetList_block_14751 (immWords := wordsOf (immStore v))
       (by change R.length + 5 + 7 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     by_cases ha : amount.toNat < 2^255
     · obtain ⟨k4, C4, r4⟩ := cometSigned256 (v := v)
         (by change R.length + 9 + 5 ≤ 1024; omega) ha
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+        (by exact cometJumpdest v rfl rfl) r3
       have r5 := cometWithExtendedAssetList_block_14760 (immWords := wordsOf (immStore v))
         (by change R.length + 8 + 4 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       rcases cometSignedSubNonnegRight (v := v) (by change R.length + 8 + 7 ≤ 1024; omega)
-          ha (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r5 with
+          ha (by exact cometJumpdest v rfl rfl) r5 with
         ⟨hsb, k6, C6, r6⟩ | ⟨hsb, hr⟩
       · have hsrc : WithdrawBaseBalanceFits evm srcPrincipal amount :=
           ⟨hsp, ha, by simpa only [withdrawBaseBalanceInt,
             signedPresentValueWord_int evm srcPrincipal hsp] using hsb⟩
         have r7 := cometWithExtendedAssetList_block_14769 (immWords := wordsOf (immStore v))
           (by change R.length + 4 + 8 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+          r6
         rcases cometSignedPresentValue (v := v) (by change R.length + 9 + 12 ≤ 1024; omega) hs
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r7 with
+            (by exact cometJumpdest v rfl rfl) r7 with
           ⟨hdp, k8, C8, r8⟩ | ⟨hdp, hr⟩
         · have r9 := cometWithExtendedAssetList_block_14779 (immWords := wordsOf (immStore v))
             (by change R.length + 8 + 4 ≤ 1024; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
+            r8
           obtain ⟨k10, C10, r10⟩ := cometSigned256 (v := v)
             (by change R.length + 9 + 5 ≤ 1024; omega) ha
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r9
+            (by exact cometJumpdest v rfl rfl) r9
           have r11 := cometWithExtendedAssetList_block_14789 (immWords := wordsOf (immStore v))
             (by change R.length + 8 + 4 ≤ 1024; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r10
+            r10
           have hsum := cometSignedAddNonnegRight (v := v)
             (by change R.length + 8 + 8 ≤ 1024; omega) ha
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r11
+            (by exact cometJumpdest v rfl rfl) r11
           by_cases hdb : supplyBaseBalanceInt evm dstPrincipal amount < (2^255 : Int)
           · have hdb' : signedWord (signedPresentValueWord evm dstPrincipal) +
                 Int.ofNat amount.toNat < (2^255 : Int) := by

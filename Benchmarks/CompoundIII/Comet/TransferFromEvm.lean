@@ -23,14 +23,14 @@ theorem cometTransferFromCall {v : CometWithExtendedAssetListImmutables}
     ∃ result, TransferInternalTrace fork v ee.source src dst v.baseToken amount evm result ∧
       returnOutcomeRun fork (deployedRuntime v) g s0 (transferReturnData true) result := by
   have r1 := cometWithExtendedAssetList_block_2066 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by decide) h
   apply cometTransferInternalStart (v := v) true ee.source src dst v.baseToken
     (by change 10 ≤ 1024; decide) hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) ?_ r1
+    (by exact cometJumpdest v rfl rfl) ?_ r1
   intro evm' σ' aw' k' C' hs' hp r2
   have r3 := cometWithExtendedAssetList_block_2076 (immWords := wordsOf (immStore v))
     (by change 7 ≤ 1024; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   dsimp only [cometWithExtendedAssetList_block_2076_stack] at r3
   rw [wordsOf_immStore_baseToken] at r3
   apply cometTransferInternalAfter (v := v) true ee.source src dst v.baseToken
@@ -58,15 +58,15 @@ theorem transferFromX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLis
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachTransferFromBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1312 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_2046_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
     have rd3 := cometWithExtendedAssetList_block_2053
       (immWords := wordsOf (immStore v)) (by decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have hd := cometDecodeTwoAddressesUint (v := v) (by decide) hsz hsize
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd3
+      (by exact cometJumpdest v rfl rfl) rd3
     by_cases hargs : TwoAddressUintCalldataValid I
     · rw [if_pos hargs] at hd
       obtain ⟨k4, C4, rd4⟩ := hd
@@ -80,7 +80,7 @@ theorem transferFromX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetLis
   · simp only [TransferFromResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_2046_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

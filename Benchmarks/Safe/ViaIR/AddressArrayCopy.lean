@@ -50,9 +50,9 @@ theorem safeAddressArrayCopyLoop (words : List UInt256)
           (by rw [hsp]; simp only [List.length_cons] at hsrc; omega)
         simpa only [hsp, Nat.mul_zero, Nat.add_zero] using hw 0 (by simp)
       have h₁ := safeRuntime_block_7453_taken (by simp; omega)
-        (by rw [ult_one (by rw [hip, hnp]; exact hi')]; decide) (by jump_dest) h
+        (by rw [ult_one (by rw [hip, hnp]; exact hi')]; decide) h
       obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_7466_packed
-        (by simp; omega) (by jump_dest) h₁
+        (by simp; omega) h₁
       simp only [safeRuntime_block_7466_stack, safeRuntime_block_7466_memory,
         safeAddressMask, hload, solcAddrMask_clean_left (hc w (by simp)), hdp] at h₂
       have hsadd : UInt256.ofNat src + UInt256.ofNat 32 = UInt256.ofNat (src + 32) := by

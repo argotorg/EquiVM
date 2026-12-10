@@ -55,7 +55,7 @@ theorem morphoHealthyPriceReachAssets (hstack : R.length + 28 ≤ 1024)
       (healthyBorrowMem id account mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_14189_packed (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 19 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_14189_stack, morphoBlocks.morpho_block_14189_memory] at rd1
   have hmask : UInt256.land account (UInt256.ofNat 1461501637330902918203684832716283019655932542975) = account := solcAddrMask_clean hc
   rw [hmask] at rd1
@@ -106,7 +106,7 @@ theorem morphoHealthyPriceReachCollateral (hstack : R.length + 28 ≤ 1024)
       (supplyPositionMem id account mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_14328_packed (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 14 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hh1 : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) (twoWordHashMem id (UInt256.ofNat 2) mem) =
       solcMappingSlot ⟨2⟩ id := twoWordHashMem_solcMappingSlot_any _ _ _
   change RD fork _ _ _ _ _

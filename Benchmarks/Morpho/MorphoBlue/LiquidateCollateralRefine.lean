@@ -62,7 +62,7 @@ theorem morphoLiquidateCollateralRefine {v : MorphoImmutables} {ee : ExecutionEn
       .ok (.int (Int.ofNat seized.toNat)) := by simp only [evalExpr?, l1, store_get_self, EvalResult.ofOption]
   have ab1 := ab0.step he1
   obtain ⟨a2, k2, C2, rd2⟩ := morphoToUint128Ok (v := v) (by change R.length + 10 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm0.alloc64Guard (by decide)) hc rd0
+    (morphoJumpdest v rfl rfl) (hm0.alloc64Guard (by decide)) hc rd0
   obtain ⟨a3, k3, C3, rd3⟩ := morphoLiquidateCollateralReachSub (v := v) (by omega) ha haccount rd2
   have hb : (positionFieldWord σ1 ee p.id account 2).toNat < 2 ^ 128 := by
     change (halfWord true _).toNat < 2 ^ 128
@@ -88,9 +88,9 @@ theorem morphoLiquidateCollateralRefine {v : MorphoImmutables} {ee : ExecutionEn
           rw [usub_toNat hf']; omega)
         ha hl1.position (hl1.evalId imms e1) (hl1.evalBorrower imms e1))
   obtain ⟨k4, C4, rd4⟩ := morphoCheckedSub128Ok (v := v) (by change R.length + 11 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hb hc hf rd3
+    (morphoJumpdest v rfl rfl) hb hc hf rd3
   obtain ⟨k5, C5, rd5⟩ := morphoStoreUint128High (v := v) (by change R.length + 9 + 7 ≤ 1024; omega)
-    hperm (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [usub_toNat hf]; omega) rd4
+    hperm (morphoJumpdest v rfl rfl) (by rw [usub_toNat hf]; omega) rd4
   have hs' := storePositionPacked_bridge hs1 p.id account true (UInt256.sub (positionFieldWord σ1 ee p.id account 2) seized)
   have hm1 := hm0.narrow (by decide : 64 ≤ 640)
   have had := (((heapAdvance_hash mem fp p.id (UInt256.ofNat 3)).trans hm0.narrowAdvance).trans

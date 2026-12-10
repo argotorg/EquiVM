@@ -74,8 +74,7 @@ theorem midnightMarketBytesEncode {I : ExecutionEnv} {g : Sat256} {s0 : State}
       UInt256.ofNat m.encodingSize := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  have rd2 := midnightBlocks.midnight_block_12824 (by omega)
-    (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_12824 (by omega) rd1
   simp only [midnightBlocks.midnight_block_12824_stack,
     midnightBlocks.midnight_block_12824_memory, hsub, hlength, ha64] at rd2
   have he := marketBytesAllocationEnd m hb

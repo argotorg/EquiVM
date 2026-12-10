@@ -45,23 +45,23 @@ theorem flashTransferBuildX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · by_cases hz : amount0 = ⟨0⟩
     · have rdSkip := uniswapV3Pool_block_6727_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hz]; decide +kernel)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact Or.inl ⟨hz, _, _, rdSkip⟩
     · have rdGuard := uniswapV3Pool_block_6727_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by exact isZero_eq_zero_of_ne hz) rd
       have rdCall := uniswapV3Pool_block_6736 (immWords := wordsOf (immStore v)) hov
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdGuard
+        rdGuard
       simp only [uniswapV3Pool_block_6736_stack, wordsOf_immStore_token0] at rdCall
       exact Or.inr ⟨hz, _, _, rdCall⟩
   · by_cases hz : amount1 = ⟨0⟩
     · have rdSkip := uniswapV3Pool_block_6778_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hz]; decide +kernel)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact Or.inl ⟨hz, _, _, rdSkip⟩
     · have rdGuard := uniswapV3Pool_block_6778_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by exact isZero_eq_zero_of_ne hz) rd
       have rdCall := uniswapV3Pool_block_6785 (immWords := wordsOf (immStore v)) hov
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdGuard
+        rdGuard
       simp only [uniswapV3Pool_block_6785_stack, wordsOf_immStore_token1] at rdCall
       exact Or.inr ⟨hz, _, _, rdCall⟩
 

@@ -24,7 +24,7 @@ theorem nextAmount0RoundTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       RD fork (deployedRuntime v) I g s0 ret (nextAmount0RoundWord n price d checked :: R) mem aw rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have hreturn : (D_J (deployedRuntime v) 0).contains (if checked then ⟨20528⟩ else ⟨23953⟩) = true := by
-    cases checked <;> rw [deployedRuntime_jumps] <;> jump_dest
+    cases checked <;> exact poolManagerJumpdest _ rfl rfl
   by_cases hf : fullMathRoundFits n price d
   · obtain ⟨k1, C1, hC1, rd1⟩ := RD_retainCost (fun _ _ hin => by
       have hr := fullMathRoundTrace (a := n) (b := price) (d := d) v
@@ -39,9 +39,9 @@ theorem nextAmount0RoundTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     | true =>
       simp only [nextAmount0RoundFits, hf, if_true, true_and, nextAmount0RoundWord]
       have rd2 := poolManagerBlocks.poolManager_block_20528 (by change R.length+4 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hc := uintToUint160CostTrace v (by change R.length+5 ≤ 1024; omega)
-        (by rw [deployedRuntime_jumps]; jump_dest) rd2
+        (by exact poolManagerJumpdest _ rfl rfl) rd2
       by_cases h160 : (fullMathRoundWord n price d).toNat < 2^160
       · rw [if_pos h160] at hc ⊢
         obtain ⟨k3, C3, hC3, rd3⟩ := hc

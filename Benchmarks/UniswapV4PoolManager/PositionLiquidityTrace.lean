@@ -59,7 +59,7 @@ theorem positionLiquidityTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     · simp only [positionChangeReverts, if_pos hz, if_pos hlz]
       have rd2 := poolManagerBlocks.poolManager_block_5926_taken
         (by simp only [List.length_cons]; omega) (by rw [hlz]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       exact poolManagerBlocks.poolManager_block_6730 (by simp only [List.length_cons]; omega) rd2
     · simp only [positionChangeReverts, if_neg hlz, ne_eq, hz, not_true_eq_false, false_and,
         if_false, positionChangeState, if_true]
@@ -77,12 +77,12 @@ theorem positionLiquidityTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have rd1 := poolManagerBlocks.poolManager_block_5915_taken
       (by simp only [List.length_cons]; omega)
       (by rw [hsign, isZero_eq_zero_of_ne hd, uInt256_eq_self]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_6770 (by change R.length+24 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_6770_stack, hsign] at rd2
     have hadd := liquidityAddTrace v (by simp only [List.length_cons]; omega)
-      (positionLiquidity_bound evm id key) hlo hhi (by rw [poolManagerPatchedValidJumps]; jump_dest) rd2
+      (positionLiquidity_bound evm id key) hlo hhi (by exact poolManagerJumpdest _ rfl rfl) rd2
     by_cases hfit : liquidityAddFits (positionLiquidityWord evm id key) delta
     · rw [if_pos hfit] at hadd
       simp only [positionChangeReverts, hfit, not_true_eq_false, if_false, ne_eq, hz,
@@ -94,7 +94,7 @@ theorem positionLiquidityTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       · rw [if_neg hp]
         obtain ⟨k4, C4, rd4⟩ := poolManagerBlocks.poolManager_block_6818
           (by simp only [List.length_cons]; omega) (by rw [← hI]; exact Bool.eq_true_of_not_eq_false hp)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         have hclean := u256LandMaskCleanOfToNat (liquidityAddResultWord (positionLiquidityWord evm id key) delta)
           (UInt256.ofNat (2^128-1)) rfl (liquidityAddResultWord_bound hfit)
         change UInt256.land (EVM.wordOfInt (Int.ofNat (positionLiquidityWord evm id key).toNat+delta))

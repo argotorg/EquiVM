@@ -52,7 +52,7 @@ theorem swapAccountingSecondX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (swapAccountingRemainingFrame frame exactInput s d) evm
         (swapAccountingSecondArgs exactInput)
         (swapAccountingSecondName exactInput) hf he r2
-        (by cases exactInput <;> rw [uniswapV3PoolPatchedValidJumps v] <;> native_decide)
+        (by cases exactInput <;> exact uniswapV3PoolJumpdest v rfl rfl)
         (by change R.length + 3 + 5 ≤ 1024; omega) with
       ⟨hex3, hr⟩ | ⟨hex3, hv, k3, C3, hC3, r3⟩
     · refine Or.inl ⟨?_, hr⟩

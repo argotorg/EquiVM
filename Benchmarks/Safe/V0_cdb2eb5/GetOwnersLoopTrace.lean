@@ -20,7 +20,7 @@ theorem safeGetOwnersLoopExit {I g s0 σ k C aw mem rdata i ret} {R : List UInt2
     (hov : R.length + 8 ≤ 1024)
     (hret : (D_J safeBytecode 0).contains ret = true) :
     ∃ k' C', RD fork safeBytecode I g s0 ret (⟨128⟩ :: R) mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_4325_taken (by simp; omega) (by decide) (by jump_dest) h
+  have h₁ := safeRuntime_block_4325_taken (by simp; omega) (by decide) h
   have h₂ := safeRuntime_block_4422 (by omega) hret h₁
   exact ⟨_, _, h₂⟩
 
@@ -46,10 +46,10 @@ theorem safeGetOwnersLoopNext {I g s0 σ k C aw mem rdata n words i current}
   have hlt := ult_one (a := UInt256.ofNat i) (b := UInt256.ofNat n)
     (by simpa only [hiword, hnword] using hi)
   have h₂ := safeRuntime_block_4343_taken (by omega)
-    (by rw [hcount, hlt]; decide) (by jump_dest) h₁
+    (by rw [hcount, hlt]; decide) h₁
   obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeRuntime_block_4361_packed
     (by simp only [safeRuntime_block_4343_taken_stack, List.length_cons]; omega)
-    (by jump_dest) h₂
+    h₂
   have hp := safeAddressArrayIndexAddress i (by omega)
   simp only [safeRuntime_block_4343_taken_stack, safeRuntime_block_4361_stack,
     safeRuntime_block_4361_memory, safeAddressMask, solcAddrMask_clean_left hc] at h₃
@@ -67,12 +67,12 @@ theorem safeGetOwnersLoopNext {I g s0 σ k C aw mem rdata n words i current}
     (getOwnersStepMemory mem i current) aw₃ rdata σ k₃ C₃ at h₃
   rw [hh] at h₃
   obtain ⟨k₄, C₄, h₄⟩ := safeIncrementTrace h₃ (by simp; omega)
-    (by rw [hiword]; change i + 1 < 2 ^ 256; omega) (by jump_dest)
+    (by rw [hiword]; change i + 1 < 2 ^ 256; omega) (by exact safeJumpdest rfl rfl)
   have hinc : UInt256.ofNat i + (⟨1⟩ : UInt256) = UInt256.ofNat (i + 1) := by
     apply u256_inj
     rw [uadd_toNat, hiword]
     rfl
-  have h₅ := safeRuntime_block_4415 (by simp; omega) (by jump_dest) h₄
+  have h₅ := safeRuntime_block_4415 (by simp; omega) h₄
   simpa only [safeRuntime_block_4415_stack, hinc, ownerLinkAt] using
     (show ∃ aw' k' C', RD fork safeBytecode I g s0 ⟨4325⟩ _ _ aw' rdata σ k' C' from
       ⟨_, _, _, h₅⟩)
@@ -94,7 +94,7 @@ theorem safeGetOwnersLoopOutOfBounds {I g s0 σ k C aw mem rdata n words i curre
     (by rw [hcount, hi]; exact ult_zero (by omega)) h₁
   have h₃ := safeRuntime_block_4354
     (by simp only [safeRuntime_block_4343_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) h₂
+    h₂
   exact safeRuntime_block_11374
     (by simp only [safeRuntime_block_4343_fallthrough_stack,
       safeRuntime_block_4354_stack, List.length_cons]; omega) h₃

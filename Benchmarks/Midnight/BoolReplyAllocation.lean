@@ -22,13 +22,13 @@ theorem midnightBoolReplyShort {I : ExecutionEnv} {g : Sat256} {s0 : State}
       mem aw out σ k C) : RDrev fork midnightBytecode g s0 := by
   have hn : (UInt256.ofNat out.size).toNat = out.size :=
     UInt256.toNat_ofNat_of_lt (by change out.size < 2^256; omega)
-  have rd1 := midnight_block_8404 (by simp only [List.length_cons]; omega) (by jump_dest) rd
-  have rd2 := midnight_block_8380 (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+  have rd1 := midnight_block_8404 (by simp only [List.length_cons]; omega) rd
+  have rd2 := midnight_block_8380 (by simp only [List.length_cons]; omega) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := midnightAllocate
     (by simp only [List.length_cons]; omega)
     (allocationCheck_bounded (by rw [hn]; change _ < 2^256; omega)
       (by rw [hn]; omega)) (by jump_dest) rd2
-  have rd4 := midnight_block_8390 (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+  have rd4 := midnight_block_8390 (by simp only [List.length_cons]; omega) rd3
   apply midnightBoolMemory_short (by simp only [List.length_cons]; omega) ?_ rd4
   rw [word_add_sub_left]
   have hlo : ¬ (UInt256.ofNat out.size).toNat ≥ 2^255 := by rw [hn]; omega
@@ -62,7 +62,7 @@ theorem midnightBoolReplyFull {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
     (allocationCheck_bounded (by decide) hroot) (by jump_dest) ha rd
   have he : allocationEnd root (UInt256.ofNat 32) = root + UInt256.ofNat 32 := rfl
   rw [he] at rd1 ha1
-  have rd2 := midnight_block_8390 (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+  have rd2 := midnight_block_8390 (by simp only [List.length_cons]; omega) rd1
   have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
   have hlen : UInt256.slt (UInt256.sub (root + UInt256.ofNat 32) root) ⟨32⟩ = ⟨0⟩ := by
     rw [word_add_sub_left]

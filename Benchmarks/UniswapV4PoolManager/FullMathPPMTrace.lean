@@ -33,7 +33,7 @@ theorem fullMathPPMTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (by change UInt256.eq (UInt256.sub (fullMathMM a b) (fullMathLow a b))
               (UInt256.lt (fullMathMM a b) (fullMathLow a b)) ≠ ⟨0⟩
             rw [heq, uInt256_eq_self]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have rd3 := poolManagerBlocks.poolManager_block_22532 (by change R.length+5 ≤ 1024; omega) hret rd2
       rw [fullMathWord, if_pos hz]
       exact ⟨_, _, by omega, rd3⟩
@@ -50,7 +50,7 @@ theorem fullMathPPMTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_22405_taken
       (by change R.length+9 ≤ 1024; exact hstack)
       (by change UInt256.isZero (UInt256.gt fullMathPPM (fullMathHigh a b)) ≠ ⟨0⟩; rw [hgt]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact emptyRevert v (by change R.length+9 ≤ 1024; exact hstack) rd1
 
 end Benchmarks.UniswapV4PoolManager

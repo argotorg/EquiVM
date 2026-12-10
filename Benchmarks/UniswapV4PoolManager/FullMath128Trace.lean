@@ -33,7 +33,7 @@ theorem fullMath128Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (by change UInt256.eq (UInt256.sub (fullMathMM a b) (fullMathLow a b))
               (UInt256.lt (fullMathMM a b) (fullMathLow a b)) ≠ ⟨0⟩
             rw [heq, uInt256_eq_self]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have rd3 := poolManagerBlocks.poolManager_block_22396
         (by change R.length+5 ≤ 1024; omega) hret rd2
       simp only [poolManagerBlocks.poolManager_block_22396_stack] at rd3
@@ -54,7 +54,7 @@ theorem fullMath128Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       ugt_zero (by rw [fullMathQ128_toNat]; exact Nat.le_of_not_gt hfit)
     have rd1 := poolManagerBlocks.poolManager_block_22275_taken (by simp only [List.length_cons]; omega)
       (by change UInt256.isZero (UInt256.gt fullMathQ128 (fullMathHigh a b)) ≠ ⟨0⟩; rw [hgt]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact emptyRevert v (by change R.length+9 ≤ 1024; exact hstack) rd1
 
 end Benchmarks.UniswapV4PoolManager

@@ -1,4 +1,5 @@
 import Benchmarks.Safe.V2_0e91d99.AuditSupport
+import Benchmarks.Safe.V2_0e91d99.CreationBytecode
 import Benchmarks.Safe.V2_0e91d99.SpecSyntax
 
 /-! Executable regression cases for the pinned Safe bytecode and the actual Stele AST. -/

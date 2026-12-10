@@ -36,7 +36,7 @@ theorem oracleSurroundingOldCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : 
   have hloadAw : M aw beforePtr ⟨32⟩ = aw :=
     expandedWords32_eq_of_cover hm.active (by omega) (by omega)
   have r1 := uniswapV3Pool_block_19052 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_19052_stack,
     show UInt256.ofNat 0 = (⟨0⟩ : UInt256) from rfl, u256_zero_add, hload, hloadAw] at r1
   have hmask : UInt256.land (UInt256.ofNat 4294967295)
@@ -47,7 +47,7 @@ theorem oracleSurroundingOldCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : 
       (oracleSurroundingOldestTimestamp_lt index card σ ee)
   obtain ⟨k2, C2, hC2, r2⟩ := oracleLteMonoX (v := v) time
     (oracleSurroundingOldest index card σ ee).timestamp target r1 htime hmask htarget
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by first | omega | (dsimp only [oracleSurroundingStack, List.length]; omega))
   exact ⟨k2, C2, by omega, r2⟩
 

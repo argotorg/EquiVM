@@ -36,11 +36,11 @@ theorem safeSignatureLegacyBytesOffsetRevert (counted : Bool)
   cases counted with
   | false =>
     have h₁ := safeRuntime_block_4242_taken
-      (by simp [signatureLegacyDataSaved]; omega) hcond (by jump_dest) h
+      (by simp [signatureLegacyDataSaved]; omega) hcond h
     exact safeRuntime_block_3913 (by simp; omega) h₁
   | true =>
     have h₁ := safeRuntime_block_6629_taken
-      (by simp [signatureLegacyDataSaved]; omega) hcond (by jump_dest) h
+      (by simp [signatureLegacyDataSaved]; omega) hcond h
     exact safeRuntime_block_111 (by
       simp [safeRuntime_block_6629_taken_stack, signatureLegacyDataSaved]; omega) h₁
 
@@ -67,7 +67,7 @@ theorem safeSignatureLegacyToBytes (counted : Bool)
     have h₁ := safeRuntime_block_4242_fallthrough
       (by simp [signatureLegacyDataSaved]; omega) hcond h
     have h₂ := safeRuntime_block_4262 (by simp [signatureLegacyDataSaved]; omega)
-      (by jump_dest) h₁
+      h₁
     change RD fork safeBytecode I g s0 ⟨7262⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 68) :: UInt256.ofNat I.calldata.size ::
         signatureLegacyBytesPC false :: signatureLegacyBytesSaved false scratch R)
@@ -78,7 +78,7 @@ theorem safeSignatureLegacyToBytes (counted : Bool)
     have h₁ := safeRuntime_block_6629_fallthrough
       (by simp [signatureLegacyDataSaved]; omega) hcond h
     have h₂ := safeRuntime_block_6649 (by simp [signatureLegacyDataSaved]; omega)
-      (by jump_dest) h₁
+      h₁
     change RD fork safeBytecode I g s0 ⟨7262⟩
       ((UInt256.ofNat 4 + calldataWord I.calldata 68) :: UInt256.ofNat I.calldata.size ::
         signatureLegacyBytesPC true :: signatureLegacyBytesSaved true scratch R)
@@ -96,11 +96,11 @@ theorem safeSignatureLegacyDecodeFinish (counted : Bool)
   cases counted with
   | false =>
     have h₁ := safeRuntime_block_4278 (by simp [signatureLegacyBytesSaved]; omega)
-      (by jump_dest) h
+      h
     exact ⟨_, _, h₁⟩
   | true =>
     have h₁ := safeRuntime_block_6665 (by simp [signatureLegacyBytesSaved]; omega)
-      (by jump_dest) h
+      h
     exact ⟨_, _, h₁⟩
 
 end Benchmarks.Safe.ViaIR

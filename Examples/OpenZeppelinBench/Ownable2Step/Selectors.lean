@@ -1,4 +1,5 @@
 import Examples.OpenZeppelinBench.Ownable2Step.Bytecode
+import Examples.OpenZeppelinBench.Ownable2Step.Spec
 import Stele.Semantics
 
 open Stele Ethereum Ethereum.EVM

@@ -33,7 +33,7 @@ theorem bytesObjectCopyTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [hs, hp, he]
     rfl
   have rd := poolManager_block_9389 hstack
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rw [hm] at rd
   refine ⟨_, _, _, ?_, rd⟩
   dsimp only [mcopyExpansionCost, memExpansionCost]

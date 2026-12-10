@@ -22,10 +22,10 @@ theorem safeTransferPostFailure (isFrom : Bool) {I : ExecutionEnv} {g : Sat256} 
       (ptr :: ⟨0⟩ :: R) mem aw rdata σ k C) : RDrev fork midnightBytecode g s0 := by
   cases isFrom with
   | false =>
-    have rd1 := midnightBlocks.midnight_block_23319_taken hstack (by decide) (by jump_dest) rd
+    have rd1 := midnightBlocks.midnight_block_23319_taken hstack (by decide) rd
     exact midnightBlocks.midnight_block_3715 hstack rd1
   | true =>
-    have rd1 := midnightBlocks.midnight_block_23530_taken hstack (by decide) (by jump_dest) rd
+    have rd1 := midnightBlocks.midnight_block_23530_taken hstack (by decide) rd
     exact midnightBlocks.midnight_block_3715 hstack rd1
 
 theorem safeTransferPostSuccessCharge (isFrom : Bool) {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -87,16 +87,16 @@ theorem safeTransferPostNonemptyCharge (isFrom : Bool) {I : ExecutionEnv} {g : S
   cases isFrom with
   | false =>
     have rd1 := midnightBlocks.midnight_block_23326_taken (by omega)
-      (by rw [hsize, isZero_eq_zero_of_ne hne]; decide) (by jump_dest) rd
+      (by rw [hsize, isZero_eq_zero_of_ne hne]; decide) rd
     simp only [midnightBlocks.midnight_block_23326_taken_stack, hsize] at rd1
-    have rd2 := midnightBlocks.midnight_block_23362 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_23362 (by omega) rd1
     have hc3 := memoryChargeAt (work := 0) (aw₀ := aw) (C₀ := C) rd2 (by memory_charge h0)
     exact ⟨_, _, _, hc3, rd2⟩
   | true =>
     have rd1 := midnightBlocks.midnight_block_23537_taken (by omega)
-      (by rw [hsize, isZero_eq_zero_of_ne hne]; decide) (by jump_dest) rd
+      (by rw [hsize, isZero_eq_zero_of_ne hne]; decide) rd
     simp only [midnightBlocks.midnight_block_23537_taken_stack, hsize] at rd1
-    have rd2 := midnightBlocks.midnight_block_23573 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_23573 (by omega) rd1
     have hc3 := memoryChargeAt (work := 0) (aw₀ := aw) (C₀ := C) rd2 (by memory_charge h0)
     exact ⟨_, _, _, hc3, rd2⟩
 
@@ -111,7 +111,7 @@ theorem safeTransferPostTrueCharge (isFrom : Bool) {I : ExecutionEnv} {g : Sat25
   cases isFrom with
   | false =>
     have rd1 := midnightBlocks.midnight_block_23381
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     have rd2 := midnightBlocks.midnight_block_23338_fallthrough
       (by simp only [List.length_cons]; omega) (isZero_eq_zero_of_ne hne) rd1
     have rd3 := midnightBlocks.midnight_block_23346 (by omega) hret rd2
@@ -119,7 +119,7 @@ theorem safeTransferPostTrueCharge (isFrom : Bool) {I : ExecutionEnv} {g : Sat25
     exact ⟨_, _, hc3, rd3⟩
   | true =>
     have rd1 := midnightBlocks.midnight_block_23592
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     have rd2 := midnightBlocks.midnight_block_23549_fallthrough
       (by simp only [List.length_cons]; omega) (isZero_eq_zero_of_ne hne) rd1
     have rd3 := midnightBlocks.midnight_block_23557 (by omega) hret rd2
@@ -176,14 +176,14 @@ theorem safeTransferPostFalse (isFrom : Bool) {I : ExecutionEnv} {g : Sat256} {s
   cases isFrom with
   | false =>
     have rd1 := midnightBlocks.midnight_block_23381
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd
-    have rd2 := midnightBlocks.midnight_block_23338_taken (by omega) (by decide) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd
+    have rd2 := midnightBlocks.midnight_block_23338_taken (by omega) (by decide) rd1
     exact midnightBlocks.midnight_block_23347
       (by simp only [midnightBlocks.midnight_block_23338_taken_stack]; omega) rd2
   | true =>
     have rd1 := midnightBlocks.midnight_block_23592
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd
-    have rd2 := midnightBlocks.midnight_block_23549_taken (by omega) (by decide) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd
+    have rd2 := midnightBlocks.midnight_block_23549_taken (by omega) (by decide) rd1
     exact midnightBlocks.midnight_block_23558
       (by simp only [midnightBlocks.midnight_block_23549_taken_stack]; omega) rd2
 

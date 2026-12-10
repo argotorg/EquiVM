@@ -28,7 +28,7 @@ theorem safeDecrementUnderflow {I g s0 σ k C aw mem rdata} {key prev threshold 
     RDrev fork safeBytecode g s0 := by
   obtain ⟨_, _, h879⟩ := safeRuntime_block_639_taken (by simp; omega)
     (by change UInt256.isZero (solcSlotWordAt ⟨3⟩ σ I) ≠ ⟨0⟩; rw [hz]; decide)
-    (by jump_dest) h
+    h
   exact safeRuntime_block_879 hov h879
 
 end Benchmarks.Safe.ViaIR

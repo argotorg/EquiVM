@@ -33,7 +33,7 @@ theorem easSchemaTextHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [slt_lit_zero hend (by rw [hn]; omega) (by rw [hn]; exact hsrc)]
       decide
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_7467_taken_packed (immWords := wordsOf (immStore v))
-      hstack hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      hstack hc rd
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_7467_taken_stack,List.length_cons]; omega) rd1
 

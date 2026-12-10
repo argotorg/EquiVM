@@ -3,6 +3,7 @@ import Reasoning.ExternalCall
 import Reasoning.EVMWord
 import Reasoning.BytecodePatching
 import Benchmarks.Dss.Clipper.Bytecode
+import Benchmarks.Dss.Clipper.Spec
 import Reasoning.ABI
 import Reasoning.Dispatch
 import Reasoning.Initcode
@@ -173,16 +174,51 @@ theorem clipperCodeSize_ge_firstPatch (v : ClipperImmutables) {code : ByteArray}
   rw [ByteArray.size_extract] at hsz
   omega
 
+/-! ## Jump destinations of the patched runtime
+
+`patchRuntime` only writes inside the immediates of `PUSH32`s, so the patched runtime has the
+`JUMPDEST` set of the template (`EVM.Disassembly.Checked.D_J_of_agree`). -/
+
+/-- The offsets `patchRuntime` writes the immutables at. -/
+def clipperPatchOffsets : List Nat :=
+  offsets.flatMap (·.2)
+
+theorem clipperPatchOffsetMem (v : ClipperImmutables) :
+    ∀ p ∈ patches v, p.1 ∈ clipperPatchOffsets := by
+  intro p hp
+  unfold patches patchesFrom immValues at hp
+  simp only [offsets, List.foldrM_cons, List.foldrM_nil, List.lookup_cons] at hp
+  have hfst := List.mem_map_of_mem (f := Prod.fst) hp
+  cases hIlk : Reasoning.Theory.wordBytes? v.ilk <;>
+    cases hVat : Reasoning.Theory.wordBytes? (Value.address v.vat) <;>
+    simp [hIlk, hVat] at hfst
+  all_goals (simp [clipperPatchOffsets, offsets]; omega)
+
+/-- `patchRuntime` does not write over any opcode. -/
+theorem clipperStartsAvoidPatches :
+    (EVM.Disassembly.starts 0 (EVM.Disassembly.join Benchmarks.Dss.Clipper.Bytecode.sections)).all
+      (fun n => clipperPatchOffsets.all (fun o => decide (o + 32 ≤ n ∨ n + 1 ≤ o))) = true := by
+  decide +kernel
+
+/-- The patched runtime has the `JUMPDEST` set of the template. -/
+theorem clipperPatchedValidJumps {v : ClipperImmutables} {code : ByteArray}
+    (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
+    D_J code 0 = D_J clipperBytecode 0 := by
+  apply Benchmarks.Dss.Clipper.Bytecode.check.D_J_of_agree (patchRuntime_size_eq hpatch)
+  intro n hn
+  rw [patchRuntime_get?_disjoint hpatch]
+  · exact EVM.Disassembly.get?_eq_getElem? _ _
+  · intro p hp
+    have hall := List.all_eq_true.mp clipperStartsAvoidPatches n hn
+    have ho := List.all_eq_true.mp hall p.1 (clipperPatchOffsetMem v p hp)
+    simpa [PatchWindowDisjoint32] using ho
+
 theorem clipperJumpDestBeforeFirstPatch (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) (pc : UInt256)
-    (hpc : (D_J (clipperBytecode.extract 0 1463) 0).contains pc = true) :
+    (hpc : (D_J clipperBytecode 0).contains pc = true) :
     (D_J code 0).contains pc = true := by
-  have hprefix := clipperPrefixBeforeFirstPatch v hpatch
-  have hsplit := byteArray_eq_extract_prefix_suffix code 1463
-    (clipperCodeSize_ge_firstPatch v hpatch)
-  rw [hsplit, hprefix]
-  exact Reasoning.Theory.D_J_contains_append_left
-    (clipperBytecode.extract 0 1463) (code.extract 1463 code.size) pc hpc
+  rw [clipperPatchedValidJumps hpatch]
+  exact hpc
 
 
 theorem clipperStorageLocLoad_uint64 (evm : EVM.State) (slot : UInt256) :

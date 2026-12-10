@@ -64,13 +64,13 @@ theorem safeContractSignatureArgs (words : List UInt256)
     rw [writeWords_readBelow _ _ _ _ _ (by rw [writeWord_sparse_size]; omega) (by omega),
       writeWordReadBelow _ _ _ _ _ (by omega) (by omega)]
     exact hw i hi
-  have h₁ := safeRuntime_block_7707 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_7707 (by simp; omega) h
   rw [hm] at h₁
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
   simp only [safeRuntime_block_7707_stack, hf, hadd 100 (by decide), hadd 32 (by decide)] at h₁
   obtain ⟨aw', k', C', h₂⟩ := safeMemoryBytesEncodeInto words h₁ hload hwords hn (by omega)
     (by dsimp [head]; rw [writeWords_size_nonempty _ _ _ (by simp), writeWord_sparse_size];
-        omega) (by omega) (by simp; omega) (by jump_dest)
+        omega) (by omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   rw [show ptr + 100 + 32 + 32 * words.length = ptr + 132 + 32 * words.length by omega] at h₂
   exact ⟨aw', k', C', h₂⟩
 
@@ -132,7 +132,7 @@ theorem safeContractSignatureEncode {I g s0 σ k C aw mem rdata ptr len}
             last :: owner :: sig :: hash :: R)
           (contractSignatureEncodedMemory mem ptr len hash words) aw' rdata σ k' C' := by
   obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_7757_packed (by simp; omega)
-    (by jump_dest) h
+    h
   rw [safeContractSignatureEncodedMemory hn hb] at h₁
   have he : UInt256.ofNat (ptr + 132 + 32 * words.length) =
       UInt256.ofNat ptr + UInt256.ofNat (132 + 32 * words.length) := by
@@ -148,7 +148,7 @@ theorem safeContractSignatureEncode {I g s0 σ k C aw mem rdata ptr len}
     omega
   obtain hrev | ⟨aw', k', C', ha, h₂⟩ := safeIRAllocateTrace h₁
     (by dsimp [contractSignatureCallEnd, ABI.paddedSize] at hb; rw [hn]; omega)
-    (by rw [hround]; omega) (by simp; omega) (by jump_dest)
+    (by rw [hround]; omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl hrev
   rw [hround] at ha h₂
   exact .inr ⟨aw', k', C', ha, h₂⟩

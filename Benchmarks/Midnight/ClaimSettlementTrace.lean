@@ -42,7 +42,7 @@ theorem claimSettlementTraceSubtract {I : ExecutionEnv} {g : Sat256} {s0 : State
         claimSettlementSlot token :: UInt256.ofNat token.val :: UInt256.ofNat token.val ::
         UInt256.ofNat receiver.val :: amount :: ⟨15786⟩ :: R)
       (mappingMemory (UInt256.ofNat token.val) ⟨6⟩) aw' rdata σ k' C' := by
-  obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_17693 hstack (by jump_dest) rd
+  obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_17693 hstack rd
   have hclean : UInt256.land (UInt256.ofNat token.val)
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160)) (UInt256.ofNat 1)) =
       UInt256.ofNat token.val := addressMaskLiteral_clean_of_canonical (addressWord_canonical token)
@@ -69,7 +69,7 @@ theorem claimSettlementTraceStore {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (sstoreAccountMap I.codeOwner σ (claimSettlementSlot token) (UInt256.sub balance amount))
       k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_17729_packed
-    (by simp only [List.length_cons]; omega) hperm (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) hperm rd
   simpa only [midnightBlocks.midnight_block_17729_stack,
     midnightBlocks.midnight_block_17729_memory, mappingMemory_freePtr] using
       (show ∃ aw' k' C', RD fork _ _ _ _ _ _ _ aw' _ _ k' C' from ⟨aw1, k1, C1, rd1⟩)

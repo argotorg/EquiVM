@@ -22,7 +22,7 @@ theorem morphoFlashLoanBody {σ σ₀ A I} {g : UInt256} (v : MorphoImmutables)
   by_cases hcv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := morphoBlocks.morpho_block_920_taken (immWords := wordsOf (immStore v))
-      (by decide) hcv (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+      (by decide) hcv rd0
     have hr := morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rd1
     cases hdec : decodeCalldata ["token", "assets", "data"] [abiAddress, abiUInt256, .bytes] I.calldata with
     | none => exact reEquivSelectorDecodingFailed hcode hr hd hdec

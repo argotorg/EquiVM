@@ -42,7 +42,7 @@ theorem tickBitmapExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · rw [if_neg ha]
     have hz : UInt256.smod tick spacing ≠ UInt256.ofNat 0 := fun he => ha ((tickBitmapAligned_word tick spacing hb).mp he)
     have rd3 := poolManager_block_16666_taken (by simp only [List.length_cons]; omega) hz
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     exact poolManager_block_16698 (by simp only [List.length_cons]; omega) rd3
 
 theorem tickBitmapTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}

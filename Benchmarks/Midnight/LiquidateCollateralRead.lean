@@ -59,8 +59,7 @@ theorem midnightLiquidateCollateralRead {I : ExecutionEnv} {g : Sat256} {s0 : St
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
       (by rw [hcount]; exact hi) (by jump_dest) rd1
     have rd3 := midnightBlocks.midnight_block_7891 (by
-      simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by jump_dest) rd2
+      simp only [List.length_append, List.length_cons, List.length_nil]; omega) rd2
     have hb3 := hb1.mono (show C1 ≤ C2 + 12 by omega)
     rcases midnightCollateralCalldata_budget
         (R := [maxDebt, badDebt, reverseRep, rep, ⟨4⟩, price, pos, dp, dl, borrower, debtWord] ++ R)
@@ -81,7 +80,7 @@ theorem midnightLiquidateCollateralRead {I : ExecutionEnv} {g : Sat256} {s0 : St
       (R := [⟨7891⟩, UInt256.ofNat I.calldata.size, ⟨7896⟩, maxDebt, badDebt, reverseRep, rep, ⟨4⟩,
         price, pos, dp, dl, borrower, debtWord] ++ R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      hcond (by jump_dest) rd1
+      hcond rd1
     exact Or.inl ⟨hi, midnightBlocks.midnight_block_19161 (by
       simp only [midnightBlocks.midnight_block_20541_taken_stack, List.length_append,
         List.length_cons, List.length_nil]; omega) rd2⟩

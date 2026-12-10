@@ -42,7 +42,7 @@ theorem swapStepInputSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have hlt : available.toNat < desired.toNat := Nat.lt_of_not_ge ht
     have rd1 := poolManagerBlocks.poolManager_block_19635_taken
       (by change R.length+21 ≤ 1024; omega) (by rw [ult_one hlt]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hr := nextPriceInputTrace v zeroForOne hstack hp hl rd1
     constructor
     · intro hfit

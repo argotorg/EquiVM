@@ -60,7 +60,7 @@ theorem poolSwapTickTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : 
     · rw [if_pos hinit]
       have rd2 := poolManagerBlocks.poolManager_block_19894_taken
         (by change R.length+2+12 ≤ 1024; omega) (by rw [hi, hinit]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       simp only [poolManagerBlocks.poolManager_block_19894_taken_stack] at rd2
       have hcross := poolSwapCrossTrace v zeroForOne (by omega) hI htc hlc hg ht hl rd2
       by_cases hperm : evm.executionEnv.perm = false

@@ -19,9 +19,9 @@ theorem balanceReturnAllocateTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} 
     ∃ aw' k' C', RD fork (deployedRuntime v) I g s0 ⟨15125⟩ (len :: ptr :: ⟨32⟩ :: ptr :: ret :: R)
       (writeWord mem 64 (allocationEnd ptr len)) aw' out σ k' C' := by
   have hr := poolManagerBlocks.poolManager_block_15112 (by simp; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact allocateTrace v (by change R.length+5+5 ≤ 1024; omega) hf
-    (by rw [deployedRuntime_jumps]; jump_dest) hr
+    (by exact poolManagerJumpdest _ rfl rfl) hr
 
 theorem currencyBalanceReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {mem out : ByteArray}
     {aw ptr ret : UInt256} {z : Bool} {σ : AccountMap} {k C : Nat} {R : List UInt256}
@@ -39,14 +39,14 @@ theorem currencyBalanceReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} 
   cases z with
   | false =>
     have hr := poolManagerBlocks.poolManager_block_15082_taken (by simp; omega) (by decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     refine .inl ⟨by simp, poolManagerBlocks.poolManager_block_9410 (by change R.length+3+4 ≤ 1024; omega) ?_ hr⟩
     change 0+(UInt256.ofNat out.size).toNat ≤ out.size
     rw [hsize]; omega
   | true =>
     have rd1 := poolManagerBlocks.poolManager_block_15082_fallthrough (by simp; omega) (by decide) h
     have rd2 := poolManagerBlocks.poolManager_block_15089_taken (by change R.length+1+4 ≤ 1024; omega) (by decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     by_cases hlo : 32 ≤ out.size
     · have rd3 := poolManagerBlocks.poolManager_block_15098_fallthrough (by change R.length+1+5 ≤ 1024; omega)
         (ugt_zero (by rw [hsize]; exact hlo)) rd2
@@ -78,15 +78,15 @@ theorem currencyBalanceReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} 
     · have hshort := Nat.lt_of_not_ge hlo
       have rd3 := poolManagerBlocks.poolManager_block_15098_taken (by change R.length+1+5 ≤ 1024; omega)
         (by rw [ugt_one (by rw [hsize]; exact hshort)]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       have rd4 := poolManagerBlocks.poolManager_block_15137 (by change R.length+2+3 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       obtain ⟨aw5, k5, C5, rd5⟩ := balanceReturnAllocateTrace v hstack (by rw [hsize]; omega) rd4
       have hlt : UInt256.slt (UInt256.ofNat out.size) ⟨32⟩ = ⟨1⟩ :=
         slt_ofNat_lit_one_low (by decide) hshort
       have rd6 := poolManagerBlocks.poolManager_block_15125_taken (by change R.length+2+4 ≤ 1024; omega)
         (by rw [word_add_sub_left, hlt]; decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd5
+        rd5
       exact .inl ⟨fun h => hlo h.2, emptyRevert v (by change R.length+2+2 ≤ 1024; omega) rd6⟩
 
 end Benchmarks.UniswapV4PoolManager

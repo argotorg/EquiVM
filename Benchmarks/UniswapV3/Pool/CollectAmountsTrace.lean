@@ -42,7 +42,7 @@ theorem collectMin0X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · rw [minWord, if_pos hgt]
     obtain ⟨_, _, rdLoad⟩ := uniswapV3Pool_block_7652_taken (immWords := wordsOf (immStore v)) hov
       (by rw [solcMask128, hc, hf, ugt_one hgt]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_7652_taken_stack] at rdLoad
     obtain ⟨_, _, rdDone⟩ := uniswapV3Pool_block_7685 (immWords := wordsOf (immStore v)) (by evm_ov) rdLoad
     simp only [uniswapV3Pool_block_7685_stack, solcMask128, hf] at rdDone
@@ -52,7 +52,7 @@ theorem collectMin0X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by rw [solcMask128, hc, hf]; exact ugt_zero (by omega)) rd
     simp only [uniswapV3Pool_block_7652_fallthrough_stack] at rdCopy
     have rdDone := uniswapV3Pool_block_7680 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdCopy
+      rdCopy
     exact ⟨_, _, rdDone⟩
 
 theorem collectMin1X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
@@ -72,7 +72,7 @@ theorem collectMin1X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · rw [minWord, if_pos hgt]
     obtain ⟨_, _, rdLoad⟩ := uniswapV3Pool_block_7700_taken (immWords := wordsOf (immStore v)) hov
       (by rw [solcMask128, hc, hf, ugt_one hgt]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_7700_taken_stack] at rdLoad
     obtain ⟨_, _, rdDone⟩ := uniswapV3Pool_block_7740 (immWords := wordsOf (immStore v)) (by evm_ov) rdLoad
     simp only [uniswapV3Pool_block_7740_stack, solcMask128, hf] at rdDone
@@ -82,7 +82,7 @@ theorem collectMin1X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by rw [solcMask128, hc, hf]; exact ugt_zero (by omega)) rd
     simp only [uniswapV3Pool_block_7700_fallthrough_stack] at rdCopy
     have rdDone := uniswapV3Pool_block_7735 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdCopy
+      rdCopy
     exact ⟨_, _, rdDone⟩
 
 theorem collectAmountsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}

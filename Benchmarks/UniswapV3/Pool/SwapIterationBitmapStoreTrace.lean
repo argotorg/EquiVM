@@ -53,7 +53,7 @@ theorem swapIterationBitmapStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat
         Reasoning.Theory.writeWord, ht, hc, hh] using rr
     · have rr := uniswapV3Pool_block_3109_taken (immWords := wordsOf (immStore v))
         hov (by rw [hcmp, if_neg hlo]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [hlo, if_false, uniswapV3Pool_block_3109_taken_stack,
         uniswapV3Pool_block_3109_taken_memory, swapIterationBitmapMem,
         Reasoning.Theory.writeWord, ht, hc, hh] using rr

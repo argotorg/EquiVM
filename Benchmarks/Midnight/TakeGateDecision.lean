@@ -105,22 +105,20 @@ theorem midnightTakeGateDecision {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
     | credit =>
       have rd1 := midnight_block_12234_taken
         (by simp only [List.length_cons]; omega)
-        (by rw [hg, addressMask_computed, hc, isZero_eq_zero_of_ne hw]; decide)
-        (by jump_dest) rd
+        (by rw [hg, addressMask_computed, hc, isZero_eq_zero_of_ne hw]; decide) rd
       have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
       simp only [midnight_block_12234_taken_stack, hg, addressMask_computed, hc] at rd1
-      have rd2 := midnight_block_14378 (by omega) (by jump_dest) rd1
+      have rd2 := midnight_block_14378 (by omega) rd1
       have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
       simp only [takeGateSkipWord, if_neg hz]
       exact ⟨_, _, _, ha2, rd2⟩
     | debt =>
       have rd1 := midnight_block_12275_taken
         (by simp only [List.length_cons]; omega)
-        (by rw [hg, addressMask_computed, hc, isZero_eq_zero_of_ne hw]; decide)
-        (by jump_dest) rd
+        (by rw [hg, addressMask_computed, hc, isZero_eq_zero_of_ne hw]; decide) rd
       have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
       simp only [midnight_block_12275_taken_stack, hg, addressMask_computed, hc] at rd1
-      have rd2 := midnight_block_14257 (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      have rd2 := midnight_block_14257 (by simp only [List.length_cons]; omega) rd1
       have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha1)
       simp only [takeGateSkipWord, if_neg hz]
       exact ⟨_, _, _, ha2, rd2⟩

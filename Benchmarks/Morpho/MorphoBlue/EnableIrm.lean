@@ -124,7 +124,7 @@ theorem morphoEnableIrmReachDecode {σ σ₀ A I} {g : Sat256} (v : MorphoImmuta
     (by simpa only [wordAddNegFour] using hcond) rdGuard
   have rdDecode := morphoBlocks.morpho_block_8154
     (immWords := wordsOf (immStore v)) (by decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCall
+    rdCall
   exact ⟨_, _, rdDecode⟩
 
 set_option maxRecDepth 1000 in
@@ -142,15 +142,15 @@ theorem morphoEnableIrmReachOwnerCheck {σ σ₀ A I} {g : Sat256} (v : MorphoIm
   obtain ⟨k, C, rd⟩ := morphoEnableIrmReachDecode (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsize hsel hcv hlen hbound
   obtain ⟨k', C', rdBody⟩ := morphoDecodeAddress4Ok (v := v) (by simp only [List.length_cons, List.length_nil]; decide)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hcanon rd
+    (morphoJumpdest v rfl rfl) hcanon rd
   obtain ⟨kb, Cb, rdMessage⟩ := morphoBlocks.morpho_block_8161
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons, List.length_nil]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdBody
+    rdBody
   obtain ⟨aw, km, Cm, rdCheck⟩ := morphoNotOwnerMessage (v := v) (by simp only [List.length_cons, List.length_nil]; decide)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by native_decide) rdMessage
+    (morphoJumpdest v rfl rfl) (by native_decide) rdMessage
   have rdRequire := morphoBlocks.morpho_block_585
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons, List.length_nil]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCheck
+    rdCheck
   have hptr : memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 := solcFreePtrMem_mload64
   exact ⟨_, _, _, by simpa only [morphoBlocks.morpho_block_585_stack, hptr] using rdRequire⟩
 
@@ -178,11 +178,11 @@ theorem morphoEnableIrmReachEnabledCheck {σ σ₀ A I} {g : Sat256} (v : Morpho
   obtain ⟨aw, k, C, rd⟩ := morphoEnableIrmReachOwnerCheck (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsize hsel hcv hlen hbound hcanon
   obtain ⟨kt, Ct, rdNext⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (by rw [ho, uInt256_eq_self]; decide) rd
   obtain ⟨kh, Ch, rdMessage⟩ := morphoBlocks.morpho_block_8200
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdNext
+    rdNext
   change RD fork _ _ _ _ _
     [UInt256.ofNat 585,
       UInt256.isZero (UInt256.land (solcSlotWordAt
@@ -196,11 +196,11 @@ theorem morphoEnableIrmReachEnabledCheck {σ σ₀ A I} {g : Sat256} (v : Morpho
       solcMappingSlot ⟨4⟩ (calldataWord I.calldata 4) := twoWordHashMem_solcMappingSlot_any _ _ _
   rw [hslot] at rdMessage
   obtain ⟨aw', km, Cm, rdCheck⟩ := morphoAlreadySetMessage (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (by rw [irmCheckMem_load64]; native_decide) rdMessage
   have rdRequire := morphoBlocks.morpho_block_585
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCheck
+    rdCheck
   exact ⟨_, _, _, by simpa only [morphoBlocks.morpho_block_585_stack, irmCheckMem_load64] using rdRequire⟩
 
 set_option maxRecDepth 1000 in
@@ -242,7 +242,7 @@ theorem morphoEnableIrmReachStore {σ σ₀ A I} {g : Sat256} (v : MorphoImmutab
   obtain ⟨aw, k, C, rd⟩ := morphoEnableIrmReachEnabledCheck (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsize hsel hcv hlen hbound hcanon ho
   obtain ⟨k', C', rdStore⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [hdisabled]; decide) rd
+    (morphoJumpdest v rfl rfl) (by rw [hdisabled]; decide) rd
   exact ⟨_, _, _, rdStore⟩
 
 -- The provided summary assumes write permission; this prefix covers the static halt.
@@ -321,9 +321,6 @@ theorem morphoEnableIrmXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoImmutable
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (morphoSelBytes 9) rfl hsel
   obtain ⟨k, C, rd⟩ := morphoReachEnableIrmBody (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsz hsize hsel
-  have hvalid : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 440) = true := by
-    rw [morphoPatchedValidJumps v]
-    jump_dest
   by_cases hcv : I.weiValue = ⟨0⟩
   · have hlen := hbad.resolve_left (not_not.mpr hcv)
     have rdGuard := morphoBlocks.morpho_block_8105_fallthrough
@@ -334,10 +331,10 @@ theorem morphoEnableIrmXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoImmutable
       · exact solcCalldataStaticLenCheckHuge (words := 1) hbig hsize (by norm_num)
     have rdRevert := morphoBlocks.morpho_block_8112_taken
       (immWords := wordsOf (immStore v)) (by decide)
-      (by rw [wordAddNegFour, hcond]; decide) hvalid rdGuard
+      (by rw [wordAddNegFour, hcond]; decide) rdGuard
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
   · have rdRevert := morphoBlocks.morpho_block_8105_taken
-      (immWords := wordsOf (immStore v)) (by decide) hcv hvalid rd
+      (immWords := wordsOf (immStore v)) (by decide) hcv rd
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
 
 set_option maxRecDepth 10000 in

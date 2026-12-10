@@ -1,4 +1,5 @@
 import Benchmarks.Dss.Cure.Rely
+import Benchmarks.Dss.Cure.CreationBytecode
 import Reasoning.Constructor
 import Stele.Refine
 

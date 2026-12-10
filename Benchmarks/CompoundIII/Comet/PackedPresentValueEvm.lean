@@ -23,7 +23,7 @@ theorem cometPresentSupplyFromPacked {v : CometWithExtendedAssetListImmutables}
       (presentValueWord (totalsIndexWord totals false) principal :: R) mem aw rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_2959
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by exact cometJumpdest v rfl rfl) h
   have he : UInt256.land
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64)) (UInt256.ofNat 1))
       totals = totalsIndexWord totals false := by
@@ -32,7 +32,7 @@ theorem cometPresentSupplyFromPacked {v : CometWithExtendedAssetListImmutables}
   simp only [cometWithExtendedAssetList_block_2959_stack, he] at r1
   have r2 := cometWithExtendedAssetList_block_12716
     (immWords := wordsOf (immStore v)) (by change R.length + 3 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   exact cometPresentValue hstack (totalsIndexWord_lt totals false) hp hret r2
 
 end Benchmarks.CompoundIII.Comet

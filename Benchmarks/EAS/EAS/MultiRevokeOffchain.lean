@@ -37,9 +37,9 @@ theorem easMultiRevokeOffchainBody {σ σ₀ A I} {g : UInt256} (v : EASImmutabl
         · have rd3 := easBlocks.eas_block_4042_fallthrough (immWords := wordsOf (immStore v)) (by simp)
             (ugt_zero ho) rd2
           have rd4 := easBlocks.eas_block_4060 (immWords := wordsOf (immStore v)) (by simp)
-            (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd3
+            rd3
           have hr := easWordArrayDecode (ret := UInt256.ofNat 4073) v (by simp) hsize ho
-            (by rw [easPatchedValidJumps v]; jump_dest) rd4
+            (by exact easJumpdest v rfl rfl) rd4
           by_cases hok : wordArrayValid I.calldata
           · rw [if_pos hok] at hr hdec
             obtain ⟨k5, C5, rd5⟩ := hr
@@ -86,14 +86,14 @@ theorem easMultiRevokeOffchainBody {σ σ₀ A I} {g : UInt256} (v : EASImmutabl
         · have rd3 := easBlocks.eas_block_4042_taken (immWords := wordsOf (immStore v)) (by simp)
             (ne_of_eq_of_ne (ugt_one (a := calldataWord I.calldata 4)
               (b := UInt256.ofNat 18446744073709551615) (Nat.lt_of_not_ge ho)) (by decide))
-            (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+            rd2
           have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp [easBlocks.eas_block_4042_taken_stack]) rd3
           rw [if_neg (by intro h; exact ho h.1)] at hdec
           exact RDrev.reEquivDecodingFailed hcode hr hd hdec
       · have rd2 := easBlocks.eas_block_4000_taken (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]
               exact ne_of_eq_of_ne (solcDecodeLenCheckHuge_4_32 (by omega) hsize) (by decide))
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
         exact RDrev.reEquivDecodingFailed hcode hr hd
           (decodeWordArray_none_head "data" easPlanTable hsz
@@ -101,13 +101,13 @@ theorem easMultiRevokeOffchainBody {σ σ₀ A I} {g : UInt256} (v : EASImmutabl
     · have rd2 := easBlocks.eas_block_4000_taken (immWords := wordsOf (immStore v)) (by simp)
         (by rw [easCalldataSub4 hsz hsize]
             exact ne_of_eq_of_ne (solcDecodeLenCheckShort_4_32 hsz (by omega) hsize) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       exact RDrev.reEquivDecodingFailed hcode hr hd
         (decodeWordArray_none_head "data" easPlanTable hsz
           (solcSLT_sub4_of_check (need := ⟨32⟩) (bit := true) (solcDecodeLenCheckShort_4_32 hsz (by omega) hsize)))
   · have rd1 := easBlocks.eas_block_3994_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata?
         (multiRevokeOffchainTransition.params.map Param.name)
